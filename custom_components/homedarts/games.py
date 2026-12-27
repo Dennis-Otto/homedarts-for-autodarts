@@ -26,6 +26,7 @@ from .ceremony import Tour
 from .coach import WEAK_SPOT, WEAKEST
 from .errors import ActionRefused
 from .evening import Seat, key_of
+from .guard import only_talks
 from .household import Household
 from .lifecycle import GameLifecycle
 from .local_api import number
@@ -35,7 +36,7 @@ from .moments import parse_moment, stamp
 from .plans import PlanRunner
 from .practice import MAX_PLAYERS, TEAM_PLAYERS, PracticeGame
 from .profiles import clean_name, valid_name
-from .progress import Progress
+from .progress import Pending, Progress
 from .quality import DetectionQuality
 from .rating import fair_starts, team_averages
 from .records import LEG_RECORDS, PersonalRecords, points_counted
@@ -69,7 +70,7 @@ DART_EVENTS = ("dart_detected", "dart_corrected")
 LIVE = "websocket"
 # Results announced with the dart that decides them, which a correction can
 # take back; statistics take them from the booking instead.
-RESULT_EVENTS = ("leg_won", "match_won", "match_drawn")
+RESULT_EVENTS = ("leg_won", "match_won", "match_drawn", "drill_finished")
 # How many visits the bot throws at once at most when a player throws while it is up:
 # its dart of the bull-off or the visit that ends a leg, and then the first visit of the
 # match or the leg, when it starts that as well, also that of the next set; and in Killer
@@ -352,10 +353,24 @@ class BoardGames:
                 self._pass_the_bull(data, state, source, now)
             landed = self.manual.apply(self.manual.next_dart(state))
             self._track(data, landed, source, now)
+        if self._pulls_at_the_bull(state):
+            self.manual.end_visit()
         effective = self.manual.apply(state)
         self._track(data, effective, source, now)
         data["throws"] = self._visit_throws(effective)
         return self.drain()
+
+    def _pulls_at_the_bull(self, state: dict[str, Any]) -> bool:
+        """Whether the darts beside one that a player entered by hand at the bull are
+        pulled: everybody has thrown, and the next dart would be the first of the
+        match."""
+        practice = self.practice
+        return (
+            practice.bulling is not None
+            and practice.bull_dart is not None
+            and not practice.bot_up
+            and self.manual.pulled_beside(state)
+        )
 
     def _pass_the_bull(
         self, data: dict[str, Any], state: dict[str, Any], source: str, now: datetime
@@ -485,7 +500,7 @@ class BoardGames:
             self.progress.session_visit(pending.booking)
         decided = self.practice.over
         events = self.practice.finish_visit(empty, now=now)
-        booked = self._booked(pending.legs_total, decided)
+        booked = self._booked(pending, decided)
         events += self.progress.after(pending, self.practice, now)
         # The step of a training plan may be over, once its game booked the visit.
         events += self._plan_moved(self.plans.booked(self.practice, pending, now), now)
@@ -515,8 +530,9 @@ class BoardGames:
         """The events, each followed by the personal bests or daily goal it brings.
 
         Legs and matches count for the records and the weekly report once the
-        practice game booked them, see _booked: a correction can take back the
-        leg_won and match_won announced with a winning dart.
+        practice game booked them, see _booked, and so do training games for the
+        records: a correction can take back the leg_won, match_won and drill_finished
+        announced with the last dart.
         """
         result: list[Event] = []
         for kind, attributes in events:
@@ -542,11 +558,14 @@ class BoardGames:
         self._reports.observe(result, now, booked)
         return result
 
-    def _booked(self, legs_total: int, decided: bool) -> list[Event]:
-        """The leg and the match that booking a visit ended, if any."""
+    def _booked(self, pending: Pending, decided: bool) -> list[Event]:
+        """The leg, the match and the training game that booking a visit ended, if any."""
         practice = self.practice
         booked: list[Event] = []
-        if practice.legs_total > legs_total and practice.legs:
+        results = practice.drills[pending.drill].results if pending.drill else []
+        if results and results[0] is not pending.result:
+            booked.append(("drill_finished", results[0]))
+        if practice.legs_total > pending.legs_total and practice.legs:
             booked.append(("leg_won", practice.legs[0]))
         if practice.over and not decided:
             kind = "match_drawn" if practice.tied else "match_won"
@@ -611,6 +630,7 @@ class BoardGames:
             return None
         return self.practice.facts.due(now, self._tour())
 
+    @only_talks(Tour)
     def _tour(self) -> Tour:
         """What the host has to know of the tournament that the board plays."""
         director, board = self._seat()
@@ -1211,8 +1231,8 @@ class BoardGames:
             )
         merged = profiles.rename(old, spelled) is True
         self.tournament.rename(old, spelled)
-        self.progress.rename(old, spelled, profiles, now)
         self.plans.rename(old, spelled)
+        self.progress.rename(old, spelled, profiles, now)
         self.records.rename(old, spelled)
         self._reports.rename(old, spelled)
         self.practice.bot_makes_room()

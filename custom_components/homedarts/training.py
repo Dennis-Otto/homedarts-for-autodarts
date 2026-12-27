@@ -9,7 +9,7 @@ from typing import Any
 from .board import bed_name
 from .const import LIFECYCLE_STATUSES
 from .moments import parse_moment, stamp
-from .scoring import BULL_25_50, BULL_MODES, points, score
+from .scoring import BULL_25_50, BULL_MODES, average, points, score
 
 # Finished sessions and completed visits kept for the cards.
 HISTORY_SIZE = 20
@@ -193,13 +193,12 @@ def _summarize(started: str, ended: str, totals: dict[str, Any]) -> dict[str, An
     }
     begin, end = parse_moment(started), parse_moment(ended)
     seconds = (end - begin).total_seconds() if begin and end else 0
-    darts = counts["darts"]
     return {
         "started": started,
         "ended": ended,
         "duration_minutes": round(max(seconds, 0) / 60, 1),
         **counts,
-        "average": round(counts["points"] / darts * 3, 2) if darts else None,
+        "average": average(counts["points"], counts["darts"]),
     }
 
 

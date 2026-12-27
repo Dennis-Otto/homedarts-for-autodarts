@@ -1,0 +1,622 @@
+"""Whether what the caller claims is true: the host and the sayings against a diary of
+their own.
+
+Whoever hears one wrong claim believes none any more. So the referee writes a diary of
+the evening: who has thrown what, who won against whom, and who won the evening before.
+Every saying that HomeDarts tells names a line in each language, and what a line claims
+has to be true in the diary. The rules are the words of the lines and the pages of the
+documentation, not the code that chooses them.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from .referee import Table, Turn
+
+FOLDER = Path(__file__).parent.parent / "custom_components/homedarts/sayings"
+LINES: dict[str, dict[str, str]] = {
+    line["id"]: line
+    for path in sorted(FOLDER.glob("*.json"))
+    for line in json.loads(path.read_text(encoding="utf-8"))
+}
+# The host speaks of these before a match, between two legs and after a match.
+OPENINGS, BETWEEN = ("host_welcome", "host_match"), "host_between"
+AFTERWARDS = ("host_next", "host_bye")
+# What is about the darts of a visit, which one that is passed has none of.
+THROWN = {
+    *("bust", "great", "comeback", "recover", "hot", "comfort", "miss", "twenty_six"),
+    *("doubles", "leads", "low", "good", "again", "first", "melts", "finish"),
+}
+# What the clock, and not the dart, brings; and the bot, whose mood is its own.
+UNCHECKED = ("wait", "wait_more", "at_last", "slow", "fast", "bot_up", "bot_down")
+# These come at their own time: tests/test_random_ceremonies.py has the ceremony, and
+# tests/test_ceremony.py the break of a tournament. Whoever walks on, see WALKS.
+SHOWS = ("host_break", "host_ceremony", "host_walkon")
+
+
+@dataclass
+class Case:
+    """A saying, and how things stood as it was said."""
+
+    now: datetime
+    table: Table
+    # The diary before the visit that it is said to, or as it is.
+    diary: Any
+    seat: int
+    other: int | None
+    moment: str
+    told: dict[str, Any]
+    turn: Turn | None = None
+    # How the match stands once the visit is over.
+    after: Table | None = None
+    # Whether he has said good night since the last visit, where the board hangs, and
+    # for how many seconds nobody had thrown.
+    good_night: bool = False
+    room: str | None = None
+    rested: float = 0
+    # Whom he calls to the front, who need not be at the board.
+    called: tuple[str, ...] = ()
+
+    @property
+    def people(self) -> list[int]:
+        return [at for at, seat in enumerate(self.table.seats, 1) if not seat.bot]
+
+    def who(self, seat: int) -> str:
+        return self.table._key(self.table.seats[seat - 1])
+
+    @property
+    def here(self) -> tuple[str, ...]:
+        return tuple(self.who(at) for at in range(1, len(self.table.seats) + 1))
+
+    @property
+    def two(self) -> bool:
+        return len(self.table.seats) == len(self.people) == 2
+
+    @property
+    def last(self) -> Any:
+        """The last match of tonight that was played to its end."""
+        return self.diary.results[-1] if self.diary.results else None
+
+    def won_last(self) -> bool:
+        last = self.last
+        return (
+            last is not None
+            and sorted(last.who) == sorted(self.here)
+            and last.winners == (self.who(self.seat),)
+        )
+
+    def between_them(self) -> list[Any]:
+        """The matches of these two tonight, the newest first."""
+        both = sorted(self.here)
+        return [one for one in self.diary.results[::-1] if sorted(one.who) == both]
+
+    def count(self, moment: str, who: str | None = None) -> int:
+        """How often this has come tonight, to somebody or to all, before."""
+        return sum(
+            comes(turn, moment)
+            for turn in self.diary.turns
+            if not turn.bot and who in (None, turn.who)
+        )
+
+
+def comes(turn: Turn, moment: str) -> bool:
+    if turn.won:
+        return False
+    if moment == "twenty_six":
+        return breakfast(turn)
+    if moment == "miss":
+        return turn.beds == ["MISS"] * 3
+    if moment == "bust":
+        return turn.bust
+    assert moment == "doubles", moment
+    return turn.tries > 0 and not turn.bust
+
+
+def breakfast(turn: Turn) -> bool:
+    return turn.sums and turn.points == turn.counted == 26
+
+
+def evening(case: Case) -> bool:
+    return case.now.hour >= 17 or case.now.hour < 5
+
+
+def decides_next(case: Case) -> bool:
+    """Whoever wins the next leg wins the match."""
+    table = case.table
+    needed = table.best_of // 2 + 1 if table.best_of else table.to_win
+    return all(
+        seat.legs == needed - 1 and seat.sets == table.sets_to_win - 1
+        for seat in table.seats
+    )
+
+
+def legs(case: Case) -> tuple[int, int, int]:
+    """The legs of the first and of the second one named, and how many win the match."""
+    table, other = case.table, case.other or 3 - case.seat
+    needed = table.best_of // 2 + 1 if table.best_of else table.to_win
+    first, second = table.seats[case.seat - 1], table.seats[other - 1]
+    assert table.sets_to_win == 1 or first.sets == second.sets == table.sets_to_win - 1
+    return first.legs, second.legs, needed
+
+
+def first_to_stop(case: Case) -> str | None:
+    champion = case.diary.champion
+    for one in case.diary.results:
+        if champion in one.who and one.winners and champion not in one.winners:
+            return one.winners[0]
+    return None
+
+
+def asked(case: Case, language: str) -> bool:
+    return language in case.diary.asked
+
+
+def languages(told: dict[str, Any], word: str) -> set[str]:
+    """The languages in which a line asks for this."""
+    return {
+        language
+        for language, line in told["say"].items()
+        if word in LINES[line].get("when", "").split()
+    }
+
+
+# What a word of `when` claims, for a line of the host.
+HOST: dict[str, Callable[[Case], bool]] = {
+    "company": lambda case: len(case.people) > 1,
+    "alone": lambda case: len(case.table.seats) == 1,
+    "three": lambda case: len(case.people) > 2,
+    "two": lambda case: case.two,
+    "teams": lambda case: case.table.teams,
+    "each": lambda case: len(case.people) > 2 and not case.table.teams,
+    "bot": lambda case: len(case.table.seats) == 2 and len(case.people) == 1,
+    "evening": evening,
+    "room": lambda case: case.told["places"]["room"] == case.room,
+    "known": lambda case: all(
+        case.who(at) in case.diary.finished for at in case.people
+    ),
+    "new": lambda case: case.who(case.seat) not in case.diary.threw,
+    "champion": lambda case: case.who(case.seat) == case.diary.champion,
+    "last": lambda case: case.won_last(),
+    "streak": lambda case: (
+        case.won_last()
+        and len(case.between_them()) >= 3
+        and all(
+            one.winners == (case.who(case.seat),) for one in case.between_them()[:3]
+        )
+    ),
+    "same": lambda case: (
+        case.last is not None and sorted(case.last.who) == sorted(case.here)
+    ),
+    "never": lambda case: frozenset(case.here) not in case.diary.met,
+    "level": lambda case: (
+        level_tonight(case)
+        if case.moment in OPENINGS
+        else legs(case)[0] == legs(case)[1]
+    ),
+    "front": lambda case: case.diary.front() == case.who(case.seat),
+    "still": lambda case: case.good_night,
+    "returned": lambda case: (
+        case.rested >= 300
+        and {case.who(at) for at in case.people}
+        # Also somebody whose turn never came before a match was over.
+        <= {turn.who for turn in case.diary.turns}
+        | {who for one in case.diary.results for who in one.who}
+    ),
+    "decider": decides_next,
+    "one": lambda case: legs(case)[0] == legs(case)[2] - 1 > legs(case)[1],
+    "far": lambda case: legs(case)[0] == legs(case)[2] - 1 > legs(case)[1] + 1,
+    "ahead": lambda case: legs(case)[:2] == (1, 0),
+    "back": lambda case: (
+        case.table.behind[case.seat - 1] >= 2 and legs(case)[0] >= legs(case)[1]
+    ),
+    "quick": lambda case: case.diary.last_leg[0] >= 75,
+    "slow": lambda case: case.diary.last_leg[0] <= 30 and case.diary.last_leg[1] >= 24,
+    "stopped": lambda case: (
+        case.won_last()
+        and case.who(case.other) == case.diary.champion
+        and first_to_stop(case) == case.who(case.seat)
+    ),
+    "beaten": lambda case: (
+        case.who(case.other) == case.diary.champion
+        and first_to_stop(case) == case.who(case.seat)
+    ),
+    "defended": lambda case: (
+        case.who(case.seat) == case.diary.champion == case.diary.best()
+        and first_to_stop(case) is None
+    ),
+    "crowned": lambda case: case.who(case.seat) == case.diary.best(),
+    "near": lambda case: case.won_last() and case.diary.near == case.who(case.other),
+    "turned": lambda case: (
+        case.won_last()
+        and len(case.between_them()) > 3
+        and all(
+            one.winners == (case.who(case.other),) for one in case.between_them()[1:4]
+        )
+    ),
+    "open": lambda case: (
+        case.who(case.seat) == case.diary.champion and first_to_stop(case) is None
+    ),
+    "asks": lambda case: case.who(case.seat) == case.diary.best(),
+    # None of these evenings has a tournament.
+    **dict.fromkeys(("final", "second", "third"), lambda case: False),
+    # The docs promise a prize giving after three matches in three quarters of an hour.
+    "begins": lambda case: (
+        len(case.diary.results) >= 3
+        and case.diary.last_at - case.diary.began >= timedelta(minutes=45)
+    ),
+    "rest": lambda case: len({turn.who for turn in case.diary.turns}) > 6,
+    "first": lambda case: case.diary.leaders() == [*case.called],
+    "tied": lambda case: not case.diary.leaders(),
+    "shared": lambda case: (
+        len(case.diary.leaders()) > 1 and {*case.called} <= {*case.diary.leaders()}
+    ),
+    "machine": lambda case: case.diary.leaders() == ["#bot"],
+    "nameless": lambda case: [one[0] for one in case.diary.leaders()] == ["#"],
+    "speech": lambda case: len(case.diary.leaders()) == 1,
+}
+
+
+def level_tonight(case: Case) -> bool:
+    wins = Counter(one.winners[0] for one in case.between_them() if one.winners)
+    first, second = case.here
+    return wins[first] == wins[second] > 0
+
+
+def usual(case: Case) -> float:
+    """What a visit of the player brings in the match."""
+    turn = case.turn
+    own = [
+        one.counted
+        for one in case.diary.turns
+        if one.match == turn.match and one.who == turn.who
+    ]
+    visits = len(own) + case.diary.passes[turn.match, turn.who]
+    return sum(own) / visits if visits else 0
+
+
+def ahead(turn: Turn, side: list[int]) -> int:
+    """By how many points the thrower is in front of the best of the others."""
+    others = [left for at, left in enumerate(turn.left) if at not in side]
+    return min(others) - turn.left[turn.seat]
+
+
+def was_behind(case: Case, seat: int | None = None) -> int:
+    """By how many points the thrower was behind the best of the others in the leg, or
+    behind this seat, at most, as a visit began."""
+    turn = case.turn
+    side = case.table.side(turn.seat)
+    most = 0
+    for one in [*case.diary.turns, turn]:
+        if (one.match, one.leg) == (turn.match, turn.leg) and one.seat == turn.seat:
+            others = [
+                left
+                for at, left in enumerate(one.start)
+                if at not in side and seat in (None, at + 1)
+            ]
+            most = max(most, one.start[one.seat] - min(others)) if others else 0
+    return most
+
+
+def nameless(who: Iterable[str]) -> list[str]:
+    return sorted("#" if one[0] == "#" and one != "#bot" else one for one in who)
+
+
+def before(case: Case) -> Turn | None:
+    """The last visit of the player in the match."""
+    turn = case.turn
+    own = [
+        one
+        for one in case.diary.turns
+        if one.match == turn.match and one.who == turn.who
+    ]
+    return own[-1] if own else None
+
+
+def missed(case: Case) -> int:
+    """The darts at a double before this visit, in the leg."""
+    turn = case.turn
+    return sum(
+        one.tries
+        for one in case.diary.turns
+        if (one.match, one.leg, one.who) == (turn.match, turn.leg, turn.who)
+    )
+
+
+def is_thrower(case: Case) -> bool:
+    return case.seat == case.turn.seat + 1
+
+
+def match_won(case: Case) -> bool:
+    return case.after.winner is not None and not case.after.drawn
+
+
+def winner(case: Case) -> bool:
+    return match_won(case) and case.seat - 1 in case.after.side(case.after.winner)
+
+
+def lost(case: Case) -> bool:
+    return match_won(case) and case.seat - 1 not in case.after.side(case.after.winner)
+
+
+# What a moment claims by itself.
+MOMENTS: dict[str, Callable[[Case], bool]] = {
+    "miss": lambda case: case.turn.beds == ["MISS"] * 3,
+    "low": lambda case: case.turn.points <= 15,
+    # Outside X01, only the takeout decides a leg: until then, it is a visit as any other.
+    "twenty_six": lambda case: (
+        breakfast(case.turn) and not (case.turn.x01 and case.turn.won)
+    ),
+    "good": lambda case: case.turn.points > usual(case),
+    "great": lambda case: case.turn.points >= 140,
+    "finish": lambda case: case.turn.won and case.turn.start[case.turn.seat] >= 100,
+    "bust": lambda case: case.turn.bust,
+    "doubles": lambda case: (
+        comes(case.turn, "doubles") and case.turn.tries + missed(case) >= 4
+    ),
+    "close": lambda case: max(case.turn.left) <= 60,
+    "comeback": lambda case: (
+        ahead(case.turn, case.table.side(case.turn.seat)) > 0
+        and was_behind(case) >= 100
+    ),
+    "melts": lambda case: (
+        # Of more than two, somebody else may have been that far ahead.
+        case.seat - 1 not in case.table.side(case.turn.seat)
+        and case.turn.left[case.seat - 1] == min(case.turn.left)
+        and was_behind(case, case.seat) >= 100
+    ),
+    "leads": lambda case: ahead(case.turn, case.table.side(case.turn.seat)) >= 150,
+    "hot": lambda case: True,
+    "leg": lambda case: (
+        case.turn.won and case.seat - 1 in case.table.side(case.turn.winner)
+    ),
+    "won": winner,
+    "wins_again": lambda case: (
+        winner(case)
+        # Somebody without a name can have won from another seat.
+        and any(
+            nameless((case.who(case.seat),))[0] in nameless(one.winners)
+            for one in case.diary.results
+        )
+    ),
+    "lost": lost,
+    "rematch": lambda case: (
+        case.last is not None
+        # Somebody without a name can have changed the seat.
+        and nameless(case.last.who) == nameless(case.here)
+        and not any(one.match == case.turn.match for one in case.diary.turns)
+    ),
+    "first": lambda case: not case.diary.turns,
+    "late": lambda case: case.now.hour >= 23 or case.now.hour < 5,
+    "comfort": lambda case: True,
+    "recover": lambda case: True,
+    "again": lambda case: (
+        before(case) is not None
+        # Of a visit that ends the leg, the darts after it count for nothing, and neither
+        # do those before the double that begins it.
+        and case.turn.points
+        in (before(case).counted, 0 if before(case).won else before(case).points)
+    ),
+    "host_crowd": lambda case: True,
+    "bot_won": lambda case: match_won(case) and case.table.seats[case.after.winner].bot,
+    "bot_lost": lambda case: winner(case) and any(one.bot for one in case.table.seats),
+    "bot_boots": lambda case: (
+        next_is_bot(case)
+        and not any(
+            one.match == case.turn.match and one.bot for one in case.diary.turns
+        )
+    ),
+    "bot_next": lambda case: next_is_bot(case),
+    "bot_great": lambda case: case.turn.bot and case.turn.points >= 140,
+    "bot_bust": lambda case: case.turn.bot and case.turn.bust,
+    "bot_good": lambda case: case.turn.bot and not case.turn.bust,
+    "bot_low": lambda case: case.turn.bot,
+    "bot_closer": lambda case: case.turn.bot,
+}
+
+
+def next_is_bot(case: Case) -> bool:
+    return case.after.winner is None and case.after.seats[case.after.up].bot
+
+
+def tight(case: Case) -> bool:
+    """The one who lost had nearly won, or was close."""
+    side = case.table.side(case.turn.winner)
+    others = [left for at, left in enumerate(case.turn.left) if at not in side]
+    return bool(others) and min(others) <= 60
+
+
+# What a word of `when` claims, for a saying to a visit.
+STATES: dict[str, Callable[[Case], bool]] = {
+    "company": HOST["company"],
+    "alone": HOST["alone"],
+    "single": lambda case: len(case.people) == 1,
+    "two": HOST["two"],
+    "three": HOST["three"],
+    "evening": evening,
+    "known": HOST["known"],
+    "above": lambda case: case.turn.points >= max(60, 1.5 * usual(case)),
+    "weak": lambda case: (
+        not case.turn.bust
+        and (
+            case.turn.points <= max(8, usual(case))
+            or (not case.turn.counted and case.turn.points < 40)
+        )
+    ),
+    "over": lambda case: (
+        case.turn.lacked is not None and case.turn.points > case.turn.lacked
+    ),
+    "tight": tight,
+    # How the other games end by their last round, this diary does not know.
+    "rounds": lambda case: case.turn.by_rounds or not case.turn.x01,
+    "x01": lambda case: case.turn.x01,
+    # No leg for whoever lost, and a hundred points at least were missing.
+    "clear": lambda case: (
+        case.turn.x01
+        and not case.table.seats[case.seat - 1].match_legs
+        and case.turn.left[case.seat - 1] > 100
+    ),
+    "at_once": lambda case: (
+        case.table.rules["out_mode"] == "double"
+        and case.turn.tries == 1
+        and not missed(case)
+    ),
+    "dawdles": lambda case: True,
+}
+
+
+def within(count: int, value: str) -> bool:
+    least, _, most = value.partition("-")
+    return int(least) <= count and (not most or count <= int(most))
+
+
+def times(case: Case, value: str) -> bool:
+    who = case.who(case.seat)
+    if case.moment == "lost":
+        # Those between two people: the bot has words of its own.
+        lost = [
+            one
+            for one in case.diary.results
+            if len(one.who) == 2 and "#bot" not in one.who and who in one.who
+        ]
+        return within(sum(who not in one.winners for one in lost) + 1, value)
+    return within(case.count(case.moment, who) + 1, value)
+
+
+def laughs_about(case: Case, what: str, own: bool) -> bool:
+    """It happened again and again tonight."""
+    now = case.turn is not None and comes(case.turn, what)
+    if own and case.count(what, case.who(case.seat)) + now < 3:
+        return False
+    return case.count(what) + now >= 3
+
+
+VALUES: dict[str, Callable[[Case, str], bool]] = {
+    "points": lambda case, value: within(case.turn.points, value),
+    "beds": lambda case, value: case.turn.beds == value.split(","),
+    "misses": lambda case, value: (case.turn.beds or []).count("MISS") == int(value),
+    "times": times,
+    "ever": lambda case, value: within(case.count(case.moment) + 1, value),
+    "had": lambda case, value: case.count(value, case.who(case.seat)) > 0,
+    "all": lambda case, value: (
+        len(case.people) >= int(value)
+        and not case.count(case.moment, case.who(case.seat))
+        and all(
+            case.count(case.moment, case.who(at)) > 0
+            for at in case.people
+            if at != case.seat
+        )
+    ),
+    "played": lambda case, value: within(len(case.diary.results), value),
+    "legs": lambda case, value: within(
+        case.table.seats[case.seat - 1].match_legs + 1, value
+    ),
+    "from": lambda case, value: within(case.turn.start[case.turn.seat], value),
+    "gag": lambda case, value: laughs_about(
+        case, value, own=case.turn is not None and not case.moment.startswith("host_")
+    ),
+    "joke": lambda case, value: laughs_about(case, value, own=False),
+    "prize": lambda case, value: earned(case, value),
+    # Only a tournament knows who has gone home, and has more than a first place.
+    "away": lambda case, value: False,
+}
+
+
+def earned(case: Case, prize: str) -> bool:
+    """Whether nobody has done more of it, and the number in the line is right."""
+    diary, (who,) = case.diary, case.called
+    if who not in {turn.who for turn in diary.turns}:
+        return False
+    if prize in ("there", "promised"):
+        return prize == "there" or diary.promised == who
+    if prize == "comeback":
+        return any(
+            far_back(diary, turn)
+            for turn in diary.turns
+            if turn.who == who and turn.x01
+        )
+    did = diary.legs if prize == "legs" else diary.did(prize)
+    number = case.told["places"].get(prize)
+    return (
+        did[who] == max(did.values()) > 0
+        and number in (None, str(did[who]))
+        and (prize != "legs" or diary.leaders() != [who])
+    )
+
+
+def far_back(diary: Any, turn: Turn) -> bool:
+    """Whether somebody was a hundred points behind in a leg, and in front with this
+    visit."""
+    leg = [
+        one
+        for one in diary.turns
+        if (one.match, one.leg, one.who) == (turn.match, turn.leg, turn.who)
+    ]
+    others = [at for at in range(len(turn.left)) if at not in turn.side]
+    return ahead(turn, [*turn.side]) > 0 and any(
+        one.start[one.seat] - min(one.start[at] for at in others) >= 100 for one in leg
+    )
+
+
+# What tells one player from another, and what answers the question of the evening.
+NAMED = {
+    *("last", "streak", "same", "front", "level", "never", "champion", "near"),
+    *("stopped", "beaten", "defended", "crowned", "returned", "new", "known"),
+    *("times", "had", "all", "gag", "turned", "open", "asks"),
+    *("prize", "first", "tied", "shared", "nameless", "away", "speech"),
+}
+ANSWERS = ("stopped", "beaten", "defended", "open")
+
+
+# What a word of `when` claims of somebody who walks on. What a profile knows of all the
+# evenings before, this diary doesn't.
+WALKS: dict[str, Callable[[Case, str], bool]] = {
+    "champion": lambda case, who: who == case.diary.champion,
+    "new": lambda case, who: who not in case.diary.threw,
+    "won": lambda case, who: case.last is not None and who in case.last.winners,
+    "front": lambda case, who: case.diary.front() == who,
+    "bot": lambda case, who: who == "#bot",
+    **dict.fromkeys(
+        ("maximum", "finisher", "away", "winless", "regular"), lambda case, who: True
+    ),
+}
+
+
+def enters(case: Case) -> list[str]:
+    """What of those who walk on isn't true."""
+    found = []
+    for walk in case.told.get("walks", ()):
+        who = case.table._key(case.table.seats[walk["seat"] - 1])
+        for line in walk["say"].values():
+            for word in LINES[line].get("when", "").split():
+                guest = who[0] == "#" and who != "#bot"
+                if not guest and not WALKS[word](case, who):
+                    found.append(f"{line} {word}: {LINES[line]['say']} {who}")
+    return found
+
+
+def wrong(case: Case) -> list[str]:
+    """What of a saying isn't true, by its line."""
+    found = enters(case)
+    if case.moment in MOMENTS and not MOMENTS[case.moment](case):
+        found.append(f"the moment {case.moment}")
+    states = HOST if case.moment.startswith("host_") else STATES
+    guests = any(who[0] == "#" and who != "#bot" for who in case.here)
+    for language, line in case.told["say"].items():
+        for word in LINES[line].get("when", "").split():
+            if guests and word.partition("=")[0] in NAMED:
+                # Whoever has no name can be anybody.
+                continue
+            if word in ANSWERS and not asked(case, language):
+                found.append(f"{line} {word}: nobody has asked: {LINES[line]['say']}")
+            what, _, value = word.partition("=")
+            true = VALUES[what](case, value) if value else states[what](case)
+            if not true:
+                found.append(f"{line} {word}: {LINES[line]['say']}")
+    return found

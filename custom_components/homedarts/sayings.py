@@ -39,6 +39,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from .const import LANGUAGES
 from .evening import Evening, Kept, Seat, Share, key_of
+from .guard import nothing, only_talks
 from .profiles import BREAKFAST
 
 if TYPE_CHECKING:
@@ -64,6 +65,7 @@ HIGH_FINISH = 100
 # From this score on, few points can be a plan: a way to leave a double.
 SETUP = 180
 LITTLE = 15
+FEW = 40
 # Darts at a double that missed in a leg until somebody has something to say.
 MISSED_DOUBLES = 4
 # How far behind makes a comeback, how close the others are then, how far ahead is far,
@@ -349,6 +351,7 @@ class Settings:
         """Whether children play along, so that there is nothing but the nice ones."""
         return self.children or self.mood == CHILDREN
 
+    @only_talks(lambda: NICE)
     def level(self, seats: Sequence[Seat], seat: int) -> str:
         """How far a saying to the player in a seat, from 1, may go. While somebody plays
         along who is left out of it, nobody swears at anybody, and what is said of the
@@ -460,6 +463,10 @@ class Scene:
     # and what has become of it since its visit before: up, down or closer.
     bot_next: int | None = None
     boots: bool = False
+    # Everybody has finished a match here before, and how many legs of the match each seat
+    # had won before the visit.
+    known: bool = False
+    legs: Sequence[int] = ()
     dawdles: bool = False
     pace: str | None = None
 
@@ -548,16 +555,31 @@ _STATES: dict[str, Callable[[Scene], bool]] = {
         scene.seen.own.visits > 2
         and scene.seen.points >= max(60, 1.6 * scene.seen.own.average)
     ),
-    "weak": lambda scene: scene.seen.weak,
+    # Good darts that count for nothing are no weak ones: too many, or before the double
+    # that begins a leg.
+    "weak": lambda scene: (
+        scene.seen.weak and not scene.seen.bust and scene.seen.points < FEW
+    ),
     # A bust with too many points, not one that lacks the double.
-    "over": lambda scene: (scene.seen.start or 0) < scene.seen.points,
+    "over": lambda scene: (
+        scene.seen.points > (scene.seen.start or scene.seen.lacked or 0)
+    ),
     "tight": lambda scene: scene.tight,
+    # Nobody else had a chance: no leg of the match, and far too many points left.
+    "clear": lambda scene: (
+        bool(scene.left)
+        and not any(scene.legs[seat - 1] for seat in scene.losers)
+        and min(scene.left[seat - 1] for seat in scene.losers) > BEHIND
+    ),
     "evening": lambda scene: is_evening(scene.seen.now),
+    "known": lambda scene: scene.known,
     # The last round decided it, and no dart.
     "rounds": lambda scene: scene.leg is not None and scene.leg["how"] == "rounds",
     "x01": lambda scene: scene.seen.start is not None,
-    # The first dart at a double wins the leg.
-    "at_once": lambda scene: scene.tale.doubles == 0 and scene.seen.tries == 1,
+    # The first dart at a double wins a leg of X01 that has to end with one.
+    "at_once": lambda scene: (
+        scene.seen.double_out and scene.tale.doubles == 0 and scene.seen.tries == 1
+    ),
     "dawdles": lambda scene: scene.dawdles,
 }
 _VALUES: dict[str, Callable[[Scene, str, str, int], bool]] = {
@@ -580,6 +602,12 @@ _VALUES: dict[str, Callable[[Scene, str, str, int], bool]] = {
     ),
     # With this one, a moment has come to everybody who plays.
     "all": _all_had,
+    # So many matches of the evening are over, and so many legs of the match are won with
+    # this one.
+    "played": lambda scene, value, moment, seat: _within(
+        0 if scene.evening.over(scene.seen.now) else scene.evening.matches, value
+    ),
+    "legs": lambda scene, value, moment, seat: _within(scene.legs[seat - 1] + 1, value),
     # X01: with so many points left, the visit began.
     "from": lambda scene, value, moment, seat: _within(scene.seen.start or 0, value),
     "gag": _runs,
@@ -629,22 +657,30 @@ def _visit(scene: Scene) -> list[tuple[str, int]]:
         changed = [f"bot_{scene.pace}"] if scene.pace else []
         found = [name for name, true in _BOT.items() if true(seen)]
         return [(name, seen.seat) for name in changed + found]
-    found = [name for name, true in _TRUE.items() if true(scene)]
-    told = [(name, seen.seat) for name in found]
-    told += [("melts", seat) for seat in _caught(scene)]
+    told = []
+    if seen.beds:
+        # Nobody has thrown in a visit that is passed.
+        told = [(name, seen.seat) for name, true in _TRUE.items() if true(scene)]
+        told += [("melts", seat) for seat in _caught(scene)]
     if scene.bot_next:
         told.append(("bot_boots" if scene.boots else "bot_next", scene.bot_next))
     return told
 
 
 def _caught(scene: Scene) -> list[int]:
-    """The seat of whoever was far ahead and feels the breath of the player now."""
-    seen = scene.seen
-    ahead = -BEHIND if seen.ahead is None else seen.ahead
-    if not scene.left or seen.own.worst < BEHIND or not -NEAR <= ahead <= 0:
+    """The seat of whoever leads, was far ahead of the player before and feels their
+    breath now."""
+    seen, chased = scene.seen, scene.seen.own.chased
+    if seen.ahead is None or not -NEAR <= seen.ahead <= 0:
         return []
-    best = min(scene.others, key=lambda seat: scene.left[seat - 1])
-    return [] if scene.seats[best - 1].bot else [best]
+    first = max(seen.leads.values(), default=0)
+    return [
+        seat
+        for seat, lead in seen.leads.items()
+        if lead == first
+        and max(lead, chased.get(str(seat), 0)) >= BEHIND
+        and not scene.seats[seat - 1].bot
+    ][:1]
 
 
 def _is_good(scene: Scene) -> bool:
@@ -776,6 +812,7 @@ class Sayings:
         ]
         return self.behind
 
+    @only_talks(nothing)
     def of(self, scene: Scene) -> dict[str, Any] | None:
         """The saying that a visit brings, as its fact tells it, or None."""
         settings, seen = self.settings, scene.seen
@@ -920,6 +957,7 @@ class Sayings:
 
     # -- the visits that are booked --------------------------------------------------
 
+    @only_talks(nothing)
     def book(self, scene: Scene, told: Iterable[dict[str, Any]]) -> None:
         """The visit is over: the next ones know of it, and so does the evening. Only for
         a visit that is part of the evening."""
@@ -935,20 +973,16 @@ class Sayings:
                 self.evening.of(scene.seats[seat - 1]).came_to(moment)
                 self.evening.together.came_to(moment)
         tale = self.tale(seen.match, seen.seat, seen.leg)
-        # A visit that ends the leg with fewer darts has none.
-        missed = max(0, len(seen.at_doubles) - seen.won)
         self.tales[seen.seat - 1] = Tale(
             seen.leg,
-            tale.doubles + missed,
+            tale.doubles + seen.off_doubles,
             int(tale.led or any(fact["moment"] == "leads" for fact in told)),
         )
         self.evening.waited += 1
         for fact in told:
             self.heard(fact, scene.seats)
-        if scene.match and scene.leg:
-            shares = [self.evening.of(seat) for seat in scene.seats]
-            self.evening.won(shares, shares[scene.leg["seat"] - 1])
 
+    @only_talks(nothing)
     def heard(
         self,
         told: dict[str, Any],
@@ -976,6 +1010,12 @@ class Sayings:
         evening.in_a_row = evening.in_a_row + 1 if same else 1
         evening.hears, evening.waited = share.key, 0
 
+    @only_talks(nothing)
+    def leg_again(self, leg: int) -> None:
+        """A leg starts again under its number: what it brought so far counts no more."""
+        self.tales = [Tale() if tale.leg == leg else tale for tale in self.tales]
+
+    @only_talks(nothing)
     def leave(self, seat: int) -> None:
         """A player left the match: those behind move up."""
         del self.tales[seat - 1 : seat]
@@ -983,6 +1023,7 @@ class Sayings:
 
     # -- stored data -------------------------------------------------------------------
 
+    @only_talks(dict)
     def stored(self) -> dict[str, Any]:
         """What belongs to the game; the settings are stored beside it."""
         return {
@@ -991,6 +1032,7 @@ class Sayings:
             "behind": self.behind,
         }
 
+    @only_talks(nothing)
     def restore(self, saved: object) -> None:
         data = saved if isinstance(saved, dict) else {}
         match, tales = data.get("match"), data.get("tales")

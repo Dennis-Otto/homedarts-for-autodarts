@@ -29,7 +29,9 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from . import ceremony, host
 from .ceremony import Step, Tour
 from .clock import GONE, Clock
+from .doubles import ANY_DOUBLE
 from .evening import Evening, Share
+from .guard import nothing, only_talks
 from .moments import parse_moment, stamp
 from .sayings import CALLS, CLOSE, OFF, Scene, Settings
 from .scoring import BULL_25_50, score
@@ -65,7 +67,7 @@ TAKEOUT = 99
 # What a dart can be aimed at besides a number and a single bed. In the attributes of
 # the games, the bull is `25` where both of its beds count and `50` where only the
 # bullseye does; here `BULL` is always the bullseye.
-AIMS = {"D": "any_double", "T": "any_treble", "25": "any_bull", "50": "BULL"}
+AIMS = {"D": ANY_DOUBLE, "T": "any_treble", "25": "any_bull", "50": "BULL"}
 
 # The highest visit of a board so far is told from this many points on.
 TOLD_VISIT = 100
@@ -325,6 +327,7 @@ class Moments:
         kept = [*earlier, *told]
         self.told = tuple(kept[-max(KEPT_FACTS, len(told)) :])
 
+    @only_talks(nothing)
     def leave(self, seat: int, since: int) -> None:
         """A player left the match that began with the visit `since`: the seats behind
         move up, in its facts as well, and what happened to the player or by them is
@@ -345,6 +348,7 @@ class Moments:
             and not any(names_seat(entry.get(key), seat) for key in SEATS)
         )
 
+    @only_talks(dict)
     def stored(self) -> dict[str, Any]:
         return {
             "last": self.last,
@@ -365,6 +369,7 @@ class Moments:
         ]
         return Landed(visit, len(darts), max(darts, default=self.told[-1]["id"]))
 
+    @only_talks(nothing)
     def restore(self, saved: object) -> None:
         """The facts as stored; what is no fact is left out."""
         data = saved if isinstance(saved, dict) else {}
@@ -451,6 +456,7 @@ class Teller(Moments):
         self._left: Sequence[str] = ()
         self._waits = False
 
+    @only_talks(dict)
     def stored(self) -> dict[str, Any]:
         """The facts, and since when nobody plays: who switches Home Assistant off and on
         after a match gets the end of the evening all the same."""
@@ -460,11 +466,13 @@ class Teller(Moments):
             "closed": stamp(self.closed) if self.closed and waits else None,
         }
 
+    @only_talks(nothing)
     def restore(self, saved: object) -> None:
         super().restore(saved)
         closed = parse_moment(saved.get("closed") if isinstance(saved, dict) else None)
         self.closed = closed if closed and closed.tzinfo else None
 
+    @only_talks(list)
     def follow(self, now: datetime) -> list[tuple[str, dict[str, Any]]]:
         """The darts of the visit on the board, as they are now; returns the trick that
         they brought, for whoever hears of the events of the board."""
@@ -472,8 +480,7 @@ class Teller(Moments):
         last = self.last
         self.hour = now.hour
         at = self.land(match.visit_id, len(match._thrown()), now)
-        self.watch(now)
-        self.clock.follow(len(match._thrown()), now)
+        self._time(now)
         if match._thrown():
             # The match has begun, and what was called before it with it.
             self._names = {}
@@ -489,6 +496,13 @@ class Teller(Moments):
         )
         return self._tricks(last)
 
+    @only_talks(nothing)
+    def _time(self, now: datetime) -> None:
+        """The clock follows the darts on the board."""
+        self.watch(now)
+        self.clock.follow(len(self._match._thrown()), now)
+
+    @only_talks(nothing)
     def watch(self, now: datetime) -> None:
         """Whoever is up now has their own clock, also where no dart has told of it, as in
         a new game: nobody has waited for them yet, however long the last one stood still."""
@@ -515,7 +529,8 @@ class Teller(Moments):
             events.append(("trick", {**self._match._who(entry["seat"] - 1), **details}))
         return events
 
-    def end(self, now: datetime) -> Ended:
+    @only_talks(nothing)
+    def end(self, now: datetime) -> Ended | None:
         """The visit whose darts were pulled, before the game books it."""
         match = self._match
         at = self.land(match.visit_id, len(match._thrown()), now)
@@ -532,6 +547,7 @@ class Teller(Moments):
             scene,
         )
 
+    @only_talks(list)
     def book(
         self,
         ended: Ended | None,
@@ -539,7 +555,8 @@ class Teller(Moments):
         now: datetime,
     ) -> list[tuple[str, dict[str, Any]]]:
         """The visit once the game booked it, with the events that this brought; None
-        for darts that no game counts. Returns the trick that only the takeout told."""
+        for darts that no game counts and for a visit that nothing can be told of.
+        Returns the trick that only the takeout told."""
         self._booked = None
         if ended is None:
             return []
@@ -561,10 +578,7 @@ class Teller(Moments):
         if scene and not won:
             # What the last round of a leg decides is known only now.
             scene = self._decided(scene, facts)
-            said = any(fact.kind == "saying" for fact in facts)
-            hushed = ended.visit == self._hushed or self._called()
-            if scene.leg and not (said or hushed):
-                facts += self._new(match.sayings.of(scene), None)
+            facts += self._of_the_round(scene, facts, ended.visit)
         facts += self._between(facts, ended, now)
         self.tell(ended.visit, ended.seat, facts, ended.darts, now, offset=ended.offset)
         # Complete before its darts were pulled, or the end of a leg.
@@ -589,8 +603,6 @@ class Teller(Moments):
         if match.stakes_of(match.current) == "match":
             # What the visit changed for the others made the next dart one for the match.
             self._take_back(lambda _: True)
-        # A leg that begins with the takeout has the next number already.
-        match.visit_id = max(match.visit_id, ended.visit + 1)
         if match.over:
             self._rest(now)
             self.parting = None
@@ -612,6 +624,10 @@ class Teller(Moments):
 
     def evening(self) -> Evening:
         """The evening with what the visit on the board has brought so far."""
+        return self._with_visit() or self._match.evening
+
+    @only_talks(nothing)
+    def _with_visit(self) -> Evening | None:
         match, evening = self._match, self._match.evening
         if match.visit_id == evening.left_out:
             return evening
@@ -622,6 +638,7 @@ class Teller(Moments):
         at = self.landed_at()
         return evening.with_visit(facts, match.seats_taken, match.played, at)
 
+    @only_talks(nothing)
     def best(self, best: dict[str, Any], leg: bool, now: datetime) -> None:
         """A best of the board that the visit booked last brought in a game: by the
         player who threw it, or with `leg` by the winner of the leg it ended."""
@@ -632,16 +649,20 @@ class Teller(Moments):
             seat = self._match.legs[0]["player"]
         self.tell_best(visit, seat, best, now)
 
+    @only_talks(nothing)
     def tell_of_bot(
         self, seat: int, kind: str, details: dict[str, Any], now: datetime
     ) -> None:
         """What the visit booked last did to the bot in this seat: it speeds up or
         slackens with its players, or steps closer to the board."""
-        assert self._booked is not None
+        if self._booked is None:
+            # Nothing was told of the visit that did it.
+            return
         visit, _ = self._booked
         entry = {"id": self._next(now), "visit": visit, "seat": seat, "type": kind}
         self._keep(list(self.told), [{**entry, "dart": None, **details}])
 
+    @only_talks(nothing)
     def complete(self) -> dict[str, Any] | None:
         """The visit on the board as it was told, once nothing more can be thrown in it;
         None before, and for one that went too far."""
@@ -649,11 +670,13 @@ class Teller(Moments):
         visit = next((fact for fact in facts if fact["type"] == "visit"), None)
         return None if visit is None or visit["bust"] else visit
 
+    @only_talks(bool)
     def wins_leg(self) -> bool:
         """Whether a dart of the visit on the board has decided the leg."""
         facts = self._of_visit(self._match.visit_id)
         return any(fact["type"] == "leg_won" for fact in facts)
 
+    @only_talks(nothing)
     def ahead(self, bests: list[tuple[int, dict[str, Any]]], now: datetime) -> None:
         """The bests that the visit on the board brings once it is booked, each with its
         seat: told with the dart that sets them. Those that a correction took back go."""
@@ -707,20 +730,21 @@ class Teller(Moments):
             facts.append(visit)
             if not match.bulling:
                 seen = self._seen(visit, count, at)
-                if trick := match.tricks.of(seen):
+                if seen and (trick := match.tricks.of(seen)):
                     facts.append(Fact("trick", trick, count.done, whole=True))
         if count.leg:
             facts += self._leg(count.leg, count.done)
         if thrown and self._called():
             facts += self._at_last(match.up + 1, at)
-        if seen and match.mode.playing:
-            scene = self._decided(self._scene(seen), facts)
+        if seen and match.mode.playing and (scene := self._scene(seen)):
+            scene = self._decided(scene, facts)
             facts += self._say(scene, count.done)
         return facts, seen, scene
 
     # -- the sayings, see sayings.py ---------------------------------------------
 
-    def _scene(self, seen: Seen) -> Scene:
+    @only_talks(nothing)
+    def _scene(self, seen: Seen) -> Scene | None:
         """A visit with the game around it."""
         match = self._match
         side = match._side(match.current)
@@ -753,6 +777,12 @@ class Teller(Moments):
             tension=match.tension(played),
             bot_next=bot_next,
             boots=not match.tricks.story(match.serial, bot).visits,
+            known=all(
+                match.profiles.seasoned(seat.name)
+                for seat in match.seats_taken
+                if not seat.bot
+            ),
+            legs=[player.match_legs for player in match.players],
             dawdles=match.bot_delay >= DAWDLES,
             pace=self._bot_changed(seen.seat) if seen.bot else None,
         )
@@ -793,6 +823,7 @@ class Teller(Moments):
         drawn = any(fact.kind == "match_drawn" for fact in facts)
         return replace(scene, leg=None if drawn else leg, match=won, match_dart=False)
 
+    @only_talks(list)
     def _say(self, scene: Scene, at: int | None) -> list[Fact]:
         """What the caller says to a visit; one that began with a call or with the match
         has had enough. It is chosen once: as long as the darts are the same, the visit
@@ -807,6 +838,14 @@ class Teller(Moments):
             if fact["type"] == "visit" and fact["beds"] == seen.beds:
                 return self._said(at, whole=True)
         return self._new(self._match.sayings.of(scene), at)
+
+    @only_talks(list)
+    def _of_the_round(self, scene: Scene, facts: list[Fact], visit: int) -> list[Fact]:
+        """What the caller says to a leg that only the takeout decided."""
+        said = any(fact.kind == "saying" for fact in facts)
+        if not scene.leg or said or visit == self._hushed or self._called():
+            return []
+        return self._new(self._match.sayings.of(scene), None)
 
     @staticmethod
     def _new(told: dict[str, Any] | None, at: int | None) -> list[Fact]:
@@ -828,6 +867,7 @@ class Teller(Moments):
         told = match.sayings.told(moment, seats, seat, match.visit_id, now)
         return [Fact("saying", told, at)] if told else []
 
+    @only_talks(list)
     def _at_last(self, seat: int, now: datetime) -> list[Fact]:
         """The first dart of whoever was called is greeted, once, and never before one
         that can win the match."""
@@ -838,6 +878,7 @@ class Teller(Moments):
             return self._said(1, whole=False)
         return self._speak("at_last", seat, now, 1)
 
+    @only_talks(nothing)
     def settle(self, now: datetime) -> None:
         """The people at the board chose what they want to hear: a saying that they don't
         want any more is taken back, so whoever says it falls silent."""
@@ -845,6 +886,7 @@ class Teller(Moments):
         seats = match.seats_taken
         self._take_back(lambda fact: not match.sayings.allows(fact, seats, others))
 
+    @only_talks(nothing)
     def _take_back(self, unwanted: Callable[[dict[str, Any]], bool]) -> None:
         """Takes sayings of this match back; no other one comes in their place."""
         gone = [
@@ -863,6 +905,7 @@ class Teller(Moments):
         told = self._of_visit(self._match.visit_id)
         return any(fact.get("moment") in ("wait", "wait_more") for fact in told)
 
+    @only_talks(nothing)
     def _book_sayings(self, scene: Scene, told: list[dict[str, Any]]) -> None:
         """What was said with a visit that is over, and how fast it was."""
         match, visit = self._match, scene.seen.visit
@@ -876,6 +919,7 @@ class Teller(Moments):
         )
         self.clock.book(visit, match.evening.of(scene.seats[scene.seen.seat - 1]))
 
+    @only_talks(nothing)
     def due(self, now: datetime, tour: Tour = NO_TOUR) -> datetime | None:
         """When the player at the board has taken so long that the caller asks; None
         while nobody waits for a dart, and before one that can win the match. Once it is
@@ -906,6 +950,7 @@ class Teller(Moments):
         seats = range(1, len(match.players) + 1)
         return due + timedelta(seconds=host.lasts(opening, seats))
 
+    @only_talks(bool)
     def call(self, now: datetime, tour: Tour = NO_TOUR) -> bool:
         """The caller asks where the player at the board is, or about the dart in the
         hand, or the host has something to say after a match; whether anything was
@@ -913,10 +958,11 @@ class Teller(Moments):
         match, clock = self._match, self.clock
         if self._rests():
             return self._after(now, tour)
-        settings, seat = match.sayings.settings, match.current + 1
         moment = "slow" if clock.darts else "wait_more" if clock.called else "wait"
+        # First of all: a call that fails must not be due again at once.
         clock.nudged = clock.nudged or bool(clock.darts)
         clock.called += not clock.darts
+        settings, seat = match.sayings.settings, match.current + 1
         # Not always, and one that wasn't called at first isn't later either.
         chance = match.sayings.luck(match.visit_id).random()
         if chance >= CALLS[settings.pace]:
@@ -1005,6 +1051,7 @@ class Teller(Moments):
                 settings.guard(board.sayings.settings)
         return settings
 
+    @only_talks(float)
     def speaks(
         self, now: datetime, shows: Collection[int] = (), late: float = 0
     ) -> float:
@@ -1028,6 +1075,7 @@ class Teller(Moments):
         told = self._of_visit(self._match.visit_id)
         return next((one for one in told if one.get("moment") in host.OPENINGS), {})
 
+    @only_talks(bool)
     def open(self, now: datetime) -> bool:
         """A match begins and nobody has thrown: the host welcomes everybody, or says who
         plays. Where somebody still chooses the game, once is enough, and whoever joins
@@ -1065,6 +1113,7 @@ class Teller(Moments):
         chances = None if first else host.OPENS
         return self._host(moment, Step(true=true), match.visit_id, now, chances)
 
+    @only_talks(bool)
     def walk_on(
         self, now: datetime, hall: host.Hall, board: str | None, *, final: bool
     ) -> bool:
@@ -1137,6 +1186,7 @@ class Teller(Moments):
         self._add(said, now)
         return True
 
+    @only_talks(list)
     def _between(self, facts: list[Fact], ended: Ended, now: datetime) -> list[Fact]:
         """What the host says of the match once a leg is over and the darts are pulled,
         where nobody has just heard something about the dart that won it."""
@@ -1188,6 +1238,7 @@ class Teller(Moments):
             return False
         return last - began >= host.LONG
 
+    @only_talks(nothing)
     def end_evening(self, now: datetime) -> None:
         """Somebody ends the evening after its last match: the host does what he does
         after a long rest, if they are still there and he hasn't yet, for an evening that
@@ -1207,6 +1258,7 @@ class Teller(Moments):
             self.parting, self._parted = copy.deepcopy(evening), match.serial
             self._rest(now)
 
+    @only_talks(nothing)
     def crown(
         self,
         podium: list[str],
@@ -1315,7 +1367,8 @@ class Teller(Moments):
         true = host.closing(seats, evening, winner, near, now)
         return Step(true=true, numbers=host.numbers(evening))
 
-    def _seen(self, visit: Fact, count: Count, now: datetime) -> Seen:
+    @only_talks(nothing)
+    def _seen(self, visit: Fact, count: Count, now: datetime) -> Seen | None:
         """The visit as the tricks see it, see tricks.py."""
         match, seat, beds = self._match, self._match.current, visit.details["beds"]
         return Seen(
@@ -1328,6 +1381,7 @@ class Teller(Moments):
             beds=beds,
             places=[match._position(at) for at in range(len(beds))],
             aims=[match.mode.aimed(at) for at in range(len(beds))],
+            each=[self._points(dart) for dart in match._thrown()],
             points=visit.details["points"],
             scored=count.scored,
             marks=count.marks,
@@ -1337,7 +1391,9 @@ class Teller(Moments):
             won=count.leg is not None,
             darts=match.players[seat].match_darts,
             **match.mode.standing(count),
-            **match.tricks.before(match.serial, match.seated(seat), now),
+            **match.tricks.before(
+                match.serial, match.leg_number, match.seated(seat), now
+            ),
         )
 
     def _points(self, dart: dict[str, Any]) -> int:

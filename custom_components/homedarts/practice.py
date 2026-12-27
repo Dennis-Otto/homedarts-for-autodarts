@@ -43,6 +43,7 @@ from .drills import DRILLS, Drill, make_drill
 from .evening import Evening, Seat, Share, key_of
 from .facts import Teller, names_seat, seats_without
 from .form import Effort, Form, Levels
+from .guard import only_talks
 from .modes import (
     PARTY_RULES,
     STATS_KEYS,
@@ -589,6 +590,7 @@ class PracticeGame:
             if self.mode.playing
             else None
         )
+        self._up_at_the_bull()
         stats = saved.get("leg_stats")
         self.leg_stats = [
             {key: record[key] for key in STATS_KEYS}
@@ -1291,6 +1293,8 @@ class PracticeGame:
             for _, key in HIGH_VISITS:
                 left = getattr(tally, key) - getattr(player, key)
                 setattr(tally, key, max(0, left))
+        self.tricks.leg_again(self.leg_number)
+        self.sayings.leg_again(self.leg_number)
         self._next_leg()
 
     def _next_leg(self) -> None:
@@ -1308,6 +1312,8 @@ class PracticeGame:
             self.rival.leg()
         self.bot_tries, self._moved = 0, False
         self.current = self.starter
+        # A leg can start again while they throw at the bull, which goes on.
+        self._up_at_the_bull()
         self._skip, self._gone = len(self._visit), None
         self._announced = None
 
@@ -1801,11 +1807,15 @@ class PracticeGame:
         effort = self.mode.effort() if booked and not self.bulling else None
         leg = self.serial, self.leg_number
         ended = self.facts.end(now) if booked else None
+        visit = self.visit_id
         if not self.mode.playing:
             events = self.mode.book(now)
         elif booked:
             events = self._book_bull_off() if self.bulling else self.mode.book(now)
         events = [*self.facts.book(ended, events, now), *events]
+        if booked:
+            # A leg that begins with the takeout has the next number already.
+            self.visit_id = max(self.visit_id, visit + 1)
         if effort and seat == self.bot_seat:
             self._bot_threw(effort, leg == (self.serial, self.leg_number), now)
         elif effort:
@@ -1856,7 +1866,7 @@ class PracticeGame:
     @property
     def up(self) -> int:
         """The seat at the board, also in the bull-off."""
-        return self.bulling.thrower if self.bulling else self.current
+        return self.current
 
     def side_seats(self, index: int) -> list[int]:
         """The seats of a player and of their partner in a team, from 1."""
@@ -1906,6 +1916,7 @@ class PracticeGame:
         finally:
             self.current, self._visit, self._skip = now
 
+    @only_talks(lambda: CALM)
     def tension(self, progress: float) -> int:
         """How tense the match is before the next dart, from 0 to 4, once so much of the
         leg is played, see sayings.tension. Calm, where nobody plays, and relaxed, where
@@ -2035,6 +2046,7 @@ class PracticeGame:
             if self.bulling:
                 # Who throws first is decided anew among those who stay.
                 self.bulling = BullOff(list(range(players - 1)))
+                self._up_at_the_bull()
                 up = True
         elif up:
             # Out of Killer. The last one has won once the darts are pulled.
@@ -2096,6 +2108,12 @@ class PracticeGame:
             return None
         return None if bulling.follower == self.bot_seat else bulling.follower
 
+    def _up_at_the_bull(self) -> None:
+        """Whoever throws at the bull is the player at the board, for everything that
+        tells of them."""
+        if self.bulling:
+            self.current = self.bulling.thrower
+
     def _book_bull_off(self) -> Events:
         """The dart that counts is booked; the closest dart starts the match."""
         bulling, counted = self.bulling, self.bull_dart
@@ -2107,6 +2125,7 @@ class PracticeGame:
             self._thrown()[counted], self._position(counted), self.bull_off_distance
         )
         if winner is None:
+            self._up_at_the_bull()
             return [self._turn()]
         won = {"distance": bulling.distances[winner], "hit": bulling.hits[winner]}
         self.bulling = None
@@ -2656,6 +2675,7 @@ class PracticeGame:
             apart([self._own_dart(seat, share)])[0], self._highest(seat, share)
         )
 
+    @only_talks(list)
     def _likes(self, seat: Seat, bust: bool) -> list[str]:
         """What the dart in this seat is like now."""
         if seat.bot:

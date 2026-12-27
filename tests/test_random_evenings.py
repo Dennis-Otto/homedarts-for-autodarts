@@ -20,6 +20,11 @@ from .referee import CRICKETS, DRILLS
 SEEDS = range(1, 1 + int(os.environ.get("EVENINGS", "1")))
 
 
+@pytest.fixture(autouse=True)
+def no_tricks():
+    """Here, the small surprises come as well: they must not disturb a game."""
+
+
 async def play(evening: Evening, games: tuple[str, ...], visits: int = 10) -> None:
     for game in games:
         await evening.start(game)
@@ -59,16 +64,6 @@ KINDS: dict[str, Callable[[Evening], Awaitable[None]]] = {
     "double_knockout": lambda evening: evening.play_cup("double_knockout", 4),
     "groups_knockout": lambda evening: evening.play_cup("groups_knockout", 6),
 }
-
-
-@pytest.fixture
-def media(hass, tmp_path):
-    """A place for the backups."""
-    hass.config.config_dir = str(tmp_path)
-    folder = tmp_path / "media"
-    folder.mkdir()
-    hass.config.media_dirs = {"local": str(folder)}
-    hass.config.allowlist_external_dirs = {str(folder)}
 
 
 @pytest.mark.parametrize("seed", SEEDS)

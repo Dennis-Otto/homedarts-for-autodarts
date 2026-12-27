@@ -15,10 +15,19 @@ from __future__ import annotations
 import copy
 import itertools
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from datetime import datetime
 from typing import Any, NamedTuple
 
 STRAIGHT, DOUBLE, MASTER = "straight", "double", "master"
+# What a single dart can end a leg from.
+DOUBLES = {50, *range(2, 41, 2)}
+TREBLES = set(range(3, 61, 3))
+LAST_DART = {
+    DOUBLE: DOUBLES,
+    MASTER: DOUBLES | TREBLES,
+    STRAIGHT: DOUBLES | TREBLES | {25, *range(1, 21)},
+}
 
 
 class Dart(NamedTuple):
@@ -83,7 +92,12 @@ class Outcome:
     # The points of each of them, for the first nine.
     each: list[int] = field(default_factory=list)
     marks: int = 0
+    # The darts that a double could end the leg with, where it has to be one, and where a
+    # treble does it as well.
     at_double: int = 0
+    tries: int = 0
+    # Those that any bed at all could end it with.
+    chances: int = 0
     # A leg nobody wins, which is played again.
     tie: bool = False
     shanghai: bool = False
@@ -184,13 +198,15 @@ class X01(Leg):
         for dart in darts[:3]:
             left = self.left[side]
             done.used += 1
+            last = left == 50 or (left <= 40 and left % 2 == 0)
+            done.tries += last and out != STRAIGHT
             if not self.open[side]:
                 if not dart.fits(self.rules["in_mode"]):
                     done.each.append(0)
                     continue
                 self.open[side] = True
-            if out == DOUBLE and (left == 50 or (left <= 40 and left % 2 == 0)):
-                done.at_double += 1
+            done.chances += left in LAST_DART[out]
+            done.at_double += last and out == DOUBLE
             left -= dart.scores(bull)
             done.each.append(dart.scores(bull))
             too_far = (
@@ -218,6 +234,8 @@ class X01(Leg):
             points=visit.points,
             each=[visit.points, *[0] * (visit.darts - 1)],
             at_double=visit.at_double,
+            tries=visit.at_double,
+            chances=visit.at_double,
         )
 
     @property
@@ -739,6 +757,10 @@ CRICKETS = (
 )
 
 
+# Those in which every point on the board counts, for whoever threw it.
+SUMS = ("count_up", "gotcha")
+
+
 def average(points: int, darts: int) -> float | None:
     return round(points * 3 / darts, 2) if darts else None
 
@@ -759,6 +781,7 @@ class Seat:
     before: Counter[str] = field(default_factory=Counter)
     each: list[int] = field(default_factory=list)
     at_double: int = 0
+    chances: int = 0
     # The visits of 100 and more in the leg, and what the match summary shows.
     tons: Counter[str] = field(default_factory=Counter)
     match: Counter[str] = field(default_factory=Counter)
@@ -769,6 +792,7 @@ class Seat:
 
     def forget_leg(self) -> None:
         self.darts = self.points = self.marks = self.at_double = 0
+        self.chances = 0
         self.each, self.tons = [], Counter()
 
     def new_leg(self) -> None:
@@ -862,19 +886,222 @@ class Share:
         )
 
 
+@dataclass(frozen=True)
+class Turn:
+    """A visit of a match as the diary keeps it."""
+
+    match: int
+    leg: int
+    # The seat that threw it, from 0, whoever that is, and the seats of the own side.
+    seat: int
+    who: str
+    bot: bool
+    side: tuple[int, ...]
+    darts: list[Dart] | Total
+    x01: bool
+    # Whether the points on the board are what everybody plays for, and how many the
+    # thrower lacked before it, where somebody plays to a goal.
+    sums: bool
+    lacked: int | None
+    # What is on the board, and what counts of it.
+    points: int
+    counted: int
+    bust: bool
+    # What everybody has left before and after it: the fewer, the better. Where they
+    # count up, the points below zero.
+    start: list[int]
+    left: list[int]
+    # The darts at a double.
+    tries: int
+    # Who has won the leg with it, and whether the last round did that.
+    winner: int | None
+    by_rounds: bool
+
+    @property
+    def won(self) -> bool:
+        return self.winner is not None
+
+    @property
+    def beds(self) -> list[str] | None:
+        darts = self.darts
+        return None if isinstance(darts, Total) else [dart.bed for dart in darts]
+
+
+@dataclass(frozen=True)
+class Finished:
+    """A match that came to its end, with everybody in it and who has won it."""
+
+    who: tuple[str, ...]
+    winners: tuple[str, ...]
+
+
+@dataclass
+class Diary:
+    """What really happened, for whatever the caller claims about it."""
+
+    # Of this evening: its visits and matches, when the last visit was, and who won it.
+    turns: list[Turn] = field(default_factory=list)
+    results: list[Finished] = field(default_factory=list)
+    # The visits of the training whose points are those of a visit.
+    trained: list[tuple[str, int]] = field(default_factory=list)
+    # How often somebody has passed in a match, which is a visit that brings nothing.
+    passes: Counter[tuple[int, str]] = field(default_factory=Counter)
+    last_at: datetime | None = None
+    began: datetime | None = None
+    good_night: datetime | None = None
+    # The languages in which the caller has asked who stops the last champion.
+    asked: set[str] = field(default_factory=set)
+    # Whom he still needed today.
+    promised: str = ""
+    legs: Counter[str] = field(default_factory=Counter)
+    champion: str = ""
+    # Of all evenings: who has ever thrown, who has finished a match, and which two have
+    # finished one together.
+    threw: set[str] = field(default_factory=set)
+    # Who has something in the statistics: nobody knows for longer than an evening of
+    # somebody who goes home before a leg is over.
+    kept: set[str] = field(default_factory=set)
+    finished: set[str] = field(default_factory=set)
+    met: set[frozenset[str]] = field(default_factory=set)
+    matches: int = 0
+    # The last leg: its average from the start score and that score. And who missed a
+    # double for the match that the other one then won.
+    last_leg: tuple[float, int] = (0, 0)
+    near: str = ""
+
+    def __deepcopy__(self, memo: object) -> Diary:
+        """What it holds never changes, only which of it there are."""
+        kept = {
+            name: value.copy() if hasattr(value, "copy") else value
+            for name, value in vars(self).items()
+        }
+        return Diary(**kept)
+
+    def best(self) -> str:
+        """Who has won the most matches of an evening with more than one, and of those
+        the most legs; nobody where that are several, or the bot."""
+        if len(self.results) < 2:
+            return ""
+        wins = Counter(who for one in self.results for who in one.winners)
+        marks = {who: (wins[who], self.legs[who]) for who in {*wins, *self.legs}}
+        most = max(marks.values(), default=(0, 0))
+        first = [who for who, mark in marks.items() if mark == most]
+        return first[0] if len(first) == 1 and first != ["#bot"] else ""
+
+    def leaders(self) -> list[str]:
+        """Who has won the most matches and, of those, the most legs: several who are
+        level, and nobody where everybody is."""
+        wins = Counter(who for one in self.results for who in one.winners)
+        here = {turn.who for turn in self.turns} | {*wins}
+        marks = {who: (wins[who], self.legs[who]) for who in here}
+        most = max(marks.values(), default=(0, 0))
+        first = [who for who, mark in marks.items() if mark == most]
+        return first if any(most) and len(first) < len(marks) else []
+
+    def did(self, what: str) -> Counter[str]:
+        """What everybody has done of what a prize is given for."""
+        found: Counter[str] = Counter()
+        for turn in self.turns:
+            beds, missed = turn.beds or [], max(0, turn.tries - turn.won)
+            much = {
+                "visit": turn.counted * turn.sums,
+                "finish": turn.start[turn.seat]
+                * (turn.x01 and turn.won and not turn.by_rounds),
+                "kitchen": turn.sums and turn.points == turn.counted == 26,
+                "wall": beds.count("MISS"),
+                "bust": turn.bust,
+                "doubles": missed * turn.x01,
+            }[what]
+            before = found[turn.who]
+            most = what in ("visit", "finish")
+            found[turn.who] = max(before, much) if most else before + much
+        for who, points in self.trained if what == "visit" else ():
+            found[who] = max(found[who], points)
+        return found
+
+    def front(self) -> str:
+        """Who alone has won the most matches tonight, and more than one."""
+        wins = Counter(who for one in self.results for who in one.winners)
+        most = max(wins.values(), default=0)
+        first = [who for who, won in wins.items() if won == most]
+        return first[0] if len(first) == 1 and most > 1 else ""
+
+    def big_moments(self, who: str) -> dict[str, int]:
+        """How often somebody had a visit of a hundred points or more this evening, and
+        a finish from there."""
+        own = [turn for turn in self.turns if turn.who == who and turn.x01]
+        points = [turn.counted for turn in own]
+        points += [points for one, points in self.trained if one == who]
+        found = Counter(
+            f"visit_{next(least for least in (180, 140, 100) if visit >= least)}"
+            for visit in points
+            if visit >= 100
+        )
+        found["finish_100"] = sum(
+            turn.winner is not None
+            and not turn.by_rounds
+            and turn.start[turn.seat] >= 100
+            for turn in own
+        )
+        return dict(+found)
+
+    def over(self) -> None:
+        """The evening is over; the next one asks for who has won it."""
+        if self.turns:
+            self.champion = self.best()
+        self.threw &= self.kept
+        self.turns, self.results, self.legs = [], [], Counter()
+        self.trained = []
+        self.last_at = self.began = self.good_night = None
+        self.asked, self.promised = set(), ""
+
+    def rename(self, old: str, new: str) -> None:
+        def one(who: str) -> str:
+            return new if who == old else who
+
+        self.turns = [replace(turn, who=one(turn.who)) for turn in self.turns]
+        self.trained = [(one(who), points) for who, points in self.trained]
+        self.results = [
+            Finished(tuple(map(one, result.who)), tuple(map(one, result.winners)))
+            for result in self.results
+        ]
+        self.passes = Counter(
+            {(match, one(who)): count for (match, who), count in self.passes.items()}
+        )
+        self.legs = Counter({new: self.legs.pop(old, 0)}) + self.legs
+        self.champion, self.near = one(self.champion), one(self.near)
+        self.promised = one(self.promised)
+        self.threw = set(map(one, self.threw))
+        self.kept = set(map(one, self.kept))
+        self.finished = set(map(one, self.finished))
+        self.met = {frozenset(map(one, pair)) for pair in self.met}
+
+
+# The training games that the fewest darts win.
+FEWER = ("around_the_clock", "doubles")
+
+
 @dataclass
 class Ledger:
     """The statistics of the players over all games."""
 
+    diary: Diary = field(default_factory=Diary)
+
     people: dict[str, Person] = field(default_factory=dict)
     beats: Counter[tuple[str, str]] = field(default_factory=Counter)
     evening: dict[str, Share] = field(default_factory=dict)
-    # The personal bests that legs set for the board, whoever plays them.
-    bests: dict[str, float] = field(default_factory=dict)
+    # The personal bests that legs set for the board, each with who has it.
+    bests: dict[str, tuple[float, str | None]] = field(default_factory=dict)
     # The matches of several players, the last one first: the game, the seats that won
     # and the legs of everybody.
     matches: list[tuple[str, list[int], list[int]]] = field(default_factory=list)
     legs: int = 0
+    # How many of those matches there were, as the list above ends after fifty.
+    decided: int = 0
+    # The darts at a double of everybody but the bot in each X01 leg, with whether one of
+    # them ended it, and the bests that were beaten: which, by how much and by whom.
+    doubles: list[tuple[int, bool]] = field(default_factory=list)
+    beaten: list[tuple[str, float, str | None]] = field(default_factory=list)
     # The training games: who has played which, the best whole ones of everybody and of
     # the board, and the most that a step of a plan with its limit brought.
     trained: set[tuple[str, str]] = field(default_factory=set)
@@ -901,6 +1128,23 @@ class Ledger:
             if pair != (new, new):
                 beats[pair] += wins
         self.beats = beats
+        self.bests = {
+            record: (value, new_name if (who or "").casefold() == old else who)
+            for record, (value, who) in self.bests.items()
+        }
+        self.beaten = [
+            (record, value, new_name if (who or "").casefold() == old else who)
+            for record, value, who in self.beaten
+        ]
+        self.trained = {
+            (new if who == old else who, kind) for who, kind in self.trained
+        }
+        for kept, best in ((self.whole, None), (self.steps, max)):
+            for who, kind in [key for key in kept if key[0] == old]:
+                mine, other = kept.pop((who, kind)), kept.get((new, kind))
+                pick = best or (min if kind in FEWER else max)
+                kept[new, kind] = mine if other is None else pick(mine, other)
+        self.diary.rename(old, new)
 
     def rate(self, winners: list[str], losers: list[str], draw: bool = False) -> None:
         """The ratings after a match; every winner beats every loser."""
@@ -946,12 +1190,21 @@ class Table:
         self.rules = rules
         # The way out that the next leg takes, where it changed in the middle of one.
         self.next_out: str | None = None
+        # What the last visit did.
+        self.latest: Outcome | None = None
         self.starter = self.set_starter = self.up = 0
         # The name of the bot in this match, once somebody has seen it.
         self.called: str | None = None
         self.winner: int | None = None
+        # Whether a dart at the bull decides who begins, see tests/bulls.py.
+        self.bull_off = self.at_the_bull = False
         # What the last finished match of several players was like.
         self.summary: list[dict[str, Any]] | None = None
+        # Which match and leg this is in the diary, and how many legs each was behind in
+        # the match at most.
+        ledger.diary.matches += 1
+        self.serial, self.number = ledger.diary.matches, 1
+        self.behind = [0] * len(seats)
         self.leg = self.deal()
 
     # What Random and Hidden Cricket and a random Round the World draw comes from the
@@ -998,7 +1251,8 @@ class Table:
             if up:
                 self.up = self.leg.after(seat)
             return up
-        del self.seats[seat]
+        del self.seats[seat], self.behind[seat]
+        self._move_up(seat)
         if self.starts:
             del self.starts[seat]
         count = len(self.seats)
@@ -1010,12 +1264,28 @@ class Table:
         self.leg.turn_round(Outcome())
         return up
 
+    def _move_up(self, gone: int) -> None:
+        """The guests behind a seat that is gone are the same as before, one seat on."""
+        diary = self.ledger.diary
+        for at in range(gone, len(self.seats)):
+            before, now = f"#{at + 1}", f"#{at}"
+            diary.turns = [
+                replace(turn, who=now)
+                if (turn.match, turn.who) == (self.serial, before)
+                else turn
+                for turn in diary.turns
+            ]
+            if passed := diary.passes.pop((self.serial, before), 0):
+                diary.passes[self.serial, now] += passed
+
     def book(self, darts: list[Dart] | Total) -> Outcome:
         """The visit is over, and what it decides."""
         seat, up = self.seats[self.up], self.up
         before = self.leg.numbers()[up].get("remaining")
-        done = self.leg.throw(up, darts)
+        numbers = self.leg.numbers()
+        done = self.latest = self.leg.throw(up, darts)
         self.leg.close(up, done)
+        self._write(self.turn(darts, done, numbers, self.leg.numbers()))
         self._note(seat, darts, done)
         if done.winner is not None:
             by_darts = not self.x01 or self.leg.numbers()[up]["remaining"] == 0
@@ -1028,6 +1298,56 @@ class Table:
             self.up = self.leg.after(up)
         return done
 
+    def turn(
+        self,
+        darts: list[Dart] | Total,
+        done: Outcome,
+        before: list[dict[str, Any]],
+        after: list[dict[str, Any]],
+    ) -> Turn:
+        """The visit of whoever is up, for the diary."""
+        seat = self.seats[self.up]
+
+        def lacks(numbers: dict[str, Any]) -> int:
+            left: int = numbers.get("remaining", -(numbers.get("points") or 0))
+            return left
+
+        goal = before[self.up]
+        counts = done.points
+        if self.game in SUMS:
+            counts = sum(dart.value for dart in darts[: done.used])
+        bull = 50 if self.rules.get("bull_mode") == "50_50" else 25
+        return Turn(
+            self.serial,
+            self.number,
+            self.up,
+            self._key(seat),
+            seat.bot,
+            tuple(self.side(self.up)),
+            darts,
+            self.x01,
+            self.x01 or self.game in SUMS,
+            goal.get("remaining", goal.get("left")),
+            darts.points
+            if isinstance(darts, Total)
+            else sum(dart.scores(bull) for dart in darts[:3]),
+            0 if done.bust else counts,
+            done.bust,
+            list(map(lacks, before)),
+            list(map(lacks, after)),
+            done.tries,
+            done.winner,
+            done.winner is not None and self.x01 and bool(lacks(after[self.up])),
+        )
+
+    def _write(self, turn: Turn) -> None:
+        diary = self.ledger.diary
+        if turn.darts:
+            diary.turns.append(turn)
+            diary.threw.add(turn.who)
+        else:
+            diary.passes[turn.match, turn.who] += 1
+
     def _note(self, seat: Seat, darts: list[Dart] | Total, done: Outcome) -> None:
         """The darts count for whoever threw them."""
         seat.vague = seat.vague or isinstance(darts, Total)
@@ -1036,6 +1356,7 @@ class Table:
         seat.marks += done.marks if self.cricket else 0
         seat.each += done.each
         seat.at_double += done.at_double
+        seat.chances += done.chances
         if self.x01:
             points = done.points
             seat.tons.update(
@@ -1068,6 +1389,16 @@ class Table:
 
     def _won(self, winner: int, checkout: int | None) -> None:
         side = self.side(winner)
+        start = self.starts[winner] if self.x01 else 0
+        darts = sum(self.seats[one].darts for one in side)
+        self.ledger.diary.last_leg = (start * 3 / darts if darts else 0, start)
+        tried = [
+            self._key(seat)
+            for at, seat in enumerate(self.seats)
+            if at not in side and seat.chances
+        ]
+        self.ledger.diary.near = tried[0] if tried else ""
+        self.ledger.diary.kept.update(map(self._key, self.seats))
         self._profile_leg(winner, side, checkout)
         self._sum_up(winner, side, checkout)
         self.ledger.legs += 1
@@ -1078,6 +1409,12 @@ class Table:
             for one in side:
                 key = self._key(self.seats[one])
                 self.ledger.evening.setdefault(key, Share()).legs += 1
+                self.ledger.diary.legs[key] += 1
+        most = max(seat.legs for seat in self.seats)
+        self.behind = [
+            max(behind, most - seat.legs)
+            for behind, seat in zip(self.behind, self.seats, strict=True)
+        ]
         needed = self.best_of // 2 + 1 if self.best_of else self.to_win
         set_won = len(self.seats) > 1 and self.seats[winner].legs >= needed
         played = sum(seat.legs for seat in self.seats)
@@ -1100,6 +1437,7 @@ class Table:
 
     def _next_leg(self, starter: int) -> None:
         self.starter = self.up = starter % len(self.seats)
+        self.number += 1
         for seat in self.seats:
             seat.new_leg()
         if self.next_out:
@@ -1172,20 +1510,33 @@ class Table:
         seat, bests = self.seats[winner], self.ledger.bests
         if seat.bot:
             return
+
+        def offer(record: str, value: float, sign: int = 1) -> None:
+            if record in bests and sign * value <= sign * bests[record][0]:
+                return
+            if record in bests:
+                self.ledger.beaten.append((record, value, seat.name))
+            bests[record] = (value, seat.name)
+
         if self.game == "cricket" and not self.teams and seat.darts:
             mpr = average(seat.marks, seat.darts)
             assert mpr is not None
-            bests["best_cricket_mpr"] = max(bests.get("best_cricket_mpr", 0), mpr)
+            if mpr:
+                offer("best_cricket_mpr", mpr)
         if checkout is None or self.rules.get("out_mode") != DOUBLE:
             return
-        bests["highest_checkout"] = max(bests.get("highest_checkout", 0), checkout)
+        offer("highest_checkout", checkout)
         start = self.starts[winner]
         if not self.teams and start in (101, 301, 501, 701, 901, 1001):
-            key = f"fewest_darts_{start}"
-            bests[key] = min(bests.get(key, seat.darts), seat.darts)
+            offer(f"fewest_darts_{start}", seat.darts, -1)
 
     def _profile_leg(self, winner: int, side: list[int], checkout: int | None) -> None:
         self._record_leg(winner, checkout)
+        if self.x01:
+            tries = sum(seat.at_double for seat in self.seats if not seat.bot)
+            double = checkout is not None and self.rules["out_mode"] == DOUBLE
+            ended = double and not self.seats[winner].bot
+            self.ledger.doubles.append((tries, ended))
         for place, seat in enumerate(self.seats):
             if seat.name is None or seat.bot:
                 continue
@@ -1240,6 +1591,12 @@ class Table:
             legs = [seat.match_legs for seat in self.seats]
             match = self.game, [seat + 1 for seat in sorted(side)], legs
             self.ledger.matches = [match, *self.ledger.matches][:50]
+            self.ledger.decided += 1
+        diary, everybody = self.ledger.diary, [self._key(seat) for seat in self.seats]
+        won = tuple(everybody[one] for one in side)
+        diary.results.append(Finished(tuple(everybody), won))
+        diary.finished.update(everybody)
+        diary.met.update(map(frozenset, itertools.combinations(everybody, 2)))
 
     def _match_won(self, winner: int, side: list[int]) -> None:
         self.winner = winner
@@ -1288,7 +1645,7 @@ class Table:
             "player": self.up + 1,
             "bust": done.bust,
             "won": done.winner is not None,
-            "starter": self.starter + 1,
+            "starter": None if self.at_the_bull else self.starter + 1,
             "round": leg.round,
             **(leg.limit() if isinstance(leg, Open) else {}),
             "scores": [

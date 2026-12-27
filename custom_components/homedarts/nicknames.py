@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from .bot_names import plain
 from .const import LANGUAGES
 from .evening import QUIET, Seat, key_of
+from .guard import nothing, only_talks
 from .moments import parse_moment, stamp
 from .profiles import NICK_LENGTH, clean_nick, valid_nick
 from .sayings import CHEEK, CHEEKY, NICE, Settings, milder
@@ -210,6 +211,7 @@ class Nicknames:
 
     # -- who is called what ------------------------------------------------------------
 
+    @only_talks(nothing)
     def of(self, seat: Seat, level: str, profiles: Profiles) -> str | None:
         """What the player in a seat is called now, as far as it may be heard."""
         nick = self._own(seat, profiles)
@@ -235,6 +237,7 @@ class Nicknames:
 
     # -- a new one -----------------------------------------------------------------------
 
+    @only_talks(nothing)
     def meet(
         self,
         seats: Sequence[Seat],
@@ -403,6 +406,7 @@ class Nicknames:
         """Who a guest is, wherever they sit."""
         return self.guests.get(seat.place, "")
 
+    @only_talks(nothing)
     def start(self, names: Sequence[str | None]) -> None:
         """A game of these players begins. If it is the one that was set up, its guests take
         their seats."""
@@ -417,10 +421,12 @@ class Nicknames:
             here = {place: key for place, key in seated.items() if place < len(names)}
             self.guests = {**others, **here}
 
+    @only_talks(nothing)
     def move(self, places: Mapping[int, int]) -> None:
         """The players sit elsewhere, from these places to others."""
         self.guests = {places.get(at, at): key for at, key in self.guests.items()}
 
+    @only_talks(nothing)
     def name(self, place: int, name: str) -> None:
         """The guest in this seat has a name now, and stays the same person."""
         self._call(self.guests.pop(place, ""), name)
@@ -437,6 +443,7 @@ class Nicknames:
         """The nickname of a player who is deleted."""
         self.tonight.pop(key_of(name), None)
 
+    @only_talks(nothing)
     def new_evening(self, profiles: Profiles, now: datetime) -> None:
         """Whoever has one for the evening gets another; what somebody chose for good
         stays."""
@@ -449,17 +456,24 @@ class Nicknames:
 
     # -- storage ---------------------------------------------------------------------------
 
+    @only_talks(dict)
     def stored(self) -> dict[str, Any]:
         return {
             "tonight": {
                 key: {**one.nick._asdict(), "at": stamp(one.at), "chosen": one.chosen}
                 for key, one in self.tonight.items()
             },
-            "guests": {str(place): key for place, key in self.guests.items()},
+            # The seat of a guest whose evening is over stays as empty as after a restart.
+            "guests": {
+                str(place): key
+                for place, key in self.guests.items()
+                if key in self.tonight
+            },
             "count": self.count,
             "past": list(self.past),
         }
 
+    @only_talks(nothing)
     def restore(self, saved: object) -> None:
         """As stored; a part that isn't what it should be is as new."""
         data = saved if isinstance(saved, dict) else {}
@@ -488,6 +502,7 @@ class Nicknames:
             one for one in (past if isinstance(past, list) else []) if type(one) is str
         ][-PAST:]
 
+    @only_talks(nothing)
     def go_on(self, later: object) -> None:
         """After an undo, which brought everybody back into the seats they had: whatever
         somebody chose in the meantime stays."""

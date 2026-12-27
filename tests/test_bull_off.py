@@ -484,6 +484,31 @@ def test_a_dart_of_a_player_before_is_put_right_after_an_undo():
     assert match.throws == [(1, "BULL", None), (2, None, None)] and match.up == 2
 
 
+@pytest.mark.parametrize("kept", [None, True, False])
+def test_a_dart_that_was_taken_back_waits_also_after_a_restart(kept):
+    """Pulling the darts of the board books none of it again."""
+    match = Match()
+    match.lands(alex := thrown("S20", 40))
+    match.ends()
+    match.enters("25")
+    match.ends()
+    match.games.undo_visit(match.now)
+    match.follows()
+    if kept is not None:
+        saved = json.loads(json.dumps(match.games.stored()))
+        (extra,) = saved["practice"]["visit"]["manual"]["extras"]
+        assert extra["again"] is True
+        if not kept:
+            # As up to version 2.27.
+            del extra["again"]
+        match.games = BoardGames(Reports(match.now), match.now, random.Random(1))
+        match.games.restore(saved, match.now)
+        match.sends("throwDetected", alex)
+    match.pulls(alex)
+    # An older store knew nothing of it, and the dart counts as one entered by hand.
+    assert (match.throws is None) is (kept is False)
+
+
 def test_only_a_single_dart_among_others_was_put_right():
     match = Match(bull_off=False)
     first, second = thrown("S20", 90), thrown("S5", 90, -18)
@@ -526,6 +551,62 @@ def test_by_hand_alone_everybody_enters_one_dart():
     assert match.up == 2 and match.throws == [(1, "S20", None), (2, "25", None)]
     match.ends()
     assert match.won == (2, "25", None)
+
+
+@pytest.mark.parametrize("ends", [False, True])
+def test_the_last_dart_by_hand_ends_the_bull_off_once_the_darts_are_pulled(ends):
+    match = Match()
+    match.lands(alex := thrown("S20", 40))
+    if ends:
+        match.ends()
+    # The board misses the dart of Sam, who enters it.
+    match.enters("25")
+    match.sends("throwDetected", alex)
+    assert match.throws == [(1, "S20", 40.0), (2, "25", None)]
+    match.pulls(alex)
+    assert match.throws is None and match.won == (2, "25", None)
+    # The next dart is the first one of the match.
+    match.lands(thrown("T20", 103))
+    assert match.up == 2 and match.games.practice_snapshot()["visit"] == ["T20"]
+
+
+def test_a_dart_at_the_bull_that_was_taken_back_waits_to_be_put_right():
+    match = Match()
+    match.lands(alex := thrown("S20", 40))
+    match.ends()
+    match.enters("25")
+    match.ends()
+    assert match.won == (2, "25", None)
+    match.games.undo_visit(match.now)
+    match.follows()
+    match.pulls(alex)
+    assert match.throws == [(1, "S20", 40.0), (2, "25", None)]
+    match.games.correct_dart(1, dart("S5"))
+    match.follows()
+    match.ends()
+    assert match.throws is None and match.up == 1
+
+
+def test_whoever_throws_at_the_bull_is_the_player_at_the_board():
+    """For everything that shows the player, such as a display with their score."""
+
+    def told(match):
+        shown = match.games.practice_snapshot()
+        return shown["player"], shown["name"], shown["remaining"]
+
+    match = Match("Alex", "Sam", "Kim", start_scores=[0, 301, 170])
+    assert told(match) == (1, "Alex", 501)
+    match.lands(alex := thrown("S20", 40))
+    match.lands(alex, thrown("S5", 60, -18))
+    assert told(match) == (2, "Sam", 301)
+    # Up to 2.26, a match that was stored in a bull-off said Alex.
+    saved = json.loads(json.dumps(match.games.stored()))
+    saved["practice"]["current"] = 0
+    match.games = BoardGames(Reports(match.now), match.now, random.Random(1))
+    match.games.restore(saved, match.now)
+    assert told(match) == (2, "Sam", 301)
+    match.games.leave_match("Sam", match.now)
+    assert told(match) == (1, "Alex", 501)
 
 
 def test_darts_that_come_in_one_state_are_those_of_one_player_each():
@@ -829,3 +910,17 @@ def test_a_dart_by_hand_is_marked_in_the_diagnostics():
             "manual": True,
         }
     ]
+
+
+def test_a_leg_that_starts_again_in_the_bull_off_leaves_the_player_at_the_board():
+    match = Match()
+    match.lands(thrown("S20", 40))
+    match.ends()
+    assert match.throws == [(1, "S20", 40.0), (2, None, None)]
+    match.games.practice.new_leg()
+    match.follows()
+    assert match.games.practice_snapshot()["player"] == 2
+    match.pulls()
+    match.lands(thrown("25", 9))
+    match.ends()
+    assert match.won == (2, "25", 9.0)

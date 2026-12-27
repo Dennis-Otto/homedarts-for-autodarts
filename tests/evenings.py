@@ -29,11 +29,13 @@ from custom_components.homedarts.board import RADIUS_MM
 from custom_components.homedarts.bot import Bot
 from custom_components.homedarts.local_api import board_state
 
+from .claims import OPENINGS, SHOWS, THROWN, UNCHECKED, Case, languages, wrong
 from .local_helpers import BASE, entity_id, reads_say, record
 from .referee import (
     CRICKETS,
     DOUBLE,
     DRILLS,
+    FEWER,
     MASTER,
     STRAIGHT,
     X01,
@@ -104,6 +106,8 @@ NAMES = (
 )
 
 
+# The big moments of an evening that the diary counts along.
+BIG = ("visit_100", "visit_140", "visit_180", "finish_100")
 # The entities that the checks read.
 READ = {
     "practice_remaining",
@@ -111,6 +115,9 @@ READ = {
     "player_profiles",
     "last_match",
     "tournament",
+    "weekly_report",
+    "darts_today",
+    "training_streak",
 }
 # What the sensor leaves out in a training game that goes by other numbers.
 UNSAID = {
@@ -149,6 +156,8 @@ class Moment:
     # The evening it belongs to: booked again in the morning, a visit of last night
     # would count for the new one, so nobody takes it back here.
     evening: int
+    # The visits before it, each with the match before and after it.
+    past: list[tuple[Table, Table]] = field(default_factory=list)
 
 
 @dataclass
@@ -296,8 +305,19 @@ class Evening:
         self.manual = False
         self.drills: dict[str, Drill] = {}
         self.trainee = ""
+        self.sat: Sequence[Seat] = ()
         # Whether the files of a backup have a place.
         self.backups = False
+        # Whether the caller talks whenever he can, and the referee listens: what he said
+        # already, and the last visits, each with the match before and after it.
+        self.listens = False
+        # Those who play, where the same few meet again and again.
+        self.circle: Sequence[str] = NAMES
+        self.told: dict[tuple[int, int], tuple[Any, ...]] = {}
+        self.past: list[tuple[Table, Table]] = []
+        self.claims: Counter[str] = Counter()
+        # The languages in which he has asked who stops the champion, before this match.
+        self.asked: set[str] = set()
         # After so many visits it is late: everybody hits, and nothing goes wrong any
         # more, so that a tournament comes to its end.
         self.late_after: int | None = None
@@ -570,11 +590,19 @@ class Evening:
                 Counter(self.days),
                 self.week[0],
                 self.evenings,
+                list(self.past),
             )
             self.undo = [*self.undo, moment][-10:]
         if not bot:
             self.count(thrown)
+        diary = self.ledger.diary
+        if darts:
+            diary.last_at = dt_util.utcnow()
+            diary.began = diary.began or diary.last_at
+            diary.asked |= self.asked
+            self.asked = set()
         if self.drill is not None:
+            diary.threw.add(self.trainee.casefold())
             self._train(darts)
             if isinstance(darts, list):
                 person = self.ledger.person(self.trainee)
@@ -584,7 +612,10 @@ class Evening:
         table = self.table
         if table is None or table.winner is not None:
             return
+        before = copy.deepcopy(table) if self.listens and darts else table
         done = table.book(darts)
+        if self.listens and darts:
+            self.past = [*self.past, (before, copy.deepcopy(table))][-6:]
         if table.winner is not None:
             self.played[table.game] += 1
             if self.cup is not None:
@@ -607,13 +638,18 @@ class Evening:
         best = ledger.whole.get(mine)
         drill.book(darts)
         if drill.finished and drill.last > 0:
-            better = min if drill.kind in ("around_the_clock", "doubles") else max
+            better = min if drill.kind in FEWER else max
+            record = ledger.record.get(drill.kind)
             for kept, key in ((ledger.whole, mine), (ledger.record, drill.kind)):
                 kept[key] = better(kept.get(key, drill.last), drill.last)
+            if record not in (None, ledger.record[drill.kind]):
+                ledger.beaten.append((drill.kind, drill.last, None))
         if drill.kind == "treble_20":
             # The only training whose points are those of a visit.
-            share = self.ledger.evening.setdefault(self.trainee.casefold(), Share())
-            share.highest = max(share.highest, sum(dart.value for dart in darts))
+            share = self.ledger.evening.setdefault(who, Share())
+            points = sum(dart.value for dart in darts)
+            share.highest = max(share.highest, points)
+            ledger.diary.trained.append((who, points))
         if drill.results > before:
             self.played[drill.kind] += 1
         beds = [dart.bed for dart in darts]
@@ -647,7 +683,7 @@ class Evening:
             "first": step["first"],
             "board_best": False,
         }
-        clock = drill.kind in ("around_the_clock", "doubles")
+        clock = drill.kind in FEWER
         if whole := not {"darts", "rounds"} & set(step):
             value, told["unit"] = drill.last, "darts" if clock else "score"
             if best is None:
@@ -713,6 +749,7 @@ class Evening:
             steps.append(step)
         self.note(f"plan {self.trainee} {steps}")
         assert await self.call("start_plan", player=self.trainee, steps=steps)
+        self.sat = self.table.seats if self.table else self.sat
         self.table, self.undo = None, []
         self.hold_board()
         self.brought, self.outcome = [], None
@@ -847,17 +884,18 @@ class Evening:
         )
         party = game in PARTIES
         most = 8 if party else 4
-        count = min(most, rng.choice((1, 2, 2, 2, 3, 4, 4, 5, 6, 8)))
+        count = min(most, len(self.circle), rng.choice((1, 2, 2, 2, 3, 4, 4, 5, 6, 8)))
         if self.slow:
             count = min(count, 2)
         if game == "killer":
             count = max(2, count)
-        names = rng.sample(NAMES, count)
+        names = rng.sample(self.circle, count)
         setup: dict[str, Any] = {
             "legs": rng.choice((1, 1, 2, 3)),
-            "sets": rng.choice((1, 1, 1, 2)),
+            # Where the caller speaks of the matches, there are many short ones.
+            "sets": 1 if self.listens else rng.choice((1, 1, 1, 2)),
             "bot": "off",
-            "bull_off": False,
+            "bull_off": self.with_bull_off(),
         }
         rules: dict[str, Any] = {}
         starts = None
@@ -950,9 +988,18 @@ class Evening:
         )
         if bot:
             self.meet_bot(setup.get("bot_name"), names)
+        self.table.bull_off = setup["bull_off"]
         self.hold_board()
         self.undo = []
         self.deal()
+        await self.throw_off()
+
+    def with_bull_off(self) -> bool:
+        """Whether one dart at the bull decides who begins: see tests/bulls.py."""
+        return False
+
+    async def throw_off(self, landed: Dart | None = None) -> None:
+        """The bull-off before a match, whose first dart may have `landed` already."""
 
     # -- the name of the bot -----------------------------------------------------------
 
@@ -1112,6 +1159,12 @@ class Evening:
         if self.bot_up and rng.random() < 0.8:
             await self.bot_plays()
             self.check()
+        over = self.table and self.table.bull_off and self.table.winner is not None
+        if over and self.cup is None and self.drill is None:
+            # The next dart begins the next match, and is thrown at the bull.
+            self.begin()
+            await self.throw_off()
+            return
         if self.manual and rng.random() < 0.3 and await self.enter_score():
             self.check()
             return
@@ -1155,8 +1208,8 @@ class Evening:
     def begin(self) -> None:
         """The first dart after a match or a training game starts the next one."""
         if self.slept:
-            self.ledger.evening.clear()
-            self.slept, self.evenings = False, self.evenings + 1
+            self.new_evening()
+            self.slept = False
         if self.drill is not None and self.drill.finished:
             self.drill.begin()
         table = self.table
@@ -1167,6 +1220,11 @@ class Evening:
         if table is None or table.winner is None:
             return
         self.table = self.again(table)
+
+    def new_evening(self) -> None:
+        self.ledger.evening.clear()
+        self.ledger.diary.over()
+        self.evenings += 1
 
     def again(self, table: Table) -> Table:
         seats = [Seat(seat.name, seat.bot) for seat in table.seats]
@@ -1182,6 +1240,7 @@ class Evening:
             starts=table.starts or None,
             **table.rules,
         )
+        after.bull_off = table.bull_off
         if not any(seat.darts or seat.before["darts"] for seat in table.seats):
             # A match that saw no dart is the same one, with the same bot.
             after.called = table.called
@@ -1288,6 +1347,7 @@ class Evening:
         self.table.called = table.called
         self.undo = []
         self.deal()
+        await self.throw_off()
 
     async def enter_score(self) -> bool:
         """A visit typed on the keypad as its score, in the place of the darts that
@@ -1453,6 +1513,11 @@ class Evening:
             self.land(dart, unseen=True)
             await self.settle()
             await self.clear_the_board()
+            return
+        if self.table and self.table.bull_off and self.table.winner is not None:
+            self.begin()
+            self.land(dart, unseen=True)
+            await self.throw_off(dart)
             return
         self.begin()
         self.land(dart, unseen=True)
@@ -1658,7 +1723,12 @@ class Evening:
         if self.slept or self.loose:
             return
         for _ in range(self.rng.choice((1, 1, 2, 3, 5))):
-            if not self.undo or (self.visit and not self.back):
+            # The way back into a bull-off is one of its own.
+            if (
+                not self.undo
+                or None in self.undo[-1:]
+                or (self.visit and not self.back)
+            ):
                 break
             if self.undo[-1].evening != self.evenings:
                 break
@@ -1675,7 +1745,14 @@ class Evening:
                 self.week = self.coordinator.reports.report.started, None
             self.ledger, self.cup = moment.ledger, moment.cup
             self.fixture, self.plan = moment.fixture, moment.plan
-            self.fresh = False
+            self.fresh, self.past = False, moment.past
+            # What he said to a visit that comes back has to be true again.
+            back = self.coordinator.games.practice.visit_id
+            self.told = {
+                one: to
+                for one, to in self.told.items()
+                if one[1] < back or to == ("host",)
+            }
             self.back, self.bot_visit, self.heard = True, [], len(self.events)
             self.total, self.aside = None, moment.aside
             if isinstance(moment.visit, Total):
@@ -1718,6 +1795,53 @@ class Evening:
         self.tick(hours * 3600)
         # The next visit begins another evening.
         self.slept = self.slept or hours > 6
+
+    async def listen_to_the_host(self, matches: int, visits: int) -> None:
+        """The caller leads through the evening of a few who know each other: the same
+        ones play again, they rest, they come back, and they go home. After so many
+        visits, no other match begins."""
+        rng = self.rng
+        self.listens, self.late_after = True, 30
+        self.circle = rng.sample(NAMES, rng.choice((2, 3, 4)))
+        await self.coordinator.async_set_sayings(
+            often="always", cheek=rng.choice(("nice", "unfiltered", "unfiltered"))
+        )
+        for _ in range(matches):
+            if visits <= 0:
+                break
+            table = self.table
+            if table is None or table.winner is None or rng.random() < 0.4:
+                await self.start(rng.choice((*X01_GAMES[:2], *X01_GAMES[:2], *PARTIES)))
+            elif rng.random() < 0.5:
+                await self.rematch()
+            self.check()
+            for _ in range(60):
+                visits -= 1
+                await self.play_visit()
+                if self.table is None or self.table.winner is not None:
+                    break
+            await self.linger()
+
+    async def linger(self) -> None:
+        """A match is over, and nobody hurries to begin another one."""
+        if self.bot_up or self.visit or self.board or self.slept:
+            return
+        for seconds in self.rng.choice(
+            ((), (), (21,), (21, 900), (400,), (21, 880, 1200), (3700,), (12 * 3600,))
+        ):
+            self.note(f"nobody throws for {seconds} seconds")
+            self.tick(seconds)
+            async_fire_time_changed(self.hass)
+            await self.settle()
+            self.slept = self.slept or seconds > 6 * 3600
+            if not self.slept:
+                self.check()
+        if not self.slept and self.rng.random() < 0.15:
+            self.note("they go home")
+            assert await self.call("new_evening")
+            self.check_claims()
+            self.new_evening()
+            self.undo = []
 
     async def pass_turn(self) -> None:
         """Next player without a dart."""
@@ -1770,7 +1894,9 @@ class Evening:
         # Two who sit at the board stay two, and of more than thirty legs, those of
         # who played last count for the form.
         seats = self.table.seats if self.table else ()
-        seated = {seat.name.casefold() for seat in seats if seat.name}
+        # Those of the match before a training plan keep their seats for the next one.
+        sat = seats or self.sat
+        seated = {seat.name.casefold() for seat in sat if seat.name}
         others = [
             other for other in known if other != name and not {name, other} <= seated
         ]
@@ -1782,8 +1908,13 @@ class Evening:
                 new_name = spelled[other]
         self.note(f"{name} is {new_name}")
         assert await self.call("rename_player", player=name, new_name=new_name)
+        if self.plan and self.trainee.casefold() == name != new_name.casefold():
+            # Whom the player becomes may know the game of the step already.
+            step = self.plan[0]
+            known = (new_name.casefold(), step["drill"]) in self.ledger.trained
+            step["first"] = step.get("first") and not known
         self.ledger.rename(name, new_name)
-        for seat in seats:
+        for seat in sat:
             if seat.name and seat.name.casefold() == name:
                 seat.name = new_name
         for shown in (self.table and self.table.summary) or ():
@@ -1816,12 +1947,14 @@ class Evening:
             blocking=True,
         )
         await self.settle()
+        self.undo = []
         if rule == "out_mode":
             table.change_out_mode(value)
         elif table.rules[rule] != value:
             table.rules[rule] = value
             self.table = self.again(table)
-        self.undo = []
+            self.deal()
+            await self.throw_off()
         self.deal()
 
     async def keypad(self) -> None:
@@ -1839,6 +1972,8 @@ class Evening:
 
     def check(self) -> None:
         """Everything the entities say, against the referee."""
+        if self.listens:
+            self.check_claims()
         self.check_session()
         self.check_board()
         if self.drill is not None:
@@ -1850,6 +1985,102 @@ class Evening:
         if not (self.loose and self.resting):
             self.check_game()
         self.check_people()
+
+    def check_claims(self) -> None:
+        """What the caller has said, with the visit on the board and with the last ones:
+        every word of it has to be true."""
+        if self.table is None or self.drill is not None or self.aside:
+            return
+        facts = self.says("sensor", "practice_remaining").attributes["moments"]
+        now = self.coordinator.games.practice.visit_id
+        booked = {
+            one["visit"]: one["beds"]
+            for one in facts
+            if one["type"] == "visit" and one["visit"] < now
+        }
+        self.check_bests([one for one in facts if one["type"] == "personal_best"])
+        for fact in facts:
+            if fact["type"] != "saying" or fact["moment"] in (*UNCHECKED, *SHOWS):
+                continue
+            key, here = (fact["id"], fact["visit"]), fact["visit"] == now
+            # With other darts, what he has said to them has to be true once more.
+            hosts = fact["moment"].startswith("host_")
+            beds = tuple(self.total or (dart.bed for dart in self.darts))
+            if key in self.told and (hosts or not here or self.told[key] == beds):
+                continue
+            self.told[key] = ("host",) if hosts else beds
+            if fact["visit"] > now:
+                self.differ("a saying to no visit", now, fact)
+            passed = not here and booked.get(fact["visit"]) == []
+            if passed and fact["moment"] in THROWN:
+                self.differ("a saying to no dart", None, fact)
+            thrown = None if here else [one for one, beds in booked.items() if beds]
+            if case := self.case(fact, thrown):
+                self.claims[fact["moment"]] += 1
+                if found := wrong(case):
+                    self.differ("what the caller claims", found, fact)
+                if fact["moment"] == "host_bye":
+                    case.diary.good_night = case.now
+                if languages(fact, "near"):
+                    case.diary.promised = case.who(case.other)
+                if fact["moment"] in OPENINGS:
+                    self.asked = languages(fact, "champion")
+
+    def check_bests(self, facts: list[dict[str, Any]]) -> None:
+        """A new best of the last visits says how good it is, and whose was better before
+        it, by how much."""
+        for (before, after), fact in itertools.product(self.past, facts):
+            record = fact["record"]
+            best = after.ledger.bests.get(record)
+            visit = self.coordinator.games.practice.visit_id
+            if best is None or fact["visit"] == visit or fact["value"] != best[0]:
+                continue
+            wanted = before.ledger.bests.get(record)
+            if wanted != best and wanted != (fact["previous"], fact["previous_name"]):
+                self.differ(f"the best before {record}", wanted, fact)
+            self.claims["personal_best"] += 1
+
+    def case(self, fact: dict[str, Any], booked: list[int] | None) -> Case | None:
+        """How things stood as the caller said this: with the visit on the board, or
+        after one of those that are booked."""
+        table, turn, after = self.table, None, None
+        moment = fact["moment"]
+        assert table is not None
+        if booked is not None and moment not in ("host_next", "host_bye"):
+            place = booked[::-1].index(fact["visit"]) if fact["visit"] in booked else 9
+            if place >= len(self.past):
+                return None
+            table, after = self.past[-1 - place]
+        elif not moment.startswith("host_"):
+            # The visit on the board, as if it was over.
+            after = copy.deepcopy(table)
+            after.book(self.playing)
+        if after is not None:
+            turn = after.ledger.diary.turns[-1]
+        if moment == "host_between":
+            table = after
+        now = dt_util.as_local(dt_util.utc_from_timestamp(fact["id"] / 1000))
+        diary = table.ledger.diary
+        if self.slept and moment in OPENINGS:
+            # The first dart begins another evening, and he speaks of the last one.
+            diary = copy.deepcopy(diary)
+            diary.over()
+        since = (now - diary.last_at).total_seconds() if diary.last_at else 0
+        night = diary.good_night
+        return Case(
+            now,
+            table,
+            diary,
+            fact["seat"],
+            fact.get("other"),
+            moment,
+            fact,
+            turn,
+            after,
+            night is not None and diary.last_at is not None and night > diary.last_at,
+            self.coordinator.games.practice.room(),
+            since,
+        )
 
     def check_session(self) -> None:
         now = Evening.__new__(Evening)
@@ -1887,7 +2118,7 @@ class Evening:
         if (found["darts_today"], found["streak"]) != (self.days[today], streak):
             self.differ("day", (self.days[today], streak), found)
         self.check_week()
-        for best, value in self.ledger.bests.items():
+        for best, (value, _) in self.ledger.bests.items():
             if found["bests"].get(best) != value:
                 self.differ(best, value, found["bests"].get(best))
         pairs = {
@@ -1946,6 +2177,7 @@ class Evening:
                 if not self.next_fixture():
                     break
                 self.check()
+                await self.throw_off()
             while self.table is not None and self.table.winner is None:
                 await self.play_visit()
                 if self.rng.random() < 0.01 and not self.visit:
@@ -1982,6 +2214,8 @@ class Evening:
             "double_in": double_in,
             "third_place": rng.random() < 0.5,
         }
+        if self.with_bull_off():
+            setup["bull_off"] = True
         starts = [0] * len(names)
         if game != "101":
             # A leg takes several times as many darts.
@@ -2041,6 +2275,8 @@ class Evening:
             draws=not knockout and rules["best_of"] % 2 == 0 and rules["best_of"] > 0,
             **x01,
         )
+        self.table.bull_off = rules.get("bull_off", False)
+        self.table.at_the_bull = self.table.bull_off
         self.note(f"match {current['match']} {current['stage']} {names}")
         # The visit that decided the match before comes back until the first dart.
         self.fresh = True
@@ -2289,6 +2525,13 @@ class Evening:
         assert table is not None
         visit = self.playing
         shows = game["result"]
+        if table.at_the_bull:
+            # Nobody has begun: nothing is at stake, and the darts decide who is next.
+            keys = ("next_player", "stakes", "stakes_beds", "tension")
+            found = [game[key] for key in keys]
+            if any(found[:3]):
+                self.differ("outlook of a bull-off", None, found)
+            return
         if table.winner is None:
             wanted = table.result(visit)
             found = shows and {key: shows[key] for key in ("decides", "winners")}
@@ -2335,6 +2578,33 @@ class Evening:
             found = [player["legs"], player["matches"], player["highest_visit"] or 0]
             if found != [share.legs, share.matches, share.highest]:
                 self.differ(f"evening of {key}", share, player)
+            told = {
+                one["type"]: one["times"]
+                for one in evening["moments"]
+                if one["key"] == player["key"] and one["type"] in BIG
+            }
+            big = self.ledger.diary.big_moments(key)
+            if told != big and len(evening["moments"]) < 32:
+                self.differ(f"big moments of {key}", big, told)
+        if evening is None or any(
+            key.startswith("#") and key != "#bot" for key in self.ledger.evening
+        ):
+            return
+        won = {
+            key.removeprefix("#bot"): (share.matches, share.legs)
+            for key, share in self.ledger.evening.items()
+        }
+        best = max(won.values(), default=(0, 0))
+        first = {key for key, has in won.items() if has == best}
+        if not any(best) or len(first) == len(evening["players"]):
+            first = set()
+        leads = {
+            "" if player.get("bot") else player["name"].casefold()
+            for player in evening["players"]
+            if player["key"] in evening["leaders"]
+        }
+        if leads != first:
+            self.differ("who leads the evening", first, leads)
 
     def check_people(self) -> None:
         found = {

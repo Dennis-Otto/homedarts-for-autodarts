@@ -57,6 +57,7 @@
           - custom_components/homedarts/drills.py
           - custom_components/homedarts/facts.py
           - custom_components/homedarts/form.py
+          - custom_components/homedarts/guard.py
           - custom_components/homedarts/games.py
           - custom_components/homedarts/games_coordinator.py
           - custom_components/homedarts/lifecycle.py

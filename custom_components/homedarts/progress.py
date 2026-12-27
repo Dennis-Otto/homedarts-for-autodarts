@@ -439,6 +439,11 @@ class Progress:
         player = self._player(name)
         return self.unnamed_steps if player is None else player.steps
 
+    def has_played(self, name: str, drill: str) -> bool:
+        """Whether a player has thrown at a training game before."""
+        player = self._player(name)
+        return player is not None and drill in player.games
+
     def streak_of(self, name: str, today: date) -> int:
         """The days in a row on which a player trained."""
         player = self._player(name)

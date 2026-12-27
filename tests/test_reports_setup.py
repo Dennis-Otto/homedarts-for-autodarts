@@ -196,6 +196,26 @@ async def test_a_report_due_while_home_assistant_was_stopped_follows_at_start(
     assert state(hass, "sensor", "weekly_report") == "0"
 
 
+async def test_a_late_report_has_the_streak_of_the_day_its_week_ended(
+    hass, aioclient_mock, freezer, berlin
+):
+    """Home Assistant is off from Sunday evening to Wednesday: whoever threw until Sunday
+    had a streak when the week ended, though it is over by the time of the report."""
+    freezer.move_to("2026-10-03 18:00:00+02:00")
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    await throw(hass, entry.runtime_data.local, T20)
+    await pass_time(hass, freezer, "2026-10-04 18:00:00+02:00")
+    await throw(hass, entry.runtime_data.local, T20)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    freezer.move_to("2026-10-07 18:00:00+02:00")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    event = attributes(hass, "event", "board_events")
+    assert (event["event_type"], event["streak"]) == ("weekly_report", 2)
+    assert attributes(hass, "sensor", "weekly_report")["streak"] == 0
+
+
 async def test_automations_hear_a_report_that_fell_due_while_home_assistant_was_stopped(
     hass, aioclient_mock, freezer, hass_storage
 ):

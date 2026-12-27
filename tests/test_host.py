@@ -247,6 +247,55 @@ def test_two_who_never_played_each_other_are_told_so():
     assert "never" not in party.lines()
 
 
+def test_two_who_only_lost_together_are_no_strangers_once_nobody_remembers_it():
+    """Sam and Kim have both lost to Alex in a match of three: only the history has it,
+    and it forgets."""
+    party = Party(3)
+    party.match(1)
+    profiles, names = party.game.profiles, party.game.names
+    names[:3] = ["Sam", "Kim", None]
+    party.game.set_players(2)
+    assert "never" not in party.lines()
+    first, profiles.matches = profiles.matches, []
+    assert "never" not in party.lines()
+    # Somebody new has every match of theirs in it.
+    names[1] = "Lea"
+    profiles._profile("Lea", party.now).matches_played = 1
+    profiles.matches = [{**first[0], "players": [{"name": "Lea"}, {"name": "Tom"}]}]
+    assert party.lines()["never"] == (1, 2)
+
+
+def test_somebody_who_went_home_early_is_not_new():
+    """Kim threw and left before a leg was over, which no statistics know. Later in the
+    evening, nobody says that Kim has never played here."""
+    party = Party(3)
+    party.game.names[2] = "Lea"
+    party.match(1)
+    party.game.names[2] = "Kim"
+    assert party.lines()["new"] == (3, None)
+    party.throw(LOW, LOW, FORTY)
+    # In Golf, for example, only a leg that is over makes a player known.
+    party.game.profiles.delete("Kim")
+    assert "new" not in party.lines()
+    # Another evening begins, and nobody remembers it.
+    party.now += timedelta(hours=9)
+    assert party.lines()["new"] == (3, None)
+
+
+def test_nobody_has_won_a_draw():
+    """After it, the last match was that of these two, but it went to neither."""
+    party = Party()
+    party.match(1)
+    assert party.lines()["last"] == (1, 2)
+    evening, seats = party.game.evening, party.game.seats_taken
+    evening.book([{"type": "match_drawn", "seat": 1}], seats, 101, party.now)
+    lines = party.lines()
+    assert "same" in lines and "last" not in lines
+    again = games("Alex", "Sam").practice.evening
+    again.restore(json.loads(json.dumps(evening.stored())))
+    assert (again.rivals, again.won_by, again.streak) == (["1", "2"], "", 0)
+
+
 def test_more_than_two_and_one_against_the_bot():
     party = Party(3)
     party.game.names[2] = "Lea"
@@ -370,6 +419,69 @@ def test_whoever_stops_the_last_winner_is_the_answer():
     party.game.new_match()
     party.leg(2)
     assert "stopped" not in afterwards(party)
+
+
+def test_only_who_has_heard_the_question_hears_its_answer():
+    """Each screen speaks its own language, and what one has asked, another one may not
+    have."""
+    party = asked()
+    party.leg(2)
+    evening = party.game.evening
+    before = evening.said
+    evening.said = {
+        line: times
+        for line, times in before.items()
+        if "champion" not in BY_ID[line].when.split() or line.startswith("de_")
+    }
+    evening.said["de_host_welcome_11"] = 1
+    told = party.game.facts.told
+    silence(party)
+    answer = next(
+        fact
+        for fact in party.game.facts.told
+        if fact not in told and fact["moment"] == host.NEXT
+    )
+    asks = {
+        language: "stopped" in BY_ID[line].when.split()
+        for language, line in answer["say"].items()
+    }
+    assert asks == {language: language == "de" for language in LANGUAGES}
+
+
+def test_whoever_walks_on_as_the_last_winner_is_no_question():
+    """The host has told everybody who won, and asked nobody who stops them."""
+    party = asked()
+    party.leg(2)
+    evening = party.game.evening
+    evening.said = {"de_host_welcome_11": 1}
+    assert host.question(evening) == "Alex" and host._asked_in(evening.said) == {"de"}
+    walks = [
+        line.id
+        for line in BY_ID.values()
+        if line.moment == "host_walkon" and line.when == "champion"
+    ]
+    assert walks
+    evening.said = dict.fromkeys(walks, 1)
+    assert not host.question(evening) and not host._asked_in(evening.said)
+    assert "stopped" not in afterwards(party)
+
+
+def test_a_question_is_only_still_open_where_somebody_has_heard_it():
+    party = asked()
+    party.leg(1)
+    evening, seats = party.game.evening, party.game.seats_taken
+    true = host.closing(seats, evening, 1, False, party.now)
+    assert true["open"] == (1,)
+    stage = host.Stage(seats, party.now, {"open": (1,)}, {}, seats)
+    lines = host._lines(host.NEXT, stage, ("nice",), (), {"de"})
+    still = [
+        language
+        for said in lines.values()
+        for language, all_of_them in said.items()
+        for line in all_of_them
+        if line.when == "open"
+    ]
+    assert still == ["de"]
 
 
 def test_an_answer_needs_its_question():
@@ -505,7 +617,7 @@ def test_who_won_the_evening_before():
 
 
 def test_who_had_a_dart_for_the_match_hears_a_kind_word():
-    def after(visit: str, *legs: int) -> set[str]:
+    def after(visit: str, *legs: int, left: int = 101) -> set[str]:
         """Sam throws this in the last leg of a match, after these, and Alex wins it."""
         party = Party(legs=2)
         for seat in legs:
@@ -513,6 +625,7 @@ def test_who_had_a_dart_for_the_match_hears_a_kind_word():
         party.game.sayings.of = lambda scene: None
         while party.game.current != 1:
             party.throw(LOW)
+        party.game.players[1].remaining = left
         party.throw(visit)
         party.game.players[0].remaining = 101
         party.throw(WINS)
@@ -523,6 +636,8 @@ def test_who_had_a_dart_for_the_match_hears_a_kind_word():
     assert "near" not in after(LOW, 1, 2)
     # A double for a leg is none for the match.
     assert "near" not in after("T20 S1 MISS", 1)
+    # And one that only leaves a double was no chance to win.
+    assert "near" not in after("BULL MISS MISS", 1, 2, left=132)
 
 
 def test_after_a_match_of_three_nobody_speaks_of_two():

@@ -56,10 +56,12 @@ def test_the_bull_off_dart_scores_nothing_in_x01(start):
     assert snapshot["bull_off"]["throws"][0]["hit"] == "BULL"
     game.finish_visit(now=NOW)
     game.track([], now=NOW)
-    # Player 2's dart at the bull is no dart of player 1's either.
+    # Nor does player 2's dart at the bull, who is at the board now, with the score of
+    # everybody without one of their own.
     game.track([dart("T20")], [(0.0, 0.6)], now=NOW)
     snapshot = game.snapshot()
-    assert snapshot["remaining"] == begin and snapshot["visit"] == []
+    assert snapshot["player"] == 2 and snapshot["remaining"] == 501
+    assert snapshot["scores"][0]["remaining"] == begin and snapshot["visit"] == []
 
 
 def test_the_bull_off_dart_marks_nothing_in_cricket_or_a_party_game():

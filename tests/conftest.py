@@ -307,6 +307,16 @@ async def without_home_assistant(verify_cleanup):
         yield
 
 
+@pytest.fixture
+def media(hass, tmp_path):
+    """A place for the backups of the random evenings."""
+    hass.config.config_dir = str(tmp_path)
+    folder = tmp_path / "media"
+    folder.mkdir()
+    hass.config.media_dirs = {"local": str(folder)}
+    hass.config.allowlist_external_dirs = {str(folder)}
+
+
 @pytest.fixture(autouse=True)
 def custom_integration(request):
     """Enable discovery of the real integration from this repository, in a test that asks

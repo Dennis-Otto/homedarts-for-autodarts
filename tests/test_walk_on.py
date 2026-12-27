@@ -27,7 +27,7 @@ from custom_components.homedarts.tournament import FINALS, FINISHED, KNOCKOUT
 
 from .local_helpers import MISS, NOW, S20, board, dart, setup_local
 from .test_games import visit
-from .test_host import BEDS, Party
+from .test_host import BEDS, FORTY, LOW, Party
 from .test_sayings import BY_ID, games, play_board
 from .test_tournament_boards import CHECKOUT, LATER, boards, start
 
@@ -345,6 +345,25 @@ def test_whoever_stays_walks_on_after_somebody_left(gone):
     # What was told of the seats goes with them.
     walks = next((one["walks"] for one in facts.told if "walks" in one), [])
     assert {walk["seat"] for walk in walks} <= {1, 2}
+
+
+def test_whoever_threw_earlier_tonight_is_no_newcomer():
+    """In a round of five, for example, nobody walks on, and only a leg that is over makes
+    somebody known."""
+    party = Party()
+    assert "new" in asked(party, 1)
+    party.throw(LOW, LOW, FORTY)
+    party.throw(LOW, LOW, FORTY)
+    game = party.game
+    for name in ("Alex", "Sam"):
+        game.profiles.delete(name)
+    for share in game.evening.shares.values():
+        share.moments.clear()
+    game.new_match()
+    assert "new" not in asked(party, 1)
+    # Another evening begins, and nobody remembers it.
+    party.now += timedelta(hours=9)
+    assert "new" in asked(party, 1)
 
 
 def test_what_is_told_of_somebody_is_true():

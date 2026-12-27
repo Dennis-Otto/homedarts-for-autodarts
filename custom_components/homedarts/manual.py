@@ -16,7 +16,7 @@ from typing import Any
 
 from .const import LIFECYCLE_STATUSES
 from .local_api import number
-from .training import DART_FLAGS, is_takeout, segments, stored_darts
+from .training import DART_FLAGS, hit_key, is_takeout, segments, stored_darts
 
 # Beds as the actions name them: S1 to T20, 25 for the outer bull, BULL and MISS.
 BEDS: dict[str, tuple[int, int]] = {
@@ -75,6 +75,8 @@ class Extra:
     position: tuple[float, float] | None
     # The board's darts of the visit that came before it.
     after: int
+    # It is one of a visit that was taken back.
+    again: bool = False
 
 
 @dataclass
@@ -121,6 +123,7 @@ class ManualDarts:
                     "dart": dict(extra.dart),
                     "position": extra.position,
                     "after": extra.after,
+                    "again": extra.again,
                 }
                 for extra in self.extras
             ],
@@ -150,7 +153,9 @@ class ManualDarts:
             )
             if darts and type(extra.get("after")) is int:
                 position = stored_position(extra.get("position"))
-                self.extras.append(Extra(darts[0], position, extra["after"]))
+                # Up to version 2.27, nobody kept whether the visit was taken back.
+                again = extra.get("again") is True
+                self.extras.append(Extra(darts[0], position, extra["after"], again))
         for fix in fixes if isinstance(fixes, list) else []:
             darts = (
                 stored_darts([fix.get("reading"), fix.get("dart")])
@@ -213,6 +218,16 @@ class ManualDarts:
         self.hidden[beds.index(_key(before[place]))] = board[place]
         # The same state comes here again: it reads no other dart anew then.
         before[place] = board[place]
+
+    def pulled_beside(self, state: dict[str, Any]) -> bool:
+        """Whether the darts of the players before are pulled, beside a visit that has
+        only darts entered by hand. One that was taken back waits to be put right."""
+        board = segments(state)
+        if not self.hidden or self._readings or not self.extras or board is None:
+            return False
+        if any(extra.again for extra in self.extras):
+            return False
+        return is_takeout(state) or not board
 
     def lands(self, state: dict[str, Any]) -> bool:
         """Whether the board shows a dart more in the visit than in its last state."""
@@ -377,11 +392,12 @@ class ManualDarts:
         position: tuple[float, float] | None = None,
     ) -> None:
         """Put the dart at this place of the last visit into another bed, at
-        the position given, or without one."""
+        the position given, or without one. The board has its own names for some
+        beds, such as Bull or M14."""
         kind, index = self.sources[place]
         if kind == "extra":
             extra = self.extras[index]
-            if _key(extra.dart) != _key(dart):
+            if hit_key(extra.dart) != hit_key(dart):
                 manual = {"manual": True} if extra.dart.get("manual") else {}
                 extra.dart = {**dart, **manual, "corrected": True}
                 extra.position = position
@@ -390,7 +406,7 @@ class ManualDarts:
                 extra.position = position
             return
         reading = self._readings[index]
-        if _key(reading) == _key(dart):
+        if hit_key(reading) == hit_key(dart):
             # Back to what the board saw, where the board saw it.
             self.fixes.pop(index, None)
         else:
@@ -408,7 +424,7 @@ class ManualDarts:
     ) -> None:
         """The darts of an undone visit come back as the current visit."""
         self.extras = [
-            Extra(dict(dart), position, len(self._readings))
+            Extra(dict(dart), position, len(self._readings), again=True)
             for dart, position in zip(darts, positions, strict=True)
         ]
         self.fixes = {}

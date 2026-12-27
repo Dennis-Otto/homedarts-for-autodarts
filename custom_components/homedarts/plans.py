@@ -732,12 +732,16 @@ class PlanRunner:
         }
 
     def rename(self, name: str, new_name: str | None) -> None:
-        """The player of the last plan has a new name, or none any more."""
-        if (
-            self.result
-            and (self.result["player"] or "").casefold() == name.strip().casefold()
-        ):
+        """The player of the last plan, or of the one that runs, has a new name, or none
+        any more. Before the progress follows, which still tells two players apart: one
+        whom somebody becomes may have played the game of the step before."""
+        old = name.strip().casefold()
+        if self.result and (self.result["player"] or "").casefold() == old:
             self.result = {**self.result, "player": new_name}
+        if self.plan and self.first and self.first.casefold() == old:
+            other = new_name if new_name and new_name.casefold() != old else ""
+            played = other and self.progress.has_played(other, self.step.drill)
+            self.first = None if played else new_name
 
     def result_ends(self) -> datetime | None:
         """When what the last plan brought goes, with the evening; None without any."""

@@ -109,6 +109,8 @@ STREAK, LOST = 3, 2
 LONG_LEG, QUICK, SLOW = 301, 75, 30
 # The question of an evening, and its answers.
 QUESTION, ANSWERS = "champion", {"stopped", "defended", "beaten"}
+# These are for whoever has heard the question: its answers, and that it is still open.
+ASKED = {*ANSWERS, "open"}
 BREAKFASTS = "twenty_six"
 
 # What is true so often that it makes a line no better, and what makes it much better: with
@@ -237,7 +239,9 @@ def opening(
     champion = _seat_of(evening.last_champion(now), seats)
     if champion and len(people) > 1:
         true["champion"] = (champion, *(one for one in two if one != champion))
-    new = [place for place in people if profiles.unknown(seats[place - 1].name)]
+    new = [
+        place for place in people if _is_new(seats[place - 1], profiles, evening, now)
+    ]
     if len(new) == 1 < len(people) and names[people.index(new[0])]:
         true["new"] = (new[0], *(one for one in two if one != new[0]))
     if len(people) == 1:
@@ -269,7 +273,10 @@ def _seat_of(name: str, seats: Sequence[Seat]) -> int:
 
 
 def _last(seats: Sequence[Seat], evening: Evening) -> dict[str, tuple[int, ...]]:
-    """How the last match of these two went, with whoever won it first."""
+    """How the last match of these two went, with whoever won it first; nothing after a
+    draw."""
+    if not evening.won_by:
+        return {}
     keys = [share.key if (share := evening.known(seat)) else "" for seat in seats]
     winner = keys.index(evening.won_by) + 1
     order = (winner, 3 - winner)
@@ -344,6 +351,13 @@ def walk_ons(
     return [*walks, *named]
 
 
+def _is_new(seat: Seat, profiles: Profiles, evening: Evening, now: datetime) -> bool:
+    """Whether nobody with this name has ever thrown here. Somebody who went home before a
+    leg was over has no statistics, but was there."""
+    here = not evening.over(now) and evening.known(seat) is not None
+    return profiles.unknown(seat.name) and not here
+
+
 def _known_of(
     seat: Seat,
     seats: Sequence[Seat],
@@ -369,7 +383,7 @@ def _known_of(
         return found
     if _seat_of(evening.last_champion(now), seats) == seat.place + 1:
         found.add("champion")
-    if profiles.unknown(seat.name):
+    if _is_new(seat, profiles, evening, now):
         found.add("new")
     return found | profiles.known_for(seat.name, now)
 
@@ -414,6 +428,18 @@ def asked_for(lines: Iterable[str]) -> set[str]:
     }
 
 
+def _asked_in(lines: Iterable[str]) -> set[str]:
+    """The languages in which the question of the evening is one of these lines. Whoever
+    walks on as the last winner is only told so."""
+    return {
+        line.partition("_")[0]
+        for line in lines
+        if line in EVERY
+        and EVERY[line].moment in OPENINGS
+        and QUESTION in EVERY[line].when.split()
+    }
+
+
 def takes(lines: Iterable[str]) -> float:
     """For how many seconds the host says this, in the language that takes longest."""
     return BEGINS + _lasts(lines)
@@ -453,8 +479,8 @@ def _lasts(lines: Iterable[str]) -> float:
 def question(evening: Evening) -> str:
     """The name of whoever won the last evening, where the host has asked who stops them
     and nobody has heard an answer."""
-    said = asked_for(evening.said)
-    return evening.champion if QUESTION in said and said.isdisjoint(ANSWERS) else ""
+    open_still = asked_for(evening.said).isdisjoint(ANSWERS)
+    return evening.champion if open_still and _asked_in(evening.said) else ""
 
 
 def unstopped(evening: Evening) -> str:
@@ -522,12 +548,19 @@ type Lines = dict[tuple[int, ...], dict[str, list[Saying]]]
 
 
 def _lines(
-    moment: str, stage: Stage, allowed: Collection[str], heard: Collection[str]
+    moment: str,
+    stage: Stage,
+    allowed: Collection[str],
+    heard: Collection[str],
+    asked: Collection[str] = (),
 ) -> Lines:
-    """What can be said now, by whom it is about, in each language."""
+    """What can be said now, by whom it is about, in each language. The question of the
+    evening is still open, or has its answer, only in the languages that have asked it."""
     lines: Lines = {}
     for language in LANGUAGES:
         for saying in SAYINGS[language][moment]:
+            if language not in asked and not ASKED.isdisjoint(saying.when.split()):
+                continue
             about = stage.about(saying)
             if about is not None and saying.cheek in allowed and saying.id not in heard:
                 lines.setdefault(about, {}).setdefault(language, []).append(saying)
@@ -563,7 +596,8 @@ def speak(
     wants it; None where nothing is left."""
     level = settings.level_of_all([*stage.seats, *(stage.board or ())], stage.others)
     allowed = CHEEK[: CHEEK.index(level) + 1]
-    lines = _lines(moment, stage, allowed, {*settings.banned, *evening.said})
+    asked = _asked_in(evening.said)
+    lines = _lines(moment, stage, allowed, {*settings.banned, *evening.said}, asked)
     if not lines and evening.new(stage.now):
         # Another evening: what the last one heard is as new.
         lines = _lines(moment, stage, allowed, settings.banned)

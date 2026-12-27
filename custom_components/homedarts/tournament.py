@@ -761,15 +761,13 @@ class Tournament:
 
     def _late_seeds(self) -> list[int]:
         """The seeds that a player who comes late can take: those of the byes, from
-        the opponent with the lowest seed on. A full bracket gets twice the places, in
-        which everybody has a bye but the opponent of the newcomer: the matches after
-        that round are those of the bracket before."""
+        the opponent with the lowest seed on. Where none of them is free any more, the
+        bracket gets twice the places, in which everybody has a bye but the opponent of
+        the newcomer: the matches after that round are those of the bracket before."""
         count = len(self.players)
         if self.format not in (KNOCKOUT, DOUBLE_KNOCKOUT):
             return [count]
-        size = bracket_size(max(self.seeds) + 1)
-        if count == size:
-            size *= 2
+        size = min(2 * bracket_size(max(self.seeds) + 1), bracket_size(self.most))
         return [seed for seed in range(size) if seed not in self.seeds]
 
     def _drawn_anew(self, saved: dict[str, Any], at: str) -> Tournament | None:

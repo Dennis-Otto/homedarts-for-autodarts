@@ -289,6 +289,30 @@ async def test_training_games_show_their_target(hass, aioclient_mock, hass_stora
     assert saved["drills"]["bobs_27"]["results"][0]["score"] == -1
 
 
+async def test_the_end_of_a_training_game_is_told_once(hass, aioclient_mock):
+    """With the last dart, and not again once the darts are pulled."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    events = record(hass, coordinator)
+    await select_game(hass, "around_the_clock")
+    clock = coordinator.games.practice.drills["around_the_clock"]
+    clock.index = 20
+
+    async def told(*darts) -> int:
+        """How often it was told once the board shows these darts."""
+        coordinator.async_receive("state", board(*darts))
+        await hass.async_block_till_done()
+        return [kind for kind, _ in events].count("drill_finished")
+
+    # The board saw the bull, and it was the 5: the next dart ends the game all the same.
+    five = ("S5", 5, 1)
+    for darts in ([BULL], [five], [five, BULL]):
+        assert await told(*darts) == 1 and not clock.finished
+    assert await told() == 1 and clock.finished
+    assert await told() == 1
+    assert await told(("S1", 1, 1)) == 1 and clock.index == 0
+
+
 async def test_cricket_shows_marks_points_and_the_next_target(
     hass, aioclient_mock, hass_storage
 ):

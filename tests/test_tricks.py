@@ -249,7 +249,9 @@ def test_the_days_have_tricks_of_their_own():
 
     def past_midnight(**later: int) -> bool:
         match.now += timedelta(**later)
-        before = match.game.tricks.before(match.game.serial, Seat(0, "Alex"), match.now)
+        before = match.game.tricks.before(
+            match.game.serial, match.game.leg_number, Seat(0, "Alex"), match.now
+        )
         return before["past_midnight"]
 
     assert past_midnight(minutes=2)
@@ -298,6 +300,19 @@ def test_the_bed_that_a_dart_just_missed():
     assert near("D1@28,163 S1 S1", 40) and not near("D1@34,162 S1 S1", 40)
     # The double itself, and no double to finish on.
     assert not near("S20 S20 S20", 501)
+
+
+@pytest.mark.parametrize("in_mode", ["double", "master"])
+@pytest.mark.parametrize("start", [2, 40, 50])
+def test_a_leg_that_a_double_begins_and_ends_goes_on_without_one(start, in_mode):
+    """Any double is one to begin with, so no dart is just beside the one that it was
+    thrown at, wherever it lands."""
+    match = Match(starts=[start, 0, 0, 0], in_mode=in_mode)
+    match.aim("S20@0,158 S5 MISS")
+    assert match.seen.tries == 3 and "wire" not in found(match.seen)
+    match.throw("S20@0,158 S5 MISS")
+    first, _ = match.game.players
+    assert (match.game.up, first.match_darts, first.remaining) == (1, 3, start)
 
 
 @pytest.mark.parametrize(

@@ -558,17 +558,22 @@ class Profiles:
         return {what for what, holds in true.items() if holds}
 
     def strangers(self, first: str | None, second: str | None) -> bool:
-        """Whether two players who have both played matches never had one together."""
+        """Whether two players who have both played matches surely never had one together.
+        Two who both lost one, or drew it, have it only in the history, which forgets: it
+        has to know every match of one of them."""
         both = {_key(first or ""), _key(second or "")}
-        return (
-            self.seasoned(first)
-            and self.seasoned(second)
-            and not any(both == set(pair.split("\x00")) for pair in self.head_to_head)
-            and not any(
-                both <= {_key(entry.get("name") or "") for entry in match["players"]}
-                for match in self.matches
-            )
-        )
+        if not (self.seasoned(first) and self.seasoned(second)) or any(
+            both == set(pair.split("\x00")) for pair in self.head_to_head
+        ):
+            return False
+        known = dict.fromkeys(both, 0)
+        for match in self.matches:
+            names = {_key(entry.get("name") or "") for entry in match["players"]}
+            if both <= names:
+                return False
+            for key in both & names:
+                known[key] += 1
+        return any(self.players[key].matches_played <= known[key] for key in both)
 
     def delete(self, name: str) -> bool:
         """Forget a player and their head-to-head records; matches stay."""

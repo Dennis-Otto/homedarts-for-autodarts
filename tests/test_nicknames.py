@@ -562,6 +562,9 @@ def test_a_restart_of_home_assistant_keeps_them():
     restored = PracticeGame()
     restored.restore(kept)
     assert called(restored) == called(made) and restored.stored() == made.stored()
+    # Whoever has another evening behind them is nobody any more, before and after it.
+    made.nicknames.new_evening(made.profiles, NOW)
+    assert made.nicknames.guests and not made.nicknames.stored()["guests"]
     # A store of an earlier release has none, and what is broken is none.
     entry = {"words": "Yours", "cheek": NICE, "at": NOW.isoformat(), "chosen": None}
     for broken in (

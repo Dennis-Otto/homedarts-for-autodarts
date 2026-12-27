@@ -293,9 +293,10 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._schedule_fixture()
         self.reports.async_start()
         if self._midnight_unsub is None:
-            # Darts today and the streak change with the date, not with a dart.
+            # Darts today and the streak change with the date, not with a dart. Where
+            # the clocks go forward at midnight, that day begins at one.
             self._midnight_unsub = async_track_time_change(
-                self.hass, self._async_new_day, hour=0, minute=0, second=1
+                self.hass, self._async_new_day, hour=[0, 1], minute=0, second=1
             )
         if self._language_unsub is None:
             # The callers speak a new language of Home Assistant at once.
