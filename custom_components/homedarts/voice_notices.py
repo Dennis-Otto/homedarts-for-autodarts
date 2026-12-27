@@ -31,9 +31,10 @@ from homeassistant.util.hass_dict import HassKey
 from .const import DOMAIN
 from .elevenlabs import last_day
 from .engines import async_refusal
+from .household import VOICE_CHOSEN
 from .pack_files import Recipe, Voice, read_mark
 from .pack_recording import PACK_CHANGED, async_remember_day
-from .pack_use import async_dashboards, automations
+from .pack_use import async_dashboards, automations, boards
 from .voice_budget import VOICE_NOTED, Refusal
 from .voices import async_home, valid_pack, voice_folder
 
@@ -49,6 +50,14 @@ TEXTS = {
 AGAIN = timedelta(hours=1)
 DOCS = "https://dennis-otto.github.io/homedarts-for-autodarts"
 PAGE = "scoreboard.html#elevenlabs"
+# How the button of the scoreboard calls the page on which a board has a voice for all screens.
+CHOICES = {
+    "de": "Ton & Show",
+    "en": "Sound & show",
+    "es": "Sonido y espectáculo",
+    "fr": "Son et spectacle",
+    "nl": "Geluid & show",
+}
 
 
 @dataclass
@@ -62,7 +71,7 @@ class Looking:
 @callback
 def async_watch_voices(hass: HomeAssistant) -> None:
     """Keep the notices current: from the start on, and when a voice, a pack, a dashboard or
-    an automation changes."""
+    an automation changes, or what a board has for all its screens."""
 
     @callback
     def look(*_: Any) -> None:
@@ -72,7 +81,7 @@ def async_watch_voices(hass: HomeAssistant) -> None:
     async_track_time_interval(hass, look, AGAIN, cancel_on_shutdown=True)
     for event in (EVENT_LOVELACE_UPDATED, EVENT_AUTOMATION_RELOADED):
         hass.bus.async_listen(event, look)
-    for signal in (PACK_CHANGED, VOICE_NOTED):
+    for signal in (PACK_CHANGED, VOICE_NOTED, VOICE_CHOSEN):
         async_dispatcher_connect(hass, signal, look)
 
 
@@ -158,7 +167,9 @@ def _recorded(voices: Path, home: str) -> list[tuple[str, Voice, Recipe]]:
 async def _async_places(hass: HomeAssistant, pack: str) -> list[str]:
     """Where a pack speaks. An automation that only records it says nothing with it."""
     spoken = [name for name, records in automations(hass, pack) if not records]
-    return [*await async_dashboards(hass, pack), *sorted(spoken)]
+    page = CHOICES.get(hass.config.language.partition("-")[0], CHOICES["en"])
+    chosen = [f"{board}: {page}" for board in boards(hass, pack)]
+    return [*await async_dashboards(hass, pack), *chosen, *sorted(spoken)]
 
 
 @callback

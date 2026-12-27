@@ -1,4 +1,5 @@
-"""Where a voice pack is used: the dashboards, automations and scripts that name one."""
+"""Where a voice pack is used: the dashboards, automations and scripts that name one, and the
+boards on whose page "Sound & show" somebody chose one for all screens."""
 
 from __future__ import annotations
 
@@ -7,6 +8,7 @@ from typing import Any
 
 from homeassistant.components.automation import DATA_COMPONENT as AUTOMATIONS
 from homeassistant.components.lovelace.const import LOVELACE_DATA
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.template import is_template_string
@@ -21,11 +23,32 @@ CALLER = "caller_voice"
 FIELDS = {CALLER, "voice_pack", "song_pack", "pack"}
 
 
+@callback
+def _chosen(hass: HomeAssistant) -> list[tuple[str, str]]:
+    """Every board, with the voice that somebody chose for all its screens, empty where its
+    dashboards say which one, see household.py."""
+    return [
+        (board.board_name(), board.games.household.options.get(CALLER, "").strip())
+        for entry in hass.config_entries.async_entries(DOMAIN)
+        if entry.state is ConfigEntryState.LOADED
+        and (board := entry.runtime_data.local)
+    ]
+
+
+@callback
+def boards(hass: HomeAssistant, pack: str) -> list[str]:
+    """The boards that have a pack for all their screens, which no dashboard names."""
+    return sorted(name for name, voice in _chosen(hass) if voice == pack)
+
+
 async def async_dashboards(hass: HomeAssistant, pack: str) -> list[str]:
-    """The dashboards with a card that speaks with a pack."""
+    """The dashboards with a card that speaks with a pack. What every board has for all its
+    screens is stronger than what their cards say."""
     if (lovelace := hass.data.get(LOVELACE_DATA)) is None:
         return []
     found = []
+    chosen = [voice for _, voice in _chosen(hass)]
+    fields = FIELDS - {CALLER} if chosen and all(chosen) else FIELDS
     # A copy: a dashboard may come or go while another one loads.
     for path, dashboard in list(lovelace.dashboards.items()):
         try:
@@ -33,7 +56,7 @@ async def async_dashboards(hass: HomeAssistant, pack: str) -> list[str]:
         except HomeAssistantError:
             # One that Home Assistant makes up has no card of ours.
             continue
-        if names(config, pack):
+        if names(config, pack, fields):
             title = (dashboard.config or {}).get("title")
             found.append(title or f"/{path or 'lovelace'}")
     return sorted(found)
@@ -73,9 +96,9 @@ def _words(config: Any, fields: Container[str] | None = None) -> Iterator[str]:
                 yield one.strip()
 
 
-def names(config: Any, pack: str) -> bool:
+def names(config: Any, pack: str, fields: Container[str] = FIELDS) -> bool:
     """Whether a dashboard, an automation or a script names a pack."""
-    return pack in _words(config, FIELDS)
+    return pack in _words(config, fields)
 
 
 def _open(config: Any) -> bool:

@@ -20,12 +20,15 @@ from typing import Any
 
 import voluptuous as vol
 
+from .const import DOMAIN
 from .evening import QUIET
 from .moments import parse_moment, stamp
 from .sayings import CHILDREN, MOODS, Settings
 
 # Whether everybody who may control the board may also change what holds for good.
 EVERYBODY = False
+# The news that a board has another voice for all its screens, or none any more.
+VOICE_CHOSEN = f"{DOMAIN}_voice_chosen"
 # What a card says for no mood: everything is as it was set.
 USUAL = "usual"
 

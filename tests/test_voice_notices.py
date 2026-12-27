@@ -161,6 +161,39 @@ async def test_another_voice_ends_it(hass):
     assert one.translation_placeholders["places"] == "- Announcer"
 
 
+@pytest.mark.usefixtures("socket")
+async def test_a_board_may_have_the_voice_for_all_its_screens(
+    hass,
+    board,  # noqa: F811
+):
+    """Chosen on the page "Sound & show", which is stronger than every dashboard."""
+    local = board.entry.runtime_data.local
+    await books(hass).async_note(KNOWN, MODEL, Refusal.GONE)
+    await put_dashboard(hass, "darts", speaks_with("Zoe de"))
+    assert await notices(hass) == {}
+    await local.async_set_household(options={"caller_voice": PACK})
+    [one] = (await notices(hass)).values()
+    place = f"- {local.board_name()}: Sound & show"
+    assert one.translation_placeholders["places"] == place
+    # What isn't the voice changes nothing here.
+    await local.async_set_household(mood="party")
+    assert (await notices(hass)).keys() == {("voice_gone", PACK)}
+    # Another one speaks there now, whatever the dashboard says.
+    await put_dashboard(hass, "darts", speaks_with(PACK))
+    await local.async_set_household(options={"caller_voice": "Zoe de"})
+    assert await notices(hass) == {}
+    await local.async_set_household(options={"caller_voice": None})
+    [one] = (await notices(hass)).values()
+    assert one.translation_placeholders["places"] == "- Darts"
+
+
+@pytest.mark.parametrize("language", ["de", "en", "es", "fr", "nl"])
+def test_the_page_has_the_name_of_its_button(language):
+    path = INTEGRATION / "frontend" / "text" / f"{language}.js"
+    text = path.read_text(encoding="utf-8")
+    assert f'"sound_open": "{voice_notices.CHOICES[language]}",' in text
+
+
 async def test_what_somebody_ignored_stays_ignored(
     hass,
     client,  # noqa: F811

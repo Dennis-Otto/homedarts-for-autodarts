@@ -46,7 +46,7 @@ from .calls import Caller
 from .const import CONF_PLANS, DOMAIN, PLAYER_DELETED, event_signal
 from .errors import ActionRefused
 from .games import Announcement, BoardGames, Event
-from .household import USUAL
+from .household import USUAL, VOICE_CHOSEN
 from .listeners import heard
 from .plans import Plan, own_plans, own_stored
 from .positions import Aim
@@ -680,6 +680,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if everybody is not None:
             household.everybody = everybody
         await self._async_household_changed()
+        if "caller_voice" in (options or {}):
+            async_dispatcher_send(self.hass, VOICE_CHOSEN)
 
     async def _async_household_changed(self) -> None:
         """What the people at the board want to hear and see has changed."""

@@ -5,7 +5,12 @@ from homeassistant.components.lovelace.const import LOVELACE_DATA, MODE_STORAGE
 from homeassistant.components.lovelace.dashboard import LovelaceStorage
 from homeassistant.setup import async_setup_component
 
-from custom_components.homedarts.pack_use import async_dashboards, automations, names
+from custom_components.homedarts.pack_use import (
+    async_dashboards,
+    automations,
+    boards,
+    names,
+)
 
 CARD = {"type": "custom:homedarts-scoreboard-card", "caller": True}
 
@@ -39,6 +44,33 @@ async def test_the_dashboards_with_a_voice(hass):
     dashboards = hass.data[LOVELACE_DATA].dashboards
     dashboards["empty"] = LovelaceStorage(hass, {"id": "empty", "url_path": "empty"})
     assert await async_dashboards(hass, "Zoe") == ["Automatic", "Darts"]
+
+
+async def test_what_a_board_has_for_all_screens_is_stronger(hass, two_boards):
+    """Somebody chose it on the page "Sound & show" of the scoreboard."""
+    assert await async_setup_component(hass, "lovelace", {})
+    says = SAYS | {"action": "perform-action", "perform_action": SAYS["action"]}
+    await put_dashboard(hass, "darts", view(CARD | {"caller_voice": "Zoe"}), "Darts")
+    await put_dashboard(hass, "tap", view({"tap_action": says}), "A button")
+    first, second = (entry.runtime_data.local for entry in two_boards)
+    names_of = [first.board_name(), second.board_name()]
+
+    async def used() -> tuple[list[str], list[str]]:
+        return boards(hass, "Zoe"), await async_dashboards(hass, "Zoe")
+
+    assert await used() == ([], ["A button", "Darts"])
+    await first.async_set_household(options={"caller_voice": "Zoe"})
+    # The other board may still go by the dashboard.
+    assert await used() == (names_of[:1], ["A button", "Darts"])
+    await second.async_set_household(options={"caller_voice": "browser"})
+    assert await used() == (names_of[:1], ["A button"])
+    await second.async_set_household(options={"caller_voice": "Zoe"})
+    assert await used() == (sorted(names_of), ["A button"])
+    # A board that isn't there has no screens.
+    assert await hass.config_entries.async_unload(two_boards[0].entry_id)
+    assert await used() == (names_of[1:], ["A button"])
+    await second.async_set_household(options={"caller_voice": None})
+    assert await used() == ([], ["A button", "Darts"])
 
 
 async def test_a_dashboard_without_a_title(hass):
