@@ -108,6 +108,7 @@ export const TYPES = {
     bust: { type: "boolean", about: "The visit went too far and counts nothing" },
     average: { type: "number | null", about: "The 3-dart average of the player in this leg" },
     draw,
+    result: ends,
     opened: {
       type: "boolean",
       about: "Whether the darts of the player count: with double or master in, only from the dart that opens the leg",

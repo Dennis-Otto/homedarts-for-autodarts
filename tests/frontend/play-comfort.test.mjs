@@ -171,7 +171,7 @@ test("the pad corrects a dart or enters one, with the next player and the undo b
   const pad = document.createElement("div");
   pad.innerHTML = html;
   assert.equal(pad.querySelector(".section-label").textContent, "Correct dart 2");
-  assert.equal(pad.querySelector('[aria-pressed="true"]').textContent, "T");
+  assert.deepEqual([...pad.querySelector('[aria-pressed="true"]').children].map((part) => part.textContent), ["T", "pad_treble"]);
   assert.equal(pad.querySelectorAll(".pad-number").length, 20);
   assert.equal(pad.querySelector(".pad-number").dataset.value, "T1");
   assert.deepEqual(
@@ -309,7 +309,7 @@ test("a tap on a dart of the visit corrects it", () => {
   $(card, '[data-dart="2"]').click();
   assert.equal($(card, ".pad-area").hidden, false);
   assert.equal(text(card, ".pad .section-label"), "Correct dart 2");
-  assert.equal(text(card, '.pad [aria-pressed="true"]'), "S");
+  assert.equal(text(card, '.pad [aria-pressed="true"] small'), "Single");
   assert.equal($(card, '[data-dart="2"]').classList.contains("picked"), true);
   $(card, '[data-pad="multiplier"][data-value="3"]').click();
   assert.equal($(card, '.pad-number[data-value="T20"]') !== null, true);
@@ -318,7 +318,7 @@ test("a tap on a dart of the visit corrects it", () => {
   assert.equal($(card, ".pad-area").hidden, true);
   // A second tap on the dart closes the pad again, and so does cancel.
   $(card, '[data-dart="1"]').click();
-  assert.equal(text(card, '.pad [aria-pressed="true"]'), "T");
+  assert.equal(text(card, '.pad [aria-pressed="true"] small'), "Treble");
   $(card, '[data-dart="1"]').click();
   assert.equal($(card, ".pad-area").hidden, true);
   $(card, '[data-dart="3"]').click();
@@ -680,7 +680,7 @@ test("the keypad enters darts while manual entry is on", () => {
   $(card, '[data-pad="multiplier"][data-value="3"]').click();
   $(card, '.pad-number[data-value="T20"]').click();
   // Every dart starts from a single again.
-  assert.equal(text(card, '.pad [aria-pressed="true"]'), "S");
+  assert.equal(text(card, '.pad [aria-pressed="true"] small'), "Single");
   $(card, '[data-value="BULL"]').click();
   $(card, '[data-value="MISS"]').click();
   assert.deepEqual(actions(hass), [
@@ -807,7 +807,7 @@ test("the pad speaks German", () => {
     { language: "de" },
   );
   assert.equal(text(card, ".pad .section-label"), "Dart eingeben");
-  assert.equal($(card, '[data-pad="multiplier"][data-value="3"]').getAttribute("aria-label"), "Triple");
+  assert.equal(text(card, '[data-pad="multiplier"][data-value="3"] small'), "Triple");
   $(card, '[data-dart="1"]').click();
   assert.equal(text(card, ".pad .section-label"), "Dart 1 korrigieren");
   assert.equal(text(card, '[data-pad="cancel"]'), "Abbrechen");

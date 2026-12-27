@@ -163,7 +163,7 @@ Everything else is there when you want it. A few of the fields:
 - **`evening`** remembers what came before, over all games of the evening: who has won how many legs and matches (`players`), who leads (`leaders`), and the surprises (`tricks`) and big moments that this scoreboard has seen, each with who and how often, the newest last. For a finale, take `evening.tricks`: those are the figures that people know. `key` finds a player again for the whole evening, also a guest in another seat, and `lastVisit` says whether the evening still goes on. There is nothing to store: it survives a reload and a restart, and is the same on every screen. This part is new and can still change.
 
 - **`game.next`** is who throws after this visit, and **`game.maxPlayers`** how many can play: 4 in X01 and Cricket, 8 in the party games. A layout for that many always fits.
-- **`game.noteKind`** says what the note is about: `aim`, `bust`, `won` or `info`. **`game.shortNote`** is the same in few letters, `Bust` in place of `Bust – the score stays`.
+- **`game.noteKind`** says what the note is about: `aim`, `bust`, `won` or `info`. **`game.shortNote`** is the same in few letters, `Bust` in place of `Bust: no final double`.
 
 **The card keeps its title above and the darts of the visit with their sum below:** you don't need to draw them, and a scene can't reach them. Only [`colors`](#colors) can, also as a function of the game: the tiles turn red after a bust, for example. A keypad stands beside the scene or below it.
 

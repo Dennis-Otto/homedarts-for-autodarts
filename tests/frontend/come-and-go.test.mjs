@@ -146,7 +146,7 @@ test("ending the game takes a second tap beside what is played", () => {
   const { hass, card } = setup(practice(["Alex", "Sam", "Kim"]));
   open(card);
   tap(card, "end");
-  assert.equal(chips(card, "end")[0], "Confirm?");
+  assert.equal(chips(card, "end")[0], "Really end the game?");
   tap(card, "end");
   assert.deepEqual(hass.calls, [["select", "select_option", { entity_id: entityId("select.practice_game"), option: "off" }]]);
 });
@@ -314,7 +314,8 @@ test("Killer says that a number is taken", () => {
       lives: 3,
     }))
   );
-  assert.equal(text(card, ".note.taken"), "20 is taken: throw again");
+  assert.equal(text(card, ".note.taken"), "20 is taken");
+  assert.equal(text(card, ".player.active .details"), "Pull your dart, then throw again");
 });
 
 const clock = (t) => t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: TODAY });

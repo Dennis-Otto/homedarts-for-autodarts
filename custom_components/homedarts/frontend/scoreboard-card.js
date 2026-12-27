@@ -345,6 +345,12 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .scoreboard > header.keypad-switch > .heading { margin-inline-end: auto; }
   .scoreboard > header.keypad-switch > .keypad-toggle { margin-inline-start: auto; }
   .scoreboard > header.keypad-switch > .header-actions { flex-grow: 0; }
+  /* On a phone that lies down, the line below the title breaks beside the buttons instead of
+     sending them into a row of their own, which would take the height from the scores. */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .scoreboard > header:not(.keypad-switch) > .heading { flex: 1 1 0; min-width: 10em; }
+    .scoreboard > header:not(.keypad-switch) > .header-actions { flex: 0 1 auto; }
+  }
   /* On a phone, the button for full screen stays in the title's row as well, at the height of its
      first line: so the game, the sound and the status have the row below for themselves. */
   @container (max-width: 430px) {
@@ -1094,6 +1100,16 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
       font-size: clamp(18px, min(24cqi, 72cqh), 64px);
     }
     .scoreboard.full .player :is(.route, .members, .details) { display: none; }
+    /* Why the visit counts nothing, and that the leg is won, take the place of the name until
+       the darts are pulled: the tile is marked, and nothing moves. */
+    .scoreboard.full .player .sheet > .name { grid-area: 1 / 1; }
+    .scoreboard.full .player .sheet > .big { grid-area: 1 / 2; }
+    .scoreboard.full .player .sheet:has(.note:is(.bust, .won, .taken)) > .name { visibility: hidden; }
+    .scoreboard.full .player .route:has(.note:is(.bust, .won, .taken)) {
+      display: block; grid-area: 1 / 1; align-self: center; font-size: clamp(11px, min(8cqi, 25cqh), 22px); line-height: 1.15; text-align: left;
+    }
+    .scoreboard.full .player .route:has(.note:is(.bust, .won, .taken)) > .route-line { min-height: 0; justify-content: flex-start; }
+    .scoreboard.full .player .route-line > .note:is(.bust, .won, .taken) { font-size: 1em; }
   }
   .scoreboard.full .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi), 420px); }
   .scoreboard.full .single .big.long { font-size: clamp(36px, min(11cqi, 100cqh - 13cqi), 200px); }
@@ -1227,6 +1243,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     .scoreboard.full .pad-head .section-label { flex-basis: 100%; }
     .scoreboard.full :is(.pad, .pad-numbers, .pad-score) { gap: 4px; }
     .scoreboard.full .pad button { min-height: 42px; padding: 0 6px; }
+    .scoreboard.full .pad .multiplier { padding: 0 2px; }
     .scoreboard.full .pad-extra { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.2em, 1fr)); gap: 4px; }
     .scoreboard.full .pad-extra button { line-height: 1.1; }
   }
@@ -2938,6 +2955,8 @@ export function scoreboardCard(PadCard) {
       // The hints of the new game screen are read out when they change; what is typed stays.
       const hints = lobby ? [this._lobbyError, ...lobbyHints(data.choice, ui)].filter(Boolean).join(" ") : "";
       if (hints !== this._hints) this._say(hints);
+      // They go with the screen, unless something else has been said since.
+      if (!hints && el.said.textContent === this._hints) el.said.textContent = "";
       this._hints = hints;
       const field = lobby ? el.main.querySelector(".lobby-name") : null;
       if (field && field !== this.shadowRoot.activeElement) field.value = this._lobby.draft;

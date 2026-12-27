@@ -44,11 +44,12 @@ export function planMeta(plan, ui) {
   return [planName(plan, ui), limit].filter(Boolean).join(" · ");
 }
 
-// Skip and Stop, each with a second tap: neither can be undone.
+// Skip and Stop, each with a second tap, which asks for what it does: neither can be undone.
+const SURE = { plan_skip: "confirm_skip", plan_stop: "confirm_stop" };
 export function planButtons(ui, confirm) {
   const button = (action, key) =>
     `<button type="button" data-plan="${action}" data-focus="plan:${action}">` +
-    `${escapeHtml(ui.t(confirm === key ? "confirm" : key))}</button>`;
+    `${escapeHtml(ui.t(confirm === key ? SURE[key] : key))}</button>`;
   return `<div class="plan-buttons">${button("skip", "plan_skip")}${button("stop", "plan_stop")}</div>`;
 }
 

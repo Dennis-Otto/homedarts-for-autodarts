@@ -538,7 +538,7 @@ interface GameBase {
    * @open Treat a value that you don't know as `info`.
    */
   noteKind: "aim" | "bust" | "won" | "info" | null;
-  /** The note in few letters, for little room: `Bust` for `Bust – the score stays`. The same as `note` where that is short already. A route stays whole. */
+  /** The note in few letters, for little room: `Bust` for `Bust: no final double`. The same as `note` where that is short already. A route stays whole. */
   shortNote: string;
   /** The beds to aim at next, as the card marks them: the next bed of the route, every bed of a number, the doubles that a killer hunts. Empty where there is nothing to aim at. */
   aim: Bed[];

@@ -9,8 +9,15 @@
           "takeover": "Transferir las dianas de la integración Autodarts",
           "discover": "Buscar dianas en esta red",
           "local": "Introducir la dirección de la diana",
-          "manual": "Diana sin Autodarts: introduce tú cada dardo",
-          "bluetooth_board": "Diana por Bluetooth (experimental)"
+          "manual": "Diana sin Autodarts",
+          "bluetooth_board": "Diana por Bluetooth"
+        },
+        "menu_option_descriptions": {
+          "takeover": "Conservan su historial, sus estadísticas y sus paneles.",
+          "discover": "Pregunta al servicio de búsqueda de Autodarts qué dianas hay en tu casa.",
+          "local": "La dirección IP del PC en el que se ejecuta Board Manager.",
+          "manual": "Introduces tú cada dardo.",
+          "bluetooth_board": "Experimental: la diana comunica sus dardos ella misma, sin Autodarts."
         }
       },
       "reconfigure": {
@@ -93,8 +100,8 @@
       }
     },
     "error": {
-      "invalid_host": "Introduce solo una dirección IP o un nombre de host.",
-      "cannot_connect_local": "No se puede acceder al Board Manager local o su respuesta no es válida.",
+      "invalid_host": "Introduce solo una dirección IP o un nombre de host, por ejemplo 192.168.1.50.",
+      "cannot_connect_local": "Ningún Board Manager responde en esta dirección. ¿Está encendido el PC de la diana y en marcha Board Manager? La dirección es correcta si tu navegador la abre con el puerto al final, por ejemplo 192.168.1.50:3180.",
       "board_not_configured": "No hay ningún ID de diana configurado en Board Manager. Termina primero allí la configuración de la diana.",
       "no_boards_found": "No se ha encontrado automáticamente ninguna diana nueva. Introduce la dirección de la diana.",
       "discovery_failed": "La búsqueda de dianas no está disponible ahora mismo. Introduce la dirección de la diana.",
@@ -115,7 +122,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "La diana está configurada. Para un panel listo con el marcador, el entrenamiento y las estadísticas, abre [Configuración → Paneles de control](/config/lovelace/dashboards), selecciona **Añadir panel de control** y elige **HomeDarts**."
+      "default": "La diana está configurada. Ahora viene el panel con el marcador, el entrenamiento y las estadísticas: abre [Configuración → Paneles de control](/config/lovelace/dashboards), selecciona **Añadir panel de control** y, al final del todo, **HomeDarts**. Después lo encuentras en la barra lateral."
     }
   },
   "options": {

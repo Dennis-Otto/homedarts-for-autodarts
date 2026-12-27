@@ -117,8 +117,8 @@ test("the meta line names the plan and how far a step with a limit is", () => {
 test("the buttons of a plan ask again before they do what cannot be undone", () => {
   const words = { t: (key) => key };
   assert.match(planButtons(words, null), /data-plan="skip".*>plan_skip<.*data-plan="stop".*>plan_stop</);
-  assert.match(planButtons(words, "plan_skip"), />confirm<.*>plan_stop</);
-  assert.match(planButtons(words, "plan_stop"), />plan_skip<.*>confirm</);
+  assert.match(planButtons(words, "plan_skip"), />confirm_skip<.*>plan_stop</);
+  assert.match(planButtons(words, "plan_stop"), />plan_skip<.*>confirm_stop</);
 });
 
 test("the offer names the plan and its games, or that it is done", () => {
@@ -136,24 +136,26 @@ test("the scoreboard's header says the step of the plan", () => {
   const view = { mode: "drill", drill: { kind: "bobs_27", score: 25, progress: 1, targets: 21, darts: 3, target: "D2" } };
   const words = { ...ui, format: String, label: String };
   assert.equal(scoreboardHtml(view, words).title, "drill_bobs_27");
-  assert.equal(scoreboardHtml(view, words).meta, "");
+  assert.equal(scoreboardHtml(view, words).meta, "doubles_hint");
+  // The last double is the bullseye, which has no ring.
+  assert.equal(scoreboardHtml({ ...view, drill: { ...view.drill, target: "BULL" } }, words).meta, "bullseye_hint");
   const plan = planView({ attributes: { plan: PLAN } });
   const planned = scoreboardHtml({ ...view, plan }, words);
   assert.equal(planned.title, "Step 2 of 4: drill_bobs_27");
-  assert.match(planned.meta, /^plan_doubles_day · /);
+  assert.match(planned.meta, /^plan_doubles_day · .* · doubles_hint$/);
 });
 
 test("the scoreboard shows the step with Skip and Stop, which call the actions after a second tap", () => {
   const { card, hass } = scoreboard(PLAYING);
   assert.equal(text(card, ".title"), "Step 2 of 4: Bob's 27");
-  assert.equal(text(card, ".meta"), "Doubles day · 12 / 60 darts");
+  assert.equal(text(card, ".meta"), "Doubles day · 12 / 60 darts · Hit the double – the narrow outer ring");
   const [skip, stop] = $$(card, ".plan-buttons button");
   assert.equal(skip.textContent, "Skip");
   assert.equal(stop.textContent, "Stop");
 
   skip.click();
   assert.equal(hass.calls.length, 0);
-  assert.equal($$(card, ".plan-buttons button")[0].textContent, "Confirm?");
+  assert.equal($$(card, ".plan-buttons button")[0].textContent, "Skip this step?");
   $$(card, ".plan-buttons button")[0].click();
   assert.deepEqual(hass.calls.at(-1), ["homedarts", "next_plan_step", {}]);
 
@@ -275,7 +277,7 @@ test("the live card shows the step with Skip and Stop", () => {
   assert.equal($(card, ".practice-plan").hidden, false);
   $$(card, ".practice-plan button")[0].click();
   assert.equal(hass.calls.length, 0);
-  assert.equal($$(card, ".practice-plan button")[0].textContent, "Confirm?");
+  assert.equal($$(card, ".practice-plan button")[0].textContent, "Skip this step?");
   $$(card, ".practice-plan button")[0].click();
   assert.deepEqual(hass.calls.at(-1), ["homedarts", "next_plan_step", {}]);
   // A tap beside the buttons does nothing.
@@ -287,7 +289,7 @@ test("the second tap of the live card runs out", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const { card } = live(PLAYING);
   $$(card, ".practice-plan button")[1].click();
-  assert.equal($$(card, ".practice-plan button")[1].textContent, "Confirm?");
+  assert.equal($$(card, ".practice-plan button")[1].textContent, "Stop the training?");
   t.mock.timers.tick(4000);
   assert.equal($$(card, ".practice-plan button")[1].textContent, "Stop");
 });

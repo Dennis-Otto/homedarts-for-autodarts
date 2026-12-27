@@ -163,7 +163,7 @@ Alles andere ist da, wenn du es willst. Einige der Felder:
 - **`evening`** merkt sich, was vorher war, über alle Spiele des Abends: wer wie viele Legs und Matches gewonnen hat (`players`), wer führt (`leaders`) und die Überraschungen (`tricks`) und großen Momente, die diese Anzeigetafel gesehen hat, jede mit wem und wie oft, die neueste zuletzt. Für ein Finale nimm `evening.tricks`: Das sind die Figuren, die alle kennen. `key` findet einen Spieler den ganzen Abend wieder, auch einen Gast auf einem anderen Platz, und `lastVisit` sagt, ob der Abend noch läuft. Zu speichern gibt es nichts: Es übersteht Neuladen und Neustart und ist auf jedem Bildschirm gleich. Dieser Teil ist neu und kann sich noch ändern.
 
 - **`game.next`** ist, wer nach dieser Aufnahme wirft, und **`game.maxPlayers`**, wie viele mitspielen können: 4 bei X01 und Cricket, 8 bei den Partyspielen. Eine Aufteilung für so viele passt immer.
-- **`game.noteKind`** sagt, worum es in den Worten geht: `aim` (zielen), `bust` (überworfen), `won` (gewonnen) oder `info`. **`game.shortNote`** sagt dasselbe in wenigen Buchstaben, `Überworfen` statt `Überworfen – der Rest bleibt`.
+- **`game.noteKind`** sagt, worum es in den Worten geht: `aim` (zielen), `bust` (überworfen), `won` (gewonnen) oder `info`. **`game.shortNote`** sagt dasselbe in wenigen Buchstaben, `Überworfen` statt `Überworfen: Double fehlt`.
 
 **Die Karte behält ihren Titel darüber und die Darts der Aufnahme mit ihrer Summe darunter:** Du musst sie nicht zeichnen, und eine Szene erreicht sie nicht. Das können nur die [`colors`](#farben), auch als Funktion des Spiels: Nach dem Überwerfen werden die Kacheln zum Beispiel rot. Ein Tastenfeld steht neben der Szene oder darunter.
 

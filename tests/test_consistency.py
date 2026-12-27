@@ -126,6 +126,12 @@ def test_english_translation_is_the_source_strings():
     assert TRANSLATIONS["en"] == STRINGS, SYNC
 
 
+def test_every_way_to_set_up_a_board_says_what_it_does():
+    """The setup menu has one line for a name, which a phone cuts, and more below it."""
+    menu = STRINGS["config"]["step"]["user"]
+    assert list(menu["menu_option_descriptions"]) == list(menu["menu_options"])
+
+
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_every_language_has_every_text_with_its_placeholders(language):
     source, translated = texts(STRINGS), texts(TRANSLATIONS[language])

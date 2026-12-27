@@ -85,13 +85,13 @@ Die Board-ID liest die Integration selbst aus. Nicht erreichbare Adressen und Bo
 
 ### 4. Eine Dartscheibe ohne Autodarts
 
-Wähle **Dartscheibe ohne Autodarts: jeden Dart selbst eingeben** und gib dem Board einen Namen, etwa *Keller*. Seine Darts gibst du auf dem Tastenfeld der Live-Karte und der Anzeigetafel ein, und die Spiele, das Training und die Statistiken funktionieren wie mit Autodarts; [Spielen ohne Autodarts](without-autodarts.de.md) erklärt alles. Ein Zuhause kann mehrere davon haben, neben Autodarts-Boards, und jede kann [später ihr Autodarts-Board bekommen](without-autodarts.de.md#autodarts-später).
+Wähle **Dartscheibe ohne Autodarts** und gib dem Board einen Namen, etwa *Keller*. Seine Darts gibst du auf dem Tastenfeld der Live-Karte und der Anzeigetafel ein, und die Spiele, das Training und die Statistiken funktionieren wie mit Autodarts; [Spielen ohne Autodarts](without-autodarts.de.md) erklärt alles. Ein Zuhause kann mehrere davon haben, neben Autodarts-Boards, und jede kann [später ihr Autodarts-Board bekommen](without-autodarts.de.md#autodarts-später).
 
 <img src="images/de/setup-manual.png" alt="Das Formular der Einrichtung für eine Dartscheibe ohne Autodarts, mit dem eingetragenen Namen Dartboard" width="580">
 
 ### 5. Eine Dartscheibe über Bluetooth
 
-Schalte die Scheibe ein. Home Assistant findet sie von selbst und bietet sie unter **Einstellungen → Geräte & Dienste → Entdeckt** an: Wähle **Hinzufügen**. Sonst wählst du **Dartscheibe über Bluetooth (experimentell)** und dann die Scheibe. Home Assistant braucht einen Bluetooth-Adapter oder einen ESPHome-Bluetooth-Proxy in ihrer Reichweite, und die App des Herstellers darf nicht mit der Scheibe verbunden sein. [Dartscheiben über Bluetooth](bluetooth.de.md) nennt die Scheiben und zeigt den Rest.
+Schalte die Scheibe ein. Home Assistant findet sie von selbst und bietet sie unter **Einstellungen → Geräte & Dienste → Entdeckt** an: Wähle **Hinzufügen**. Sonst wählst du **Dartscheibe über Bluetooth** und dann die Scheibe. Home Assistant braucht einen Bluetooth-Adapter oder einen ESPHome-Bluetooth-Proxy in ihrer Reichweite, und die App des Herstellers darf nicht mit der Scheibe verbunden sein. [Dartscheiben über Bluetooth](bluetooth.de.md) nennt die Scheiben und zeigt den Rest.
 
 ### Nach der Einrichtung
 

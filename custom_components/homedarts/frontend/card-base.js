@@ -339,6 +339,7 @@ export function cardBases(Base) {
         time: (moment) => formatClock(this._hass, moment).time,
         avatar: (name) => links.get(nameKey(name))?.picture ?? null,
         links,
+        byHand: this._byHand(),
       };
     }
 
@@ -360,6 +361,13 @@ export function cardBases(Base) {
     // A dartboard without Autodarts, whose darts are all entered by hand.
     _manualBoard() {
       return this._state("status")?.state === "manual";
+    }
+
+    // Whether no board sees the darts pulled, so that only a button passes the turn: on a
+    // dartboard without Autodarts, and while the board is away or its detection is off.
+    _byHand() {
+      const [status] = this._status();
+      return this._manualBoard() || status === "offline" || !detectionRunning((name) => this._state(name), status);
     }
 
     // A dartboard with Bluetooth, which enters its own darts: its connection tells it apart.

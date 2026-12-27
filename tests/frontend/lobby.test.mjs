@@ -690,7 +690,7 @@ test("during a game the screen opens with it chosen and can end it with a second
   const end = () => $(card, '[data-lobby="end"]');
   assert.equal(end().textContent, "End game");
   end().click();
-  assert.equal(end().textContent, "Confirm?");
+  assert.equal(end().textContent, "Really end the game?");
   assert.deepEqual(hass.calls, []);
   // Without the second tap, the question goes away again.
   t.mock.timers.tick(4000);

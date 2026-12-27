@@ -477,7 +477,15 @@ function lobbyNowHtml(choice, ui, button, text) {
     button(
       "end",
       undefined,
-      text(ui.confirm === "end" ? "confirm" : now.tournament ? "tournament_stop" : "lobby_end"),
+      text(
+        ui.confirm === "end"
+          ? now.tournament
+            ? "confirm_tournament"
+            : "confirm_end"
+          : now.tournament
+            ? "tournament_stop"
+            : "lobby_end"
+      ),
       ` class="secondary${ui.confirm === "end" ? " confirm" : ""}"`
     ) +
     `</div>${opened[choice.now] ? `<div class="now-opened">${opened[choice.now]}</div>` : ""}</div>`
@@ -707,7 +715,7 @@ export function lobbyHtml(choice, ui) {
       "start",
       undefined,
       ui.confirm === "start"
-        ? text("confirm")
+        ? text("confirm_tournament")
         : choice.tournament
           ? text("tournament_start")
           : text("lobby_start", { game: ui.name(choice.game) }),

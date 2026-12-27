@@ -86,6 +86,7 @@ const FORM_HELPERS = {
   player: "player_helper",
   accent_color: "color_helper",
   highlight_color: "highlight_color_helper",
+  caller: "caller_helper",
   caller_options: "caller_options_helper",
   caller_voice: "caller_voice_helper",
   caller_volume: "caller_volume_helper",

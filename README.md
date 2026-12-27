@@ -51,13 +51,13 @@ Once HomeDarts is installed, the rest takes under a minute:
 
    [![Open your Home Assistant instance and start setting up HomeDarts for Autodarts.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-   Choose **Search for boards on this network** or **Enter board address** and confirm. A dartboard with Bluetooth that is switched on shows up under **Discovered** as well, or choose **Dartboard over Bluetooth (experimental)**. For any other one, choose **Dartboard without Autodarts: enter every dart yourself**.
+   Choose **Search for boards on this network** or **Enter board address** and confirm. A dartboard with Bluetooth that is switched on shows up under **Discovered** as well, or choose **Dartboard over Bluetooth**. For any other one, choose **Dartboard without Autodarts**.
 
 3. **Add the cards.** Create a complete dashboard in one step:
 
    [![Open your Home Assistant instance and show your dashboards.](https://my.home-assistant.io/badges/lovelace_dashboards.svg)](https://my.home-assistant.io/redirect/lovelace_dashboards/)
 
-   The button opens **Settings → Dashboards**. There, select **Add dashboard → HomeDarts**, give it a title and select **Create**. Or edit a dashboard, choose **Add card** and search for *HomeDarts*.
+   The button opens **Settings → Dashboards**. There, select **Add dashboard** and, at the very bottom, **HomeDarts**, give it a title and select **Create**; you then find it in the sidebar. Or edit a dashboard, choose **Add card** and search for *HomeDarts*.
 
 New to Home Assistant? [From zero to the scoreboard](https://dennis-otto.github.io/homedarts-for-autodarts/getting-started.html) takes you from nothing to the scoreboard next to your board. The [installation guide](https://dennis-otto.github.io/homedarts-for-autodarts/installation.html) covers manual installation, reconfiguration, updates and removal.
 

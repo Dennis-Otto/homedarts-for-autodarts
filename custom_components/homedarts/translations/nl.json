@@ -9,8 +9,15 @@
           "takeover": "De borden van de integratie Autodarts overnemen",
           "discover": "Borden zoeken in dit netwerk",
           "local": "Bordadres invoeren",
-          "manual": "Dartbord zonder Autodarts: elke dart zelf invoeren",
-          "bluetooth_board": "Dartbord via Bluetooth (experimenteel)"
+          "manual": "Dartbord zonder Autodarts",
+          "bluetooth_board": "Dartbord via Bluetooth"
+        },
+        "menu_option_descriptions": {
+          "takeover": "Ze houden hun geschiedenis, statistieken en dashboards.",
+          "discover": "Vraagt de zoekdienst van Autodarts welke borden er bij jou zijn.",
+          "local": "Het IP-adres van de pc waarop Board Manager draait.",
+          "manual": "Je voert elke dart zelf in.",
+          "bluetooth_board": "Experimenteel: het bord meldt zijn darts zelf, zonder Autodarts."
         }
       },
       "reconfigure": {
@@ -93,8 +100,8 @@
       }
     },
     "error": {
-      "invalid_host": "Voer alleen een IP-adres of hostnaam in.",
-      "cannot_connect_local": "De lokale Board Manager is niet bereikbaar of geeft een ongeldig antwoord.",
+      "invalid_host": "Voer alleen een IP-adres of hostnaam in, bijvoorbeeld 192.168.1.50.",
+      "cannot_connect_local": "Op dit adres antwoordt geen Board Manager. Staat de bord-pc aan en draait Board Manager? Het adres klopt als je browser het opent met de poort erachter, bijvoorbeeld 192.168.1.50:3180.",
       "board_not_configured": "Er is geen bord-ID ingesteld in Board Manager. Rond daar eerst het instellen van het bord af.",
       "no_boards_found": "Er zijn automatisch geen nieuwe borden gevonden. Voer in plaats daarvan het bordadres in.",
       "discovery_failed": "Het zoeken naar borden is momenteel niet beschikbaar. Voer in plaats daarvan het bordadres in.",
@@ -115,7 +122,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "Het bord is ingesteld. Voor een kant-en-klaar dashboard met scorebord, training en statistieken open je [Instellingen → Dashboards](/config/lovelace/dashboards), selecteer je **Voeg dashboard toe** en kies je **HomeDarts**."
+      "default": "Het bord is ingesteld. Nu komt het dashboard met scorebord, training en statistieken: open [Instellingen → Dashboards](/config/lovelace/dashboards), selecteer **Voeg dashboard toe** en helemaal onderaan **HomeDarts**. Daarna vind je het in de zijbalk."
     }
   },
   "options": {

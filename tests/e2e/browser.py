@@ -644,7 +644,7 @@ def practice(browser: Browser) -> None:
     )
     state = page.evaluate(PRACTICE_STATE)
     check(
-        state["aim"] == 4 and " · 1 darts · " in state["meta"],
+        state["aim"] == 4 and " · 1 dart · " in state["meta"],
         f"Around the Clock state {state}",
     )
     control({"status": "Throw", "event": "Takeout finished", "throws": []})
@@ -822,7 +822,10 @@ def next_session(page: Page) -> dict:
     a second tap, starting does not. Returns what the card showed for the ended one."""
     toggle = page.locator("homedarts-training-card button[data-action='session']")
     toggle.click()
-    check(toggle.text_content() == "Confirm?", "Ending did not ask for confirmation")
+    check(
+        toggle.text_content() == "Really end the session?",
+        "Ending did not ask for confirmation",
+    )
     toggle.click()
     page.wait_for_function(
         f"() => ({TRAINING_STATE})().session === 'Start session'", timeout=30000
@@ -1499,7 +1502,7 @@ def lobby(browser: Browser) -> None:
     page.locator(f"{card} .lobby-toggle").click()
     end = page.locator(f"{card} [data-lobby='end']")
     end.click()
-    check(end.text_content() == "Confirm?", "Ending did not ask for confirmation")
+    check(end.text_content() == "Really end the game?", "Ending did not ask first")
     end.click()
     page.wait_for_function(
         f"() => !({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector(\"[data-lobby='end']\")",
@@ -1512,8 +1515,64 @@ def lobby(browser: Browser) -> None:
     page.close()
 
 
+# What the scoreboard tells somebody who sees a game for the first time: the line below the title,
+# the note and the line below it in the tile of the player at the board, and whether the buttons
+# stay beside the title.
+FOR_A_NEWCOMER = f"""() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const said = (part) => root.querySelector(part)?.textContent.trim() ?? '';
+  const box = (part) => root.querySelector(part).getBoundingClientRect();
+  return {{
+    meta: said('.meta'),
+    note: said('.player.active .route'),
+    step: said('.player.active .details'),
+    beside: box('.header-actions').top < box('.heading').bottom,
+  }};
+}}"""
+
+
+def for_a_newcomer(page: Page, takeout: Callable[[], None]) -> None:
+    """Killer and Halve-It say what to do, also on a phone that lies down."""
+
+    def wait(condition: str) -> dict:
+        page.wait_for_function(
+            f"() => {{ const said = ({FOR_A_NEWCOMER})(); return {condition}; }}",
+            timeout=15000,
+        )
+        return page.evaluate(FOR_A_NEWCOMER)
+
+    def start(game: str) -> None:
+        page.evaluate(
+            CALL_ACTION, ["start_game", {"game": game, "players": ["Alex", "Sam"]}]
+        )
+
+    before = page.viewport_size
+    page.set_viewport_size({"width": 852, "height": 393})
+    start("killer")
+    said = wait("said.note === 'Throw for your number'")
+    check(said["meta"] == "The last player with a life wins", f"Killer {said}")
+    control({"event": "Throw detected", "throws": [aimed("S7")]})
+    said = wait("said.note === '7 is yours!'")
+    check(said["step"] == "Now pull your dart", f"A number in Killer {said}")
+    takeout()
+    control({"event": "Throw detected", "throws": [aimed("S9")]})
+    wait("said.note === '9 is yours!'")
+    takeout()
+    said = wait("said.note === 'D7'")
+    check(said["step"] == "makes you a killer", f"The own double {said}")
+    start("halve_it")
+    said = wait("said.meta.startsWith('Round 1/9')")
+    check(
+        said["meta"].endswith("Hit the target, or your points are halved")
+        and said["beside"],
+        f"Halve-It on a phone that lies down {said}",
+    )
+    page.set_viewport_size(before)
+
+
 def more_games(browser: Browser) -> None:
-    """A team match, Tactics, Golf and a bull-off on the scoreboard."""
+    """A team match, Tactics, Golf and a bull-off on the scoreboard, and what games say to
+    newcomers."""
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 800})
     page.add_init_script(CAPTURE_ERRORS)
     page.goto(f"{HA}/homedarts-auto/scoreboard")
@@ -1599,6 +1658,7 @@ def more_games(browser: Browser) -> None:
     state = wait("state.players[1][1] === '301' && state.players[1][2]")
     check(state["players"][1][0] == "Sam", f"The match after the bull-off {state}")
     call("switch", "turn_off", "practice_bull_off")
+    for_a_newcomer(page, takeout)
     call("number", "set_value", "practice_players", value=1)
     call("select", "select_option", "practice_game", option="off")
     errors = page_errors(page, [])
@@ -3366,6 +3426,39 @@ ROWS_IN_SIGHT = f"""() => {{
 }}"""
 
 
+# The head of the keypad, whether S, D, T and the views share one row, and what the scoreboard
+# says of a bust there, where it is in sight.
+KEYPAD_AND_BUST = f"""() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const middles = [...root.querySelectorAll('.pad-head :is(.multiplier, .view)')]
+    .map((part) => part.getBoundingClientRect())
+    .map((box) => box.top + box.height / 2);
+  const note = root.querySelector('.player.active .note.bust');
+  const box = note?.getBoundingClientRect();
+  const main = root.querySelector('.main').getBoundingClientRect();
+  const inside = Boolean(box?.height) && box.top >= main.top - 1 && box.bottom <= main.bottom + 1;
+  return {{ row: Math.max(...middles) - Math.min(...middles) < 6, bust: inside ? note.textContent : '' }};
+}}"""
+# Phones held upright that people have, from the smallest one.
+UPRIGHT_PHONES = ((320, 568), (360, 640), (375, 667), (375, 812), (384, 832))
+
+
+def bust_beside_the_keypad(screens: list[Screen]) -> None:
+    """On phones of every size with the keypad, S, D, T and the views share one row, and the
+    scoreboard says why a visit counts nothing."""
+    for screen in screens:
+        if screen.name != "small phone":
+            continue
+        before = screen.page.viewport_size
+        for width, height in UPRIGHT_PHONES:
+            screen.page.set_viewport_size({"width": width, "height": height})
+            settle(screen.page)
+            shown = screen.page.evaluate(KEYPAD_AND_BUST)
+            if shown != {"row": True, "bust": "Überworfen: 19 zu viel"}:
+                screen.problems.append(f"The keypad at {width}x{height}: {shown}")
+        screen.page.set_viewport_size(before)
+
+
 def whole_board(screens: list[Screen]) -> None:
     """The board to tap keeps the height of a phone on its side from top to bottom, as its
     trebles are small enough."""
@@ -3443,6 +3536,13 @@ def screen_views(screens: list[Screen]) -> None:
     thrown(pages, [T20, SINGLE_20])
     look(screens, "scoreboard-keypad-four-players")
     one_row(screens)
+    # A visit that goes too far, whose reason a phone has little room for.
+    first.evaluate(CALL_ACTION, ["start_game", {"game": "101", "players": LONG_NAMES}])
+    pulled(pages)
+    thrown(pages, [T20, T20])
+    wait_for(pages, f"() => {root}.querySelector('.note.bust')")
+    look(screens, "scoreboard-keypad-bust")
+    bust_beside_the_keypad(screens)
     click("[data-pad='board']")
     wait_for(pages, f"() => {root}.querySelector('.pad-board')")
     look(screens, "scoreboard-board-to-tap")

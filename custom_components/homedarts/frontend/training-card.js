@@ -671,7 +671,7 @@ export function trainingCard(CardBase) {
         const running = this._state("session")?.state === "on";
         const confirming = running && this._confirm === "end_session";
         toggle.hidden = !this._ids.session;
-        toggle.textContent = this._t(confirming ? "confirm" : running ? "end_session" : "start_session");
+        toggle.textContent = this._t(confirming ? "confirm_session" : running ? "end_session" : "start_session");
         toggle.classList.toggle("primary", !running);
         toggle.classList.toggle("confirm", confirming);
       }

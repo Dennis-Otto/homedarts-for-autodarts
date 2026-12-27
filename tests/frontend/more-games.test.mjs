@@ -351,7 +351,7 @@ test("Golf and Baseball keep a scorecard of every hole and inning", () => {
     scores: [{ player: 1, points: 12, scorecard: [1, 2, 3, 0, 0, 0, 0, 3, 3, 1, 5, 2, 0, 4, 1, 1, 1, 1, 1, 1, 2] }],
   });
   const done = board({ practice: alone });
-  assert.equal(done.meta, "baseball_inning 9/9");
+  assert.equal(done.meta, "baseball_inning 9/9 · baseball_hint");
   assert.match(done.main, /<tr class="winner"><th><\/th>/);
   // Past 20 extra rounds, the numbers start from 1 again.
   assert.match(done.main, /<th>20<\/th><th>1<\/th><th class="total">total<\/th>/);
@@ -360,16 +360,16 @@ test("Golf and Baseball keep a scorecard of every hole and inning", () => {
 test("Count-Up counts rounds, and a party game without rounds none", () => {
   const countUp = party("count_up", { round: 2, rounds: 8, points: 60, scores: [{ player: 1, points: 60 }] });
   const html = board({ practice: countUp });
-  assert.equal(html.meta, "drill_round 2/8");
+  assert.equal(html.meta, "drill_round 2/8 · count_up_hint");
   assert.doesNotMatch(html.main, /scorecard/);
   const panel = livePanel(gameView((name) => ({ practice: countUp })[name]), ui);
   assert.equal(panel.meta, "drill_round 2/8");
   assert.equal(panel.big, "60");
   const extra = party("count_up", { round: 9, rounds: 8, playoff: [1], scores: [{ player: 1 }] });
-  assert.equal(board({ practice: extra }).meta, "playoff · drill_round 9");
+  assert.equal(board({ practice: extra }).meta, "playoff · drill_round 9 · count_up_hint");
   const killer = party("killer", { rounds: null, scores: [{ player: 1 }] });
-  assert.equal(board({ practice: killer }).meta, "");
-  assert.equal(board({ practice: party("shanghai", { rounds: 7, round: null, scores: [] }) }).meta, "");
+  assert.equal(board({ practice: killer }).meta, "killer_hint");
+  assert.equal(board({ practice: party("shanghai", { rounds: 7, round: null, scores: [] }) }).meta, "shanghai_hint");
 });
 
 const drill = (target, attributes) => ({ drill: { state: target, attributes } });
