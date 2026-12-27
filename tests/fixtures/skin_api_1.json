@@ -103,6 +103,7 @@
  "LivingUi.frame(callback: (time: number, delta: number) => unknown)": "void",
  "LivingUi.render(element: Element, html: Html)": "void",
  "LivingUi.play(sound: string, options?: { loop?: boolean; volume?: number }): { stop(): void; volume(value: number, seconds?: number)": "void }",
+ "LivingUi.play(sound: string, options: { loop?: boolean; volume?: number; music?: boolean }): { stop(): void; volume(value: number, seconds?: number)": "void }",
  "LivingUi.after(milliseconds: number, callback: () => unknown): { stop()": "void }",
  "LivingUi.room": "{ readonly width: number; readonly height: number }",
  "LivingUi.signal": "AbortSignal",

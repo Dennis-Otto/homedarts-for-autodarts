@@ -10,7 +10,7 @@ import { MOMENTS } from "./skins.mjs";
 import { livingHelpers } from "../../custom_components/homedarts/frontend/skins/helpers.js";
 import { wholeScreen } from "../../custom_components/homedarts/frontend/show/stage.js";
 
-const { callerAudio } = await loadCards();
+const { callerAudio, desk } = await loadCards();
 const { register } = look;
 const said = [];
 for (const kind of ["info", "warn"]) mock.method(console, kind, (words) => said.push(words));
@@ -773,6 +773,51 @@ test("a scene asks for its murmur with every update, also before the show is the
   const quiet = await play(page.card._config.skin, { config: { moments_sound: false } });
   await settled();
   assert.equal(crowds().length, 1);
+  quiet.card.remove();
+});
+
+test("what goes round and round in a scene is music, and that of HomeDarts leaves it the room until it ends", async () => {
+  files.set("crowd.wav", "a crowd");
+  files.set("click.wav", "a click");
+  let ask;
+  const night = { mount: (_, __, ui) => ({ update: () => (ask = ui) }) };
+  const skin = { from: "http://ha/test.js", sounds: { crowd: "crowd.wav", click: "click.wav" }, scenes: { game: () => night } };
+  const page = await play(register(skin));
+  await settled();
+  ask.play("click");
+  assert.equal(desk.taken, false, "a click is no music");
+  const crowd = ask.play("crowd", { loop: true });
+  assert.equal(desk.taken, true);
+  crowd.stop();
+  assert.equal(desk.taken, false);
+  // It ends with the scene, as when somebody takes another skin.
+  ask.play("crowd", { loop: true });
+  assert.equal(desk.taken, true);
+  page.card.remove();
+  assert.equal(desk.taken, false);
+  // What only murmurs is no music, and a tune that plays once is, where the skin says so.
+  const third = await play(page.card._config.skin);
+  await settled();
+  ask.play("crowd", { loop: true, music: false });
+  assert.equal(desk.taken, false);
+  const tune = ask.play("click", { music: true });
+  assert.equal(desk.taken, true);
+  tune.volume(0);
+  assert.equal(desk.taken, false, "it is silent for now");
+  const { lift } = desk;
+  let leaves = 0;
+  desk.lift = () => (leaves += 1);
+  tune.volume(0.5, 1);
+  desk.lift = lift;
+  assert.deepEqual([desk.taken, leaves], [true, 1], "what HomeDarts plays meanwhile leaves");
+  tune.stop();
+  assert.equal(desk.taken, false);
+  third.card.remove();
+  // One that nobody hears takes nobody's place.
+  const quiet = await play(page.card._config.skin, { config: { moments_sound: false } });
+  await settled();
+  ask.play("crowd", { loop: true });
+  assert.equal(desk.taken, false);
   quiet.card.remove();
 });
 

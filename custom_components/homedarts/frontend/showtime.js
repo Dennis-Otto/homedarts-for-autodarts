@@ -326,6 +326,16 @@ export class Showtime {
     callerTurns.make();
   }
 
+  // The music in the scene of a skin: that of HomeDarts leaves it the room for as long as it is heard.
+  music(sound) {
+    const { volume } = sound;
+    sound.volume = (...wanted) => {
+      volume(...wanted);
+      desk.makeWay(sound);
+    };
+    desk.makeWay(sound);
+  }
+
   // Whether the caller has a button, which is the switch of every sound.
   get caller() {
     return Boolean(this.card._config.caller);

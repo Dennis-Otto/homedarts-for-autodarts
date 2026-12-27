@@ -11,7 +11,7 @@ const { BEHIND, Desk, ROOM } = await loadCards();
 const TRIM = 1 / 10 ** (3.3 / 20);
 
 // A desk with the sounds a.mp3 and b.mp3, what it plays, and a file that comes when the test says so.
-function setup(t, { state = "running", started = true } = {}) {
+function setup(t, { state = "running", started = true, music } = {}) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
   const played = [];
   const gains = [];
@@ -42,7 +42,7 @@ function setup(t, { state = "running", started = true } = {}) {
     if (file === "late.mp3") await new Promise((done) => late.push(done));
     return { file, duration: 3.5 };
   };
-  const desk = new Desk({ context: () => (started ? context : null), load });
+  const desk = new Desk({ context: () => (started ? context : null), load, music });
   const pass = async (time) => {
     for (let left = time; left > 0; left -= 10) {
       t.mock.timers.tick(10);
@@ -183,6 +183,60 @@ test("a bed goes by itself in the end, whatever anybody says, and can break off 
   assert.equal(played[3].until, undefined);
   await pass(20);
   assert.ok(played[3].until);
+});
+
+test("while somebody else has music, that of the desk stays out, and everything else is heard", async (t) => {
+  const { desk, files } = setup(t, { music: (file) => file === "b.mp3" });
+  const bed = { file: "a.mp3", loop: 3 };
+  const [layer, crowd] = [{ ended: false }, { ended: false }];
+  assert.equal(desk.taken, false);
+  desk.makeWay(layer);
+  desk.makeWay(crowd);
+  assert.equal(desk.taken, true);
+  assert.deepEqual([await desk.bed(bed, 1), await desk.begin({ file: "b.mp3" }, 1)], [false, null]);
+  assert.deepEqual(files(), []);
+  assert.ok(await desk.begin({ file: "a.mp3" }, 1), "a drum is no music");
+  // One of them is over, and the other one goes on.
+  layer.ended = true;
+  assert.equal(desk.taken, true);
+  crowd.ended = true;
+  assert.equal(desk.taken, false);
+  assert.ok(await desk.begin({ file: "b.mp3" }, 1));
+  assert.equal(await desk.bed(bed, 1), true);
+  // Nobody keeps what is over.
+  desk.makeWay({ ended: false });
+  assert.equal(desk.others.size, 1);
+});
+
+test("music that somebody else begins sends that of the desk away, also what is still on its way", async (t) => {
+  const { desk, played, comes } = setup(t, { music: (file) => file !== "a.mp3" });
+  await desk.bed({ file: "a.mp3", loop: 3 }, 1);
+  await desk.begin({ file: "a.mp3" }, 1);
+  await desk.begin({ file: "b.mp3" }, 1);
+  desk.makeWay({ ended: false });
+  assert.deepEqual(played.map(({ until }) => until), [1000, undefined, 1000], "the drum rings out");
+  assert.equal(desk.lies, null);
+  desk.others.clear();
+  const late = [desk.bed({ file: "late.mp3", loop: 3 }, 1), desk.begin({ file: "late.mp3" }, 1)];
+  desk.makeWay({ ended: false });
+  await comes();
+  assert.deepEqual(await Promise.all(late), [false, null]);
+  assert.equal(played.length, 3);
+});
+
+test("a loop that runs in silence takes nobody's place until it gets loud", async (t) => {
+  const { desk, played } = setup(t);
+  const layer = { ended: false, loud: 0 };
+  desk.makeWay(layer);
+  assert.equal(desk.taken, false);
+  assert.equal(await desk.bed({ file: "a.mp3", loop: 3 }, 1), true);
+  desk.makeWay(layer);
+  assert.equal(played[0].until, undefined);
+  layer.loud = 0.4;
+  desk.makeWay(layer);
+  assert.deepEqual([desk.taken, desk.others.size, played[0].until], [true, 1, 1000]);
+  layer.loud = 0;
+  assert.equal(desk.taken, false);
 });
 
 test("a sound that lasts only so long fades and is over by then, and can end before", async (t) => {

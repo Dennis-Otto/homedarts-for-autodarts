@@ -78,6 +78,7 @@ const rocket: LivingMoment = {
   mount(root, state, ui) {
     const heart = ui.play("heart", { loop: true, volume: ui.alone ? 0.6 : 0.4 });
     heart.volume(0.1, 2);
+    ui.play("cheer", { loop: true, music: false }).volume(0.5);
     ui.after(1500, () => root.append(`${ui.room.width} × ${ui.room.height}`)).stop();
     ui.frame((time) => time < 4000);
     return {

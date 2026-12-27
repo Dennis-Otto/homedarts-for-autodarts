@@ -7,6 +7,7 @@
 import { CallerQueue } from "./caller-queue.js";
 import { makeCrowd } from "./crowd.js";
 import { BEHIND, Desk } from "./desk.js";
+import { isBand } from "./direction.js";
 import { COMMA } from "./joints.js";
 import { keepHere, keptHere } from "./page.js";
 
@@ -593,7 +594,12 @@ export function showSound(file) {
 }
 
 // What sounds behind the caller of the page.
-export const desk = new Desk({ context: () => callerAudio.context, load: showSound });
+export const desk = new Desk({
+  context: () => callerAudio.context,
+  load: showSound,
+  music: isBand,
+  audible: () => callerAudio.unlocked && callerAudio.context?.state === "running",
+});
 
 // Whose turn it is ---------------------------------------------------------------
 

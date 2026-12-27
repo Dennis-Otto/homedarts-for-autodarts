@@ -28,6 +28,7 @@ export const BANDS = [
   { file: "desk-shuffle.mp3", short: 1400, middle: 4400 },
   { file: "desk-anthem.mp3", short: 1500, middle: 4450 },
 ];
+export const isBand = (file) => BANDS.some((band) => band.file === file);
 
 // So little is left of the band behind the caller, who may announce the next match over it. Measured as BEHIND
 // in desk.js: with a tenth of it, every third sentence is lost that is understood without it, and with this much
@@ -81,8 +82,9 @@ export function directed(call, { tension, players, match }, aids) {
   return call.bot ? call : { ...call, crowd: "applause" };
 }
 
-// The cue sheet of a victory, see desk.js, for the parts of its call.
-export function victorySheet(parts, crowd, { size, piece }) {
+// The cue sheet of a victory, see desk.js, for the parts of its call; `alone` leaves out the band, over the music of
+// a skin.
+export function victorySheet(parts, crowd, { size, piece, alone = false }) {
   const last = parts.length;
   const { blow, call, name, cheers } = SIZES[size];
   const band = BANDS[piece];
@@ -92,7 +94,7 @@ export function victorySheet(parts, crowd, { size, piece }) {
     sounds: [
       { file: BOOM, at: blow },
       ...(crowd ? [{ file: CHEER, after: 1, lasts: cheers }] : []),
-      { file: band.file, after: last, at: 100, lasts: band[size] ?? null, behind: BAND_BEHIND },
+      ...(alone ? [] : [{ file: band.file, after: last, at: 100, lasts: band[size] ?? null, behind: BAND_BEHIND }]),
     ],
   };
 }

@@ -70,6 +70,9 @@ const TAKE_WAIT = 3000;
 // How long the words for a speaker wait for it: the first ones, and those behind others.
 const TAKE_AFAR = { first: 2200, behind: 400 };
 const ON_ITS_WAY = "on its way";
+// So long the march waits for the end of the tune that a skin has for whoever walked on before, in milliseconds. A
+// name comes later than that, behind a line and a roll.
+const TUNE_ENDS = 1500;
 // How long the first walk-on waits for its sounds.
 const BAND_WAIT = 2000;
 // Of three jokes, one gets a laugh: dry ones die when somebody laughs at each of them.
@@ -576,7 +579,9 @@ export class CardCaller {
     const file = ({ sound, text, ...rest }) => ({ ...(sound ? { file: soundUrl(voice.sounds.get(sound)) } : { text }), ...(volume && { volume }), ...rest });
     const parts = (this.partsOf(call, true) ?? []).filter(({ sound, text }) => sound || text);
     if (this.celebrates(call)) {
-      const sheet = this.victory(call, parts);
+      // A speaker gets all of it at once. The desk of this screen sees for itself whether a skin still has music when it
+      // is the turn of the band, as many a skin ends its own with the picture of the winner, which comes after the call.
+      const sheet = this.victory(call, parts, this.told.everything && desk.taken);
       const words = { ...how, voice: sheet.voice.map(file), voice_at: sheet.voice_at, victory: true };
       return this.withSounds(words, sheet.sounds, (...when) => this.winBeside(call, sheet, ...when));
     }
@@ -639,13 +644,14 @@ export class CardCaller {
     if (this.celebrated !== null && (!shows || this.celebrated !== current.match || !isOver(current))) this.quiet(1);
     if (this.lies || this.celebrated !== null || this.walking !== null) desk.loud(volume);
     // The music never comes from a speaker, see speaker.js.
-    const music = callerAudio.unlocked && !isModest(navigator) && !onCast() && !this.aids;
+    const music = callerAudio.unlocked && this.music;
     const files = shows && callerAudio.unlocked ? soundsOfShow(current, story.piece) : [];
     if (files.length && this.fetched !== leg) {
       this.fetched = leg;
       // One piece of the band at a time: each of them takes five megabytes once it is decoded.
       for (const { file } of BANDS) if (!files.includes(file)) callerVoice.show.delete(file);
-      for (const file of files) if (music || file !== BED.file) showSound(file).catch(() => {});
+      const wanted = (file) => file !== BED.file || music;
+      for (const file of files.filter(wanted)) showSound(file).catch(() => {});
     }
     const bed = shows && music ? bedOf(current) : "goes";
     if (bed === "lies" && this.had !== leg) {
@@ -653,13 +659,25 @@ export class CardCaller {
       const asked = (this.lies = {});
       desk.bed(BED, volume).then((sounds) => {
         if (this.lies !== asked) return;
-        if (sounds) this.had = leg;
-        else this.lies = null;
+        if (sounds || desk.taken) this.had = leg;
+        if (!sounds) this.lies = null;
       });
     }
-    if (bed === "breaks") this.had = leg;
+    // Over the music of a skin it has no place in the rest of the leg either: once that ends, nothing begins in the
+    // middle of the tension.
+    if (bed === "breaks" || (desk.taken && bedOf(current) !== "goes")) this.had = leg;
     if (bed === "breaks") this.lift();
     if (bed === "goes") this.lift(isOver(current) ? undefined : 1);
+  }
+
+  // Whether HomeDarts may have music under what the caller says: not on an old tablet, nor for somebody who goes by
+  // his words. And whether it has some now, as a skin with its own has the room to itself.
+  get bands() {
+    return !isModest(navigator) && !onCast() && !this.aids;
+  }
+
+  get music() {
+    return this.bands && !desk.taken;
   }
 
   // What the match has been so far, which every card of the board shares.
@@ -848,8 +866,8 @@ export class CardCaller {
     const { context } = callerAudio;
     const { round } = callerVoice;
     const here = () => !over() && this.walking === round;
-    const music = !isModest(navigator) && !onCast() && !this.aids;
-    const files = WALK_ON.filter((file) => music || file !== MARCH.file);
+    const { bands } = this;
+    const files = WALK_ON.filter((file) => bands || file !== MARCH.file);
     const how = { round, lang: this.lang, fetch: this.fetch, context, even: voice?.recorded, volume };
     // What is said of somebody, and the name: sounds of the pack, or words in the browser's voice.
     const speaks = ({ url, text, tone: { volume: level = 1, ...tone } = {} }) =>
@@ -881,7 +899,8 @@ export class CardCaller {
         continue;
       }
       const { brief } = walk;
-      if (music && !brief) desk.bed(MARCH, volume);
+      // Without a line about them, it would hardly be there before the name.
+      if (bands && !brief) this.march(here, parts.length > 1 ? TUNE_ENDS : 0);
       await desk.play(walkOnSheet(parts, { last: walk === enter[enter.length - 1], crowd, brief }), say, volume);
       anybody = true;
     }
@@ -894,6 +913,14 @@ export class CardCaller {
     if (!anybody) return;
     if (crowd) react("hush", volume);
     await new Promise((done) => setTimeout(done, HUSH));
+  }
+
+  // The march for somebody, while it is `here()`. Where a skin has a tune for whoever came before, it waits so many
+  // milliseconds for the end of that.
+  async march(here, patience) {
+    const since = Date.now();
+    while (desk.taken && Date.now() - since < patience) await moment(100);
+    if (here()) desk.bed(MARCH, this.volume);
   }
 
   // The same from the speaker: the roll, the name, the hit and the crowd in one sound, without the march. Whoever
@@ -1057,7 +1084,7 @@ export class CardCaller {
 
   // Whether the browser lets the band play.
   get plays() {
-    return callerAudio.unlocked && callerAudio.context?.state === "running";
+    return desk.audible();
   }
 
   // The words around the name of a winner, and the name.
@@ -1065,13 +1092,13 @@ export class CardCaller {
     return [callerText({ ...call, name: null }, this.t), `${call.name}!`];
   }
 
-  // Somebody has won the match: the cue sheet of it, for the parts of the call. The name is a part of its own,
-  // after a breath.
-  victory(call, [first, second]) {
+  // Somebody has won the match: the cue sheet of it, for the parts of the call, without the band where they are
+  // `alone`. The name is a part of its own, after a breath.
+  victory(call, [first, second], alone = false) {
     const words = this.wordsOfVictory(call);
     const name = second?.sound ? second : { text: words[1] };
     const parts = [first.text ? { text: words[0] } : first, ...(call.name && (first.text || second) ? [name] : [])];
-    return victorySheet(parts, this.config.call_sounds, this.story.won());
+    return victorySheet(parts, this.config.call_sounds, { ...this.story.won(), alone });
   }
 
   // The speaker says who has won, and the rest of it is heard here, in time with that.

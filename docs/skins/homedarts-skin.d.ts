@@ -466,9 +466,17 @@ export interface LivingUi extends Ui {
    * sound with `loop` that still plays doesn't start again, so `update` can ask for it each time; any other one begins
    * anew, such as the hit of a dart right behind the last one. It ends with the scene or the moment, or with `stop()`. `volume` makes it louder or quieter within some seconds, 0.3 if you don't say it.
    * Loops of the same length run in step with each other, whenever each of them is asked for, such as the bass, the
-   * drums and the melody of one piece of music.
+   * drums and the melody of one piece of music. As long as one of them is heard in a scene, HomeDarts keeps its
+   * own music out: the ticking at the end of a match, the march and the band.
    */
   play(sound: string, options?: { loop?: boolean; volume?: number }): { stop(): void; volume(value: number, seconds?: number): void };
+  /**
+   * Says besides whether the sound is music, which HomeDarts takes for granted of one with `loop` and of no other. A
+   * crowd or the rain says `music: false`, and HomeDarts' own music stays in; a tune that plays once and should have
+   * the room to itself, such as one for the walk-on, says `music: true`. In
+   * a moment, it changes nothing, and an older HomeDarts takes no notice of it.
+   */
+  play(sound: string, options: { loop?: boolean; volume?: number; music?: boolean }): { stop(): void; volume(value: number, seconds?: number): void };
   /**
    * Calls `callback` once after so many milliseconds, such as for the next blink of something that is still
    * otherwise. The clock stands still while nobody sees the page, and ends with the scene or the moment, or with

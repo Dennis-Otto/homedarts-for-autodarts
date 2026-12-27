@@ -11,6 +11,8 @@
  *
  * Before each word, everything behind it gets quiet, and not once it is heard: the first syllable would be
  * lost. After the last word it comes back.
+ *
+ * Two bands at once are nothing but noise: while a skin has music of its own, that of the desk stays out.
  */
 
 // How much is left of what sounds behind the caller: more than 20 dB below him, as the guidelines for the web ask
@@ -39,20 +41,28 @@ const FADES = 600;
 const LIMIT = { threshold: -6, knee: 0, ratio: 12 };
 const MAKES_UP = 10 ** ((-0.6 * LIMIT.threshold * (1 - 1 / LIMIT.ratio)) / 20);
 
+// Whether a sound of somebody else is heard: a loop may run in silence until its moment comes.
+const isHeard = ({ ended, loud = 1 }) => !ended && loud > 0;
+
 const wait = (time) => new Promise((done) => setTimeout(done, time));
 
 export class Desk {
-  // `context()` is the audio of the page, null as long as it has none, and `load(file)` brings a sound,
-  // decoded, or fails.
-  constructor({ context, load }) {
+  // `context()` is the audio of the page, null as long as it has none, `load(file)` brings a sound, decoded, or
+  // fails, `music(file)` says whether one of a sheet is music, as every bed is, and `audible()` whether anybody hears
+  // what the page plays.
+  constructor({ context, load, music = () => false, audible = () => true }) {
     this.context = context;
+    this.audible = audible;
     this.load = load;
+    this.music = music;
     this.out = null;
     // What sounds now or in a moment, the bed among it, and what ends the bed in the end.
     this.sounding = new Set();
     this.lies = null;
     this.lying = null;
     this.rests = null;
+    // The music of somebody else on the page.
+    this.others = new Set();
     // Whoever clears the desk begins a new round: what waits for its moment is gone.
     this.round = 0;
     // Until when somebody speaks, on the clock of the audio, and what sounds behind him is quiet.
@@ -68,6 +78,22 @@ export class Desk {
   // How much is left behind him of what sounds now.
   get behind() {
     return Math.min(BEHIND, ...[...this.sounding].map(({ behind }) => behind));
+  }
+
+  // Whether somebody else on the page has music now. One that waits for the first tap, or for somebody who switched the
+  // sound off, is no music to anybody.
+  get taken() {
+    return this.audible() && [...this.others].some(isHeard);
+  }
+
+  // Somebody else has this music from now on, until it has `ended`: that of the desk goes, within so many seconds, and
+  // also what of it is still on its way. One that begins in silence is told once more when it gets `loud`.
+  makeWay(sound, seconds = 1) {
+    for (const one of this.others) if (one.ended) this.others.delete(one);
+    this.others.add(sound);
+    if (!isHeard(sound)) return;
+    this.lift(seconds);
+    for (const one of [...this.sounding]) if (one.music) one.stop(seconds);
   }
 
   // Everything goes through one hand, and through a limiter: a crowd, a drum and a voice at once are more than
@@ -124,9 +150,11 @@ export class Desk {
     this.loud(volume);
     const context = this.context();
     const asked = Date.now();
-    const buffer = context && (await this.load(file).catch(() => null));
+    const music = Boolean(loop) || this.music(file);
+    const out = () => round !== this.round || (music && this.taken);
+    const buffer = context && !out() ? await this.load(file).catch(() => null) : null;
     const late = Date.now() - asked - at;
-    if (!buffer || late > OVERDUE || round !== this.round || context.state !== "running") return null;
+    if (!buffer || late > OVERDUE || out() || context.state !== "running") return null;
     const [source, gain] = [context.createBufferSource(), context.createGain()];
     source.buffer = buffer;
     source.connect(gain);
@@ -134,7 +162,7 @@ export class Desk {
     const when = context.currentTime + Math.max(0, -late) / 1000;
     gain.gain.value = rises ? 0 : share;
     if (rises) gain.gain.setTargetAtTime(share, when, rises / 3);
-    const sound = { source, gain, behind, stop: (seconds) => this.end(sound, seconds) };
+    const sound = { source, gain, behind, music, stop: (seconds) => this.end(sound, seconds) };
     if (loop) {
       // The file has a little more of it at both ends, see tools/sounds/make.mjs.
       const from = (buffer.duration - loop) / 2;

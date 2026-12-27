@@ -534,14 +534,19 @@ export class Look {
 
   // The sounds of a scene: each of them once at a time, and all of them end with it. What goes round
   // and round goes on, so a scene can ask for it with every update. Any other one begins anew, as
-  // with a dart that lands right behind the last one.
+  // with a dart that lands right behind the last one. What goes round is music, and nothing else is,
+  // unless the skin says it: a crowd is none, and a short tune is.
   play(skin, sounds, name, options) {
     const before = sounds.get(name);
     if (before?.loop && !before.ended) return before;
     before?.stop();
     const data = this.registry.sound(skin, name);
     const { show } = this.showtime;
-    const begin = (one) => one.play(data, { ...options, key: `scene ${skin.id} ${name}` });
+    const begin = (one) => {
+      const begun = one.play(data, { ...options, key: `scene ${skin.id} ${name}` });
+      if (options?.music ?? begun.loop) this.showtime.music(begun);
+      return begun;
+    };
     const played = !data ? SILENT : show ? begin(show) : options?.loop ? this.awaited(begin) : SILENT;
     sounds.set(name, played);
     return played;

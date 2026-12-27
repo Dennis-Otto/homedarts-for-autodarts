@@ -7,6 +7,7 @@ import { beforeEach, test } from "node:test";
 
 import { Games } from "../../docs/playground/games.js";
 import { $, DEVICE, loadCards, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
+import { frame, look } from "./skins-browser.mjs";
 
 const {
   BANDS, BED, bedOf, BEHIND, callerAudio, callerSounds, callerVoice, desk, directed, isModest, isOver, SILENT_SPEAKER, silenceCaller, soundsOfShow,
@@ -50,16 +51,16 @@ class Context {
   async resume() {}
   addEventListener() {}
   createDynamicsCompressor() {
-    return { threshold: {}, knee: {}, ratio: {}, connect() {} };
+    return { threshold: {}, knee: {}, ratio: {}, connect: (to) => to };
   }
   createGain() {
     const levels = [];
     const gain = { value: 1, levels, cancelScheduledValues() {}, setTargetAtTime: (value, at) => levels.push([value, Math.round(at * 1000 - began)]) };
     Context.gain = gain;
-    return { gain, connect() {}, disconnect() {} };
+    return { gain, connect: (to) => to, disconnect() {} };
   }
   createBufferSource() {
-    const source = { playbackRate: {}, connect() {} };
+    const source = { playbackRate: {}, connect: (to) => to };
     source.start = (at = this.currentTime) => {
       hears(`${source.buffer.file} at ${Math.round(at * 1000 - began)}`);
       Context.last = source;
@@ -67,7 +68,9 @@ class Context {
     source.stop = (at) => hears(`stop ${source.buffer.file} in ${Math.round((at - this.currentTime) * 1000)}`);
     return source;
   }
-  async decodeAudioData({ file }) {
+  async decodeAudioData(data) {
+    // The sound of a skin comes as bytes, here those of its name.
+    const file = data.file ?? new TextDecoder().decode(data);
     return { file, duration: 11.54, sampleRate: 1000, length: 500, numberOfChannels: 1, getChannelData: () => [0, 0.5, 0] };
   }
 }
@@ -83,6 +86,7 @@ beforeEach(() => {
   for (const kept of ["sounds", "files", "show"]) callerVoice[kept].clear();
   // A timer of the test before is none any more: this clock would take another one for it.
   Object.assign(desk, { out: null, until: 0, volume: 1, rests: null });
+  desk.others.clear();
   victoriesOf(DEVICE).last = new Victories().last;
   heard.length = 0;
   window.localStorage.clear();
@@ -203,6 +207,7 @@ test("music lies under the last third of the leg that can end the match, and bre
   await shows(game({ left: 261, tension: 1, progress: 0.48 }));
   await pass(100);
   assert.deepEqual(only(), [], "its sounds are loaded, and nothing is heard");
+  assert.ok(callerVoice.show.has("desk-tight.mp3"));
   await shows(game({ ...NEAR, visit: ["T20"] }));
   assert.deepEqual(only(), [], "not while somebody throws");
   listen();
@@ -322,6 +327,70 @@ test("the music is there for a minute, whatever happens at the board, and the si
   await shows(game({ ...LAST, visit_id: 15 }));
   await pass(1000);
   assert.deepEqual(only(), ["(40)"]);
+});
+
+// A skin has music of its own, for as long as it goes round and round.
+const skinPlays = () => {
+  const loop = { ended: false };
+  desk.makeWay(loop);
+  return loop;
+};
+
+test("over the music of a skin, nothing ticks, and the silence before the last dart comes all the same", async (t) => {
+  const fetched = [];
+  window.fetch = async (url) => (fetched.push(String(url).split("/").pop().split("?")[0]), file(url));
+  const { shows, pass } = await scoreboard(t);
+  const loop = skinPlays();
+  await shows(game({ left: 261, tension: 1, progress: 0.48 }));
+  await shows(game({ ...NEAR, visit_id: 2 }));
+  await pass(1000);
+  assert.deepEqual(only(), []);
+  assert.deepEqual(fetched.filter((name) => name.startsWith("desk")), ["desk-boom.mp3", "desk-cheer.mp3", band()], "the band is there in case the music ends with the leg");
+  // The music of the skin ends, or somebody takes another skin: nothing comes late, in the middle of the tension.
+  loop.ended = true;
+  await shows(game({ ...NEAR, visit_id: 3 }));
+  await pass(1000);
+  assert.deepEqual(only(), []);
+  await shows(game({ ...LAST, visit_id: 4 }));
+  await pass(1000);
+  assert.deepEqual(only(), ["(40)"]);
+  speech.last.onend();
+  // The next leg has it again.
+  await shows(game({ ...NEAR, visit_id: 5, leg: 2 }));
+  await pass(100);
+  assert.match(only().join(), /^desk-tight\.mp3 at \d+$/);
+});
+
+test("a skin whose music begins in the middle takes the place of the ticking", async (t) => {
+  const { shows, pass } = await scoreboard(t);
+  await shows(game({ ...NEAR, visit_id: 2 }));
+  await pass(1000);
+  only();
+  const loop = skinPlays();
+  assert.deepEqual(only(), ["stop desk-tight.mp3 in 1000"]);
+  await shows(game({ ...NEAR, visit_id: 3 }));
+  loop.ended = true;
+  await shows(game({ ...NEAR, visit_id: 4 }));
+  await pass(1000);
+  assert.deepEqual(only(), []);
+});
+
+test("ticking that is still on its way as the music of a skin begins is not heard in that leg", async (t) => {
+  const { shows, pass } = await scoreboard(t);
+  let comes;
+  const { fetch } = window;
+  window.fetch = async (url) => {
+    if (String(url).includes("tight")) await new Promise((resolve) => (comes = resolve));
+    return fetch(url);
+  };
+  await shows(game({ ...NEAR, visit_id: 2 }));
+  const loop = skinPlays();
+  comes();
+  await pass(10);
+  loop.ended = true;
+  await shows(game({ ...NEAR, visit_id: 3 }));
+  await pass(1000);
+  assert.deepEqual(only(), []);
 });
 
 test("after a draw, nothing ticks", async (t) => {
@@ -829,6 +898,141 @@ test("no victory where a film or a skin has a sound of its own", async (t) => {
   assert.deepEqual(only(), ["Game shot, and the match, Alex!"]);
 });
 
+test("a winner gets no band over the music of a skin, but the blow, the crowd and the name", async (t) => {
+  const { card, shows, pass, says } = await scoreboard(t);
+  const loop = skinPlays();
+  await shows(won());
+  await pass(800);
+  await says();
+  await pass(2000);
+  await says();
+  await pass(3000);
+  assert.deepEqual(only().map((what) => what.split(" ")[0]), ["desk-boom.mp3", "Game", "desk-cheer.mp3", "Alex!"]);
+  // The speaker in the room gets the same.
+  card.remove();
+  silenceCaller();
+  t.mock.timers.reset();
+  const room = await scoreboard(t, {}, { speaker: { delay: 1000, everything: true, aloud: true } });
+  await room.shows(won());
+  await room.pass(3000);
+  assert.deepEqual(room.plays[0].sounds.map(({ file: name }) => name), ["desk-boom.mp3", "desk-cheer.mp3"]);
+  loop.ended = true;
+});
+
+// A skin whose scene has a band of its own: `on(ui, state)` hears of every drawing.
+const bandOf = (on) => {
+  const night = {
+    mount(_, state, ui) {
+      on(ui, state);
+      return { update: (now) => on(ui, now) };
+    },
+  };
+  return look.register({ from: "http://ha/test.js", sounds: { band: () => "skin-band" }, scenes: { game: () => night } });
+};
+// A dart changes the visit as well, and the scene draws both with the next frame.
+const dart = (states, points) => ({ ...states, "sensor.local_visit_score": { state: String(points), attributes: {} } });
+
+for (const [how, end] of [
+  ["stops", (playing) => playing.stop()],
+  ["gets silent", (playing) => playing.volume(0, 1)],
+])
+  test(`the winner has the band where the music of a skin ${how} with the picture of the win`, async (t) => {
+    let playing;
+    const skin = bandOf((ui, { game: { over } }) => {
+      if (over) end(playing);
+      else playing = ui.play("band", { loop: true });
+    });
+    // On this screen, the caller hears of the winner first, and then the scene draws it.
+    const here = await scoreboard(t, { skin }, { first: dart(game(), 0) });
+    await here.shows(dart(game({ left: 261, progress: 0.48 }), 60));
+    frame();
+    await here.pass(100);
+    only();
+    await here.shows(dart(won(), 40));
+    assert.equal(desk.taken, true);
+    frame();
+    assert.equal(desk.taken, false);
+    await here.pass(800);
+    await here.says();
+    await here.pass(2000);
+    await here.says();
+    await here.pass(200);
+    assert.deepEqual(only().map((what) => what.split(" at ")[0]).filter((what) => what.startsWith("desk")), ["desk-boom.mp3", "desk-cheer.mp3", band()]);
+    here.card.remove();
+    silenceCaller();
+    t.mock.timers.reset();
+    // A speaker with the whole show gets it all in one, and that a little later.
+    const room = await scoreboard(t, { skin }, { first: dart(game(), 0), speaker: { delay: 1000, aloud: true } });
+    await room.shows(dart(game({ left: 261, progress: 0.48 }), 60));
+    frame();
+    await room.pass(100);
+    assert.equal(desk.taken, true);
+    await room.shows(dart(won(), 40));
+    frame();
+    await room.pass(500);
+    assert.deepEqual(room.plays[0].sounds.map(({ file: name }) => name), ["desk-boom.mp3", "desk-cheer.mp3", band()]);
+    room.card.remove();
+  });
+
+test("beside a speaker that only calls, the winner has the band where the music of a skin ends before its turn", async (t) => {
+  const { shows, pass } = await scoreboard(t, {}, { speaker: { everything: false, delay: 1000, aloud: true } });
+  const loop = skinPlays();
+  await shows(won());
+  await pass(500);
+  loop.ended = true;
+  await pass(5000);
+  assert.deepEqual(only().map((what) => what.split(" at ")[0]), ["desk-boom.mp3", "desk-cheer.mp3", band()]);
+});
+
+test("a speaker has the band for the winner where nobody hears the music of a skin, as the screen has no sound", async (t) => {
+  let playing;
+  const skin = bandOf((ui) => (playing = ui.play("band", { loop: true })));
+  const { card, plays, shows, pass } = await scoreboard(t, { skin }, { first: dart(game(), 0), speaker: { delay: 1000 } });
+  await shows(dart(game({ left: 261, progress: 0.48 }), 60));
+  frame();
+  await pass(100);
+  assert.deepEqual([playing.ended, desk.taken], [false, false], "it waits for a tap");
+  await shows(dart(won(), 40));
+  frame();
+  await pass(500);
+  assert.deepEqual(plays[0].sounds.map(({ file: name }) => name), ["desk-boom.mp3", "desk-cheer.mp3", band()]);
+  // With the tap it begins and takes the room, and without the sound of the screen it leaves it again.
+  switchSound(true);
+  assert.equal(desk.taken, true);
+  callerAudio.context.state = "suspended";
+  assert.equal(desk.taken, false, "the browser holds it back");
+  callerAudio.context.state = "running";
+  switchSound(false);
+  assert.equal(desk.taken, false);
+  card.remove();
+});
+
+test("a skin that begins its music for the winner is alone with it", async (t) => {
+  const { shows, pass, says } = await scoreboard(t);
+  const celebrates = async (begins) => {
+    match += 1;
+    await shows(won());
+    await begins?.();
+    await pass(800);
+    await says();
+    await pass(2000);
+    await says();
+    await pass(3000);
+    return only().map((what) => what.split(" ")[0]);
+  };
+  // It draws the winner right after the caller has heard of it.
+  let loop;
+  assert.deepEqual(await celebrates(() => (loop = skinPlays())), ["desk-boom.mp3", "Game", "desk-cheer.mp3", "Alex!"]);
+  loop.ended = true;
+  await shows(game());
+  await pass(2000);
+  only();
+  // And where the band plays already, it leaves, and the crowd goes on.
+  assert.deepEqual((await celebrates()).slice(-1), [band()]);
+  skinPlays();
+  assert.deepEqual(only(), [`stop ${band()} in 1000`]);
+});
+
 test("a show that is switched off in the middle of a leg ends with its music", async (t) => {
   const { card, shows, says } = await scoreboard(t);
   await shows(game({ ...NEAR, visit_id: 2 }));
@@ -1035,6 +1239,60 @@ test("everybody walks on to the march, with a line, a roll and the name, and the
   // The game begins after it, however long it took.
   await pass(2000);
   assert.deepEqual(only(), ["Alex to throw first. Game on!"]);
+});
+
+test("everybody walks on to the music of a skin where it has some, and the march stays away", async (t) => {
+  skinPlays();
+  const { pass } = await walksOn(t, { walks: [walk(1, "a")] });
+  await pass(7000);
+  assert.deepEqual(scene(), ["0 Alex against Sam.", "16 Here comes trouble.", "26 desk-roll.mp3", "37 Alex!", "47 desk-button-high.mp3", "48 desk-cheer-big.mp3", "64 crowd-hush.mp3"]);
+});
+
+test("a skin may have a tune for the first one alone, and the next one walks on to the march", async (t) => {
+  const tune = skinPlays();
+  const march = (heardOf) => heardOf.filter((what) => what.includes("march"));
+  const { pass } = await walksOn(t);
+  // It ends just after the second one has come, and then the march is there for the rest of the line.
+  await pass(7000);
+  tune.ended = true;
+  await pass(1000);
+  assert.deepEqual(march(scene()), ["70 desk-march.mp3"]);
+  await pass(8000);
+  assert.deepEqual(march(scene()), ["105 stop desk-march.mp3"]);
+});
+
+test("the march doesn't begin in the middle of a name, nor for somebody without a line", async (t) => {
+  let tune = skinPlays();
+  const { pass } = await walksOn(t, { walks: [walk(1, "a"), walk(2, null)] });
+  // Too late for the first one.
+  await pass(3000);
+  tune.ended = true;
+  await pass(1500);
+  assert.ok(!scene().some((what) => what.includes("march")));
+  tune = skinPlays();
+  await pass(2000);
+  tune.ended = true;
+  await pass(4000);
+  assert.ok(!scene().some((what) => what.includes("march")));
+});
+
+test("the march that waits for the end of a tune doesn't come once somebody throws", async (t) => {
+  const tune = skinPlays();
+  const { pass, shows } = await walksOn(t);
+  await pass(1200);
+  assert.deepEqual(scene(), ["0 Alex against Sam."]);
+  await shows(game({ visit: ["T20"], left: 441, visit_id: 1 }));
+  tune.ended = true;
+  await pass(4000);
+  assert.ok(!scene().some((what) => what.includes("march")));
+});
+
+test("the march leaves as soon as a skin has its own music, and whoever walks on goes on", async (t) => {
+  const { pass } = await walksOn(t, { walks: [walk(1, "a")] });
+  await pass(1500);
+  skinPlays();
+  await pass(5500);
+  assert.deepEqual(scene(), ["0 Alex against Sam.", "10 desk-march.mp3", "15 stop desk-march.mp3", "16 Here comes trouble.", "26 desk-roll.mp3", "37 Alex!", "47 desk-button-high.mp3", "48 desk-cheer-big.mp3", "64 crowd-hush.mp3"]);
 });
 
 test("the browser calls the nickname after the name, where somebody has one", async (t) => {
