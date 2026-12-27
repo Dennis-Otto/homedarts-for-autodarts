@@ -18,6 +18,8 @@ const read = (path) => readFileSync(new URL(path, DOCS), "utf8").replaceAll("\r\
 const FILE = "skins/homedarts-skins.txt";
 // So many beds are enough to see what the list is.
 const BEDS = 6;
+// From here on, a number is the id of an event, which begins with the time.
+const LONG = 1e12;
 
 const INTRO = `HomeDarts skins, interface 1: everything in one file, to hand to an AI.
 
@@ -50,9 +52,11 @@ If you write a skin for somebody:
 
 // A state as a scene gets it, each player once: wherever else the same player stands, their place.
 // The evening, the board and the room stand with the first game alone where they are the same, and so do the darts that
-// somebody wears. `matches` says of a match which game has had the same one.
+// somebody wears. `matches` says of a match which game has had the same one. Of the long number of an event, its end
+// says enough.
 function shown({ game, evening, ...rest }, first, matches) {
   const at = (key, value) => {
+    if (key === "id" && value > LONG) return value % 1000;
     if (first && key === "dart" && value?.hat) return undefined;
     const place = game.players.indexOf(value);
     if (place >= 0 && !(key === "" || /^\d+$/.test(key))) return `= game.players[${place}]`;
@@ -112,7 +116,10 @@ function text() {
   const [before, after] = MOMENTS["a killer knocks a killer out"].map((practice) => made({ practice }));
   const change = changeOf(before.state, after.state, { told: after.told, seen: 0, settings: false, still: false });
   const news = after.told.map(({ event }) => event).filter((event) => event.visit === after.state.visit.id);
-  const names = (_, value) => (after.state.game.players.includes(value) ? `the player ${value.name}` : value);
+  const names = (key, value) => {
+    if (key === "id" && value > LONG) return value % 1000;
+    return after.state.game.players.includes(value) ? `the player ${value.name}` : value;
+  };
   return [
     INTRO,
     "# The rules",
@@ -122,7 +129,7 @@ function text() {
     "# An example that draws every game: homedarts-chalk.js",
     read("skins/homedarts-chalk.js"),
     "# The state of every game",
-    'Each player stands once, in game.players. "= game.players[0]" means: the same object, and "= the match of x01": the same as there, with the players of this game. The evening, and the board and the room where they are the same, stand with the first game alone, and so does the dart of a player.',
+    'Each player stands once, in game.players. "= game.players[0]" means: the same object, and "= the match of x01": the same as there, with the players of this game. The evening, and the board and the room where they are the same, stand with the first game alone, and so does the dart of a player. The id of an event is a large number, whose last digits stand here.',
     ...games,
     "# What a training plan brought, for scenes.planResult",
     laidOut(JSON.parse(JSON.stringify(plan(PLAN_RESULT)))),
