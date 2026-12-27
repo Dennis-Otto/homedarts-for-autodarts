@@ -15,9 +15,12 @@ from __future__ import annotations
 import copy
 import itertools
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, NamedTuple
+
+from homeassistant.util import dt as dt_util
 
 STRAIGHT, DOUBLE, MASTER = "straight", "double", "master"
 # What a single dart can end a leg from.
@@ -916,6 +919,9 @@ class Turn:
     # Who has won the leg with it, and whether the last round did that.
     winner: int | None
     by_rounds: bool
+    # Whether only a double, or a treble as well, ends a leg of this X01 game, and when.
+    out: str | None = None
+    at: datetime = field(default_factory=lambda: dt_util.utcnow())
 
     @property
     def won(self) -> bool:
@@ -933,6 +939,17 @@ class Finished:
 
     who: tuple[str, ...]
     winners: tuple[str, ...]
+    at: datetime = field(default_factory=lambda: dt_util.utcnow())
+
+
+@dataclass(frozen=True)
+class Night:
+    """An evening that is over: its first dart, its visits and matches, and who won it."""
+
+    began: datetime
+    turns: tuple[Turn, ...]
+    results: tuple[Finished, ...]
+    best: str
 
 
 @dataclass
@@ -964,6 +981,8 @@ class Diary:
     finished: set[str] = field(default_factory=set)
     met: set[frozenset[str]] = field(default_factory=set)
     matches: int = 0
+    # The evenings before this one, the oldest first.
+    nights: list[Night] = field(default_factory=list)
     # The last leg: its average from the start score and that score. And who missed a
     # double for the match that the other one then won.
     last_leg: tuple[float, int] = (0, 0)
@@ -1049,6 +1068,8 @@ class Diary:
         """The evening is over; the next one asks for who has won it."""
         if self.turns:
             self.champion = self.best()
+            night = self.turns[0].at, (*self.turns,), (*self.results,), self.best()
+            self.nights.append(Night(*night))
         self.threw &= self.kept
         self.turns, self.results, self.legs = [], [], Counter()
         self.trained = []
@@ -1059,12 +1080,30 @@ class Diary:
         def one(who: str) -> str:
             return new if who == old else who
 
-        self.turns = [replace(turn, who=one(turn.who)) for turn in self.turns]
-        self.trained = [(one(who), points) for who, points in self.trained]
-        self.results = [
-            Finished(tuple(map(one, result.who)), tuple(map(one, result.winners)))
-            for result in self.results
+        def turns(some: Iterable[Turn]) -> list[Turn]:
+            return [replace(turn, who=one(turn.who)) for turn in some]
+
+        def results(some: Iterable[Finished]) -> list[Finished]:
+            return [
+                replace(
+                    result,
+                    who=tuple(map(one, result.who)),
+                    winners=tuple(map(one, result.winners)),
+                )
+                for result in some
+            ]
+
+        self.turns, self.results = turns(self.turns), results(self.results)
+        self.nights = [
+            replace(
+                night,
+                turns=(*turns(night.turns),),
+                results=(*results(night.results),),
+                best=one(night.best),
+            )
+            for night in self.nights
         ]
+        self.trained = [(one(who), points) for who, points in self.trained]
         self.passes = Counter(
             {(match, one(who)): count for (match, who), count in self.passes.items()}
         )
@@ -1338,6 +1377,7 @@ class Table:
             done.tries,
             done.winner,
             done.winner is not None and self.x01 and bool(lacks(after[self.up])),
+            self.rules.get("out_mode"),
         )
 
     def _write(self, turn: Turn) -> None:

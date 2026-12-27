@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from .const import LANGUAGES
 from .evening import Evening, Kept, Seat, Share, key_of
 from .guard import nothing, only_talks
+from .memory import AT_MOST, MEMORIES, Discretion, Past, told_of
 from .profiles import BREAKFAST
 
 if TYPE_CHECKING:
@@ -260,6 +261,7 @@ PLACES = re.compile(r"\{(\w+)\}")
 # and then the pack lacks what asks for it before anything else.
 RARELY = frozenset(
     {
+        *MEMORIES,
         *("still", "returned", "new", "never", "teams", "room"),
         *("back", "far", "quick", "slow", "stopped", "near", "turned", "final"),
         *("rest", "tied", "machine", "nameless", "shared", "prize=promised"),
@@ -337,6 +339,8 @@ class Settings:
     # again.
     spared: dict[str, str] = field(default_factory=dict)
     banned: set[str] = field(default_factory=set)
+    # What he keeps to himself of earlier evenings, see memory.py.
+    memory: Discretion = field(default_factory=Discretion)
     # That of the evening, which is stored with the household.
     mood: str | None = None
 
@@ -347,6 +351,11 @@ class Settings:
         if self.often == OFF or self.mood == HUSHED:
             return OFF
         return ALWAYS if self.mood == PARTY else self.often
+
+    @property
+    def memories(self) -> int:
+        """How many times in an evening he tells of an earlier one, at most."""
+        return AT_MOST.get(self.pace, 0) if self.memory.tells else 0
 
     @property
     def nice(self) -> bool:
@@ -376,11 +385,13 @@ class Settings:
 
     def guard(self, other: Settings) -> None:
         """Takes over whatever others chose to be spared: the lock for children, the
-        milder level, whoever is left out of it, and what nobody wants to hear again."""
+        milder level, whoever is left out of it, what nobody wants to hear again, and what
+        he keeps to himself."""
         self.children = self.children or other.children
         self.cheek = milder(self.cheek, other.cheek)
         self.spared = {**other.spared, **self.spared}
         self.banned |= other.banned
+        self.memory.guard(other.memory)
 
     def spare(self, name: str, spared: bool) -> None:
         self.spared.pop(key_of(name), None)
@@ -391,6 +402,7 @@ class Settings:
         if key_of(name) in self.spared:
             self.spare(name, False)
             self.spare(new_name, True)
+        self.memory.rename(name, new_name)
 
     def ban(self, saying: str, banned: bool) -> None:
         if banned:
@@ -405,6 +417,7 @@ class Settings:
             "children": self.children,
             "spared": sorted(self.spared.values()),
             "banned": sorted(self.banned),
+            "memory": self.memory.stored(),
         }
 
     def restore(self, saved: object) -> None:
@@ -416,6 +429,7 @@ class Settings:
         self.spared = {key_of(name): name for name in _texts(data.get("spared"))}
         # One that a later release has is kept for it.
         self.banned = set(_texts(data.get("banned")))
+        self.memory.restore(data.get("memory"))
 
 
 def milder(*levels: str) -> str:
@@ -780,6 +794,8 @@ class Sayings:
         # Who listens besides those who have played this evening, by their names: the
         # players of a tournament.
         self.company: Callable[[], Iterable[str]] = tuple
+        # The evenings before this one, see memory.py.
+        self.past = Past(self.settings)
         self.match = -1
         self.tales: list[Tale] = []
         # How many legs each seat was behind in the match, at most.
@@ -894,6 +910,8 @@ class Sayings:
         screen speaks its own."""
         settings = self.settings
         level = CHEEK.index(self.level(told["moment"], seats, told["seat"], others))
+        if "memory" in told and not self.past.allows(told, seats):
+            return False
         return settings.pace != OFF and all(
             saying in EVERY
             and CHEEK.index(EVERY[saying].cheek) <= level
@@ -1007,6 +1025,14 @@ class Sayings:
             # Whoever led through the evening just now has said enough for a while.
             evening.waited = 0
             evening.together.came_to(told["moment"])
+            evening.led = told["id"]
+            evening.recalls = "memory" in told
+            if evening.recalls:
+                (what, much), about = (
+                    told["memory"],
+                    (told["seat"], told.get("other", 0)),
+                )
+                evening.recalled += (told_of(what, much, about, seats),)
         if MOMENTS[told["moment"]].apart:
             return
         share = evening.of(seats[told["seat"] - 1])

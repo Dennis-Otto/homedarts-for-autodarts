@@ -99,6 +99,28 @@ def test_the_finished_words_of_a_saying():
     assert (line.names, line.bot) == ((), True)
 
 
+def test_an_earlier_evening_has_its_words_in_the_sentence():
+    """With a capital where a sentence begins with them."""
+    seats = [Seat(0, "Kim"), Seat(1, "Alex")]
+    sayings = [
+        one
+        for one in SAYINGS["en"]["host_match"]
+        if {"{when}", NAME} <= {f"{{{place}}}" for place in PLACES.findall(one.say)}
+    ]
+    found = set()
+    for one in sayings:
+        fact = told("host_match", one.id) | {
+            "other": 2,
+            "places": {"when": "weeks_3", "best": "140"},
+        }
+        text = line_of(fact, seats, "en", {}).text
+        begins = one.say.partition("{when}")[0].rstrip()[-1:] in ("", ".", "!", "?")
+        assert ("Three weeks ago" if begins else "three weeks ago") in text
+        assert "{" not in text and "weeks_3" not in text
+        found.add(begins)
+    assert found == {True, False}
+
+
 def line_with(*marks: str) -> tuple[str, str]:
     """A saying of the host with all of these marks, and its moment."""
     return next(

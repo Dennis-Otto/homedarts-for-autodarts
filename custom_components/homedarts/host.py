@@ -34,6 +34,7 @@ from typing import Any
 from .ceremony import JOKES
 from .const import LANGUAGES
 from .evening import Evening, Seat, key_of
+from .memory import BROKE, EARLIER, MAIDEN, MEMORIES, MET, ROW, Memory
 from .profiles import Profiles
 from .sayings import (
     ALWAYS,
@@ -74,6 +75,7 @@ ASKS = {SOMETIMES: 0.4, OFTEN: 0.9, ALWAYS: 1}
 SURE = (
     *("still", "returned", "final", "decider", "back"),
     *("stopped", "turned", "near"),
+    *(BROKE, MAIDEN),
 )
 # Whoever has just heard something about the dart that won a leg hears nothing more so soon.
 APART = timedelta(seconds=12)
@@ -117,14 +119,28 @@ BREAKFASTS = "twenty_six"
 # 100, nothing else is said.
 COMMON = ("company", "alone", "three", "each", "evening", "known", "two")
 SURELY = 100
-RARE = dict.fromkeys(("still", "returned", "turned", "final", *ANSWERS), SURELY)
+RARE = dict.fromkeys(
+    (*("champion", "new", "decider", "back", "near", "crowned", "asks"), *MEMORIES), 12
+)
 RARE |= dict.fromkeys(
-    ("champion", "new", "decider", "back", "near", "crowned", "asks"), 12
+    ("still", "returned", "turned", "final", BROKE, MAIDEN, *ANSWERS), SURELY
 )
 SPECIAL = 4
+# The memories of earlier evenings that have a line there, in any language.
+RECALLS = {
+    moment: MEMORIES.intersection(
+        part
+        for language in LANGUAGES
+        for saying in SAYINGS[language][moment]
+        for part in saying.when.split()
+    )
+    for moment in (WELCOME, MATCH, NEXT, BYE)
+}
+# How much better a line is that nobody has heard on one of the last evenings.
+FRESH = 3
 # Lines about whoever is behind, and prizes for what went wrong.
 TEASES = (
-    *("ahead", "one", "far", "streak"),
+    *("ahead", "one", "far", "streak", MET, ROW),
     *(f"prize={prize}" for prize in JOKES),
 )
 
@@ -236,7 +252,7 @@ def opening(
     )
     if final:
         true["final"] = two
-    champion = _seat_of(evening.last_champion(now), seats)
+    champion = _seat_of(_last_champion(evening, sayings.settings, now), seats)
     if champion and len(people) > 1:
         true["champion"] = (champion, *(one for one in two if one != champion))
     new = [
@@ -266,6 +282,12 @@ def opening(
     return true
 
 
+def _last_champion(evening: Evening, settings: Settings, now: datetime) -> str:
+    """Who won the evening before this one, where he may speak of it."""
+    name = evening.last_champion(now)
+    return settings.memory.champion(name, evening.before(now))
+
+
 def _seat_of(name: str, seats: Sequence[Seat]) -> int:
     """The seat, from 1, of whoever has this name; 0 where nobody does."""
     keys = [key_of(seat.name or "") if not seat.bot else "" for seat in seats]
@@ -281,6 +303,23 @@ def _last(seats: Sequence[Seat], evening: Evening) -> dict[str, tuple[int, ...]]
     winner = keys.index(evening.won_by) + 1
     order = (winner, 3 - winner)
     return {"last": order, **({"streak": order} if evening.streak >= STREAK else {})}
+
+
+def kept(
+    true: Mapping[str, tuple[int, ...]],
+    seats: Sequence[Seat],
+    memory: Memory | None,
+    settings: Settings,
+) -> dict[str, tuple[int, ...]]:
+    """What is true, with a memory of earlier evenings, and without everything of them that
+    somebody doesn't want to hear about."""
+    hidden = {seat.place + 1 for seat in seats if settings.memory.hides(seat.name)}
+    told = {
+        what: about
+        for what, about in true.items()
+        if what not in EARLIER or hidden.isdisjoint(about)
+    }
+    return {**told, memory.what: memory.about} if memory else told
 
 
 def who(seat: Seat) -> str:
@@ -321,12 +360,20 @@ def walk_ons(
     level = settings.level_of_all(seats, sayings.listening(now))
     allowed = CHEEK[: CHEEK.index(level) + 1]
     heard = {*settings.banned, *(() if evening.new(now) else evening.said)}
+    lately = evening.lately(now)
     chance = f"{sayings.luck(visit).random()}"
     lines = 0 if brief else LINES[len(enters)]
     told = random.Random(chance).sample(enters, lines)
     walks = []
     for seat in enters:
-        true = _known_of(seat, seats, evening, profiles, now)
+        champion = _seat_of(_last_champion(evening, settings, now), seats)
+        true = _known_of(seat, evening, profiles, now)
+        if champion == seat.place + 1:
+            true.add("champion")
+        if settings.memory.hides(seat.name):
+            true -= EARLIER
+        elif settings.memory.forgotten:
+            true -= {"away"}
         say = {}
         for language in LANGUAGES if seat in told else ():
             fitting = [
@@ -340,7 +387,10 @@ def walk_ons(
             ]
             if fitting:
                 luck = random.Random(f"{chance}.{seat.place + 1}")
-                weights = [_weight(saying, level) for saying in fitting]
+                weights = [
+                    _weight(saying, level) * _fresh(saying, lately)
+                    for saying in fitting
+                ]
                 say[language] = luck.choices(fitting, weights)[0].id
         heard.update(say.values())
         teases = any(EVERY[saying].cheek != NICE for saying in say.values())
@@ -359,13 +409,9 @@ def _is_new(seat: Seat, profiles: Profiles, evening: Evening, now: datetime) -> 
 
 
 def _known_of(
-    seat: Seat,
-    seats: Sequence[Seat],
-    evening: Evening,
-    profiles: Profiles,
-    now: datetime,
+    seat: Seat, evening: Evening, profiles: Profiles, now: datetime
 ) -> set[str]:
-    """What is true of somebody who walks on."""
+    """What is true of somebody who walks on, besides that they won the last evening."""
     if seat.bot:
         return {"bot"}
     share = evening.share(seat, now)
@@ -381,8 +427,6 @@ def _known_of(
     if seat.name is None:
         # Nobody knows whether this guest was here before.
         return found
-    if _seat_of(evening.last_champion(now), seats) == seat.place + 1:
-        found.add("champion")
     if _is_new(seat, profiles, evening, now):
         found.add("new")
     return found | profiles.known_for(seat.name, now)
@@ -476,17 +520,19 @@ def _lasts(lines: Iterable[str]) -> float:
     return max((len(EVERY[line].say) for line in lines), default=0) / LETTERS
 
 
-def question(evening: Evening) -> str:
+def question(evening: Evening, settings: Settings) -> str:
     """The name of whoever won the last evening, where the host has asked who stops them
-    and nobody has heard an answer."""
+    and nobody has heard an answer, or wants none any more."""
     open_still = asked_for(evening.said).isdisjoint(ANSWERS)
-    return evening.champion if open_still and _asked_in(evening.said) else ""
+    asked = open_still and _asked_in(evening.said)
+    champion = settings.memory.champion(evening.champion, evening.nights)
+    return champion if asked else ""
 
 
-def unstopped(evening: Evening) -> str:
+def unstopped(evening: Evening, settings: Settings) -> str:
     """The same while nobody has, whether or not somebody has heard of it, and while they
     are there to be stopped."""
-    waits = question(evening)
+    waits = question(evening, settings)
     return "" if evening.stopped_by or key_of(waits) in evening.away() else waits
 
 
@@ -497,13 +543,19 @@ def numbers(evening: Evening) -> dict[str, int]:
 
 
 def closing(
-    seats: Sequence[Seat], evening: Evening, winner: int, near: bool, now: datetime
+    seats: Sequence[Seat],
+    evening: Evening,
+    settings: Settings,
+    winner: int,
+    near: bool,
+    now: datetime,
 ) -> dict[str, tuple[int, ...]]:
     """What is true once a match is over, which the player in this seat, from 1, has won,
     or nobody with 0; `near` where the only other one had a dart for it."""
     true = room(seats, evening, now)
-    champion = _seat_of(evening.champion, seats)
-    waits = champion if question(evening) else 0
+    known = settings.memory.champion(evening.champion, evening.nights)
+    champion = _seat_of(known, seats)
+    waits = champion if question(evening, settings) else 0
     keys = [share.key if (share := evening.known(seat)) else "" for seat in seats]
     stopped_by = evening.stopped_by
     stopper = keys.index(stopped_by) + 1 if stopped_by in keys else 0
@@ -516,7 +568,7 @@ def closing(
         if waits == order[1] and stopper == winner:
             # Nobody has done it before.
             true["stopped"] = order
-    if waits and unstopped(evening):
+    if waits and unstopped(evening, settings):
         true["open"] = (waits,)
     if waits and stopper:
         true["beaten"] = (stopper, waits)
@@ -535,6 +587,10 @@ def _weight(saying: Saying, level: str) -> int:
     special = [part for part in saying.when.split() if part not in COMMON]
     best = max((RARE.get(part, SPECIAL) for part in special), default=1)
     return best * (3 if saying.cheek == level else 1)
+
+
+def _fresh(saying: Saying, lately: Collection[str]) -> int:
+    return 1 if saying.id in lately else FRESH
 
 
 def _certain(weights: list[int]) -> list[int]:
@@ -605,6 +661,7 @@ def speak(
         return None
     if stage.short:
         lines = _short(lines)
+    lately = evening.lately(stage.now)
 
     def weigh(fitting: Iterable[Saying]) -> list[int]:
         return _certain([_weight(saying, level) for saying in fitting])
@@ -632,7 +689,11 @@ def speak(
             for saying in lines.get(whom, {}).get(language, [])
         ]
         if fitting:
-            one = luck.choices(fitting, weigh(fitting))[0]
+            weights = [
+                weight * _fresh(saying, lately)
+                for saying, weight in zip(fitting, weigh(fitting), strict=True)
+            ]
+            one = luck.choices(fitting, weights)[0]
             chosen.append((language, one))
     say = {language: saying.id for language, saying in chosen}
     called = stage.board is not None

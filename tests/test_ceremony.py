@@ -407,7 +407,7 @@ def test_a_ceremony_is_held_once_in_an_evening():
     assert told(party) == []
     # Whoever was crowned there is a question for the next time, and not crowned again.
     seats, night = party.game.seats_taken, party.game.evening
-    known = host.closing(seats, night, 1, False, party.now)
+    known = host.closing(seats, night, party.settings, 1, False, party.now)
     assert "asks" in known and "crowned" not in known
 
 
@@ -872,9 +872,11 @@ def test_nobody_asks_who_stops_somebody_who_has_gone_home():
     party = asked()
     night = party.game.evening
     party.match(1)
-    assert host.unstopped(night) == "Alex" and "open" in closing(party, 2)
+    assert host.unstopped(night, party.settings) == "Alex" and "open" in closing(
+        party, 2
+    )
     night.leaves("Alex")
-    assert host.unstopped(night) == ""
+    assert host.unstopped(night, party.settings) == ""
     assert all(1 not in about for about in closing(party, 1).values())
 
 
@@ -1147,32 +1149,35 @@ def test_the_ceremony_is_at_a_board_where_nobody_plays():
 
 def closing(party: Party, winner: int) -> dict[str, tuple[int, ...]]:
     seats, night = party.game.seats_taken, party.game.evening
-    return host.closing(seats, night, winner, False, party.now)
+    return host.closing(seats, night, party.settings, winner, False, party.now)
 
 
 def test_the_question_comes_back_until_it_is_answered():
     party = asked()
     night = party.game.evening
     # He has asked once the first visit is over.
-    assert host.question(night) == ""
+    assert host.question(night, party.settings) == ""
     party.match(1)
-    assert host.question(night) == "Alex"
+    assert host.question(night, party.settings) == "Alex"
     assert closing(party, 1)["open"] == (1,)
     # In the break of a tournament, it comes back as well.
-    waits = ceremony.pause(Tour(), host.question(night))
+    waits = ceremony.pause(Tour(), host.question(night, party.settings))
     assert waits.true == {"open": (1,)}
     assert waits.people[0].name == "Alex"
     # Whoever stops Alex now is the answer, once it is told; until then, he may ask on.
     night.stopped_by = night.of(party.game.seats_taken[1]).key
     assert "stopped" in closing(party, 2) and "open" not in closing(party, 2)
-    assert host.question(night) == "Alex" and host.unstopped(night) == ""
+    assert (
+        host.question(night, party.settings) == "Alex"
+        and host.unstopped(night, party.settings) == ""
+    )
     line = next(one.id for one in BY_ID.values() if one.when == "stopped")
     night.said[line] = 1
-    assert host.question(night) == ""
+    assert host.question(night, party.settings) == ""
     assert closing(party, 1).keys().isdisjoint({"open", "stopped"})
     # Without a question, there is nothing to come back to.
     next_evening(party)
-    assert host.question(night) == ""
+    assert host.question(night, party.settings) == ""
 
 
 def test_who_breaks_a_streak_hears_it():

@@ -151,7 +151,7 @@ Ein kostenloses Konto hat 10.000 Zeichen im Monat und drei Plätze für eigene S
 | Was er können soll | Fertig im |
 | --- | --- |
 | Die Namen deiner Spieler, alle Punkte und die großen Momente | 1. Monat |
-| Dazu alle netten Sprüche | 3. Monat |
+| Dazu alle netten Sprüche | 4. Monat |
 | Dazu die frechen | 4. Monat |
 | Alles, auch die ohne Filter | 5. Monat |
 

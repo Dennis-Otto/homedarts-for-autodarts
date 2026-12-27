@@ -112,6 +112,8 @@
           - custom_components/homedarts/summary.py
           - custom_components/homedarts/evening.py
           - custom_components/homedarts/clock.py
+          - custom_components/homedarts/memory.py
+          - custom_components/homedarts/ago.py
           - custom_components/homedarts/host.py
           - custom_components/homedarts/ceremony.py
           - custom_components/homedarts/sayings.py

@@ -16,6 +16,7 @@ from __future__ import annotations
 import copy
 import random
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
@@ -125,6 +126,8 @@ class Reports(Protocol):
 
     def rename(self, name: str, new_name: str) -> None: ...
 
+    def matches(self) -> Sequence[dict[str, Any]]: ...
+
 
 @dataclass
 class Checkpoint:
@@ -173,6 +176,10 @@ class BoardGames:
         self.progress = Progress()
         self.tournament = TournamentDirector()
         self.practice.sayings.company = lambda: self._seat()[0].entrants()
+        # What the caller can remember of earlier evenings; a scratch copy of the game takes
+        # a function as it is, and a method with all that it belongs to.
+        self.practice.sayings.past.matches = lambda: reports.matches()
+        self.practice.sayings.past.bests = lambda: self.records.bests
         # The training plan on the board, which plays training games in a row.
         self.plans = PlanRunner(now.date(), self.records, self.progress)
         # The start and the end of the games, for game_started and game_ended.
@@ -651,6 +658,11 @@ class BoardGames:
         if not director.running:
             self.practice.facts.end_evening(now)
         self.practice.new_evening()
+
+    def forget_evenings(self, now: datetime) -> None:
+        """The caller forgets the evenings before; the calendar and the statistics stay."""
+        self.sayings.memory.forgotten = now
+        self.practice.evening.forget_nights()
 
     def break_silence(self, now: datetime) -> bool:
         """The caller asks for them, if it is still time; whether there is news."""
@@ -1211,6 +1223,7 @@ class BoardGames:
             self.plans.rename(name, None)
             self._reports.forget(name)
             self.sayings.spare(name, False)
+            self.sayings.memory.spare(name, False)
         return deleted
 
     def rename_player(self, name: str, new_name: str, now: datetime) -> dict[str, Any]:

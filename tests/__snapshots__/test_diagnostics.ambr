@@ -446,6 +446,7 @@
     'reports': dict({
       'journal_matches': 0,
       'journal_sessions': 0,
+      'nights': 0,
       'time': '00:00',
       'weekday': 0,
     }),
@@ -741,6 +742,7 @@
     'reports': dict({
       'journal_matches': 0,
       'journal_sessions': 0,
+      'nights': 0,
       'time': '00:00',
       'weekday': 0,
     }),

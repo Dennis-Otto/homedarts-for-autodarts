@@ -13,7 +13,7 @@ const books = new Map();
 function sayingBook(hass, device, lang) {
   const asked = hass
     .callWS({ type: "homedarts/sayings", device_id: device, language: lang })
-    .then(({ sayings }) => new Map(sayings.map((saying) => [saying.id, saying])));
+    .then(({ sayings, when }) => new Map(sayings.map((saying) => [saying.id, { ...saying, when }])));
   books.set(lang, asked);
   // Without an answer, the next one asks again.
   asked.catch(() => books.delete(lang));
@@ -78,6 +78,9 @@ export function sayingOf(news, states) {
 }
 
 const PLACES = /\{(\w+)\}/;
+// The place for how long ago an evening was, and what stands before the first word of a sentence.
+const WHEN = "when";
+const BEGINS = /(^|[.!?…])[\s¡¿]*$/;
 const LETTER = /\p{L}/u;
 // What stands before the first letter of some words, and after the last one.
 const FIRST = /^[^\p{L}\p{N}]*/u;
@@ -95,7 +98,7 @@ export function sayingSounds({ id, say, mood }, who, has) {
   const marked = (marks) => found.length && (found[found.length - 1].marks += marks);
   let spoken = 0;
   parts.forEach((part, index) => {
-    if (index % 2) found.push({ name: who[part] ?? "", marks: "" });
+    if (index % 2) found.push({ ...(part === WHEN ? { sound: `when_${who.when}` } : { name: who[part] ?? "" }), marks: "" });
     else if (LETTER.test(part)) {
       marked(FIRST.exec(part)[0]);
       found.push({ sound: `say_${id}_${(spoken += 1)}`, marks: LAST.exec(part)[0] });
@@ -107,7 +110,16 @@ export function sayingSounds({ id, say, mood }, who, has) {
   return said.map((sound, index) => (index < last ? { sound, pause: pauseOf(found[index].marks, whispered) } : { sound }));
 }
 
-export const sayingWords = ({ say }, who) => say.replace(new RegExp(PLACES, "g"), (_, place) => who[place] ?? "…");
+// When an evening was, by its key: "last Friday", with a capital where a sentence begins.
+function wordsWhen(words, before) {
+  return BEGINS.test(before) ? words.charAt(0).toUpperCase() + words.slice(1) : words;
+}
+
+// The words of a saying. `when` has those for how long ago an evening was, see ago.py.
+export function sayingWords({ say, when }, who) {
+  const words = (_, place, at) => (place === WHEN && when?.[who.when] ? wordsWhen(when[who.when], say.slice(0, at)) : (who[place] ?? "…"));
+  return say.replace(new RegExp(PLACES, "g"), words);
+}
 
 // How the browser's own voice says it: it knows no moods, only how fast, how high and how loud.
 export const TONES = {

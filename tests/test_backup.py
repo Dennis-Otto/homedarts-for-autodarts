@@ -687,6 +687,7 @@ async def test_a_backup_does_not_make_the_caller_swear(
         "children": False,
         "spared": ["Alex"],
         "banned": ["de_low_02"],
+        "memory": {"tells": False, "spared": ["Kim"], "forgotten": None},
     }
     if theirs == "loud":
         theirs = {"total_darts": 7, "sayings": chosen}
@@ -695,6 +696,7 @@ async def test_a_backup_does_not_make_the_caller_swear(
         children=True,
         spared={"Sam": True},
         banned={"de_low_01": True},
+        silent={"Lea": True},
     )
     training = {"version": 1, "minor_version": 1, "data": theirs}
     file = write(media, a_backup(training=training))
@@ -709,6 +711,11 @@ async def test_a_backup_does_not_make_the_caller_swear(
         "children": True,
         "spared": ["Alex", "Sam"] if loud else ["Sam"],
         "banned": ["de_low_01", "de_low_02"] if loud else ["de_low_01"],
+        "memory": {
+            "tells": not loud,
+            "spared": ["Kim", "Lea"] if loud else ["Lea"],
+            "forgotten": None,
+        },
     }
 
 

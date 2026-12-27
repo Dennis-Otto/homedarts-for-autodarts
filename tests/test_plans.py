@@ -80,6 +80,9 @@ class Reports:
     def rename(self, name, new_name):
         pass
 
+    def matches(self):
+        return []
+
 
 def takeout():
     return board(status="Takeout", event="Takeout started")

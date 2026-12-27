@@ -30,8 +30,9 @@ from . import ceremony, host
 from .ceremony import Step, Tour
 from .clock import GONE, Clock
 from .doubles import ANY_DOUBLE
-from .evening import Evening, Share
+from .evening import QUIET, Evening, Share
 from .guard import nothing, only_talks
+from .memory import Memory
 from .moments import parse_moment, stamp
 from .sayings import CALLS, CLOSE, OFF, Scene, Settings
 from .scoring import BULL_25_50, score
@@ -933,16 +934,20 @@ class Teller(Moments):
 
     @only_talks(nothing)
     def _book_sayings(self, scene: Scene, told: list[dict[str, Any]]) -> None:
-        """What was said with a visit that is over, and how fast it was."""
+        """What was said with a visit that is over, and how fast it was; and before the
+        first one of the match, where the evening has none of it, as that one was passed."""
         match, visit = self._match, scene.seen.visit
-        match.sayings.book(
-            scene,
-            [
-                fact
-                for fact in told
-                if fact["type"] == "saying" and fact["moment"] not in TIMED
-            ],
-        )
+        opened = [
+            fact
+            for fact in self._unheard(scene.seen.now)
+            if match._first_visit <= fact["visit"] < visit
+        ]
+        said = [
+            fact
+            for fact in told
+            if fact["type"] == "saying" and fact["moment"] not in TIMED
+        ]
+        match.sayings.book(scene, [*opened, *said])
         self.clock.book(visit, match.evening.of(scene.seats[scene.seen.seat - 1]))
 
     @only_talks(nothing)
@@ -1033,17 +1038,23 @@ class Teller(Moments):
         often = sayings.settings.pace
         if often == OFF:
             return None
-        if chances and step.true.keys().isdisjoint(host.SURE):
+        # One for all languages: its numbers are the same in each of them.
+        luck = random.Random(f"{sayings.luck(visit).random()}.{moment}.memory")
+        memory = sayings.past.choose(step.memories, seats, evening, luck, now)
+        known = host.kept(step.true, seats, memory, sayings.settings)
+        if chances and known.keys().isdisjoint(host.SURE):
             luck = random.Random(f"{sayings.luck(visit).random()}.{moment}.whether")
             if luck.random() >= chances[often]:
                 return None
         room = match.room()
-        true = {**step.true, **({"room": ()} if room else {})}
+        true = {**known, **({"room": ()} if room else {})}
         places = {
             place: str(number) for place, number in step.numbers.items() if number
         }
         if room:
             places["room"] = room
+        if memory:
+            places |= memory.places
         if step.people:
             true = {**host.room(seats, evening, now), **true}
         # Where nobody plays, a screen has no names for the seats, and neither for those who
@@ -1058,7 +1069,30 @@ class Teller(Moments):
             short=match.bot_up,
             others=self._in_the_room(now),
         )
-        return host.speak(sayings, moment, stage, visit, evening, self._wanted())
+        told = host.speak(sayings, moment, stage, visit, evening, self._wanted())
+        if told and memory and memory.what in host.asked_for(told["say"].values()):
+            told["memory"] = [memory.what, memory.much]
+        return told
+
+    def _remembers(
+        self, moment: str, evening: Evening, now: datetime
+    ) -> Sequence[Memory]:
+        """What the host could tell of earlier evenings now, where it is time for that."""
+        match, seats = self._match, self._match.seats_taken
+        past = match.sayings.past
+        if not match.mode.playing or not past.tells(evening, now):
+            return ()
+        if any("memory" in fact for fact in self._unheard(now)):
+            # He has just told one, and nobody has thrown since.
+            return ()
+        if moment in host.OPENINGS:
+            found = past.before(seats, evening, now, teams=match._teamed())
+            return [one for one in found if one.what in host.RECALLS[moment]]
+        if moment == host.BYE:
+            return past.good_night(seats, evening, now)
+        return past.after(
+            seats, evening, 0 if match.winner is None else match.winner + 1, now
+        )
 
     def _in_the_room(self, now: datetime) -> list[str]:
         """Everybody with a name who has played this evening, also on the other boards of a
@@ -1095,6 +1129,17 @@ class Teller(Moments):
             return 0
         since: float = now.timestamp() - told["id"] / 1000
         return max(0, host.lasts(told, shows, late) - since)
+
+    def _unheard(self, now: datetime) -> list[dict[str, Any]]:
+        """What the host has said tonight before a match and no evening remembers yet:
+        nobody has thrown since, or only passed."""
+        since = (now - QUIET).timestamp() * 1000
+        since = max(since, self._match.evening.led)
+        return [
+            fact
+            for fact in self.told
+            if fact.get("moment") in host.OPENINGS and fact["id"] > since
+        ]
 
     def _opening(self) -> dict[str, Any]:
         """What the host has said before the first dart of the match; empty without it."""
@@ -1137,7 +1182,10 @@ class Teller(Moments):
         first = match.evening.new(now) and not final
         moment = host.WELCOME if first else host.MATCH
         chances = None if first else host.OPENS
-        return self._host(moment, Step(true=true), match.visit_id, now, chances)
+        # Whoever has a final to play has waited for that.
+        past = () if final else self._remembers(moment, match.evening, now)
+        step = Step(true=true, memories=past)
+        return self._host(moment, step, match.visit_id, now, chances)
 
     @only_talks(bool)
     def walk_on(
@@ -1316,7 +1364,8 @@ class Teller(Moments):
         if closed is None or self._match.sayings.settings.pace == OFF:
             return []
         if tour.runs and not self.parting:
-            pause = ceremony.pause(tour, host.unstopped(evening))
+            waits = host.unstopped(evening, self._match.sayings.settings)
+            pause = ceremony.pause(tour, waits)
             when = ceremony.breaks(tour, closed + host.SOON)
             return [
                 (host.PAUSE, at, replace(pause, true={**pause.true, what: ()}))
@@ -1364,13 +1413,13 @@ class Teller(Moments):
             # The joke of each ceremony is on somebody else, also in the next evening.
             self._spared, match.evening.roasted = match.evening.roasted, []
         chances = host.ASKS if moment == host.NEXT else None
-        step = step or self._closing(now)
+        step = step or self._closing(moment, now)
         told = self._host(moment, step, match.visit_id, now, chances, evening)
         if told is None:
             return False
         self._add(told, now)
         seats, lines = match.seats_taken, told["say"].values()
-        match.sayings.heard(told, seats, evening)
+        match.sayings.heard(self.told[-1], seats, evening)
         self.spoken = now + timedelta(seconds=host.takes(lines) + host.BREATH)
         if moment == host.CEREMONY and told["teases"]:
             match.evening.roasted.append(told["places"]["name"])
@@ -1380,7 +1429,7 @@ class Teller(Moments):
             evening.promised = evening.of(seats[told["other"] - 1]).key
         return True
 
-    def _closing(self, now: datetime) -> Step:
+    def _closing(self, moment: str, now: datetime) -> Step:
         """What is true once a match is over."""
         match, seats, near = self._match, self._match.seats_taken, False
         winner = 0 if match.winner is None else match.winner + 1
@@ -1390,8 +1439,10 @@ class Teller(Moments):
             needed = match.players[other].legs == match.legs_to_win - 1
             near = needed and match.sayings.missed(match.serial, other + 1) > 0
         evening = self._ending()
-        true = host.closing(seats, evening, winner, near, now)
-        return Step(true=true, numbers=host.numbers(evening))
+        settings = match.sayings.settings
+        true = host.closing(seats, evening, settings, winner, near, now)
+        past = self._remembers(moment, evening, now)
+        return Step(true=true, numbers=host.numbers(evening), memories=past)
 
     @only_talks(nothing)
     def _seen(self, visit: Fact, count: Count, now: datetime) -> Seen | None:

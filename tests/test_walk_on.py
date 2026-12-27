@@ -398,7 +398,6 @@ def test_whoever_has_won_is_celebrated():
     party.game.names = ["Kim", "Alex"]
     found = host._known_of(
         party.game.seats_taken[1],
-        party.game.seats_taken,
         party.game.evening,
         profiles,
         party.now,

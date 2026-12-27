@@ -9,6 +9,7 @@ changes with every dart, the journal only when a session or a match ends.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from datetime import date, datetime, time, timedelta, tzinfo
 from typing import TYPE_CHECKING, Any
 
@@ -552,6 +553,12 @@ class BoardReports:
         the calendar keeps the matches as they were played."""
         self.report.forget(name)
         self._save_report()
+        if self.journal.forget(name):
+            self._save_journal()
+
+    def matches(self) -> Sequence[dict[str, Any]]:
+        """The matches of the calendar, the oldest first."""
+        return self.journal.matches
 
     def rename(self, name: str, new_name: str) -> None:
         """A renamed player's new name in the personal bests of the report and

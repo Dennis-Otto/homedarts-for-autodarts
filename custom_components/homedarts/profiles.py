@@ -176,6 +176,8 @@ class Profile:
     cricket_darts: int = 0
     cricket_marks: int = 0
     highest_visit: int = 0
+    # When they last threw as many; None of one from before this was kept.
+    highest_on: str | None = None
     highest_checkout: int = 0
     best_mpr: float = 0.0
     # Start score -> fewest darts for a won X01 leg.
@@ -231,6 +233,11 @@ class Profile:
         dart: the counts add up, the better bests stay, and the person is this
         profile's, or the other one's."""
         self._join(other)
+        if other.highest_visit > self.highest_visit:
+            self.highest_on = other.highest_on
+        elif other.highest_visit == self.highest_visit:
+            ours, theirs = self.highest_on, other.highest_on
+            self.highest_on = max(ours, theirs) if ours and theirs else None
         for key, value in asdict(other).items():
             if key in BESTS:
                 setattr(self, key, max(getattr(self, key), value))
@@ -297,6 +304,8 @@ class Profile:
         doubles = DoubleStats()
         doubles.restore(saved.get("doubles"))
         profile.doubles = doubles.counts
+        if isinstance(saved.get("highest_on"), str):
+            profile.highest_on = saved["highest_on"]
         if isinstance(saved.get("last_played"), str):
             profile.last_played = saved["last_played"]
         profile.person = _person(saved.get("person"))
@@ -363,7 +372,8 @@ class Profiles:
     def visit(self, name: str | None, points: int, now: datetime) -> None:
         """The score of an X01 visit: nothing for a bust or before double in."""
         if profile := self._profile(name, now):
-            profile.highest_visit = max(profile.highest_visit, points)
+            if points >= profile.highest_visit:
+                profile.highest_visit, profile.highest_on = points, stamp(now)
             profile.breakfasts += points == BREAKFAST
 
     def doubles(

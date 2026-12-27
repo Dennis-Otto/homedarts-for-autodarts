@@ -18,8 +18,10 @@ const WORDS = [
   { id: "en_host_match_02", moment: "host_match", cheek: "nice", mood: "excited", say: "The sequel!", crowd: "applause" },
   { id: "en_host_welcome_07", moment: "host_welcome", cheek: "nice", mood: "happy", say: "Good evening, {room}! It's a lovely night." },
   { id: "en_host_ceremony_07", moment: "host_ceremony", cheek: "nice", mood: "excited", say: "The prize: {visit}! And it goes to {name}." },
+  { id: "en_host_match_40", moment: "host_match", cheek: "nice", mood: "calm", say: "{when}, {name} beat {other}. I saw it." },
   { id: "en_host_next_01", moment: "host_next", cheek: "nice", mood: "happy", say: "One more?" },
 ];
+const WHEN = { friday: "last Friday", weeks_3: "three weeks ago" };
 const GERMAN = [{ id: "de_bust_01", moment: "bust", cheek: "nice", mood: "calm", say: "Einmal alles zurück, bitte." }];
 
 // What is heard: the words of the browser's voice and the sounds, in their order.
@@ -112,7 +114,7 @@ async function scoreboard(config = {}, { pack = null, words = { en: WORDS, de: G
       if (refuse) throw new Error("away");
       if (message.type === "homedarts/voice_pack") return pack;
       if (message.type === "homedarts/voice_take") return take();
-      if (message.type === "homedarts/sayings") return { language: message.language, settings: {}, sayings: words[message.language] };
+      if (message.type === "homedarts/sayings") return { language: message.language, settings: {}, when: WHEN, sayings: words[message.language] };
       return {};
     },
   };
@@ -758,6 +760,28 @@ test("the name of a player is a sound of its own between the parts", () => {
   assert.deepEqual(of("g", "The prize: {visit}! And it goes to {name}."), ["say_g_1", null, "say_g_2", "sam b."]);
   assert.deepEqual(sayingSounds({ id: "g", say: "The prize: {visit}!", mood: "excited" }, { visit: "140" }, (key) => key === "140"), [{ sound: "say_g_1", pause: SENTENCE }, { sound: "140" }]);
   assert.equal(sayingWords({ say: "{other}, {name} wins." }, { name: "$&", other: "Lea" }), "Lea, $& wins.");
+});
+
+test("when an evening was has words for the screen and a sound of its own", () => {
+  const who = { name: "Kim", other: "Alex", when: "friday", row: "4" };
+  const words = (say) => sayingWords({ say, when: WHEN }, who);
+  assert.equal(words("{when}, {name} beat {other}."), "Last Friday, Kim beat Alex.");
+  assert.equal(words("Hello. {when} it was {name}. {name}, {when} was fun."), "Hello. Last Friday it was Kim. Kim, last Friday was fun.");
+  assert.equal(words("¿{when}? Or… {when}?"), "¿Last Friday? Or… Last Friday?");
+  // A board of before knows no words for it, and neither does one that tells a time of tomorrow.
+  assert.equal(sayingWords({ say: "{when}, {name}." }, { name: "Kim" }), "…, Kim.");
+  assert.equal(sayingWords({ say: "{when}, {name}.", when: {} }, { name: "Kim" }), "…, Kim.");
+  const sounds = (say, mood) => sayingSounds({ id: "a", say, mood }, who, (key) => ["kim", "4"].includes(key));
+  assert.deepEqual(sounds("{when}, {name}. That was all.", "happy"), [{ sound: "when_friday", pause: COMMA }, { sound: "kim", pause: SENTENCE }, { sound: "say_a_1" }]);
+  assert.deepEqual(sounds("{row} in a row, {when}!", "happy"), [{ sound: "4", pause: 0 }, { sound: "say_a_1", pause: COMMA }, { sound: "when_friday" }]);
+});
+
+test("the host tells of an earlier evening in the words of this screen", async () => {
+  const { card, shows } = await scoreboard();
+  const told = { ...saying(100, "host_match", { en: "en_host_match_40" }), other: 2, places: { when: "weeks_3" }, memory: ["met", 1] };
+  await shows(x01([told]));
+  assert.equal(heard[0], "Three weeks ago, Alex beat Sam. I saw it.");
+  card.remove();
 });
 
 test("a name comes in the tone of its saying, and pauses as the marks behind it say", () => {

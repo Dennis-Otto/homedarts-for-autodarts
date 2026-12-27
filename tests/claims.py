@@ -14,11 +14,12 @@ import json
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
-from .referee import Table, Turn
+from .referee import DOUBLE, Table, Turn
 
 FOLDER = Path(__file__).parent.parent / "custom_components/homedarts/sayings"
 LINES: dict[str, dict[str, str]] = {
@@ -67,6 +68,8 @@ class Case:
     rested: float = 0
     # Whom he calls to the front, who need not be at the board.
     called: tuple[str, ...] = ()
+    # Until when somebody had him forget the evenings before.
+    forgotten: datetime | None = None
 
     @property
     def people(self) -> list[int]:
@@ -171,6 +174,223 @@ def languages(told: dict[str, Any], word: str) -> set[str]:
     }
 
 
+# -- earlier evenings ------------------------------------------------------------------------
+
+DAYS = (
+    *("monday", "tuesday", "wednesday", "thursday"),
+    *("friday", "saturday", "sunday"),
+)
+MONTHS = (
+    *("january", "february", "march", "april", "may", "june", "july"),
+    *("august", "september", "october", "november", "december"),
+)
+STOOD = timedelta(days=28)
+
+
+def evening_of(at: datetime, now: datetime) -> date:
+    """The day of an evening, which goes on until six in the morning."""
+    local = at.astimezone(now.tzinfo)
+    return local.date() - timedelta(days=int(local.hour < 6))
+
+
+def names_day(words: str, day: date, today: date) -> bool:
+    """Whether everybody understands these words as this day."""
+    days = (today - day).days
+    if words == "yesterday":
+        return days == 1
+    if words in DAYS:
+        return 0 < days < 7 and DAYS[day.weekday()] == words
+    if words == "week":
+        return day.isocalendar()[:2] == (today - timedelta(days=7)).isocalendar()[:2]
+    if words in MONTHS:
+        month = MONTHS.index(words) + 1
+        year = today.year - (month >= today.month)
+        return (day.year, day.month) == (year, month) and month != today.month
+    return abs(days - 7 * int(words.removeprefix("weeks_"))) <= 3
+
+
+def then(case: Case, at: datetime) -> bool:
+    """Whether the words for the time mean this moment, also for whoever calls the day
+    after midnight a new one."""
+    now, words = case.now, case.told["places"]["when"]
+    days = {now.date(), evening_of(now, now)}
+    kept = case.forgotten is None or at > case.forgotten
+    return kept and all(names_day(words, evening_of(at, now), day) for day in days)
+
+
+def could_mean(case: Case, at: datetime) -> bool:
+    """Whether anybody can take the words for this evening, however they count."""
+    now, words = case.now, case.told["places"]["when"]
+    day = evening_of(at, now)
+    if words in MONTHS:
+        # The last one of this name.
+        return day.month == MONTHS.index(words) + 1 and now - at < timedelta(days=330)
+    if words in DAYS:
+        # "Last Monday", on a Wednesday, can be the one of last week.
+        return DAYS[day.weekday()] == words and (now.date() - day).days < 14
+    about = {"yesterday": (1, 1), "week": (4, 10)}.get(words)
+    if about is None:
+        weeks = int(words.removeprefix("weeks_"))
+        about = 7 * weeks - 3, 7 * weeks + 3
+    days = {(today - day).days for today in (now.date(), evening_of(now, now))}
+    return any(about[0] <= one <= about[1] for one in days) or then(case, at)
+
+
+def ever(case: Case) -> list[Any]:
+    """The matches of all evenings, the oldest first."""
+    before = [one for night in case.diary.nights for one in night.results]
+    return [*before, *case.diary.results]
+
+
+def beats(result: Any, who: str, other: str) -> bool:
+    return who in result.winners and other in result.who and other not in result.winners
+
+
+def met(case: Case) -> bool:
+    """Their last evening: who has won more of what these words mean, and of that evening;
+    with a line about a draw, nobody."""
+    who, other = case.who(case.seat), case.who(case.other)
+    earlier = [
+        one
+        for night in case.diary.nights
+        for one in night.results
+        if {who, other} <= {*one.who}
+    ]
+    alone = [one for one in earlier if len(one.who) == 2]
+    if not alone or not then(case, alone[-1].at):
+        return False
+    day = evening_of(alone[-1].at, case.now)
+    meant = [one for one in earlier if could_mean(case, one.at)]
+    that_day = [one for one in meant if evening_of(one.at, case.now) == day]
+    drew = languages(case.told, "drew") != set()
+    for some in (meant, that_day):
+        won = sum(beats(one, who, other) for one in some if len(one.who) == 2)
+        lost = sum(beats(one, other, who) for one in some if len(one.who) == 2)
+        if (won != lost) if drew else (won <= lost):
+            return False
+    if drew:
+        others = [one for one in meant if len(one.who) > 2]
+        return not any(beats(one, *two) for one in others for two in both(who, other))
+    drawn = any(not one.winners for one in meant if len(one.who) == 2)
+    return not drawn and not any(
+        beats(one, other, who) for one in meant if len(one.who) > 2
+    )
+
+
+def both(who: str, other: str) -> tuple[tuple[str, str], tuple[str, str]]:
+    return (who, other), (other, who)
+
+
+def in_a_row(results: list[Any], who: str, other: str) -> list[Any]:
+    """The last matches of these two, as long as this one has won them, and nothing where
+    the other one was better in a match with more people meanwhile."""
+    row = []
+    for one in reversed(results):
+        if len(one.who) == 2 and {who, other} == {*one.who}:
+            if one.winners != (who,):
+                break
+            row.append(one)
+        elif beats(one, other, who):
+            # Only what comes before the row does it no harm.
+            older = results[: results.index(one)]
+            duels = [some for some in older if {*some.who} == {who, other}]
+            if row and duels and duels[-1].winners == (who,):
+                return []
+    return row
+
+
+def is_row(case: Case, row: list[Any]) -> bool:
+    days = {evening_of(one.at, case.now) for one in row}
+    kept = case.forgotten is None or all(one.at > case.forgotten for one in row)
+    right = str(len(row)) == case.told["places"]["row"]
+    return kept and right and len(row) > 2 and len(days) > 1
+
+
+def broke(case: Case) -> bool:
+    """The last match ended what was a row before it."""
+    who, other, results = case.who(case.seat), case.who(case.other), ever(case)
+    return results[-1].winners == (who,) and is_row(
+        case, in_a_row(results[:-1], other, who)
+    )
+
+
+def maiden(case: Case) -> bool:
+    """Nobody has seen that before, of all the matches of the two."""
+    who, other, results = case.who(case.seat), case.who(case.other), ever(case)
+    won = [one for one in results if beats(one, who, other)]
+    return won == results[-1:] and sum(beats(one, other, who) for one in results) > 2
+
+
+def stands(case: Case) -> bool:
+    who, other, results = case.who(case.seat), case.who(case.other), ever(case)
+    won, lost = (
+        str(sum(beats(one, *two) for one in results)) for two in both(who, other)
+    )
+    places = case.told["places"]
+    return (places["wins"], places["losses"]) == (won, lost) and int(won) > int(lost)
+
+
+def stood(case: Case, what: str, own: bool = False) -> bool:
+    """A best that nobody has beaten, or not this one, and when it was."""
+    who, best = case.who(case.seat), int(case.told["places"]["best"])
+    turns = [turn for night in case.diary.nights for turn in night.turns]
+    found = [
+        (turn.start[turn.seat] if what == "finish" else turn.counted, turn)
+        for turn in [*turns, *case.diary.turns]
+        if turn.x01
+        and not turn.bot
+        and (turn.who == who or not own)
+        and (what == "visit" or (turn.won and not turn.by_rounds))
+        and (what == "visit" or turn.out == DOUBLE)
+    ]
+    return max(points for points, _ in found) == best and any(
+        points == best
+        and turn.who == who
+        and then(case, turn.at)
+        and case.now - turn.at >= STOOD
+        for points, turn in found
+    )
+
+
+def nights(case: Case) -> bool:
+    """So many evenings in a row somebody has won, with this one."""
+    diary = case.diary
+    won = [
+        (night.began, night.best)
+        for night in diary.nights
+        if night.results and (case.forgotten is None or night.began > case.forgotten)
+    ]
+    won.append((case.now, diary.best()))
+    count = 0
+    while count < len(won) and won[-1 - count][1] == case.who(case.seat):
+        count += 1
+    return count > 2 and str(count) == case.told["places"]["nights"]
+
+
+def weekly(case: Case) -> bool:
+    """Two of those who are here were so for so many weeks, on this day and no other."""
+    weeks, today = int(case.told["places"]["weeks"]), case.now.date()
+    came: dict[str, set[date]] = {}
+    for one in ever(case):
+        for who in one.who:
+            came.setdefault(who, set()).add(evening_of(one.at, case.now))
+    first = today - timedelta(days=7 * (weeks - 1))
+    kept = case.forgotten is None or first > evening_of(case.forgotten, case.now)
+    wanted = {today - timedelta(days=7 * back) for back in range(1, weeks)}
+    here = [case.who(at) for at in case.people]
+    return (
+        kept
+        and weeks > 3
+        and any(
+            {day for day in days if first - timedelta(days=7) <= day} == wanted
+            for days in (
+                came.get(one, set()) & came.get(other, set())
+                for one, other in combinations(here, 2)
+            )
+        )
+    )
+
+
 # What a word of `when` claims, for a line of the host.
 HOST: dict[str, Callable[[Case], bool]] = {
     "company": lambda case: len(case.people) > 1,
@@ -187,6 +407,17 @@ HOST: dict[str, Callable[[Case], bool]] = {
     ),
     "new": lambda case: case.who(case.seat) not in case.diary.threw,
     "champion": lambda case: case.who(case.seat) == case.diary.champion,
+    "met": met,
+    "drew": met,
+    "row": lambda case: is_row(
+        case, in_a_row(ever(case), case.who(case.seat), case.who(case.other))
+    ),
+    "broke": broke,
+    "maiden": maiden,
+    "stands": stands,
+    "nights": nights,
+    "weekly": weekly,
+    "blank": lambda case: not (case.diary.nights or case.diary.finished),
     "last": lambda case: case.won_last(),
     "streak": lambda case: (
         case.won_last()
@@ -527,6 +758,8 @@ VALUES: dict[str, Callable[[Case, str], bool]] = {
     ),
     "joke": lambda case, value: laughs_about(case, value, own=False),
     "prize": lambda case, value: earned(case, value),
+    "record": stood,
+    "own": lambda case, value: stood(case, value, own=True),
     # Only a tournament knows who has gone home, and has more than a first place.
     "away": lambda case, value: False,
 }
@@ -575,6 +808,11 @@ NAMED = {
     *("times", "had", "all", "gag", "turned", "open", "asks"),
     *("prize", "first", "tied", "shared", "nameless", "away", "speech"),
 }
+# What is about the evenings before this one.
+EARLIER = {
+    *("met", "drew", "row", "broke", "maiden", "stands", "record", "own", "nights"),
+    *("weekly", "blank", "champion", "never"),
+}
 ANSWERS = ("stopped", "beaten", "defended", "open")
 
 
@@ -602,6 +840,19 @@ def enters(case: Case) -> list[str]:
                 guest = who[0] == "#" and who != "#bot"
                 if not guest and not WALKS[word](case, who):
                     found.append(f"{line} {word}: {LINES[line]['say']} {who}")
+    return found
+
+
+def wrong_of_before(case: Case) -> list[str]:
+    """What a line says of earlier evenings that isn't true."""
+    found = []
+    for line in case.told["say"].values():
+        for word in LINES[line].get("when", "").split():
+            what, _, value = word.partition("=")
+            if what not in EARLIER:
+                continue
+            if not (VALUES[what](case, value) if value else HOST[what](case)):
+                found.append(f"{line} {word}: {LINES[line]['say']}")
     return found
 
 

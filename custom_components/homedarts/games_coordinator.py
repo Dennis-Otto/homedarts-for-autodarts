@@ -696,9 +696,13 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         children: bool | None = None,
         spared: dict[str, bool] | None = None,
         banned: dict[str, bool] | None = None,
+        tells: bool | None = None,
+        silent: dict[str, bool] | None = None,
+        forget: bool = False,
     ) -> None:
         """What the caller has to say besides the numbers, and what not, see
-        sayings.Settings; what isn't named stays as it is."""
+        sayings.Settings; what isn't named stays as it is. Of earlier evenings, he `tells`
+        or not, and nothing about whoever is `silent`; he can `forget` them all."""
         settings = self.games.sayings
         settings.often = often or settings.often
         settings.cheek = cheek or settings.cheek
@@ -707,6 +711,13 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             settings.spare(name, spare)
         for saying, ban in (banned or {}).items():
             settings.ban(saying, ban)
+        settings.memory.tells = settings.memory.tells if tells is None else tells
+        for name, keeps in (silent or {}).items():
+            settings.memory.spare(name, keeps)
+        if forget:
+            self.games.forget_evenings(dt_util.now())
+            # No undo brings them back.
+            await self._async_changed()
         await self._async_household_changed()
 
     async def async_set_household(

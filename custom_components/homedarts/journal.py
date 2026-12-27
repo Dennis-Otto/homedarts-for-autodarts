@@ -21,7 +21,7 @@ from .cricket import CRICKET_GAMES
 from .party import PARTY_GAMES
 from .plans import plan_name
 from .practice import PARTY_PLAYERS
-from .profiles import renamed_seats
+from .profiles import clean_name, renamed_seats
 from .scoring import average as three_darts
 
 JOURNAL_DAYS = 365
@@ -165,6 +165,9 @@ def _player(saved: object) -> dict[str, Any]:
             player["bot_name"] = bot_name
     if (team := data.get("team")) in (1, 2) and type(team) is int:
         player["team"] = team
+    # Whoever has this name now is somebody else, see TrainingJournal.forget.
+    if data.get("deleted") is True:
+        player["deleted"] = True
     # What a player without a name was called, once somebody had left before them.
     if place := _count(data.get("place")):
         player["place"] = place
@@ -470,6 +473,16 @@ class TrainingJournal:
                 entry["players"] = players
                 changed = True
         return changed
+
+    def forget(self, name: str) -> bool:
+        """A player is deleted: the matches stay as they were played, with a mark that this
+        was nobody who plays under the name later; whether there is any."""
+        key, found = clean_name(name).casefold(), False
+        for entry in self.matches:
+            for player in entry["players"]:
+                if (player["name"] or "").casefold() == key:
+                    player["deleted"] = found = True
+        return found
 
     @staticmethod
     def _fresh(

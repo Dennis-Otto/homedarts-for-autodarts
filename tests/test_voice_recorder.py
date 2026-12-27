@@ -25,6 +25,7 @@ from custom_components.homedarts import (
     voice_recorder,
     voices,
 )
+from custom_components.homedarts.ago import WORDS
 from custom_components.homedarts.bot_names import BOT_NAMES
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.moods import Feeling, Mood, Way
@@ -63,8 +64,10 @@ from .test_voices import (
     words,
 )
 
-# What an English pack has, with the sayings that a board wants from the start.
-CALLS_TOLD = SOUNDS + len(recordings("en", NICE))
+# What an English pack has, with the sayings that a board wants from the start, and the
+# words for the time of an earlier evening, which come with them.
+TIMES = {f"when_{key}" for key in WORDS["en"]}
+CALLS_TOLD = SOUNDS + len(recordings("en", NICE)) + len(TIMES)
 CLOUD = "tts.cloud"
 MOODY = "en_GB-semaine-medium"
 # Its moods that sound different: it has four speakers.
@@ -710,8 +713,11 @@ async def test_the_sayings_follow_what_somebody_wants_to_hear(
     for change, more in (({"often": OFTEN}, NICE), ({"cheek": CHEEKY}, CHEEKY)):
         await board.local.async_set_sayings(**change)
         await spoken(hass)
-        said = {file for file in words(board.folder / PACK) if file.startswith("say_")}
-        assert said == {one.key for one in recordings("en", more)}
+        of_sayings = ("say_", "when_")
+        said = {
+            file for file in words(board.folder / PACK) if file.startswith(of_sayings)
+        }
+        assert said == {one.key for one in recordings("en", more)} | TIMES
         assert len(engine.rendered) == len(said)
     # Nothing goes with a milder level, or while nobody wants to hear any: somebody may
     # want it back.
@@ -744,8 +750,12 @@ async def test_the_calls_of_an_update_come_by_themselves_while_nobody_plays(
     said = recipe_of(pack)["sounds"]
     (pack / RECIPE).unlink()
     party = party_words(defaultdict(str))
-    later = [*pack.glob("*+*.mp3"), *pack.glob("c_*.mp3"), *pack.glob("say_*.mp3")]
-    for file in [*later, *(pack / f"{call}.mp3" for call in party)]:
+    later = [
+        file
+        for files in ("*+*", "c_*", "say_*", "when_*", *party)
+        for file in pack.glob(f"{files}.mp3")
+    ]
+    for file in later:
         file.unlink()
     for file, text in OLD.items():
         (pack / f"{file}.mp3").write_bytes(b"ID3 " + text.encode())

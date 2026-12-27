@@ -40,6 +40,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
+from .ago import WORDS, said_where
 from .calls import speaks
 from .const import DOMAIN
 from .engines import (
@@ -128,6 +129,9 @@ def line_of(
     said = {place: plain(spoken.get(_key(name), name)) for place, name in names.items()}
     if not all(said.values()) or not said:
         return None
+    if when := names.get("when"):
+        before = saying.say.partition("{when}")[0]
+        said["when"] = said_where(WORDS[language][when], before)
     text = PLACES.sub(lambda place: said[place[1]], saying.say)
     bots = [place for place, one in people.items() if one.bot]
     whose = tuple(

@@ -40,6 +40,10 @@ INTEGRATION = Path(moods.__file__).parent
 EMOTIONAL = "de_DE-thorsten_emotional-medium"
 
 
+# What only a pack with sayings has.
+SAID = ("say_", "when_")
+
+
 def messages(language: str) -> dict[str, str]:
     path = INTEGRATION / "translations" / f"{language}.json"
     texts = json.loads(path.read_text("utf-8"))["exceptions"]
@@ -56,7 +60,7 @@ def test_a_pack_that_stops_at_the_limit_of_a_month_has_every_call():
     how = {"cheek": NICE}
     calls = pack_calls(messages("de"), "de", Feeling.LIVELY, **how)
     files = [call.file for call in calls]
-    sayings = [index for index, file in enumerate(files) if file.startswith("say_")]
+    sayings = [index for index, file in enumerate(files) if file.startswith(SAID)]
     first, last = sayings[0], sayings[-1]
     assert sayings == list(range(first, last + 1))
     # Behind them comes what nobody can score or has left, and the numbers for what is
@@ -151,8 +155,8 @@ def test_every_language_says_the_same_calls(language):
         files = [call.file for call in calls]
         assert len(files) == len(set(files)) and set(files) <= CALLS
         assert not [call for call in calls if not call.text or "{" in call.text]
-    # But the sayings, which are written in each language.
-    numbers = {file for file in CALLS if not file.startswith("say_")}
+    # But the sayings, which are written in each language, and when an evening was.
+    numbers = {file for file in CALLS if not file.startswith(SAID)}
     assert said(language, Feeling.PARTY).keys() == numbers
     assert DRAWN[language].keys() >= {"180", "gameshot", LEG, "matchshot", "fever"}
     for takes in (TAKES, PARTY_TAKES):

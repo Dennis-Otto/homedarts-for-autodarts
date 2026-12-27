@@ -28,7 +28,9 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.util import dt as dt_util
 
+from .ago import WORDS
 from .calls import speaks
 from .card import CARD_RESOURCES
 from .const import CONF_BOARD_ID, CONTROL_DOMAINS, DOMAIN, LANGUAGES
@@ -1101,6 +1103,9 @@ def ws_sayings(
             "settings": settings.stored(),
             "nice": settings.nice,
             "more": len(every) - len(told),
+            # How many evenings he remembers, and the words for how long ago one was.
+            "evenings": board.games.practice.sayings.past.evenings(dt_util.now()),
+            "when": WORDS[language],
             "sayings": [
                 {key: value for key, value in saying._asdict().items() if value}
                 for saying in told
@@ -1119,6 +1124,11 @@ def ws_sayings(
         vol.Optional("children"): bool,
         vol.Optional("spared"): {vol.All(str, vol.Length(min=1, max=100)): bool},
         vol.Optional("banned"): {vol.In(IDS): bool},
+        # Of earlier evenings: whether he tells of them, about whom he doesn't, and that he
+        # forgets them, see memory.py.
+        vol.Optional("tells"): bool,
+        vol.Optional("silent"): {vol.All(str, vol.Length(min=1, max=100)): bool},
+        vol.Optional("forget"): True,
     }
 )
 @websocket_api.async_response
@@ -1127,7 +1137,8 @@ async def ws_set_sayings(
 ) -> None:
     """What the caller of a board has to say, and what nobody wants to hear again, which
     holds for every board. For every user who may control the board; only an administrator
-    takes the lock for children off, and nobody chooses worse words while they play."""
+    takes the lock for children off or has him forget the evenings before, and nobody
+    chooses worse words while children play."""
     board = _board(hass, msg["device_id"])
     if board is None:
         no_board(connection, msg)
@@ -1136,11 +1147,11 @@ async def ws_set_sayings(
         return
     settings = board.games.sayings
     unlocks = msg.get("children") is False and settings.children
-    if unlocks and not connection.user.is_admin:
+    if (unlocks or "forget" in msg) and not connection.user.is_admin:
         connection.send_error(
             msg["id"],
             websocket_api.ERR_UNAUTHORIZED,
-            "Only an administrator unlocks it",
+            "Only an administrator unlocks it, or has him forget",
         )
         return
     nice = settings.mood == CHILDREN or msg.get("children", settings.children)
@@ -1151,12 +1162,17 @@ async def ws_set_sayings(
             "While children play, only the nice sayings",
         )
         return
-    wanted = {
-        key: msg[key]
-        for key in ("often", "cheek", "children", "spared", "banned")
-        if key in msg
-    }
-    await board.async_set_sayings(**wanted)
+    named = (
+        "often",
+        "cheek",
+        "children",
+        "spared",
+        "banned",
+        "tells",
+        "silent",
+        "forget",
+    )
+    await board.async_set_sayings(**{key: msg[key] for key in named if key in msg})
     for entry in hass.config_entries.async_loaded_entries(DOMAIN):
         other: AutodartsGamesCoordinator | None = entry.runtime_data.local
         if other is not None and other is not board and "banned" in msg:

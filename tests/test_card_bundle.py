@@ -297,6 +297,7 @@ def test_the_show_runs_as_one_module(tmp_path):
     (tmp_path / "show.mjs").write_text(JOINED[SHOW], "utf-8")
     script = (
         "globalThis.window = { navigator: {} };\n"
+        "globalThis.document = { addEventListener() {} };\n"
         "const { shows } = await import(process.argv[1]);\n"
         "const { films, ...made } = shows({ nameKey: (name) => name.toLowerCase() });\n"
         "films.take({ films: [{ file: '180.mp4', moment: '180', player: null }],\n"

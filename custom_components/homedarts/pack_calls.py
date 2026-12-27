@@ -11,6 +11,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 
+from .ago import WORDS
 from .const import LANGUAGES
 from .moods import Feeling, Mood, felt, pointed
 from .practice import MAX_LEGS, MAX_PLAYERS
@@ -283,9 +284,15 @@ def _party(say: dict[str, str], language: str) -> list[Call]:
 
 
 def _sayings(language: str, cheek: str) -> list[Call]:
-    """What the caller has to say besides the numbers, up to a level, see sayings.py."""
-    return [
+    """What the caller has to say besides the numbers, up to a level, see sayings.py, and
+    when an earlier evening was, see ago.py: with a comma, as the sentence goes on."""
+    said = [
         Call(one.key, one.text, Mood(one.mood)) for one in recordings(language, cheek)
+    ]
+    times = WORDS[language].items()
+    return [
+        *said,
+        *(Call(f"when_{key}", f"{words},", Mood.CALM) for key, words in times),
     ]
 
 

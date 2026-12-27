@@ -314,6 +314,7 @@ Der Caller hat auch außer den Zahlen etwas zu sagen: Er neckt dich nach drei Da
 **Er moderiert auch den Abend.** Er begrüßt alle zum ersten Spiel und sagt an, wer gegen wen spielt und was daran besonders ist: eine Revanche, jemand, der immer gewinnt, oder zwei, die an deinem Board noch nie gegeneinander gespielt haben. Zwischen zwei Legs weiß er, wie das Match steht, und wer sich von weit hinten zurückkämpft, wird willkommen geheißen. Ist ein Match vorbei und beginnt niemand ein neues, fragt er nach einer Weile danach. Eine Pause ist noch kein Ende: Wer danach weiterspielt, wird wieder begrüßt, und erst nach einer Viertelstunde ohne Dart endet ein langer Abend mit einer [Siegerehrung](#die-siegerehrung) und einem „Gute Nacht“, oder sobald du auf der Spielerkarte *Neuer Abend* antippst. Jeder dieser Sätze kommt an einem Abend nur einmal, und gegen Ende eines Matches ist er so angespannt wie ihr: Er sagt weniger, und das leiser.
 
 - **Jeder Abend hat eine Frage.** Am Anfang geht es um den Sieg vom letzten Mal: Wer hält Alex heute auf? Bis es jemandem gelingt, kommt er darauf zurück, und das Match, in dem es so weit ist, oder das Ende des Abends gibt die Antwort. Auch wer immer wieder gegen dieselbe Person verloren hat und endlich gewinnt, bekommt das zu hören, und wer zum ersten Mal an deinem Board spielt, wird eigens begrüßt.
+- **Er erinnert sich an frühere Abende,** wenn zwei von euch schon gegeneinander gespielt haben: wer letzten Freitag gewonnen hat, wer fünfmal in Folge gegen dieselbe Person gewonnen hat und wer das gerade beendet hat, wie es zwischen euch steht und wie lange die höchste Aufnahme des Boards schon hält. Er sagt nur, was der [Trainingskalender](statistics.de.md#trainingskalender) und die Statistik belegen, bei *Ab und zu* höchstens dreimal an einem Abend, sonst höchstens fünfmal, und nie zweimal hintereinander. Wer das nicht hören möchte, hat einen Schalter, siehe [Was er sich merkt](#was-er-sich-merkt).
 - **Witze wachsen.** Das erste Frühstück eines Abends wird erklärt, das nächste ist bei jemand anderem lustiger, und nach vielen 26ern hat die Küche wieder geöffnet. Wer am Ende damit gewinnt, bekommt auch den letzten Satz dazu.
 - **Ein Bot wartet auf ihn:** Wirft in einem Leg der Bot zuerst, nimmt er einen kurzen Satz, und der Bot lässt ihm dafür bis zu sechs Sekunden Zeit, solange eine Anzeige offen ist, auf der man ihn sieht und hört. Wer selbst am Board steht, wartet auf niemanden.
 - **Er kennt den Raum.** Gib dem Board auf der Seite seines Geräts in Home Assistant einen Bereich, etwa *Dartkeller*, und er begrüßt ihn beim Namen. Eine [aufgenommene Stimme](#eine-bessere-stimme) nimmt ihn mit den Namen der Spieler auf. Unter [Namen und Wörter](#namen-und-wörter) lässt er den Raum mit ✕ aus.
@@ -336,6 +337,7 @@ Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, s
 | Wie frech | *Nett* (die Vorgabe) zwinkert und lobt. *Frech* neckt richtig, aber ohne Schimpfwörter. *Ohne Filter* ist für Erwachsene: Er flucht und lästert, und er fragt nach, bevor du es einschaltest |
 | Kinder spielen mit | Alle hören nur die netten Sprüche, und nur ein Administrator schaltet es wieder aus. Auch ein Backup, das du wiederherstellst, nimmt die Sperre nicht ab und macht den Caller nicht frecher, als er gerade ist |
 | Nur Nettes für | Spieler, die von den Frechheiten verschont bleiben. Solange einer von ihnen mitspielt, flucht der Caller bei niemandem, auch nicht beim Bot. Was er allen sagt, etwa die gute Nacht, bleibt den ganzen Abend nett, sobald einer von ihnen gespielt hat |
+| Was er sich merkt | Wie viele Abende er kennt, ob er von ihnen erzählt und über wen er nichts von früher sagt, siehe [unten](#was-er-sich-merkt) |
 | Die Liste | Alle Sprüche, die bei deiner Einstellung vorkommen, nach Anlässen, jeder mit einem Schalter und einer Hörprobe. Von den frecheren steht nur da, wie viele es sind |
 
 <img src="images/de/caller-sayings.png" alt="Die Sprüche des Callers in den Einstellungen des automatischen Dashboards: wie oft, von Nie bis Bei jeder Gelegenheit, wie frech, mit Nett, Frech und Ohne Filter und was jede Stufe bedeutet, der Schalter Kinder spielen mit, die Spieler, die nur Nettes hören, und die geschlossene Liste der Sprüche" width="520">
@@ -343,6 +345,18 @@ Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, s
 **Einen Spruch satt?** Das 👎 oben auf der Anzeigetafel erscheint für einige Sekunden, nachdem er etwas gesagt hat. Ein Tipp, und der Caller verstummt sofort und sagt diesen Spruch nie wieder, auf keinem Board; in der Liste schaltest du ihn wieder ein.
 
 Mit `call_sayings: false` sagt ein einzelner Bildschirm keine, und mit `teasing: false` lässt er die neckenden weg. Eine [aufgenommene Stimme](#eine-bessere-stimme) sagt nur, was sie aufgenommen hat, statt zwei Stimmen zu mischen. Nimmt HomeDarts sie auf, sind die Sprüche dabei, die bei deiner Einstellung vorkommen; machst du den Caller später frecher, kommen die neuen von selbst, sobald niemand spielt, oder mit einem Tipp, wo die Stimme etwas kosten kann, und die Zahl der Zeichen steht daneben. Machst du ihn braver oder schaltest die Sprüche aus, bleiben die aufgenommenen da, damit niemand noch einmal auf sie wartet oder für sie bezahlt. Sprüche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch, jeweils in der Sprache geschrieben und nicht übersetzt.
+
+#### Was er sich merkt
+
+> „Kim, letzten Freitag hast du gegen Alex verloren. Ich wollte es nicht erwähnen. Hoppla.“
+
+Von früheren Abenden erzählt der Caller von Anfang an. In den Einstellungen änderst du das unter **Was er sich merkt**:
+
+- **Von früheren Abenden erzählen** schaltet es für alle aus.
+- **Nichts von früher über** lässt einzelne Spieler aus. Er sagt dann weder, wie ihre letzten Matches ausgingen, noch, dass sie den letzten Abend gewonnen haben, und erwähnt auch nie, dass er etwas auslässt. Die Preise und Witze von heute bleiben.
+- **Frühere Abende vergessen** lässt ihn neu anfangen: Er erzählt nur noch von dem, was ab jetzt geschieht. Das kann nur ein Administrator, und nichts bringt ihm die Abende zurück. Der Kalender und die Statistik bleiben, wie sie sind.
+
+Die Matches des letzten Jahres kennt er aus dem Trainingskalender, er erinnert sich also auch an Abende von vor dieser Version. Wo Kalender und Statistik nicht zusammenpassen, etwa weil den Namen vorher jemand anderes hatte, sagt er nichts. Wen du [löschst](entities.de.md#spielerprofil-löschen-homedartsdelete_player), den vergisst er sofort, und wer später unter diesem Namen spielt, erbt nichts davon.
 
 ### Vor dem Match: der Einmarsch
 
@@ -461,9 +475,9 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 | --- | --- |
 | **Sachlich**, nur was ein Schiedsrichter sagt | 5.200 |
 | **Lebendig**, ohne Sprüche | 8.500 |
-| mit den netten Sprüchen | 28.500 |
-| auch mit den frechen | 36.000 |
-| ohne Filter | 40.000 |
+| mit den netten Sprüchen | 30.000 |
+| auch mit den frechen | 38.500 |
+| ohne Filter | 42.500 |
 | **Party** statt **Lebendig**, dazu | 1.700 |
 
 Namen zählt die Tabelle nicht mit: Jeder eurer Spieler kommt einmal mit etwa 75 Zeichen dazu, mit **Party** mit etwa 90. Und ohne Sprüche sind es bei **Party** nur etwa 850 mehr.

@@ -876,3 +876,23 @@ async def test_a_new_evening_begins_after_the_darts_that_are_on_the_board(hass):
     assert again.over and again.snapshot()["evening"] == empty
     evening = visits(again, "S20")
     assert won(evening) == {"Alex": (0, 0)} and evening["legs"] == 0
+
+
+def test_nobody_has_won_because_the_winner_was_deleted():
+    """Neither with fewer matches nor with as many, whoever had more legs."""
+    for wins, won in ((3, ""), (2, ""), (1, "Kim"), (0, "Kim")):
+        night = Evening()
+        night.begin(NOW)
+        night.matches = 4
+        for place, (name, matches) in enumerate(
+            (("Alex", wins), ("Kim", 2), ("Sam", 1))
+        ):
+            share = night.of(Seat(place, name))
+            share.here, share.matches, share.legs = True, matches, place
+        night.forget("Alex")
+        assert night.best() == won
+        fresh = Evening()
+        fresh.restore(json.loads(json.dumps(night.stored())))
+        assert fresh.best() == won
+        fresh.clear()
+        assert (fresh.champion, fresh.lost) == (won, 0)

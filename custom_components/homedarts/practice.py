@@ -437,6 +437,7 @@ class PracticeGame:
         self.tricks = Tricks(self.evening)
         # What the caller has to say besides the numbers, see sayings.py.
         self.sayings = Sayings(self.evening, self._luck)
+        self.sayings.past.profiles = lambda: self.profiles
         # What the caller calls the players besides their names, see nicknames.py.
         self.nicknames = Nicknames()
         # The number of the visit at the board, which grows with every visit and leg

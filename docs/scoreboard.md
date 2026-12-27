@@ -314,6 +314,7 @@ The caller also has something to say besides the numbers: he teases three darts 
 **He hosts the evening, too.** He welcomes everybody to the first game and says who plays whom, and what is special about it: a rematch, somebody who keeps winning, or two who have never met at your board. Between two legs he knows where the match stands, and whoever comes back from far behind is welcomed back. Once a match is over and nobody begins another one, he asks for it after a while. A break is not the end: whoever plays on after one is welcomed back, and only after a quarter of an hour without a dart does a long evening end with a [prize giving](#the-prize-giving) and a good night, or as soon as you tap *New evening* on the players card. Each of these lines comes once in an evening, and towards the end of a match he is as tense as you are: he says less, and more quietly.
 
 - **Every evening has a question.** Whoever won the last one is asked for at the beginning: who stops them tonight? Until somebody does, he comes back to it, and the match that does it, or the end of the evening, gives the answer. Whoever has lost to the same player again and again and wins at last hears that, too, and whoever plays at your board for the first time hears a welcome of their own.
+- **He remembers earlier evenings,** if two of you have met before: who won last Friday, who has beaten the other one five times in a row and who has just put an end to that, how it stands between you, and how long the highest visit of the board has stood. He says only what the [training calendar](statistics.md#training-calendar) and the statistics prove, at most three times in an evening with *Now and then* and five times otherwise, and never twice in a row. Whoever doesn't want to hear it has a switch, see [What he remembers](#what-he-remembers).
 - **Jokes grow.** The first breakfast of an evening is explained, the next one is funnier with somebody else, and after many a 26, the kitchen is open again. Whoever wins with it at last gets the last word on it.
 - **A bot waits for him:** where it throws first in a leg, he takes a short line, and it gives him up to six seconds, as long as a screen on which somebody sees and hears him is open. Whoever throws at the board waits for nobody.
 - **He knows the room.** Give the board an area in Home Assistant, such as *Darts room*, on the page of its device, and he greets it by its name. A [recorded voice](#a-better-voice) records that name with those of the players. Under [Names and words](#names-and-words), ✕ beside the room makes him leave it out.
@@ -336,6 +337,7 @@ What he says is about the throwing, never about you. How much of it you want to 
 | How cheeky | *Nice* (the default) winks and praises. *Cheeky* really teases, without swearing. *No filter* is for adults: he swears and roasts, and asks before you switch it on |
 | Children are playing | Everybody hears only the nice ones, and only an administrator switches it off again. A backup that you restore doesn't take the lock off either, nor makes the caller cheekier than he is |
 | Only nice ones for | Players who are left out of the cheek. While one of them plays, the caller swears at nobody, not even at the bot. What he says to everybody, such as the good night, stays nice for the whole evening once one of them has played |
+| What he remembers | How many evenings he knows, whether he talks about them, and the players about whose past he says nothing, see [below](#what-he-remembers) |
 | The list | Every saying that your settings allow, by occasion, each with a switch and a sample. Of the cheekier ones it says only how many there are |
 
 <img src="images/en/caller-sayings.png" alt="The sayings of the caller in the settings of the automatic dashboard: how often, from Never to Whenever he can, how cheeky, with Nice, Cheeky and No filter and what each of them is, the switch Children are playing, the players who hear only nice ones, and the closed list of the sayings" width="520">
@@ -343,6 +345,18 @@ What he says is about the throwing, never about you. How much of it you want to 
 **Heard enough of one?** The 👎 at the top of the scoreboard shows for some seconds after he has said something. Tap it, and the caller falls silent at once and never says that one again, on any board; in the list, you can switch it on again.
 
 `call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices. When HomeDarts records it, the sayings that your settings allow are part of it; if you make the caller cheekier later, the new ones come by themselves once nobody plays, or with a tap where the voice may cost something, and the number of characters stands beside it. If you make him tamer or switch the sayings off, those that are recorded stay, so nobody waits or pays for them again. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
+
+#### What he remembers
+
+> "Kim, last Friday you lost to Alex. I didn't want to mention it. Oops."
+
+The caller talks about earlier evenings from the start. Three things in the settings, under **What he remembers**, change that:
+
+- **Talk about earlier evenings** switches it off for everybody.
+- **Nothing about the past of** leaves single players out. He then says neither how their last matches went nor that they won the last evening, and never mentions that he leaves something out. The prizes and jokes of tonight stay.
+- **Forget the earlier evenings** makes him begin anew: he talks only about what happens from then on. Only an administrator can do that, and nothing brings the evenings back to him. The calendar and the statistics stay as they are.
+
+He knows the matches of the last year from the training calendar, so he remembers evenings from before this version as well. Where the calendar and the statistics don't agree, for example because somebody else had the name before, he says nothing. A player whom you [delete](entities.md#delete-a-player-profile-homedartsdelete_player) is gone from his memory at once, and whoever plays under that name later inherits nothing.
 
 ### Before a match: everybody walks on
 
@@ -461,9 +475,9 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | --- | --- |
 | **Plain**, only what a referee says | 4,800 |
 | **Lively**, without sayings | 8,100 |
-| with the nice sayings | 26,500 |
-| with the cheeky ones as well | 32,500 |
-| with no filter | 36,500 |
+| with the nice sayings | 28,000 |
+| with the cheeky ones as well | 34,500 |
+| with no filter | 38,500 |
 | **Party** instead of **Lively**, on top | 1,600 |
 
 The table counts no names: each of your players adds about 75 characters once, with **Party** about 90. And without sayings, **Party** itself adds only about 850.
