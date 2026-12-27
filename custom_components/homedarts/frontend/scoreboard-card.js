@@ -1761,6 +1761,8 @@ export function scoreboardCard(PadCard) {
       const layers = this.preview ? [] : [this._household, this._here];
       if (this._tries) layers[1] = { ...this._here, ...this._tries.layer };
       if (this._layers?.length === layers.length && layers.every((layer, index) => layer === this._layers[index])) return;
+      // Building the card anew takes away what somebody has a hand on.
+      if (this._built && this._hand.waits(this._again)) return;
       this._layers = layers;
       const chosen = showConfig(overlayConfig(layered(this._dashboard, ...layers)));
       const config = { ...this.constructor.defaults, ...chosen };
@@ -1782,6 +1784,11 @@ export function scoreboardCard(PadCard) {
       this._relaid = false;
       // Another voice is asked for, and what nobody wants to hear any more ends.
       this._caller.changed();
+    }
+
+    // The page "Sound & show" lies over the card: a hand on it presses nothing of the game.
+    _held() {
+      return !this._sheet && super._held();
     }
 
     // Somebody tries a look for some seconds, with the game that is on or with an example of one;
@@ -2401,7 +2408,7 @@ export function scoreboardCard(PadCard) {
         return { ...look, ...guest };
       });
       mine.key = JSON.stringify([this._lineup().asked, playing]);
-      this._update();
+      this._came();
     }
 
     // The name of the bot in the next match: asked again with other players, as it is never one of theirs, and for
@@ -2419,7 +2426,7 @@ export function scoreboardCard(PadCard) {
       const next = this._lobby;
       next.bot_name = name;
       if (another) next.bot_pips = rolled(next.bot_pips);
-      this._update();
+      this._came();
       if (!another || !name) return;
       this._say(botShown(next, (key) => this._t(key)));
       rollDie(this._el.main);
@@ -2775,7 +2782,7 @@ export function scoreboardCard(PadCard) {
       clearTimeout(this._waitsTimer);
       const { after, text, button, entities = [] } = WAITS[cause] ?? {};
       const left = cause ? this._waits.since + after - Date.now() : 0;
-      if (left > 0 && this.isConnected) this._waitsTimer = setTimeout(() => this._update(), left);
+      if (left > 0 && this.isConnected) this._waitsTimer = setTimeout(() => this._came(), left);
       const due = Boolean(cause) && left <= 0;
       if (due) this._countsAllTheSame();
       const shown = due && !this._trouble.counts;
@@ -2955,7 +2962,7 @@ export function scoreboardCard(PadCard) {
       // as nothing but leaving it stops the timer.
       const summary = tournament.summary * 1000;
       const wait = this._tournamentResult.at + summary - Date.now();
-      if (between && wait > 0 && this.isConnected) this._tournamentTimer = setTimeout(() => this._update(), wait);
+      if (between && wait > 0 && this.isConnected) this._tournamentTimer = setTimeout(() => this._came(), wait);
       // The match view names the round, also with the result of the match.
       const labelled = playing ? tournament.current : between && wait > 0 ? tournament.last : null;
       // The bracket animates the places filled since it last changed.
@@ -3271,7 +3278,7 @@ export function scoreboardCard(PadCard) {
         if (this._look !== ahead) return;
         ahead.off();
         this._look = looks.wear(this, String(id), until);
-        this._update();
+        this._came();
       });
     }
 
@@ -3281,7 +3288,7 @@ export function scoreboardCard(PadCard) {
       clearTimeout(this._answerTimer);
       const coming = this._look?.coming ?? 0;
       if (!newGameAsked(coming > 0)) return;
-      if (coming > 0) this._answerTimer = setTimeout(() => this._update(), coming);
+      if (coming > 0) this._answerTimer = setTimeout(() => this._came(), coming);
       else this._openLobby(false);
     }
 
@@ -3343,7 +3350,7 @@ export function scoreboardCard(PadCard) {
       if (countdown) countdown.textContent = tournamentCountdown(data.tournament, Date.now(), t);
       if (counting !== Boolean(this._tournamentTick)) {
         clearInterval(this._tournamentTick);
-        this._tournamentTick = counting ? setInterval(() => this._update(), 1000) : null;
+        this._tournamentTick = counting ? setInterval(() => this._came(), 1000) : null;
       }
       // The new game screen, the idle panels, the match summary and the tournament need the room of the
       // visit; an overlay between games shows none. What a training plan brought leaves the keypad

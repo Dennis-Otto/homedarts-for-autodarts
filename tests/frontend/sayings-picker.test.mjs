@@ -260,6 +260,22 @@ test("the list stays open, and the focus where it was", async () => {
   element.remove();
 });
 
+test("an answer that comes during the next tap leaves the tap its button", async () => {
+  const { element, picked } = await picker();
+  const choices = $$(element, '[name="often"]');
+  const [first, second] = [choices.at(-1), choices.at(-2)];
+  const presses = (target, ...types) => types.forEach((type) => target.dispatchEvent(new window.PointerEvent(type, { bubbles: true, composed: true })));
+  first.click();
+  presses(second, "pointerdown");
+  await settle();
+  assert.equal(second.isConnected, true);
+  presses(second, "pointerup");
+  second.click();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.deepEqual([second.isConnected, picked("often")], [false, [second.value]]);
+  element.remove();
+});
+
 test("a sample is said in the browser's voice, or in that of the card", async () => {
   const settings = { ...SETTINGS, cheek: "cheeky" };
   const { element } = await picker({ settings });

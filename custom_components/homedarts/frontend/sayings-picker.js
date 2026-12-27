@@ -8,6 +8,7 @@
 import { callerAudio, callerVoice, playCall, silenceCaller, soundUrl, utter } from "./caller-voice.js";
 import { voicePack, voicePackName } from "./caller.js";
 import { entityIndex } from "./entities.js";
+import { Hand } from "./hand.js";
 import { profileNames } from "./players.js";
 import { sayingSounds, sayingWords, TONES } from "./sayings.js";
 import { escapeHtml, fill, language, translate, voiceLanguage } from "./texts.js";
@@ -60,6 +61,9 @@ export function sayingsElements(Base) {
       this._error = "";
       // Whether the voice of the card has no sayings.
       this._mute = false;
+      // An answer that comes during the next tap waits for it.
+      this._hand = new Hand();
+      this._hand.watch(this.shadowRoot);
       this.shadowRoot.addEventListener("click", (event) => {
         const { sample, level, sure } = event.target.closest("button")?.dataset ?? {};
         if (sample) this._sample(sample);
@@ -198,7 +202,8 @@ export function sayingsElements(Base) {
 
     // -- what it looks like ------------------------------------------------------
 
-    _draw() {
+    _draw = () => {
+      if (this._hand.waits(this._draw)) return;
       const boards = boardsOf(this._hass);
       const chosen = this._device;
       const choice =
@@ -217,7 +222,7 @@ export function sayingsElements(Base) {
       if (details && open) details.open = true;
       const again = [...this.shadowRoot.querySelectorAll("[data-key]")].find(({ dataset }) => dataset.key === focused);
       again?.focus();
-    }
+    };
 
     _option(type, name, value, checked, label, { hint = "", disabled = false } = {}) {
       return (

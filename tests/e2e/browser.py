@@ -5230,6 +5230,92 @@ def keeps_the_keyboard(page: Page, host: Locator) -> None:
         check(host.evaluate(at) == "setting beeps", "A switch loses the keyboard")
 
 
+def leaves_the_hand(page: Page, host: Locator) -> None:
+    """Nothing is drawn anew under a hand, neither by what it chose before nor by an answer of
+    the board: the first tap or Tab after a text does what it is for, the cursor stays where it
+    is, and a slider goes on with the finger."""
+    card = f"({SCOREBOARD_CARDS})()[0]"
+    at = "host => host.shadowRoot.activeElement?.dataset.key"
+    words = host.locator("[data-key='setting words']")
+    beeps = host.locator("[data-key='setting beeps']")
+
+    def holds(name: str, value: object) -> None:
+        page.wait_for_function(
+            f"([name, value]) => {card}._config.skin_neon[name] === value",
+            arg=[name, value],
+        )
+
+    def types(text: str) -> None:
+        words.click()
+        words.press("Control+a")
+        page.keyboard.type(text)
+
+    host.locator("[data-key='where false']").click()
+    on = beeps.is_checked()
+    for number, tap in enumerate((beeps.click, beeps.tap)):
+        types(f"Tap {number}")
+        tap()
+        on = not on
+        holds("words", f"Tap {number}")
+        holds("beeps", on)
+        expect(beeps).to_be_checked(checked=on)
+        check(host.evaluate(at) == "setting beeps", "The text takes the keyboard back")
+    types("Tab")
+    page.keyboard.press("Shift+Tab")
+    holds("words", "Tab")
+    check(host.evaluate(at) == "setting color", "Tab after a text stays in it")
+    types("Back")
+    host.locator("[data-key='back']").click()
+    expect(host.locator("[data-key='open look']")).to_be_visible()
+    holds("words", "Back")
+    host.locator("[data-key='open look']").click()
+
+    # Somebody else chooses while a text is half typed. The board has told it, and the card waits.
+    types("Hello typed")
+    told = page.evaluate(
+        f"""async () => {{
+          const card = {card};
+          const {{ call_match: before }} = card._config;
+          await card._hass.callWS({{ type: 'homedarts/set_household', device_id: card._deviceId, options: {{ call_match: !before }} }});
+          return !before;
+        }}"""
+    )
+    page.wait_for_function(
+        f"(told) => {card}._household.options.call_match === told", arg=told
+    )
+    page.keyboard.type(" more")
+    expect(words).to_have_value("Hello typed more")
+    page.keyboard.press("Enter")
+    holds("words", "Hello typed more")
+    page.wait_for_function(f"(told) => {card}._config.call_match === told", arg=told)
+    page.keyboard.type("!")
+    expect(words).to_have_value("Hello typed more!")
+
+    # The answer to the first drag of a slider comes in the middle of the second one.
+    host.locator("[data-key='where true']").click()
+    slider = host.locator("[data-key='setting glow']")
+    slider.scroll_into_view_if_needed()
+    box = slider.bounding_box()
+    assert box
+    y = box["y"] + box["height"] / 2
+
+    def x(value: int) -> float:
+        return box["x"] + 8 + (box["width"] - 16) * value / 100
+
+    for value in (60, 30):
+        page.mouse.move(x(int(slider.input_value())), y)
+        page.mouse.down()
+        page.mouse.move(x(value), y, steps=3)
+        if value == 60:
+            page.mouse.up()
+    page.wait_for_function(f"() => {card}._household.options.skin_neon.glow === 60")
+    page.mouse.move(x(90), y, steps=3)
+    page.mouse.up()
+    page.wait_for_function(f"() => {card}._household.options.skin_neon.glow === 90")
+    holds("glow", 90)
+    expect(slider).to_have_value("90")
+
+
 def sound_and_show(browser: Browser) -> None:
     """The page behind the button "Ton & Show": what a phone chooses for the evening and for
     every screen, the tablet follows at once, and all of it goes back with two taps. A look
@@ -5327,6 +5413,7 @@ def sound_and_show(browser: Browser) -> None:
         tablet.evaluate(f"() => ({config})().skin_neon.beeps") is True,
         "A setting of a look for one screen alone reaches the other one",
     )
+    leaves_the_hand(phone, host)
     tap("try standard")
     # The page is out of the way, and comes back with a tap anywhere.
     expect(host.locator("dialog")).not_to_be_visible()

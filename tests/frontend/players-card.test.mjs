@@ -1018,6 +1018,22 @@ test("a tap on a match of the history opens its summary, as the integration answ
   assert.equal(opener(card).getAttribute("aria-expanded"), "false");
 });
 
+test("a summary that comes during the next tap leaves the tap its button", async () => {
+  const { callWS } = summaries(NUMBERS);
+  const { card } = setup({ ...profiles(ALEX, LEA), ...lastMatch({ matches: [KEPT] }) }, {}, { callWS });
+  opener(card).click();
+  const button = opener(card);
+  button.dispatchEvent(new window.PointerEvent("pointerdown", { bubbles: true }));
+  await settle();
+  assert.deepEqual([opener(card) === button, summaryText(card)], [true, "Loading the summary …"]);
+  button.click();
+  assert.equal($(card, ".match-summary"), null);
+  // What waited is drawn right after the tap.
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  opener(card).click();
+  assert.ok($(card, ".match-summary table"));
+});
+
 test("a summary that did not load says so, and a tap on its match asks again", async () => {
   const { requests, callWS } = summaries(new Error("not_found"), NUMBERS);
   const { card } = setup({ ...profiles(ALEX), ...lastMatch({ matches: [KEPT] }) }, {}, { callWS });

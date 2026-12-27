@@ -644,7 +644,7 @@ export function playersCard(CardBase) {
         // After a restart of Home Assistant or a dropped connection; the next tap asks again.
         summaries.set(key, { state: "failed", ended: match.ended });
       }
-      this._update();
+      this._came();
     }
 
     // Badges, trends and groupings, each in a section of its own.

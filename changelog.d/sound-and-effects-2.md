@@ -5,5 +5,6 @@
 
 ### Bug fixes
 
+- **Every tap counts, also while something new arrives.** An answer of the board or a new state could take the button away between the press and the release, and then nothing happened: on the new game screen, in the settings of the caller's sayings, and on every other card. The card now waits with its news until your finger is gone.
 - **One broken skin no longer takes all the others with it.** A skin that HomeDarts couldn't read left the scoreboard without any skin. Now it costs itself alone, and the console of the browser says which one it is.
 - **What a look says of its speed is true again.** After an error, *Ran smoothly on this screen* is gone for good, a skin whose colors failed gets no light, and a board that goes offline during the ten seconds counts neither for nor against the look.

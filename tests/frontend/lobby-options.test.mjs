@@ -342,8 +342,9 @@ test("where a row has no room for the arrows, a handle opens those of one player
   const down = names(card)[0];
   assert.deepEqual([press(), names(card)[1], press(), names(card)[2], press(), names(card)[1]], ["down:1", down, "up:2", down, "up:1", down]);
   // A finger has nothing to follow: the focus stays below it.
-  card.shadowRoot.dispatchEvent(new window.PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
-  $(card, '[data-focus="down:1"]').focus();
+  const under = $(card, '[data-focus="down:1"]');
+  under.dispatchEvent(new window.PointerEvent("pointerdown", { pointerType: "touch", bubbles: true, composed: true }));
+  under.focus();
   tap(card, "down", 1);
   assert.notEqual(card.shadowRoot.activeElement?.dataset.focus, "up:2");
   // Who is alone has nobody to change with.

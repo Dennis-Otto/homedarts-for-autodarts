@@ -33,6 +33,7 @@ import {
   visitThrows,
 } from "./entities.js";
 import { chooseKeypad, keypadChoice, madeApart, neighbours, onCast, onDark, scrollerOf, withFocus } from "./page.js";
+import { Hand } from "./hand.js";
 import { askForCards, cardComes, cardGoes } from "./new-version.js";
 import { BASE_CSS } from "./styles.js";
 import { hitLabel } from "./training.js";
@@ -89,6 +90,9 @@ export function cardBases(Base) {
       this._watchedStates = [];
       this._confirm = null;
       this._passing = null;
+      // What somebody presses or types right now, see hand.js.
+      this._hand = new Hand();
+      this._hand.watch(this.shadowRoot);
       this._initHints();
       // The control of the last tap, which keeps its place when it is drawn anew.
       this.shadowRoot.addEventListener("click", (event) => (this._tapped = event.target.closest("[data-focus]")), true);
@@ -194,6 +198,7 @@ export function cardBases(Base) {
       cardGoes(this);
       window.removeEventListener("homedarts-keypad", this._keypadListener);
       this._keypadListener = null;
+      this._hand.goes();
       this._hideHint();
       clearTimeout(this._confirmTimer);
       this._confirm = null;
@@ -259,7 +264,7 @@ export function cardBases(Base) {
     }
 
     _render() {
-      if (!this._config || !this._hass) return;
+      if (!this._config || !this._hass || this._held()) return;
       const hass = this._hass;
       const deviceId = this._config.device_id || homedartsDevices(hass)[0];
       // A deleted device must not be mistaken for an unreachable board.
@@ -515,6 +520,22 @@ export function cardBases(Base) {
     // Whether what acts now is a keyboard or a screen reader: neither points at the card.
     _keyboard() {
       return !this._pointer;
+    }
+
+    // Building block, a hand on the card: what comes by itself while somebody presses something
+    // here waits until the tap has found it. A card that isn't built has nothing to press.
+    _held() {
+      return this._built && this._hand.presses && this._hand.waits(this._again);
+    }
+
+    _again = () => {
+      this._watchedStates = [];
+      this._render();
+    };
+
+    // An answer or the clock changes the card, rather than a tap or a state of Home Assistant.
+    _came() {
+      if (!this._held()) this._update();
     }
 
     // Replace markup only when it changes, so animations and focus survive updates.
@@ -926,6 +947,12 @@ export function cardBases(Base) {
       this._gesture = null;
       this._touches.clear();
       this._el.loupe.hidden = true;
+    }
+
+    // A finger that aims on the board takes its time, and the pad looks after itself: the darts
+    // around it go on, and the pad closes when somebody pulls them.
+    _held() {
+      return !this._gesture && super._held();
     }
 
     // Fingers on the board keep the pad as it is until they let go. A pad that closes or

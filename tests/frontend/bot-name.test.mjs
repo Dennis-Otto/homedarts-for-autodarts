@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-import { $, loadCards, makeHass, mount, READY, settle, text, update, window } from "./dom.mjs";
+import { $, loadCards, makeHass, mount, READY, settle, text, update, window, withLanguage } from "./dom.mjs";
 import { callerCalls, callerSounds, callerState, callerText, callNames } from "../../custom_components/homedarts/frontend/caller.js";
 import { botShown, lineupKey, rollDie, rolled } from "../../custom_components/homedarts/frontend/bot-picker.js";
 import { botOf, botTitle, nameHtml, playerName } from "../../custom_components/homedarts/frontend/games.js";
@@ -46,6 +46,8 @@ const opened = async (board, states = BOARD, more = {}) => {
 };
 const row = (card) => text(card, ".lobby-player.bot .who");
 const die = (card) => $(card, ".bot-die");
+// After what waits for a hand that has just gone.
+const later = () => new Promise((resolve) => setTimeout(resolve, 5));
 const started = (card) => card._hass.calls.filter(([, action]) => action === "start_game").at(-1)?.[2];
 
 let still;
@@ -212,6 +214,43 @@ test("an integration without names has just the bot, and no die", async () => {
   $(card, ".lobby .start").click();
   await settle();
   assert.equal("bot_name" in started(card), false);
+});
+
+test("a name or a state that comes during a tap waits for it", async () => {
+  const waiting = [];
+  const board = integration(["Nora"], () => new Promise((done) => waiting.push(done)));
+  const card = await opened(board);
+  const does = (target, type) => target.dispatchEvent(new window.PointerEvent(type, { bubbles: true, composed: true }));
+  const game = () => $(card, '[data-lobby="game"][data-value="shanghai"]');
+  const target = game();
+  does(target, "pointerdown");
+  waiting.shift()();
+  await settle();
+  card.hass = withLanguage(card._hass, "de");
+  // A browser gives the click to what was pressed, as long as it is there.
+  assert.deepEqual([game() === target, row(card)], [true, "Bot Adapts to you"]);
+  does(target, "pointerup");
+  target.click();
+  assert.equal(card._lobby.game, "shanghai");
+  await later();
+  assert.deepEqual([game() === target, row(card)], [false, "Nora (Bot) Passt sich dir an"]);
+});
+
+test("a name that somebody types stays while the mood of the evening changes the card", async () => {
+  const card = await opened(integration(["Nora"]), { ...BOARD, "sensor.practice_remaining": { state: "unknown", attributes: {} } });
+  const field = $(card, ".lobby-name");
+  field.focus();
+  field.value = "Al";
+  field.dispatchEvent(new window.Event("input", { bubbles: true, composed: true }));
+  const household = { mood: "calm", options: { board: false }, everybody: false };
+  card.hass = update(card._hass, { "sensor.practice_remaining": { state: "unknown", attributes: { household } } });
+  await settle();
+  assert.deepEqual([card.shadowRoot.activeElement === $(card, ".lobby-name"), $(card, ".lobby-name").value], [true, "Al"]);
+  const before = card._el;
+  $(card, ".lobby-name").blur();
+  $(card, ".lobby-name").dispatchEvent(new window.Event("focusout", { bubbles: true, composed: true }));
+  await later();
+  assert.deepEqual([card._el === before, $(card, ".lobby-name").value], [false, "Al"]);
 });
 
 test("an answer that comes too late changes nothing", async () => {

@@ -30,7 +30,7 @@ function spokenBy(pack) {
 
 export class SoundSheet {
   constructor(card, tools) {
-    Object.assign(this, { card, tools, page: "home", everywhere: true, sure: false, error: "", registry: null, fields: {}, missed: {}, asked: null, rows: [], focused: "", inner: null, top: 0, pending: {}, waiting: 0, told: "" });
+    Object.assign(this, { card, tools, page: "home", everywhere: true, sure: false, error: "", registry: null, fields: {}, missed: {}, asked: null, rows: [], focused: "", spot: null, top: 0, pending: {}, waiting: 0, told: "" });
     this.host = document.createElement("div");
     this.host.className = "sound-host";
     const root = this.host.attachShadow({ mode: "open" });
@@ -39,6 +39,8 @@ export class SoundSheet {
       `<div class="shield" data-do="back" hidden><button type="button" class="trying"></button></div>`;
     this.dialog = root.querySelector("dialog");
     this.dialog.addEventListener("scroll", () => (this.top = this.dialog.scrollTop));
+    // Before the listeners of this page: a tap that is over keeps nothing waiting.
+    card._hand.watch(root);
     root.addEventListener("click", (event) => this.tapped(event));
     root.addEventListener("change", ({ target }) => this.changed(target));
     root.addEventListener("input", ({ target }) => this.slides(target));
@@ -265,7 +267,7 @@ export class SoundSheet {
 
   // On the card, which has been built or was built anew.
   stand() {
-    const { top, focused, inner } = this;
+    const { top, focused, spot } = this;
     // A dialog that left the page is no longer modal, and still says that it is open.
     this.dialog.removeAttribute("open");
     this.card.shadowRoot.append(this.host);
@@ -273,8 +275,8 @@ export class SoundSheet {
     else {
       // This moves the keyboard to the first button of the page: it goes back to where it was.
       this.dialog.showModal();
-      if (focused) this.focused = focused;
-      else if (inner?.isConnected) inner.focus({ preventScroll: true });
+      if (focused) Object.assign(this, { focused, spot });
+      else if (spot?.isConnected) spot.focus({ preventScroll: true });
     }
     this.draw();
     this.dialog.scrollTop = top;
@@ -283,8 +285,7 @@ export class SoundSheet {
   // Where the keyboard is, for a page that is drawn anew: at a key of it, or inside of a field.
   holds(event) {
     if (this.away) return;
-    const { key = "" } = event.target.dataset;
-    Object.assign(this, { focused: key, inner: key ? null : event.composedPath()[0] });
+    Object.assign(this, { focused: event.target.dataset.key ?? "", spot: event.composedPath()[0] });
   }
 
   // What the page goes by: another choice, another user, and what the speakers do.
@@ -303,6 +304,8 @@ export class SoundSheet {
   }
 
   draw = () => {
+    // Somebody has a hand on what is here. What they choose wins over what came meanwhile.
+    if (this.card._hand.waits(this.draw)) return;
     const { title, draw, wide } = SOUND_PAGES[this.page];
     // The speakers of the home are for administrators, whatever everybody may change.
     if (this.page !== "home" && !(this.page === "speakers" ? this.admin : this.may)) {
@@ -310,7 +313,7 @@ export class SoundSheet {
       return;
     }
     const root = this.host.shadowRoot;
-    const { household } = this;
+    const { household, spot } = this;
     const told = JSON.stringify(household);
     // The board has told what was chosen, or what somebody chose since.
     if (!this.waiting && told !== this.told) this.pending = {};
@@ -336,7 +339,10 @@ export class SoundSheet {
     if (!this.focused) return;
     // What was tapped can be gone, as the button that takes everything back: then the first one.
     const keys = [...root.querySelectorAll("[data-key]")];
-    (keys.find(({ dataset }) => dataset.key === this.focused) ?? keys[0]).focus({ preventScroll: true });
+    const key = keys.find(({ dataset }) => dataset.key === this.focused) ?? keys[0];
+    key.focus({ preventScroll: true });
+    // Whoever types goes on where they were.
+    if (key.type === "text" && spot?.dataset.key === this.focused) key.setSelectionRange(spot.selectionStart, spot.selectionEnd);
   };
 
   // The voice and the sayings have their fields already, those of the editors.
@@ -351,6 +357,7 @@ export class SoundSheet {
   }
 
   open(page) {
+    this.card._hand.ends();
     const names = page === "look" ? ["skin", `skin_${this.lasting(false).skin}`] : (PAGE_OPTIONS[page] ?? []);
     const own = names.some((name) => name in this.here);
     const focused = page === "home" ? `open ${this.page}` : "back";

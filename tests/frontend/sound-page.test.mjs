@@ -39,6 +39,9 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+// After what waits for a hand that has just gone.
+const later = () => new Promise((resolve) => setTimeout(resolve, 5));
+
 // A board that keeps what the page tells it, and refuses it where `refuses` is true. With `slow`, each
 // answer waits there until the test lets it go, and with `later`, the states come after the answers. What
 // its speakers do is `speaker`.
@@ -724,7 +727,7 @@ test("the chosen look has its own settings below it, for all screens or for this
     else field.value = value;
     field.dispatchEvent(new window.Event("input", { bubbles: true }));
     field.dispatchEvent(new window.Event("change", { bubbles: true }));
-    await settle();
+    await later();
   };
   const holds = () => card._config["skin_pixel-like"];
   // Its words are those of its author, and no more than words.
@@ -914,6 +917,144 @@ test("no step of a slider is lost while the board has not answered", async () =>
   await step();
   assert.deepEqual([shown(), part(".error") !== null], [7, true]);
   gone();
+});
+
+// What a finger or a key does in a browser, one event after the other.
+const does = (target, ...types) => types.forEach((type) => target.dispatchEvent(new window.PointerEvent(type, { bubbles: true, composed: type !== "change" })));
+
+test("the first tap or Tab after a text that somebody typed does what it is for", async (t) => {
+  opensAsInBrowsers(t);
+  const gone = skins(PIXEL);
+  const made = await board({ config: { skin: "pixel-like" } });
+  const { key, tap, root, card, sheet } = made;
+  const own = () => screenChoices(DEVICE)["skin_pixel-like"] ?? {};
+  const types = (words) => {
+    const field = key("setting greeting");
+    field.focus();
+    field.value = words;
+    does(field, "input");
+    return field;
+  };
+  // The press takes the focus from the text, which counts then, and the click comes later.
+  const presses = async (target, field, focus = target) => {
+    does(target, "pointerdown");
+    does(field, "change");
+    focus.focus();
+    await later();
+    assert.equal(target.isConnected, true);
+    does(target, "pointerup");
+    target.click();
+    await later();
+  };
+  await tap("open look");
+  await tap("where false");
+  const before = card._el;
+  await presses(key("setting beeps"), types("One"));
+  assert.deepEqual([own(), root.activeElement.dataset.key], [{ greeting: "One", beeps: false }, "setting beeps"]);
+  assert.notEqual(card._el, before);
+  await presses(key("back"), types("Two"));
+  assert.deepEqual([own().greeting, sheet.page], ["Two", "home"]);
+  await tap("open look");
+  // Tab, and then the space bar.
+  const field = types("Three");
+  does(field, "keydown", "change");
+  key("setting glow").focus();
+  assert.equal(field.isConnected, true);
+  await later();
+  assert.deepEqual([own().greeting, root.activeElement.dataset.key, field.isConnected], ["Three", "setting glow", false]);
+  // Escape goes back to the first page, and what was typed counts too.
+  const last = types("Four");
+  last.addEventListener("blur", () => does(last, "change"));
+  made.part("dialog").dispatchEvent(new window.Event("cancel", { cancelable: true }));
+  assert.equal(sheet.page, "home");
+  assert.ok(key("open look"));
+  await later();
+  assert.deepEqual([own().greeting, card._config["skin_pixel-like"].greeting, root.activeElement.dataset.key], ["Four", "Four", "open look"]);
+  await tap("open look");
+  await presses(key("close"), types("Five"));
+  assert.deepEqual([own().greeting, card._sheet], ["Five", null]);
+  gone();
+});
+
+test("whoever types goes on where they were, whatever comes meanwhile", async (t) => {
+  opensAsInBrowsers(t);
+  const gone = skins(PIXEL);
+  const made = await board({ config: { skin: "pixel-like" } });
+  const { key, tap, root, card } = made;
+  const at = () => [root.activeElement.dataset.key, root.activeElement.value, root.activeElement.selectionStart];
+  await tap("open look");
+  made.slow = [];
+  await made.pick("setting beeps");
+  const field = key("setting greeting");
+  field.focus();
+  field.value = "Hello typed";
+  field.setSelectionRange(11, 11);
+  does(field, "input");
+  // The answer builds the card anew, but not now.
+  const before = card._el;
+  made.slow.shift()();
+  await later();
+  assert.deepEqual([card._el === before, root.activeElement === field, at()], [true, true, ["setting greeting", "Hello typed", 11]]);
+  // The game goes on.
+  const { attributes } = card._hass.states["sensor.dartboard_practice_remaining"] ?? Object.values(card._hass.states).find(({ attributes: one }) => one?.household);
+  assert.equal(attributes.household.options["skin_pixel-like"].beeps, false);
+  field.value += " more";
+  field.setSelectionRange(16, 16);
+  does(field, "input", "keydown", "change");
+  await later();
+  assert.deepEqual([card._el === before, at()], [false, ["setting greeting", "Hello typed more", 16]]);
+  // Nothing typed since: the cursor stays where it was put.
+  root.activeElement.setSelectionRange(5, 5);
+  made.slow.shift()();
+  await later();
+  assert.deepEqual([at(), made.asked.at(-1).options], [["setting greeting", "Hello typed more", 5], { "skin_pixel-like": { greeting: "Hello typed more" } }]);
+  gone();
+});
+
+test("an answer that comes while a slider moves leaves it under the finger", async () => {
+  const gone = skins(PIXEL);
+  const made = await board({ config: { skin: "pixel-like", "skin_pixel-like": { rows: 2 } } });
+  const { asked, key, tap } = made;
+  await tap("open look");
+  made.slow = [];
+  const slider = () => key("setting rows");
+  const drags = (to) => {
+    slider().value = String(to);
+    does(slider(), "input");
+  };
+  const lifts = async () => {
+    const field = slider();
+    does(field, "pointerup", "change", "click");
+    await later();
+  };
+  does(slider(), "pointerdown");
+  drags(5);
+  await lifts();
+  const second = slider();
+  does(second, "pointerdown");
+  drags(6);
+  made.slow.shift()();
+  await later();
+  assert.equal(slider(), second);
+  drags(8);
+  await lifts();
+  assert.deepEqual([slider() === second, slider().value], [false, "8"]);
+  made.slow.shift()();
+  await later();
+  assert.deepEqual([asked.map(({ options }) => options["skin_pixel-like"].rows), slider().value], [[5, 8], "8"]);
+  gone();
+});
+
+test("a hand on the page leaves the game behind it alone", async () => {
+  const { card, key } = await board();
+  does(key("open look"), "pointerdown");
+  const drawn = mock.method(card, "_update");
+  card.hass = update(card._hass, { "sensor.num_throws": "1", "sensor.local_visit_score": { state: "20", attributes: { throws: [], recent_visits: [] } } });
+  assert.equal(drawn.mock.callCount() > 0, true);
+  // The card leaves the page before the finger lets go, and nothing waits for it any more.
+  card.remove();
+  assert.equal(card._hand.busy, false);
+  does(window, "pointerup");
 });
 
 test("a skin that comes anew has its new settings on the page at once", async () => {
