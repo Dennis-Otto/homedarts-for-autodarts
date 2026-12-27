@@ -21,6 +21,7 @@ from custom_components.homedarts import elevenlabs, voice_recorder
 from custom_components.homedarts.elevenlabs import OutOfCreditsError, explained
 from custom_components.homedarts.moods import EXPRESSIVE, Mood, ways
 from custom_components.homedarts.pack_files import MARK, read_recipe
+from custom_components.homedarts.sayings import OFF, OFTEN
 from custom_components.homedarts.voice_budget import books
 
 from .test_voice_recorder import (
@@ -488,6 +489,26 @@ async def test_without_credits_what_is_there_stays(
     freezer.tick(13 * 3600)
     await voice_recorder.async_keep_packs(hass)
     assert len(words(pack)) == len(told) + 2
+
+
+async def test_nobody_pays_twice_for_what_the_caller_was_told_to_leave_out(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,
+):
+    """The sayings go on and off, and whoever records has paid for them."""
+    socket = await hass_ws_client(hass)
+    local = board.local
+    await local.async_set_sayings(often=OFTEN)
+    end = await record(hass, socket, voice=VOICE, budget=allows(200_000, grows=True))
+    assert end["state"] == "done"
+    asked, there = len(client.asked), words(board.folder / PACK)
+    assert any(file.startswith("say_") for file in there)
+    for often in (OFF, OFTEN):
+        await local.async_set_sayings(often=often)
+        await spoken(hass)
+        assert (len(client.asked), words(board.folder / PACK)) == (asked, there)
 
 
 async def test_without_credits_from_the_start_there_is_no_pack(

@@ -228,16 +228,19 @@ def _cheek(hass: HomeAssistant) -> str | None:
     return max(levels, key=CHEEK.index, default=None)
 
 
-async def async_calls(hass: HomeAssistant, voice: Voice, recipe: Recipe) -> list[Call]:
+async def async_calls(
+    hass: HomeAssistant, voice: Voice, recipe: Recipe, *, every: bool = False
+) -> list[Call]:
     """What a pack with this recipe says, the most useful first, in the words of the
-    caller in the language of the voice, such as German for de-CH."""
+    caller in the language of the voice, such as German for de-CH: with the sayings that
+    somebody wants to hear, or with `every` one that somebody may want one day."""
     language = speaks(voice.language)
     return pack_calls(
         await phrases(hass, language),
         language,
         recipe.feeling or Feeling.LIVELY,
         acts=acts(recipe.platform, recipe.ways),
-        cheek=_cheek(hass),
+        cheek=CHEEK[-1] if every else _cheek(hass),
     )
 
 
@@ -829,7 +832,6 @@ async def _complete(
     far as the limit of an engine that may cost reaches. Without a reason `why`, it comes by
     itself."""
     kept = mark
-    wanted: list[Call] = []
     lacking: list[Call] = []
     unsure: set[str] = set()
     if calls:
@@ -906,8 +908,11 @@ async def _complete(
                 tell()
             if go_on is not None and not go_on():
                 return recorded
-        # What the pack says no more, such as the takes of one that is plain now.
-        if gone := sounds.keys() - {call.file for call in wanted} if calls else ():
+        # What the pack says no more, such as the takes of one that is plain now. A saying
+        # stays while nobody wants to hear it, or while a board is away: whoever wants it
+        # again doesn't wait for it, nor pay for it twice.
+        says = await async_calls(hass, voice, recipe, every=True) if calls else []
+        if gone := sounds.keys() - {call.file for call in says} if calls else ():
             own = await hass.async_add_executor_job(own_files, folder, sounds, gone)
             for file in gone:
                 del sounds[file]
