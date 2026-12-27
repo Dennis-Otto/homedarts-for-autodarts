@@ -68,8 +68,9 @@ LIVE = "websocket"
 RESULT_EVENTS = ("leg_won", "match_won", "match_drawn")
 # How many visits the bot throws at once when a player throws while it is up: its
 # dart of the bull-off or the visit that ends a leg, and then the first visit of
-# the match or the leg, when it starts that as well.
-BOT_VISITS = 2
+# the match or the leg, when it starts that as well. If that one wins the set, it can
+# start the next set, too.
+BOT_VISITS = 3
 # Options that start the match anew, see BoardGames.set_practice_option.
 NEW_MATCH_OPTIONS = ("double_in", "bull_off", "teams")
 

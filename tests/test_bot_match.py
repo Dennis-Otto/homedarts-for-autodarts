@@ -126,6 +126,29 @@ async def test_a_player_throwing_early_ends_the_bots_visit(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_a_player_throwing_early_waits_for_every_leg_that_the_bot_begins(
+    hass, aioclient_mock
+):
+    """The bot wins the leg, the next one, which it begins, and with it the set, and
+    then the first leg of the next set, which is its turn to begin as well."""
+    entry, coordinator = await against_the_bot(
+        hass, aioclient_mock, "101", legs=2, sets=2
+    )
+    # Its darts land where it aims: it checks out with every visit.
+    with patch.object(coordinator.games.bot.rng, "gauss", return_value=0):
+        receive(coordinator, board(S1), board())
+        receive(coordinator, board(S20))
+    await hass.async_block_till_done()
+    snapshot = coordinator.games.practice.snapshot()
+    alex, bot = snapshot["scores"]
+    assert (bot["sets"], bot["legs"]) == (1, 1)
+    # The dart is Alex's, in the leg that Alex begins, and it is there once.
+    assert (snapshot["name"], snapshot["visit"]) == ("Alex", ["S20"])
+    assert alex["remaining"] == 81
+    assert coordinator.games.training.snapshot()["darts"] == 2
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_new_darts_without_an_empty_board_wait_for_the_bots_visit(
     hass, aioclient_mock, freezer
 ):
