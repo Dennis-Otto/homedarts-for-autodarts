@@ -108,6 +108,8 @@ import { callerState, celebrationHtml, celebrationOf, factsOf } from "./caller.j
 import { wakeCaller } from "./caller-voice.js";
 import { CALLER_CSS, CardCaller } from "./card-caller.js";
 import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
+import { layered, screenChoices } from "./moods.js";
+import { SOUND_BUTTON_CSS, openSound, soundButton } from "./sound-button.js";
 import { cardComes, isSeen, keepShown, loadNewCards, scoreboardLeaves, shownBefore } from "./new-version.js";
 
 // What a running game waits for: the milliseconds until the band over the scoreboard says so, and
@@ -235,7 +237,7 @@ const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns
     .players:is(.n3, .n4, .n5, .n6, .n7, .n8) > .player:nth-child(n) { grid-column: auto / span 2; }
     .players:is(.n3, .n5, .n7) > .player:last-child { grid-column: 2 / span 2; }`;
 
-const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${GAME_PICTURES_CSS}
+const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${GAME_PICTURES_CSS}${SOUND_BUTTON_CSS}
   /* Big moments: a glow around the scoreboard and confetti from its middle, over everything
      and in nobody's way, gone after two seconds and a half. */
   .celebrate {
@@ -1656,7 +1658,7 @@ export function scoreboardCard(PadCard) {
     static async getConfigForm() {
       const form = super.getConfigForm();
       const looks = await looksSoon();
-      looks?.addFields({ form, schema: form.schema, at: 2, t: pageText, lang: language(pageHass) });
+      looks?.addFields({ form, schema: form.schema, at: 3, t: pageText, lang: language(pageHass) });
       return form;
     }
 
@@ -1680,10 +1682,72 @@ export function scoreboardCard(PadCard) {
 
     // What happened while the score of it isn't drawn yet, see _thenCelebrate().
     _waiting = [];
+    // The page "Sound & show" while it is open, and the look that somebody tries from there.
+    _sheet = null;
+    _tries = null;
 
     setConfig(config) {
+      this._dashboard = config;
+      this._layers = null;
       super.setConfig(showConfig(overlayConfig(config)));
     }
+
+    // Lays what people chose on the page "Sound & show" over the settings, see moods.js. The
+    // editor shows what it changes itself. While Home Assistant starts, the last choices hold on.
+    _layer(deviceId) {
+      const told = this._state("practice")?.attributes.household;
+      if (told && JSON.stringify(told) !== JSON.stringify(this._household)) this._household = told;
+      this._here ??= screenChoices(deviceId);
+      const layers = this.preview ? [] : [this._household, this._here];
+      if (this._tries) layers[1] = { ...this._here, ...this._tries.layer };
+      if (this._layers?.length === layers.length && layers.every((layer, index) => layer === this._layers[index])) return;
+      this._layers = layers;
+      const chosen = showConfig(overlayConfig(layered(this._dashboard, ...layers)));
+      const config = { ...this.constructor.defaults, ...chosen };
+      // The volume holds from the next call on, and everything else for a card that is built anew.
+      const [now, before] = [config, this._config].map((one) => JSON.stringify({ ...one, caller_volume: 0 }));
+      this._config = config;
+      if (now === before) return;
+      this._relaid = this._built;
+      this._built = false;
+    }
+
+    _render() {
+      const { _el: before } = this;
+      super._render();
+      // The page "Sound & show" lies in the card, which has just been built anew.
+      if (this._sheet && this._el !== before) this._sheet.stand();
+      else this._sheet?.follow();
+      if (!this._relaid) return;
+      this._relaid = false;
+      // Another voice is asked for, and what nobody wants to hear any more ends.
+      this._caller.changed();
+    }
+
+    // Somebody tries a look for some seconds, with the game that is on or with an example of one;
+    // null ends it.
+    _try(tries) {
+      this._tries = tries;
+      this._built = false;
+      this._render();
+    }
+
+    // What the board says, also while the example of a game shows.
+    _real(name) {
+      return super._state(name);
+    }
+
+    _state(name) {
+      const { states } = this._tries ?? {};
+      return states && name in states ? states[name] : this._real(name);
+    }
+
+    // Somebody chose something for this screen, on this card or on another one of the board.
+    _choices = ({ detail }) => {
+      if (detail !== this._deviceId) return;
+      this._here = undefined;
+      this._render();
+    };
 
     // Whoever starts or ends the edit mode of the dashboard is at the screen: the idle time
     // starts again.
@@ -1713,7 +1777,11 @@ export function scoreboardCard(PadCard) {
       cardComes(this);
       this._followTheme();
       this._caller.come();
+      window.addEventListener("homedarts-choices", this._choices);
       if (!this._el) return;
+      // What somebody chose while the card was away.
+      this._here = undefined;
+      this._render();
       this._showAsBefore();
       document.addEventListener("visibilitychange", this._seenAgain);
       this._activity = Date.now();
@@ -1732,6 +1800,8 @@ export function scoreboardCard(PadCard) {
       scoreboardLeaves(this);
       document.removeEventListener("visibilitychange", this._seenAgain);
       this._caller.leave();
+      this._sheet?.end();
+      window.removeEventListener("homedarts-choices", this._choices);
       this._leave();
       this._look?.off();
       // What it celebrated is over. Home Assistant attaches the card anew when a tablet is
@@ -2015,6 +2085,7 @@ export function scoreboardCard(PadCard) {
                     "lobby_open"
                   )}</span></button>
                   ${this._caller.button()}
+                  ${soundButton(this)}
                   ${c.show_status ? `<div class="pill" role="status"></div>` : ""}
                   ${fullscreen}
                 </div>
@@ -2058,6 +2129,7 @@ export function scoreboardCard(PadCard) {
         keypadToggle: root.querySelector(".keypad-toggle"),
         awake: root.querySelector(".awake-hint"),
         look: root.querySelector(".look-hint"),
+        sound: root.querySelector(".sound-open"),
         pad: root.querySelector(".pad-area"),
         loupe: root.querySelector(".loupe"),
         best: root.querySelector(".best"),
@@ -2076,6 +2148,7 @@ export function scoreboardCard(PadCard) {
       this._el.lobby.addEventListener("click", () => this._lobbyAction("open"));
       this._el.fullscreen.addEventListener("click", () => this._toggleFullscreen());
       this._el.keypadToggle.addEventListener("click", () => this._toggleKeypad());
+      this._el.sound?.addEventListener("click", () => openSound(this));
       this._el.board.addEventListener("click", (event) => this._doubleTap(event));
       this.addEventListener("fullscreenchange", this._fullscreenChanged);
       this._showFullscreen();
@@ -2132,7 +2205,8 @@ export function scoreboardCard(PadCard) {
     }
 
     _announce(visit, view, tournament) {
-      if (this._away) return;
+      // An example of a game is no news.
+      if (this._away || this._tries?.states) return;
       const current = callerState(visit, view, this._callerState, this._state("practice"));
       const previous = this._callerState;
       this._callerState = current;
@@ -2975,11 +3049,13 @@ export function scoreboardCard(PadCard) {
     _surface({ view, summary, result, tournament, games }) {
       const overlay = this._overlay;
       const ui = { ...this._ui(), name: this._deviceName(), stats: this._stats(), confirm: this._confirm };
-      if (this._lobby) return this._lobbySurface(view, summary, games, ui);
-      const panels = this._idle ? this._idlePanels() : [];
+      // Whoever tries a look sees a game in it, whatever else would lie over that.
+      const example = Boolean(this._tries);
+      if (this._lobby && !example) return this._lobbySurface(view, summary, games, ui);
+      const panels = this._idle && !example ? this._idlePanels() : [];
       if (panels.length) return { surface: "panel", data: panels[this._idle.index % panels.length], ui };
       // Only the whole picture of an overlay has room for the table or the bracket.
-      if (tournament.shown && (!overlay || overlay.layout === "full")) {
+      if (tournament.shown && !example && (!overlay || overlay.layout === "full")) {
         const between = {
           ...ui,
           fresh: this._bracket.fresh,
@@ -3131,8 +3207,11 @@ export function scoreboardCard(PadCard) {
       const tournament = this._tournamentState(view);
       this._announce(visit, view, tournament.tournament);
       const result = this._planResult(view, visit);
-      this._follow(visit, view, summary, result);
-      this._running = gameState(view) === "running";
+      // An example of a game is none that runs.
+      if (!this._tries?.states) {
+        this._follow(visit, view, summary, result);
+        this._running = gameState(view) === "running";
+      }
       const played = [gameState(view) !== "none", this._tournamentRunning(), this._idle, result].some(Boolean);
       this._caller.tip.show({ played, darts: visitThrows(visit).length });
       const games = this._lobbyGames();

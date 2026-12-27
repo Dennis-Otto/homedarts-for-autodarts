@@ -14,17 +14,19 @@ import os
 import random
 import re
 from collections.abc import Mapping
+from datetime import timedelta
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, NamedTuple
 
+from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.practice import GAME_OPTIONS
 from custom_components.homedarts.tricks import Rolls, Tricks
 
 from .local_helpers import dart
 from .test_facts import HITS, new
 from .test_game_states import state_of
-from .test_games import NOW, board, play, takeout
+from .test_games import NOW, Reports, board, play, takeout
 
 # How a visit gets its trick, before the other tests keep the tricks away, see conftest.py.
 TRICK_OF = Tricks.of
@@ -41,6 +43,8 @@ LEFT_OUT = {
     "undo",
     "drill",
 }
+# But a training plan is about them.
+PLANS = {"plan", "plan_result", "plan_of_the_day"}
 # Around the board: a dart that misses its number lands beside it.
 CIRCLE = (20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5)
 # No game takes longer than this many moves, so that somebody can watch it to its end.
@@ -68,6 +72,8 @@ class Show(NamedTuple):
     undone: int = 0
     draws: bool = False
     tricks: bool = False
+    # The training games of a plan, of which the last one shows, and then the result.
+    plan: tuple[Mapping[str, Any], ...] = ()
 
 
 # A leg of Shanghai that ends level, and is played again.
@@ -196,6 +202,19 @@ SHOWS = (
     Show("jdc-challenge", "jdc_challenge", 1, wanted=("drill_finished",), skill=0.6),
     Show("singles", "singles", 1, wanted=("drill_finished",), skill=0.7),
     Show("treble-20", "treble_20", 1, wanted=("visit",), skill=0.5, moves=40),
+    Show(
+        "training-plan",
+        "singles",
+        1,
+        wanted=("target_done",),
+        skill=0.55,
+        seed=2,
+        plan=(
+            {"drill": "doubles", "rounds": 5},
+            {"drill": "bobs_27", "rounds": 5},
+            {"drill": "singles", "rounds": 3},
+        ),
+    ),
 )
 
 
@@ -250,8 +269,9 @@ class Chance:
 class Recorder:
     """The states of a game, each as what it changes in the one before."""
 
-    def __init__(self, games) -> None:
+    def __init__(self, games, left_out: set[str] = LEFT_OUT) -> None:
         self.games = games
+        self.left_out = left_out
         self.facts: dict[int, dict[str, Any]] = {}
         self.moves: list[dict[str, Any]] = []
         self.before: dict[str, Any] = {}
@@ -263,7 +283,9 @@ class Recorder:
         no dart was thrown or pulled."""
         snapshot = json.loads(json.dumps(self.games.practice_snapshot(), default=str))
         practice, drill = (state_of(key, snapshot) for key in ("remaining", "target"))
-        now = {k: v for k, v in practice["attributes"].items() if k not in LEFT_OUT}
+        now = {
+            k: v for k, v in practice["attributes"].items() if k not in self.left_out
+        }
         for fact in now["moments"]:
             self.facts[fact["id"]] = fact
         order = {number: place for place, number in enumerate(self.facts)}
@@ -275,6 +297,10 @@ class Recorder:
         move: dict[str, Any] = {"beds": beds}
         if how:
             move["how"] = how
+        if self.before.keys() - now.keys() or self.drill.keys() - trained.keys():
+            # After a plan, there is no game any more.
+            move["anew"] = True
+            self.before, self.drill = {}, {}
         self.moves.append(
             move
             | {"game": changed(self.before, now)}
@@ -381,6 +407,37 @@ def played(show: Show) -> Recorder:
     return record
 
 
+def trained(show: Show) -> Recorder:
+    """A training plan on three evenings, so that its result has something to beat. What
+    shows is the last training game of the last evening, and what all of it brought."""
+    chance = Chance(show.seed, show.skill)
+    reports = Reports()
+    games = BoardGames(reports, NOW, random.Random(1))
+    for evening in range(3):
+        reports.now = now = NOW + timedelta(days=evening)
+        games.start_plan(now, name="Club night", steps=list(show.plan), player=NAMES[0])
+        games.follow_visit({}, board(), "websocket", now)
+        step = None
+        beds: list[str] = []
+        while games.plans.plan is not None:
+            if step != games.practice.drill:
+                step = games.practice.drill
+                record = Recorder(games, LEFT_OUT - PLANS)
+            state = games.practice_snapshot()
+            reports.now = now = now + timedelta(seconds=8)
+            if complete(state, beds):
+                beds = []
+                states = [takeout(), board()]
+            else:
+                aimed = games.practice.mode.aimed(len(beds))
+                beds.append(chance.throw(chance.wanted(state, aimed)))
+                states = [board(*(HITS[bed] for bed in beds))]
+            for one in states:
+                games.follow_visit({}, one, "websocket", now)
+            record.see(list(beds))
+    return record
+
+
 def lines(games: dict[str, Any]) -> str:
     """The file, with a line for each move and each fact, so that a change shows."""
 
@@ -401,7 +458,7 @@ def test_the_playground_plays_what_the_engine_says():
     told: set[str] = set()
     games = {}
     for show in SHOWS:
-        record = played(show)
+        record = trained(show) if show.plan else played(show)
         told |= record.told()
         assert set(show.wanted) <= record.told(), show.name
         games[show.name] = {"players": show.players, **record.kept()}

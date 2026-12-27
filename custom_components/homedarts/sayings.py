@@ -50,6 +50,8 @@ NICE, CHEEKY, UNFILTERED = CHEEK = ("nice", "cheeky", "unfiltered")
 # moment worth 3 waits for a third of them. Measured, see tests/test_sayings.py.
 OFF, SOMETIMES, OFTEN, ALWAYS = "off", "sometimes", "often", "always"
 PACE = {SOMETIMES: 24, OFTEN: 9, ALWAYS: 1}
+# The moods of an evening, see household.py; without one, everything is as it was set.
+PARTY, HUSHED, CHILDREN = MOODS = ("party", "calm", "children")
 # How surely somebody who takes too long is called.
 CALLS = {SOMETIMES: 0.6, OFTEN: 0.85, ALWAYS: 1}
 # How many in a row the same player may hear while others play.
@@ -310,6 +312,21 @@ class Settings:
     # again.
     spared: dict[str, str] = field(default_factory=dict)
     banned: set[str] = field(default_factory=set)
+    # That of the evening, which is stored with the household.
+    mood: str | None = None
+
+    @property
+    def pace(self) -> str:
+        """How often the caller has something to say tonight; who never wants to hear it
+        doesn't at a party either."""
+        if self.often == OFF or self.mood == HUSHED:
+            return OFF
+        return ALWAYS if self.mood == PARTY else self.often
+
+    @property
+    def nice(self) -> bool:
+        """Whether children play along, so that there is nothing but the nice ones."""
+        return self.children or self.mood == CHILDREN
 
     def level(self, seats: Sequence[Seat], seat: int) -> str:
         """How far a saying to the player in a seat, from 1, may go. While somebody plays
@@ -318,7 +335,8 @@ class Settings:
         spared = [
             one.name is not None and key_of(one.name) in self.spared for one in seats
         ]
-        if self.children or spared[seat - 1] or (seats[seat - 1].bot and any(spared)):
+        nice = self.nice or spared[seat - 1]
+        if nice or (seats[seat - 1].bot and any(spared)):
             return NICE
         return _milder(self.cheek, CHEEKY) if any(spared) else self.cheek
 
@@ -724,7 +742,7 @@ class Sayings:
     def of(self, scene: Scene) -> dict[str, Any] | None:
         """The saying that a visit brings, as its fact tells it, or None."""
         settings, seen = self.settings, scene.seen
-        if settings.often == OFF or scene.match_dart:
+        if settings.pace == OFF or scene.match_dart:
             return None
         luck = self.luck(seen.visit)
         chance = luck.random()
@@ -734,7 +752,7 @@ class Sayings:
         found.sort(key=lambda one: -MOMENTS[one[0]].worth)
         for moment, seat in found:
             worth = MOMENTS[moment].worth
-            if chance >= worth * waited / PACE[settings.often]:
+            if chance >= worth * waited / PACE[settings.pace]:
                 continue
             fits = partial(scene.fits, moment=moment, seat=seat)
             told = self.told(
@@ -792,7 +810,7 @@ class Sayings:
         screen speaks its own."""
         settings = self.settings
         level = CHEEK.index(self.level(told["moment"], seats, told["seat"], now))
-        return settings.often != OFF and all(
+        return settings.pace != OFF and all(
             saying in EVERY
             and CHEEK.index(EVERY[saying].cheek) <= level
             and saying not in settings.banned
@@ -836,7 +854,7 @@ class Sayings:
         ]
         said = self.evening.said
         fresh = [saying for saying in fitting if saying.id not in said]
-        again = self.settings.often != SOMETIMES and not MOMENTS[moment].once
+        again = self.settings.pace != SOMETIMES and not MOMENTS[moment].once
         if not fresh and again:
             least = min((said[saying.id] for saying in fitting), default=0)
             fresh = [saying for saying in fitting if said[saying.id] == least]

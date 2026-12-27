@@ -111,6 +111,8 @@ export const loadShow = showLoader(import.meta.url);
 const BEST_STAYS = 6000;
 // How late the picture of the first trick may come, in milliseconds.
 const LATE = 3000;
+// Three doubles in one visit.
+const EXAMPLE = { type: "trick", trick: "three_doubles", mood: "cheer", level: "normal", seat: 1, times: 1, times_all: 1, golden: false, beds: ["D20", "D16", "D8"] };
 // Their titles are texts of the cards from then on, for skins as well.
 export const loadTricks = showLoader(import.meta.url, undefined, "homedarts-tricks.js", (made) => {
   const tricks = made.tricks();
@@ -373,6 +375,16 @@ export class Showtime {
     Object.assign(this, { late, surprised: true });
     await this.ask();
     if (this.late === late && this.show && this.stickers && Date.now() - began < LATE) this.show.follow(late);
+  }
+
+  // One of the surprises, for somebody who wants to know what they are: the one that the settings
+  // name as an example. Whether this scoreboard shows any now, `samples` says.
+  get samples() {
+    return this.tricks && this.rule(EXAMPLE) !== "off";
+  }
+
+  sample() {
+    return this.surprise({ facts: [EXAMPLE], clear: false, names: {}, stakes: null });
   }
 
   // A new best belongs to the 180 or the checkout that set it: one small line says it between the

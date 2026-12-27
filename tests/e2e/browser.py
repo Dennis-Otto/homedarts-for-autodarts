@@ -3976,6 +3976,16 @@ def accessibility_views(browser: Browser) -> list[tuple[str, str, list[dict]]]:
     scan("homedarts-demo/board · practice match")
     show(pages, f"{HA}/homedarts-auto/scoreboard")
     scan("homedarts-auto/scoreboard · practice match")
+    # The page "Sound & show", over the game.
+    sheet = f"{root}.querySelector('.sound-host')?.shadowRoot"
+    click(".sound-open")
+    wait_for(pages, f"() => {sheet}?.querySelector('dialog[open]')")
+    scan("homedarts-auto/scoreboard · Sound & show")
+    for page in pages:
+        page.evaluate(f"() => {sheet}.querySelector('[data-value=effects]').click()")
+    scan("homedarts-auto/scoreboard · the effects")
+    for page in pages:
+        page.evaluate(f"() => {sheet}.querySelector('[data-do=close]').click()")
     click("[data-dart='2']")
     wait_for(pages, f"() => {root}.querySelector('.pad')")
     scan("homedarts-auto/scoreboard · correcting a dart")
@@ -4967,6 +4977,201 @@ def party_fun(browser: Browser) -> None:
         page.close()
 
 
+# What is too small to tap on the page "Sound & show", or wider than its screen.
+SMALL_OR_WIDE = """
+(host) => [...host.shadowRoot.querySelectorAll('button, label')]
+  .filter((one) => one.offsetParent)
+  .map((one) => [one.textContent.trim().slice(0, 40), one.getBoundingClientRect()])
+  .filter(([, { left, right, height }]) => height < 44 || left < 0 || right > innerWidth)
+  .map(([words, { left, right, height }]) => [words, left, right, height])
+"""
+
+
+# What the button that ends the trial of a look lies on: words and buttons of the scoreboard.
+COVERED = """
+(host) => {
+  const card = host.getRootNode().host;
+  const button = host.shadowRoot.querySelector('.trying').getBoundingClientRect();
+  const lines = (one) => {
+    const range = document.createRange();
+    range.selectNodeContents(one);
+    return [...range.getClientRects()];
+  };
+  return [...card.shadowRoot.querySelectorAll('button, .pill, .title, .meta, .name, .big')]
+    .filter((one) => [...lines(one), ...(one.matches('button, .pill') ? [one.getBoundingClientRect()] : [])].some((box) =>
+      box.width && box.left < button.right && box.right > button.left && box.top < button.bottom && box.bottom > button.top))
+    .map((one) => one.textContent.trim());
+}
+"""
+
+
+# A skin with everything wrong that a page of skins can stumble over, and one with a long word.
+WRONG_SKINS = """
+() => {
+  const made = { version: '1.0', api: 1, issues: 'https://example.com', from: `${location.origin}/local/a.js` };
+  const word = 'Donaudampfschifffahrtsgesellschaft'.repeat(3);
+  const scenes = { game: () => { throw new Error('a fault'); } };
+  (window.homedartsSkins ??= []).push({ ...made, id: 'broken', name: { fr: 'Fragile' }, about: { en: {} }, picture: 'http://[', scenes });
+  (window.homedartsSkins ??= []).push({ ...made, id: 'long', name: word, about: word, author: word, scenes });
+}
+"""
+# And one with something to set, whose words are as long, beside a setting that is broken.
+OWN_SETTINGS = """
+() => (window.homedartsSkins ??= []).push({
+  id: 'neon', name: 'Neon', version: '1.0', api: 1, issues: 'https://example.com',
+  settings: [
+    { id: 'led', type: 'select', label: { en: 'LEDs', de: 'Farbe der LEDs' }, values: [{ value: 'green', label: { en: 'Green', de: 'Grün' } }, { value: 'red', label: { en: 'Red', de: 'Rot' } }], default: 'green' },
+    { id: 'broken', type: 'select', label: 'Broken', values: [null], default: 'a' },
+    { id: 'beeps', type: 'switch', label: { en: 'Beeps', de: 'Töne' }, default: true },
+    { id: 'glow', type: 'number', label: { en: 'Brightness', de: 'Donaudampfschifffahrtsgesellschaftshelligkeit' }, min: 0, max: 100, step: 10, unit: '%', default: 80 },
+    { id: 'color', type: 'color', label: { en: 'Frame', de: 'Rahmen' }, default: 'oklch(1 0 0)' },
+    { id: 'words', type: 'text', label: { en: 'Greeting', de: 'Begrüßung' }, default: '' },
+  ],
+  scenes: { game: ({ game }, ui) => ui.html`<p style="color: ${ui.settings.led}">${game.name}</p>` },
+})
+"""
+
+
+def keeps_the_keyboard(page: Page, host: Locator) -> None:
+    """Each choice builds the card anew, and the keyboard stays where it was: six steps of a
+    slider, faster than the board answers, and a switch that goes off and on again."""
+    at = "host => host.shadowRoot.activeElement?.dataset.key"
+    host.locator("[data-key='setting glow']").focus()
+    for _ in range(6):
+        page.keyboard.press("ArrowLeft")
+    expect(host.locator("[data-key='setting glow']")).to_have_value("20")
+    check(host.evaluate(at) == "setting glow", "A slider loses the keyboard")
+    switch = host.locator("[data-key='setting beeps']")
+    switch.focus()
+    for on in (False, True):
+        page.keyboard.press("Space")
+        expect(switch).to_be_checked(checked=on)
+        check(host.evaluate(at) == "setting beeps", "A switch loses the keyboard")
+
+
+def sound_and_show(browser: Browser) -> None:
+    """The page behind the button "Ton & Show": what a phone chooses for the evening and for
+    every screen, the tablet follows at once, and all of it goes back with two taps. A look
+    shows itself for some seconds and leaves nothing behind."""
+    tablet = browser.new_page(locale="de-DE", viewport={"width": 1280, "height": 800})
+    phone = browser.new_page(
+        locale="de-DE", viewport={"width": 390, "height": 844}, has_touch=True
+    )
+    pages = [tablet, phone]
+    for page in pages:
+        page.add_init_script(CAPTURE_ERRORS)
+        page.goto(f"{HA}/homedarts-auto/scoreboard")
+        page.locator("homedarts-scoreboard-card .scoreboard").wait_for(timeout=30000)
+    config = f"() => ({SCOREBOARD_CARDS})()[0]._config"
+    usual = tablet.evaluate(config)
+
+    def follows(name: str, value: object) -> None:
+        for page in pages:
+            page.wait_for_function(
+                f"([name, value]) => (({config})()[name] ?? null) === value",
+                arg=[name, value],
+                timeout=10000,
+            )
+
+    phone.locator("homedarts-scoreboard-card .sound-open").tap()
+    host = phone.locator("homedarts-scoreboard-card .sound-host")
+    expect(host.locator("h2")).to_have_text("Ton & Show", timeout=15000)
+
+    def tap(key: str) -> None:
+        host.locator(f"[data-key='{key}']").tap()
+
+    def fits(name: str) -> None:
+        small = host.evaluate(SMALL_OR_WIDE)
+        check(small == [], f"{name}: too small or too wide on a phone: {small[:5]}")
+        if ARTIFACTS:
+            phone.screenshot(path=str(Path(ARTIFACTS) / f"sound-{name}.png"))
+
+    fits("home")
+    # Children find no other words on the page of the sayings either.
+    tap("mood children")
+    tap("open sayings")
+    levels = host.locator("[data-level]")
+    expect(levels).to_have_count(1, timeout=15000)
+    expect(levels).to_have_attribute("data-level", "nice")
+    tap("back")
+    tap("mood usual")
+    # This dashboard has no surprises, and a mood brings none where nobody wants them.
+    tap("open effects")
+    tap("tricks rare")
+    follows("tricks", "rare")
+    tap("back")
+    tap("mood party")
+    follows("tricks", "party")
+    tap("mood calm")
+    follows("moments", "light")
+    follows("call_sayings", False)
+    tap("mood usual")
+    follows("moments", usual["moments"])
+    phone.evaluate(WRONG_SKINS)
+    for page in pages:
+        page.evaluate(OWN_SETTINGS)
+    for name in ("voice", "sayings", "calls", "look", "effects"):
+        tap(f"open {name}")
+        fits(name)
+        if name != "effects":
+            tap("back")
+    tap("where false")
+    tap("moments off")
+    phone.wait_for_function(f"() => ({config})().moments === 'off'")
+    check(
+        tablet.evaluate(config)["moments"] == usual["moments"],
+        "What is for one screen alone reaches the other one",
+    )
+    tap("back")
+    tap("open look")
+    # What a look lets somebody set stands below it, for all screens or for one.
+    tap("skin neon")
+    expect(host.locator("[data-setting]")).to_have_count(5)
+    host.locator("[data-key='setting led']").select_option("1")
+    own = f"() => JSON.stringify(({config})().skin_neon ?? null)"
+    for page in pages:
+        page.wait_for_function(f'() => ({own})() === \'{{"led":"red"}}\'')
+    # A color that isn't red, green and blue is no black field.
+    expect(host.locator("[data-key='setting color']")).to_have_value("#ffffff")
+    fits("look-settings")
+    keeps_the_keyboard(phone, host)
+    for page in pages:
+        page.wait_for_function(
+            f"() => ({config})().skin_neon.glow === 20 && ({config})().skin_neon.beeps"
+        )
+    tap("where false")
+    tap("setting beeps")
+    phone.wait_for_function(f"() => ({config})().skin_neon.beeps === false")
+    check(
+        tablet.evaluate(f"() => ({config})().skin_neon.beeps") is True,
+        "A setting of a look for one screen alone reaches the other one",
+    )
+    tap("try standard")
+    # The page is out of the way, and comes back with a tap anywhere.
+    expect(host.locator("dialog")).not_to_be_visible()
+    covered = host.evaluate(COVERED)
+    check(covered == [], f"The way back lies on {covered}")
+    host.locator(".shield").tap()
+    expect(host.locator("dialog")).to_be_visible()
+    # A look that nobody saw says why.
+    tap("try broken")
+    host.locator(".shield").tap()
+    broken = host.locator(".look", has=phone.locator("[data-key='try broken']"))
+    expect(broken).to_contain_text("Nicht zu sehen: Es gab einen Fehler")
+    tap("back")
+    tap("reset")
+    tap("reset")
+    follows("tricks", usual["tricks"])
+    follows("moments", usual["moments"])
+    follows("skin_neon", None)
+    phone.keyboard.press("Escape")
+    expect(host).to_have_count(0)
+    errors = [error for page in pages for error in page_errors(page, [])]
+    check(not errors, f"Console problems: {errors}")
+    for page in pages:
+        page.close()
+
+
 # The rows of the result of a training plan, whether all of it stands in its card, whether its
 # buttons are in sight, and whether no game has a smaller name than the line below it.
 PLAN_RESULT = f"""
@@ -5362,7 +5567,8 @@ def strategy_editor(browser: Browser) -> None:
     form.wait_for(timeout=15000)
     fields = form.evaluate("(element) => element.schema.map((field) => field.name)")
     check(
-        fields == ["device_id", "title", "theme", "scoreboard", "overlay_view"],
+        fields
+        == ["device_id", "title", "theme", "chosen", "scoreboard", "overlay_view"],
         f"Strategy editor fields {fields}",
     )
     # What the caller has to say besides the numbers is kept by the board at once.
@@ -6361,6 +6567,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("the end of a match", 1, lambda: end_of_a_match(browser)),
         Step("big moments", 1, lambda: big_moments(browser)),
         Step("party fun", 1, lambda: party_fun(browser)),
+        Step("sound and show", 1, lambda: sound_and_show(browser)),
         Step("training plan", 1, lambda: training_plan(browser)),
         Step("new game screen", 1, lambda: lobby(browser)),
         Step(
@@ -6414,7 +6621,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step(
             "scoreboard editor",
             1,
-            lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 12),
+            lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 13),
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
         Step("a theme of the dashboard", 1, lambda: dashboard_theme(browser)),

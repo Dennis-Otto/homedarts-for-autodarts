@@ -277,6 +277,7 @@ export function cardBases(Base) {
       this._message = null;
       this._index = entityIndex(hass, deviceId);
       this._ids = resolveKeys(this._index, this.constructor.keys);
+      this._layer(deviceId);
       // The formats of the user profile change what the card shows as much as a state does, and
       // light and dark what a look draws.
       const states = [hass.locale, this._look && hass.themes, ...this._watched().map((id) => (id ? this._relevant(id, hass.states[id]) : undefined))];
@@ -298,6 +299,9 @@ export function cardBases(Base) {
       this._watchedStates = states;
       this._update();
     }
+
+    // What lies over the settings of the card, see the scoreboard.
+    _layer() {}
 
     _t(key) {
       return translate(this._hass, key);

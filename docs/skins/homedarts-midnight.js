@@ -3,6 +3,10 @@
 (window.homedartsSkins ??= []).push({
   id: "midnight",
   name: { en: "Midnight", de: "Mitternacht" },
+  about: { en: "Dark blue, for a room without light.", de: "Dunkelblau, für einen Raum ohne Licht." },
+  // The picture for whoever chooses a look, beside this file.
+  from: import.meta.url,
+  picture: "homedarts-midnight.webp",
   version: "1.0.0",
   api: 1,
   issues: "https://github.com/Dennis-Otto/homedarts-for-autodarts/issues",

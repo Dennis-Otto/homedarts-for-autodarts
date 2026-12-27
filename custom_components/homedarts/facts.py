@@ -823,7 +823,7 @@ class Teller(Moments):
         if match.over:
             return self._due_after(now)
         if (
-            match.sayings.settings.often == OFF
+            match.sayings.settings.pace == OFF
             or not match.mode.playing
             or match.bulling
             or match.bot_up
@@ -852,7 +852,7 @@ class Teller(Moments):
         clock.called += not clock.darts
         # Not always, and one that wasn't called at first isn't later either.
         chance = match.sayings.luck(match.visit_id).random()
-        if chance >= CALLS[settings.often]:
+        if chance >= CALLS[settings.pace]:
             return False
         facts = self._speak(moment, seat, now, None)
         for fact in facts:
@@ -889,7 +889,7 @@ class Teller(Moments):
         are chances for it."""
         match = self._match
         sayings, seats = match.sayings, match.seats_taken
-        often = sayings.settings.often
+        often = sayings.settings.pace
         if often == OFF:
             return None
         if chances and true.keys().isdisjoint(host.SURE):
@@ -1000,7 +1000,7 @@ class Teller(Moments):
         if (
             self.closed is None
             or self.after >= len(host.AFTER)
-            or self._match.sayings.settings.often == OFF
+            or self._match.sayings.settings.pace == OFF
         ):
             return None
         moment, wait = host.AFTER[self.after]

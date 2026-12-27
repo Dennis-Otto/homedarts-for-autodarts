@@ -19,7 +19,7 @@ import { Screen } from "./screen.js";
 
 const SKINS = ["first", "chalk", "midnight"];
 const CARD_LANGUAGES = { en: "English", de: "Deutsch", nl: "Nederlands", fr: "Français", es: "Español" };
-const SKIN_FILES = { chalk: ["kalam.woff2"] };
+const SKIN_FILES = { chalk: ["kalam.woff2", "homedarts-chalk.webp"], midnight: ["homedarts-midnight.webp"] };
 const DOCS = "https://dennis-otto.github.io/homedarts-for-autodarts/";
 
 // How long a dart, and an empty board, stay before the next move, and how long a moment shows

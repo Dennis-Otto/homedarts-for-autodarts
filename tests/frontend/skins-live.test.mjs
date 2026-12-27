@@ -97,6 +97,9 @@ test("a skin runs anew after each change, with what is wrong in a corner", async
   assert.notEqual(registry.known.get("mine"), before);
   registry.failed(registry.known.get("mine"), "x01", new Error("odd"));
   assert.match(sign(), /\n✕ failed in x01 \(odd\)$/);
+  // Also what no skin is made of.
+  registry.add({ ...skin(), get version() { throw new Error("odd"); } });
+  assert.match(sign(), /\n✕ the skin mine can't be read \(odd\)$/);
 
   // A mistake in the file leaves the skin of before, and says so.
   runs["/local/homedarts-mine.js"] = () => {

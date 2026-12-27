@@ -34,6 +34,7 @@ from .evening import key_of
 from .films import async_films
 from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import CLIP_RECORDED, signed
+from .household import CHANGES, USUAL
 from .listeners import Listener, async_listen
 from .moods import EXPRESSIVE, Feeling, Mood
 from .pack_files import Voice
@@ -50,7 +51,7 @@ from .plans import (
 )
 from .practice import PARTY_PLAYERS
 from .profiles import NAME_LENGTH, clean_name
-from .sayings import CHEEK, IDS, OFF, PACE, SAYINGS
+from .sayings import CHEEK, CHILDREN, IDS, MOODS, NICE, OFF, PACE, SAYINGS
 from .voice_budget import MOST
 from .voice_names import (
     MAX_NAMES,
@@ -116,6 +117,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_sayings)
     websocket_api.async_register_command(hass, ws_speaker)
     websocket_api.async_register_command(hass, ws_set_sayings)
+    websocket_api.async_register_command(hass, ws_set_household)
 
 
 def _no_board(connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -700,21 +702,26 @@ def ws_sayings(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Every saying of the caller in a language, for the scoreboard that says them and
-    the list in its settings, and what the people at the board chose."""
+    the list in its settings, and what the people at the board chose. While children play
+    along, it is only the nice ones, and how many more there are."""
     board = _board(hass, msg["device_id"])
     if board is None:
         _no_board(connection, msg)
         return
     language = speaks(msg["language"])
+    settings = board.games.sayings
+    every = [saying for some in SAYINGS[language].values() for saying in some]
+    told = [one for one in every if one.cheek == NICE or not settings.nice]
     connection.send_result(
         msg["id"],
         {
             "language": language,
-            "settings": board.games.sayings.stored(),
+            "settings": settings.stored(),
+            "nice": settings.nice,
+            "more": len(every) - len(told),
             "sayings": [
                 {key: value for key, value in saying._asdict().items() if value}
-                for sayings in SAYINGS[language].values()
-                for saying in sayings
+                for saying in told
             ],
         },
     )
@@ -738,19 +745,28 @@ async def ws_set_sayings(
 ) -> None:
     """What the caller of a board has to say, and what nobody wants to hear again, which
     holds for every board. For every user who may control the board; only an administrator
-    takes the lock for children off."""
+    takes the lock for children off, and nobody chooses worse words while they play."""
     board = _board(hass, msg["device_id"])
     if board is None:
         _no_board(connection, msg)
         return
     if not _controls(hass, connection, msg, board):
         return
-    unlocks = msg.get("children") is False and board.games.sayings.children
+    settings = board.games.sayings
+    unlocks = msg.get("children") is False and settings.children
     if unlocks and not connection.user.is_admin:
         connection.send_error(
             msg["id"],
             websocket_api.ERR_UNAUTHORIZED,
             "Only an administrator unlocks it",
+        )
+        return
+    nice = settings.mood == CHILDREN or msg.get("children", settings.children)
+    if nice and msg.get("cheek", NICE) != NICE:
+        connection.send_error(
+            msg["id"],
+            websocket_api.ERR_NOT_ALLOWED,
+            "While children play, only the nice sayings",
         )
         return
     wanted = {
@@ -763,7 +779,46 @@ async def ws_set_sayings(
         other: AutodartsGamesCoordinator | None = entry.runtime_data.local
         if other is not None and other is not board and "banned" in msg:
             await other.async_set_sayings(banned=msg["banned"])
-    connection.send_result(msg["id"], board.games.sayings.stored())
+    connection.send_result(msg["id"], settings.stored())
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/set_household",
+        vol.Required("device_id"): str,
+        # What isn't named stays as it is.
+        vol.Optional("mood"): vol.In([USUAL, *MOODS]),
+        vol.Optional("options"): CHANGES,
+        vol.Optional("everybody"): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_set_household(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The mood of the evening and what holds on every screen of a board, see
+    household.py. Everybody who may control the board chooses the mood; only an
+    administrator ends the one with children early, says what holds for good, and lets
+    others say it."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        _no_board(connection, msg)
+        return
+    if not _controls(hass, connection, msg, board):
+        return
+    household = board.games.household
+    grown = household.mood == CHILDREN and msg.get("mood", CHILDREN) != CHILDREN
+    for_good = "options" in msg and not household.everybody
+    if (grown or for_good or "everybody" in msg) and not connection.user.is_admin:
+        connection.send_error(
+            msg["id"],
+            websocket_api.ERR_UNAUTHORIZED,
+            "Only an administrator changes that",
+        )
+        return
+    wanted = {key: msg[key] for key in ("mood", "options", "everybody") if key in msg}
+    await board.async_set_household(**wanted)
+    connection.send_result(msg["id"], household.snapshot())
 
 
 @websocket_api.websocket_command(

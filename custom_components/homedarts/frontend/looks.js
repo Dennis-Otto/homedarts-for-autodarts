@@ -9,6 +9,7 @@ import { containerQueries, LegacyContainers, styles } from "./older-browsers.js"
 import { cssColor, documentation, fill, formatNumber, formatPercent, language, pageText, translate } from "./texts.js";
 import { dartKey, dartPoints, visitThrows } from "./entities.js";
 import { brightness, onCast, onDark } from "./page.js";
+import { cardsVersion } from "./new-version.js";
 import { tileWords } from "./styles.js";
 import { hitLabel } from "./training.js";
 import {
@@ -42,6 +43,7 @@ const LOOK_TOOLS = {
   brightness,
   bullOffLeaders,
   bustText,
+  cardsVersion,
   containerQueries,
   cssColor,
   dartKey,
@@ -127,6 +129,7 @@ export function lookAhead(card, until) {
   let timer;
   const stop = () => clearTimeout(timer);
   return {
+    fate: "loading",
     draw(middle) {
       stop();
       const left = until - Date.now();

@@ -80,6 +80,22 @@ Save it, install it as a single file and choose it.
 - **`issues`** is the page where people report what is wrong with the skin.
 - **`api: 1`** is the interface that the skin is made for.
 
+**For those who choose a look,** a skin can say more about itself. All of it is optional:
+
+```js
+  about: { en: "A dark hall with a crowd", de: "Eine dunkle Halle mit Publikum" },
+  author: "Sam",
+  from: import.meta.url,
+  picture: "night.webp",
+  needs: "2.24",
+```
+
+The page Sound & show introduces your skin with it:
+
+- **`about`** is one sentence about what people see, and **`author`** is who made it.
+- **`picture`** is a file beside the skin, taken in the middle of a game: 16:9, some 640 by 360 pixels and less than 100 kB.
+- **`needs`** is the first version of HomeDarts that has all that the skin uses. An older one shows the standard look and says that it needs a newer HomeDarts.
+
 homedarts-chalk.js is a skin to go on from: some hundred lines that draw every game on every screen, with the marks of Cricket, the numbers of Killer and a font of its own. Everything that a skin can use, with a comment for each part, is in homedarts-skin.d.ts. Visual Studio Code reads it: put it beside your file, begin the file with `/// <reference path="homedarts-skin.d.ts" />`, and the editor completes the fields inside of `push({ … })` as you type.
 
 **You work with an AI?** Give it homedarts-skins.txt: the rules, the types, the examples and the state of every game in one file. Then say what you have in mind.
@@ -146,6 +162,8 @@ planResult: ({ steps }, ui) =>
 ```
 
 The card keeps its title and that sentence above the scene, and its buttons for the next training and a new game below it. Without this scene, or where it returns `null`, the result has the standard look in your colors. This part is new and can still change.
+
+In the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html), *Training plan finished* shows one, and the idea *The result of a training plan* draws it in your first skin.
 
 ## Colors
 
@@ -281,7 +299,7 @@ const pages = {
 
 ## Settings, fonts and files
 
-- **`settings`** is a list of what users can choose: `select`, `switch`, `number`, `text` or `color`. The card editor shows them, and `ui.settings` has their values.
+- **`settings`** is a list of what users can choose: `select`, `switch`, `number`, `text` or `color`. The card editor shows them, and so does Sound & show on the scoreboard. `ui.settings` has their values. An `id` has up to 64 lower-case letters, digits and `_`, and a text as a value up to 200 letters. A setting that is broken is left out, and the others stay.
 - **`fonts`** loads fonts that lie beside the skin, each once a scene has text in it, as *Chalk* does. A font has a licence: put its text beside it. `@font-face` in `styles` does nothing.
 - **`pictures`** has your pictures of the games for the new game screen, by the names of the games: `{ 501: "501.svg", killer: "killer.png" }`. Each is a square of 200 by 200 pixels or a drawing, without words, as the name stands beside it. Make one or all of them: a game without one keeps that of the card, which takes a tint of your `accent`.
 - **`shape`** is the width of a scene divided by its height, where the card has no height of its own.
@@ -383,6 +401,22 @@ export interface Skin extends Partial<SkinParts> {
   api: 1;
   /** Where people report what is wrong with the skin: a page with `https://`. The card names it beside an error, so that your bugs reach you. */
   issues: string;
+  /** One sentence about the look, for those who choose one: what they see, such as `"A hall in 3D, with a crowd."` */
+  about?: LocalText;
+  /** Who made it, as they want to be called. It stands beside the look for everybody at home. */
+  author?: string;
+  /**
+   * What the look looks like, as a file beside this one: `"arcade.webp"`. Take it in the middle of a game, 16:9, some
+   * 640 by 360 pixels and less than 100 kB: it shows about 300 pixels wide, and loads with the list of all looks. Needs
+   * `from`. Without one, the list shows the name of the look in place of it.
+   */
+  picture?: string;
+  /**
+   * The first version of HomeDarts that has all that the skin uses: `"2.24"`. An older one shows the standard
+   * look and says that it needs a newer HomeDarts, in place of a skin with holes. Leave it out if the skin does without
+   * what a HomeDarts doesn't have.
+   */
+  needs?: string;
   /** What users can set. The card editor shows it in this order below the look. */
   settings?: Setting[];
   /** `import.meta.url` of this file: the place of all other files of the skin. */
@@ -530,12 +564,13 @@ export interface Colors {
 export type Setting = SelectSetting | SwitchSetting | NumberSetting | TextSetting | ColorSetting;
 
 interface SettingBase {
-  /** Lower-case letters, digits and `_`. It never changes. */
+  /** Lower-case letters, digits and `_`, 64 at most. It never changes. */
   id: string;
   label: LocalText;
 }
 export interface SelectSetting extends SettingBase {
   type: "select";
+  /** Each value is a text of at most 200 letters. */
   values: { value: string; label: LocalText }[];
   default: string;
 }
@@ -2233,11 +2268,13 @@ const game = ({ game, match, room }, ui) => {
 const chalk = {
   id: "chalk",
   name: { en: "Chalk", de: "Kreide" },
+  about: { en: "Every game in chalk on a green board.", de: "Jedes Spiel mit Kreide auf einer grünen Tafel." },
   version: "1.0.0",
   api: 1,
   issues: "https://github.com/Dennis-Otto/homedarts-for-autodarts/issues",
-  // The card loads the font from the place of this file, once a game is drawn.
+  // The card looks for the font and the picture, which is for whoever chooses a look, beside this file.
   from: import.meta.url,
+  picture: "homedarts-chalk.webp",
   fonts: [{ family: "Kalam", file: "kalam.woff2", weight: "100 900" }],
   settings: [{ id: "chalk", type: "color", label: { en: "Colored chalk", de: "Bunte Kreide" }, default: "#ffd866" }],
   colors: { background: "#22312b", text: "#f4f1e6", muted: "#c3cbc2", line: "#5b6d64", accent: "#ffd866", tile: "#2d3f37" },
@@ -2249,7 +2286,7 @@ const chalk = {
 
 # The state of every game
 
-Each player stands once, in game.players. "= game.players[0]" means: the same object. The evening (state.evening) stands with the first game alone.
+Each player stands once, in game.players. "= game.players[0]" means: the same object. The evening, the board and the room (state.evening, state.board, state.room) stand with the first game alone.
 
 ### x01 (101): the leg won, the darts still in the board
 
@@ -2423,8 +2460,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"id": 1790884800003, "visit": 3, "type": "visit", "dart": null, "beds": ["25"], "points": 25, "scored": null, "marks": null, "bust": false, "worth": null, "great": 0, "player": "= game.players[1]"}
     ]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "bull_off",
     "kind": "bull_off",
@@ -2524,8 +2559,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"id": 1790884800022, "visit": 6, "type": "leg_won", "dart": 2, "winners": ["= game.players[0]"], "decides": "leg", "how": "darts", "checkout": null, "darts": 8, "player": "= game.players[0]"}
     ]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "cricket",
     "kind": "cricket",
@@ -2622,8 +2655,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800010, "visit": 4, "type": "dart", "dart": 1, "bed": "S20", "points": 20, "target": "20", "player": "= game.players[2]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "cricket",
     "kind": "cut_throat",
@@ -2730,8 +2761,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
   "darts": [],
   "visit": {"id": 3, "points": 0, "scored": null, "marks": 0, "worth": null, "great": 0, "bust": false, "done": false, "events": []},
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "cricket",
     "kind": "tactics",
@@ -2842,8 +2871,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"id": 1790884800005, "visit": 2, "type": "visit", "dart": null, "beds": ["S15", "S15", "S15"], "points": 45, "scored": null, "marks": 4, "bust": false, "worth": {"value": 4, "unit": "marks", "words": "4 marks"}, "great": 0, "player": "= game.players[0]"}
     ]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "cricket",
     "kind": "wild_mouse",
@@ -2943,8 +2970,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800005, "visit": 3, "type": "dart", "dart": 1, "bed": "T9", "points": 27, "target": "18", "player": "= game.players[1]"}, {"id": 1790884800006, "visit": 3, "type": "number_closed", "dart": 1, "row": 3, "target": "9", "dead": false, "player": "= game.players[1]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "cricket",
     "kind": "random_cricket",
@@ -3041,8 +3066,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800006, "visit": 3, "type": "dart", "dart": 1, "bed": "S14", "points": 14, "target": "18", "player": "= game.players[1]"}, {"id": 1790884800007, "visit": 3, "type": "number_shown", "dart": 1, "row": 1, "target": "14", "player": "= game.players[1]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "cricket",
     "kind": "hidden_cricket",
@@ -3159,8 +3182,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"id": 1790884800005, "visit": 2, "type": "match_won", "dart": 3, "winners": ["= game.players[0]"], "player": "= game.players[0]"}
     ]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "party",
     "kind": "shanghai",
@@ -3246,8 +3267,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800010, "visit": 4, "type": "dart", "dart": 1, "bed": "S16", "points": 16, "target": "16", "player": "= game.players[0]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "party",
     "kind": "halve_it",
@@ -3341,8 +3360,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"id": 1790884800051, "visit": 18, "type": "life_lost", "dart": 2, "by": "= game.players[0]", "lives": 2, "player": "= game.players[3]"}
     ]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "party",
     "kind": "killer",
@@ -3573,8 +3590,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800144, "visit": 66, "type": "dart", "dart": 1, "bed": "S17", "points": 17, "target": "17", "player": "= game.players[0]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "party",
     "kind": "golf",
@@ -3705,8 +3720,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800008, "visit": 4, "type": "dart", "dart": 1, "bed": "D2", "points": 4, "target": "2", "player": "= game.players[0]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "party",
     "kind": "baseball",
@@ -3795,8 +3808,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800006, "visit": 5, "type": "dart", "dart": 1, "bed": "S5", "points": 5, "target": null, "player": "= game.players[0]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "party",
     "kind": "count_up",
@@ -3903,8 +3914,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800006, "visit": 4, "type": "dart", "dart": 1, "bed": "S20", "points": 20, "target": "13", "player": "= game.players[0]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "party",
     "kind": "bermuda",
@@ -3991,8 +4000,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800012, "visit": 4, "type": "dart", "dart": 1, "bed": "S4", "points": 4, "target": "4", "player": "= game.players[0]"}, {"id": 1790884800013, "visit": 4, "type": "target_done", "dart": 1, "target": "4", "hits": 1, "player": "= game.players[0]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "party",
     "kind": "round_the_world",
@@ -4084,8 +4091,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"id": 1790884800008, "visit": 4, "type": "visit", "dart": null, "beds": ["T20"], "points": 60, "scored": 0, "marks": null, "bust": true, "worth": {"value": 0, "unit": "points", "words": "0"}, "great": 0, "player": "= game.players[0]"}
     ]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "party",
     "kind": "gotcha",
@@ -4183,8 +4188,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"id": 1790884800005, "visit": 2, "type": "visit", "dart": null, "beds": ["S1", "S5", "T2"], "points": 12, "scored": null, "marks": null, "bust": false, "worth": {"value": 2, "unit": "hits", "words": "2 hits"}, "great": 0, "player": "= game.players[0]"}
     ]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "training",
     "kind": "around_the_clock",
@@ -4257,8 +4260,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"id": 1790884800002, "visit": 2, "type": "dart", "dart": 2, "bed": "S2", "points": 2, "target": "D2", "player": "= game.players[0]"}
     ]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "training",
     "kind": "doubles",
@@ -4330,8 +4331,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"id": 1790884800004, "visit": 3, "type": "visit", "dart": null, "beds": ["T20"], "points": 60, "scored": null, "marks": null, "bust": true, "worth": {"value": 0, "unit": "points", "words": "0"}, "great": 0, "player": "= game.players[0]"}
     ]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "training",
     "kind": "checkout",
@@ -4403,8 +4402,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800004, "visit": 3, "type": "dart", "dart": 1, "bed": "S20", "points": 20, "target": "T20", "player": "= game.players[0]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "training",
     "kind": "checkout_121",
@@ -4476,8 +4473,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800002, "visit": 3, "type": "dart", "dart": 1, "bed": "S3", "points": 3, "target": "S1", "player": "= game.players[0]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "training",
     "kind": "catch_40",
@@ -4551,8 +4546,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800005, "visit": 3, "type": "dart", "dart": 1, "bed": "D2", "points": 4, "target": "D2", "player": "= game.players[0]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "training",
     "kind": "bobs_27",
@@ -4623,8 +4616,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800018, "visit": 8, "type": "dart", "dart": 1, "bed": "D1", "points": 2, "target": "D1", "player": "= game.players[0]"}, {"id": 1790884800019, "visit": 8, "type": "target_done", "dart": 1, "target": "D1", "hits": 1, "player": "= game.players[0]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "training",
     "kind": "jdc_challenge",
@@ -4694,8 +4685,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800005, "visit": 3, "type": "dart", "dart": 1, "bed": "T2", "points": 6, "target": "2", "player": "= game.players[0]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "training",
     "kind": "singles",
@@ -4765,8 +4754,6 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "done": false,
     "events": [{"id": 1790884800004, "visit": 3, "type": "dart", "dart": 1, "bed": "T20", "points": 60, "target": "T20", "player": "= game.players[0]"}]
   },
-  "board": {"name": "Board", "status": "ready", "byHand": false},
-  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
     "mode": "training",
     "kind": "treble_20",

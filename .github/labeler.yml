@@ -127,6 +127,7 @@
           - custom_components/homedarts/elevenlabs.py
           - custom_components/homedarts/engines.py
           - custom_components/homedarts/films.py
+          - custom_components/homedarts/household.py
           - custom_components/homedarts/listeners.py
           - custom_components/homedarts/moods.py
           - custom_components/homedarts/pack_*.py
@@ -141,6 +142,7 @@
           - tests/frontend/**
           - tests/test_card*.py
           - tools/sounds/**
+          - tests/test_household.py
 "area: blueprints":
   - changed-files:
       - any-glob-to-any-file:

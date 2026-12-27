@@ -42,7 +42,9 @@ Home Assistant 2026.10 and older have no Marketplace yet: there, [HACS](#install
 
 ## Choose a look
 
-Open the editor of the scoreboard card, or in the [automatic dashboard](cards.md#automatic-dashboard) the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, section *Scoreboard view*. **Look** offers *Standard* and every skin that you have installed. The settings of the skin, if it has any, show right below.
+**At the scoreboard:** [**Sound & show**](scoreboard.md#sound-and-show) → **Look** shows every skin that you have installed, with its picture and who made it, and where one can't run here, why. **Try for 10 seconds** puts it on the scoreboard before you decide.
+
+**In the settings,** where a skin has its own settings, too: open the editor of the scoreboard card, or in the [automatic dashboard](cards.md#automatic-dashboard) the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, section *Scoreboard view*. **Look** offers *Standard* and every skin that you have installed. The settings of the skin, if it has any, show right below.
 
 A tablet at the wall that is showing the scoreboard already gets a skin that you have just installed on your phone by itself.
 
@@ -70,8 +72,8 @@ In HACS, and for a skin that the Marketplace doesn't list, the address is all yo
 
 A small skin needs no Marketplace: put its files into the folder `www` of your configuration, such as `www/homedarts-chalk.js`, and add `/local/homedarts-chalk.js` in **Settings → Dashboards**, menu (⋮) → **Resources**, as a *JavaScript module*. Two small ones, both free to use and to change:
 
-- [homedarts-chalk.js](skins/homedarts-chalk.js) and its font [kalam.woff2](skins/kalam.woff2), side by side in `www`: *Chalk*, the picture above, for every game. Without the font, it writes in plain letters.
-- [homedarts-midnight.js](skins/homedarts-midnight.js): *Midnight*, the standard look in the colors of the night
+- [homedarts-chalk.js](skins/homedarts-chalk.js) with its font [kalam.woff2](skins/kalam.woff2) and its [picture](skins/homedarts-chalk.webp), side by side in `www`: *Chalk*, as at the top of this page, for every game. Without the font, it writes in plain letters.
+- [homedarts-midnight.js](skins/homedarts-midnight.js) with its [picture](skins/homedarts-midnight.webp): *Midnight*, the standard look in the colors of the night
 
 <img src="images/en/skin-midnight.png" alt="The scoreboard with the skin Midnight during a 301 match: the standard look in white on a dark violet gradient, with a violet frame around Alex, who throws" width="760">
 
@@ -133,6 +135,22 @@ You need some HTML and CSS. A skin is one file of JavaScript, and this is a whol
 - **`version`** stands in the console beside an error and in the address of the files, so a new version reaches every browser at once.
 - **`issues`** is the page where people report what is wrong with the skin.
 - **`api: 1`** is the interface that the skin is made for.
+
+**For those who choose a look,** a skin can say more about itself. All of it is optional:
+
+```js
+  about: { en: "A dark hall with a crowd", de: "Eine dunkle Halle mit Publikum" },
+  author: "Sam",
+  from: import.meta.url,
+  picture: "night.webp",
+  needs: "2.24",
+```
+
+The page [Sound & show](scoreboard.md#sound-and-show) introduces your skin with it:
+
+- **`about`** is one sentence about what people see, and **`author`** is who made it.
+- **`picture`** is a file beside the skin, taken in the middle of a game: 16:9, some 640 by 360 pixels and less than 100 kB.
+- **`needs`** is the first version of HomeDarts that has all that the skin uses. An older one shows the standard look and says that it needs a newer HomeDarts.
 
 [homedarts-chalk.js](skins/homedarts-chalk.js) is a skin to go on from: some hundred lines that draw every game on every screen, with the marks of Cricket, the numbers of Killer and a font of its own. Everything that a skin can use, with a comment for each part, is in [homedarts-skin.d.ts](skins/homedarts-skin.d.ts). Visual Studio Code reads it: put it beside your file, begin the file with `/// <reference path="homedarts-skin.d.ts" />`, and the editor completes the fields inside of `push({ … })` as you type.
 
@@ -200,6 +218,8 @@ planResult: ({ steps }, ui) =>
 ```
 
 The card keeps its title and that sentence above the scene, and its buttons for the next training and a new game below it. Without this scene, or where it returns `null`, the result has the standard look in your colors. This part is new and can still change.
+
+In the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html), *Training plan finished* shows one, and the idea *The result of a training plan* draws it in your first skin.
 
 ## Colors
 
@@ -335,7 +355,7 @@ const pages = {
 
 ## Settings, fonts and files
 
-- **`settings`** is a list of what users can choose: `select`, `switch`, `number`, `text` or `color`. The card editor shows them, and `ui.settings` has their values.
+- **`settings`** is a list of what users can choose: `select`, `switch`, `number`, `text` or `color`. The card editor shows them, and so does [Sound & show](scoreboard.md#sound-and-show) on the scoreboard. `ui.settings` has their values. An `id` has up to 64 lower-case letters, digits and `_`, and a text as a value up to 200 letters. A setting that is broken is left out, and the others stay.
 - **`fonts`** loads fonts that lie beside the skin, each once a scene has text in it, as *Chalk* does. A font has a licence: put its text beside it. `@font-face` in `styles` does nothing.
 - **`pictures`** has your pictures of the games for the new game screen, by the names of the games: `{ 501: "501.svg", killer: "killer.png" }`. Each is a square of 200 by 200 pixels or a drawing, without words, as the name stands beside it. Make one or all of them: a game without one keeps that of the card, which takes a tint of your `accent`.
 - **`shape`** is the width of a scene divided by its height, where the card has no height of its own.

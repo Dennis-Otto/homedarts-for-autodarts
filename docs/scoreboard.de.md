@@ -10,7 +10,7 @@ Ein Tablet oder Fernseher neben dem Board macht deinen Dartraum zur Bühne: der 
 
 <img src="images/de/scoreboard.webp" alt="Animation: die Anzeigetafel in einem 501-Match; nach jeder Aufnahme wechselt der Wurf zwischen Alex und Sam, und Alex checkt 141 mit T20 T19 D12 zum Sieg" width="760">
 
-**Auf dieser Seite:** [Was du brauchst](#was-du-brauchst) · [Den Bildschirm einrichten](#den-bildschirm-einrichten) · [Vollbild](#vollbild) · [Auf dem Fernseher mit Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) · [Quer, hochkant und Fernseher](#quer-hochkant-und-fernseher) · [Das nächste Spiel wählen](#das-nächste-spiel-wählen) · [Während des Spiels](#während-des-spiels) · [Darts korrigieren und eingeben](#darts-korrigieren-und-eingeben) · [Turniere](#turniere) · [Der Caller](#der-caller) · [Zwischen den Spielen: Ruhemodus](#zwischen-den-spielen-ruhemodus) · [Nach einem Update](#nach-einem-update) · [Stream-Overlay](#stream-overlay) · [Tipps](#tipps) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt)
+**Auf dieser Seite:** [Was du brauchst](#was-du-brauchst) · [Den Bildschirm einrichten](#den-bildschirm-einrichten) · [Vollbild](#vollbild) · [Auf dem Fernseher mit Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) · [Quer, hochkant und Fernseher](#quer-hochkant-und-fernseher) · [Das nächste Spiel wählen](#das-nächste-spiel-wählen) · [Während des Spiels](#während-des-spiels) · [Darts korrigieren und eingeben](#darts-korrigieren-und-eingeben) · [Turniere](#turniere) · [Ton und Show](#ton-und-show) · [Der Caller](#der-caller) · [Zwischen den Spielen: Ruhemodus](#zwischen-den-spielen-ruhemodus) · [Nach einem Update](#nach-einem-update) · [Stream-Overlay](#stream-overlay) · [Tipps](#tipps) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt)
 
 ## Was du brauchst
 
@@ -208,6 +208,35 @@ Zwischen zwei Matches wartet das nächste Match mit seinem Countdown über der T
 <img src="images/de/tournament-table.png" alt="Das Turnier jeder gegen jeden mit vier Spielern auf der Anzeigetafel zwischen zwei Matches: als Nächstes Lea gegen Sam mit Countdown und die Tabelle mit Alex vorn mit 4 Punkten" width="760">
 
 Die Tabelle ordnet nach Punkten, zwei für einen Sieg und einen für ein [Unentschieden](games.de.md#best-of-und-unentschieden), wenn das Turnier keine anderen vorgibt, dann nach der Entscheidung bei Gleichstand aus den [Turnierregeln](games.de.md#turnierregeln). Im Turnierbaum gleitet, wer weiterkommt, in die nächste Runde. [Alle Details](cards.de.md#turniere).
+
+## Ton und Show
+
+**Ton & Show** oben rechts auf der Anzeigetafel öffnet eine Seite für alles, was ihr hört und seht: lauter oder leiser, ein ruhiger Abend, eine andere Stimme, ein anderes Aussehen. Niemand muss dafür in die Einstellungen von Home Assistant, und nichts ist weiter weg als drei Tipps. Auf dem Handy ist die Taste das Bild eines Lautsprechers mit einem Stern.
+
+Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, was immer gilt:
+
+- **Dieser Bildschirm:** der Caller an oder aus, und wie laut. Das gilt nur für dieses eine Gerät.
+- **Heute Abend:** die Stimmung, auf allen Bildschirmen des Boards. Sie geht von selbst: Sechs Stunden nach dem letzten Dart ist alles wieder wie immer.
+
+    | Stimmung | Was sie tut |
+    | --- | --- |
+    | **Wie immer** | Was ihr weiter unten gewählt habt |
+    | **Party** | Der Caller sagt etwas, so oft es geht, und die [Überraschungen](tricks.de.md) kommen, so oft es geht |
+    | **Ruhig** | Nur die Ansagen: keine Sprüche, keine Überraschungen, keine Filme und kein Publikum |
+    | **Mit Kindern** | Nur Nettes, und niemand wird geneckt |
+
+    Eine Stimmung schaltet nie ein, was ihr ausgeschaltet habt, und sie bringt nie schlimmere Worte, als ihr erlaubt habt. *Mit Kindern* geht auch, wenn der Caller aus ist, und nur ein Administrator beendet es früher. Bis dahin hat auch die Seite der Sprüche nur die netten, auch in ihren Hörproben.
+
+- **So soll es immer sein:** die Stimme, die Sprüche, die Effekte, das Aussehen und die Ansagen. Ein Tipp öffnet jedes davon, ein Tipp auf eure Wahl genügt, und zu speichern gibt es nichts. Jede Seite fragt, wo die Wahl gilt: auf **allen Bildschirmen** des Boards oder auf **nur diesem hier**.
+
+**Erst hören und sehen.** ▶ neben einer Stimme und neben jeder Stufe der Sprüche spielt eine Hörprobe, **Eine zeigen** spielt eine Überraschung, und **10 Sekunden ausprobieren** legt ein Aussehen auf die Anzeigetafel, über euer Spiel oder über ein Beispiel. Das Spiel geht dabei weiter, und ein Tipp irgendwohin bringt die Seite zurück. Unter einem Aussehen steht, wer es gemacht hat, und wie flüssig es auf diesem Bildschirm lief, sobald ihr es dort ausprobiert habt, oder warum es nicht zu sehen war. Was ein [Skin](skins.de.md) einstellen lässt, etwa seine Farben oder seine Musik, steht unter ihm, sobald ihr ihn gewählt habt, für alle Bildschirme oder für diesen hier.
+
+**Gäste und Administratoren.** Wer das Board bedienen darf, ändert diesen Bildschirm und den heutigen Abend. Was immer und auf allen Bildschirmen gilt, ändern Administratoren; alle anderen sehen es mit einem Schloss. Mit **Alle dürfen das ändern** unten auf der Seite gibt ein Administrator es für alle frei.
+
+**Nichts geht verloren.** Die Seite ändert nie euer Dashboard. Was jemand hier wählt, liegt über dessen Einstellungen, und **Alles wie eingestellt** nimmt alles davon zurück. Die Editoren der Karte und des Dashboards sagen, wenn stattdessen etwas auf dieser Seite gewählt ist, mit einer Taste, die es zurücknimmt.
+
+- **Deine Wahl:** `sound_button: false` blendet die Taste aus. Auf einem Fernseher mit Home Assistant Cast und im [Stream-Overlay](#stream-overlay) gibt es sie nicht, weil dort niemand tippen kann; beide folgen dem, was für alle Bildschirme gewählt ist.
+- **Für Automationen:** Das Attribut [`household`](entities.de.md#attribute-von-übungsspiel-restpunkte) des Übungssensors sagt, welche Stimmung gilt.
 
 ## Der Caller
 

@@ -41,6 +41,7 @@ import { scoreboardCard } from "./scoreboard-card.js";
 import { playersCard } from "./players-card.js";
 import { leaderboardCard } from "./leaderboard-card.js";
 import { doublesCard } from "./doubles-card.js";
+import { chosenElements } from "./chosen-note.js";
 import { sayingsElements } from "./sayings-picker.js";
 import { voiceElements } from "./voice-picker.js";
 
@@ -83,6 +84,9 @@ export * from "./editors.js";
 export * from "./dashboard.js";
 export * from "./looks.js";
 export * from "./dresser.js";
+export * from "./moods.js";
+export * from "./sound-button.js";
+export * from "./chosen-note.js";
 export * from "./new-version.js";
 export * from "./card-base.js";
 export * from "./live-card.js";
@@ -99,6 +103,7 @@ export function createElements(Base) {
     ...strategyElements(Base),
     ...voiceElements(Base),
     ...sayingsElements(Base),
+    ...chosenElements(Base),
     [CARD_TYPE]: liveCard(PadCard),
     [TRAINING_TYPE]: trainingCard(CardBase),
     [STATUS_TYPE]: statusCard(CardBase),

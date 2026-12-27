@@ -111,6 +111,8 @@ export const SCOREBOARD_DEFAULTS = {
   // A button that shows the scoreboard alone on the whole screen, which then stays on.
   fullscreen_button: true,
   keep_awake: true,
+  // A button beside that of the caller, for everything that somebody hears and sees.
+  sound_button: true,
   // The caller speaks only when switched on, and a tap unlocks the sound.
   caller: false,
   call_scores: true,

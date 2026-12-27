@@ -42,6 +42,10 @@ const scenes: Partial<Record<Kind, Scene<GameState>>> = {
 };
 export const night: Skin = {
   ...base,
+  about: { en: "A dark hall", de: "Eine dunkle Halle" },
+  author: "Sam",
+  picture: "night.webp",
+  needs: "2.24",
   settings: [{ id: "speed", type: "number", label: "Speed", min: 0, max: 1, step: 0.1, default: 0.5 }],
   colors: (state, ui) => (state?.game.kind === "killer" ? { background: "red" } : { accent: String(ui.settings.speed) }),
   pictures: { 501: "501.svg", killer: "killer.png" },

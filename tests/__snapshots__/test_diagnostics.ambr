@@ -147,6 +147,17 @@
         'evening': '**REDACTED**',
         'fresh': False,
         'game': 501,
+        'household': dict({
+          'everybody': False,
+          'mood': None,
+          'options': dict({
+          }),
+          'sayings': dict({
+            'cheek': 'nice',
+            'children': False,
+            'often': 'sometimes',
+          }),
+        }),
         'in_mode': 'straight',
         'last_leg': None,
         'leg': 1,
@@ -572,6 +583,17 @@
         'evening': '**REDACTED**',
         'fresh': False,
         'game': None,
+        'household': dict({
+          'everybody': False,
+          'mood': None,
+          'options': dict({
+          }),
+          'sayings': dict({
+            'cheek': 'nice',
+            'children': False,
+            'often': 'sometimes',
+          }),
+        }),
         'in_mode': 'straight',
         'last_leg': None,
         'leg': None,

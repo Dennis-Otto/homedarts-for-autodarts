@@ -24,6 +24,7 @@ from custom_components.homedarts.sayings import (
     ALWAYS,
     CHEEK,
     CHEEKY,
+    CHILDREN,
     FOLDER,
     HEARD,
     HOST,
@@ -1476,6 +1477,7 @@ async def test_the_words_and_what_is_wanted_of_them(
     assert found["language"] == "de"
     assert found["settings"] == Settings().stored()
     assert len(found["sayings"]) == len(WORDS["de"])
+    assert (found["nice"], found["more"]) == (False, 0)
     assert next(one for one in found["sayings"] if one["moment"] == "bot_won") == {
         "id": "de_bot_won_01",
         "moment": "bot_won",
@@ -1514,6 +1516,48 @@ async def test_the_words_and_what_is_wanted_of_them(
     ):
         assert not (await ask(**wrong))["success"]
     assert not (await ask("sayings", device_id="nobody", language="de"))["success"]
+
+
+@pytest.mark.expected_errors
+@pytest.mark.parametrize("lock", [True, False])
+async def test_children_find_no_other_words_on_any_page(
+    hass, aioclient_mock, hass_ws_client, device_registry, lock
+):
+    """Not with the lock of the settings, and not with the mood of the evening, which
+    leaves the settings as they are; also an administrator would hear a sample aloud."""
+    entry = await setup_local(hass, aioclient_mock)
+    local = entry.runtime_data.local
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, local.board_id), entry.entry_id
+    )
+    client = await hass_ws_client(hass)
+
+    async def ask(kind: str = "set_sayings", **data) -> dict:
+        message = {"type": f"homedarts/{kind}", "device_id": device.id, **data}
+        await client.send_json_auto_id(message)
+        return await client.receive_json()
+
+    await ask(cheek=UNFILTERED)
+    if lock:
+        await ask(children=True)
+    else:
+        await ask("set_household", mood=CHILDREN)
+    told = (await ask("sayings", language="en"))["result"]
+    assert told["nice"]
+    assert {one["cheek"] for one in told["sayings"]} == {NICE}
+    assert len(told["sayings"]) + told["more"] == len(WORDS["en"]) > told["more"] > 0
+    assert told["settings"]["children"] is lock
+    for cheek in (CHEEKY, UNFILTERED):
+        assert (await ask(cheek=cheek))["error"]["code"] == "not_allowed"
+    assert (await ask(often=OFTEN))["success"]
+    assert local.games.sayings.cheek == UNFILTERED
+    # Whoever takes the lock off can choose again, though not on an evening with children.
+    if lock:
+        assert (await ask(children=False, cheek=CHEEKY))["success"]
+    else:
+        await ask("set_household", mood="usual")
+    assert not (await ask("sayings", language="en"))["result"]["nice"]
+    assert (await ask(cheek=CHEEKY))["success"]
 
 
 async def test_who_only_looks_on_changes_nothing(

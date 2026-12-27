@@ -29,6 +29,7 @@ const ELEMENTS = [
   "homedarts-strategy-editor",
   "ha-form-homedarts_voice",
   "ha-form-homedarts_sayings",
+  "ha-form-homedarts_chosen",
   "homedarts-card",
   "homedarts-training-card",
   "homedarts-status-card",

@@ -4,12 +4,14 @@
  */
 
 import { Live } from "./live.js";
-import { settingFault, wordsOf } from "./settings.js";
+import { nameIn, rowsOf, settingFault, wordsOf } from "./settings.js";
 
 const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "moment", "prepare", "sounds", "pictures", "pages"];
-const FIELDS = ["id", "name", "version", "api", "issues", "settings", "from", "file", ...PARTS];
+const FIELDS = ["id", "name", "version", "api", "issues", "about", "author", "picture", "needs", "settings", "from", "file", ...PARTS];
 const SCENES = ["game", "planResult"];
 const API = 1;
+// The version of HomeDarts that a skin can ask for, as a text: the number 2.30 is 2.3.
+const isVersion = (needs) => typeof needs === "string" && /^\d+\.\d+(?:\.\d+)?$/.test(needs);
 // What draws WebGL with the processor, by the names that browsers have for it.
 const PROCESSOR = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 // A file that doesn't come is asked for again after these milliseconds: a tablet wakes up
@@ -33,6 +35,16 @@ const SEEK_AGAIN = 60000;
 // A mark that is younger belongs to another page that draws at this very moment.
 const MOMENT = 2000;
 
+// Whether a version such as 2.24 is newer than that of the cards, which has all three parts.
+function newer(needs, version) {
+  const [mine, theirs] = [needs, version].map((one) => one.split(".").map((part) => parseInt(part, 10)));
+  for (const place of [0, 1, 2]) {
+    const more = (mine[place] ?? 0) - theirs[place];
+    if (more) return more > 0;
+  }
+  return false;
+}
+
 // How many letters two words differ by (Levenshtein).
 function distance(one, other) {
   let row = Array.from({ length: other.length + 1 }, (_, place) => place);
@@ -50,6 +62,15 @@ function distance(one, other) {
 function meant(field, known) {
   const found = known.find((name) => distance(field.toLowerCase(), name) < 3);
   return found ? `, did you mean ${found}?` : "";
+}
+
+// Whether a skin says where its file came from, and not something else in that place.
+function isAddress(from) {
+  try {
+    return Boolean(new URL(from));
+  } catch {
+    return false;
+  }
 }
 
 const store = {
@@ -70,16 +91,30 @@ const store = {
   },
 };
 
+// Words for each language, read once: a skin whose words break is none, and nobody meets them later.
+const readOnce = (words) => (words && typeof words === "object" ? { ...words } : words);
+
+// What somebody threw, which can be anything.
+function wordsOfError(error) {
+  try {
+    return String(error?.message ?? error);
+  } catch {
+    return "an error without words";
+  }
+}
+
 // A skin as the page knows it: what its file said, and what became of its parts.
 class Skin {
   constructor(said) {
-    const { id, version, api, issues, settings, from, file } = said;
-    Object.assign(this, { id, name: said.name ?? id, version: String(version ?? ""), issues, from, file });
+    const { id, version, api, about, author, picture, needs, settings, file } = said;
+    const from = isAddress(said.from) ? said.from : undefined;
+    const issues = typeof said.issues === "string" ? said.issues : undefined;
+    Object.assign(this, { id, name: readOnce(said.name ?? id), version: String(version ?? ""), issues, about, author, picture, needs, from, file });
     this.settings = [];
     this.said = { settings, api };
     // The parts, once they are there; those of a small skin are at once.
     this.parts = file ? null : said;
-    // Why the skin can't show: "newer", "loading" failed, or "hung" a page.
+    // Why the skin can't show: "newer", "loading" failed, "hung" a page, or "failed" when it was read.
     this.trouble = null;
     this.tries = 0;
     this.failures = new Map();
@@ -95,17 +130,20 @@ class Skin {
   }
 
   get title() {
-    return `${wordsOf(this.name, "en")} ${this.version}`.trim();
+    return `${nameIn(this, "en")} ${this.version}`.trim();
   }
 }
 
 export class Registry {
-  // `games` are the names of the games that the card knows.
-  constructor(load = (address) => import(address), games = []) {
+  // `games` are the names of the games that the card knows, `version` is that of the cards, null where
+  // nobody knows it, as on the website.
+  constructor(load = (address) => import(address), { games = [], version = null } = {}) {
     this.games = games;
+    this.version = version;
     this.known = new Map();
-    // The looks of the cards on the page.
+    // The looks of the cards on the page, and who else wants to know when a skin has changed.
     this.looks = new Set();
+    this.watchers = new Set();
     this.load = load;
     // The skins that somebody chose and this page doesn't have, by their ids: when it looked for each,
     // and why it isn't there, "missing" or "unloaded". And what the page told the user of any skin.
@@ -165,13 +203,41 @@ export class Registry {
 
   // Registering ----------------------------------------------------------------------------
 
+  // A skin is the work of somebody else: whatever is wrong with one costs that one alone, and all
+  // the others are there.
   add(said) {
-    const id = said?.id;
-    if (typeof id !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(id) || id === "standard") {
-      console.warn(`HomeDarts: a skin needs an id of 2 to 32 lower-case letters, digits and hyphens, not ${JSON.stringify(id)}`);
-      return;
+    let id = null;
+    let skin = null;
+    try {
+      id = said?.id;
+      if (typeof id !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(id) || id === "standard") {
+        console.warn(`HomeDarts: a skin needs an id of 2 to 32 lower-case letters, digits and hyphens, not ${JSON.stringify(id)}`);
+        return;
+      }
+      skin = new Skin(said);
+      this.take(skin, said);
+    } catch (error) {
+      const text = `can't be read (${wordsOfError(error)})`;
+      if (skin) {
+        skin.trouble = "failed";
+        this.complain(skin, text, error);
+      } else {
+        const who = typeof id === "string" ? `the skin ${id}` : "a skin";
+        console.warn(`HomeDarts: ${who} ${text}`, error);
+        this.live?.tell(`✕ ${who} ${text}`);
+      }
     }
-    const skin = new Skin(said);
+    this.changed(id);
+  }
+
+  // A skin has come, or its parts have.
+  changed(id) {
+    for (const look of this.looks) look.changed(id);
+    for (const tell of this.watchers) tell();
+  }
+
+  take(skin, said) {
+    const { id } = skin;
     const before = this.known.get(id);
     if (before) {
       console.info(`HomeDarts: the skin ${skin.title} takes the place of ${before.title}`);
@@ -182,13 +248,15 @@ export class Registry {
     if (Number(skin.said.api) !== API) {
       skin.trouble = "newer";
       this.complain(skin, `is made for the interface ${skin.said.api}, and this HomeDarts has ${API}`);
+    } else if (this.version && isVersion(skin.needs) && newer(skin.needs, this.version)) {
+      skin.trouble = "newer";
+      this.complain(skin, `needs HomeDarts ${skin.needs}, and this is ${this.version}`);
     } else this.check(skin, said);
     // Whoever makes a skin has mended it by now.
     if (this.isHung(skin) && !this.live?.running) {
       skin.trouble = "hung";
       this.complain(skin, "stopped the page twice, so it stays off until it has another version");
     }
-    for (const look of this.looks) look.changed(id);
   }
 
   check(skin, said) {
@@ -198,6 +266,11 @@ export class Registry {
     if (!wordsOf(skin.name, "en")) this.hint(skin, "name needs a text, or one for each language with en");
     if (!skin.version) this.hint(skin, "version is missing, by which a browser tells new files from old ones");
     if (!/^https:\/\//.test(skin.issues ?? "")) this.hint(skin, "issues needs the page where people report what is wrong");
+    if (skin.about !== undefined && !wordsOf(skin.about, "en")) this.hint(skin, "about needs a sentence, or one for each language with en");
+    if (skin.author !== undefined && typeof skin.author !== "string") this.hint(skin, "author has to be a name");
+    if (skin.needs !== undefined && !isVersion(skin.needs)) this.hint(skin, 'needs has to be a version of HomeDarts as a text, such as "2.24"');
+    if (skin.picture !== undefined && typeof skin.picture !== "string") this.hint(skin, "picture has to be the name of a file");
+    else if (skin.picture && !complete(skin.picture) && !skin.from) this.hint(skin, "picture needs from: import.meta.url beside it");
     if (skin.file && !skin.from) this.hint(skin, "file needs from: import.meta.url beside it");
     for (const setting of Array.isArray(skin.said.settings) ? skin.said.settings : []) {
       const fault = settingFault(setting);
@@ -346,7 +419,7 @@ export class Registry {
       }
     }
     skin.loading = false;
-    for (const look of this.looks) look.changed(skin.id);
+    this.changed(skin.id);
   }
 
   // A file that was missing may be there now that the card is back.
@@ -359,13 +432,16 @@ export class Registry {
   // A browser takes @font-face only from the page, never from the styles of a scene, and loads
   // such a font once a text needs it.
   addFonts(skin) {
-    for (const { family, file, weight = "normal", style = "normal" } of skin.parts.fonts ?? []) {
+    const fonts = skin.parts.fonts ?? [];
+    if (!Array.isArray(fonts)) this.hint(skin, "fonts has to be a list, such as [{ family, file }]");
+    for (const said of Array.isArray(fonts) ? fonts : []) {
       try {
+        const { family, file, weight = "normal", style = "normal" } = said;
         const font = new window.FontFace(family, `url("${this.address(skin, file)}")`, { weight, style, display: "swap" });
         document.fonts.add(font);
         skin.fonts.push(font);
       } catch (error) {
-        this.hint(skin, `the font ${family} can't be used: ${error.message}`);
+        this.hint(skin, `the font ${said?.family} can't be used: ${error.message}`);
       }
     }
   }
@@ -408,7 +484,25 @@ export class Registry {
   // The name of a look, or what was asked for where nobody knows it.
   nameOf(id, language) {
     const skin = this.known.get(id);
-    return skin ? wordsOf(skin.name, language) : id;
+    return skin ? nameIn(skin, language) : id;
+  }
+
+  // What a skin says of itself, for a page that shows them all. A picture whose address is none is
+  // left out.
+  saysOf(skin, language) {
+    const { about, author, picture } = skin;
+    const said = { name: nameIn(skin, language), about: wordsOf(about, language), author: wordsOf(author, language), picture: null };
+    if (!picture || typeof picture !== "string") return said;
+    try {
+      return { ...said, picture: this.address(skin, picture) };
+    } catch {
+      return said;
+    }
+  }
+
+  // And what it lets somebody set, with what holds of it.
+  rowsOf({ settings }, stored, color, language) {
+    return rowsOf(settings, stored, color, language);
   }
 
   // Faults ---------------------------------------------------------------------------------

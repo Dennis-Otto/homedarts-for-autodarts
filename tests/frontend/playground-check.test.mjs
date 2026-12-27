@@ -45,6 +45,18 @@ const skin = (scene, more = "") =>
 const draws = (html, more) => skin(`({ game, visit, board }, ui) => ui.html\`${html}\``, more);
 const codes = (found) => found.map(({ code, text }) => code ?? text);
 
+test("the check draws what a training plan brought as well", async (t) => {
+  // Nothing here is about its speed.
+  t.mock.method(performance, "now", () => 0);
+  const plan = (row) => skin("({ game }, ui) => ui.html`<b>${game.note}</b>`", "").replace("scenes: {", `scenes: { planResult: ({ steps }, ui) => ui.html\`\${steps.map((step) => ui.html\`<p>${row}</p>\`)}\`,`);
+  const { made, check } = await showing(plan("${step.name} ${step.value}"));
+  assert.deepEqual(codes(await check("game", { name: "training-plan" })), []);
+  made.show({ ...VIEW, skin: "mine", name: "training-plan", move: RECORDED["training-plan"].moves.length - 1 });
+  assert.match(made.scene().textContent, /Doubles training 11\s*Bob's 27 69\s*Singles training 13/);
+  const wrong = await showing(plan("${String(step.names)}"));
+  assert.deepEqual(new Set(codes(await wrong.check("game", { name: "training-plan" }))), new Set(["broken"]));
+});
+
 test("the skins of the documentation pass the check, in games of each kind", async (t) => {
   // How long a drawing works: other tests run beside this one, and its clock goes on while it waits
   // for the processor.
@@ -54,7 +66,7 @@ test("the skins of the documentation pass the check, in games of each kind", asy
   });
   const names = ["101-draw", "301-teams", "treble-20"];
   for (const file of readdirSync(SKINS).filter((name) => name.endsWith(".js"))) {
-    const { made, check } = await showing(readFileSync(new URL(file, SKINS), "utf8").replace("import.meta.url", '"blob:null/x"'), { "kalam.woff2": "font" });
+    const { made, check } = await showing(readFileSync(new URL(file, SKINS), "utf8").replace("import.meta.url", '"blob:null/x"'), { "kalam.woff2": "font", "homedarts-chalk.webp": "picture", "homedarts-midnight.webp": "picture" });
     const plan = planOf(names);
     assert.deepEqual([...new Set(plan.map(({ size }) => size))], Object.keys(SIZES));
     const found = [];

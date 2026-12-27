@@ -53,6 +53,22 @@ export interface Skin extends Partial<SkinParts> {
   api: 1;
   /** Where people report what is wrong with the skin: a page with `https://`. The card names it beside an error, so that your bugs reach you. */
   issues: string;
+  /** One sentence about the look, for those who choose one: what they see, such as `"A hall in 3D, with a crowd."` */
+  about?: LocalText;
+  /** Who made it, as they want to be called. It stands beside the look for everybody at home. */
+  author?: string;
+  /**
+   * What the look looks like, as a file beside this one: `"arcade.webp"`. Take it in the middle of a game, 16:9, some
+   * 640 by 360 pixels and less than 100 kB: it shows about 300 pixels wide, and loads with the list of all looks. Needs
+   * `from`. Without one, the list shows the name of the look in place of it.
+   */
+  picture?: string;
+  /**
+   * The first version of HomeDarts that has all that the skin uses: `"2.24"`. An older one shows the standard
+   * look and says that it needs a newer HomeDarts, in place of a skin with holes. Leave it out if the skin does without
+   * what a HomeDarts doesn't have.
+   */
+  needs?: string;
   /** What users can set. The card editor shows it in this order below the look. */
   settings?: Setting[];
   /** `import.meta.url` of this file: the place of all other files of the skin. */
@@ -200,12 +216,13 @@ export interface Colors {
 export type Setting = SelectSetting | SwitchSetting | NumberSetting | TextSetting | ColorSetting;
 
 interface SettingBase {
-  /** Lower-case letters, digits and `_`. It never changes. */
+  /** Lower-case letters, digits and `_`, 64 at most. It never changes. */
   id: string;
   label: LocalText;
 }
 export interface SelectSetting extends SettingBase {
   type: "select";
+  /** Each value is a text of at most 200 letters. */
   values: { value: string; label: LocalText }[];
   default: string;
 }

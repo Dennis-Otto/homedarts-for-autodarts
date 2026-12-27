@@ -42,7 +42,9 @@ Home Assistant 2026.10 und älter haben noch keinen Marketplace: Dort installier
 
 ## Aussehen wählen
 
-Öffne den Editor der Anzeigetafel-Karte oder im [automatischen Dashboard](cards.de.md#automatisches-dashboard) oben rechts den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, Abschnitt *Ansicht Anzeigetafel*. **Aussehen** bietet *Standard* und jeden Skin, den du installiert hast. Hat der Skin Einstellungen, stehen sie gleich darunter.
+**An der Anzeigetafel:** [**Ton & Show**](scoreboard.de.md#ton-und-show) → **Aussehen** zeigt jeden Skin, den du installiert hast, mit seinem Bild und wer ihn gemacht hat, und wo einer hier nicht läuft, warum. **10 Sekunden ausprobieren** legt ihn auf die Anzeigetafel, bevor du dich entscheidest.
+
+**In den Einstellungen,** wo ein Skin auch seine eigenen Einstellungen hat: Öffne den Editor der Anzeigetafel-Karte oder im [automatischen Dashboard](cards.de.md#automatisches-dashboard) oben rechts den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, Abschnitt *Ansicht Anzeigetafel*. **Aussehen** bietet *Standard* und jeden Skin, den du installiert hast. Hat der Skin Einstellungen, stehen sie gleich darunter.
 
 Ein Tablet an der Wand, das die Anzeigetafel schon zeigt, holt sich einen Skin, den du gerade auf dem Handy installiert hast, von selbst.
 
@@ -70,8 +72,8 @@ In HACS, und für einen Skin, den der Marketplace nicht führt, reicht die Adres
 
 Ein kleiner Skin braucht keinen Marketplace: Leg seine Dateien in den Ordner `www` deiner Konfiguration, etwa als `www/homedarts-chalk.js`, und füge unter **Einstellungen → Dashboards**, Menü (⋮) → **Ressourcen**, `/local/homedarts-chalk.js` als *JavaScript-Modul* hinzu. Zwei kleine, beide frei zu benutzen und zu ändern:
 
-- [homedarts-chalk.js](skins/homedarts-chalk.js) und seine Schrift [kalam.woff2](skins/kalam.woff2), nebeneinander in `www`: *Kreide*, das Bild oben, für jedes Spiel. Ohne die Schrift schreibt er in schlichten Buchstaben.
-- [homedarts-midnight.js](skins/homedarts-midnight.js): *Mitternacht*, das gewohnte Aussehen in den Farben der Nacht
+- [homedarts-chalk.js](skins/homedarts-chalk.js) mit seiner Schrift [kalam.woff2](skins/kalam.woff2) und seinem [Bild](skins/homedarts-chalk.webp), nebeneinander in `www`: *Kreide*, wie oben auf dieser Seite, für jedes Spiel. Ohne die Schrift schreibt er in schlichten Buchstaben.
+- [homedarts-midnight.js](skins/homedarts-midnight.js) mit seinem [Bild](skins/homedarts-midnight.webp): *Mitternacht*, das gewohnte Aussehen in den Farben der Nacht
 
 <img src="images/de/skin-midnight.png" alt="Die Anzeigetafel mit dem Skin Mitternacht während eines 301-Matches: das gewohnte Aussehen in Weiß auf einem dunklen violetten Verlauf, mit einem violetten Rahmen um Alex, der wirft" width="760">
 
@@ -133,6 +135,22 @@ Du brauchst etwas HTML und CSS. Ein Skin ist eine Datei in JavaScript, und das h
 - **`version`** steht in der Konsole neben einem Fehler und in der Adresse der Dateien; so erreicht eine neue Version jeden Browser sofort.
 - **`issues`** ist die Seite, auf der Leute melden, was am Skin nicht stimmt.
 - **`api: 1`** ist die Schnittstelle, für die der Skin gemacht ist.
+
+**Für alle, die ein Aussehen auswählen,** kann ein Skin mehr über sich sagen. Alles davon ist freiwillig:
+
+```js
+  about: { en: "A dark hall with a crowd", de: "Eine dunkle Halle mit Publikum" },
+  author: "Sam",
+  from: import.meta.url,
+  picture: "night.webp",
+  needs: "2.24",
+```
+
+Damit stellt die Seite [Ton & Show](scoreboard.de.md#ton-und-show) deinen Skin vor:
+
+- **`about`** ist ein Satz darüber, was man sieht, und **`author`** sagt, wer ihn gemacht hat.
+- **`picture`** ist eine Datei neben dem Skin, aufgenommen mitten in einem Spiel: 16:9, etwa 640 mal 360 Pixel und unter 100 kB.
+- **`needs`** ist die erste Version von HomeDarts, die alles hat, was der Skin nutzt. Eine ältere zeigt das Standard-Aussehen und sagt, dass er ein neueres HomeDarts braucht.
 
 [homedarts-chalk.js](skins/homedarts-chalk.js) ist ein Skin zum Weitermachen: rund hundert Zeilen, die jedes Spiel auf jedem Bildschirm zeichnen, mit den Marks von Cricket, den Zahlen von Killer und einer eigenen Schrift. Alles, was ein Skin benutzen kann, steht mit einem Kommentar zu jedem Teil in [homedarts-skin.d.ts](skins/homedarts-skin.d.ts), auf Englisch. Visual Studio Code liest sie: Leg sie neben deine Datei, beginne die Datei mit `/// <reference path="homedarts-skin.d.ts" />`, und der Editor ergänzt die Felder innerhalb von `push({ … })`, während du schreibst.
 
@@ -200,6 +218,8 @@ planResult: ({ steps }, ui) =>
 ```
 
 Die Karte behält über der Szene ihren Titel und diesen Satz und darunter die Knöpfe für das nächste Training und ein neues Spiel. Ohne diese Szene, oder wo sie `null` zurückgibt, sieht das Ergebnis aus wie im Standard, in deinen Farben. Dieser Teil ist neu und kann sich noch ändern.
+
+Auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) zeigt *Trainingsplan beendet* eines, und die Idee *Das Ergebnis eines Trainingsplans* zeichnet es in deinem ersten Skin.
 
 ## Farben
 
@@ -335,7 +355,7 @@ const pages = {
 
 ## Einstellungen, Schriften und Dateien
 
-- **`settings`** ist eine Liste dessen, was Nutzer wählen können: `select`, `switch`, `number`, `text` oder `color`. Der Editor der Karte zeigt sie, und `ui.settings` hat ihre Werte.
+- **`settings`** ist eine Liste dessen, was Nutzer wählen können: `select`, `switch`, `number`, `text` oder `color`. Der Editor der Karte zeigt sie, und auf der Anzeigetafel auch [Ton & Show](scoreboard.de.md#ton-und-show). `ui.settings` hat ihre Werte. Eine `id` hat bis zu 64 Kleinbuchstaben, Ziffern und `_`, und ein Text als Wert bis zu 200 Zeichen. Eine kaputte Einstellung fehlt dort, und die anderen bleiben.
 - **`fonts`** lädt Schriften, die neben dem Skin liegen, jede erst, wenn eine Szene Text in ihr hat, wie bei *Kreide*. Eine Schrift hat eine Lizenz: Leg ihren Text daneben. `@font-face` in `styles` bewirkt nichts.
 - **`pictures`** hat deine Bilder der Spiele für die Spielauswahl, unter den Namen der Spiele: `{ 501: "501.svg", killer: "killer.png" }`. Jedes ist ein Quadrat von 200 mal 200 Pixeln oder eine Zeichnung, ohne Worte, denn der Name steht daneben. Mach eines oder alle: Ein Spiel ohne eigenes behält das der Karte, das einen Hauch von deinem `accent` annimmt.
 - **`shape`** ist die Breite einer Szene geteilt durch ihre Höhe, wo die Karte keine eigene Höhe hat.

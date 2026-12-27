@@ -223,9 +223,9 @@ test("what somebody types runs at once and is there after a reload", async () =>
   await open({ kept });
   assert.match($("code").value, /#00ff00/);
   assert.equal($("undo").hidden, true);
-  // A skin of the documentation that the address asks for, with its font, and back.
+  // A skin of the documentation that the address asks for, with its font and its picture, and back.
   await open({ kept, search: "?skin=chalk" });
-  assert.deepEqual([$("code").value.includes("Kalam"), Object.keys(page.files)], [true, ["homedarts-chalk.js", "kalam.woff2"]]);
+  assert.deepEqual([$("code").value.includes("Kalam"), Object.keys(page.files)], [true, ["homedarts-chalk.js", "kalam.woff2", "homedarts-chalk.webp"]]);
   await press($("undo"));
   assert.match($("code").value, /#00ff00/);
   await choose("start", "midnight");
@@ -340,7 +340,7 @@ test("many colors are behind a button", async () => {
 
 test("ideas change the code, one after the other, and show what they are about", async () => {
   const { stage } = await open();
-  assert.equal($("idealist").children.length, 7);
+  assert.equal($("idealist").children.length, 8);
   await press(named(TEXT.en.idea_accent));
   await pass(250);
   assert.match(last(stage, "run").files["homedarts-first.js"], /#ff4fa3/);
@@ -353,7 +353,12 @@ test("ideas change the code, one after the other, and show what they are about",
   await pass(250);
   assert.match(last(stage, "run").files["homedarts-first.js"], /pictures: \{\n {4}501: "data:image/);
   assert.equal(last(stage).choosing, true);
-  assert.equal($("idealist").children.length, 4);
+  assert.equal($("idealist").children.length, 5);
+  // The one for the end of a training plan shows it.
+  await press(named(TEXT.en.idea_plan));
+  await pass(500);
+  await pass(600);
+  assert.deepEqual([last(stage).name, last(stage).move], ["training-plan", RECORDED["training-plan"].moves.length - 1]);
   await type("nothing of it");
   assert.equal($("ideas").hidden, true);
 });

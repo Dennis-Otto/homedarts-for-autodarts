@@ -6,14 +6,20 @@
 import { cssColor } from "./texts.js";
 import { SCOREBOARD_DEFAULTS } from "./entities.js";
 
-// How bright a color is, from 0 to 1, as the browser reads it: rgb(), or for a color of a wider
-// space color(), or one that says its lightness itself. null for what is no color, and for one
-// that lets most of what lies behind it through.
-export function brightness(card, value) {
+// A color as the browser reads it on this card, such as rgb(255, 0, 0); empty for what is none.
+export function readColor(card, value) {
   const probe = card.shadowRoot.appendChild(document.createElement("i"));
   probe.style.color = value;
   const read = window.CSS.supports("color", value) ? window.getComputedStyle(probe).color : "";
   probe.remove();
+  return read;
+}
+
+// How bright a color is, from 0 to 1, as the browser reads it: rgb(), or for a color of a wider
+// space color(), or one that says its lightness itself. null for what is no color, and for one
+// that lets most of what lies behind it through.
+export function brightness(card, value) {
+  const read = readColor(card, value);
   const [first, green, blue, opaque = 1] = (read.replace(/^color\([\w-]+/, "").match(/-?[\d.]+(?:e-?\d+)?/gi) ?? []).map(Number);
   if (blue === undefined || opaque < 0.5) return null;
   // A lightness of 0.6 looks as bright as a gray of 0.5.
@@ -58,7 +64,7 @@ export function overlayOf(config) {
 }
 
 // Nobody taps a stream: the overlay has no new game screen, idle mode, caller, keypad,
-// corrections, status or full-screen button, and only the whole picture has room for
+// corrections, status or other buttons, and only the whole picture has room for
 // the summary of a match.
 export function overlayConfig(config) {
   const overlay = overlayOf(config);
@@ -68,6 +74,7 @@ export function overlayConfig(config) {
     full_height: false,
     show_status: false,
     fullscreen_button: false,
+    sound_button: false,
     keep_awake: false,
     caller: false,
     lobby: false,

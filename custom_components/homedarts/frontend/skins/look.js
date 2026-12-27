@@ -69,8 +69,9 @@ export class Look {
     // last of the game, whatever shows.
     this.middle = null;
     this.said = null;
-    // The colors where no scene shows a game, see colorless().
+    // The colors where no scene shows a game, see colorless(), and whether the card wears any.
     this.plain = null;
+    this.colored = false;
     // The sounds that a scene asked for before the show was there.
     this.early = [];
     // When the scene began anew, as it had lost its WebGL context.
@@ -156,6 +157,22 @@ export class Look {
     if (!skin) return registry.sought.get(id)?.trouble ?? null;
     if (skin.trouble) return skin.trouble;
     return middle && !this.stage && skin.failures.has(kindOf(middle)) ? "failed" : null;
+  }
+
+  // What somebody sees of this look now, for the page where they try it: "drawn", or why it isn't:
+  // the trouble, "loading" while it is on its way, "standard" where it leaves a game to that, or null
+  // while the card has no game to show, such as without its board.
+  get fate() {
+    const { middle, plain, registry, shown, skin, trouble } = this;
+    if (trouble) return trouble;
+    if (registry.off) return "standard";
+    if (!skin?.parts) return "loading";
+    if (!middle) return null;
+    if (shown) return "drawn";
+    if (skin.parts.scenes?.[middle.scene]) return this.refused === null ? "loading" : "standard";
+    // One that brings colors alone shows them, unless none of them came.
+    if (this.colored) return "drawn";
+    return plain?.skin === skin && plain.failed ? "failed" : "standard";
   }
 
   // One quiet line below the header says so, once for each page and never in the middle of a visit. A
@@ -307,10 +324,11 @@ export class Look {
     // Asked once for all that they can follow: a clock draws the card every second.
     const text = JSON.stringify([ui.language, ui.motion, this.dark]);
     if (this.plain?.skin === skin && this.plain.text === text) return this.plain.colors;
-    this.plain = { skin, text, colors: null };
+    this.plain = { skin, text, colors: null, failed: false };
     try {
       this.plain.colors = this.registry.guarded(skin, () => this.asked(skin.parts.colors, null, ui));
     } catch (error) {
+      this.plain.failed = true;
       this.registry.hint(skin, `colors failed without a game, where state is null (${error?.message ?? error})`);
     }
     return this.plain.colors;
@@ -332,6 +350,7 @@ export class Look {
 
   wear(skin, colors) {
     const read = readColors(colors, this.color, (text) => this.registry.hint(skin, text));
+    this.colored = Object.keys(read.properties).length > 0;
     const { dark } = this;
     const { themes } = this.host._hass;
     const worn = JSON.stringify([read, dark]);

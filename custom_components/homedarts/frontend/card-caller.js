@@ -49,7 +49,7 @@ import { passes } from "./caller-queue.js";
 import { CALLER_TIP_CSS, CallerTip } from "./caller-tip.js";
 import { BANDS, BED, bedOf, directed, isModest, isOver, RESULTS, soundsOfShow, victorySheet } from "./direction.js";
 import { Listener } from "./listener.js";
-import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingBook, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
+import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingIn, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
 import { victoriesOf } from "./victories.js";
 
 // After how many milliseconds the card asks anew for a voice pack that lacked something.
@@ -560,7 +560,7 @@ export class CardCaller {
   async sentence(say) {
     const { _hass: hass, _deviceId: device } = this.card;
     const speaks = this.voice?.language ?? language(hass);
-    return (await sayingBook(hass, device, speaks)).get(say[speaks]);
+    return sayingIn(hass, device, speaks, say[speaks]);
   }
 
   // The address of a saying as one sentence, where a name would stand between its parts. Home

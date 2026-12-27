@@ -263,6 +263,18 @@ test("what is wrong with a skin reaches the page, once and with its line", async
   ]);
 });
 
+test("the picture of a skin that isn't there is told at once, as no game shows it", async () => {
+  const { stage: made, told } = stage();
+  const run = (parts, files) => made.run({ files: { "x.js": push(parts), ...files }, main: "x.js" });
+  await run('from: "blob:null/x", picture: "night.webp"');
+  assert.deepEqual(told, [{ level: "error", code: "missing", file: "night.webp" }]);
+  told.length = 0;
+  await run('from: "blob:null/x", picture: "night.webp"', { "night.webp": new Blob(["n"]) });
+  await run('from: "blob:null/x", picture: "data:image/svg+xml,<svg/>"');
+  await run('from: "blob:null/x"');
+  assert.deepEqual(told, []);
+});
+
 test("a scene that fails says so once, and a missing file and a folder as well", async () => {
   const { stage: made, told } = stage();
   const scene = 'game: ({ game }, ui) => { if (game.kind !== "x01") throw new Error("odd"); return ui.html`<img src="${ui.file("a/b.png")}"><img src="${ui.file("c.png")}">`; }';

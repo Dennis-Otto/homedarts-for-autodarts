@@ -132,6 +132,25 @@ async function scoreboard(config = {}, { pack = null, words = { en: WORDS, de: G
   };
 }
 
+test("the words that a board kept for itself while children played are asked for afterwards", async () => {
+  const words = { en: WORDS.filter(({ id }) => id !== "en_bust_02") };
+  const { asked, shows } = await scoreboard({}, { words });
+  await shows(x01([AS_YOU_WERE]));
+  await ends();
+  words.en = WORDS;
+  await shows(x01([AS_YOU_WERE, saying(101, "bust", { en: "en_bust_02" })]));
+  await sleep(550);
+  assert.ok(heard.includes("Hush now."));
+  assert.equal(asked.length, 2);
+});
+
+test("a saying without words in the language of the screen is not asked for", async () => {
+  const { asked, shows } = await scoreboard();
+  await shows(x01([saying(100, "bust", { de: "de_bust_01" })]));
+  await shows(x01([saying(100, "bust", { de: "de_bust_01" }), saying(101, "bust", { de: "de_bust_01" })]));
+  assert.deepEqual([heard, asked], [[], []]);
+});
+
 test("a saying of the board is said in the browser's voice, as its mood wants it", async () => {
   const { card, asked, shows } = await scoreboard();
   await shows(x01([AS_YOU_WERE]));
@@ -368,7 +387,7 @@ test("a call from ten minutes ago is none for now, whatever the tablet's clock s
 test("what a connection that is back tells first is over", async (t) => {
   const { card, shows } = await scoreboard();
   const connection = Object.assign(new EventTarget(), { subscribeMessage: async () => () => {} });
-  card.hass = { ...card._hass, connection };
+  card.hass = update({ ...card._hass, connection }, x01([]));
   await settle();
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   connection.dispatchEvent(new Event("ready"));

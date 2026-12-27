@@ -6,7 +6,7 @@ import { beforeEach, test } from "node:test";
 import { $, DEVICE, loadCards, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
 
 const { document } = window;
-const { cardsFolder, loadNewCards, openCards } = await loadCards();
+const { cardsFolder, cardsVersion, loadNewCards, openCards } = await loadCards();
 const { load } = openCards;
 
 const MINUTE = 60_000;
@@ -76,6 +76,8 @@ const uses = (type) => window.dispatchEvent(new window.Event(type));
 
 test("the folder in the address of the cards has their version", () => {
   assert.equal(cardsFolder("https://home.example:8123/homedarts/2.21.0-0123abcd/homedarts-card.js"), "2.21.0-0123abcd");
+  assert.equal(cardsVersion("https://home.example:8123/homedarts/2.21.0-beta1-0123abcd/homedarts-card.js"), "2.21.0-beta1");
+  assert.equal(cardsVersion(), null);
   for (const url of ["http://home.example/homedarts/homedarts-card.js?v=3", "file:///homedarts/frontend/new-version.js"]) assert.equal(cardsFolder(url), null);
 });
 

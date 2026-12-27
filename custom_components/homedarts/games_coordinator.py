@@ -46,6 +46,7 @@ from .calls import Caller
 from .const import CONF_PLANS, DOMAIN, PLAYER_DELETED, event_signal
 from .errors import ActionRefused
 from .games import Announcement, BoardGames, Event
+from .household import USUAL
 from .listeners import heard
 from .plans import Plan, own_plans, own_stored
 from .positions import Aim
@@ -191,6 +192,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._language_unsub: CALLBACK_TYPE | None = None
         self._idle_unsub: CALLBACK_TYPE | None = None
         self._result_unsub: CALLBACK_TYPE | None = None
+        self._mood_unsub: CALLBACK_TYPE | None = None
         self._bot_unsub: CALLBACK_TYPE | None = None
         self._silence_unsub: CALLBACK_TYPE | None = None
         # What the games announce before the entities of the board and the
@@ -245,6 +247,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._join_boards()
         self._schedule_idle_end()
         self._schedule_result_end()
+        self._schedule_mood_end()
         self._schedule_fixture()
         self.reports.async_start()
         if self._midnight_unsub is None:
@@ -275,6 +278,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for unsub in (
             self._idle_unsub,
             self._result_unsub,
+            self._mood_unsub,
             self._fixture_unsub,
             self._midnight_unsub,
             self._language_unsub,
@@ -284,6 +288,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 unsub()
         self._idle_unsub = self._fixture_unsub = self._midnight_unsub = None
         self._language_unsub = self._held_unsub = self._result_unsub = None
+        self._mood_unsub = None
         self._cancel_bot()
         self._cancel_silence()
         await self._async_settle()
@@ -359,6 +364,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.store.save_later()
                 self._schedule_idle_end()
                 self._schedule_result_end()
+                self._schedule_mood_end()
                 self._schedule_aim()
             if games.fixtures != fixtures:
                 self._schedule_fixture()
@@ -425,6 +431,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.data = {**(self.data or {}), **self.games.snapshots()}
         self._schedule_idle_end()
         self._schedule_result_end()
+        self._schedule_mood_end()
         self.async_update_listeners()
         self._after_change(
             ends_visit or any(kind in SESSION_EVENTS for kind, _ in announced)
@@ -595,6 +602,22 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.games.plans.result = None
         await self._async_changed()
 
+    @callback
+    def _schedule_mood_end(self) -> None:
+        """The mood of an evening goes with it, see household.py."""
+        if self._mood_unsub:
+            self._mood_unsub()
+            self._mood_unsub = None
+        if (due := self.games.household.ends()) is not None:
+            self._mood_unsub = async_track_point_in_utc_time(
+                self.hass, self._async_end_mood, max(due, dt_util.utcnow())
+            )
+
+    async def _async_end_mood(self, now: datetime) -> None:
+        self._mood_unsub = None
+        self.games.household.usual()
+        await self._async_household_changed()
+
     # -- the practice game and the players ---------------------------------------
 
     async def async_play(self, game: int | str) -> None:
@@ -636,6 +659,30 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             settings.spare(name, spare)
         for saying, ban in (banned or {}).items():
             settings.ban(saying, ban)
+        await self._async_household_changed()
+
+    async def async_set_household(
+        self,
+        *,
+        mood: str | None = None,
+        options: dict[str, Any] | None = None,
+        everybody: bool | None = None,
+    ) -> None:
+        """The mood of the evening, with "usual" for none, and what holds on every
+        screen of the board, see household.py; what isn't named stays as it is."""
+        household = self.games.household
+        # The one that can be refused comes first, so that nothing is half done.
+        household.change(options or {})
+        if mood == USUAL:
+            household.usual()
+        elif mood is not None:
+            household.choose(mood, dt_util.utcnow())
+        if everybody is not None:
+            household.everybody = everybody
+        await self._async_household_changed()
+
+    async def _async_household_changed(self) -> None:
+        """What the people at the board want to hear and see has changed."""
         self.games.practice.facts.settle(dt_util.now())
         # No visit changes with it, so an undo stays possible.
         self.games.revision += 1
@@ -643,12 +690,14 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.data = {**(self.data or {}), **self.games.snapshots()}
         self.async_update_listeners()
         self._schedule_silence()
+        self._schedule_mood_end()
 
     async def async_new_evening(self) -> None:
         """Forget what the evening has brought so far, see evening.py, with the visit
         on the board: the next one begins another evening. The game being played and
         the statistics stay."""
         self.games.new_evening(dt_util.now())
+        self.games.household.new_evening()
         self.games.plans.result = None
         await self._async_changed()
 

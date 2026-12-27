@@ -285,11 +285,40 @@ function summaryOf(replay, ended) {
   return numbers ? { ended, ...numbers } : null;
 }
 
+// What a visitor chooses on the page "Sound & show" of the scoreboard. The recording knows nothing
+// of it, so it lies over its states as long as the page is open.
+export class Household {
+  constructor(entities) {
+    this.sensor = Object.values(entities).find((entity) => entity.translation_key === "practice_remaining")?.entity_id;
+    // Whoever draws the cards wants to know of a choice.
+    this.changed = () => {};
+    this.said = { mood: null, options: {}, everybody: true, sayings: { often: "sometimes", cheek: "nice", children: false } };
+  }
+
+  choose({ mood = this.said.mood, options = {}, everybody = this.said.everybody }) {
+    const chosen = Object.entries({ ...this.said.options, ...options }).filter(([, value]) => value !== null);
+    this.said = { ...this.said, mood: mood === "usual" ? null : mood, options: Object.fromEntries(chosen), everybody };
+    this.changed();
+    return this.said;
+  }
+
+  // The same state stays the same object, by which the cards know that nothing is new.
+  over(states) {
+    const state = states[this.sensor];
+    if (!state) return states;
+    if (this.state !== state || this.told?.attributes.household !== this.said) {
+      this.state = state;
+      this.told = { ...state, attributes: { ...state.attributes, household: this.said } };
+    }
+    return { ...states, [this.sensor]: this.told };
+  }
+}
+
 // Home Assistant as the cards see it: the states of the replay, the registries of the
 // recording, the language and theme of the page, and actions that change nothing.
-export function hassOf(replay, { entities, devices, language, dark, timeZone, notice }) {
+export function hassOf(replay, { entities, devices, language, dark, timeZone, notice, household = new Household(entities) }) {
   return {
-    states: replay.states,
+    states: household.over(replay.states),
     entities,
     devices,
     language,
@@ -318,6 +347,7 @@ export function hassOf(replay, { entities, devices, language, dark, timeZone, no
         notice();
         return null;
       }
+      if (message.type === "homedarts/set_household") return household.choose(message);
       if (message.type === "homedarts/darts") {
         const looks = message.players.map((_, index) => ({ color: DARTS[index % DARTS.length], face: "happy", hat: "cap", now: [], earned: [] }));
         return { players: looks.map((dart) => ({ dart, own: {}, first: dart, known: true })) };
@@ -452,6 +482,7 @@ export async function boot({ window, load, timeline = "timeline.json" }) {
   });
   scheme.addEventListener("change", () => show());
 
+  const household = new Household(data.entities);
   let hidden = null;
   const tell = () => {
     notice.textContent = text("notice");
@@ -466,7 +497,7 @@ export async function boot({ window, load, timeline = "timeline.json" }) {
   const devices = { [data.device.id]: data.device };
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const show = () => {
-    const hass = hassOf(replay, { entities: data.entities, devices, language, dark: scheme.matches, timeZone, notice: tell });
+    const hass = hassOf(replay, { entities: data.entities, devices, language, dark: scheme.matches, timeZone, notice: tell, household });
     for (const card of cards) card.hass = hass;
     play.dataset.text = replay.playing ? "pause" : "play";
     play.textContent = text(play.dataset.text);
@@ -477,6 +508,7 @@ export async function boot({ window, load, timeline = "timeline.json" }) {
     bar.value = replay.progress();
   };
   replay.onChange(show);
+  household.changed = show;
   write();
   show();
   // A reader who asked for less motion starts the games with the button.

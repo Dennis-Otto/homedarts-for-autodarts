@@ -22,7 +22,7 @@ import { addLookFields } from "./skins/fields.js";
 
 // `card` holds what the looks take from the cards.
 export function looks(card) {
-  const registry = new Registry(undefined, card.KNOWN_GAMES);
+  const registry = new Registry(undefined, { games: card.KNOWN_GAMES, version: card.cardsVersion() });
   return {
     registry,
     // For the playground, which says where a skin has nothing to show in any game.

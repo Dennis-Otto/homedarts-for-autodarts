@@ -87,6 +87,20 @@ export const IDEAS = [
     },
     choosing: true,
   },
+  {
+    id: "plan",
+    find: /scenes: \{\n {4}game:/,
+    put: `scenes: {
+    planResult: ({ steps }, ui) => ui.html\`
+      <div class="wall" style="--rows: \${Math.ceil(steps.length / 4)}; --columns: \${Math.min(steps.length, 4)}">
+        \${steps.map((step) => ui.html\`
+          <div class="side \${step.newBest ? "up" : ""}" style="white-space: normal">
+            \${step.name} <b>\${ui.number(step.value)}</b> <small>\${step.newBest && "★"}</small>
+          </div>\`)}
+      </div>\`,
+    game:`,
+    show: "plan_result",
+  },
 ];
 
 export const fits = ({ find, also }, code) => find.test(code) && (!also || also.find.test(code));

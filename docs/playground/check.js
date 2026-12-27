@@ -192,7 +192,7 @@ const soon = (stage) => new Promise((resolve) => stage.window.requestAnimationFr
 // the number of a target can also be a score. What a canvas shows, nobody can read here.
 function aimed(stage, move, aims) {
   const room = stage.scene();
-  const { target, note, shortNote, noteKind, mode } = room ? stage.cards[0]._look.shown.state.game : {};
+  const { target, note, shortNote, noteKind, mode } = (room && stage.cards[0]._look.shown.state.game) || {};
   if (noteKind !== "aim" || (!target && mode !== "bull_off")) return;
   const texts = [...textsOf(room, stage.window)].map(({ text }) => text);
   const words = [note, shortNote, ...(/\d+/.exec(target) ?? [])].map((one) => new RegExp(`(?<!\\w)${one.replace(/[^\w ]/g, "\\$&")}(?!\\w)`));
@@ -224,8 +224,10 @@ const tagOf = ({ localName, classList }) => `<${localName}${classList.length ? `
 // What everybody looks for on the TV, where a scene writes it smaller than a glance needs; where it
 // stands in several places, the largest counts.
 function* faint(stage, texts) {
-  const { up, note, sides } = stage.cards[0]._look.shown.state.game;
-  if (sides.length > PARTY) return;
+  const { game } = stage.cards[0]._look.shown.state;
+  // What a training plan brought is no game.
+  if (!game || game.sides.length > PARTY) return;
+  const { up, note } = game;
   for (const wanted of [up?.score, note].filter((one) => one !== null && one !== undefined)) {
     const found = texts.filter(({ text }) => text === String(wanted)).sort((one, other) => other.box.height - one.box.height);
     if (found.length && found[0].box.height >= SMALL.tv && found[0].box.height < GLANCE) yield found[0];

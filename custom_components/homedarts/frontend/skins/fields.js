@@ -3,7 +3,7 @@
  * below it the settings of the chosen one, for the forms of Home Assistant.
  */
 
-import { wordsOf } from "./settings.js";
+import { nameIn, wordsOf } from "./settings.js";
 
 // A number with more steps than this gets a slider in place of a box.
 const SLIDER_STEPS = 20;
@@ -33,7 +33,7 @@ export function addLookFields(registry, { documentation, fill }, { form, schema,
   const skins = [...registry.known.values()];
   const options = [
     { value: "standard", label: t("look_standard") },
-    ...skins.map((skin) => ({ value: skin.id, label: labelOf(skin, words, t, fill) })),
+    ...skins.map((skin) => ({ value: skin.id, label: labelOf(skin, lang, t, fill) })),
   ];
   const installed = options.length;
   const settings = skins
@@ -41,7 +41,7 @@ export function addLookFields(registry, { documentation, fill }, { form, schema,
     .map((skin) => ({
       type: "expandable",
       name: `skin_${skin.id}`,
-      label: fill(t("look_settings"), { name: words(skin.name) }),
+      label: fill(t("look_settings"), { name: nameIn(skin, lang) }),
       expanded: true,
       visible: { field: "skin", value: skin.id },
       schema: skin.settings.map((setting) => ({
@@ -107,7 +107,8 @@ function chosenByDefault(setting, words, t, fill) {
 
 // The name of a look, with what is wrong with it. A form of Home Assistant can't change the
 // words below a field with its value, so they stand with the name.
-function labelOf(skin, words, t, fill) {
+function labelOf(skin, lang, t, fill) {
   const trouble = skin.trouble ?? (skin.failures.size ? "failed" : null);
-  return trouble ? fill(t(`look_${trouble}`), { name: words(skin.name) }) : words(skin.name);
+  const name = nameIn(skin, lang);
+  return trouble ? fill(t(`look_${trouble}`), { name }) : name;
 }

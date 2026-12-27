@@ -65,6 +65,7 @@ export const TEXT = {
     idea_flash: "Shake on a bust",
     idea_picture: "A picture of your own for 501",
     idea_page: "A page of your own for a new game",
+    idea_plan: "The result of a training plan",
     settings: "Settings of the skin",
     editor: "The code of the skin. Tab indents; press Escape and then Tab to leave.",
     runs: "{name} runs",
@@ -179,6 +180,7 @@ export const TEXT = {
     idea_flash: "Wackeln beim Überwerfen",
     idea_picture: "Ein eigenes Bild für 501",
     idea_page: "Eine eigene Seite für ein neues Spiel",
+    idea_plan: "Das Ergebnis eines Trainingsplans",
     settings: "Einstellungen des Skins",
     editor: "Der Code des Skins. Tab rückt ein; mit Escape und dann Tab verlässt du das Feld.",
     runs: "{name} läuft",
@@ -277,6 +279,7 @@ export const GAMES = {
     "jdc-challenge": "JDC Challenge",
     singles: "Singles",
     "treble-20": "Treble 20",
+    "training-plan": "The end of a training plan",
   },
   de: {
     match: "Matches",
@@ -319,6 +322,7 @@ export const GAMES = {
     "jdc-challenge": "JDC Challenge",
     singles: "Singles",
     "treble-20": "Treble 20",
+    "training-plan": "Das Ende eines Trainingsplans",
   },
 };
 
@@ -351,6 +355,7 @@ export const EVENTS = {
     drill_finished: "Training finished",
     corrected: "Dart corrected",
     undone: "Visit taken back",
+    plan_result: "Training plan finished",
   },
   de: {
     dart: "Ein Dart",
@@ -379,6 +384,7 @@ export const EVENTS = {
     drill_finished: "Training beendet",
     corrected: "Dart korrigiert",
     undone: "Aufnahme zurückgenommen",
+    plan_result: "Trainingsplan beendet",
   },
 };
 

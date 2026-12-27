@@ -49,8 +49,8 @@ If you write a skin for somebody:
 `;
 
 // A state as a scene gets it, each player once: wherever else the same player stands, their place.
-// The evening stands with the first game alone, as it is the same in all of them.
-function shown({ game, evening, ...rest }, first) {
+// The evening, the board and the room stand with the first game alone, as they are the same in all.
+function shown({ game, evening, board, room, ...rest }, first) {
   const at = (key, value) => {
     const place = game.players.indexOf(value);
     if (place >= 0 && !(key === "" || /^\d+$/.test(key))) return `= game.players[${place}]`;
@@ -65,7 +65,7 @@ function shown({ game, evening, ...rest }, first) {
     }
     return value;
   };
-  return laidOut(JSON.parse(JSON.stringify({ ...rest, game, ...(first ? { evening } : {}) }, at)));
+  return laidOut(JSON.parse(JSON.stringify({ ...rest, ...(first ? { board, room } : {}), game, ...(first ? { evening } : {}) }, at)));
 }
 
 // JSON with one line for everything that has nothing in it but words, numbers and lists of them.
@@ -112,7 +112,7 @@ function text() {
     "# An example that draws every game: homedarts-chalk.js",
     read("skins/homedarts-chalk.js"),
     "# The state of every game",
-    'Each player stands once, in game.players. "= game.players[0]" means: the same object. The evening (state.evening) stands with the first game alone.',
+    'Each player stands once, in game.players. "= game.players[0]" means: the same object. The evening, the board and the room (state.evening, state.board, state.room) stand with the first game alone.',
     ...games,
     "# What a training plan brought, for scenes.planResult",
     laidOut(JSON.parse(JSON.stringify(plan(PLAN_RESULT)))),

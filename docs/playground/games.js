@@ -61,9 +61,10 @@ export function dartIn(bed, place, scatter = place) {
 
 const round = (value) => Math.round(value * 1000) / 1000;
 
-// A move on top of the state before it.
-function next(before, move, facts) {
+// A move on top of the state before it, or anew, as after a training plan.
+function next(last, move, facts) {
   const { moments, ...changed } = move.game ?? {};
+  const before = move.anew ? { game: {}, training: {} } : last;
   const game = { ...before.game, ...changed };
   if (moments) game.moments = moments.map((place) => facts[place]);
   if (move.rows) {
@@ -99,11 +100,13 @@ export class Games {
   }
 
   // What happens in the moves of a game: each event with the move that first tells it, a visit
-  // of 180 as one of its own, and a dart that was put right and a visit that was taken back.
+  // of 180 as one of its own, a dart that was put right, a visit that was taken back, and what a
+  // training plan brought.
   events(name) {
     const found = new Map();
     this.moves(name).forEach(({ game, how }, move) => {
       if (how === "corrected" || how === "undone") found.set(how, { type: how, move });
+      if (game.plan_result && !found.has("plan_result")) found.set("plan_result", { type: "plan_result", move });
       for (const fact of game.moments) {
         if (found.has(fact.id)) continue;
         const maximum = fact.type === "visit" && fact.worth?.value === 180;
@@ -170,6 +173,8 @@ export class Board {
       })
     );
     this.kept = {};
+    // When the result that shows came, see states().
+    this.ended = null;
   }
 
   // The states of the entities at a move. What didn't change stays the same object, as in Home
@@ -178,6 +183,10 @@ export class Board {
     const throws = beds.map((bed, index) => dartIn(bed, index + 1, (game.visit_id ?? 0) + index));
     const { state, ...attributes } = names === NAMES ? game : renamed(game, names);
     const { state: target = "unknown", ...drill } = training;
+    // Somebody can close the result of a training plan, which holds for that one: here it comes
+    // anew each time.
+    this.ended = attributes.plan_result ? (this.ended ?? new Date().toISOString()) : null;
+    if (this.ended) attributes.plan_result = { ...attributes.plan_result, ended: this.ended };
     const done = beds.length === 3 || Boolean(game.bust || game.won || drill.bust || drill.won);
     const points = throws.reduce((sum, { score }) => sum + score, 0);
     const now = {

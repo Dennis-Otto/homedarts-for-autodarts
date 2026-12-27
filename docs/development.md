@@ -51,6 +51,8 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `homedarts-tricks.js`, `tricks/` | The stickers of the [tricks](#how-a-trick-is-found-and-shown), a module of their own that `showtime.js` loads |
 | `game-pictures.js`, `homedarts-pictures.js` | The pictures of the games on the new game screen: where they go and their colors, and the drawings, a module of their own that a page loads with its first new game screen |
 | `new-version.js` | A page that stays open: which cards Home Assistant has now, and when the page loads itself again for them |
+| `sound-button.js`, `homedarts-sound.js`, `sound/` | The page [Sound & show](#how-a-choice-at-the-board-reaches-the-scoreboard): its button, which loads it, and a module of its own |
+| `moods.js`, `chosen-note.js` | What people chose on that page, in layers over the settings, and the note in the editors that says so |
 | `looks.js`, `homedarts-skins.js`, `skins/` | The [skins](#how-a-skin-reaches-the-scoreboard): what loads them, and a module of their own |
 
 A new file needs its line in `homedarts-card.js`, and nothing else: no build and no list elsewhere. As a browser gets all files [joined into one](#one-file-for-the-browser), a file keeps to a few rules, which `tests/test_card_bundle.py` checks and names: it imports with `import { fill } from "./texts.js";` without giving a name another one, it exports at the declaration, no two files use the same name at their top level, exported or not, and no two import each other. The functions of `aim-map.js` that a web worker computes with travel there as their text, so they use nothing from outside of themselves.
@@ -126,6 +128,22 @@ A [saying](scoreboard.md#more-than-numbers-sayings) is what the caller says besi
 - **`desk.js` plays.** It gets the audio of the page and what brings a sound, and knows nothing of darts. A **cue sheet** says what sounds when: the parts of the voice with the rest after each, and the sounds, each so many milliseconds after the sheet or after a part of the voice, as nobody knows how long a word lasts before it is said. Before each word, whatever sounds behind it gets quiet, 320 milliseconds ahead: once the word is heard, its first syllable would be lost. All of it goes through a limiter, so that a drum, a band and a crowd at once don't distort on a tablet, and then through the volume of the caller, which what sounds already follows as well. The limiter of Web Audio makes everything louder by itself, and the desk takes that away again. A sound that `lasts` has faded out by then, and a bed has a ceiling that no news of the game renews.
 - **The queue stays the master.** A victory is one call in `caller-queue.js`, over with its last word; the music plays on behind the calls that follow. What an undo or a correction takes back clears the desk, and so do a film with a sound and the end of the page. Whatever ends the caller ends the music in one place, `quiet()` of `card-caller.js`. Whether the calls have a show around them now is one question, `shows` of `card-caller.js`: whatever else is to decide it one day belongs there. Whatever speaks goes through `aloud()` of `card-caller.js`, which makes the room.
 - **`tools/sounds/` makes the sounds:** strings, brass, drums and people out of sines and noise, without a recording of anybody. `node tools/sounds/make.mjs` makes `desk-*.mp3` anew, about two minutes with ffmpeg, which `FFMPEG` can take from a container, and writes down in `made.json` what they were made of. `tests/frontend/sounds.test.mjs` fails after a change of the code until that is done. The band has three pieces, each of them with an end after two hits, after a phrase and after all of it: `BANDS` in `direction.js` has the times, and a test looks whether a chord rings out there. No piece is louder than a recorded voice, `VOICE` in `make.mjs`. A loop has a quarter of a second of itself at both ends, as every browser reads the start of an mp3 a little differently: the desk plays the part in between round and round.
+
+### How a choice at the board reaches the scoreboard
+
+The page [Sound & show](scoreboard.md#sound-and-show) changes no dashboard: that would need an administrator, and what was set there would be gone. What somebody chooses lies in layers over the settings of the card, and `layered()` in `moods.js` puts them together. The later one counts:
+
+1. the settings of the card or of the automatic dashboard,
+2. what holds on **all screens**, which `household.py` keeps with the board and tells in the attribute `household`,
+3. what holds on **this screen** alone, which its browser keeps,
+4. the mood of the evening, a function of what the first three say, so that it never switches on what is off.
+
+- **`_layer()` of the scoreboard** builds the card anew when one of the layers changes, and leaves it alone in the preview of the editor. Only the volume of the caller holds from the next call on, without that.
+- **`household.py` decides who may change what,** in `homedarts/set_household`: the mood is for everybody who may control the board, the options for administrators or, with `everybody`, for all. `EVERYBODY` is what holds until somebody chose. A mood ends by itself with the evening.
+- **The page is a module of its own,** `homedarts-sound.js`, which its button loads. Like the skins, it gets the functions of the cards as an argument (`SOUND_TOOLS` in `sound-button.js`) and imports none of them. `pages.js` says what stands on which page and `words.js` what it is called; an option without a value in the settings of the card is left out.
+- **A sample** is a layer as well: `_try()` lays a look over the others for ten seconds, with a game from `demo.js` where none is running, and `speed.js` counts the frames meanwhile. The card says and celebrates nothing of what it shows then.
+- **A new option** of that page needs a line in `OPTIONS` of `household.py`, in `HOUSE_OPTIONS` of `moods.js` and in `pages.js`; a test holds the first two to each other.
+- **The settings of a skin** need no such line: `skin_` and its id hold those that somebody chose. Each lies over the layer below by itself, and what it can be, only the skin says, in `rowsOf()` of `skins/settings.js`.
 
 ### How a skin reaches the scoreboard
 

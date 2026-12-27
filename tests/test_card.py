@@ -32,6 +32,7 @@ from custom_components.homedarts.card_bundle import (
     PICTURES,
     SHOW,
     SKINS,
+    SOUND_PAGE,
     TRICKS,
     bundle,
 )
@@ -219,14 +220,16 @@ FILES = {
     if path.is_file()
 }
 SOUNDS = {name: content for name, content in FILES.items() if name.endswith(".mp3")}
-# What a browser gets of them: six modules, of which four only where they are needed: with
+# What a browser gets of them: seven modules, of which five only where they are needed: with
 # something to show at the big moments, with the first trick, with the first new game screen,
-# or with a look of somebody else; and the sounds of the crowd, each when it is heard.
+# with a look of somebody else or with the page "Sound & show"; and the sounds of the crowd,
+# each when it is heard.
 SERVED = {
     "homedarts-card.js": bundle(FILES),
     SHOW: bundle(FILES, SHOW),
     TRICKS: bundle(FILES, TRICKS),
     PICTURES: bundle(FILES, PICTURES),
+    SOUND_PAGE: bundle(FILES, SOUND_PAGE),
     SKINS: bundle(FILES, SKINS),
     STRATEGY: bundle(FILES, STRATEGY),
     **SOUNDS,

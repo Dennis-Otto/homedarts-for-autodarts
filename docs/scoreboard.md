@@ -10,7 +10,7 @@ A tablet or a TV next to the board turns your darts room into a stage: the score
 
 <img src="images/en/scoreboard.webp" alt="Animation: the scoreboard during a 501 match. The turn passes between Alex and Sam after every visit, and Alex checks out 141 with T20 T19 D12 to win the match" width="760">
 
-**On this page:** [What you need](#what-you-need) · [Set up the screen](#set-up-the-screen) · [Full screen](#full-screen) · [On a TV with Home Assistant Cast](#on-a-tv-with-home-assistant-cast) · [Landscape, portrait and TV](#landscape-portrait-and-tv) · [Choose the next game](#choose-the-next-game) · [During the game](#during-the-game) · [Correct and enter darts](#correct-and-enter-darts) · [Tournaments](#tournaments) · [The caller](#the-caller) · [Between games: idle mode](#between-games-idle-mode) · [After an update](#after-an-update) · [Stream overlay](#stream-overlay) · [Tips](#tips) · [If something is off](#if-something-is-off)
+**On this page:** [What you need](#what-you-need) · [Set up the screen](#set-up-the-screen) · [Full screen](#full-screen) · [On a TV with Home Assistant Cast](#on-a-tv-with-home-assistant-cast) · [Landscape, portrait and TV](#landscape-portrait-and-tv) · [Choose the next game](#choose-the-next-game) · [During the game](#during-the-game) · [Correct and enter darts](#correct-and-enter-darts) · [Tournaments](#tournaments) · [Sound and show](#sound-and-show) · [The caller](#the-caller) · [Between games: idle mode](#between-games-idle-mode) · [After an update](#after-an-update) · [Stream overlay](#stream-overlay) · [Tips](#tips) · [If something is off](#if-something-is-off)
 
 ## What you need
 
@@ -208,6 +208,35 @@ Between two matches, the next match waits with its countdown above the table of 
 <img src="images/en/tournament-table.png" alt="The round robin of four players on the scoreboard between two matches: next up Lea against Sam with a countdown, and the table with Alex first on 4 points" width="760">
 
 The table ranks by points, two for a win and one for a [draw](games.md#best-of-and-draws) unless the tournament sets others, then by the tie-breakers of the [tournament rules](games.md#tournament-rules). In the bracket, a player who goes on slides into the next round. [All details](cards.md#tournaments).
+
+## Sound and show
+
+**Sound & show** at the top right of the scoreboard opens one page for everything that you hear and see: louder or quieter, a calm evening, another voice, another look. Nobody has to open the settings of Home Assistant for it, and nothing is more than three taps away. On a phone, the button is the picture of a speaker with a star.
+
+From top to bottom, the page goes from what holds for a moment to what holds for good:
+
+- **This screen:** the caller on or off, and how loud. It holds for this one device alone.
+- **Tonight:** the mood, on every screen of the board. It goes by itself: six hours after the last dart, everything is as usual again.
+
+    | Mood | What it does |
+    | --- | --- |
+    | **As usual** | What you chose below |
+    | **Party** | The caller has something to say as often as he can, and the [surprises](tricks.md) come as often as they can |
+    | **Calm** | Only the calls: no sayings, no surprises, no films and no crowd |
+    | **With children** | Only nice words, and nobody gets teased |
+
+    A mood never switches on what you switched off, and it never brings worse words than you allowed. *With children* works while the caller is off, too, and only an administrator ends it earlier. Until then, the page of the sayings has only the nice ones as well, also in its samples.
+
+- **How it should always be:** the voice, the sayings, the effects, the look and the calls. A tap opens each of them, and a tap on its choice is all there is to it; there is nothing to save. Each page asks where the choice holds: on **all screens** of the board or on **only this one**.
+
+**Hear it and see it first.** ▶ beside a voice and beside each level of the sayings plays a sample, **Show one** plays a surprise, and **Try for 10 seconds** puts a look on the scoreboard, over your game or over an example. The game goes on meanwhile, and a tap anywhere brings the page back. Under a look, the page says who made it and how smoothly it ran on this screen, once you tried it there, or why it didn't show. What a [skin](skins.md) lets you set, such as its colors or its music, stands below it once you chose it, for all screens or for this one.
+
+**Guests and administrators.** Whoever may use the board changes this screen and tonight. What holds for good on every screen is for administrators, and everybody else sees it with a lock. An administrator lets everybody change it with **Everybody may change this** at the bottom of the page.
+
+**Nothing gets lost.** The page never changes your dashboard. What somebody chose here lies over its settings, and **Everything as set up** takes all of it back. The editors of the card and of the dashboard say when something of theirs is chosen on this page instead, with a button that takes it back.
+
+- **Your choice:** `sound_button: false` hides the button. It isn't on a TV with Home Assistant Cast and not in the [stream overlay](#stream-overlay), as nobody can tap there; both follow the choices for all screens.
+- **For automations:** the attribute [`household`](entities.md#attributes-of-practice-remaining-score) of the practice sensor says which mood it is.
 
 ## The caller
 
