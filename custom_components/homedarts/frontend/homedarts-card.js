@@ -63,6 +63,7 @@ export * from "./tournament.js";
 export * from "./bot-picker.js";
 export * from "./lineup.js";
 export * from "./lobby-options.js";
+export * from "./nicknames.js";
 export * from "./lobby.js";
 export * from "./game-pictures.js";
 export * from "./keypad.js";

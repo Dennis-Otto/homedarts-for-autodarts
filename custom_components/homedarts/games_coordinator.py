@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from typing import Any
@@ -45,11 +45,13 @@ from homeassistant.util import dt as dt_util
 from .calls import Caller
 from .const import CONF_PLANS, DOMAIN, PLAYER_DELETED, event_signal
 from .errors import ActionRefused
+from .evening import Seat, key_of
 from .games import Announcement, BoardGames, Event
 from .household import USUAL, VOICE_CHOSEN
 from .listeners import async_follow_listeners, heard, shown
 from .plans import Plan, own_plans, own_stored
 from .positions import Aim
+from .practice import PracticeGame
 from .quality import RECALIBRATE_RATE, RECOVERED_RATE
 from .report import BoardReports
 from .storage import BoardStore
@@ -173,6 +175,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.games = BoardGames(self.reports, dt_util.now())
         self.games.practice.clock = dt_util.now
         self.games.practice.names_elsewhere = self._names_elsewhere
+        self.games.practice.nicknames.elsewhere = self._nickname_elsewhere
         self.games.key = entry.entry_id
         self.games.practice.room = self._room
         # The options flow checked them; a hand-edited store may hold anything.
@@ -216,21 +219,38 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.store.async_load(self._restore)
 
     async def _async_load_language(self) -> None:
-        """The words of the callers and the names of the bot in the language of Home
-        Assistant."""
+        """The words of the callers, the names of the bot and the nicknames in the language
+        of Home Assistant."""
         await self.caller.async_load(self.hass)
-        self.games.practice.bot_names.language = self.hass.config.language
+        practice, language = self.games.practice, self.hass.config.language
+        practice.bot_names.language = practice.nicknames.language = language
+
+    def _practices_elsewhere(self) -> list[PracticeGame]:
+        """The games of the other boards."""
+        return [
+            other.games.practice
+            for entry in self.hass.config_entries.async_loaded_entries(DOMAIN)
+            if (other := entry.runtime_data.local) and other is not self
+        ]
 
     def _names_elsewhere(self) -> list[str]:
         """The players and the bots of the other boards, for a name of the bot here."""
         return [
             name
-            for entry in self.hass.config_entries.async_loaded_entries(DOMAIN)
-            if (other := entry.runtime_data.local) and other is not self
-            for practice in (other.games.practice,)
+            for practice in self._practices_elsewhere()
             for name in (*practice.known_names, practice.bot_name)
             if name
         ]
+
+    def _nickname_elsewhere(self, name: str) -> dict[str, Any] | None:
+        """What a player who is new here chose on another board: nothing for one who has no
+        nickname there, and None for one whom no board knows."""
+        there = [
+            profile.nick
+            for practice in self._practices_elsewhere()
+            if (profile := practice.profiles.players.get(key_of(name)))
+        ]
+        return dict(max(there, key=bool)) if there else None
 
     def _restore(self, saved: object) -> None:
         self.games.restore(saved, dt_util.now())
@@ -730,6 +750,10 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Dress the dart of a player or of the guest in a seat, see PracticeGame.dress.
         It changes no game, so the visit before can still be undone."""
         self.games.practice.dress(name, place, dart, dt_util.now())
+        await self._async_dressed()
+
+    async def _async_dressed(self) -> None:
+        """Something about a player changed that no game counts."""
         self.games.revision += 1
         await self.store.async_save()
         self.data = {**(self.data or {}), **self.games.snapshots()}
@@ -822,6 +846,34 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         name = self.games.practice.offer_bot_name(players, another)
         self.store.save_later()
         return name
+
+    @callback
+    def offer_nicknames(
+        self, seats: list[Seat], guests: Sequence[str] = ()
+    ) -> list[dict[str, Any]]:
+        """The nicknames of the players of the next game, see PracticeGame.nicks; `guests`
+        says who of them sits where, see Nicknames.setting_up."""
+        practice = self.games.practice
+        with practice.nicknames.setting_up([seat.name for seat in seats], guests):
+            practice.meet_players(seats)
+            nicks = practice.nicks(seats)
+        self.store.save_later()
+        return nicks
+
+    async def async_call_player(
+        self, seat: Seat, seats: list[Seat], guests: Sequence[str] = (), **wanted: Any
+    ) -> None:
+        """The nickname that a player of the next game wants, see PracticeGame.call_player.
+        It changes no game, so the visit before can still be undone."""
+        practice = self.games.practice
+        with practice.nicknames.setting_up([one.name for one in seats], guests):
+            practice.call_player(seat, seats, **wanted)
+        await self._async_dressed()
+
+    async def async_follow_nickname(self, name: str, other: PracticeGame) -> None:
+        """The same where the player chose it on another board."""
+        self.games.practice.follow_nickname(name, other)
+        await self._async_dressed()
 
     async def async_set_bot(
         self,

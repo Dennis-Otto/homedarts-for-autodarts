@@ -480,7 +480,7 @@ export const DIALOG_CSS = `
      editor of the training plans. */
   .manage-dialog {
     width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 20px; border-radius: 16px;
-    border: 1px solid var(--divider-color, rgba(127,127,127,.3)); color: var(--primary-text-color);
+    border: 1px solid var(--ad-line, rgba(127,127,127,.3)); color: var(--ad-text);
     --ad-card-fill: var(--card-background-color, var(--ha-card-background, #fff));
     background: linear-gradient(var(--ad-card-fill), var(--ad-card-fill)), var(--primary-background-color, #fff);
   }
@@ -490,8 +490,8 @@ export const DIALOG_CSS = `
   .manage-field { display: grid; gap: 6px; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
   .manage-field :is(input, select) {
     min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 12px; font: inherit;
-    font-size: max(16px, 1em); font-weight: 400; color: var(--primary-text-color); background: none;
-    border: 2px solid var(--divider-color, rgba(127,127,127,.3));
+    font-size: max(16px, 1em); font-weight: 400; color: var(--ad-text); background: none;
+    border: 2px solid var(--ad-line, rgba(127,127,127,.3));
   }
   .manage-field :is(input, select):focus-visible { outline: 2px solid var(--ad-accent); outline-offset: 2px; }
   .manage-error { color: var(--ad-error-text); }

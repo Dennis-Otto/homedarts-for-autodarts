@@ -32,6 +32,7 @@ const ROUNDS = [
 const seat = {
   player: { type: "number", about: "The number of the seat, from 1; players throw in this order" },
   name: { type: "string | null", about: "The name of the player; null for the bot and for a player without one" },
+  nickname: { type: "string | null", about: "What the caller calls after the name, for the show; null for the bot and for whoever has none" },
 };
 const result = {
   legs: { type: "number", about: "The legs won in the set being played" },

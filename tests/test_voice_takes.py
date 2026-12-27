@@ -14,6 +14,7 @@ from custom_components.homedarts import voice_takes
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.evening import Seat
 from custom_components.homedarts.moods import Mood
+from custom_components.homedarts.nicknames import Nick
 from custom_components.homedarts.sayings import (
     EVERY,
     HOST,
@@ -21,6 +22,7 @@ from custom_components.homedarts.sayings import (
     OTHER,
     ROOM,
     SAYINGS,
+    UNFILTERED,
 )
 from custom_components.homedarts.voice_budget import Allowance, Why, books
 from custom_components.homedarts.voice_takes import (
@@ -168,6 +170,26 @@ def test_a_name_is_called_over_the_whole_room():
     assert line == Line("Nora!", Mood.SHOUT, (), "NOOOORA!", bot=True)
     # Nothing of this spelling can be said.
     assert walk_on_of(fact, 0, seats, {"siobhan": "[<>]"}) is None
+    # The nickname comes after it, also as somebody has spelled it, and without a stage
+    # direction. Where nothing of it is left, the name stands alone.
+    for nick, called in {
+        "The Lamp": " The Lamp!",
+        "THE Kettle": " The Ket-tel!",
+        "[shouts] <b>Boom": " shouts b Boom!",
+        "[<>]": "",
+    }.items():
+        seats[0] = Seat(0, "Siobhan", nick=nick)
+        walks[0]["nick"] = True
+        line = walk_on_of(fact, 0, seats, {"the kettle": "The Ket-tel"})
+        assert line == Line(
+            f"Siobhan!{called}", Mood.SHOUT, ("siobhan",), f"SIOBHAAAAN!{called}"
+        )
+        # Only where the board says so: not of a name with nothing but the hit of the band,
+        # nor of somebody who is there already.
+        for alone in ({"brief": True}, {"here": True}, {"nick": False}):
+            walks[0] = {"seat": 1, "teases": False, "say": {}, **alone}
+            line = walk_on_of(fact, 0, seats, {})
+            assert line == Line("Siobhan!", Mood.SHOUT, ("siobhan",), "SIOBHAAAAN!")
     # Somebody without a name, a match of others, and nobody at all.
     for walk in (2, 3, 4):
         assert walk_on_of(fact, walk, seats, {}) is None
@@ -778,12 +800,23 @@ async def test_the_scoreboard_gets_the_sentence_that_the_board_has_told(
     assert engine.rendered.count(EVERY[saying].say.replace(NAME, "Kim")) == 1
     assert (await ask(page, "voice_take", **asks))["result"] == {"url": url}
     # Who walks on with it hears the name alone.
-    walks = [{"seat": seat, "teases": False, "say": {}} for seat in (1, 2)]
+    walks = [
+        {"seat": seat, "teases": False, "say": {}, "nick": True} for seat in (1, 2)
+    ]
+    walks.append({"seat": 2, "teases": False, "say": {}, "brief": True})
     opening = told("host_match", "none") | {"id": 9, "walks": walks}
     practice.facts.told = (*practice.facts.told, opening)
     answer = await ask(page, "voice_take", **asks | {"fact": 9, "walk": 1})
     assert answer["result"]["url"] != url
+    # Whoever has a nickname hears it after the name, as far as it may be heard now.
+    kim = practice.seats_called[1].nick
+    assert kim and engine.rendered[-1] == f"Kim! {kim}!"
+    # While another board of a tournament has the march, the name alone is the point.
+    alone = await ask(page, "voice_take", **asks | {"fact": 9, "walk": 2})
     assert engine.rendered[-1] == "Kim!"
+    practice.nicknames.tonight["kim"].nick = Nick("The Rude One", UNFILTERED)
+    answer = await ask(page, "voice_take", **asks | {"fact": 9, "walk": 1})
+    assert answer["result"] == alone["result"]
     for other in ({"fact": 8}, {"pack": "Nobody"}, {"walk": 0}):
         answer = await ask(page, "voice_take", **asks | other)
         assert answer["result"] == {"url": None}

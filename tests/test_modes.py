@@ -23,6 +23,7 @@ from custom_components.homedarts.modes import (
     VisitRefused,
     X01Mode,
 )
+from custom_components.homedarts.nicknames import Nicknames
 from custom_components.homedarts.party import PARTY_GAMES, make_party
 from custom_components.homedarts.practice import GAMES, PracticeGame
 from custom_components.homedarts.rival import Rival
@@ -172,6 +173,7 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
         assert party.pop("shots") == [None] * seats
     # The name of the bot.
     assert stored.pop("bot_names") == BotName().stored()
+    assert stored.pop("nicknames") == Nicknames().stored()
     for number in ("visit_id", "first_visit", "leg"):
         assert stored.pop(number) == 1
     assert json.dumps(stored) == saved

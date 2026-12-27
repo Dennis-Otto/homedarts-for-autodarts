@@ -565,6 +565,14 @@ export interface PageUi extends LivingUi {
    */
   arrange(draw: "shuffle" | "partners" | "even" | null, lineup: { players?: string[]; bot?: number | "adaptive"; starts?: number[] }): Lineup;
   /**
+   * The nicknames of the players of a new game, in the order of `players`, for a page that shows who plays: `null` for
+   * whoever has none. A guest, `""` as in `GameStart`, gets one by itself, for the seat. With `roll`, one of them gets
+   * another one: 0 is the first of `players`. It takes the place of one that somebody typed, so it is for a tap: a
+   * page rolls once for each click in it, while it is open, and otherwise gets the nicknames as they are. The game
+   * that `start` begins shows the same ones.
+   */
+  nicknames(players: string[], options?: { roll?: number }): Promise<(string | null)[]>;
+  /**
    * What the new game screen would begin with: the last game with its players and its rules, for `start`, as it is or
    * with another `game`. `null` where nobody may start one.
    */
@@ -827,6 +835,8 @@ export interface Side extends Standing {
 }
 
 export interface Player extends Standing {
+  /** The nickname for the show, such as `Lightning Lisa`, in the language of the game, up to 32 characters; `null` without one and for the bot. It never replaces `name`. */
+  nickname: string | null;
   /** The place in the order of throwing, from 1. It can change when somebody goes home, `key` doesn't. */
   seat: number;
   /** Whether somebody gave the name. `false` for a guest without one and for the bot. */

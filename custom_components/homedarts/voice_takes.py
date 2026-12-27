@@ -132,18 +132,25 @@ def walk_on_of(
     told: Mapping[str, Any], walk: int, seats: Sequence[Seat], spoken: Mapping[str, str]
 ) -> Line | None:
     """The name with which somebody walks on, as the board has `told` it, called over the
-    whole room; the first name of a bot, which has another one in every match."""
+    whole room, and the nickname after it where that goes with it; the first name of a bot,
+    which has another one in every match and no nickname."""
     walks = told.get("walks", ())
     if walk >= len(walks) or walks[walk]["seat"] > len(seats):
         return None
-    one = seats[walks[walk]["seat"] - 1]
+    enters = walks[walk]
+    one = seats[enters["seat"] - 1]
     if not one.name:
         return None
     name = plain(spoken.get(_key(one.name), one.name))
     if not name:
         return None
+    called = one.nick if enters.get("nick") else None
+    nick = called and plain(spoken.get(_key(called), called))
+    after = f" {nick}!" if nick else ""
     whose = () if one.bot else (_key(one.name),)
-    return Line(f"{name}!", Mood.SHOUT, whose, f"{drawn_out(name)}!", bot=one.bot)
+    return Line(
+        f"{name}!{after}", Mood.SHOUT, whose, f"{drawn_out(name)}!{after}", bot=one.bot
+    )
 
 
 def drawn_out(name: str) -> str:

@@ -690,10 +690,11 @@ export class CardCaller {
     const who = { name: nameOf(told.seat), other: nameOf(told.other), ...told.places };
     // Whoever wants no teasing walks on with the name alone, and whoever has gone home since doesn't.
     const walks = (this.shows ? (told.walks ?? []) : [])
-      .map(({ seat, say, teases, here, brief }, index) => ({
+      .map(({ seat, say, teases, here, nick, brief }, index) => ({
         ...seats.find(({ player }) => player === seat),
         index,
         here,
+        nick,
         brief,
         say: teases && teasing === false ? {} : say,
       }))
@@ -932,8 +933,9 @@ export class CardCaller {
     this.link();
   }
 
-  // What is said as somebody walks on: the line, where the voice has one, and the name; null without a name. A
-  // speaker `plays` the sounds of a pack, and so does a browser that can.
+  // What is said as somebody walks on: the line, where the voice has one, and the name, with the nickname where
+  // somebody can say it: the browser, an engine, or the whole take of a voice. Null without a name. A speaker
+  // `plays` the sounds of a pack, and so does a browser that can.
   entrance({ saying, ...who }, take = null, plays = this.told.on || Boolean(callerAudio.context)) {
     const { voice } = this;
     // A bot walks on with its first name, or as the bot where the voice can't say that, and a guest without a
@@ -941,7 +943,8 @@ export class CardCaller {
     const name = who.name || playerName({ t: this.t }, who, true);
     if (!voice || !plays) {
       const line = saying && { text: saying.say, tone: TONES[saying.mood], saying };
-      return [line, { text: `${name}!`, tone: TONES.shout }].filter(Boolean);
+      const called = who.nick && who.nickname ? `${name}! ${who.nickname}!` : `${name}!`;
+      return [line, { text: called, tone: TONES.shout }].filter(Boolean);
     }
     const sound = (key) => (voice.sounds.has(key) ? soundUrl(voice.sounds.get(key)) : null);
     const nameless = who.bot ? "bot" : !who.name && `player_${who.player}`;

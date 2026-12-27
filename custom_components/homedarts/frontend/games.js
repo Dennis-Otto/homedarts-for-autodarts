@@ -110,6 +110,7 @@ export function practiceView(state) {
     .map((score) => ({
       player: score.player,
       name: named(score.name),
+      nickname: named(score.nickname),
       remaining: score.remaining,
       start: finite(score.start),
       opened: score.opened !== false,
@@ -298,6 +299,7 @@ export function cricketView(state) {
     .map((score) => ({
       player: score.player,
       name: named(score.name),
+      nickname: named(score.nickname),
       marks: score.marks.map((mark) => (Number.isInteger(mark) ? Math.min(Math.max(mark, 0), 3) : 0)),
       points: finite(score.points) ?? 0,
       team: teamOf(score),
@@ -453,6 +455,7 @@ export function partyView(state) {
       player: score.player,
       name: named(score.name),
       ...botOf(score),
+      nickname: named(score.nickname),
       points: finite(score.points) ?? 0,
       legs: finite(score.legs) ?? 0,
       sets: finite(score.sets) ?? 0,
@@ -529,6 +532,7 @@ export function bullOffView(state) {
       .map((item) => ({
         player: item.player,
         name: named(item.name),
+        nickname: named(item.nickname),
         ...botOf(item),
         hit: named(item.hit),
         distance: finite(item.distance),

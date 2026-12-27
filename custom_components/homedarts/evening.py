@@ -48,12 +48,14 @@ FOR_POINTS = "treble_20"
 
 class Seat(NamedTuple):
     """Who sits in a seat, counted from 0: the name, None without one, or the bot, and
-    the number that the scoreboard calls a guest by, from 1."""
+    the number that the scoreboard calls a guest by, from 1. The nickname is there only
+    where the voices ask for it, see seats_called in practice.py."""
 
     place: int
     name: str | None
     bot: bool = False
     number: int = 0
+    nick: str | None = None
 
 
 def key_of(name: str) -> str:

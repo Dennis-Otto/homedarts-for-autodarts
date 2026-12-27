@@ -42,7 +42,11 @@ AWAY = timedelta(days=30)
 # few evenings or a tournament of eight in groups, and few enough that the list
 # without the summaries fits the attributes of the last match sensor.
 MATCH_HISTORY = 50
+# A visit of 5, 20 and 1.
+BREAKFAST = 26
 NAME_LENGTH = 20
+# As much of a nickname as fits below a name on a phone, and into one breath.
+NICK_LENGTH = 32
 # Characters no player name contains: Home Assistant would render curly
 # brackets, percent and number signs as a template where a name goes into a
 # file name or a message, and control characters break both.
@@ -80,6 +84,24 @@ def clean_name(name: str) -> str:
     contains, at most 20 characters long, and trimmed, also where the cut
     leaves a space at the end: a clean name stays as it is."""
     return NAME_EXCLUDED.sub("", name).strip()[:NAME_LENGTH].rstrip()
+
+
+def clean_nick(words: str) -> str:
+    """A nickname as the games keep it: without the characters that no name contains, in
+    one line, and no longer than there is room for."""
+    return " ".join(NAME_EXCLUDED.sub(" ", words).split())[:NICK_LENGTH].rstrip()
+
+
+def valid_nick(saved: object) -> dict[str, Any]:
+    """What a profile keeps of a nickname, see nicknames.py: its words and how far they go,
+    or that every evening brings a fresh one; empty for anything else."""
+    data = saved if isinstance(saved, dict) else {}
+    if data.get("fresh") is True:
+        return {"fresh": True}
+    words, cheek = data.get("words"), data.get("cheek")
+    if not isinstance(words, str) or not (words := clean_nick(words)):
+        return {}
+    return {"words": words, "cheek": cheek if isinstance(cheek, str) else ""}
 
 
 def _key(name: str) -> str:
@@ -165,6 +187,10 @@ class Profile:
     person: str | None = None
     # The dart as the player dressed it, see darts.py; empty where the name decides.
     dart: dict[str, str] = field(default_factory=dict)
+    # The nickname that the player chose, see valid_nick; empty without one.
+    nick: dict[str, Any] = field(default_factory=dict)
+    # Visits of 26 points in X01, which a nickname can tell of.
+    breakfasts: int = 0
     # The strength of the player, and the matches that moved it.
     rating: float = START_RATING
     rated_matches: int = 0
@@ -219,6 +245,7 @@ class Profile:
         self.last_played = max(self.last_played or "", other.last_played or "") or None
         self.person = self.person or other.person
         self.dart = self.dart or other.dart
+        self.nick = self.nick or other.nick
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -274,6 +301,7 @@ class Profile:
             profile.last_played = saved["last_played"]
         profile.person = _person(saved.get("person"))
         profile.dart = valid(saved.get("dart")) or {}
+        profile.nick = valid_nick(saved.get("nick"))
         rating = saved.get("rating")
         if (
             isinstance(rating, int | float)
@@ -336,6 +364,7 @@ class Profiles:
         """The score of an X01 visit: nothing for a bust or before double in."""
         if profile := self._profile(name, now):
             profile.highest_visit = max(profile.highest_visit, points)
+            profile.breakfasts += points == BREAKFAST
 
     def doubles(
         self, name: str | None, attempts: list[tuple[str, bool]], now: datetime
@@ -636,11 +665,25 @@ class Profiles:
         if dart and not (profile and profile.dart):
             self.dress(name, dart)
 
+    def call(self, name: str, nick: dict[str, Any]) -> None:
+        """The nickname that a player chose for good, nothing for none, as with a dart."""
+        if nick:
+            made = Profile(name=clean_name(name))
+            self.players.setdefault(_key(name), made).nick = nick
+        elif profile := self.players.get(_key(name)):
+            profile.nick = {}
+
+    def hand_nick(self, name: str, nick: dict[str, Any]) -> None:
+        """The nickname of somebody who has this name now, unless the player has one."""
+        profile = self.players.get(_key(name))
+        if nick and not (profile and profile.nick):
+            self.call(name, nick)
+
     def only_dressed(self, name: str) -> bool:
-        """Whether a profile holds nothing but a dart."""
+        """Whether a profile holds nothing but a dart and a nickname."""
         profile = self.players.get(_key(name))
         return profile is not None and profile == Profile(
-            name=profile.name, dart=profile.dart
+            name=profile.name, dart=profile.dart, nick=profile.nick
         )
 
     def unlink(self, name: str) -> bool:

@@ -22,6 +22,7 @@ import {
   rulesToChoose,
   toggleHtml,
 } from "./lobby-options.js";
+import { nickedHtml } from "./nicknames.js";
 import {
   BEST_OF_LIMITS,
   bestOfLegs,
@@ -291,7 +292,13 @@ function beginQueue({ by_hand: order, bull_off: bull, began }, names) {
 
 // The choice after a tap: a game, a player added, moved or removed, the format or a rule.
 export function lobbyChange(choice, action, value, random = Math.random) {
-  const next = { ...choice, players: [...choice.players], starts: [...(choice.starts ?? [])], darts: [...(choice.darts ?? [])] };
+  const next = {
+    ...choice,
+    players: [...choice.players],
+    starts: [...(choice.starts ?? [])],
+    darts: [...(choice.darts ?? [])],
+    nicks: [...(choice.nicks ?? [])],
+  };
   const index = Number(value);
   const room = next.players.length < playerLimit(next);
   if (action === "game") {
@@ -301,14 +308,15 @@ export function lobbyChange(choice, action, value, random = Math.random) {
     next.tournament = value === "tournament";
     // A tournament plays straight or double in and out: master comes closest to double.
     for (const rule of ["in_mode", "out_mode"]) if (next.tournament && next[rule] === "master") next[rule] = "double";
-    // The start scores and the darts stay with their players.
+    // The start scores, the darts and the nicknames stay with their players.
     const kept = next.players
-      .map((name, index) => [name, next.starts[index] ?? 0, next.darts[index]])
+      .map((name, index) => [name, next.starts[index] ?? 0, next.darts[index], next.nicks[index]])
       .filter(([name]) => name || !next.tournament)
       .slice(0, playerLimit(next));
     next.players = kept.map(([name]) => name);
     next.starts = kept.map(([, start]) => start);
     next.darts = kept.map(([, , dart]) => dart);
+    next.nicks = kept.map(([, , , nick]) => nick);
   } else if (action === "now") {
     next.now = next.now === value ? null : value;
   } else if (action === "format" && TOURNAMENT_FORMATS.includes(value)) {
@@ -335,12 +343,14 @@ export function lobbyChange(choice, action, value, random = Math.random) {
     next.players.splice(index, 1);
     next.starts.splice(index, 1);
     next.darts.splice(index, 1);
+    next.nicks.splice(index, 1);
   } else if (action === "up" || action === "down") {
     const other = action === "up" ? index - 1 : index + 1;
     if (other >= 0 && other < next.players.length) {
       [next.players[index], next.players[other]] = [next.players[other], next.players[index]];
       [next.starts[index], next.starts[other]] = [next.starts[other] ?? 0, next.starts[index] ?? 0];
       [next.darts[index], next.darts[other]] = [next.darts[other], next.darts[index]];
+      [next.nicks[index], next.nicks[other]] = [next.nicks[other], next.nicks[index]];
     }
   } else if (action === "shuffle" || (LINEUP_DRAWS.includes(action) && teamsPlay(next))) {
     const names = seatedPlayers(next);
@@ -353,9 +363,10 @@ export function lobbyChange(choice, action, value, random = Math.random) {
     // The bot has a seat, but no row among the players. Who has none keeps waiting behind them.
     const order = [...drawn, ...everybody].filter((seat, place, seats) => seat < everybody.length && seats.indexOf(seat) === place);
     next.players = order.map((seat) => choice.players[seat]);
-    // A start score and the dart stay with their player.
+    // A start score, the dart and the nickname stay with their player.
     next.starts = order.map((seat) => choice.starts?.[seat] ?? 0);
     next.darts = order.map((seat) => choice.darts?.[seat]);
+    next.nicks = order.map((seat) => choice.nicks?.[seat]);
   } else if ((action === "lower" || action === "raise") && gameGroup(next.game) === "x01" && index in next.players) {
     // A start score of the player's own in steps of 100; the game's start is 0.
     const game = Number(next.game);
@@ -785,6 +796,8 @@ export function lobbyHtml(choice, ui) {
   const players = choice.players
     .map((name, index) => {
       const who = { name: shown(name, index) };
+      const nick = choice.tournament ? undefined : choice.nicks?.[index];
+      const below = nickedHtml(nick, index, who, { button, text, t }) + startHtml(index, who);
       return (
         `<li class="lobby-player${index >= seats ? " resting" : ""}${choice.moving === index ? " moving" : ""}">` +
         `<span class="lobby-row">${avatarHtml(ui.avatar(name))}${ui.dart(index, who.name)}` +
@@ -794,7 +807,7 @@ export function lobbyHtml(choice, ui) {
         button("up", index, "▲", ` class="move" aria-label="${text("lobby_move_up", who)}"${index === 0 ? " disabled" : ""}`) +
         button("down", index, "▼", ` class="move" aria-label="${text("lobby_move_down", who)}"${index === last ? " disabled" : ""}`) +
         button("remove", index, "✕", ` aria-label="${text("lobby_remove", who)}"`) +
-        `</span></span>${startHtml(index, who)}</li>`
+        `</span></span>${below && `<span class="lobby-below">${below}</span>`}</li>`
       );
     })
     .join("");

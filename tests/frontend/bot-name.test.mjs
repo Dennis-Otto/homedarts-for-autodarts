@@ -179,7 +179,7 @@ test("the die on the new game screen rolls another name", async () => {
   assert.deepEqual([row(card), moved.length], ["Ida (Bot) Adapts to you", 2]);
   delete window.Element.prototype.animate;
   still = false;
-  rollDie($(card, ".lobby-player.bot"));
+  rollDie(null, null);
   $(card, ".lobby .start").click();
   await settle();
   assert.equal(started(card).bot_name, "Ida");

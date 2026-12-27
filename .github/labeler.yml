@@ -64,6 +64,8 @@
           - custom_components/homedarts/manual_coordinator.py
           - custom_components/homedarts/modes.py
           - custom_components/homedarts/moments.py
+          - custom_components/homedarts/nicknames.py
+          - custom_components/homedarts/nicknames/*.json
           - custom_components/homedarts/party.py
           - custom_components/homedarts/party_bot.py
           - custom_components/homedarts/plans.py

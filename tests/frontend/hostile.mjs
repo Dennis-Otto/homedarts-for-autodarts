@@ -89,13 +89,13 @@ const RECORDED = RECORDING.steps.map((_, step) => {
     states: replay.states,
     devices: { [RECORDING.device.id]: RECORDING.device },
     entities: RECORDING.entities,
-    answers: { positions: replay.positions, error: "Not in the recording" },
+    answers: { positions: replay.positions, error: "Not in the recording", nickname: "The Kettle" },
   };
 });
 
 function made({ answers = {}, ...options }) {
   const { states, devices, entities } = makeHass(options);
-  return { states, devices, entities, answers: { positions: {}, error: "Not in the test", ...answers } };
+  return { states, devices, entities, answers: { positions: {}, error: "Not in the test", nickname: "The Kettle", ...answers } };
 }
 
 // The dart that everybody has here. A tap on it opens its editor, which names the player.
@@ -123,6 +123,9 @@ export function hassOf(world, read) {
     async callWS(message) {
       if (message.type === "homedarts/darts") {
         return { players: message.players.map(() => ({ dart: DART, own: {}, first: DART, known: true })) };
+      }
+      if (message.type === "homedarts/nicknames") {
+        return { players: message.players.map(() => ({ nickname: world.answers.nickname, fresh: false })) };
       }
       if (message.type !== "homedarts/positions") throw new Error(world.answers.error);
       return world.answers.positions[message.player ?? ""] ?? { known: false, positions: [], spread: [] };

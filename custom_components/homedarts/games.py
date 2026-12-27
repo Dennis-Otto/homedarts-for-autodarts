@@ -196,6 +196,7 @@ class BoardGames:
         self.practice.rival.rng = self.bot.rng
         # The names are drawn by chance of their own, so they move no dart.
         self.practice.bot_names.rng = copy.copy(self.bot.rng)
+        self.practice.nicknames.rng = copy.copy(self.bot.rng)
         self._reports = reports
         # Raised with every change of the training or the games, which the
         # coordinator then saves; the entities' data carries it.
@@ -1226,6 +1227,7 @@ class BoardGames:
         if names:
             for index in range(len(practice.names)):
                 practice.set_name(index, names[index] if index < len(names) else "")
+            practice.nicknames.start([clean_name(name) or None for name in names])
         if fair_start and isinstance(game, int):
             start_scores = self._fair_starts(
                 game,

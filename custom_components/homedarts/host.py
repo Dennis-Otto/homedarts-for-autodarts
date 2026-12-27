@@ -83,9 +83,10 @@ THERE = timedelta(minutes=30)
 # of so many letters, so many seconds at most. The host says so many letters in a second, and
 # begins a moment after the leg.
 SHORT, WAITS, LETTERS, BEGINS = 75, 6.0, 14, 0.5
-# What the band, the name and the crowd need for each player who walks on, in seconds; the
-# name with only the hit of the band; and the name alone of somebody who is there already.
-WALKS, BRIEF_WALK, NAMED = 6.0, 2.5, 1.5
+# What the band, the name and the crowd need for each player who walks on, in seconds, and
+# what a nickname adds to that; the name with only the hit of the band; and the name alone of
+# somebody who is there already.
+WALKS, NICKED, BRIEF_WALK, NAMED = 6.0, 1.5, 2.5, 1.5
 # Later than so long after it was time for it, nobody wants to hear it any more.
 MISSED = timedelta(seconds=30)
 # So many matches and so much time make an evening that ends with a good night.
@@ -411,7 +412,8 @@ def _walks(walk: Mapping[str, Any]) -> float:
     """For how many seconds somebody walks on."""
     if walk.get("here") or walk.get("brief"):
         return NAMED if walk.get("here") else BRIEF_WALK
-    return WALKS + _lasts(walk["say"].values())
+    nicked = NICKED if walk.get("nick") else 0
+    return WALKS + nicked + _lasts(walk["say"].values())
 
 
 def _lasts(lines: Iterable[str]) -> float:

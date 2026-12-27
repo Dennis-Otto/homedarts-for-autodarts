@@ -1,0 +1,49 @@
+{
+  "letters": {
+    "A": { "nice": ["L'Avalanche", "L'Atout caché", "L'Apothéose"], "cheeky": ["L'À-peu-près", "L'Accident"] },
+    "B": { "nice": ["Le Boulet de canon", "Le Brasier", "La Boussole"], "cheeky": ["La Bavure", "Le Brouillon"], "unfiltered": ["Le Bordel organisé"] },
+    "C": { "nice": ["La Comète", "Le Coup de tonnerre", "La Cerise sur le gâteau"], "cheeky": ["Le Coup de bol", "La Cata"], "unfiltered": ["Le Coup de cul"] },
+    "D": { "nice": ["Le Décollage", "Le Déluge", "Le Défi"], "cheeky": ["Le Dérapage", "Le Dommage collatéral"] },
+    "E": { "nice": ["L'Éclair", "L'Étincelle", "L'Étoile filante"], "cheeky": ["L'Erreur système", "L'Excuse"], "unfiltered": ["L'Emmerdement maximal"] },
+    "F": { "nice": ["La Fusée", "La Foudre", "Le Feu d'artifice"], "cheeky": ["Le Faux départ", "Le Fiasco"], "unfiltered": ["Le Foutoir"] },
+    "G": { "nice": ["Le Grand Frisson", "Le Geyser"], "cheeky": ["La Girouette", "La Gaffe"] },
+    "H": { "nice": ["L'Heure de gloire", "L'Hirondelle", "L'Horloge"], "cheeky": ["Le Hasard", "Le Hoquet"] },
+    "I": { "nice": ["L'Incendie", "L'Impact", "L'Idée de génie"], "cheeky": ["L'Improvisation", "L'Imprévu"] },
+    "J": { "nice": ["Le Jour de gloire", "La Jubilation"], "cheeky": ["Le Jeu de hasard", "Le Jouet cassé"] },
+    "K": { "nice": ["Le Kangourou", "Le Kilowatt"], "cheeky": ["Le Klaxon"] },
+    "L": { "nice": ["Le Laser", "La Lame de fond", "La Locomotive"], "cheeky": ["La Loterie", "La Lanterne rouge"] },
+    "M": { "nice": ["La Météorite", "Le Métronome", "La Merveille"], "cheeky": ["Le Mirage", "Le Malentendu"], "unfiltered": ["Le Merdier"] },
+    "N": { "nice": ["Le Numéro un", "La Nuit blanche"], "cheeky": ["Le Naufrage", "Le Nid-de-poule"] },
+    "O": { "nice": ["L'Orage", "L'Ouragan", "L'Oracle"], "cheeky": ["L'Oubli", "L'Omelette"] },
+    "P": { "nice": ["Le Phare", "Le Paratonnerre", "La Précision même"], "cheeky": ["La Passoire", "La Panne sèche"], "unfiltered": ["Le Putain de miracle"] },
+    "Q": { "nice": ["Le Quart d'heure de gloire"], "cheeky": ["La Question piège", "Le Quiproquo"] },
+    "R": { "nice": ["Le Raz-de-marée", "La Rafale", "Le Rouleau compresseur"], "cheeky": ["Le Ricochet", "La Roue de secours"] },
+    "S": { "nice": ["La Supernova", "Le Séisme", "Le Sang-froid"], "cheeky": ["Le Service minimum", "La Savonnette"], "unfiltered": ["Le Sacré bordel"] },
+    "T": { "nice": ["La Tornade", "Le Tonnerre", "Le Tour de magie"], "cheeky": ["La Tuile", "Le Trou dans le mur"] },
+    "U": { "nice": ["L'Ultimatum", "L'Uppercut"], "cheeky": ["L'Usine à gaz"] },
+    "V": { "nice": ["Le Volcan", "La Vague", "Le Vent en poupe"], "cheeky": ["La Valise perdue", "Le Vélo crevé"] },
+    "W": { "nice": ["Le Wagon de tête", "Le Week-end prolongé"] },
+    "X": { "nice": ["Le X sur la carte"] },
+    "Y": { "nice": ["Le Yéti"], "cheeky": ["Le Yoyo"] },
+    "Z": { "nice": ["Le Zénith", "Le Zéphyr"], "cheeky": ["Le Zigzag", "Le Zéro pointé"] }
+  },
+  "habits": {
+    "breakfast": { "nice": ["L'Abonnement au 26", "Le 26 porte-bonheur"], "cheeky": ["Encore un 26"], "unfiltered": ["Putain, encore 26"] },
+    "double": { "nice": ["Chez soi au double {double}", "La Clé du double {double}"], "cheeky": ["Double {double} ou rien"] },
+    "misses": { "nice": ["Le Suspense final"], "cheeky": ["Presque, presque", "Jamais deux sans trois"], "unfiltered": ["Le Double de merde"] },
+    "maximum": { "nice": ["Le Cent quatre-vingts", "Le Carton plein"], "cheeky": ["Le 180 d'il y a longtemps"] },
+    "finish": { "nice": ["Le Bouquet final", "La Belle Sortie"], "cheeky": ["La Frime"] },
+    "late": { "nice": ["Le Second Souffle", "La Dernière Minute"], "cheeky": ["Le Moteur diesel"] },
+    "wins": { "nice": ["L'Habitude de gagner", "La Belle Série"], "cheeky": ["Le Rabat-joie"], "unfiltered": ["Le Foutu talent"] },
+    "cricket": { "nice": ["Le Chant du grillon", "La Nuit des grillons"] },
+    "new": { "nice": ["La Page blanche", "La Bonne Surprise"], "cheeky": ["Le Cobaye", "L'Essai gratuit"] },
+    "regular": { "nice": ["La Table réservée", "La Valeur sûre"], "cheeky": ["Le Meuble", "Le Papier peint"] }
+  },
+  "nonsense": {
+    "nice": ["Le Plongeon dans la purée", "Pleins gaz"],
+    "cheeky": ["La Chaussette perdue", "La Pizza froide", "La Batterie à plat", "Trois fléchettes, zéro idée", "Le Lundi matin", "Le Dernier Recours"],
+    "unfiltered": ["Trois fléchettes, que dalle", "La Totale, bordel", "Le Bide de merde"]
+  },
+  "what": ["Le Grille-pain {how}", "La Théière {how}", "Le Hérisson {how}", "Le Cornichon {how}", "La Tondeuse {how}", "Le Parapluie {how}", "Le Canard {how}", "La Brouette {how}", "Le Croissant {how}", "La Lampe {how}", "Le Camembert {how}"],
+  "how": ["en feu", "de l'espace", "à roulettes", "du dimanche", "en pantoufles", "sous pression", "en or", "à réaction", "incognito", "hors de contrôle", "en vacances", "tout-terrain"]
+}

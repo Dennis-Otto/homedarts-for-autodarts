@@ -69,15 +69,15 @@ function shown({ game, evening, ...rest }, first) {
   return laidOut(JSON.parse(JSON.stringify({ ...Object.fromEntries(own), game, ...(first ? {} : { evening }) }, at)));
 }
 
-// JSON with one line for everything that has nothing in it but words, numbers and lists of them,
-// such as a player: the indent of twenty lines would say nothing.
+// JSON with one line for everything that has nothing in it but words, numbers and lists of them. One
+// space for each level is enough for an AI, and leaves room for what a scene gets.
 function laidOut(value, indent = "") {
   const deep = (item) => item !== null && typeof item === "object" && Object.keys(item).length > 0;
   const items = deep(value) ? Object.values(value) : [];
   if (!items.some((item) => deep(item) && Object.values(item).some(deep)) && JSON.stringify(value).length < 420) {
     return JSON.stringify(value).replace(/([,:])(?=["[{\d-]|null|true|false)/g, "$1 ");
   }
-  const inner = `${indent}  `;
+  const inner = `${indent} `;
   const list = Array.isArray(value);
   const lines = Object.entries(value).map(([key, item]) => `${inner}${list ? "" : `"${key}": `}${laidOut(item, inner)}`);
   return `${list ? "[" : "{"}\n${lines.join(",\n")}\n${indent}${list ? "]" : "}"}`;

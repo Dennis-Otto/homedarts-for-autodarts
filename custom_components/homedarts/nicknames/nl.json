@@ -1,0 +1,49 @@
+{
+  "letters": {
+    "A": { "nice": ["De Aardbeving", "De Aanvalsgolf", "De Aankondiging"], "cheeky": ["De Afzwaaier", "De Autopech"] },
+    "B": { "nice": ["De Bliksem", "De Bulldozer", "De Branding"], "cheeky": ["De Blunder", "Het Bouwterrein"], "unfiltered": ["De Bagger van de week"] },
+    "C": { "nice": ["De Comeback", "De Cycloon"], "cheeky": ["De Chaos", "De Crashtest"] },
+    "D": { "nice": ["De Donderslag", "De Dijkdoorbraak"], "cheeky": ["De Dwarsligger", "De Dooddoener"] },
+    "E": { "nice": ["Het Eindsignaal", "De Expresstrein"], "cheeky": ["Het Excuus", "Het Eigen Doelpunt"] },
+    "F": { "nice": ["De Finale", "Het Fenomeen"], "cheeky": ["De Flater", "De Fopspeen"] },
+    "G": { "nice": ["Het Geheime Wapen", "De Gouden Greep"], "cheeky": ["De Grabbelton", "De Gok"] },
+    "H": { "nice": ["De Hagelbui", "De Hoofdprijs"], "cheeky": ["De Hik", "De Houten Klaas"] },
+    "I": { "nice": ["De IJsbreker", "De Inslag"], "cheeky": ["De Inschattingsfout", "Het Incident"] },
+    "J": { "nice": ["De Jubelkreet", "De Jachtluipaard"], "cheeky": ["De Jojo"], "unfiltered": ["De Jammerlijke Kutworp"] },
+    "K": { "nice": ["De Kanonskogel", "De Krachtcentrale", "De Komeet"], "cheeky": ["De Klapband", "De Kluns"], "unfiltered": ["De Klootviool"] },
+    "L": { "nice": ["De Lawine", "De Lichtflits", "De Lasso"], "cheeky": ["De Lekke Band", "De Loterij"] },
+    "M": { "nice": ["De Meteoor", "De Magneet"], "cheeky": ["De Misser", "Het Misverstand"], "unfiltered": ["De Mierenneuker"] },
+    "N": { "nice": ["Het Natuurgeweld", "De Nachtploeg"], "cheeky": ["De Noodlanding", "De Natte Krant"] },
+    "O": { "nice": ["De Orkaan", "Het Orakel"], "cheeky": ["De Omweg", "Het Ongelukje"] },
+    "P": { "nice": ["De Precisieboor", "De Pijlenregen"], "cheeky": ["De Proefrit", "De Pechvogel"] },
+    "Q": { "nice": ["De Quizvraag"], "cheeky": ["De Quizkandidaat"] },
+    "R": { "nice": ["De Raket", "De Roffel", "De Rode Loper"], "cheeky": ["De Rommelmarkt", "De Reparatie"] },
+    "S": { "nice": ["De Stormram", "De Sterrenregen", "De Springvloed"], "cheeky": ["De Slappe Hap", "De Struikelpartij"], "unfiltered": ["De Schijtlijster"] },
+    "T": { "nice": ["De Tornado", "De Troefkaart"], "cheeky": ["De Toevalstreffer", "De Tombola"] },
+    "U": { "nice": ["Het Uurwerk", "De Uitblinker"], "cheeky": ["De Uitglijder", "De Uitvlucht"] },
+    "V": { "nice": ["De Vulkaan", "De Voltreffer", "Het Vuurwerk"], "cheeky": ["De Valse Start", "Het Vraagteken"] },
+    "W": { "nice": ["De Wervelwind", "Het Wonder"], "cheeky": ["De Waaghals", "De Wegomlegging"] },
+    "X": { "nice": ["De X op de kaart"] },
+    "Y": { "nice": ["De Yeti"], "cheeky": ["De Yoghurtbeker"] },
+    "Z": { "nice": ["Het Zoeklicht", "De Zonsopgang"], "cheeky": ["De Zeperd", "De Zigzag"] }
+  },
+  "habits": {
+    "breakfast": { "nice": ["Het Abonnement op 26", "Het Ontbijtbuffet"], "cheeky": ["Alweer 26"], "unfiltered": ["Alweer die kut-26"] },
+    "double": { "nice": ["Thuis op dubbel {double}", "De Bank op dubbel {double}"], "cheeky": ["Dubbel {double} of niks"] },
+    "misses": { "nice": ["Het Lange Afscheid"], "cheeky": ["Net niet", "Het Dubbeldrama"], "unfiltered": ["Die verdomde dubbel"] },
+    "maximum": { "nice": ["De Honderdtachtig", "De Volle Bak"], "cheeky": ["De 180 van toen"] },
+    "finish": { "nice": ["Het Slotakkoord", "De Grote Finale"], "cheeky": ["De Opschepper"] },
+    "late": { "nice": ["De Lange Adem", "De Blessuretijd"], "cheeky": ["De Dieselmotor"] },
+    "wins": { "nice": ["Het Winnende Lot", "De Zegereeks"], "cheeky": ["De Spelbreker"], "unfiltered": ["Het Verdomde Talent"] },
+    "cricket": { "nice": ["De Krekel in de nacht", "Het Getjirp"] },
+    "new": { "nice": ["Het Onbeschreven Blad", "De Grote Verrassing"], "cheeky": ["Het Proefkonijn", "De Gratis Proefles"] },
+    "regular": { "nice": ["De Vaste Plek", "De Stamtafel"], "cheeky": ["Het Meubelstuk", "Het Behang"] }
+  },
+  "nonsense": {
+    "nice": ["De Duik in de vla", "Vol gas vooruit"],
+    "cheeky": ["De Verloren Sok", "De Koude Pizza", "De Lege Accu", "Drie pijlen, geen idee", "De Maandagochtend", "Het Laatste Redmiddel"],
+    "unfiltered": ["Drie pijlen, geen reet idee", "De Gigantische Rotzooi", "De Grote Kutzooi"]
+  },
+  "what": ["De {how} Theepot", "De {how} Wasbeer", "De {how} Frikandel", "De {how} Klapstoel", "De {how} Komkommer", "De {how} Paraplu", "De {how} Badeend", "De {how} Kruiwagen", "Het {how} Broodrooster", "Het {how} Waterijsje", "De {how} Stroopwafel"],
+  "how": ["Zingende", "Vliegende", "Onzichtbare", "Onverslaanbare", "Gouden", "Zenuwachtige", "Supergeheime", "Explosieve", "Uitgeslapen", "Wereldberoemde", "Dansende", "Beleefde"]
+}

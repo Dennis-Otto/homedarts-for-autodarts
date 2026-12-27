@@ -10,6 +10,7 @@ import { withFocus } from "./page.js";
 import { balancedCss, BASE_CSS, cueHtml, DIALOG_CSS, SUMMARY_CSS } from "./styles.js";
 import { spreadHtml } from "./training.js";
 import { askDarts, DART_CSS, keepDart, openDresser } from "./dresser.js";
+import { askNicknames, NICK_CSS, openNickname } from "./nicknames.js";
 import {
   badgesHtml,
   badgesView,
@@ -29,7 +30,7 @@ import {
 // Files of the action homedarts.export, downloaded with the user's login.
 const EXPORT_DOWNLOADS = "/api/homedarts/export/";
 
-const PLAYERS_CSS = `${BASE_CSS}${DIALOG_CSS}${DART_CSS}
+const PLAYERS_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${DART_CSS}
   .profile-name .dress { margin: -10px 2px -10px -8px; }
   .compare .profile-name .dress { margin: -6px 0 0; }
   .players-card { display: flex; flex-direction: column; gap: 16px; padding: 18px; box-sizing: border-box; }
@@ -322,6 +323,7 @@ export function playersCard(CardBase) {
       profiles.addEventListener("click", (event) => {
         const button = event.target.closest("[data-manage], [data-action]");
         if (button?.dataset.manage !== undefined) this._toggleMenu(button.dataset.manage);
+        else if (button?.dataset.action === "nick") this._openNick();
         else if (button) this._openManage(button.dataset.action);
       });
       profiles.addEventListener("keydown", (event) => this._menuKey(event));
@@ -393,6 +395,19 @@ export function playersCard(CardBase) {
         // The menu button keeps the place, and Tab goes on from there.
         this._toggleMenu(null);
       }
+    }
+
+    // The nickname of the player of the open menu, as the integration knows it now.
+    async _openNick() {
+      const name = this._menu;
+      this._menu = null;
+      this._update();
+      const ask = async (wanted) => (await askNicknames(this, [name], wanted))[0];
+      const nick = await ask({}).catch(() => null);
+      this._focusLater = name;
+      const closed = () => this._focusMenuButton();
+      if (nick) openNickname(this, { shown: name, nick, change: (wanted) => ask({ seat: 1, ...wanted }), closed });
+      else closed();
     }
 
     // The dialog of an action of the open menu: what it does, and the new name or the

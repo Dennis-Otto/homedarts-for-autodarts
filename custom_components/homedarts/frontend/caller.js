@@ -222,7 +222,12 @@ function frameState(attributes, game, previous) {
     legsToWin: game?.legsToWin ?? 1,
     setsToWin: game?.setsToWin ?? 1,
     teams: game?.teams?.length > 0,
-    seats: (game?.scores ?? []).map((score) => ({ player: score.player, legs: score.legs, ...whoIs(score) })),
+    seats: (game?.scores ?? []).map((score) => ({
+      player: score.player,
+      legs: score.legs,
+      ...whoIs(score),
+      ...(score.nickname ? { nickname: score.nickname } : {}),
+    })),
   };
 }
 

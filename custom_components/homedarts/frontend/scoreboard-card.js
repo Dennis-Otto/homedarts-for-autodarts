@@ -17,6 +17,7 @@ import {
 import { GOLD, label, STATUS_COLORS } from "./board.js";
 import {
   bySeat,
+  cleanName,
   dartKey,
   dartPoints,
   detectionRunning,
@@ -45,7 +46,7 @@ import {
   overlayOf,
   withFocus,
 } from "./page.js";
-import { BASE_CSS, EDIT_ICON, OWN_COLOURS_CSS, PAD_CSS, UNDO_CUE } from "./styles.js";
+import { BASE_CSS, DIALOG_CSS, EDIT_ICON, OWN_COLOURS_CSS, PAD_CSS, UNDO_CUE } from "./styles.js";
 import { recentVisits } from "./training.js";
 import {
   dartWorths,
@@ -81,6 +82,7 @@ import {
 } from "./tournament.js";
 import { askBotName, botShown, lineupKey, rollDie, rolled } from "./bot-picker.js";
 import { optionSaid } from "./lobby-options.js";
+import { askNicknames, closeNickname, NICK_CSS, openNickname, quoted, sameSeats, seatsKey } from "./nicknames.js";
 import {
   lastChoice,
   lobbyAverages,
@@ -244,7 +246,7 @@ const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns
     .players:is(.n3, .n4, .n5, .n6, .n7, .n8) > .player:nth-child(n) { grid-column: auto / span 2; }
     .players:is(.n3, .n5, .n7) > .player:last-child { grid-column: 2 / span 2; }`;
 
-const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${GAME_PICTURES_CSS}${SOUND_BUTTON_CSS}
+const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${GAME_PICTURES_CSS}${SOUND_BUTTON_CSS}
   /* Big moments: a glow around the scoreboard and confetti from its middle, over everything
      and in nobody's way, gone after two seconds and a half. */
   .celebrate {
@@ -775,8 +777,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     .lobby-player:not(.moving) .handle { display: inline-block; }
   }
   @container (max-width: 285px) { .lobby-row .avatar { display: none; } }
-  .lobby-start { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-block: 2px; font-size: 18px; font-variant-numeric: tabular-nums; }
+  /* The nickname, and the start score beside it where there is room. */
+  .lobby-below { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+  .lobby-start { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; padding-block: 2px; font-size: 18px; font-variant-numeric: tabular-nums; }
   .lobby-start .lobby-from { margin-inline-end: 8px; font-size: 14px; }
+  @container (max-width: 420px) { .nick ~ .lobby-start .lobby-from { display: none; } }
   .lobby-start b { min-width: 3.2ch; text-align: center; font-size: .85em; color: var(--ad-muted-text); }
   .lobby-start.own b { color: var(--ad-accent-text); }
   .lobby-player .lobby-start button { min-width: 40px; }
@@ -786,9 +791,6 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .bot-picture :is(.line, .way) { fill: none; stroke-width: 3; stroke-linecap: round; }
   .bot-picture .way { stroke-width: 4.5; }
   .bot-is { display: block; font-size: .8em; font-weight: 400; color: var(--ad-muted-text); }
-  /* The die beside its name rolls another one. */
-  .lobby .bot-die { display: inline-grid; place-items: center; border: 0; background: none; touch-action: manipulation; }
-  .bot-die svg { width: 34px; height: 34px; }
   .bot-picker { display: grid; gap: 8px; margin-top: 16px; }
   .bot-picker .section-label { margin-bottom: 0; }
   /* The last ones share what is left of their row. */
@@ -1217,6 +1219,17 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .scoreboard.full .players.long-names .name { font-size: clamp(14px, min(10cqi, 9cqh), 60px); min-height: 2.3em; }
   .scoreboard.full .players.long-names .big { font-size: clamp(22px, min(144cqi / var(--chars, 3), 49cqh, 100cqh - 74px), 460px); }
   .scoreboard.full .players.long-names .big.lives { font-size: clamp(18px, min(90cqi / var(--chars, 3), 42cqh, 100cqh - 74px), 260px); }
+  /* The nicknames have a line of their own below the names, as wide as the tile. On a full screen, the points
+     make room for it where the tile shows it (--nicked), and lose a tenth of their size at most. */
+  .players.nicks .name { align-self: stretch; }
+  .scoreboard.full .players.nicks .name { align-self: auto; justify-self: stretch; }
+  .players.nicks .name { -webkit-line-clamp: 3; line-clamp: 3; }
+  .players.nicks .name.badged { -webkit-line-clamp: 4; line-clamp: 4; }
+  .scoreboard.full .players.nicks.long-names .name { min-height: calc(2.3em + .7em * var(--nicked, 0)); }
+  .scoreboard.full .players.nicks .big { font-size: clamp(22px, min(144cqi / var(--chars, 3), 57cqh - 5.5cqh * var(--nicked, 0), 100cqh - 58px - 14px * var(--nicked, 0)), 460px); }
+  .scoreboard.full .players.nicks .big.lives { font-size: clamp(18px, min(90cqi / var(--chars, 3), 50cqh - 5cqh * var(--nicked, 0), 100cqh - 58px - 14px * var(--nicked, 0)), 260px); }
+  .scoreboard.full .players.nicks.long-names .big { font-size: clamp(22px, min(144cqi / var(--chars, 3), 49cqh - 4.8cqh * var(--nicked, 0), 100cqh - 74px - 14px * var(--nicked, 0)), 460px); }
+  .scoreboard.full .players.nicks.long-names .big.lives { font-size: clamp(18px, min(90cqi / var(--chars, 3), 42cqh - 4cqh * var(--nicked, 0), 100cqh - 74px - 14px * var(--nicked, 0)), 260px); }
   /* A party in two and more rows has no more to say of a player than the score. */
   .scoreboard.full :is(.n5, .n6, .n7, .n8) .player .name { font-size: clamp(14px, min(10cqi, 13cqh), 60px); }
   .scoreboard.full :is(.n5, .n6, .n7, .n8).long-names .big { font-size: clamp(22px, min(144cqi / var(--chars, 3), 42cqh, 100cqh - 74px), 460px); }
@@ -1234,7 +1247,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     }
     .scoreboard.full .player :is(.route, .members, .details) { display: none; }
     /* The name of the bot needs the room more than how strong it is. */
-    .scoreboard.full .player .badge.bot { display: none; }
+    .scoreboard.full .player :is(.badge.bot, .nick-line) { display: none; }
     /* Why the visit counts nothing, and that the leg is won, take the place of the name until
        the darts are pulled: the tile is marked, and nothing moves. */
     .scoreboard.full .player .sheet > .name { grid-area: 1 / 1; }
@@ -1493,6 +1506,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   /* A Cricket chalkboard with little room: rows as high as the room allows. */
   @container (max-height: 260px) {
     .scoreboard.full .cricket :is(th, td), .scoreboard.full .cricket.many :is(th, td) { padding-block: 0; line-height: 1.05; }
+    .scoreboard.full .cricket .nick-line { display: none; }
     .scoreboard.full .cricket td { font-size: clamp(11px, min(4.4cqi, 8cqh), 60px); }
     .scoreboard.full .cricket tbody th { font-size: clamp(11px, min(3cqi, 7cqh), 42px); }
     .scoreboard.full .cricket thead th { font-size: clamp(11px, min(2.6cqi, 6.5cqh), 34px); }
@@ -2429,7 +2443,54 @@ export function scoreboardCard(PadCard) {
       this._came();
       if (!another || !name) return;
       this._say(botShown(next, (key) => this._t(key)));
-      rollDie(this._el.main);
+      rollDie(this._el.main.querySelector(".bot-die"), this._el.main.querySelector(".lobby-player .bot-name"));
+    }
+
+    // The nicknames of the players in the new game, asked again when somebody comes, goes or moves. Whoever comes
+    // without one the integration knows gets one with that.
+    async _askNicks() {
+      const choice = this._lobby;
+      const key = seatsKey(choice);
+      if (choice.tournament || !choice.players.length || choice.nicked === key) return;
+      choice.nicked = key;
+      await this._nicknames().catch(() => null);
+    }
+
+    // Asks for them, after a `change` if there is one. The answer counts as long as the same players are there.
+    async _nicknames(change = {}) {
+      const { players, nicks: had } = this._lobby;
+      const nicks = await askNicknames(this, players, { had, ...change });
+      if (this._lobby && sameSeats({ players, nicks: had }, this._lobby)) {
+        this._lobby.nicks = nicks;
+        this._lobby.nicked = seatsKey(this._lobby);
+        this._update();
+      }
+      return nicks;
+    }
+
+    // What a player wants to be called: another one by the die, or the words of the dialog.
+    async _callPlayer(index, wanted) {
+      const nicks = await this._nicknames({ seat: index + 1, ...wanted });
+      return nicks[index];
+    }
+    _atSeat(index) {
+      return this._lobby.players[index] || `${this._t("score_player")} ${index + 1}`;
+    }
+    async _rollNick(index) {
+      const { nicks } = this._lobby;
+      const pips = rolled(nicks[index].pips);
+      const nick = await this._callPlayer(index, { roll: true }).catch(() => null);
+      // The player may have gone, or have another place by now.
+      if (!nick || this._lobby?.nicks?.[index] !== nick) return;
+      nick.pips = pips;
+      this._update();
+      this._say(`${this._atSeat(index)} ${quoted(nick.nickname, (key) => this._t(key))}`);
+      const row = this._el.main.querySelectorAll(".lobby-player")[index];
+      rollDie(row.querySelector(".roll-die"), row.querySelector(".nick"));
+    }
+    _openNick(index) {
+      const { players, nicks } = this._lobby;
+      openNickname(this, { shown: this._atSeat(index), nick: nicks[index], guest: !players[index], change: (wanted) => this._callPlayer(index, wanted), closed: () => this._lobby && this._lobbyFocus(`nick:${index}`) });
     }
 
     // The editor of a dart. The integration keeps the choice of whoever it knows; that of a new name, and of a guest
@@ -2476,6 +2537,11 @@ export function scoreboardCard(PadCard) {
       if (!choice) return;
       if (action === "dress") {
         this._dress(Number(value));
+        return;
+      }
+      if (action === "nick" || action === "nick-roll") {
+        if (action === "nick") this._openNick(Number(value));
+        else this._rollNick(Number(value));
         return;
       }
       // A change answers the refusal of the last start.
@@ -2559,8 +2625,7 @@ export function scoreboardCard(PadCard) {
       if (action === "best_of") return `${this._t("tournament_best_of")} ${choice.best_of || this._t("tournament_best_of_off")}`;
       if (TABLE_POINTS.includes(action)) return `${this._t(`tournament_${action}`)} ${choice[action]}`;
       if (action === "lower" || action === "raise") {
-        const name = choice.players[index] || `${this._t("score_player")} ${index + 1}`;
-        return `${name} ${playedStarts(choice)[index] || choice.game}`;
+        return `${this._atSeat(index)} ${playedStarts(choice)[index] || choice.game}`;
       }
       const t = (key) => this._t(key);
       if (LINEUP_DRAWS.includes(action)) return [teamsText(choice, { t }), whoBegins(choice, { t })].filter(Boolean).join(". ");
@@ -2655,6 +2720,14 @@ export function scoreboardCard(PadCard) {
         ...person,
         average: averages.get(nameKey(person.name)) ?? null,
       }));
+    }
+
+    // Nobody has one where the board doesn't answer, such as to somebody who may not start a game.
+    async _pageNicknames(players, roll) {
+      const names = players.map((name) => cleanName(name ?? ""));
+      if (!names.length) return [];
+      const nicks = await askNicknames(this, names, roll === null ? {} : { seat: roll + 1, roll: true }).catch(() => null);
+      return names.map((_, index) => nicks?.[index]?.nickname ?? null);
     }
 
     // A page starts what the board offers, and ends a game that is being played only where it says so.
@@ -3330,9 +3403,12 @@ export function scoreboardCard(PadCard) {
       if (lobby) {
         this._askDarts();
         this._askBot();
+        this._askNicks();
+      } else {
+        // A game that starts elsewhere needs the scoreboard.
+        closeDresser(this);
+        closeNickname(this);
       }
-      // A game that starts elsewhere needs the scoreboard.
-      else closeDresser(this);
       // The big button of the board without a game opens the new game screen; the header needs none.
       el.lobby.hidden = !games.length || lobby || data.opens === true;
       // The hints of the new game screen are read out when they change; what is typed stays.

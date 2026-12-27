@@ -9,7 +9,9 @@ from homeassistant.core import CALLBACK_TYPE
 
 from custom_components.homedarts import clock, games_coordinator, host
 from custom_components.homedarts.const import LANGUAGES
+from custom_components.homedarts.evening import Seat
 from custom_components.homedarts.listeners import Listener
+from custom_components.homedarts.nicknames import Nick, Tonight
 from custom_components.homedarts.profiles import AWAY, MANY, SEVERAL
 from custom_components.homedarts.sayings import (
     ALWAYS,
@@ -117,6 +119,28 @@ def test_a_bot_waits_until_everybody_has_walked_on():
     assert speaks(party.now, {1, 2}) == pytest.approx(1, abs=0.01)
 
 
+def test_a_nickname_takes_its_time_as_well():
+    """Only of whoever walks on: those who are there already are named without one."""
+    party = Party()
+    seats = party.game.seats_taken
+    party.game.evening.clear()
+
+    def lasting(*nicks: str) -> float:
+        for seat, nick in zip(seats, nicks, strict=True):
+            party.game.call_player(seat, seats, words=nick)
+        return host.lasts(party.open(0.5), {1, 2})
+
+    without = lasting("", "")
+    assert lasting("The Kettle", "") == pytest.approx(without + host.NICKED)
+    assert lasting("The Kettle", "The Lamp") == pytest.approx(without + 2 * host.NICKED)
+    party.game.facts.open(party.now)
+    party.leg(1)
+    party.game.names[0] = "Kim"
+    party.game.new_match()
+    kim, there = walks(party)
+    assert "nick" in kim and there == {**there, "here": True} and "nick" not in there
+
+
 def test_a_bot_waits_for_nothing_once_somebody_has_thrown():
     """The first dart has ended the show."""
     party = Party()
@@ -176,7 +200,10 @@ def test_the_game_is_on_after_half_a_minute(players, lines):
         with_a_line = [walk["seat"] for walk in told["walks"] if walk["say"]]
         assert len(told["walks"]) == players and len(with_a_line) == lines
         heard |= {*with_a_line}
-        longest = max(longest, host.lasts(told, range(1, players + 1)))
+        # Everybody here is a guest with a nickname, a second or two for each on top.
+        assert all(walk["nick"] for walk in told["walks"])
+        nicknames = players * host.NICKED
+        longest = max(longest, host.lasts(told, range(1, players + 1)) - nicknames)
     assert heard == {*range(1, players + 1)}
     assert longest <= 40
 
@@ -368,6 +395,39 @@ def test_whoever_has_won_is_celebrated():
     assert asked(party, 2) == {""}
 
 
+def test_the_nickname_goes_only_as_far_as_everybody_wants():
+    """The scoreboard shows that of Alex while Kim minds, but nobody calls it out."""
+    party = Party()
+    party.game.evening.clear()
+    party.game.clock = lambda: party.now
+    alex, sam = party.game.seats_taken
+    party.game.nicknames.tonight = {
+        "alex": Tonight(Nick("The Cheeky One", CHEEKY), party.now),
+        "sam": Tonight(Nick("The Nice One", NICE), party.now),
+    }
+    party.settings.cheek = CHEEKY
+
+    def called() -> list[tuple[str | None, bool]]:
+        nicks = [seat.nick for seat in party.game.seats_called]
+        return list(zip(nicks, [walk["nick"] for walk in walks(party)], strict=True))
+
+    assert called() == [("The Cheeky One", True), ("The Nice One", True)]
+    party.settings.spare("Sam", True)
+    assert called() == [(None, False), ("The Nice One", True)]
+    assert party.game.nickname_of(alex) == "The Cheeky One"
+    # Whoever sits out the match is still in the room, and so is whoever plays at another
+    # board of the tournament.
+    party.settings.spare("Sam", False)
+    party.settings.spare("Kim", True)
+    assert called()[0] == ("The Cheeky One", True)
+    with patch.object(party.game.sayings, "company", lambda: ["Kim"]):
+        assert called()[0] == (None, False)
+    party.game.evening.began = party.now
+    party.game.evening.of(Seat(5, "Kim"))
+    assert called()[0] == (None, False)
+    assert party.game.nickname_of(sam) == "The Nice One"
+
+
 def test_a_machine_walks_on_as_one():
     party = Party(1)
     party.game.set_bot(40)
@@ -541,12 +601,17 @@ def test_a_tournament_on_several_boards_has_one_march_at_a_time():
     assert called(two, "two") == ["Kim", "Lea"]
     told = two.game.facts.told[-1]
     assert all(walk["brief"] and not walk["say"] for walk in told["walks"])
+    # Both have a nickname, but nobody calls it: the name alone is the point.
+    assert all(seat.nick for seat in two.game.seats_called)
+    assert not any("nick" in walk for walk in told["walks"])
     assert host.lasts(told, {1, 2}) == host.takes([]) + 2 * host.BRIEF_WALK
     # Kim and Alex had their call, at whichever board, and Max has the march.
     now += timedelta(minutes=5)
     two.game.names = ["Alex", "Max"]
     assert called(two, "two") == ["Max"]
     assert not any("brief" in walk for walk in two.game.facts.told[-1]["walks"])
+    nicks = [walk.get("nick") for walk in two.game.facts.told[-1]["walks"]]
+    assert nicks == [True, None]
     two.game.names = ["Alex", "Kim"]
     assert called(two, "two") == []
     assert called(two, "two", final=True) == ["Alex", "Kim"]

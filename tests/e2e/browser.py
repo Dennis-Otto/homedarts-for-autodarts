@@ -98,18 +98,24 @@ SCOREBOARD_STATE = f"""
 () => {{
   const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
   const text = (selector) => root.querySelector(selector)?.textContent ?? null;
+  // A guest has another nickname in every run.
+  const named = (element) => {{
+    const copy = element.cloneNode(true);
+    copy.querySelector('.nick-line')?.remove();
+    return copy.textContent;
+  }};
   return {{
     title: text('.title'),
     banner: root.querySelector('.banner').hidden ? null : text('.banner'),
     players: [...root.querySelectorAll('.player')].map((el) => [
-      el.querySelector('.name').textContent,
+      named(el.querySelector('.name')),
       el.querySelector('.big').textContent,
       el.classList.contains('active'),
     ]),
     route: [...root.querySelectorAll('.main .bed')].map((el) => el.textContent),
     big: text('.single .big'),
     cricket: [...root.querySelectorAll('.cricket tr')].map((row) =>
-      [...row.children].map((cell) => cell.textContent)
+      [...row.children].map(named)
     ),
     darts: [...root.querySelectorAll('.visit .segment')].map((el) => el.textContent),
     scorecard: [...root.querySelectorAll('.scorecard tbody tr')].map((row) =>
@@ -1353,7 +1359,9 @@ def play_comfort(browser: Browser) -> None:
     against = {"players": ["Alex"], "bot_level": 120, "bot_name": "Nora"}
     page.evaluate(CALL_ACTION, ["start_game", {"game": "301", **against}])
     card.locator(".pad").wait_for(timeout=15000)
+    # Somebody without a profile has another nickname in every run.
     names = card.locator(".player .name").all_text_contents()
+    names = [name.split("“")[0].strip() for name in names]
     expected = ["Alex", "Nora (Bot) Level 120"]
     check(names == expected, f"Players against the bot {names}")
     title = card.locator(".pad .section-label").text_content()
@@ -1563,6 +1571,19 @@ def lobby(browser: Browser) -> None:
         players.all_text_contents() == ["Alex", "Sam"],
         f"Players {players.all_text_contents()}",
     )
+    # Alex gets a nickname: one by the die, and then one of his own, which the scoreboard
+    # shows below his name.
+    nick = page.locator(f"{card} .lobby-player .nick").first
+    nick.wait_for(timeout=15000)
+    check(nick.text_content() == "+ Nickname", f"Alex is {nick.text_content()!r}")
+    page.locator(f"{card} .lobby-player .roll-die").first.click()
+    page.locator(f"{card} .lobby-player .nick:not(.none)").wait_for(timeout=15000)
+    nick.click()
+    dialog = page.locator(f"{card} .nick-dialog")
+    dialog.locator("input[type='text']").fill("The Kettle")
+    dialog.locator("[type='submit']").click()
+    dialog.wait_for(state="detached", timeout=15000)
+    check(nick.text_content() == "“The Kettle”", f"Alex is {nick.text_content()!r}")
     pictures = page.locator(f"{card} .lobby-player .avatar").count()
     check(pictures == 2, f"{pictures} pictures of linked players")
     page.locator(f"{card} .lobby .start").click()
@@ -1575,6 +1596,11 @@ def lobby(browser: Browser) -> None:
     check(state["cricket"][0][1:] == ["Alex", "Sam"], f"Scoreboard {state}")
     heads = page.locator(f"{card} .cricket thead .avatar").count()
     check(heads == 2, f"{heads} pictures on the chalkboard")
+    lines = page.locator(f"{card} .cricket thead .nick-line").all_text_contents()
+    check(
+        [line.strip() for line in lines] == ["“The Kettle”", ""],
+        f"The nicknames on the chalkboard are {lines}",
+    )
     legs = page.evaluate(STATE_OF, "practice_legs")
     check(legs in ("2", "2.0"), f"Legs to win a set {legs!r}")
 
@@ -1588,6 +1614,10 @@ def lobby(browser: Browser) -> None:
         f"() => !({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector(\"[data-lobby='end']\")",
         timeout=15000,
     )
+    # Without a nickname again, as it stays with his profile.
+    nick.click()
+    dialog.locator("[data-nick='none']").click()
+    page.locator(f"{card} .lobby-player .nick.none").first.wait_for(timeout=15000)
     page.locator(f"{card} [data-lobby='close']").click()
     page.locator(f"{card} .lobby-cta").wait_for(timeout=15000)
 

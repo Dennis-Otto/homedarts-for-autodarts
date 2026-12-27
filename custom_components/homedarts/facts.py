@@ -1026,6 +1026,12 @@ class Teller(Moments):
         )
         if not told and not walks:
             return False
+        # Whose nickname is called as well: a page that speaks by itself knows only those of
+        # the scoreboard, which may go further. Not where the name alone is the point.
+        nicks = {seat.place + 1 for seat in match.seats_called if seat.nick}
+        for walk in walks:
+            if not walk.keys() & {"here", "brief"}:
+                walk["nick"] = walk["seat"] in nicks
         nothing = {"seat": 1, "moment": moment, "teases": False, "say": {}}
         said = (told or nothing) | ({"walks": walks} if walks else {})
         times = {host.who(seats[seat - 1]): after for seat, after in host.named(said)}

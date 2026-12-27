@@ -628,6 +628,7 @@ test("the menu of a profile opens with a click or the arrows and goes with Escap
   assert.deepEqual(
     items(card).map((item) => [item.textContent, item.tabIndex]),
     [
+      ["Nickname", -1],
       ["Rename", -1],
       ["Merge into …", -1],
       ["Delete", -1],
@@ -637,9 +638,9 @@ test("the menu of a profile opens with a click or the arrows and goes with Escap
   // The arrows go round, Home and End to either end; other keys do nothing.
   for (const [key, index] of [
     ["ArrowDown", 1],
-    ["End", 2],
+    ["End", 3],
     ["ArrowDown", 0],
-    ["ArrowUp", 2],
+    ["ArrowUp", 3],
     ["Home", 0],
     ["a", 0],
   ]) {
@@ -651,9 +652,9 @@ test("the menu of a profile opens with a click or the arrows and goes with Escap
   assert.equal(focused(card), menuButton(card, "Alex"));
   // The up arrow opens it at its last action; the arrows of an open menu's button keep it.
   press(menuButton(card, "Alex"), "ArrowUp");
-  assert.equal(focused(card), items(card)[2]);
+  assert.equal(focused(card), items(card)[3]);
   press(menuButton(card, "Alex"), "ArrowDown");
-  assert.equal(items(card).length, 3);
+  assert.equal(items(card).length, 4);
   press(menuButton(card, "Alex"), "x");
   press(items(card)[0], "Tab");
   assert.equal($(card, ".manage-menu"), null);
@@ -663,7 +664,7 @@ test("the menu of a profile opens with a click or the arrows and goes with Escap
   // A key or a click elsewhere in the profiles is no action.
   press($(card, ".compare tbody td"), "ArrowDown");
   $(card, ".compare tbody td").click();
-  assert.equal(items(card).length, 3);
+  assert.equal(items(card).length, 4);
   // Another profile's button opens its menu; the same button closes it.
   menuButton(card, "Alex").click();
   assert.equal(menuButton(card, "Lea").getAttribute("aria-expanded"), "false");
@@ -673,7 +674,7 @@ test("the menu of a profile opens with a click or the arrows and goes with Escap
   menuButton(card, "Alex").click();
   tap(items(card)[1]);
   tap(menuButton(card, "Alex"));
-  assert.equal(items(card).length, 3);
+  assert.equal(items(card).length, 4);
   tap($(card, ".title"));
   assert.equal($(card, ".manage-menu"), null);
   tap($(card, ".title"));
@@ -688,7 +689,7 @@ test("one profile has nothing to merge into, and a preview opens no menu", () =>
   menuButton(card, "Alex").click();
   assert.deepEqual(
     items(card).map((item) => item.dataset.action),
-    ["rename", "delete"]
+    ["nick", "rename", "delete"]
   );
   menuButton(card, "Alex").click();
   card.preview = true;

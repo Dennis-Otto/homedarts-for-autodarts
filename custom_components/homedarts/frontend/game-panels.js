@@ -32,6 +32,7 @@ import {
   WORLD_TARGETS,
   x01Title,
 } from "./games.js";
+import { nickLine, nickRoom, nickWidth, quoted } from "./nicknames.js";
 import { planMeta, planTitle } from "./plans.js";
 
 // Players, tables and facts ---------------------------------------------------
@@ -136,6 +137,7 @@ function x01Players(practice, ui) {
       // The bot shows who it is or its level; players their own start score.
       badge: score.bot && practice.bot ? botBadge(practice.bot, t) : starts && score.start ? String(score.start) : "",
       badgeKind: score.bot ? "bot" : "",
+      nickname: score.nickname,
       trend: score.bot ? botTrend(practice.bot, ui) : "",
       value: String(score.remaining),
       state: practice.winner === score.player ? "winner" : active && match ? "active" : "",
@@ -265,6 +267,7 @@ function partyPlayers(party, ui) {
       // it is thrown for, a question mark keeps its place. Elsewhere, the bot shows who it is.
       badge: killer ? String(score.number ?? "?") : score.bot && party.bot ? botBadge(party.bot, t) : "",
       badgeKind: killer ? "number" : "",
+      nickname: score.nickname,
       trend: score.bot ? botTrend(party.bot, ui) : "",
       value: killer ? hearts(lives) : counts ? targets : String(score.points),
       lives: killer,
@@ -295,6 +298,7 @@ function bullOffPlayers(bullOff, ui) {
   return bullOff.throws.map((item) => ({
     name: playerName(ui, item, match),
     html: nameHtml(ui, item, match),
+    nickname: item.nickname,
     value: item.hit ? ui.label(item.hit) : "–",
     state: item.player === bullOff.player ? "active" : item.player === leader ? "winner" : "",
     note: "",
@@ -340,12 +344,20 @@ const MARK_LETTERS = 4;
 const LONG_NAME = 12;
 const longest = (texts, least) => Math.max(least, ...texts.map((text) => Array.from(text).length));
 
+// Up to so many tiles have room for the nicknames, and so many columns of Cricket.
+const NICKED_TILES = 4;
+const NICKED_COLUMNS = 2;
+const nicked = (players, most) => players.length > 1 && players.length <= most && players.some((player) => player.nickname);
+// How wide the widest nickname is, with its quotation marks.
+const widestNick = (players, t) => Math.max(...players.map(({ nickname }) => (nickname ? nickWidth(quoted(nickname, t)) : 0)));
+
 // Players as large tiles on the scoreboard, with the picture of a linked person.
 function playerTiles(players, ui = {}) {
+  const nicks = nicked(players, NICKED_TILES) && widestNick(players, ui.t);
   const tiles = players.map(
     (player) =>
-      `<div class="player${player.state ? ` ${player.state}` : ""}"${turnMark(player)}><div class="sheet"><div class="name">` +
-      `${avatarHtml(ui.avatar?.(player.name))}${player.html ?? escapeHtml(player.name)}${badge(player)}${winnerMark(player, ui)}</div>` +
+      `<div class="player${player.state ? ` ${player.state}` : ""}"${turnMark(player)}><div class="sheet"><div class="name${nicks && player.badge ? " badged" : ""}">` +
+      `${avatarHtml(ui.avatar?.(player.name))}${player.html ?? escapeHtml(player.name)}${badge(player)}${winnerMark(player, ui)}${nicks ? nickLine(player.nickname, ui.t) : ""}</div>` +
       valueHtml("div", "big", player) +
       `<div class="route"><div class="route-line">${player.note}</div></div>` +
       (player.members ? `<div class="members">${membersHtml(player.members)}</div>` : "") +
@@ -357,7 +369,7 @@ function playerTiles(players, ui = {}) {
   const chars = longest(players.map((player) => player.value), SCORE_CHARACTERS);
   const letters = longest(names, NAME_LETTERS) + MARK_LETTERS;
   return (
-    `<div class="players n${Math.max(players.length, 1)}${teams}${long}" style="--chars:${chars};--letters:${letters}">` +
+    `<div class="players n${Math.max(players.length, 1)}${teams}${long}${nicks ? ` ${nickRoom(nicks)}` : ""}" style="--chars:${chars};--letters:${letters}${nicks ? `;--nick:${nicks.toFixed(1)}` : ""}">` +
     `${tiles.join("")}</div>`
   );
 }
@@ -377,7 +389,7 @@ const playerRows = (players, ui = {}) =>
 
 // The columns of the chalkboard: every player, or every team with its
 // partners, the one at the board in bold.
-function cricketColumns(cricket, ui) {
+function cricketColumns(cricket, ui, nicknames) {
   const mpr = (score) => (score.mpr === null ? "–" : ui.format(score.mpr, 2));
   const playing = !over(cricket);
   const teams = cricket.teams
@@ -397,12 +409,14 @@ function cricketColumns(cricket, ui) {
     }));
   if (teams.length) return teams;
   const match = cricket.scores.length > 1;
+  const nicks = nicknames && nicked(cricket.scores, NICKED_COLUMNS);
   return cricket.scores.map((score) => ({
     ...score,
     head:
       avatarHtml(ui.avatar?.(playerName(ui, score, match))) +
       nameHtml(ui, score, match) +
-      (score.bot ? botTrend(cricket.bot, ui) : ""),
+      (score.bot ? botTrend(cricket.bot, ui) : "") +
+      (nicks ? nickLine(score.nickname, ui.t) : ""),
     mpr: mpr(score),
     active: playing && cricket.player === score.player,
     winner: cricket.winner === score.player,
@@ -410,10 +424,12 @@ function cricketColumns(cricket, ui) {
 }
 
 // The Cricket chalkboard: marks, points, marks per round, legs and sets. The
-// scoreboard shows the next number in its corner; the live card has it beside.
+// scoreboard shows the next number in its corner and the nicknames below the names; the
+// live card has the number beside.
 export function cricketTable(cricket, ui, { aim = true } = {}) {
   const { t } = ui;
-  const columns = cricketColumns(cricket, ui);
+  const columns = cricketColumns(cricket, ui, aim);
+  const nicks = aim && nicked(columns, NICKED_COLUMNS) && widestNick(columns, t);
   const match = columns.length > 1;
   // The darts of the player at the board can also make somebody else win, in Cut-Throat.
   const winners = legWinners(cricket);
@@ -476,7 +492,7 @@ export function cricketTable(cricket, ui, { aim = true } = {}) {
   const lines = keys.length + (columns.length > 2 ? 3 : 2);
   // The next number sits above the numbers, so the chalkboard fits a landscape screen.
   return (
-    `<table class="cricket${size}" style="--rows:${lines}">${
+    `<table class="cricket${size}${nicks ? ` ${nickRoom(nicks)}` : ""}" style="--rows:${lines}${nicks ? `;--nick:${nicks.toFixed(1)}` : ""}">${
       corner || columns.some((column) => column.head) ? `<thead><tr><th class="aim">${corner}</th>${head}</tr></thead>` : ""
     }<tbody>${rows.join("")}</tbody></table>`
   );

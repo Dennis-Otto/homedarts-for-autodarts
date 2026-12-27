@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import random
 from datetime import UTC, date, datetime, timedelta
-from types import SimpleNamespace
 
 import pytest
 from homeassistant.exceptions import ServiceValidationError
@@ -39,6 +38,7 @@ from custom_components.homedarts.plans import (
     read_plans,
 )
 from custom_components.homedarts.practice import PracticeGame
+from custom_components.homedarts.profiles import Profile
 from custom_components.homedarts.progress import Progress
 from custom_components.homedarts.records import PersonalRecords
 from custom_components.homedarts.report import WeeklyReport
@@ -1170,7 +1170,7 @@ def test_a_player_keeps_the_spelling_of_the_profile():
     games = planned([{"drill": "doubles", "darts": 1}], player="Alex")
     throw(games, MISS)
     # Finished games make the profile that spells the name.
-    games.practice.profiles.players["alex"] = SimpleNamespace(name="Alex")
+    games.practice.profiles.players["alex"] = Profile("Alex")
     games.start_plan(NOW, "warm_up", player="alex")
     assert games.practice.names[0] == "Alex"
 

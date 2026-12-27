@@ -175,7 +175,8 @@ export const MANAGE_ACTIONS = {
   merge: { title: "merge_title", button: "merge_button" },
   delete: { title: "delete_title", button: "manage_delete" },
 };
-const MANAGE_LABELS = { rename: "manage_rename", merge: "manage_merge", delete: "manage_delete" };
+// The first one asks nothing: its dialog is that of the new game screen.
+const MANAGE_LABELS = { nick: "nick", rename: "manage_rename", merge: "manage_merge", delete: "manage_delete" };
 
 // The small dart beside the name, which opens its editor: for everybody, not only administrators.
 const profileDart = (player, ui) =>
@@ -191,7 +192,7 @@ function manageHtml(name, ui, others) {
     `<button type="button" class="manage" data-manage="${escapeHtml(name)}" data-focus="${escapeHtml(`manage:${name}`)}"` +
     ` aria-haspopup="menu" aria-expanded="${open}" aria-label="${label}"><span aria-hidden="true">⋮</span></button>`;
   if (!open) return button;
-  const items = Object.keys(MANAGE_ACTIONS)
+  const items = Object.keys(MANAGE_LABELS)
     .filter((action) => action !== "merge" || others)
     .map(
       (action) =>

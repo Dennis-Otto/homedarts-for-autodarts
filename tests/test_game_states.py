@@ -11,6 +11,7 @@ GAME_STATES=write pytest tests/test_game_states.py
 
 import json
 import os
+import random
 from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 from types import SimpleNamespace
@@ -46,8 +47,9 @@ def at(
 ) -> PracticeGame:
     """A game after these visits, such as "T20 S5 S1", with darts on the board."""
     game = PracticeGame()
-    # The bot has the same name in every record, though it draws one by chance.
+    # The bot and the players are called the same in every record, not by chance.
     game.bot_names.wanted = "Nora"
+    game.nicknames.rng = random.Random(1)
     for index, name in enumerate(names):
         game.set_name(index, name)
     before(game)

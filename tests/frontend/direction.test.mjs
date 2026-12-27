@@ -1037,6 +1037,37 @@ test("everybody walks on to the march, with a line, a roll and the name, and the
   assert.deepEqual(only(), ["Alex to throw first. Game on!"]);
 });
 
+test("the browser calls the nickname after the name, where somebody has one", async (t) => {
+  const { shows, pass } = await scoreboard(t, {}, { asks: SAYINGS });
+  match += 1;
+  // The one of Sam is on the scoreboard as well, but goes too far for somebody in the room.
+  const told = opens([walk(1, "a", { nick: true }), walk(2, "b", { nick: false })], {});
+  const { scores } = told["sensor.practice_remaining"].attributes;
+  [scores[0].nickname, scores[1].nickname] = ["The Kettle", "The Rude One"];
+  await shows(told);
+  for (let left = 20; left > 0; left -= 1) {
+    await pass(500);
+    speech.last?.onend?.();
+  }
+  const words = only().filter((what) => !/^(stop|desk|crowd)/.test(what));
+  assert.deepEqual(words, ["Here comes trouble.", "Alex! The Kettle!", "(Nobody saw this one coming.)", "Sam!"]);
+});
+
+test("a name with nothing but the hit of the band stands alone, also of somebody with a nickname", async (t) => {
+  const { shows, pass } = await scoreboard(t, {}, { asks: SAYINGS });
+  match += 1;
+  const told = opens([walk(1, null, { brief: true }), walk(2, null, { brief: true })], {});
+  const { scores } = told["sensor.practice_remaining"].attributes;
+  [scores[0].nickname, scores[1].nickname] = ["The Kettle", "The Lamp"];
+  await shows(told);
+  for (let left = 12; left > 0; left -= 1) {
+    await pass(500);
+    speech.last?.onend?.();
+  }
+  const words = only().filter((what) => !/^(stop|desk|crowd)/.test(what));
+  assert.deepEqual(words.slice(0, 2), ["Alex!", "Sam!"]);
+});
+
 test("nobody hears the band before its time, and nothing drowns out a word", async (t) => {
   const { pass } = await walksOn(t, { walks: [walk(1, "a")] });
   await pass(1050);

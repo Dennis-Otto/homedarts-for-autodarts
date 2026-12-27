@@ -1,0 +1,49 @@
+{
+  "letters": {
+    "A": { "nice": ["La Avalancha", "El As en la manga", "El Aterrizaje perfecto"], "cheeky": ["El Accidente", "El Apagón"] },
+    "B": { "nice": ["El Bólido", "La Brújula", "El Broche de oro"], "cheeky": ["El Borrador", "El Bostezo"] },
+    "C": { "nice": ["El Cometa", "El Cañonazo", "La Cuenta atrás"], "cheeky": ["La Chiripa", "El Churro"], "unfiltered": ["El Cachondeo total"] },
+    "D": { "nice": ["El Diluvio", "El Despegue"], "cheeky": ["El Despiste", "El Desastre"] },
+    "E": { "nice": ["La Estrella fugaz", "El Eclipse", "El Estallido"], "cheeky": ["El Experimento", "El Error de cálculo"] },
+    "F": { "nice": ["La Flecha", "El Faro", "El Fuego"], "cheeky": ["La Falsa alarma", "La Fregona"] },
+    "G": { "nice": ["El Géiser", "La Garra", "El Gol de oro"], "cheeky": ["La Gotera", "El Garabato"], "unfiltered": ["El Grano en el culo"] },
+    "H": { "nice": ["El Huracán", "El Halcón", "La Hazaña"], "cheeky": ["El Hipo", "La Hora de la siesta"] },
+    "I": { "nice": ["El Imán", "El Incendio", "El Invento del siglo"], "cheeky": ["El Imprevisto", "La Improvisación"] },
+    "J": { "nice": ["La Jugada maestra", "El Júbilo"], "cheeky": ["El Jaleo"], "unfiltered": ["La Jodida suerte"] },
+    "K": { "nice": ["El Kilovatio", "El Koala"], "cheeky": ["El Karaoke"] },
+    "L": { "nice": ["La Locomotora", "El Látigo", "La Leyenda"], "cheeky": ["La Lotería", "El Lío"] },
+    "M": { "nice": ["El Meteorito", "La Maravilla", "La Marea"], "cheeky": ["El Marrón", "La Moneda al aire"], "unfiltered": ["La Mierda con suerte"] },
+    "N": { "nice": ["La Nave espacial", "El Norte", "La Noche mágica"], "cheeky": ["El Naufragio"] },
+    "O": { "nice": ["La Ola gigante", "El Oráculo", "El Orgullo de la casa"], "cheeky": ["El Ojímetro", "La Oveja despistada"] },
+    "P": { "nice": ["El Pararrayos", "La Precisión en persona", "El Pleno"], "cheeky": ["La Pifia", "El Petardo"], "unfiltered": ["La Puta suerte"] },
+    "Q": { "nice": ["La Quinta marcha"], "cheeky": ["El Quiero y no puedo", "La Quiniela"] },
+    "R": { "nice": ["El Rayo", "El Relámpago", "La Remontada"], "cheeky": ["El Rebote", "El Rodeo"] },
+    "S": { "nice": ["El Seísmo", "La Sorpresa", "El Salto mortal"], "cheeky": ["El Susto", "La Siesta"] },
+    "T": { "nice": ["El Terremoto", "El Trueno", "La Tormenta"], "cheeky": ["La Tómbola", "El Tropiezo"] },
+    "U": { "nice": ["El Ultimátum", "El Unicornio"], "cheeky": ["La Última fila"] },
+    "V": { "nice": ["El Volcán", "El Vendaval", "La Victoria"], "cheeky": ["El Vaivén", "La Verbena"] },
+    "W": { "nice": ["El Wifi a tope"], "cheeky": ["El Wifi del bar"] },
+    "X": { "nice": ["La X del mapa"] },
+    "Y": { "nice": ["El Yunque", "El Yeti"], "cheeky": ["El Yoyó"] },
+    "Z": { "nice": ["El Zarpazo", "El Zumbido"], "cheeky": ["El Zapatazo", "El Zigzag"] }
+  },
+  "habits": {
+    "breakfast": { "nice": ["La Tarifa plana del 26", "El 26 de la suerte"], "cheeky": ["Otra vez 26"], "unfiltered": ["Otro puto 26"] },
+    "double": { "nice": ["En casa en el doble {double}", "La Llave del doble {double}"], "cheeky": ["Doble {double} o nada"] },
+    "misses": { "nice": ["El Final de infarto"], "cheeky": ["Uy, casi", "Al palo otra vez"], "unfiltered": ["El Puñetero doble"] },
+    "maximum": { "nice": ["El Ciento ochenta", "El Pleno al triple"], "cheeky": ["El 180 de aquella vez"] },
+    "finish": { "nice": ["La Traca final", "El Gran Cierre"], "cheeky": ["El Postureo"] },
+    "late": { "nice": ["El Último Minuto", "La Prórroga"], "cheeky": ["El Motor diésel"] },
+    "wins": { "nice": ["La Costumbre de ganar", "La Racha"], "cheeky": ["El Aguafiestas"], "unfiltered": ["El Puñetero crac"] },
+    "cricket": { "nice": ["El Canto del grillo", "La Noche de los grillos"] },
+    "new": { "nice": ["La Página en blanco", "La Gran Incógnita"], "cheeky": ["El Conejillo de Indias", "La Prueba gratuita"] },
+    "regular": { "nice": ["La Mesa reservada", "El Plato de la casa"], "cheeky": ["El Mueble", "El Taburete"] }
+  },
+  "nonsense": {
+    "nice": ["El Chapuzón en la sopa", "A toda máquina"],
+    "cheeky": ["El Calcetín perdido", "La Pizza fría", "Sin batería", "Tres dardos, ni idea", "El Lunes por la mañana", "El Último Recurso"],
+    "unfiltered": ["Tres dardos, ni puta idea", "Me cago en el triple 20", "El Desmadre total"]
+  },
+  "what": ["La Tostadora {how}", "La Tetera {how}", "El Mapache {how}", "El Pepinillo {how}", "La Sombrilla {how}", "La Carretilla {how}", "El Pato de goma {how}", "La Tortilla {how}", "El Botijo {how}", "La Lámpara {how}"],
+  "how": ["en llamas", "con patines", "de otro planeta", "a reacción", "de oro", "en zapatillas", "de incógnito", "sin frenos", "con turbo", "a pilas", "de vacaciones", "todoterreno"]
+}

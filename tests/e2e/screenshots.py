@@ -846,7 +846,7 @@ def scoreboard_animation(page: Page) -> None:
     ready(board)
     recorder = Recorder(board, tag)
     recorder.shot(1400)
-    active = "r.querySelector('.player.active .name')?.textContent === '{name}'"
+    active = "r.querySelector('.player.active .name')?.textContent.startsWith('{name}')"
     visits = [
         ("Alex", ["T20", "T20", "T20"], "Sam"),
         ("Sam", ["T20", "S5", "T20"], "Alex"),

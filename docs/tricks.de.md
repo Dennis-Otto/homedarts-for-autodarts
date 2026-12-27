@@ -12,7 +12,7 @@ Die meisten Menschen werfen nie eine 180. Aber jeder wirft 26, trifft aus Verseh
 
 Du musst nichts dafür tun: Es klappt in jedem Spiel, auf Handy, Tablet und Fernseher, und für Anfänger so oft wie für starke Spieler.
 
-**Auf dieser Seite:** [Was du siehst](#was-du-siehst) · [Wie oft](#wie-oft) · [Necken](#necken) · [Dein eigener Dart](#dein-eigener-dart) · [Die Kunststücke](#die-kunststücke) · [Es gibt noch mehr](#es-gibt-noch-mehr) · [Dein eigener Film](#dein-eigener-film) · [Das Licht macht mit](#das-licht-macht-mit) · [Wie oft, gemessen](#wie-oft-gemessen)
+**Auf dieser Seite:** [Was du siehst](#was-du-siehst) · [Wie oft](#wie-oft) · [Necken](#necken) · [Dein eigener Dart](#dein-eigener-dart) · [Spitznamen](#spitznamen) · [Die Kunststücke](#die-kunststücke) · [Es gibt noch mehr](#es-gibt-noch-mehr) · [Dein eigener Film](#dein-eigener-film) · [Das Licht macht mit](#das-licht-macht-mit) · [Wie oft, gemessen](#wie-oft-gemessen)
 
 ## Was du siehst
 
@@ -81,6 +81,20 @@ Jeder Spieler hat einen kleinen Dart, den Helden dieser Bilder: Wirfst du etwas 
 Auf dem Handy bleibt der Dart im Blick, während du durch die Auswahl scrollst:
 
 <img src="images/de/dress-dart-phone.png" alt="Der Editor eines Darts auf einem Handy: oben der Dart, darunter die Auswahl" width="300">
+
+## Spitznamen
+
+Wer einläuft, braucht einen Spitznamen. In der [Spielauswahl](cards.de.md#spielauswahl) steht er unter dem Namen: Ein Tipp öffnet ihn, für einen eigenen, und der Würfel daneben würfelt einen anderen, so oft du magst.
+
+- **Er ist für die Show.** Auf der Anzeigetafel steht er klein unter dem Namen, solange bis zu vier spielen, bei Cricket bis zu zwei, und wo der längste neben großen Punkten Platz hat: Abgeschnitten wird er nie. Statistik, Bestleistungen und Verlauf behalten den Namen.
+- **Der Caller ruft ihn durch den ganzen Raum,** wenn alle [einlaufen](scoreboard.de.md#vor-dem-match-der-einmarsch): „Alex! Der Teekessel!“ Dabei wird er nur so frech, wie es alle im Raum hören wollen.
+- **Ein Gast bekommt von selbst einen** und nimmt ihn auf einen anderen Platz mit. Am nächsten Abend gibt es einen neuen.
+- **Mit Profil wählst du:** Da steht nichts, bis du einen eintippst oder würfelst. *Jeden Abend ein neuer* ist jedes Mal eine Überraschung. Er gilt an jedem Board bei dir zu Hause, auch an einem, das dich erst später kennenlernt, zieht bei einem neuen Namen des Profils mit um und wird mit ihm gelöscht. Wer keinen will, bekommt auch an den anderen keinen.
+- **Manche kennen dich:** Wer oft 26 wirft, ein Doppel liebt oder im letzten Leg gewinnt, findet das vielleicht beim Würfeln wieder. Andere beginnen mit dem Buchstaben des Namens, und viele sind reiner Unsinn.
+- **Wie frech,** sagen die [Einstellungen des Callers](scoreboard.de.md#mehr-als-zahlen-sprüche): *Nett*, *Frech* oder *Ohne Filter*. Solange Kinder mitspielen, und für alle, die nur nette Sprüche hören, gibt es nur nette, und ein frecherer von einem anderen Abend zeigt sich nicht. Keiner spielt auf Aussehen, Herkunft, Religion, Geschlecht oder Gesundheit an.
+- **Was jemand eintippt,** gilt als so frech, wie der Caller in dem Moment sein darf. Solange Kinder mitspielen, zeigt es sich also auch nicht, außer es wurde eingetippt, als nur nette erlaubt waren. Weiter prüft HomeDarts eingetippte Wörter nicht.
+
+Sie entstehen zu Hause aus Listen, die jede Sprache für sich geschrieben hat, und kein Dienst im Internet wird gefragt. Nur wenn der Caller die Stimme eines Anbieters im Internet hat, bekommt diese den Spitznamen zum Sprechen, wie den Namen auch. Im Menü eines Profils auf der [Spielerkarte](cards.de.md#spielerkarte) ändern Administratoren einen Spitznamen ebenfalls.
 
 ## Die Kunststücke
 

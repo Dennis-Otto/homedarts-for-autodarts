@@ -39,6 +39,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from .const import LANGUAGES
 from .evening import Evening, Kept, Seat, Share, key_of
+from .profiles import BREAKFAST
 
 if TYPE_CHECKING:
     from .tricks import Seen
@@ -60,7 +61,6 @@ IN_A_ROW = 2
 # A visit of so many points is a great one, and a finish from so many.
 GREAT = 140
 HIGH_FINISH = 100
-BREAKFAST = 26
 # From this score on, few points can be a plan: a way to leave a double.
 SETUP = 180
 LITTLE = 15
@@ -347,7 +347,7 @@ class Settings:
         nice = self.nice or spared[seat - 1]
         if nice or (seats[seat - 1].bot and any(spared)):
             return NICE
-        return _milder(self.cheek, CHEEKY) if any(spared) else self.cheek
+        return milder(self.cheek, CHEEKY) if any(spared) else self.cheek
 
     def level_of_all(self, seats: Sequence[Seat], others: Iterable[str]) -> str:
         """How far a saying to everybody may go: as far as the one who minds most wants, of
@@ -361,7 +361,7 @@ class Settings:
         """Takes over whatever others chose to be spared: the lock for children, the
         milder level, whoever is left out of it, and what nobody wants to hear again."""
         self.children = self.children or other.children
-        self.cheek = _milder(self.cheek, other.cheek)
+        self.cheek = milder(self.cheek, other.cheek)
         self.spared = {**other.spared, **self.spared}
         self.banned |= other.banned
 
@@ -401,7 +401,7 @@ class Settings:
         self.banned = set(_texts(data.get("banned")))
 
 
-def _milder(*levels: str) -> str:
+def milder(*levels: str) -> str:
     return min(levels, key=CHEEK.index)
 
 

@@ -1,12 +1,13 @@
 """Dart positions for the cards, thousands of them too many for attributes, the
 form of a player for the training card, the summary of a match of the history for
 the players card, the sounds of a voice pack for the caller of the scoreboard and what
-its settings need to record one, to share it and to load one of somebody else, the films for its big moments and the clips of the
-highlights for its replay, the own training plans of a board for the editor of the training
-card, the darts of the players as they dress them, the name of the bot in the next match,
-the sayings of the caller and what the people at a board want to hear of them, the power
-and the light of a board for the Board view of the automatic dashboard, and which cards
-Home Assistant serves for a page that stays open."""
+its settings need to record one, to share it and to load one of somebody else, the films
+for its big moments and the clips of the highlights for its replay, the own training plans
+of a board for the editor of the training card, the darts of the players as they dress
+them, their nicknames, the name of the bot in the next match, the sayings of the caller and
+what the people at a board want to hear of them, the power and the light of a board for the
+Board view of the automatic dashboard, and which cards Home Assistant serves for a page
+that stays open."""
 
 from __future__ import annotations
 
@@ -39,7 +40,7 @@ from .deleted_packs import (
 )
 from .elevenlabs import is_off
 from .engines import lacks_voices
-from .evening import key_of
+from .evening import Seat, key_of
 from .films import async_films
 from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import CLIP_RECORDED, signed
@@ -139,6 +140,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_darts)
     websocket_api.async_register_command(hass, ws_dress_dart)
     websocket_api.async_register_command(hass, ws_bot_name)
+    websocket_api.async_register_command(hass, ws_nicknames)
     websocket_api.async_register_command(hass, ws_sayings)
     websocket_api.async_register_command(hass, ws_set_sayings)
     websocket_api.async_register_command(hass, ws_set_household)
@@ -373,11 +375,7 @@ async def ws_voice_take(
     told = [one for one in practice.facts.told if one["id"] == msg["fact"]]
     place = None
     if told and mark and mark.voice:
-        spoken = spoken_as(hass)
-        seats = [
-            one._replace(name=practice.bot_name) if one.bot else one
-            for one in practice.seats_taken
-        ]
+        spoken, seats = spoken_as(hass), practice.seats_called
         if "walk" in msg:
             line = walk_on_of(told[0], msg["walk"], seats, spoken)
         else:
@@ -1066,6 +1064,63 @@ def ws_bot_name(
     if controls_board(hass, connection, msg, board.board_id):
         name = board.offer_bot_name(msg["players"], msg["another"])
         connection.send_result(msg["id"], {"name": name})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/nicknames",
+        vol.Required("device_id"): str,
+        # Who would play, in the order of the seats; a guest has no name.
+        vol.Required("players"): vol.All(
+            [vol.All(str, vol.Length(max=100))], vol.Length(min=1, max=100)
+        ),
+        # Which guest sits in each of the seats, as the last answer said; empty for a player
+        # with a name and for whoever is new.
+        vol.Optional("guests", default=list): vol.All(
+            [vol.All(str, vol.Length(max=20))], vol.Length(max=100)
+        ),
+        # The seat of the player whose nickname changes, from 1: another one by a roll of
+        # the die, the words that somebody typed or none, or a fresh one every evening.
+        vol.Optional("seat"): vol.All(int, vol.Range(1, 100)),
+        vol.Optional("roll", default=False): bool,
+        vol.Optional("words"): vol.All(str, vol.Length(max=200)),
+        vol.Optional("fresh"): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_nicknames(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The nicknames of the players of the next game, see nicknames.py, after a change of
+    one of them, which every board that knows the player takes over. A guest gets one with
+    the first look at it, so this is for who may play."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        no_board(connection, msg)
+        return
+    if not controls_board(hass, connection, msg, board.board_id):
+        return
+    seats = [
+        Seat(place, clean_name(name) or None)
+        for place, name in enumerate(msg["players"])
+    ]
+    if msg.get("seat", 1) > len(seats):
+        connection.send_error(
+            msg["id"], websocket_api.ERR_NOT_FOUND, "Nobody sits in this seat"
+        )
+        return
+    if "seat" in msg:
+        seat = seats[msg["seat"] - 1]
+        wanted = {key: msg[key] for key in ("roll", "words", "fresh") if key in msg}
+        await board.async_call_player(seat, seats, msg["guests"], **wanted)
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+            other: AutodartsGamesCoordinator | None = entry.runtime_data.local
+            if seat.name is None or other is None or other is board:
+                continue
+            if key_of(seat.name) in other.games.practice.profiles.players:
+                await other.async_follow_nickname(seat.name, board.games.practice)
+    nicks = board.offer_nicknames(seats, msg["guests"])
+    connection.send_result(msg["id"], {"players": nicks})
 
 
 @websocket_api.websocket_command(

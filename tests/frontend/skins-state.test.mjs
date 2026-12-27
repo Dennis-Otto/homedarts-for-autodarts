@@ -239,6 +239,10 @@ test("players have a name to show, a seat, a picture and a key; the bot has its 
   // An older integration knows no more than the level.
   const old = recorded("901", "against the bot");
   assert.deepEqual(made(changed(old, { bot: null })).state.game.players[1].rival, plain);
+  // The nickname of a person who has one, for the show.
+  const called = recorded("901", "against the bot");
+  const nicked = called.practice.attributes.scores.map((score, index) => ({ ...score, nickname: index ? "" : "Lightning Lisa" }));
+  assert.deepEqual(made(changed(called, { scores: nicked })).state.game.players.map((player) => player.nickname), ["Lightning Lisa", null]);
   const guests = state("701", "after the first visit").game.players;
   assert.deepEqual(pick(guests[1], "name", "named"), ["Player 2", false]);
   assert.equal(state("around_the_clock", "without a name").game.players[0].name, "Player 1");

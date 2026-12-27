@@ -1,0 +1,49 @@
+{
+  "letters": {
+    "A": { "nice": ["Das Abräumkommando", "Die Abrissbirne", "Das Adlerauge", "Die Ansage"], "cheeky": ["Das Aufwärmprogramm", "Der Ausrutscher"], "unfiltered": ["Die Arschbombe"] },
+    "B": { "nice": ["Der Blitzeinschlag", "Das Brandeisen", "Das Bollwerk"], "cheeky": ["Die Baustelle", "Der Betriebsunfall"], "unfiltered": ["Der Bockmist"] },
+    "C": { "nice": ["Das Comeback", "Das Chamäleon", "Der Countdown"], "cheeky": ["Das Chaos in Person", "Der Crashtest"] },
+    "D": { "nice": ["Der Durchmarsch", "Das Dynamit", "Der Donnerschlag"], "cheeky": ["Die Dauerbaustelle", "Das Dilemma"], "unfiltered": ["Das Drecksglück"] },
+    "E": { "nice": ["Das Erdbeben", "Die Endstation", "Der Eisvogel"], "cheeky": ["Der Eiertanz", "Die Extrawurst", "Das Eigentor"] },
+    "F": { "nice": ["Die Feuerwalze", "Das Feuerwerk", "Der Falke"], "cheeky": ["Der Fehlstart", "Das Fragezeichen"], "unfiltered": ["Der Furz im Wind"] },
+    "G": { "nice": ["Das Gewitter", "Der Gepard", "Die Geheimwaffe"], "cheeky": ["Das Glücksspiel", "Das Gestocher"], "unfiltered": ["Der Griff ins Klo"] },
+    "H": { "nice": ["Der Hochgeschwindigkeitszug", "Die Heldentat", "Das Hauptgericht"], "cheeky": ["Der Holzweg", "Die Hintertür"], "unfiltered": ["Die Hühnerkacke"] },
+    "I": { "nice": ["Der Igel", "Die Idealbesetzung", "Das Irrlicht"], "cheeky": ["Der Irrläufer", "Das Impro-Theater"] },
+    "J": { "nice": ["Das Jahrhunderttalent", "Der Jubelschrei", "Die Jahresbestzeit"], "cheeky": ["Das Jammertal", "Das Jojo"] },
+    "K": { "nice": ["Das Kraftwerk", "Die Kanonenkugel", "Der Komet"], "cheeky": ["Die Kreisklasse", "Der Kollateralschaden"], "unfiltered": ["Die Klobürste"] },
+    "L": { "nice": ["Die Lawine", "Der Leuchtturm", "Das Lasso"], "cheeky": ["Das Luftloch", "Die Lachnummer"] },
+    "M": { "nice": ["Der Magnet", "Die Mondrakete", "Das Meisterstück"], "cheeky": ["Der Mauerspecht", "Das Missverständnis"], "unfiltered": ["Der Mist mit Ansage"] },
+    "N": { "nice": ["Das Naturereignis", "Die Nachtschicht", "Der Nordwind"], "cheeky": ["Die Notlandung", "Die Nullnummer"] },
+    "O": { "nice": ["Der Orkan", "Das Orakel", "Die Oberliga"], "cheeky": ["Der Ohrwurm", "Der Obstsalat"] },
+    "P": { "nice": ["Die Punktlandung", "Das Phänomen", "Der Präzisionsbohrer"], "cheeky": ["Die Pechsträhne", "Das Pupskissen", "Der Probelauf"] },
+    "Q": { "nice": ["Der Quantensprung", "Das Quietscheentchen"], "cheeky": ["Der Querschläger", "Der Quatsch mit Soße"] },
+    "R": { "nice": ["Die Rakete", "Der Rammbock", "Das Rennpferd"], "cheeky": ["Das Restrisiko", "Die Reklamation"], "unfiltered": ["Die Riesenscheiße"] },
+    "S": { "nice": ["Die Sternschnuppe", "Der Sturzflug", "Das Stahlseil"], "cheeky": ["Der Streuverlust", "Das Sorgenkind", "Die Schnapsidee"], "unfiltered": ["Das Scheißglück"] },
+    "T": { "nice": ["Der Tornado", "Das Traumtor", "Der Taktstock"], "cheeky": ["Das Trauerspiel", "Der Totalschaden", "Die Tombola"] },
+    "U": { "nice": ["Das Uhrwerk", "Die Urgewalt", "Das Unikat"], "cheeky": ["Der Umweg", "Die Unfallstelle"] },
+    "V": { "nice": ["Der Vulkan", "Der Volltreffer", "Das Vollgas"], "cheeky": ["Der Vorführeffekt", "Das Versehen"] },
+    "W": { "nice": ["Der Wirbelsturm", "Die Wucht", "Das Wunderwerk"], "cheeky": ["Der Wandschaden", "Der Wackelkontakt"] },
+    "X": { "nice": ["Das X auf der Schatzkarte"], "cheeky": ["Der x-te Versuch"] },
+    "Y": { "nice": ["Der Yeti", "Das Ypsilon"] },
+    "Z": { "nice": ["Der Zauberstab", "Die Zielgerade", "Der Zirkel"], "cheeky": ["Das Zufallsprinzip", "Der Zaunpfahl"] }
+  },
+  "habits": {
+    "breakfast": { "nice": ["Das Frühstücksbuffet", "Frühstück inklusive"], "cheeky": ["Das ewige Frühstück", "Der Brötchenservice"], "unfiltered": ["Das verdammte Frühstück"] },
+    "double": { "nice": ["Die Bank auf Doppel {double}", "Zu Hause in der Doppel {double}"], "cheeky": ["Doppel {double} oder gar nichts"] },
+    "misses": { "nice": ["Der lange Abschied"], "cheeky": ["Das Doppel-Drama", "Knapp daneben"], "unfiltered": ["Das beschissene Doppel"] },
+    "maximum": { "nice": ["Die Hundertachtzig", "Der Dreifachschlag"], "cheeky": ["Die 180 von damals"] },
+    "finish": { "nice": ["Das große Finale", "Der krönende Abschluss"], "cheeky": ["Das Angeber-Finish"] },
+    "late": { "nice": ["Der lange Atem", "Die Nachspielzeit"], "cheeky": ["Der Dieselmotor", "Der Nervenkitzel"] },
+    "wins": { "nice": ["Das Abo auf den Sieg", "Die Siegesserie"], "cheeky": ["Die Spaßbremse"], "unfiltered": ["Das verdammte Naturtalent"] },
+    "cricket": { "nice": ["Das Zirpen in der Nacht", "Die Grille am Abend"] },
+    "new": { "nice": ["Das unbeschriebene Blatt", "Die große Überraschung"], "cheeky": ["Das Versuchskaninchen", "Der Schnupperkurs"] },
+    "regular": { "nice": ["Der Stammplatz", "Das Urgestein"], "cheeky": ["Das Inventar", "Das Möbelstück"] }
+  },
+  "nonsense": {
+    "nice": ["Der Kopfsprung ins Müsli", "Volle Kraft voraus"],
+    "cheeky": ["Die beleidigte Leberwurst", "Das letzte Aufgebot", "Die kalte Pizza", "Der Montagmorgen", "Der leere Akku", "Die verlorene Socke", "Drei Darts, keine Ahnung", "Der Schuss in den Ofen"],
+    "unfiltered": ["Die Kacke am Dampfen", "Der Arsch der Welt", "Die verdammte Axt", "Drei Darts, scheißegal"]
+  },
+  "what": ["Die {how} Stehlampe", "Der {how} Waschbär", "Das {how} Teesieb", "Der {how} Kartoffelsalat", "Die {how} Gurke", "Der {how} Klappstuhl", "Das {how} Croissant", "Die {how} Heckenschere", "Der {how} Toaster", "Das {how} Gummiboot", "Die {how} Luftmatratze", "Der {how} Kaktus"],
+  "how": ["singende", "fliegende", "hochexplosive", "vergoldete", "schüchterne", "unbesiegbare", "nervöse", "turboschnelle", "gut gelaunte", "unsichtbare", "streng geheime", "tanzende", "ferngesteuerte", "weltberühmte"]
+}
