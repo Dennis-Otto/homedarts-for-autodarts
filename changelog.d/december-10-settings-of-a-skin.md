@@ -1,7 +1,6 @@
 ### Features
 
 - **A skin's own settings are on the scoreboard as well.** Choose a look on the page *Sound & show*, and what it lets you set stands below it: its colors, its music, whatever its maker thought of, for all screens or for this one. *Try for 10 seconds* shows it as you set it.
-- **For makers of skins:** the playground shows the result of a training plan, with an example that draws it in your first skin. A setting has an `id` of up to 64 letters, and a text as its value up to 200: Home Assistant keeps no longer ones. Any other setting is left out, and the console of the browser says why.
 
 ### Bug fixes
 
