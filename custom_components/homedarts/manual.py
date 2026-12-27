@@ -249,9 +249,40 @@ class ManualDarts:
             # The darts still on the board are pulled next; they stay hidden.
             self.extras, self.fixes = [], {}
             self.hidden = list(board)
-        elif Counter(map(_key, visible)) - Counter(map(_key, self._readings)):
-            # New darts without an empty board in between: a missed takeout.
+        elif self.missed_takeout(state):
             self.extras, self.fixes = [], {}
+        else:
+            self._fall_out(visible)
+
+    def missed_takeout(self, state: dict[str, Any]) -> bool:
+        """Whether the board shows the darts of the next visit without an empty board
+        in between: fewer darts, and not only those of the visit before."""
+        board = segments(state)
+        if board is None or not self._running_state(state) or is_takeout(state):
+            return False
+        visible = [board[place] for place in self._places(board)]
+        return len(visible) < len(self._readings) and bool(
+            Counter(map(_key, visible)) - Counter(map(_key, self._readings))
+        )
+
+    def _fall_out(self, visible: list[dict[str, Any]]) -> None:
+        """The darts behind one that fell out of the board move up, and keep their
+        corrections and the darts entered by hand between them."""
+        keys = list(map(_key, self._readings))
+        stay: list[int] = []
+        for key in map(_key, visible):
+            behind = stay[-1] + 1 if stay else 0
+            if key not in keys[behind:]:
+                # The board has put them into another order.
+                return
+            stay.append(keys.index(key, behind))
+        gone = [place for place in range(stay[-1]) if place not in stay]
+        moved = {place: index for index, place in enumerate(stay)}
+        self.fixes = {
+            moved[place]: fix for place, fix in self.fixes.items() if place in moved
+        }
+        for extra in self.extras:
+            extra.after -= sum(place < extra.after for place in gone)
 
     def _effective(
         self,

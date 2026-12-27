@@ -296,6 +296,21 @@ def test_killer_ends_once_the_darts_of_the_player_who_left_are_pulled():
     assert games.practice.victor()["winner"] == "Sam"
 
 
+def test_killer_goes_on_at_once_while_the_darts_of_who_left_are_in_the_board():
+    games = killer(S20, S5, ("S1", 1, 1))
+    play(games, board(D20))
+    announced = kinds(leave(games, "Alex"))
+    assert [kind for kind, _ in announced] == ["player_left", "turn_changed"]
+    assert up(games) == "Sam"
+    # Their double makes no killer, and pulling the darts ends nobody's visit.
+    announced, _ = play(games, board(D20), takeout(), board())
+    assert "turn_changed" not in [kind for kind, _ in kinds(announced)]
+    assert up(games) == "Sam"
+    visit(games, D5, D1)
+    assert scores(games, "lives") == {"Alex": 0, "Sam": 3, "Kim": 2}
+    assert up(games) == "Kim"
+
+
 def test_killer_still_choosing_goes_on_without_the_seat():
     games = killer(S20, S5)
     leave(games, "Kim")
@@ -433,6 +448,18 @@ async def test_darts_by_hand_of_the_player_who_left_go_with_them(hass, aioclient
     entry = await setup_local(hass, aioclient_mock, state=board())
     practice = entry.runtime_data.local.games.practice
     await switch(hass, "practice_manual_entry", True)
+    await action(hass, "start_game", game="killer", players=FRIENDS[:3])
+    for bed in ("S20", "S5", "S1"):
+        await action(hass, "throw_dart", segment=bed)
+        await action(hass, "next_player")
+    # A dart by hand of the player who left is in nobody's way.
+    await action(hass, "throw_dart", segment="D20")
+    await action(hass, "withdraw_player", player="Alex")
+    assert practice.thrower == "Sam"
+    await action(hass, "throw_dart", segment="D5")
+    await action(hass, "throw_dart", segment="D1")
+    await action(hass, "next_player")
+    assert [row["lives"] for row in practice.snapshot()["scores"]] == [0, 3, 2]
     await action(hass, "start_game", game="killer", players=FRIENDS[:3])
     for bed in ("S20", "S5", "S1"):
         await action(hass, "throw_dart", segment=bed)

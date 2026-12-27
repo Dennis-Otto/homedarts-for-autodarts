@@ -1660,9 +1660,11 @@ class PracticeGame:
             if up:
                 self._skip = len(self._visit)
                 self.visit_id += 1
-        elif up and not self._thrown():
+        elif up and not (self.last_one and self._thrown()):
+            # Out of Killer. The last one has won once the darts are pulled.
             assert self.party is not None
             self.current = self.party.next(seat)
+            self._skip = len(self._visit)
             self.visit_id += 1
         if up:
             # What another player's darts have won or bust is announced already.

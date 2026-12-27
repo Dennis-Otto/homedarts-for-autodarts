@@ -579,6 +579,12 @@ class TrainingSession:
         self._removing = False
         self._resuming = False
 
+    @property
+    def resuming(self) -> bool:
+        """Whether the board was out of sight, so that its next state tells how the
+        visit went on, see suspend."""
+        return self._resuming
+
     def suspend(self) -> None:
         """The board is out of sight for a while; keep the visit in progress.
 

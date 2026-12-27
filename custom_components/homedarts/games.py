@@ -286,6 +286,14 @@ class BoardGames:
         up again, see follow_visit."""
         return self.practice.bot_up and bool(self.manual.board_darts(state))
 
+    @property
+    def left_over(self) -> bool:
+        """Whether the darts on the board count for nobody and have to make way: those
+        of Home Assistant's, which nobody pulls, and all of them before the bot's turn,
+        where they would be the darts of a player who throws too early."""
+        practice = self.practice
+        return practice.set_aside and (bool(self.manual.extras) or practice.bot_up)
+
     def follow_visit(
         self, data: dict[str, Any], state: dict[str, Any], source: str, now: datetime
     ) -> list[Announcement]:
@@ -297,6 +305,9 @@ class BoardGames:
         """
         # The board's darts show, should the games fail.
         data.pop("throws", None)
+        if not self.training.resuming and self.manual.missed_takeout(state):
+            # The visit before ends first: with it, the bot may be at the board.
+            self._track(data, self.manual.apply(self.manual.held(state)), source, now)
         visits = BOT_VISITS
         while visits and self.interrupts_bot(state):
             self._finish_bot(data, state, now)
