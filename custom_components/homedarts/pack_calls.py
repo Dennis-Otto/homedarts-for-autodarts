@@ -54,6 +54,7 @@ NEVER_OUT = frozenset({159, 162, 163, 165, 166, 168, 169})
 # From this score on, a visit has a mood of its own, so the same number says what is left
 # with another sound, c_120, as darts-caller calls it.
 LOUD_SCORES = 100
+_BOARD = range(1, 21)
 HIGHEST_OUT = 170
 
 _MOODS = {
@@ -115,7 +116,8 @@ def pack_words(say: dict[str, str]) -> dict[str, str]:
     of the caller. The scores, a bust, the game shot and the match, what a player
     requires, every dart, the targets of the training and party games, and who throws
     first are named as darts-caller names them, and so is the game shot with the number
-    of its leg; it has no names for the rest: Cricket and Baseball, a tie, a draw and the
+    of its leg; it has no names for the rest: a dart in a single with that word, which is
+    the number alone there, Cricket and Baseball, a tie, a draw and the
     round limit, the score to leave, the set and the score in legs, a tournament, and
     players without a name."""
     words = {"0": say["voice_pack_no_score"]}
@@ -140,8 +142,10 @@ def pack_words(say: dict[str, str]) -> dict[str, str]:
             for left in range(2, HIGHEST_OUT + 1)
         }
     )
-    for number in range(1, 21):
+    for number in _BOARD:
+        # A number that a caller names; "Single 8" is the dart in it.
         words[f"s{number}"] = str(number)
+        words[f"single_{number}"] = say["voice_pack_single"].format(number=number)
         words[f"d{number}"] = say["voice_bed_double"].format(number=number)
         words[f"t{number}"] = say["voice_bed_triple"].format(number=number)
     words["bull"] = say["voice_bed_outer"]
@@ -155,7 +159,7 @@ def pack_words(say: dict[str, str]) -> dict[str, str]:
     for count in range(2, 10):
         words[f"marks_{count}"] = say["voice_pack_marks"].format(count=count)
         words[f"runs_{count}"] = say["voice_pack_runs"].format(count=count)
-    for number in range(1, 21):
+    for number in _BOARD:
         words[f"shown_{number}"] = say["voice_pack_shown"].format(number=number)
     for seat in range(1, MAX_PLAYERS + 1):
         words[f"player_{seat}"] = say["voice_player"].format(number=seat)
@@ -184,11 +188,14 @@ def _numbers(numbers: Iterable[int], before: str = "") -> list[str]:
     return [f"{before}{number}" for number in numbers]
 
 
-def _by_worth() -> list[str]:
+def _by_worth(darts: bool) -> list[str]:
     """The calls that a game needs most, the most useful first; what isn't named here
-    comes after them, and what is never said at the very end."""
+    comes after them, and what is never said at the very end. Who has the `darts` called by
+    their beds hears one of those with every dart."""
+    beds = [bed for ring in ("single_", "d", "t") for bed in _numbers(_BOARD, ring)]
     return [
         *("180", "busted", "gameshot", "matchshot", "gameon", "first_to_throw", "0"),
+        *([*beds, "bull", "bullseye", "outside"] if darts else []),
         *_numbers(range(20, LOUD_SCORES + 1)),
         *(_leg(number) for number in range(1, 4)),
         "you_require",
@@ -225,14 +232,14 @@ def _takes(say: dict[str, str], language: str) -> list[Call]:
     return [call for _, call in sorted(found, key=lambda one: one[0])]
 
 
-def _first_takes(say: dict[str, str], language: str) -> list[Call]:
+def _first_takes(say: dict[str, str], language: str, darts: bool) -> list[Call]:
     """Every call once, the most useful first."""
     words = pack_words(say)
     drawn = dict(DRAWN[language])
     leg = drawn.pop(LEG)
     for number, ordinal in enumerate(ordinals(say), start=1):
         drawn[_leg(number)] = leg.format(number=ordinal)
-    first, never = _by_worth(), _never()
+    first, never = _by_worth(darts), _never()
     later = sorted(words.keys() - set(first), key=list(words).index)
     order = [*first, *sorted(later, key=lambda key: key in never)]
     return [Call(key, words[key], _mood(key), drawn.get(key, "")) for key in order]
@@ -253,14 +260,16 @@ def pack_calls(
     acts: bool = False,
     cheek: str | None = None,
     voice: str | None = None,
+    darts: bool = False,
 ) -> list[Call]:
     """Everything that a pack says, the most useful first: `say` are the messages of the
     integration in the `language` of the voice, `acts` is whether its engine makes
     something of drawn words, and `cheek` is how far its sayings go, None without any. The
-    words are spelled for the engine, and for the `voice` that it speaks with."""
-    calls = _first_takes(say, language)
+    words are spelled for the engine, and for the `voice` that it speaks with. `darts` is
+    whether somebody has every dart called by its bed, which then come early."""
+    calls = _first_takes(say, language, darts)
     if feeling is not Feeling.SOBER:
-        useful, never = len(_by_worth()), len(calls) - len(_never())
+        useful, never = len(_by_worth(darts)), len(calls) - len(_never())
         sayings = _sayings(language, cheek) if cheek else []
         takes = _takes(say, language)
         # An engine may stop at the limit of a month: without a call the caller falls

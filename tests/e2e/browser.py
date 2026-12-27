@@ -5028,12 +5028,12 @@ def caller(browser: Browser) -> None:
     # Sam doesn't wait for the end of it.
     page.wait_for_function(says, arg=first)
     thrown([page], [aimed("S5")])
-    page.wait_for_function(says, arg="5")
+    page.wait_for_function(says, arg="Single 5")
     page.wait_for_function("() => !speechSynthesis.speaking")
     heard, facts = page.evaluate("() => [__spoken, __facts]")
     landed = {fact["bed"]: fact["at"] for fact in facts if fact["type"] == "dart"}
     calls = {call["text"]: call for call in heard}
-    said = {"Treble 20": "T20", "9": "S9", result: "D16", "5": "S5"}
+    said = {"Treble 20": "T20", "Single 9": "S9", result: "D16", "Single 5": "S5"}
     late = {
         text: round(calls[text]["at"] - landed[bed])
         for text, bed in said.items()

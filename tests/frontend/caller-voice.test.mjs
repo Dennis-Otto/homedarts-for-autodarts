@@ -217,6 +217,14 @@ test("a dart, a route and a target are the sounds of their beds, or nothing the 
     ["T20", "D16", "S5", "25", "BULL", "MISS"].map((key) => sounds(thrown(key), ...beds)),
     ["t20", "d16", "s5", "bull", "bullseye", "outside"].map((sound) => [{ sound }])
   );
+  // A single has a sound with its name. A pack from before has its number, and so has one of darts-caller.
+  assert.deepEqual(sounds(thrown("S5"), "single_5", ...beds), [{ sound: "single_5" }]);
+  assert.deepEqual(sounds(thrown("S5"), "single_15", ...beds), [{ sound: "s5" }]);
+  assert.deepEqual(sounds(thrown("S5", "score"), "single_5", ...beds), [{ sound: "5" }]);
+  // A route, a target and the numbers of Random Cricket are no darts.
+  assert.deepEqual(sounds({ kind: "route", route: ["S5"] }, "single_5", ...beds), [{ sound: "s5" }]);
+  assert.deepEqual(sounds({ kind: "target", target: "S5" }, "single_5", "bs_target_is", ...beds)[1], { sound: "s5" });
+  assert.deepEqual(sounds({ kind: "numbers", numbers: [5] }, "single_5", "numbers", "and_the_bull", ...beds)[1], { sound: "s5" });
   // A single without a sound of its own is its number; by its points, a dart is their sound.
   assert.deepEqual(sounds(thrown("S5"), "5"), [{ sound: "5" }]);
   assert.deepEqual(sounds(thrown("T20", "score"), ...beds), [{ sound: "60" }]);

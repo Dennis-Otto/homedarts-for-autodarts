@@ -990,6 +990,9 @@
     "voice_pack_any_double": {
       "message": "Willekeurige dubbel"
     },
+    "voice_pack_single": {
+      "message": "Single {number}"
+    },
     "voice_pack_mark": {
       "message": "Eén mark"
     },

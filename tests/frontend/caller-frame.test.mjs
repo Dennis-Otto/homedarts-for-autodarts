@@ -175,9 +175,15 @@ test("the sounds that a card may need come ahead, the likeliest first, and none 
   const ahead = (options, mode = "x01") =>
     soundsAhead(pack, { mode, seats: [{ name: " Alex " }, { name: null }] }, options).map((urls) => urls.map((url) => url.slice(7, -4)).join());
   assert.deepEqual(ahead({}), ["alex", "busted", "60,60+2", "0", "5", "yr_40", "gameshot_l1_n"]);
-  for (const options of [{ call_darts: "bed" }, { call_route: true }, { call_target: true }]) {
+  for (const options of [{ call_darts: "score" }, { call_route: true }, { call_target: true }]) {
     assert.deepEqual(ahead(options).slice(0, 4), ["alex", "busted", "t20", "60,60+2"]);
   }
+  // A dart in a single is its name, or its number in a pack without that. The bare numbers are for a route and a target.
+  for (const key of ["s5", "s7", "single_7", "single_8"]) pack.sounds.set(key, [`/media/${key}.mp3`]);
+  assert.deepEqual(ahead({ call_darts: "bed" }).slice(1, 7), ["busted", "s5", "single_7", "single_8", "t20", "60,60+2"]);
+  assert.deepEqual(ahead({ call_darts: "bed", call_route: true }).slice(1, 8), ["busted", "s5", "single_7", "single_8", "s7", "t20", "60,60+2"]);
+  assert.deepEqual(ahead({ call_target: true }).slice(1, 5), ["busted", "s5", "s7", "t20"]);
+  assert.ok(!ahead({}).includes("single_7"));
   assert.deepEqual(ahead({}, "cricket"), ["alex", "busted", "0", "marks_3", "gameshot_l1_n"]);
   assert.deepEqual(ahead({}, "party"), ["alex", "busted", "60,60+2", "0", "5", "gameshot_l1_n"]);
   assert.deepEqual(soundsAhead({ sounds: new Map() }, { mode: "x01", seats: [] }, {}), []);

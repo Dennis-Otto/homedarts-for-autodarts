@@ -423,7 +423,7 @@ export function callerCalls(previous, current, options, news = previous && newsO
 }
 
 // A bed as a caller says it, as the integration's callers do: "Treble 20", "Double 16",
-// "5" for a single, "25", "Bull" or "Miss".
+// "5" for a single, "25", "Bull" or "Miss". Where a dart has landed, it is "Single 5".
 function bedWords(key, t) {
   if (key === "MISS") return t("say_dart_miss");
   if (key === "BULL") return t("say_dart_bull");
@@ -431,6 +431,8 @@ function bedWords(key, t) {
   if (!ring || ring === "S") return number ?? key;
   return fill(t(ring === "D" ? "say_dart_double" : "say_dart_treble"), { number });
 }
+
+const isSingle = (key) => key.startsWith("S");
 
 // A target as a caller says it: any double or treble, the bull where both of its beds count,
 // the bullseye where only it does, a number or a bed.
@@ -469,7 +471,8 @@ export function callerText(call, t) {
   if (call.kind === "numbers") return fill(t("say_numbers"), { numbers: call.numbers.join(", ") });
   if (call.kind === "shown") return fill(t("say_shown"), { number: call.number });
   if (call.kind === "dart") {
-    return call.by === "score" && call.key !== "MISS" ? String(keyScore(call.key)) : bedWords(call.key, t);
+    if (call.by === "score" && call.key !== "MISS") return String(keyScore(call.key));
+    return isSingle(call.key) ? fill(t("say_dart_single"), { number: call.key.slice(1) }) : bedWords(call.key, t);
   }
   if (call.kind === "route") {
     const route = call.route.map((key) => bedWords(key, t)).join(", ");
@@ -591,8 +594,12 @@ function bedSounds(key) {
   if (key === "BULL") return ["bullseye"];
   if (key === "25") return ["bull"];
   const bed = key.toLowerCase();
-  return key.startsWith("S") ? [bed, key.slice(1)] : [bed];
+  return isSingle(key) ? [bed, key.slice(1)] : [bed];
 }
+
+// The sounds of a dart by its bed. A pack from before "Single 5", or one of darts-caller, has the
+// number.
+const dartSounds = (key) => (isSingle(key) ? [`single_${key.slice(1)}`, ...bedSounds(key)] : bedSounds(key));
 
 // The sounds of a target after bs_target_is: any double, the bull, the bullseye, a number or a
 // bed. Any treble has one only in the packs that HomeDarts records.
@@ -679,7 +686,7 @@ export function callerSounds(call, has, t) {
     return found.every(Boolean) ? found.map((key) => ({ sound: key })) : null;
   };
   if (call.kind === "dart") {
-    return parts([call.by === "score" && call.key !== "MISS" ? [String(keyScore(call.key))] : bedSounds(call.key)]);
+    return parts([call.by === "score" && call.key !== "MISS" ? [String(keyScore(call.key))] : dartSounds(call.key)]);
   }
   if (call.kind === "route") {
     const score = call.remaining === undefined ? [] : [[`c_${call.remaining}`, String(call.remaining)]];
@@ -757,11 +764,16 @@ export function callerSounds(call, has, t) {
 export function soundsAhead({ sounds }, { mode, seats }, options) {
   const numbers = (from, to, before = "", after = "") =>
     Array.from({ length: to - from + 1 }, (_, index) => `${before}${from + index}${after}`);
+  const named = dartCalls(options) === "bed";
+  const aimed = options.call_route === true || options.call_target === true;
+  // A dart in a single has one of its sounds, and nobody else needs the numbers.
+  const singles = named ? numbers(1, 20, "S").map((key) => dartSounds(key).find((sound) => sounds.has(sound))) : [];
   const beds = [
-    ...["s", "d", "t"].flatMap((ring) => numbers(1, 20, ring)),
+    ...singles,
+    ...(named && !aimed ? ["d", "t"] : ["s", "d", "t"]).flatMap((ring) => numbers(1, 20, ring)),
     ...["bull", "bullseye", "outside", "bs_target_is", "bs_any_double", "bs_any_triple"],
   ];
-  const aims = dartCalls(options) || options.call_route === true || options.call_target === true;
+  const aims = dartCalls(options) || aimed;
   const counts = mode === "cricket" ? ["0", ...numbers(1, 9, "marks_")] : [...numbers(20, 100), "140", "180", ...numbers(0, 19), ...numbers(101, 180)];
   const requires = ["x01", "drill"].includes(mode) ? [...numbers(2, 170, "yr_"), ...numbers(2, 170, "c_")] : [];
   const there = [...sounds.keys()];

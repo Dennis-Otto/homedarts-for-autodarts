@@ -212,6 +212,52 @@ def test_a_sober_pack_is_as_it_always_was():
     assert {call.mood for call in calls.values()} == {Mood.CALM}
 
 
+def test_a_dart_in_a_single_is_called_by_its_name():
+    """The number alone stays what a target, a route and Random Cricket say."""
+    singles = {}
+    for language in LANGUAGES:
+        calls = said(language, Feeling.LIVELY)
+        singles[language] = calls["single_8"].text
+        assert calls["s8"].text == "8" and calls["single_8"].mood is Mood.CALM
+        assert [f"single_{number}" in calls for number in (0, 1, 20, 21)] == [
+            *(False, True, True, False),
+        ]
+    assert singles == {
+        **dict.fromkeys(("en", "de"), "Single 8"),
+        **dict.fromkeys(("es", "fr"), "Simple 8"),
+        "nl": "Singel 8",
+    }
+
+
+def test_a_voice_from_before_lacks_the_singles_alone():
+    """They count like the new calls of any other version, and nothing is said anew."""
+    calls = pack_calls(messages("de"), "de", Feeling.LIVELY, cheek=NICE)
+    singles = [f"single_{number}" for number in range(1, 21)]
+    before = {
+        call.file: Sound(call.text, call.mood)
+        for call in calls
+        if call.file not in singles
+    }
+    lacks = Recipe(sounds=before).lacks(calls, before)
+    assert [call.file for call in lacks] == singles
+
+
+@pytest.mark.parametrize("feeling", Feeling)
+def test_whoever_has_the_darts_called_by_their_beds_gets_these_early(feeling):
+    usual = pack_calls(messages("de"), "de", feeling, cheek=NICE)
+    darts = pack_calls(messages("de"), "de", feeling, cheek=NICE, darts=True)
+    assert sorted(usual, key=lambda call: call.file) == sorted(
+        darts, key=lambda call: call.file
+    )
+    order = [call.file for call in darts]
+    beds = [
+        f"{ring}{number}" for ring in ("single_", "d", "t") for number in range(1, 21)
+    ]
+    assert order[0] == "180" and "0" in order[:7]
+    assert order[7:70] == [*beds, "bull", "bullseye", "outside"]
+    assert [call.file for call in usual].index("single_1") > 300
+
+
 def test_the_most_useful_calls_come_first():
     order = list(said("de", Feeling.LIVELY))
     places = [order.index(file) for file in ("180", "60", "180+2", "d7", "c_120")]

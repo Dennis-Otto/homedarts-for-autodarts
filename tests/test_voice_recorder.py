@@ -510,6 +510,19 @@ async def test_a_recording_that_is_broken_off_goes_on_later(
     assert len(words(pack)) == len(engine.rendered) == CALLS_TOLD + 2
 
 
+async def test_whoever_has_the_beds_called_on_all_screens_gets_them_early(hass, board):
+    async def place(file: str) -> int:
+        voice, recipe = Voice(ENGINE, "de", "alan"), Recipe()
+        calls = await pack_recording.async_calls(hass, voice, recipe)
+        return [call.file for call in calls].index(file)
+
+    late = await place("single_8")
+    await board.local.async_set_household(options={"call_darts": "score"})
+    assert await place("single_8") == late > 100
+    await board.local.async_set_household(options={"call_darts": "bed"})
+    assert await place("single_8") < 20 < await place("60")
+
+
 async def test_the_action_cleans_up_what_a_restart_broke_off(
     hass, hass_ws_client, board, engine
 ):

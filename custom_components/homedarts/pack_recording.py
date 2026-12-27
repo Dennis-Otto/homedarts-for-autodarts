@@ -220,6 +220,16 @@ def _cheek(hass: HomeAssistant) -> str | None:
     return max(levels, key=CHEEK.index, default=None)
 
 
+@callback
+def _calls_beds(hass: HomeAssistant) -> bool:
+    """Whether somebody has chosen for all screens of a board that every dart is called by its
+    bed. What a single dashboard says is known to its card alone."""
+    return any(
+        entry.runtime_data.local.games.household.options.get("call_darts") == "bed"
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN)
+    )
+
+
 async def async_calls(
     hass: HomeAssistant, voice: Voice, recipe: Recipe, *, every: bool = False
 ) -> list[Call]:
@@ -234,6 +244,7 @@ async def async_calls(
         acts=acts(recipe.platform, recipe.ways),
         cheek=CHEEK[-1] if every else _cheek(hass),
         voice=voice.voice,
+        darts=_calls_beds(hass),
     )
 
 

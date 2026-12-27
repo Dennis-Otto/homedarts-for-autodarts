@@ -43,8 +43,9 @@ ENGINE = "tts.piper"
 MP3 = b"ID3 a recorded call"
 # How many sounds a recorded pack has: every call once, without any feeling, and with the
 # further takes of the great ones and the loud scores for what is left.
-CALLS = 512
-SOUNDS = 598
+CALLS = 532
+CALLED = ("0", "1", "180", "s20", "single_20", "d20", "t20")
+SOUNDS = 618
 
 
 def folders(hass, tmp_path: Path) -> Path:
@@ -362,11 +363,12 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
     }
     said = words(pack)
     assert len(said) == CALLS
-    assert {key: said[key] for key in ("0", "1", "180", "s20", "d20", "t20")} == {
+    assert {key: said[key] for key in CALLED} == {
         "0": "Keine Punkte",
         "1": "1",
         "180": "180",
         "s20": "20",
+        "single_20": "Single 20",
         "d20": "Doppel 20",
         "t20": "Trippel 20",
     }

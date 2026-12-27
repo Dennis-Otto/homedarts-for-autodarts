@@ -447,7 +447,7 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `call_sayings` | Wahrheitswert | `true` | Auch etwas anderes sagen als Zahlen, wie es in den [Einstellungen](scoreboard.de.md#mehr-als-zahlen-sprüche) des Boards steht |
 | `call_show` | Wahrheitswert | `true` | Das Match als Show: Am Anfang ist [Einmarsch](scoreboard.de.md#vor-dem-match-der-einmarsch), am Ende gibt es [Stille und Sieg](scoreboard.de.md#das-ende-eines-matches-stille-und-sieg), mit Musik unter dem letzten Drittel und einer Band für den Sieg. Sie braucht `call_results` |
 | `call_sounds` | Wahrheitswert | `true` | Nach einer 180 ein Publikum jubeln lassen, und zu den Sprüchen des Callers lachen, raunen oder klatschen |
-| `call_darts` | `off`, `score`, `bed` | `off` | [Jeden Dart](scoreboard.de.md#für-blinde-und-sehbehinderte-spieler) ansagen, sobald er steckt: mit seinen Punkten, etwa 60, oder seinem Feld, etwa Triple 20 |
+| `call_darts` | `off`, `score`, `bed` | `off` | [Jeden Dart](scoreboard.de.md#für-blinde-und-sehbehinderte-spieler) ansagen, sobald er steckt: mit seinen Punkten, etwa 60, oder seinem Feld, etwa Triple 20 oder Single 8 |
 | `call_route` | Wahrheitswert | `false` | Den Weg eines Checkouts ansagen, und nach jedem Dart, der einen anderen lässt, das Feld, das als Nächstes kommt |
 | `call_target` | Wahrheitswert | `false` | Das nächste Ziel eines Trainings- oder Partyspiels ansagen, etwa Doppel 16 |
 | `caller_voice` | Text | leer | Ein [Voice-Pack](scoreboard.de.md#voice-packs): der Name eines Ordners in `/media/homedarts/voices` mit aufgenommenen Ansagen, etwa eines Packs von darts-caller oder [einer Stimme, die du aufgenommen hast](scoreboard.de.md#eine-bessere-stimme); leer ist die Stimme des Browsers |

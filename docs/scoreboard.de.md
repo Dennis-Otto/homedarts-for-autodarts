@@ -373,7 +373,7 @@ call_route: true
 call_target: true
 ```
 
-- `call_darts: bed`: Jeden Dart, sobald er steckt, in jedem Spiel, mit seinem Feld: „Triple 20“, „Doppel 16“, „5“ für ein Single, „25“, „Bull“ für das Bullseye oder „Fehlwurf“. `call_darts: score` sagt stattdessen seine Punkte, etwa „60“ oder „50“. Ein Dart, den du korrigierst, wird noch einmal angesagt. Einen, der beim Ausbullen für niemanden zählt, sagt er nicht an.
+- `call_darts: bed`: Jeden Dart, sobald er steckt, in jedem Spiel, mit seinem Feld: „Triple 20“, „Doppel 16“, „Single 5“, „25“, „Bull“ für das Bullseye oder „Fehlwurf“. `call_darts: score` sagt stattdessen seine Punkte, etwa „60“ oder „50“. Eine Stimme, die du früher aufgenommen hast, sagt bei einem Single „5“, bis sie ihre [neuen Ansagen](#eine-bessere-stimme) hat. Ein Dart, den du korrigierst, wird noch einmal angesagt. Einen, der beim Ausbullen für niemanden zählt, sagt er nicht an.
 - `call_route: true`: In X01, im Checkout-Training, im 121-Checkout und in Catch 40: den Weg eines Checkouts nach dem, was der Spieler braucht, etwa „Triple 19, Doppel 12“, und nach jedem Dart, der für die übrigen Darts einen anderen Checkout lässt, den Rest und das Feld, das als Nächstes kommt: „62: Triple 10“.
 - `call_target: true`: In Around the Clock, im Doppeltraining und im Singles-Training, in Bob's 27, in der JDC Challenge und in den Partyspielen mit einem Ziel, etwa Shanghai, Halve-It, Bermuda, Round the World, Golf und Baseball: das nächste Ziel, etwa „Ziel: Doppel 16“, „Ziel: Beliebiges Double“ oder „Ziel: Bull“, sobald es weitergeht und immer dann, wenn ein Spieler an der Reihe ist. Ein Ziel, das mit dem letzten Dart einer Aufnahme weitergeht, sagt er, wenn die nächste Aufnahme beginnt.
 
@@ -441,11 +441,11 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 
 | Was er sagt | Zeichen |
 | --- | --- |
-| **Sachlich**, nur was ein Schiedsrichter sagt | 5.000 |
-| **Lebendig**, ohne Sprüche | 7.200 |
+| **Sachlich**, nur was ein Schiedsrichter sagt | 5.200 |
+| **Lebendig**, ohne Sprüche | 7.400 |
 | mit den netten Sprüchen | 27.000 |
-| auch mit den frechen | 34.000 |
-| ohne Filter | 38.000 |
+| auch mit den frechen | 34.500 |
+| ohne Filter | 38.500 |
 | **Party** statt **Lebendig**, dazu | 1.700 |
 
 Die Zeichen eines kostenlosen Kontos reichen also im ersten Monat für die Namen, alle Punkte und die ersten Sprüche, und in den Monaten danach für den Rest. Genau zählen es die Einstellungen, bevor du aufnimmst, für deine Sprache und deine Wahl. Mit einem kostenlosen Konto geht aber nicht jede Stimme von ElevenLabs:
@@ -578,7 +578,7 @@ Eine aufgenommene Stimme ist ein Voice-Pack, und die Packs von anderen sind es a
 | Was ein Spieler braucht | `yr_40`, oder `you_require` und dann `c_40` oder `40`; im Match zuerst der Name des Spielers |
 | Wer als Nächstes wirft, mit `call_turn` | Nur der Name des Spielers, und zwar der, der `alex_calm_end` am nächsten kommt |
 | Der Name eines Spielers | Eine Datei, die wie der Spieler in Kleinbuchstaben heißt, etwa `alex.mp3`; ohne sie sagt die Stimme des Browsers den Namen, und eine Stimme, die du in den Einstellungen aufgenommen hast, lässt ihn weg. Wenn du magst, auch in anderen Tonlagen: `alex_calm_on`, `alex_warm_on`, `alex_whisper_on` und `alex_loud_on`, wo der Satz nach dem Namen weitergeht, `alex_calm_end` und `alex_loud_end`, wo er mit ihm endet. Gespielt wird die nächstgelegene, die da ist |
-| [Jeder Dart](#für-blinde-und-sehbehinderte-spieler) | Mit seinem Feld `t20`, `d16`, `s5` oder `5`, `bull` für die 25 und `bullseye`, mit seinen Punkten `1` bis `60`, und `outside` für einen Fehlwurf |
+| [Jeder Dart](#für-blinde-und-sehbehinderte-spieler) | Mit seinem Feld `t20`, `d16`, `single_5` in Packs, die HomeDarts aufnimmt, sonst `s5` oder `5`, `bull` für die 25 und `bullseye`, mit seinen Punkten `1` bis `60`, und `outside` für einen Fehlwurf |
 | Der Weg eines Checkouts | Die Dateien seiner Felder; mit dem Rest zuerst `c_62` oder `62`, und die allein, wo der Weg die Zahl selbst ist, etwa die einfache 8 bei Rest 8 |
 | Das nächste Ziel | `bs_target_is`, dann das Ziel: `20` oder `s20`, `d16`, `t20`, `bs_any_double` für ein beliebiges Double, `bull` für das Bull und `bullseye` für das Bullseye allein |
 | Nur in Packs, die HomeDarts aufnimmt: Cricket und Baseball | `marks_1` bis `marks_9`, `runs_1` bis `runs_9`; eine Zahl, die Hidden Cricket zeigt, `shown_17`; die Zahlen von Random Cricket `numbers`, `s20`, `s15` und so weiter, `and_the_bull` |

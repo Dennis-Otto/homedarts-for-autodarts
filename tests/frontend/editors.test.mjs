@@ -250,7 +250,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
   );
   const darts = caller.schema[1];
   assert.equal(form.computeLabel(darts), "Call every dart");
-  assert.deepEqual(labels(darts), ["Off", "By its points, such as 60", "By its bed, such as Treble 20"]);
+  assert.deepEqual(labels(darts), ["Off", "By its points, such as 60", "By its bed, such as Treble 20 or Single 8"]);
   assert.match(form.computeHelper(darts), /^For players who can't see the board well/);
   form.assertConfig({ call_darts: "bed", call_route: true, call_target: false });
   assert.throws(() => form.assertConfig({ call_darts: true }), /The option call_darts does not accept true/);

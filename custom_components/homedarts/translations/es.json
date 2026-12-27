@@ -990,6 +990,9 @@
     "voice_pack_any_double": {
       "message": "Cualquier doble"
     },
+    "voice_pack_single": {
+      "message": "Simple {number}"
+    },
     "voice_pack_mark": {
       "message": "Una marca"
     },

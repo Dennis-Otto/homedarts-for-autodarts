@@ -447,7 +447,7 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `call_sayings` | boolean | `true` | Say something besides the numbers, as the board has it in its [settings](scoreboard.md#more-than-numbers-sayings) |
 | `call_show` | boolean | `true` | Make a show of the match: everybody [walks on](scoreboard.md#before-a-match-everybody-walks-on), and it ends with [silence and victory](scoreboard.md#the-end-of-a-match-silence-and-victory), with music under the last third and a band for whoever wins. It needs `call_results` |
 | `call_sounds` | boolean | `true` | Let a crowd cheer after a 180, and laugh, groan or clap with what the caller says |
-| `call_darts` | `off`, `score`, `bed` | `off` | Call [every dart](scoreboard.md#for-blind-and-low-vision-players) as it lands: by its points, such as 60, or by its bed, such as Treble 20 |
+| `call_darts` | `off`, `score`, `bed` | `off` | Call [every dart](scoreboard.md#for-blind-and-low-vision-players) as it lands: by its points, such as 60, or by its bed, such as Treble 20 or Single 8 |
 | `call_route` | boolean | `false` | Call the route of a checkout, and after each dart that leaves another one the bed that comes next |
 | `call_target` | boolean | `false` | Call the next target of a training or party game, such as Double 16 |
 | `caller_voice` | text | empty | A [voice pack](scoreboard.md#voice-packs): the name of a folder of `/media/homedarts/voices` with recorded calls, such as a pack of darts-caller or [a voice that you recorded](scoreboard.md#a-better-voice); empty is the browser's voice |

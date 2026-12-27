@@ -373,7 +373,7 @@ call_route: true
 call_target: true
 ```
 
-- `call_darts: bed`: Every dart as it lands, in every game, by its bed: "Treble 20", "Double 16", "5" for a single, "25", "Bull" for the bullseye or "Miss". `call_darts: score` says its points instead, such as "60" or "50". A dart you correct is called again, and in the bull-off a dart that counts for nobody isn't called.
+- `call_darts: bed`: Every dart as it lands, in every game, by its bed: "Treble 20", "Double 16", "Single 5", "25", "Bull" for the bullseye or "Miss". `call_darts: score` says its points instead, such as "60" or "50". A voice that you recorded earlier says "5" for a single until it gets its [new calls](#a-better-voice). A dart you correct is called again, and in the bull-off a dart that counts for nobody isn't called.
 - `call_route: true`: In X01, the checkout training, 121 checkout and Catch 40: the route of a checkout after what the player requires, such as "Treble 19, Double 12", and after each dart that leaves another finish for the darts left, the score that is left and the bed that comes next: "62: Treble 10".
 - `call_target: true`: In Around the Clock, the doubles and singles training, Bob's 27, the JDC Challenge and the party games with a target, such as Shanghai, Halve-It, Bermuda, Round the World, Golf and Baseball: the next target, such as "Target: Double 16", "Target: Any double" or "Target: Bull", as soon as it moves on and whenever a player's turn comes. A target that moves on with the last dart of a visit is said when the next visit begins.
 
@@ -441,10 +441,10 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 
 | What he says | Characters |
 | --- | --- |
-| **Plain**, only what a referee says | 4,600 |
-| **Lively**, without sayings | 6,800 |
+| **Plain**, only what a referee says | 4,800 |
+| **Lively**, without sayings | 7,000 |
 | with the nice sayings | 25,000 |
-| with the cheeky ones as well | 30,500 |
+| with the cheeky ones as well | 31,000 |
 | with no filter | 34,500 |
 | **Party** instead of **Lively**, on top | 1,600 |
 
@@ -578,7 +578,7 @@ A recorded voice is a voice pack, and so are the packs of others. A voice pack g
 | What a player requires | `yr_40`, or `you_require` and then `c_40` or `40`; in a match, the player's name first |
 | Who throws next, with `call_turn` | The player's name alone, the nearest one to `alex_calm_end` |
 | A player's name | A file named like the player in lower case, such as `alex.mp3`; without one, the browser's voice says the name, and a voice that you recorded in the settings leaves it out. In other tones, if you like: `alex_calm_on`, `alex_warm_on`, `alex_whisper_on` and `alex_loud_on` where the sentence goes on after the name, `alex_calm_end` and `alex_loud_end` where it ends with it. The nearest one that is there is played |
-| [Every dart](#for-blind-and-low-vision-players) | By its bed `t20`, `d16`, `s5` or `5`, `bull` for the 25 and `bullseye`, by its points `1` to `60`, and `outside` for a miss |
+| [Every dart](#for-blind-and-low-vision-players) | By its bed `t20`, `d16`, `single_5` in packs that HomeDarts records, else `s5` or `5`, `bull` for the 25 and `bullseye`, by its points `1` to `60`, and `outside` for a miss |
 | The route of a checkout | The files of its beds; with the score, `c_62` or `62` first, and that alone where the way out is the number itself, such as single 8 with 8 left |
 | The next target | `bs_target_is`, then the target: `20` or `s20`, `d16`, `t20`, `bs_any_double` for any double, `bull` for the bull and `bullseye` for the bullseye alone |
 | Only in packs that HomeDarts records: Cricket and Baseball | `marks_1` to `marks_9`, `runs_1` to `runs_9`; a number that Hidden Cricket shows `shown_17`; the numbers of Random Cricket `numbers`, `s20`, `s15` and so on, `and_the_bull` |

@@ -309,6 +309,18 @@ def card_texts() -> dict[str, dict[str, str]]:
     }
 
 
+def test_a_recorded_voice_calls_a_single_as_the_scoreboard_does():
+    # What a voice lacks, the browser says: both have to say the same.
+    cards = card_texts()
+    for language in LANGUAGES:
+        messages = TRANSLATIONS[language]["exceptions"]
+        single = cards[language]["say_dart_single"]
+        assert single == messages["voice_pack_single"]["message"], language
+        # The setting shows how it sounds, and the pad has the same word.
+        assert single.format(number=8) in cards[language]["call_darts_bed"], language
+        assert single == f"{cards[language]['pad_single']} {{number}}", language
+
+
 def test_every_list_of_languages_names_the_languages_of_the_translations():
     # A new translation needs its words in each of these too; without them the
     # calendar, the highlight gallery, the voice actions and the numbers of the
