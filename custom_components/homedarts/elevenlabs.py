@@ -28,7 +28,7 @@ from datetime import date
 from functools import partial
 from typing import Any, NamedTuple
 
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -105,8 +105,12 @@ _COST = "character-cost"
 # shares, and what somebody has taken over from there.
 _PUBLISHED = {"enabled", "copied"}
 # What a voice costs for each credit of others where ElevenLabs says something of it that
-# nobody can count with: rather too much, until its answer says what a sentence has cost.
+# nobody can count with, or nothing at all: rather too much, until its answer says what a
+# sentence has cost.
 _DEAR = 10
+# The voice in the options of its integration: Home Assistant speaks with that one where
+# nobody names any.
+CONF_VOICE = "voice"
 # The seconds for a look at the account.
 _LOOK = 10
 # What makes a voice one for a caller, in its name, its description and its labels.
@@ -156,17 +160,21 @@ class Account:
 
 
 @callback
-def _runtime(hass: HomeAssistant, engine: str) -> Any:
-    """What the integration of an engine keeps while it is loaded, or None."""
+def _entry(hass: HomeAssistant, engine: str) -> ConfigEntry | None:
+    """The integration of an engine while it is loaded."""
     entity = er.async_get(hass).async_get(engine)
     entry = (
         hass.config_entries.async_get_entry(entity.config_entry_id)
         if entity and entity.config_entry_id
         else None
     )
-    if entry is None or entry.state is not ConfigEntryState.LOADED:
-        return None
-    return getattr(entry, "runtime_data", None)
+    return entry if entry and entry.state is ConfigEntryState.LOADED else None
+
+
+@callback
+def _runtime(hass: HomeAssistant, engine: str) -> Any:
+    """What the integration of an engine keeps while it is loaded, or None."""
+    return getattr(_entry(hass, engine), "runtime_data", None)
 
 
 @callback
@@ -356,21 +364,35 @@ def rate_of(hass: HomeAssistant, engine: str, voice: str | None) -> float:
     """How many times the price of its model a voice costs, as far as anybody has heard of
     it: some of the library have a rate of their own, which their owner set years ago
     (https://elevenlabs.io/docs/help-center/product/voices/voice-library/what-are-custom-rates-and-credit-multipliers)."""
-    known = (one for one in _told(hass, engine) if _is(one, voice))
-    return _rate(next(known, None))
+    return _rate(_known(hass, engine, _speaks(hass, engine, voice)))
 
 
 async def async_rate(hass: HomeAssistant, engine: str, voice: str | None) -> float:
     """The same for whoever is about to pay: a voice that Home Assistant hasn't heard of,
-    such as one that is newer than its start, is asked for, which is free."""
-    client = client_of(hass, engine)
-    if client is None or any(_is(one, voice) for one in _told(hass, engine)):
-        return rate_of(hass, engine, voice)
-    return _rate(await _ask(hass, lambda: partial(client.voices.get, voice)))
+    such as one that is newer than its start, is asked for, which is free. One of which
+    nobody tells anything is a dear one: without a voice or a model, Home Assistant speaks,
+    which doesn't say what a sentence has cost."""
+    await async_ask_voices(hass, engine)
+    client, voice = client_of(hass, engine), _speaks(hass, engine, voice)
+    told = _known(hass, engine, voice)
+    if told is None and client and voice:
+        told = await _ask(hass, lambda: partial(client.voices.get, voice))
+    return _DEAR if told is None else _rate(told)
 
 
-def _is(told: Any, voice: str | None) -> bool:
-    return getattr(told, "voice_id", None) == voice
+@callback
+def _speaks(hass: HomeAssistant, engine: str, voice: str | None) -> str | None:
+    """The voice that is heard: the one that somebody has chosen in the integration where
+    nobody names any."""
+    entry = _entry(hass, engine)
+    return voice or (entry.options.get(CONF_VOICE) if entry else None)
+
+
+@callback
+def _known(hass: HomeAssistant, engine: str, voice: str | None) -> Any:
+    """What ElevenLabs has told of a voice, None for one that nobody has heard of."""
+    told = _told(hass, engine) if voice else ()
+    return next((one for one in told if getattr(one, "voice_id", None) == voice), None)
 
 
 def _rate(told: Any) -> float:
