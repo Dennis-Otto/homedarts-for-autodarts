@@ -86,7 +86,7 @@ from .own_sounds import (
     async_put_own,
     async_rename_own,
 )
-from .own_takes import has_away
+from .own_takes import has_away, names_away
 from .pack_calls import Call
 from .pack_files import (
     AUDIO_TYPES,
@@ -141,7 +141,13 @@ from .voice_budget import (
     books,
     over_at,
 )
-from .voice_names import OWN_NAMES, async_forget_name, known_names, spoken_as
+from .voice_names import (
+    NAMES_THERE,
+    async_forget_name,
+    async_own_names,
+    known_names,
+    spoken_as,
+)
 from .voice_package import added_files
 from .voice_takes import NOBODY, takes
 from .voices import async_home, async_mark, shortened, valid_pack, voice_folder
@@ -340,15 +346,19 @@ def _stays(hass: HomeAssistant) -> Stay | None:
     return Stay([*people, *every_name(), *bots], people)
 
 
-async def _async_make_room(hass: HomeAssistant, packs: Packs) -> None:
-    """No bot is called like somebody who has said their own name for a voice, nor like
-    anybody else who is there, who may do so: one that is takes another name."""
+async def _async_make_room(hass: HomeAssistant, folder: Path, packs: Packs) -> None:
+    """No bot is called like somebody who has said their own name for a voice, also where
+    that comes back with them now, nor by itself like anybody else who is there, who may do
+    so: one that is takes another name."""
     names, there = players(hass)
-    said = {one for *_, mark in packs if mark for one in mark.people}
-    people = {one.strip().lower() for one in (*names, *(there or ()))}
-    hass.data[OWN_NAMES] = frozenset(said | people)
-    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
-        await entry.runtime_data.local.async_bot_makes_room()
+    people = [*names, *(there or ())]
+    said: set[str] = set()
+    for pack, _, mark in packs:
+        if mark:
+            back = await hass.async_add_executor_job(names_away, folder / pack, people)
+            said |= mark.people | back
+    hass.data[NAMES_THERE] = frozenset(one.strip().lower() for one in people)
+    await async_own_names(hass, said)
 
 
 @callback
@@ -1400,7 +1410,7 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
     home = await async_home(hass)
     failures = hass.data.setdefault(FAILED, {})
     packs = await hass.async_add_executor_job(_packs, found[1], home)
-    await _async_make_room(hass, packs)
+    await _async_make_room(hass, found[1], packs)
     for pack, _, mark in packs:
         if mark is None:
             continue

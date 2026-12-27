@@ -550,10 +550,12 @@ class Evening:
                 share.dart, _ = self.waiting.pop(seat.place, ({}, None))
         return share
 
-    def _here(self, seat: Seat) -> Share:
-        """The share of somebody who takes part."""
+    def _here(self, seat: Seat, threw: bool = True) -> Share:
+        """The share of somebody who takes part. A dart brings back whoever has gone
+        home, and the end of a leg doesn't: in Killer, they keep their seat."""
         share = self.of(seat)
-        share.here, share.gone, share.name = True, False, seat.name or ""
+        share.here, share.gone = True, share.gone and not threw
+        share.name = seat.name or ""
         self.number(seat)
         return share
 
@@ -786,7 +788,7 @@ class Evening:
     def _leg(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
         self.legs += 1
         # Also whoever lost it before the own first dart was there.
-        shares = [self._here(seat) for seat in seats]
+        shares = [self._here(seat, threw=False) for seat in seats]
         if len(fact["winners"]) < len(seats):
             for seat in fact["winners"]:
                 shares[seat - 1].legs += 1
@@ -801,7 +803,7 @@ class Evening:
 
     def _match(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
         self.matches += 1
-        shares = [self._here(seat) for seat in seats]
+        shares = [self._here(seat, threw=False) for seat in seats]
         winners = [shares[seat - 1] for seat in fact.get("winners", ())]
         for share in winners:
             share.matches += 1

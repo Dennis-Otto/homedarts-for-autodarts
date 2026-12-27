@@ -247,7 +247,8 @@ def test_in_random_bull_offs_the_closest_begins(first):
     assert draws > 5 and undone > 20
 
 
-@pytest.mark.parametrize("seed", range(1, 1 + 3 * MORE))
+# In the last one, a dart that comes too early for the bot opens the next bull-off.
+@pytest.mark.parametrize("seed", [*range(1, 1 + 3 * MORE), 9001])
 async def test_an_evening_with_a_bull_off_counts_as_the_rules_say(
     hass, aioclient_mock, hass_storage, freezer, media, seed
 ):

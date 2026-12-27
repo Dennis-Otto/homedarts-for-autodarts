@@ -476,10 +476,11 @@ function nextOrder(choice) {
 // The game that has just ended once more, with its players and settings as the board still
 // has them. As between friends at a board, the next player in the order begins; the bot keeps
 // its seat after the players, and its name, and one that is set but didn't play stays out again.
-// Null where the screen doesn't offer the game any more.
+// Null where the screen doesn't offer the game any more, and where too few are left for it.
 export function rematchChoice(board, games, botPlayed = true) {
   if (!games.includes(board.game)) return null;
   const choice = lastChoice(board, games, botPlayed);
+  if (lobbyBlocked(choice)) return null;
   const order = nextOrder(choice);
   const next = (list) => order.map((seat) => list[seat]);
   return sameBot({ ...choice, players: next(choice.players), starts: next(choice.starts) }, board);

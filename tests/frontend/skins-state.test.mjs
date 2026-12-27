@@ -147,6 +147,10 @@ test("a game says how many can play, and who is next", () => {
   // Sam goes out with the darts in the board, so Kim is next.
   const { game } = state("killer", "eight players, and one of them goes out");
   assert.deepEqual([game.players[1].out, game.next.name, game.next], [true, "Kim", game.players[2]]);
+  // Whoever has gone home is out from the first dart of the next leg on.
+  const next = recorded("killer", "a number that somebody has");
+  const scores = next.practice.attributes.scores.map((score, index) => (index ? score : { ...score, lives: 0, gone: true }));
+  assert.deepEqual(made(changed(next, { scores })).state.game.players.map(({ out }) => out).slice(0, 2), [true, false]);
   assert.equal(state("golf", "the last but one of 18 holes").game.players[0].scorecard.length, 16);
 });
 
@@ -343,6 +347,12 @@ test("the party games: what each has besides points", () => {
     const { game, visit } = state(kind, "a visit in an extra round");
     assert.deepEqual([game.playoff, visit.scored, visit.points, visit.worth.value], [true, points, points, points], kind);
   }
+  // Whoever has thrown in it shows it all along, and the others nothing yet.
+  const shots = (kind, moment) => state(kind, moment).game.sides.map((side) => side.shot);
+  assert.deepEqual(shots("killer", "an extra round after a tie"), [20, null, null]);
+  assert.equal(state("killer", "an extra round after a tie").game.players[0].shot, 20);
+  assert.deepEqual(shots("killer", "a killer who took a life"), [null, null, null]);
+  assert.deepEqual([shots("round_the_world", "a visit in an extra round")[0], shots("gotcha", "a visit in an extra round")[0]], [60, 60]);
   assert.deepEqual([state("killer", "an extra round after a tie").visit.scored, state("killer", "a killer who took a life").visit.scored], [0, null]);
   assert.deepEqual([state("bermuda", "a miss halves").game.halves, state("bermuda", "played without halving").game.halves], [true, false]);
   const world = state("round_the_world", "three targets done").game;

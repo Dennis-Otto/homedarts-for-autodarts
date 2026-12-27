@@ -1387,6 +1387,9 @@
     "no_rematch": {
       "message": "Er is geen afgelopen wedstrijd om opnieuw te spelen."
     },
+    "rematch_alone": {
+      "message": "Alle anderen zijn naar huis, dus er is geen tegenstander voor een revanche. Begin in plaats daarvan een nieuw spel."
+    },
     "not_in_match": {
       "message": "{name} speelt niet mee in deze wedstrijd."
     },
@@ -2061,7 +2064,7 @@
         },
         "bot_name": {
           "name": "Naam van de bot",
-          "description": "De voornaam van de bot in dit spel, bijvoorbeeld Alex. De kaarten tonen hem als \"Alex (Bot)\" en de caller zegt Alex. Zonder naam, of met die van een speler, krijgt de bot een eigen naam."
+          "description": "De voornaam van de bot in dit spel, bijvoorbeeld Alex. De kaarten tonen hem als \"Alex (Bot)\" en de caller zegt Alex. Zonder naam, of met die van iemand die nu speelt, krijgt de bot een eigen naam."
         },
         "bot_level": {
           "name": "Botniveau",

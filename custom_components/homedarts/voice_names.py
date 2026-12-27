@@ -31,9 +31,11 @@ from .profiles import NAME_LENGTH, clean_name
 NAMES: HassKey[list[KnownName]] = HassKey(f"{DOMAIN}_voice_known_names")
 # The rooms that the host doesn't greet, by the keys of their names.
 LEFT_OUT: HassKey[set[str]] = HassKey(f"{DOMAIN}_rooms_left_out")
-# Who has said their name for a voice themselves, or may do so, as they are there: no bot has
-# one of these names.
+# Who has said their name for a voice themselves: no bot has one of these names, as it would be
+# called with it. And who may do so, as they are there: a bot has one of these only where
+# somebody chose it.
 OWN_NAMES: HassKey[frozenset[str]] = HassKey(f"{DOMAIN}_own_names")
+NAMES_THERE: HassKey[frozenset[str]] = HassKey(f"{DOMAIN}_names_there")
 STORAGE_KEY = f"{DOMAIN}.voice_names"
 # As many names as anybody types in.
 MAX_NAMES = 200
@@ -54,6 +56,14 @@ class KnownName:
     def key(self) -> str:
         """The key of its sound."""
         return self.name.strip().lower()
+
+
+async def async_own_names(hass: HomeAssistant, names: Iterable[str]) -> None:
+    """These are the names that somebody has said for a voice themselves, by the keys of
+    their sounds: a bot of such a name takes another one, also where somebody chose it."""
+    hass.data[OWN_NAMES] = frozenset(names)
+    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+        await entry.runtime_data.local.async_bot_makes_room()
 
 
 def _store(hass: HomeAssistant) -> Store[dict[str, Any]]:

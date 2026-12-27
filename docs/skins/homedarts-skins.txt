@@ -270,7 +270,7 @@ const moment = (event, state, ui) => {
 - **A player can have a nickname.** `player.nickname`, such as `Lightning Lisa`, is for the show: small beside or below the name, never in place of it. It is `null` for whoever wants none and for the bot, and has up to 32 characters, so measure it as you do a name.
 - **The bot has a name.** `player.name` is what every screen writes, such as `Nora (Bot)`, and `player.rival.name` is the first name on its own, such as `Nora`, for a line that somebody says. Always show that it is one: where `player.name` doesn't fit, draw `player.rival.name`, cut as much as it has to be, with a small sign of a robot at its end, and never half a bracket. For a person, `player.rival` is `null`.
 - **The bot goes along with its players.** `player.rival` says who the bot is, whether it adapts and in which mood, whether it has just sped up or slackened, and whether it stands a step closer to the board; `player.bot` is the level that it plays now. While it is at the board in a party game, `game.aim` has the bed of its next dart alone, and in Killer and Gotcha, `rival.after` is the seat of the player whom it goes for. The events `bot_pace` and `bot_closer` tell when that changes: small ones, for a wink of your scene and no moment of their own.
-- **A leg can have a last round.** Killer, Round the World and Gotcha carry `game.round` and `game.rounds` then, as they always do against the bot: say it once only three are left, as the card does in a banner. After a tie, `game.playoff` is true: the game stands still, and the highest visit wins, whose points are in `visit.scored`. In Round the World, the targets in `side.done` decide after the last round, not the points in `side.score`: show them large in a leg with `game.rounds`.
+- **A leg can have a last round.** Killer, Round the World and Gotcha carry `game.round` and `game.rounds` then, as they always do against the bot: say it once only three are left, as the card does in a banner. After a tie, `game.playoff` is true: the game stands still, and the highest visit wins: `side.shot` has the points of each. In Round the World, the targets in `side.done` decide after the last round, not the points in `side.score`: show them large in a leg with `game.rounds`.
 - **A best of the board belongs to the visit or the leg that sets it.** `state.visit.events` has a `personal_best` beside the 180, so say both in one line and answer with `best: true`. Without that, the card shows a small line behind your moment. Once the next player is at the board, nobody is asked for a best any more.
 - **The films of a user come first.** Somebody who has a film for the 180 sees that one, with every skin.
 
@@ -1888,7 +1888,12 @@ export interface HalveItGame extends RoundsBase {
   halves: boolean;
 }
 
-interface KillerValues {
+interface ExtraRound {
+  /** The points in this extra round of a `playoff`, `null` before the first dart. */
+  shot: number | null;
+}
+
+interface KillerValues extends ExtraRound {
   /** The number whose double the others aim at; `null` until it is thrown for. */
   number: BoardNumber | null;
   /** 3 at the start. Without any, the player is `out`. The same as `score`. */
@@ -1916,7 +1921,7 @@ export interface KillerGame extends PartyBase {
   /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
   round?: number;
   rounds?: number;
-  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `shot`. */
   playoff: boolean;
 }
 
@@ -1947,7 +1952,7 @@ export interface CountUpGame extends RoundsBase {
   playoff: boolean;
 }
 
-interface RoundTheWorldValues {
+interface RoundTheWorldValues extends ExtraRound {
   /** Targets done. */
   done: number;
 }
@@ -1970,11 +1975,11 @@ export interface RoundTheWorldGame extends PartyBase {
   /** Only in a leg with a last round, as against the bot: from 1. Whoever has the most targets `done` after `rounds` has won, not the most points. */
   round?: number;
   rounds?: number;
-  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  /** Extra rounds after a tie at the top, as in `KillerGame`: the most points win, see `shot`. */
   playoff: boolean;
 }
 
-interface GotchaValues {
+interface GotchaValues extends ExtraRound {
   /** Points to go. */
   left: number;
 }
@@ -1998,7 +2003,7 @@ export interface GotchaGame extends PartyBase {
   /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
   round?: number;
   rounds?: number;
-  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  /** Extra rounds after a tie at the top, as in `KillerGame`: the most points win, see `shot`. */
   playoff: boolean;
 }
 
@@ -3193,24 +3198,24 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "id": "1",
   "name": "Killer",
   "sides": [
-   {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":7, "lives":3, "killer":true, "players":["= game.players[0]"]},
-   {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":true, "legs":0, "sets":0, "lead":0, "score":0, "points":0, "number":9, "lives":0, "killer":false, "players":["= game.players[1]"]},
-   {"key":"1.3", "name":"Kim", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":11, "lives":3, "killer":true, "players":["= game.players[2]"]},
-   {"key":"1.4", "name":"Lea", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":2, "points":0, "number":13, "lives":2, "killer":false, "players":["= game.players[3]"]},
-   {"key":"1.5", "name":"Robin", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":15, "lives":3, "killer":false, "players":["= game.players[4]"]},
-   {"key":"1.6", "name":"Charlie", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":17, "lives":3, "killer":true, "players":["= game.players[5]"]},
-   {"key":"1.7", "name":"Noah", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":19, "lives":3, "killer":false, "players":["= game.players[6]"]},
-   {"key":"1.8", "name":"Mia", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":1, "lives":3, "killer":false, "players":["= game.players[7]"]}
+   {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":7, "lives":3, "killer":true, "shot":null, "players":["= game.players[0]"]},
+   {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":true, "legs":0, "sets":0, "lead":0, "score":0, "points":0, "number":9, "lives":0, "killer":false, "shot":null, "players":["= game.players[1]"]},
+   {"key":"1.3", "name":"Kim", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":11, "lives":3, "killer":true, "shot":null, "players":["= game.players[2]"]},
+   {"key":"1.4", "name":"Lea", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":2, "points":0, "number":13, "lives":2, "killer":false, "shot":null, "players":["= game.players[3]"]},
+   {"key":"1.5", "name":"Robin", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":15, "lives":3, "killer":false, "shot":null, "players":["= game.players[4]"]},
+   {"key":"1.6", "name":"Charlie", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":17, "lives":3, "killer":true, "shot":null, "players":["= game.players[5]"]},
+   {"key":"1.7", "name":"Noah", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":19, "lives":3, "killer":false, "shot":null, "players":["= game.players[6]"]},
+   {"key":"1.8", "name":"Mia", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":1, "lives":3, "killer":false, "shot":null, "players":["= game.players[7]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":7, "lives":3, "killer":true},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":true, "legs":0, "sets":0, "lead":0, "score":0, "points":0, "number":9, "lives":0, "killer":false},
-   {"key":"1.3", "name":"Kim", "nickname":"The Dark Horse", "seat":3, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":11, "lives":3, "killer":true},
-   {"key":"1.4", "name":"Lea", "nickname":"The Lighthouse", "seat":4, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":2, "points":0, "number":13, "lives":2, "killer":false},
-   {"key":"1.5", "name":"Robin", "nickname":"The Blank Page", "seat":5, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":15, "lives":3, "killer":false},
-   {"key":"1.6", "name":"Charlie", "nickname":"The Unbeatable Gherkin", "seat":6, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":17, "lives":3, "killer":true},
-   {"key":"1.7", "name":"Noah", "nickname":"The Northern Light", "seat":7, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":19, "lives":3, "killer":false},
-   {"key":"1.8", "name":"Mia", "nickname":"The Meteor", "seat":8, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":1, "lives":3, "killer":false}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":7, "lives":3, "killer":true, "shot":null},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":true, "legs":0, "sets":0, "lead":0, "score":0, "points":0, "number":9, "lives":0, "killer":false, "shot":null},
+   {"key":"1.3", "name":"Kim", "nickname":"The Dark Horse", "seat":3, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":11, "lives":3, "killer":true, "shot":null},
+   {"key":"1.4", "name":"Lea", "nickname":"The Lighthouse", "seat":4, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":2, "points":0, "number":13, "lives":2, "killer":false, "shot":null},
+   {"key":"1.5", "name":"Robin", "nickname":"The Blank Page", "seat":5, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":15, "lives":3, "killer":false, "shot":null},
+   {"key":"1.6", "name":"Charlie", "nickname":"The Unbeatable Gherkin", "seat":6, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":17, "lives":3, "killer":true, "shot":null},
+   {"key":"1.7", "name":"Noah", "nickname":"The Northern Light", "seat":7, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":19, "lives":3, "killer":false, "shot":null},
+   {"key":"1.8", "name":"Mia", "nickname":"The Meteor", "seat":8, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":1, "lives":3, "killer":false, "shot":null}
   ],
   "maxPlayers": 8,
   "up": "= game.players[0]",
@@ -3460,12 +3465,12 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "id": "1",
   "name": "Round the World",
   "sides": [
-   {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.3, "score":10, "points":10, "done":4, "players":["= game.players[0]"]},
-   {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":1, "points":1, "done":1, "players":["= game.players[1]"]}
+   {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.3, "score":10, "points":10, "done":4, "shot":null, "players":["= game.players[0]"]},
+   {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":1, "points":1, "done":1, "shot":null, "players":["= game.players[1]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.3, "score":10, "points":10, "done":4},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":1, "points":1, "done":1}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.3, "score":10, "points":10, "done":4, "shot":null},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":1, "points":1, "done":1, "shot":null}
   ],
   "maxPlayers": 8,
   "up": "= game.players[0]",
@@ -3514,12 +3519,12 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "id": "1",
   "name": "Gotcha",
   "sides": [
-   {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.604, "score":81, "points":81, "left":20, "players":["= game.players[0]"]},
-   {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20, "points":20, "left":81, "players":["= game.players[1]"]}
+   {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.604, "score":81, "points":81, "left":20, "shot":null, "players":["= game.players[0]"]},
+   {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20, "points":20, "left":81, "shot":null, "players":["= game.players[1]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.604, "score":81, "points":81, "left":20},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20, "points":20, "left":81}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.604, "score":81, "points":81, "left":20, "shot":null},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20, "points":20, "left":81, "shot":null}
   ],
   "maxPlayers": 8,
   "up": "= game.players[0]",

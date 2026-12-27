@@ -54,16 +54,17 @@ const VALUES = {
   x01: ({ remaining, start, opened }) => ({ score: remaining, remaining, start, opened }),
   cricket: ({ marks, points }) => ({ score: points, marks, points }),
   party: ({ points }) => ({ score: points, points }),
-  killer: ({ points, number, lives, killer }) => ({
+  killer: ({ points, number, lives, killer, thrown }) => ({
     score: lives,
     points,
     number,
     lives,
     killer: killer && lives > 0,
+    shot: thrown,
   }),
   card: ({ points, scorecard }) => ({ score: points, points, scorecard }),
-  round_the_world: ({ points, progress }) => ({ score: points, points, done: progress }),
-  gotcha: ({ points, left }) => ({ score: points, points, left }),
+  round_the_world: ({ points, progress, thrown }) => ({ score: points, points, done: progress, shot: thrown }),
+  gotcha: ({ points, left, thrown }) => ({ score: points, points, left, shot: thrown }),
 };
 const valuesOf = (view) => {
   const kind = view.party?.kind;
@@ -101,7 +102,8 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui, card }) {
       team: whole(seat.team),
       up: player === up,
       won: winners.includes(player),
-      out: Boolean((score?.lives === 0 && view.party.phase === "play") || (playoff && !playoff.includes(player))),
+      // Whoever has gone home from Killer keeps the seat until the match is over.
+      out: Boolean(seat.gone || (score?.lives === 0 && view.party.phase === "play") || (playoff && !playoff.includes(player))),
       legs: whole(seat.legs) ?? 0,
       sets: whole(seat.sets) ?? 0,
       lead: share(seat.lead),
@@ -125,7 +127,7 @@ function rivalOf(bot, name) {
 }
 
 // A side for each player, or for each of the two teams, with what both partners share.
-const SHARED = "score remaining start opened marks points number lives killer scorecard done left".split(" ");
+const SHARED = "score remaining start opened marks points number lives killer scorecard done left shot".split(" ");
 function sidesOf(view, players, teams) {
   const side = (members, key, name) => {
     const [first] = members;

@@ -23,6 +23,8 @@ from custom_components.homedarts.practice import PracticeGame
 from .local_helpers import NOW, dart, setup_local, throw
 from .test_leaving_a_match import games_of
 from .test_manual_board import setup_manual
+from .test_tournament_setup import action
+from .test_voice_recorder import spoken
 
 
 def bot(language: str = "en", seed: int = 1) -> BotName:
@@ -163,6 +165,57 @@ def test_a_new_match_brings_another_name_and_a_rematch_keeps_it():
     assert practice.bot_name not in {None, first, second}
 
 
+def test_the_bot_gets_the_name_of_somebody_who_plays_no_more():
+    """Lea sits down where Kim was, so the bot needs another name than hers while Robin
+    still has a seat. Then Robin is gone, too."""
+    made = games_of(501, ["Kim", "Robin"], bot_level=60, bot_name="Lea")
+    made.start_game(501, names=["Lea"], bot_name="Robin")
+    assert made.practice.bot_name == "Robin"
+    # Whose name it is has it first.
+    made.start_game(501, names=["Robin"], bot_name="Robin")
+    assert made.practice.bot_name not in {None, "Robin", "Lea"}
+
+
+def test_a_name_that_somebody_chose_wins():
+    """Whoever is known here but doesn't play leaves their name to the bot, once somebody
+    chooses it; the die goes on avoiding it."""
+    made = games_of(501, ["Kim", "Robin"], bot_level=60)
+    practice = made.practice
+    practice.profiles.link("Robin", "person.robin")
+    made.start_game(501, names=["Kim"], bot_name="Robin")
+    assert practice.bot_name == "Robin"
+    assert "robin" in practice.taken_names()
+    assert practice.offer_bot_name([], True) != "Robin"
+    # Nor does it go once more people get a profile, or in a rematch, or after a restart.
+    practice.profiles.link("Robin B.", "person.robin_b")
+    practice.bot_makes_room()
+    throw(practice, "T20")
+    practice.rematch()
+    restored = PracticeGame()
+    restored.restore(json.loads(json.dumps(practice.stored())))
+    restored.bot_makes_room()
+    assert practice.bot_name == restored.bot_name == "Robin"
+    # Only a player at the board has it first.
+    restored.rename(0, "Robin K.")
+    assert restored.bot_name not in {None, "Robin"}
+    # One of its own goes back to somebody who gets a profile.
+    own = restored.bot_name
+    restored.profiles.link(own, "person.own")
+    restored.bot_makes_room()
+    assert restored.bot_name not in {None, own}
+
+
+def test_a_name_that_is_taken_costs_no_second_one():
+    made = games_of(501, ["Kim", "Robin"], bot_level=60)
+    practice = made.practice
+    first = practice.bot_name
+    throw(practice, "T20")
+    waits = practice.offer_bot_name([], False)
+    made.start_game(501, names=["Robin"], bot_name="Robin")
+    assert practice.bot_name == waits
+    assert practice.bot_names.past == [first]
+
+
 def test_a_game_takes_the_name_that_somebody_wants():
     made = games(bot_name=" Robin ")
     practice = made.practice
@@ -281,6 +334,51 @@ async def test_the_new_game_screen_asks_for_a_name(
     guest = await hass_ws_client(hass, hass_read_only_access_token)
     assert (await ask(guest, another=True))["error"]["code"] == "unauthorized"
     assert board.games.practice.bot_names.next == fourth
+
+
+async def test_the_name_of_somebody_who_was_there_can_be_chosen(hass, aioclient_mock):
+    """Home Assistant knows everybody who was at a board for the voices, also those who have
+    no profile: the die avoids them, and whoever chooses such a name gets it."""
+    entry = await setup_local(hass, aioclient_mock)
+    practice = entry.runtime_data.local.games.practice
+
+    async def starts(*names: str, **bot) -> str | None:
+        await action(hass, "start_game", game="501", players=list(names), **bot)
+        await spoken(hass)
+        return practice.bot_name
+
+    assert await starts("Kim", "Robin") is None
+    assert await starts("Lea", bot="adaptive", bot_name="Robin") == "Robin"
+    assert "robin" in practice.taken_names() and "robin" not in practice.names_in_play()
+    assert await starts("Robin", bot="adaptive", bot_name="Robin") not in {
+        None,
+        "Robin",
+    }
+
+
+async def test_who_plays_at_another_board_keeps_their_name(hass, aioclient_mock):
+    """As long as their game goes on; whoever has only played there leaves it."""
+    entry = await setup_local(hass, aioclient_mock)
+    other = await setup_manual(hass)
+    here, there = (one.runtime_data.local.games for one in (entry, other))
+
+    def named(name: str) -> str | None:
+        here.start_game(501, names=["Tom"], bot_level=60, bot_name=name)
+        return here.practice.bot_name
+
+    there.practice.profiles.link("Leo B.", "person.leo")
+    there.start_game(101, names=["Kim"], bot_level=60, bot_name="Nora")
+    assert named("Kim") != "Kim" and named("Nora") != "Nora"
+    assert named("Leo") == "Leo"
+    throw(there.practice, "T17", "BULL")
+    assert there.practice.over
+    assert named("Kim") == "Kim" and named("Nora") == "Nora"
+    # Somebody of a tournament waits for the next match.
+    there.start_tournament(
+        NOW, players=["Kim", "Eva", "Mia"], game="101", format="round_robin"
+    )
+    assert [named(name) for name in ("Kim", "Eva", "Mia")] != ["Kim", "Eva", "Mia"]
+    assert not {named(name) for name in ("Kim", "Eva", "Mia")} & {"Kim", "Eva", "Mia"}
 
 
 async def test_two_boards_never_have_the_same_name(hass, aioclient_mock):

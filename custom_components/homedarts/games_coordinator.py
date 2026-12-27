@@ -63,7 +63,7 @@ from .quality import RECALIBRATE_RATE, RECOVERED_RATE
 from .report import BoardReports
 from .storage import BoardStore
 from .tournament import TournamentDirector
-from .voice_names import OWN_NAMES, greets
+from .voice_names import NAMES_THERE, OWN_NAMES, greets
 
 _LOGGER = logging.getLogger(__name__)
 # A tournament match that is due waits this long before it looks again whether
@@ -183,6 +183,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.games = BoardGames(self.reports, dt_util.now())
         self.games.practice.clock = dt_util.now
         self.games.practice.names_elsewhere = self._names_elsewhere
+        self.games.practice.playing_elsewhere = self._playing_elsewhere
         self.games.practice.nicknames.elsewhere = self._nickname_elsewhere
         self.games.key = entry.entry_id
         self.games.practice.room = self._room
@@ -233,19 +234,23 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         practice, language = self.games.practice, self.hass.config.language
         practice.bot_names.language = practice.nicknames.language = language
 
-    def _practices_elsewhere(self) -> list[PracticeGame]:
+    def _boards_elsewhere(self) -> list[BoardGames]:
         """The games of the other boards."""
         return [
-            other.games.practice
+            other.games
             for entry in self.hass.config_entries.async_loaded_entries(DOMAIN)
             if (other := entry.runtime_data.local) and other is not self
         ]
+
+    def _practices_elsewhere(self) -> list[PracticeGame]:
+        return [games.practice for games in self._boards_elsewhere()]
 
     def _names_elsewhere(self) -> list[str]:
         """The players and the bots of the other boards, for a name of the bot here, and
         whoever has said their own name for a voice."""
         return [
             *self.hass.data.get(OWN_NAMES, ()),
+            *self.hass.data.get(NAMES_THERE, ()),
             *(
                 name
                 for practice in self._practices_elsewhere()
@@ -253,6 +258,17 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if name
             ),
         ]
+
+    def _playing_elsewhere(self) -> list[str]:
+        """The names that the bot here doesn't even get where somebody chooses one: of
+        whoever plays at another board now, a bot as well, and of whoever has said their own
+        name for a voice, which nobody else is called with."""
+        names = [*self.hass.data.get(OWN_NAMES, ())]
+        for games in self._boards_elsewhere():
+            practice = games.practice
+            bot = [practice.bot_name] if practice.goes_on and practice.bot_name else []
+            names += [*practice.at_the_board(), *bot, *games.tournament.entrants()]
+        return names
 
     async def async_bot_makes_room(self) -> None:
         """The bot takes another name where somebody has said it for a voice by now."""
@@ -1084,6 +1100,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if games.leaves_last(name):
             await self.async_next_player()
             if games.practice.over:
+                games.practice.evening.leaves(name)
                 return
         with refusals():
             self._play(lambda: games.leave_match(name, dt_util.now()))

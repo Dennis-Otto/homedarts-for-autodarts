@@ -1387,6 +1387,9 @@
     "no_rematch": {
       "message": "Il n'y a pas de match terminé à rejouer."
     },
+    "rematch_alone": {
+      "message": "Tous les autres sont rentrés, il n'y a plus d'adversaire pour une revanche. Commencez plutôt une nouvelle partie."
+    },
     "not_in_match": {
       "message": "{name} ne participe pas à ce match."
     },
@@ -2061,7 +2064,7 @@
         },
         "bot_name": {
           "name": "Nom du bot",
-          "description": "Le prénom du bot dans cette partie, par exemple Alex. Les cartes l'affichent comme « Alex (Bot) » et l'annonceur dit Alex. Sans nom, ou avec celui d'un joueur, le bot en reçoit un à lui."
+          "description": "Le prénom du bot dans cette partie, par exemple Alex. Les cartes l'affichent comme « Alex (Bot) » et l'annonceur dit Alex. Sans nom, ou avec celui de quelqu'un qui joue en ce moment, le bot en reçoit un à lui."
         },
         "bot_level": {
           "name": "Niveau du bot",

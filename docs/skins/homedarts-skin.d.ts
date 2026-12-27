@@ -1474,7 +1474,12 @@ export interface HalveItGame extends RoundsBase {
   halves: boolean;
 }
 
-interface KillerValues {
+interface ExtraRound {
+  /** The points in this extra round of a `playoff`, `null` before the first dart. */
+  shot: number | null;
+}
+
+interface KillerValues extends ExtraRound {
   /** The number whose double the others aim at; `null` until it is thrown for. */
   number: BoardNumber | null;
   /** 3 at the start. Without any, the player is `out`. The same as `score`. */
@@ -1502,7 +1507,7 @@ export interface KillerGame extends PartyBase {
   /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
   round?: number;
   rounds?: number;
-  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `shot`. */
   playoff: boolean;
 }
 
@@ -1533,7 +1538,7 @@ export interface CountUpGame extends RoundsBase {
   playoff: boolean;
 }
 
-interface RoundTheWorldValues {
+interface RoundTheWorldValues extends ExtraRound {
   /** Targets done. */
   done: number;
 }
@@ -1556,11 +1561,11 @@ export interface RoundTheWorldGame extends PartyBase {
   /** Only in a leg with a last round, as against the bot: from 1. Whoever has the most targets `done` after `rounds` has won, not the most points. */
   round?: number;
   rounds?: number;
-  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  /** Extra rounds after a tie at the top, as in `KillerGame`: the most points win, see `shot`. */
   playoff: boolean;
 }
 
-interface GotchaValues {
+interface GotchaValues extends ExtraRound {
   /** Points to go. */
   left: number;
 }
@@ -1584,7 +1589,7 @@ export interface GotchaGame extends PartyBase {
   /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
   round?: number;
   rounds?: number;
-  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  /** Extra rounds after a tie at the top, as in `KillerGame`: the most points win, see `shot`. */
   playoff: boolean;
 }
 

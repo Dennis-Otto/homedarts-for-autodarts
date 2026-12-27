@@ -259,6 +259,7 @@ class BoardGames:
                 self.tournament.running and not self.tournament.waiting,
                 stamp(now),
             )
+        self.practice.facts.ceremony_again(stored.get("ceremony"), now)
         practice = stored.get("practice")
         if isinstance(practice, dict) and isinstance(practice.get("visit"), dict):
             self._resume_visit(practice["visit"], now)
@@ -319,6 +320,7 @@ class BoardGames:
             "sayings": self.sayings.stored(),
             "household": self.household.stored(),
             "house_rules": self.house_rules.stored(),
+            "ceremony": self.practice.facts.ceremony_due(),
         }
 
     # -- the darts on the board --------------------------------------------------
@@ -1309,7 +1311,8 @@ class BoardGames:
         Double in and double out set the In and Out mode to double or straight.
         A fair start sets the start scores of an X01 game from the averages. A bot
         that adapts to the players needs no level. It is another one than before, by
-        the name given or, where that is a player's or none, by one of its own."""
+        the name given or, where somebody plays by that or none is given, by one of its
+        own."""
         practice = self.practice
         bot, bot_before = practice.bot_names, practice.bot_name
         if names and not all(valid_name(name) for name in names):
@@ -1342,9 +1345,12 @@ class BoardGames:
             if setting is not None:
                 practice.set_rule(rule, setting)
         if names:
+            practice.seat_anew()
             for index in range(len(practice.names)):
                 practice.set_name(index, names[index] if index < len(names) else "")
             practice.nicknames.start([clean_name(name) or None for name in names])
+        else:
+            practice.free_seats()
         if fair_start and isinstance(game, int):
             start_scores = self._fair_starts(
                 game,
@@ -1372,9 +1378,16 @@ class BoardGames:
         practice.play(game, len(names) if names else None, bot=invited)
         if start_scores is not None:
             practice.share_starts(len(start_scores))
-        if practice.bot_name == bot_before:
+        if practice.bot_name == bot_before or bot.gets(
+            bot.wanted, practice.names_in_play()
+        ):
+            # The seats changed their names one after the other, and the name that somebody
+            # wants can have been that of a player until the last one did.
             practice.name_bot()
         bot.wanted = None
+        for seat in practice.seats_taken:
+            # Whoever plays is back.
+            practice.evening.leaves(seat.name or "", gone=False)
 
     @property
     def match_on(self) -> bool:
@@ -1407,6 +1420,7 @@ class BoardGames:
         if not practice.leaves_enough(seat):
             raise ActionRefused("last_two_players", name=name.strip())
         events = practice.leave(seat)
+        practice.evening.leaves(name)
         if practice.match_started is None:
             # Those who stay may still walk on.
             practice.facts.open(now)
@@ -1429,6 +1443,8 @@ class BoardGames:
         if not practice.over or practice.hold or practice.resume is not None:
             # The last match of a tournament is no match of its own.
             raise ActionRefused("no_rematch")
+        if practice.gone and len(practice.players) - len(practice.gone) < 2:
+            raise ActionRefused("rematch_alone")
         practice.rematch()
 
     def leaves_last(self, name: str) -> bool:

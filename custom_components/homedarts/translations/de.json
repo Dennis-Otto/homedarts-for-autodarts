@@ -1387,6 +1387,9 @@
     "no_rematch": {
       "message": "Es gibt kein beendetes Match für eine Revanche."
     },
+    "rematch_alone": {
+      "message": "Alle anderen sind nach Hause gegangen, also ist niemand für eine Revanche da. Starte stattdessen ein neues Spiel."
+    },
     "not_in_match": {
       "message": "{name} spielt in diesem Match nicht mit."
     },
@@ -2061,7 +2064,7 @@
         },
         "bot_name": {
           "name": "Name des Bots",
-          "description": "Der Vorname des Bots in diesem Spiel, zum Beispiel Alex. Die Karten zeigen ihn als „Alex (Bot)“, und der Caller sagt Alex. Ohne Namen, oder mit dem eines Spielers, bekommt der Bot einen eigenen."
+          "description": "Der Vorname des Bots in diesem Spiel, zum Beispiel Alex. Die Karten zeigen ihn als „Alex (Bot)“, und der Caller sagt Alex. Ohne Namen, oder mit dem von jemandem, der gerade spielt, bekommt der Bot einen eigenen."
         },
         "bot_level": {
           "name": "Bot-Stärke",

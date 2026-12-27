@@ -464,6 +464,22 @@ class Hits(NamedTuple):
     shares: list[Share | None]
 
 
+class Room(NamedTuple):
+    """Another board of a tournament at its ceremony: what its people have done this
+    evening, and what they want to hear."""
+
+    evening: Evening
+    settings: Settings
+
+    @classmethod
+    def restored(cls, saved: object) -> Room:
+        data = saved if isinstance(saved, dict) else {}
+        room = cls(Evening(), Settings())
+        room.evening.restore(data.get("evening"))
+        room.settings.restore(data.get("settings"))
+        return room
+
+
 class Teller(Moments):
     """Tells what happens in the games of a board: it follows the darts of each visit
     and what the takeout decides."""
@@ -501,7 +517,7 @@ class Teller(Moments):
         self._parted = 0
         # Where the match was the last one of a tournament, whose ceremony comes now: the
         # other boards of it. And the podium of the last such ceremony, with its match.
-        self.crowned: tuple[PracticeGame, ...] | None = None
+        self.crowned: tuple[Room, ...] | None = None
         self._crowned: tuple[int, list[str]] | None = None
         # Who left that tournament before its end, by the names, and whether the ceremony
         # waits for the end of another game.
@@ -538,6 +554,37 @@ class Teller(Moments):
             and type(one["seat"]) is int
             and isinstance(one["leg"], list)
         ]
+
+    @only_talks(dict)
+    def ceremony_due(self) -> dict[str, Any]:
+        """The ceremony of a tournament that comes soon, for a restart before it; empty
+        without one, and as soon as he has begun with it."""
+        comes = self._waits or (self._rests() and not self.holds)
+        if self.crowned is None or self.parting or not comes:
+            return {}
+        return {
+            "boards": [
+                {"evening": evening.stored(), "settings": settings.stored()}
+                for evening, settings in self.crowned
+            ],
+            "left": [*self._left],
+        }
+
+    @only_talks(nothing)
+    def ceremony_again(self, saved: object, now: datetime) -> None:
+        """After a restart, that ceremony comes all the same, for whoever is still there:
+        a store of an older release tells of none."""
+        match, data = self._match, saved if isinstance(saved, dict) else {}
+        evening, boards, left = match.evening, data.get("boards"), data.get("left")
+        if not isinstance(boards, list) or not evening.honoured or evening.over(now):
+            return
+        plays = match.mode.playing and not match.over
+        if plays or (self.closed and now - self.closed < host.THERE):
+            self.crowned = tuple(map(Room.restored, boards))
+            self._left = [
+                str(name) for name in (left if isinstance(left, list) else [])
+            ]
+            self._comes(now)
 
     @only_talks(list)
     def follow(self, now: datetime) -> list[tuple[str, dict[str, Any]]]:
@@ -1342,7 +1389,7 @@ class Teller(Moments):
     def _in_the_room(self, now: datetime) -> list[str]:
         """Everybody with a name who has played this evening, also on the other boards of a
         tournament that ends here, and whoever takes part in one."""
-        evenings = [self._ending(), *(board.evening for board in self.crowned or ())]
+        evenings = [self._ending(), *(room.evening for room in self.crowned or ())]
         names = [name for evening in evenings for name in evening.names(now)]
         return [*names, *self._match.sayings.company()]
 
@@ -1352,8 +1399,8 @@ class Teller(Moments):
         settings = self._match.sayings.settings
         if self.crowned:
             settings = copy.deepcopy(settings)
-            for board in self.crowned:
-                settings.guard(board.sayings.settings)
+            for room in self.crowned:
+                settings.guard(room.settings)
         return settings
 
     @only_talks(float)
@@ -1593,14 +1640,22 @@ class Teller(Moments):
         then it comes from now on, or after another game that is on the board."""
         match = self._match
         again = self._crowned == (match.serial, podium)
-        self.crowned, self._left = None if again else tuple(others), left
-        self._waits = now is not None and match.mode.playing and not match.over
-        if now is not None and not self._waits:
-            self._breaks_off(now)
+        rooms = tuple(Room(one.evening, one.sayings.settings) for one in others)
+        self.crowned, self._left = None if again else rooms, left
+        self._waits = False
+        if now is not None:
+            self._comes(now)
         match.evening.honoured = [*podium]
         for board in others:
             board.evening.honoured = [*podium]
             board.facts.closed = None
+
+    def _comes(self, now: datetime) -> None:
+        """The ceremony of a tournament comes from now on, or after another game that is on
+        the board."""
+        self._waits = self._match.mode.playing and not self._match.over
+        if not self._waits:
+            self._breaks_off(now)
 
     def _cues(self, tour: Tour) -> list[tuple[str, datetime, Step | None]]:
         """What the host has to say once a match is over and nobody has begun another one,
@@ -1621,7 +1676,7 @@ class Teller(Moments):
         end = closed if self.parting else closed + host.END
         cues: list[tuple[str, datetime, Step | None]] = []
         if crowned is not None:
-            whole = evening.with_others((board.evening for board in crowned), closed)
+            whole = evening.with_others((room.evening for room in crowned), closed)
             at = min(closed + host.SOON, end)
             podium = evening.honoured or ()
             steps = ceremony.steps(whole, podium, self._spared, self._left)

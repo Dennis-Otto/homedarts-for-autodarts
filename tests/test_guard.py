@@ -17,6 +17,7 @@ from custom_components.homedarts import (
     host,
     house_rules,
     nicknames,
+    practice,
     sayings,
     tricks,
 )
@@ -202,6 +203,28 @@ def test_a_fault_in_what_only_talks_stops_no_game(name, night, monkeypatch):
     code = broken.__code__.replace(co_freevars=function.__code__.co_freevars)
     monkeypatch.setattr(function, "__code__", code)
     assert Night().play() == night
+
+
+@pytest.mark.expected_errors
+@pytest.mark.parametrize(
+    ("owner", "name"),
+    [(evening.Evening, "known"), (practice, "key_of"), (practice, "apart")],
+)
+def test_a_fault_in_whose_dart_is_whose_leaves_the_scoreboard_its_game(
+    owner, name, monkeypatch
+):
+    night = Night()
+    night.games.start_game(301, NAMES, legs=2)
+    night.show(board())
+    night.visit()
+    whole = night.games.practice_snapshot()
+    assert len(whole.pop("darts_worn")) == 3
+    people = [one.pop("dart") and one for one in whole["evening"]["players"]]
+    assert people
+    monkeypatch.setattr(owner, name, broken)
+    shown = night.games.practice_snapshot()
+    assert "darts_worn" not in shown
+    assert {**shown, "evening": None} == {**whole, "evening": None}
 
 
 @pytest.mark.expected_errors

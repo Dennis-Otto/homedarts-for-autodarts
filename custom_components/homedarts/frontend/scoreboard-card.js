@@ -2569,13 +2569,20 @@ export function scoreboardCard(PadCard) {
     // The game, the players and the rules as the board has them now.
     _board() {
       const on = (name) => this._state(name)?.state === "on";
+      const players = this._number("players");
+      // Whoever has gone home from Killer keeps the seat until the match is over, and no longer.
+      const scores = this._state("practice")?.attributes?.scores;
+      const gone = (Array.isArray(scores) ? scores : []).filter((score) => score.gone).map((score) => score.player);
+      const stay = (_, index) => !gone.includes(index + 1);
       return {
         game: this._state("game")?.state,
-        players: this._number("players"),
-        names: this._nameIds().map((id) => {
-          const state = this._hass.states[id];
-          return usable(state) ? String(state.state) : "";
-        }),
+        players: gone.length ? players - gone.length : players,
+        names: this._nameIds()
+          .map((id) => {
+            const state = this._hass.states[id];
+            return usable(state) ? String(state.state) : "";
+          })
+          .filter(stay),
         legs: this._number("legs"),
         sets: this._number("sets"),
         in_mode: this._state("inMode")?.state,
@@ -2594,10 +2601,12 @@ export function scoreboardCard(PadCard) {
         order: this._state("worldOrder")?.state,
         halve_on_miss: !this._state("bermudaHalves") || on("bermudaHalves"),
         last_round: on("lastRound"),
-        starts: this._startIds().map((id) => {
-          const start = Number(this._hass.states[id]?.state);
-          return Number.isInteger(start) ? start : 0;
-        }),
+        starts: this._startIds()
+          .map((id) => {
+            const start = Number(this._hass.states[id]?.state);
+            return Number.isInteger(start) ? start : 0;
+          })
+          .filter(stay),
         format: this._state("tournamentFormat")?.state,
         third_place: on("tournamentThird"),
         random_draw: on("tournamentDraw"),
@@ -3208,14 +3217,22 @@ export function scoreboardCard(PadCard) {
     }
 
     // The players who may leave the match on the board, one without a name by the number that
-    // the scoreboard calls them: those of a team stay, and so does the last opponent.
+    // the scoreboard calls them: those of a team stay, and so does the last opponent. Out of
+    // Killer, somebody who has lost all lives may go as well, while somebody with a life
+    // stays; the last opponent goes only where that wins the match and not just a leg of it.
     _leavers(view) {
       if (view.mode === "drill") return [];
-      const { teams, bot, game, phase, scores } = this._state("practice").attributes;
+      const { teams, bot, game, phase, scores, legs_to_win: legs, sets_to_win: sets } = this._state("practice").attributes;
       if (teams || !Array.isArray(scores)) return [];
       const killer = game === "killer" && phase !== "choose";
-      const players = scores.filter((score) => score.player !== bot?.player && !(killer && score.lives === 0));
-      if (killer ? players.length < 2 : scores.length < 3) return [];
+      const here = scores.filter((score) => !score.gone);
+      const wins = (score) => score.legs + 1 >= legs && score.sets + 1 >= sets;
+      const enough = (leaver) => {
+        const stay = here.filter((score) => score !== leaver);
+        const alive = killer ? stay.filter((score) => score.lives > 0) : stay;
+        return alive.length > 0 && (stay.length > 1 || (killer && wins(alive[0])));
+      };
+      const players = here.filter((score) => score.player !== bot?.player && enough(score));
       return players.map(({ name, player, place = player }) => ({
         value: name || String(place),
         label: name || `${this._t("score_player")} ${place}`,

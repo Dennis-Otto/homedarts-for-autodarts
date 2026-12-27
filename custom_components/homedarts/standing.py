@@ -117,14 +117,15 @@ def _golf(game: dict[str, Any]) -> Way:
 
 def _killer(game: dict[str, Any]) -> Way:
     """The lives, and one more for a killer; the leg is done as far as the lives of the
-    others are gone."""
+    others are gone, without those who have gone home."""
     scores = game["scores"]
-    lives = [one["lives"] for one in scores]
     if game["phase"] == "choose":
         return Way([0] * len(scores), 1, KILLER_LIVES, 0)
-    gone = 1 - (sum(lives) - max(lives)) / (KILLER_LIVES * (len(lives) - 1))
-    come = [had + one["killer"] for had, one in zip(lives, scores, strict=True)]
-    return Way(come, 1, KILLER_LIVES + 1, gone)
+    lives = [one["lives"] for one in scores if not one.get("gone")]
+    others = KILLER_LIVES * (len(lives) - 1)
+    done = 1 - (sum(lives) - max(lives)) / others if others else 1
+    come = [one["lives"] + one["killer"] for one in scores]
+    return Way(come, 1, KILLER_LIVES + 1, done)
 
 
 def _gotcha(game: dict[str, Any]) -> Way:
