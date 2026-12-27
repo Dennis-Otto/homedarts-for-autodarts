@@ -368,11 +368,12 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | --- | --- |
 | **Plain**, only what a referee says | 4,400 |
 | **Lively**, without sayings | 6,600 |
-| with the nice sayings | 12,000 |
-| with the cheeky ones as well | 15,700 |
-| with no filter | 18,000 |
+| with the nice sayings | 19,000 |
+| with the cheeky ones as well | 23,500 |
+| with no filter | 26,500 |
+| **Party** instead of **Lively**, on top | 1,400 |
 
-So a free account has the names, all scores and many sayings in the first month, and the rest in the months after.
+So a free account has the names, all scores and the first of the sayings in the first month, and the rest in the months after. The settings count it exactly before you record, for your language and your choice.
 
 1. Under **Record a better voice**, tap **Connect with ElevenLabs**. It opens the setup of [Home Assistant's own integration](https://www.home-assistant.io/integrations/elevenlabs), which asks for an API key.
 2. Create the key at ElevenLabs, under *Developers*, *API Keys*, with the permissions for *Text to Speech*, *Speech to Text*, *Voices* and *Models*, and for *User*, so that the settings can say how many characters you have left. You can give the key a limit there as well. It stays with Home Assistant: HomeDarts never sees it.
