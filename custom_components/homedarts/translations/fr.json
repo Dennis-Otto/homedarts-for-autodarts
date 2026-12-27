@@ -1218,8 +1218,17 @@
     "voice_pack_limit_later": {
       "message": "La limite de {limit} caractères pour ce mois est atteinte. Ce qui est enregistré reste, et le reste suit de lui-même le mois prochain."
     },
+    "voice_pack_no_price": {
+      "message": "ElevenLabs n'indique pas en ce moment ce que coûte cette voix. Par prudence, HomeDarts garde dix fois plus de caractères libres pour chaque phrase, et il n'en reste plus autant ce mois-ci. Ce qui est enregistré reste. Une limite plus haute n'est pas nécessaire\u00a0: enregistrez à nouveau plus tard, et cela continue dès qu'ElevenLabs indique le prix."
+    },
+    "voice_pack_no_price_later": {
+      "message": "ElevenLabs n'indique pas en ce moment ce que coûte cette voix. Par prudence, HomeDarts garde dix fois plus de caractères libres pour chaque phrase, et il n'en reste plus autant ce mois-ci. Ce qui est enregistré reste, et le reste suit de lui-même dès qu'ElevenLabs indique le prix. Une limite plus haute n'est pas nécessaire."
+    },
     "voice_sample_limit": {
       "message": "Ce moteur peut dire {limit} caractères ce mois-ci, et un nouvel extrait n'y tient plus. Ce que vous avez déjà entendu se rejoue gratuitement."
+    },
+    "voice_sample_no_price": {
+      "message": "ElevenLabs n'indique pas en ce moment ce que coûte cette voix. L'extrait pourrait donc compter dix fois plus de caractères que d'habitude, et il n'en reste plus autant ce mois-ci. Une limite plus haute n'est pas nécessaire\u00a0: écoutez-le plus tard, dès qu'ElevenLabs indique le prix. Ce que vous avez déjà entendu se rejoue gratuitement."
     },
     "voice_pack_no_limit": {
       "message": "Cette voix peut coûter de l'argent. Fixez d'abord une limite pour le mois, et HomeDarts n'enregistrera jamais plus que vous ne voulez."
@@ -1277,6 +1286,9 @@
     },
     "voice_make_sample": {
       "message": "Bonsoir, mesdames et messieurs\u00a0! [shouts] Cent quatre-vingts\u00a0! [whispers] Alex a besoin du double vingt."
+    },
+    "voice_make_sample_expert": {
+      "message": "J'ai compté toutes les fléchettes. À la fin, c'étaient des moutons. La fléchette doit aller dans la cible. Neuf ans d'études."
     },
     "voice_make_limit": {
       "message": "Votre limite ne suffit plus ce mois-ci pour trois propositions. Rien n'a été compté."

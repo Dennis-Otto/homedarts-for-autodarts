@@ -230,6 +230,7 @@ async def test_the_settings_show_the_engines_and_their_voices(
     stays = {
         "announcer": False,
         "rate": 1,
+        "sure": True,
         "until": None,
         "successor": None,
         "needs_plan": False,

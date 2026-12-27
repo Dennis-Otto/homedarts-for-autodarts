@@ -47,6 +47,7 @@ from .elevenlabs_library import (
 )
 from .elevenlabs_make import (
     DESCRIBED,
+    IDEAS,
     NAMED,
     async_invent,
     async_invented,
@@ -801,6 +802,8 @@ READABLE = vol.Match(r"(?s).*[^\W_]")
         # The language of the caller, and how somebody describes the voice.
         vol.Required("spoken"): LANGUAGE,
         vol.Required("words"): vol.All(str, READABLE, vol.Length(max=DESCRIBED)),
+        # The idea that the description comes from, where its voice says lines of its own.
+        vol.Optional("idea"): vol.In(IDEAS),
         # How many characters the engine may count in a month, where nobody has said it yet or
         # somebody changes it.
         vol.Optional("limit"): LIMIT,
@@ -812,7 +815,7 @@ async def ws_invent_voice(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Three proposals for a voice that somebody describes, each with a sample in base64."""
-    how = (msg["words"], msg["spoken"], msg.get("limit"))
+    how = (msg["words"], msg["spoken"], msg.get("limit"), msg.get("idea"))
     await _answer(hass, connection, msg, async_invent(hass, msg["engine"], *how))
 
 

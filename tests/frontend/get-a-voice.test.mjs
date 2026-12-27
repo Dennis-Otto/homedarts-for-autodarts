@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { $, $$, settle, window } from "./dom.mjs";
-import { change, CONNECT, ELEVEN, freshVoice, GUIDE, heard, nothing, picker, PIPER, task } from "./voice-picker.mjs";
+import { change, CONNECT, ELEVEN, folded, freshVoice, GUIDE, heard, inView, nothing, picker, PIPER, task } from "./voice-picker.mjs";
 
 const { document } = window;
 
@@ -51,6 +51,7 @@ async function opened({ engine = eleven(), voices = [], more = {}, open = "Choos
     ...rest,
   });
   await there.press("Record a better voice");
+  shown.length = 0;
   if (open) await there.press(open);
   return { ...there, engines };
 }
@@ -343,7 +344,7 @@ test("a voice that waits for a paid plan says so before anybody records it", asy
   ];
   const { element } = await opened({ engine: eleven({ voices }, false), open: null });
   const list = $(element, 'select[data-index="0"]');
-  assert.deepEqual([...list.options].map((option) => option.textContent), ["Anna (en)", "Only with a paid plan: Brian (en)"]);
+  assert.deepEqual([...list.options].map((option) => option.textContent), ["Anna (en)", "Brian (en), only with a paid plan"]);
   assert.equal(text(element).match(/need a paid plan there/g).length, 1);
   change(list, "1");
   // Said once, where the voice is.
@@ -382,6 +383,107 @@ test("an idea becomes three proposals, and one of them stays", async () => {
   assert.deepEqual([kept.proposal, kept.name], ["id three", "Max"]);
   assert.match(text(element), /Max is there and chosen/);
   assert.equal($(element, 'select[data-index="0"]').value, "2");
+});
+
+test("the dry expert says lines of his own, and their price is on the button", async () => {
+  const engine = makes({ makes: { ...MAKES, ideas: { expert: 106, later: 9 } } });
+  const { element, press, button, asked } = await inventing({ engine, more: { "homedarts/invent_voice": () => THREE } });
+  const words = () => $(element, "textarea").value;
+  const ideas = () => only(asked, "invent_voice").map(({ idea }) => idea);
+  await press("Dry expert");
+  assert.match(words(), /^An expert commentator .* never excited and impressed by nothing\./);
+  // Whoever makes a woman of him keeps his lines, and goes on typing where they were.
+  $(element, "textarea").focus();
+  type(element, "words", words().replace("An expert commentator", "A woman\n and expert").replace("He speaks", "She speaks"));
+  await press("Hear three proposals: 106 characters");
+  // Another description has the usual ones again at once, while somebody still writes it.
+  assert.ok(button("Three more: 106 characters"));
+  $(element, "textarea").focus();
+  type(element, "words", "Somebody loud.");
+  assert.ok(button("Three more: 108 characters"));
+  assert.deepEqual([focused(element), words()], ["words", "Somebody loud."]);
+  await press("Three more: 108 characters");
+  await press("Showmaster");
+  await press("Three more: 108 characters");
+  assert.deepEqual(ideas(), ["expert", undefined, undefined]);
+});
+
+test("an idea that nobody has changed speaks the language of the caller", async () => {
+  const engine = makes({ makes: { ...MAKES, ideas: { expert: 106 } } });
+  const { element, press, asked } = await inventing({ engine, more: { "homedarts/invent_voice": () => THREE } });
+  const words = () => $(element, "textarea").value;
+  const speaks = async (spoken) => {
+    change($(element, "select[name=language]"), spoken);
+    await task();
+    return words();
+  };
+  await press("Dry expert");
+  assert.match(await speaks("de"), /^Ein Fachkommentator .*Er spricht/);
+  await press("Hear three proposals: 106 characters");
+  const [{ spoken, idea, words: sent }] = only(asked, "invent_voice");
+  assert.deepEqual([spoken, idea, sent], ["de", "expert", words()]);
+  // What somebody has written themselves stays theirs.
+  const own = `${words()} Sie lacht nie.`;
+  type(element, "words", own);
+  assert.equal(await speaks("fr"), own);
+  // So does an empty field.
+  type(element, "words", "");
+  assert.equal(await speaks("en"), "");
+});
+
+test("three that are paid for never come unseen", async () => {
+  let comes = null;
+  const { element, press, button } = await picker({
+    engines: [PIPER, makes()],
+    more: { "homedarts/library_voices": () => ({ voices: [shared("a")], more: false }), "homedarts/invent_voice": () => new Promise((done, no) => (comes = { done: () => done(THREE), no: () => no(new Error("It may count all the same.")) })) },
+  });
+  const asks = async () => {
+    await press("Hear three proposals");
+    assert.equal(named(element).length, 0);
+  };
+  const begins = async () => {
+    await press("Invent a voice of your own");
+    await press("Robot");
+    await asks();
+  };
+  const arrive = async () => {
+    comes.done();
+    await task();
+    assert.deepEqual([inView(element), named(element), focused(element)], [["ElevenLabs"], ["Voice 1", "Voice 2", "Voice 3"], "proposal 0"]);
+    element._three = null;
+    await press("Invent a voice of your own");
+  };
+  await press("Record a better voice");
+  await press("ElevenLabs");
+  // Somebody looks at another engine meanwhile, at the library, or at none of it any more.
+  for (const meanwhile of ["Piper", "Choose from the library", "Record a better voice"]) {
+    await begins();
+    await press(meanwhile);
+    await arrive();
+  }
+  // Why none come stands there as well, and the box stays closed where nobody looks at it.
+  await begins();
+  await press("Piper");
+  comes.no();
+  await task();
+  assert.deepEqual([inView(element), $(element, ".error").textContent, focused(element)], [["ElevenLabs"], "It may count all the same.", "three"]);
+  await asks();
+  await press("Invent a voice of your own");
+  await press("Piper");
+  comes.no();
+  await task();
+  assert.deepEqual([inView(element), $(element, ".error")], [["Piper"], null]);
+  assert.ok(button("Listen to Piper"));
+});
+
+test("the last characters of a month are enough for the dry expert, not for a shout", async () => {
+  const budget = { ...LIMIT, limit: 1000, spent: 893 };
+  const engine = { ...makes({ budget, makes: { ...MAKES, ideas: { expert: 106 } } }), account: account({ left: 107 }) };
+  const { element, press, button } = await inventing({ engine });
+  assert.equal(button("Hear three proposals: 108 characters").disabled, true);
+  await press("Dry expert");
+  assert.equal(button("Hear three proposals: 106 characters").disabled, false);
+  assert.equal($(element, '.box [data-allow="limit"]'), null);
 });
 
 test("a description that needs more lines than its field has is there whole", async (t) => {
@@ -707,8 +809,15 @@ test("a description is copied, also where Home Assistant has no https", async (t
 
 test("what is there already is one tap away", async () => {
   const { element, press } = await shows({ engines: [PIPER, eleven({ makes: MAKES, budget: LIMIT })] });
+  // Whoever can record a good voice already sees that first, and the free ways wait behind a word.
+  assert.equal($(element, ".box h3"), null);
+  assert.equal(folded($(element, '[data-focus="free own"]')), "fold free");
+  await press("How to get a voice that costs nothing");
+  assert.equal(folded($(element, '[data-focus="free own"]')), null);
+  await press("ElevenLabs");
   await press("Pick a voice");
   assert.equal(focused(element), "sample 0");
+  assert.deepEqual(inView(element), ["Piper"]);
   const invents = $(element, '[data-focus="free own"]');
   assert.equal(invents.textContent, "Invent a voice of your own");
   for (let tap = 0; tap < 2; tap += 1) {
@@ -716,6 +825,7 @@ test("what is there already is one tap away", async () => {
     await task();
     // One more tap doesn't close it.
     assert.equal(focused(element), "words");
+    assert.deepEqual(inView(element), ["ElevenLabs"]);
   }
   assert.equal($(element, ".steps"), null);
 });

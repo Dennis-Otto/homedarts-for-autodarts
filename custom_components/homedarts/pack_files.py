@@ -89,6 +89,11 @@ def checksum(audio: bytes) -> str:
     return f"{crc32(audio):08x}-{len(audio)}"
 
 
+# What a pack keeps of a name that has no sound yet: whatever is there one day is then none
+# of the recording.
+NOTHING = checksum(b"")
+
+
 @dataclass(frozen=True)
 class Recipe:
     """How the sounds of a pack were made: the integration of the engine, what people call
@@ -190,7 +195,9 @@ class Mark:
     somebody has spoken themselves, with their file by the key of the sound: the engine
     says none of those. `people` are the names among them: a later release may drop a call,
     which is no player who is gone. One that is `adopted` came from elsewhere with its sounds: a
-    recording adds what has no sound at all, and changes and removes none."""
+    recording adds what has no sound at all, and changes and removes none. `begun` are the
+    sounds of new names that the engine has begun to say without a tap, by their keys, and
+    that aren't there yet: they go on in the same way."""
 
     voice: Voice | None
     names: dict[str, str] | None
@@ -201,6 +208,7 @@ class Mark:
     mine: Mapping[str, str] = field(default_factory=dict)
     people: frozenset[str] = frozenset()
     adopted: bool = False
+    begun: frozenset[str] = frozenset()
 
     @property
     def speaks_names(self) -> bool:
@@ -366,6 +374,7 @@ def read_mark(pack: Path, home: str) -> Mark | None:
         return None
     recipe = read_json(pack / RECIPE)
     mine, people = _read_mine(saved.get("mine")), saved.get("people")
+    begun = saved.get("begun")
     return Mark(
         _read_voice(saved),
         # The files of names are removed with their players, so a name is never a file
@@ -389,6 +398,7 @@ def read_mark(pack: Path, home: str) -> Mark | None:
         if isinstance(people, list)
         else frozenset(),
         saved.get("adopted") is True,
+        frozenset(map(str, begun)) if isinstance(begun, list) else frozenset(),
     )
 
 
@@ -480,6 +490,8 @@ def mark_text(mark: Mark) -> str:
         kept["people"] = sorted(mark.people)
     if mark.adopted:
         kept["adopted"] = True
+    if mark.begun:
+        kept["begun"] = sorted(mark.begun)
     return json.dumps(kept, ensure_ascii=False)
 
 
@@ -490,12 +502,14 @@ UNSAID = frozenset({"", ",", ".", "!"})
 
 def _sounds(sounds: Mapping[str, Sound]) -> dict[str, dict[str, Any]]:
     """Each sound without what nobody knows of it. One that is about to be said anew has
-    no checksum: after a power failure, nobody knows which of the two its file is."""
+    no checksum: after a power failure, nobody knows which of the two its file is. Of one
+    without a file, that is known."""
     return {
         file: {
             key: value
             for key, value in vars(sound).items()
-            if value is not None and (key != "audio" or sound.say not in UNSAID)
+            if value is not None
+            and (key != "audio" or sound.say not in UNSAID or value == NOTHING)
         }
         for file, sound in sounds.items()
     }
@@ -646,12 +660,13 @@ def own_paths(
 
 
 def own_names(folder: Path, mark: Mark) -> set[str]:
-    """The names in whose place somebody has put a file of their own, by the size alone; the
-    keys of their sounds. Runs in the executor."""
+    """The names in whose place somebody has put a file of their own, by what is in it: a
+    word is short, so two of them are often as large. The keys of their sounds. Runs in the
+    executor."""
     names = mark.names or {}
     files = set(names.values())
     known = {file: sound for file, sound in mark.spoken.items() if file in files}
-    own = own_files(folder, known, ())
+    own = own_files(folder, known, known)
     return {key for key, file in names.items() if file in own}
 
 

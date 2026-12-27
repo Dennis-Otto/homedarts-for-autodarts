@@ -6596,8 +6596,10 @@ def better_voice(browser: Browser, playwright: Playwright) -> None:
     voice = open_voices(page)
     # Those at home come first; Home Assistant has Google Translate from the start.
     engine = voice.locator(".engine", has=page.locator("select[data-index]")).first
+    check("At your home" in engine.inner_text(), "Where it speaks is missing")
+    engine.locator("[data-do=_unfold]").click()
     check(
-        "nothing leaves your home" in engine.inner_text(), "Where it speaks is missing"
+        "nothing leaves your home" in engine.inner_text(), "More doesn't tell the rest"
     )
     # The voice with moods comes first, and each that sounds different is there to hear.
     moods = engine.locator("[data-mood]")
@@ -6891,9 +6893,11 @@ def grows(page: Page, voice: Locator) -> None:
     )
     entry = page.evaluate(ADD_VOICE, "elevenlabs")
     voices = eleven.locator("select[data-index] option")
-    expect(voices.first).to_have_text("Announcer: Brian - Deep, Resonant (en)")
-    expect(eleven).to_contain_text("8,200 of 10,000 left")
+    expect(voices.first).to_have_text("Brian - Deep, Resonant (en), announcer")
+    expect(eleven).to_contain_text("your account has 8,200")
+    in_sight_on_a_phone(page, eleven)
     new_voices(voice, eleven)
+    eleven.locator("[data-do=_unfold]").click()
     eleven.locator("[data-mood=whisper]").click()
     eleven.locator("select[data-model]").select_option(index=1)
     limit = eleven.locator("[data-allow=limit]")
@@ -6917,6 +6921,27 @@ def grows(page: Page, voice: Locator) -> None:
     check(voice.locator(".error").count() == 0, "The settings show an error")
     is_shared(voice, chosen)
     page.evaluate(REMOVE_VOICE, entry)
+
+
+def in_sight_on_a_phone(page: Page, eleven: Locator) -> None:
+    """One tap opens an engine, and on a phone all that somebody decides about is in sight
+    at once: the voice, its sample, what it counts, the limit, whether it goes on each month,
+    who gets the names of the players, and the button."""
+    size = page.viewport_size
+    page.set_viewport_size({"width": 390, "height": 844})
+    eleven.locator("[data-do=_show]").click()
+    for what in (
+        "select[data-index]",
+        "[data-do=_engine]",
+        "p:has-text('Counts')",
+        "[data-allow=limit]",
+        "[data-allow=grows][value=no]",
+        "p:has-text('Later, every new name')",
+        "p:has-text('the names of your players go to the provider')",
+        "[data-do=_record]",
+    ):
+        expect(eleven.locator(what).first).to_be_in_viewport(ratio=1)
+    page.set_viewport_size(size)
 
 
 IS_WHOLE = "(field) => field.scrollHeight <= field.clientHeight + 1"

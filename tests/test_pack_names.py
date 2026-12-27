@@ -1,5 +1,6 @@
 """The names of the players in a voice pack, each in the tones that its voice has."""
 
+import json
 from dataclasses import replace
 from unittest.mock import ANY, patch
 
@@ -26,6 +27,7 @@ from custom_components.homedarts.pack_names import (
     old_tones,
     tones_of,
 )
+from custom_components.homedarts.voice_budget import books
 
 from .test_elevenlabs import PACK, VOICE, allows, client, seconds  # noqa: F401
 from .test_pack_recording import few  # noqa: F401
@@ -42,7 +44,7 @@ from .test_voice_recorder import (
     record,
     spoken,
 )
-from .test_voices import MP3, recorded
+from .test_voices import MP3, generate, recorded
 
 # The tones of a name in a voice that plays every mood.
 SUFFIXES = {
@@ -274,6 +276,193 @@ async def test_a_sound_that_nobody_is_sure_of_is_put_aside(
     assert [path.name for path in pack.glob("alex*")] == ["alex.mp3"]
     mine = (pack / BEFORE / "alex_loud_end.mp3").read_bytes()
     assert mine == MP3 + b"alex_loud_end.mp3"
+
+
+@pytest.mark.freeze_time("2026-12-12 20:00:00+00:00")
+async def test_what_somebody_adds_after_a_recording_broke_off_stays(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """What the limit had no room for, somebody has brought themselves: a call, and the name of
+    a player in a file that is called otherwise, both in the format of the engine."""
+    page = await hass_ws_client(hass)
+    await record(hass, page, voice=VOICE, budget=allows(5))
+    assert client.texts == ["Alex"]
+    pack = board.folder / PACK
+    [before] = (await ask(page, "voice_packs"))["result"]["packs"]
+    mine = [pack / f"{file}.mp3" for file in ("180", names_of(pack)["j. r."])]
+    for path in mine:
+        recorded(pack, path.name)
+    kept = [path.read_bytes() for path in mine]
+    [told] = (await ask(page, "voice_packs"))["result"]["packs"]
+    # Whose name somebody has said gets no tone of the engine beside it.
+    assert (told["own"], before["missing"] - told["missing"]) == (2, 1 + len(TONES))
+    client.asked.clear()
+    for how in ({"voice": VOICE}, {"pack": PACK}, {"voice": VOICE, "feeling": "party"}):
+        await record(hass, page, **how, budget=allows(20_000))
+        assert [path.read_bytes() for path in mine] == kept
+    assert not (pack / BEFORE).exists()
+    assert not [text for text in client.texts if "J. R" in text]
+    [told] = (await ask(page, "voice_packs"))["result"]["packs"]
+    assert (told["own"], told["missing"]) == (2, 0)
+    sounds = (await ask(page, "voice_pack", pack=PACK))["result"]["sounds"]
+    assert {key for key in sounds if key.startswith("j. r.")} == {"j. r."}
+
+
+@pytest.mark.freeze_time("2026-12-12 20:00:00+00:00")
+async def test_what_somebody_adds_during_a_recording_is_put_aside(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """Its turn comes a moment later, and nobody looks for it then."""
+    page, pack = await hass_ws_client(hass), board.folder / PACK
+    say = client.convert
+
+    async def meanwhile(voice_id, **how):
+        if not client.asked:
+            recorded(pack, "180.mp3")
+        async for part in say(voice_id, **how):
+            yield part
+
+    client.text_to_speech.convert = meanwhile
+    await record(hass, page, voice=VOICE, budget=allows(20_000))
+    [mine] = (pack / BEFORE).iterdir()
+    assert (mine.name, mine.read_bytes()) == ("180.mp3", MP3 + b"180.mp3")
+    assert (pack / "180.mp3").read_bytes() != mine.read_bytes()
+
+
+@pytest.mark.parametrize("ends", ["another guest", "limit", "names off"])
+@pytest.mark.freeze_time("2026-12-12 20:00:00+00:00")
+async def test_the_tones_of_a_new_guest_go_on_without_a_tap(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    ends,
+):
+    """Whatever has stopped them after the plain name: they are part of a new name, which
+    somebody has said yes to, and a voice that doesn't grow would never get them."""
+    page = await hass_ws_client(hass)
+    await record(hass, page, voice=VOICE, budget=allows(20_000))
+    spent, heads = len("".join(client.texts)), client.heads
+    client.asked.clear()
+
+    async def allow(**what) -> None:
+        await books(hass).async_allow(VOICE["engine"], **what)
+        voice_recorder.keep_up(hass)
+
+    def comes(text: str) -> dict[str, str]:
+        if len(client.asked) == 3 and ends == "another guest":
+            played(board.local, "Lee")
+            voice_recorder.keep_up(hass)
+        return heads(text)
+
+    client.heads = comes
+    if ends != "another guest":
+        await allow(limit=spent + 45)
+    played(board.local, "Kim")
+    await board.local.async_set_daily_goal(300)
+    await spoken(hass)
+    if ends != "another guest":
+        assert 1 < len(client.asked) < len(TONES)
+        begun = json.loads((board.folder / PACK / MARK).read_text("utf-8"))["begun"]
+        assert len(begun) == len(TONES) - len(client.asked)
+        await allow(limit=20_000, names=ends == "limit", grows=False)
+        await spoken(hass)
+    if ends == "names off":
+        # Only a voice that may grow says them then.
+        assert len(client.asked) < len(TONES)
+        await allow(grows=True)
+        await spoken(hass)
+    guests = ["Kim", "Lee"] if ends == "another guest" else ["Kim"]
+    for guest in guests:
+        assert sum(guest in text for text in client.texts) == len(TONES)
+    assert len(client.asked) == len(guests) * len(TONES)
+    assert "begun" not in (board.folder / PACK / MARK).read_text("utf-8")
+
+
+@pytest.mark.freeze_time("2026-12-12 20:00:00+00:00")
+async def test_tones_that_a_tap_was_to_bring_wait_for_the_next_one(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """As the settings say then. Those that have begun by themselves are part of it."""
+    page = await hass_ws_client(hass)
+    await record(hass, page, voice=VOICE, budget=allows(20_000))
+    path, pay = board.folder / PACK / MARK, books(hass).async_allow
+    spent = len("".join(client.texts))
+    await pay(VOICE["engine"], limit=spent + 45)
+    played(board.local, "Kim")
+    await board.local.async_set_daily_goal(300)
+    await spoken(hass)
+    assert "begun" in path.read_text("utf-8")
+    asked = len(client.asked)
+    assert (await record(hass, page, pack=PACK))["state"] == "paused"
+    await pay(VOICE["engine"], limit=20_000)
+    await voice_recorder.async_keep_packs(hass)
+    assert len(client.asked) == asked and "begun" not in path.read_text("utf-8")
+    await record(hass, page, pack=PACK)
+    assert sum("Kim" in text for text in client.texts) == len(TONES)
+
+
+@pytest.mark.parametrize("voice", ["the same", "another"])
+@pytest.mark.freeze_time("2026-12-12 20:00:00+00:00")
+async def test_an_action_forgets_no_tones_that_have_begun(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    engine,  # noqa: F811
+    voice,
+):
+    """It records the calls of a pack and no names. Those that are half there go on by
+    themselves, unless it gives the pack another voice."""
+    page = await hass_ws_client(hass)
+    await record(hass, page, voice=VOICE, budget=allows(20_000))
+    path, pay = board.folder / PACK / MARK, books(hass).async_allow
+    spent = len("".join(client.texts))
+    await pay(VOICE["engine"], limit=spent + 45)
+    played(board.local, "Kim")
+    await board.local.async_set_daily_goal(300)
+    await spoken(hass)
+    begun = json.loads(path.read_text("utf-8"))["begun"]
+    await pay(VOICE["engine"], limit=50_000)
+    how = {"tts_entity": VOICE["engine"], "language": VOICE["language"]}
+    if voice == "another":
+        await generate(hass, pack=PACK, tts_entity=ENGINE, language="de", voice="alan")
+        assert "begun" not in path.read_text("utf-8")
+        return
+    await generate(hass, pack=PACK, voice=VOICE["voice"], **how)
+    assert json.loads(path.read_text("utf-8"))["begun"] == begun
+    await voice_recorder.async_keep_packs(hass)
+    assert sum("Kim" in text for text in client.texts) == len(TONES)
+    assert "begun" not in path.read_text("utf-8")
+
+
+@pytest.mark.freeze_time("2026-12-12 20:00:00+00:00")
+async def test_a_guest_who_leaves_takes_the_tones_that_have_begun_along(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    page = await hass_ws_client(hass)
+    await record(hass, page, voice=VOICE, budget=allows(20_000))
+    path, spent = board.folder / PACK / MARK, len("".join(client.texts))
+    await books(hass).async_allow(VOICE["engine"], limit=spent + 45)
+    played(board.local, "Kim")
+    await board.local.async_set_daily_goal(300)
+    await spoken(hass)
+    assert "kim_" in path.read_text("utf-8")
+    await board.local.async_delete_player("Kim")
+    await spoken(hass)
+    assert "kim" not in path.read_text("utf-8").lower()
 
 
 @pytest.mark.parametrize("then", ["party", "sober"])

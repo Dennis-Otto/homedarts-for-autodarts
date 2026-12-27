@@ -1218,8 +1218,17 @@
     "voice_pack_limit_later": {
       "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt, und der Rest kommt nächsten Monat von selbst."
     },
+    "voice_pack_no_price": {
+      "message": "ElevenLabs sagt gerade nicht, was diese Stimme kostet. Zur Sicherheit hält HomeDarts deshalb für jeden Satz zehnmal so viele Zeichen frei, und so viele sind diesen Monat nicht mehr übrig. Was aufgenommen ist, bleibt. Ein höheres Limit brauchst du nicht: Nimm später noch einmal auf, dann geht es weiter, sobald ElevenLabs den Preis nennt."
+    },
+    "voice_pack_no_price_later": {
+      "message": "ElevenLabs sagt gerade nicht, was diese Stimme kostet. Zur Sicherheit hält HomeDarts deshalb für jeden Satz zehnmal so viele Zeichen frei, und so viele sind diesen Monat nicht mehr übrig. Was aufgenommen ist, bleibt, und der Rest kommt von selbst, sobald ElevenLabs den Preis nennt. Ein höheres Limit brauchst du nicht."
+    },
     "voice_sample_limit": {
       "message": "Diese Engine darf in diesem Monat {limit} Zeichen sprechen, und eine neue Hörprobe passt nicht mehr hinein. Was du schon gehört hast, kostet beim nächsten Mal nichts."
+    },
+    "voice_sample_no_price": {
+      "message": "ElevenLabs sagt gerade nicht, was diese Stimme kostet. Die Hörprobe könnte deshalb zehnmal so viele Zeichen zählen wie sonst, und so viele sind diesen Monat nicht mehr übrig. Ein höheres Limit brauchst du nicht: Hör sie dir später an, sobald ElevenLabs den Preis nennt. Was du schon gehört hast, kostet beim nächsten Mal nichts."
     },
     "voice_pack_no_limit": {
       "message": "Diese Stimme kann Geld kosten. Setz zuerst ein Limit für den Monat, damit HomeDarts nie mehr aufnimmt, als du willst."
@@ -1277,6 +1286,9 @@
     },
     "voice_make_sample": {
       "message": "Guten Abend, meine Damen und Herren! [shouts] Einhundertachtzig! [whispers] Alex braucht die Doppel zwanzig."
+    },
+    "voice_make_sample_expert": {
+      "message": "Ich habe alle Darts gezählt. Irgendwann waren es Schafe. Der Dart muss in die Scheibe. Neun Jahre Studium."
     },
     "voice_make_limit": {
       "message": "Dein Limit reicht in diesem Monat nicht mehr für drei Vorschläge. Es wurde nichts gezählt."

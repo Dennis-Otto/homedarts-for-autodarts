@@ -1218,8 +1218,17 @@
     "voice_pack_limit_later": {
       "message": "The limit of {limit} characters for this month is reached. What is recorded stays, and the rest follows next month by itself."
     },
+    "voice_pack_no_price": {
+      "message": "ElevenLabs doesn't say right now what this voice costs. To be safe, HomeDarts keeps ten times as many characters free for each sentence, and that many are no longer left this month. What is recorded stays. You don't need a higher limit: record again later, and it goes on as soon as ElevenLabs names the price."
+    },
+    "voice_pack_no_price_later": {
+      "message": "ElevenLabs doesn't say right now what this voice costs. To be safe, HomeDarts keeps ten times as many characters free for each sentence, and that many are no longer left this month. What is recorded stays, and the rest follows by itself once ElevenLabs names the price. You don't need a higher limit."
+    },
     "voice_sample_limit": {
       "message": "This engine may say {limit} characters this month, and another sample no longer fits. What you have heard already plays again for nothing."
+    },
+    "voice_sample_no_price": {
+      "message": "ElevenLabs doesn't say right now what this voice costs, so this sample might count ten times as many characters as usual, and that many are no longer left this month. You don't need a higher limit: listen again later, once ElevenLabs names the price. What you have heard already plays again for nothing."
     },
     "voice_pack_no_limit": {
       "message": "This voice may cost money. Set a limit for the month first, so that HomeDarts never records more than you want."
@@ -1277,6 +1286,9 @@
     },
     "voice_make_sample": {
       "message": "Good evening, ladies and gentlemen! [shouts] One hundred and eighty! [whispers] Alex requires double twenty."
+    },
+    "voice_make_sample_expert": {
+      "message": "I have counted every dart. At some point, they were sheep. The dart has to go into the board. Nine years at university."
     },
     "voice_make_limit": {
       "message": "Your limit has no room for three proposals this month. Nothing was counted."

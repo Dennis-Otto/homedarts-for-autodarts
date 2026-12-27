@@ -52,9 +52,11 @@ from .elevenlabs import (
     announcers,
     async_account,
     async_ask_voices,
+    careful_price,
     day_to_tell,
     heard,
     is_borrowed,
+    is_priced,
     known_price,
     leaving,
     needs_plan,
@@ -479,6 +481,8 @@ async def async_voice_packs(
                     following = successor(hass, voice.engine, spoken)
                 each = known_price(hass, voice, mark.recipe.model)
                 budget["missing"] = math.ceil(price(mark.recipe, missing) * each)
+                # Else it is what all of it costs at the least.
+                budget["sure"] = is_priced(hass, voice)
                 if mark.speaks_names and refusal is None:
                     folder = found[1] / pack
                     names = await async_names(
@@ -1115,7 +1119,7 @@ async def _goes_before(
             and not other.adopted
             and not await async_refusal(hass, voice, other.recipe)
         ):
-            guests += known_price(hass, voice, other.recipe.model)
+            guests += careful_price(hass, voice, other.recipe.model)
     count = math.ceil(price(mark.recipe, missing) * each)
     return First(len(missing), count, math.ceil(GUESTS * ONE_NAME * guests))
 
@@ -1296,7 +1300,7 @@ async def _by_itself(hass: HomeAssistant, mark: Mark, voice: Voice) -> ByItself:
         return ByItself()
     allowed = await books(hass).async_of(engine)
     room = allowed.room(Why.NAME)
-    each = ONE_NAME * known_price(hass, voice, mark.recipe.model)
+    each = ONE_NAME * careful_price(hass, voice, mark.recipe.model)
     return ByItself(
         names=room > 0,
         bots=room >= 2 * each,

@@ -1218,8 +1218,17 @@
     "voice_pack_limit_later": {
       "message": "De limiet van {limit} tekens voor deze maand is bereikt. Wat opgenomen is blijft, en de rest volgt volgende maand vanzelf."
     },
+    "voice_pack_no_price": {
+      "message": "ElevenLabs zegt op dit moment niet wat deze stem kost. Voor de zekerheid houdt HomeDarts daarom voor elke zin tien keer zoveel tekens vrij, en zoveel zijn er deze maand niet meer over. Wat opgenomen is blijft. Een hogere limiet heb je niet nodig: neem later nog eens op, dan gaat het verder zodra ElevenLabs de prijs noemt."
+    },
+    "voice_pack_no_price_later": {
+      "message": "ElevenLabs zegt op dit moment niet wat deze stem kost. Voor de zekerheid houdt HomeDarts daarom voor elke zin tien keer zoveel tekens vrij, en zoveel zijn er deze maand niet meer over. Wat opgenomen is blijft, en de rest volgt vanzelf zodra ElevenLabs de prijs noemt. Een hogere limiet heb je niet nodig."
+    },
     "voice_sample_limit": {
       "message": "Deze engine mag deze maand {limit} tekens zeggen, en een nieuw fragment past er niet meer in. Wat je al gehoord hebt, speelt gratis opnieuw."
+    },
+    "voice_sample_no_price": {
+      "message": "ElevenLabs zegt op dit moment niet wat deze stem kost. Het voorbeeld kan daarom tien keer zoveel tekens tellen als anders, en zoveel zijn er deze maand niet meer over. Een hogere limiet heb je niet nodig: beluister het later, zodra ElevenLabs de prijs noemt. Wat je al gehoord hebt, speelt gratis opnieuw."
     },
     "voice_pack_no_limit": {
       "message": "Deze stem kan geld kosten. Stel eerst een limiet voor de maand in, dan neemt HomeDarts nooit meer op dan jij wilt."
@@ -1277,6 +1286,9 @@
     },
     "voice_make_sample": {
       "message": "Goedenavond, dames en heren, en van harte welkom! [shouts] Honderdtachtig! [whispers] Alex heeft dubbel twintig nodig."
+    },
+    "voice_make_sample_expert": {
+      "message": "Ik heb alle pijlen geteld. Op het laatst waren het schaapjes. De pijl moet in het bord. Negen jaar voor gestudeerd."
     },
     "voice_make_limit": {
       "message": "Je limiet is deze maand niet meer genoeg voor drie voorstellen. Er is niets geteld."

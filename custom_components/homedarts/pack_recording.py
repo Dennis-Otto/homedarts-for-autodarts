@@ -58,6 +58,7 @@ from .pack_calls import CALLS, Call, pack_calls, pack_words
 from .pack_files import (
     AUDIO_TYPES,
     MARK,
+    NOTHING,
     RECIPE,
     Budget,
     Mark,
@@ -309,7 +310,8 @@ async def async_state(
         await _wanted(hass, voice, new or recipe, mark), files, new
     )
     names = set((mark.names or {}).values())
-    names -= await hass.async_add_executor_job(own_files, folder, mark.spoken, ())
+    own = await hass.async_add_executor_job(own_files, folder, mark.spoken, mark.spoken)
+    names -= own
     return State(lacking, known.keys() | names)
 
 
@@ -813,6 +815,10 @@ async def async_record_pack(
                 spoken,
                 before.mine if before else {},
                 before.people if before else frozenset(),
+                # Whoever records no names leaves the new ones as they are that have only begun.
+                begun=before.begun
+                if before and players is None and named is not None
+                else frozenset(),
             )
             new = await hass.async_add_executor_job(
                 _begin, hass.config, folder, before or mark, home
@@ -921,8 +927,11 @@ async def async_complete_voice_pack(
                 names = everybody.without(sounds, await _ours(hass, folder, mark))
                 # Whoever taps gets everything that the settings have counted.
                 if by_itself:
-                    if not (say_names and calls):
-                        names = names.new if say_names else names.more
+                    if not say_names:
+                        # A tone that has begun is then no more than what the pack lacks.
+                        names = replace(names, begun=frozenset()).more
+                    elif not calls:
+                        names = names.new
                     names = names.plainly(plainly)
             return await _complete(
                 hass,
@@ -988,13 +997,14 @@ async def _forget(
     gone = [file for key, file in named.items() if not is_of(key, here)]
     if away := mark.people - {name.strip().lower() for name in stay.people}:
         mark = await hass.async_add_executor_job(put_away, folder, mark, away)
-    if gone or away:
+    begun = frozenset(key for key in mark.begun if is_of(key, here))
+    if gone or away or begun != mark.begun:
         kept = {key: file for key, file in named.items() if is_of(key, here)}
         spoken = {
             file: sound for file, sound in mark.spoken.items() if file not in gone
         }
         recorded = await _recorded_names(hass, folder, mark, gone)
-        mark = replace(mark, names=mark.names and kept, spoken=spoken)
+        mark = replace(mark, names=mark.names and kept, spoken=spoken, begun=begun)
         await hass.async_add_executor_job(remember, folder, mark, recorded)
     return await hass.async_add_executor_job(
         bring_back_names, folder, mark, stay.people
@@ -1096,10 +1106,10 @@ async def _complete(
     kept = mark
     lacking: list[Call] = []
     unsure: set[str] = set()
+    home = mark.home or await async_home(hass)
+    found = await hass.async_add_executor_job(pack_sounds, folder, home)
+    files = recorded_files(found or {})
     if calls:
-        home = mark.home or await async_home(hass)
-        found = await hass.async_add_executor_job(pack_sounds, folder, home)
-        files = recorded_files(found or {})
         recipe = await _known(hass, voice, mark)
         sounds = {
             file: sound
@@ -1130,8 +1140,21 @@ async def _complete(
         # The names first, then their files: a file that nobody knows of would stay
         # behind its player.
         mark = replace(mark, names={**(mark.names or {}), **names.files})
+        # Whatever breaks off then, such as for the next guest, goes on without a tap.
+        more = names.new.says.keys() - names.first.says.keys()
+        begun = frozenset() if why else mark.begun | more
+        soon = names.files.values()
+        spoken = {
+            file: sound
+            for file, sound in mark.spoken.items()
+            if sound.audio != NOTHING or file not in soon
+        }
+        mark = replace(mark, begun=begun, spoken=spoken)
     recipe = mark.recipe
     new = names.around(lacking) if names else lacking
+    # What has no file yet. One that is there before its turn comes is somebody's own.
+    waits = {call.file for call in new} - files
+    unsure |= waits
     if new:
         require_engine(hass, voice.engine)
         _require_same(hass, voice.engine, recipe)
@@ -1160,7 +1183,9 @@ async def _complete(
         recipe = performer.recipe
         if calls:
             recipe = replace(recipe, sounds=dict(sounds))
-        now = replace(mark, recipe=recipe, spoken=dict(spoken))
+        says = names.files.items() if names else ()
+        begun = mark.begun - {key for key, file in says if file not in waits}
+        now = replace(mark, recipe=recipe, spoken=dict(spoken), begun=begun)
         await hass.async_add_executor_job(remember, folder, now, gone)
 
     @callback
@@ -1173,6 +1198,7 @@ async def _complete(
             await _ask_once(hass, purse, voice, recipe, why)
         async for call, sound in _record(hass, folder, performer, new, unsure):
             recorded += 1
+            waits.discard(call.file)
             if step is not None:
                 step(recorded, max(recorded, total))
             if stays:
@@ -1231,6 +1257,16 @@ async def _complete(
         raise
     finally:
         if new and not stays:
+            # What has no sound yet is none of the pack's: a file that somebody puts there
+            # before the next recording is their own, whatever its format.
+            for file in waits:
+                sounds.pop(file, None)
+            if names:
+                spoken |= {
+                    file: Sound(names.tone_mark(key), None, NOTHING)
+                    for key, file in names.files.items()
+                    if file in waits
+                }
             await keep()
             tell()
     return recorded

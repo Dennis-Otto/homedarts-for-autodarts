@@ -58,7 +58,21 @@ export const VOICE_CSS = `
   label { flex: 1 1 180px; display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; overflow-wrap: anywhere; }
   label small { display: block; color: var(--secondary-text-color); font-size: 12px; }
   input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary-color); flex: none; }
-  .engine > div, .voice > p { flex: 1 1 100%; }
+  .engine > div, .voice > p, .inside > div, .inside > p, .inside > .main { flex: 1 1 100%; min-width: 0; }
+  [hidden] { display: none !important; }
+  .inside { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .who { color: var(--primary-text-color); }
+  .engine > div > small, .which small { display: block; color: var(--secondary-text-color); font-size: 12px; }
+  .pick { display: flex; align-items: center; gap: 8px; }
+  .pick select { flex: 1 1 0; }
+  .which, .fold { display: flex; flex: 1 1 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 6px 4px 0; border: 0;
+    border-radius: 8px; text-align: start; overflow-wrap: anywhere; }
+  .fold { justify-content: start; }
+  .fold + div label { padding: 4px 0; }
+  .fold + div .chips label { padding: 8px 16px; }
+  .inside > .main { max-width: 420px; }
+  .which::after, .fold::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 4px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .which[aria-expanded="true"]::after, .fold[aria-expanded="true"]::after { margin: 4px 4px 0; transform: rotate(-135deg); }
   .steps { margin: 0; padding-inline-start: 22px; }
   .steps li { margin: 10px 0; }
   .box h3 { margin: 4px 0; font-size: 1.05em; }
@@ -68,6 +82,8 @@ export const VOICE_CSS = `
   .feeling legend { font-size: 14px; font-weight: 600; }
   .feeling label { flex: 1 1 0; justify-content: center; min-width: 88px; padding: 0 10px; border-radius: 20px; border: 1px solid var(--divider-color); }
   .feeling .answers label { flex-basis: auto; padding: 8px 16px; }
+  .three label { flex-basis: auto; gap: 6px; min-width: 0; padding: 0 6px; }
+  .three input { width: 16px; height: 16px; }
   .much { margin: 12px 0; }
   .much legend { font-size: 14px; font-weight: 600; }
   .much label { padding: 6px 0; }
@@ -118,6 +134,10 @@ const FEELINGS = ["sober", "lively", "party"];
 const LIVELY = "lively";
 // The limit to begin with for a pack that has none, in characters a month.
 const SOME = 5000;
+// How many characters a sample has, and at the most a name in all its tones, as voice_recorder.py
+// leaves room for one.
+const SAMPLE = { least: 20, most: 70 };
+const A_NAME = 120;
 // How long a press, or a list that is open, holds the page as it is, in milliseconds.
 const HELD = 20_000;
 
@@ -167,6 +187,9 @@ export function voiceElements(Base) {
       this._question = null;
       // The engines whose new voice is to say every name of the bot as well.
       this._withBots = new Set();
+      // The engine whose voices are in view, see _inView, and what somebody has unfolded.
+      this._engineInView = undefined;
+      this._unfolded = new Set();
       this._limitOf = null;
       this._recordsThen = null;
       // The engine whose sample is on its way, and whether ElevenLabs is there without an answer or
@@ -208,7 +231,7 @@ export function voiceElements(Base) {
         if (name === "bots") this._withBots[checked ? "add" : "delete"](value);
         if (["kind", "sound"].includes(name)) this._narrow(name, value);
         if (name === "language") {
-          this._language = value;
+          this._speakIn(value);
           this._loadEngines();
           this._asksAnew();
         }
@@ -478,6 +501,13 @@ export function voiceElements(Base) {
       return fill(TEXT[this._language ?? language(this._hass)][key], values);
     }
 
+    // The caller speaks another language, and so does an idea for a voice that nobody has changed.
+    _speakIn(spoken) {
+      const idea = this._untouched();
+      this._language = spoken;
+      if (idea) this._describe(this._said(`voice_make_words_${idea}`));
+    }
+
     // What an engine makes of a 180 and of what a player requires, with the feeling of the pack.
     // A real name goes only to one that speaks at home.
     async _engine({ index }) {
@@ -597,15 +627,26 @@ export function voiceElements(Base) {
     async _open() {
       this._movedIn = null;
       this._opened = !this._opened;
+      this._engineInView = undefined;
       this._draw();
-      if (this._opened) await this._loadEngines();
+      if (!this._opened) return;
+      await this._loadEngines();
+      this._toEngine();
     }
 
     async _loadEngines(spoken = this._asksFor()) {
       const answer = await this._ask({ type: "homedarts/voice_engines", language: spoken }, { engines: [] });
+      const chosen = new Map((this._engines ?? []).map(({ engine }, index) => [engine, this._voiceOf(index)?.voice]));
       this._engines = answer.engines;
       this._elevenOff = answer.elevenlabs_off === true;
       this._elevenEmpty = answer.elevenlabs_empty === true;
+      this._draw();
+      // A voice that was chosen stays so where the new list has it, wherever it stands there: a tap
+      // pays for the one that somebody has listened to. Else the best one is chosen, the first.
+      this._engines.forEach(({ engine, voices }, index) => {
+        const number = voices.findIndex(({ voice }) => voice === chosen.get(engine));
+        this._pick("index", index, Math.max(0, number));
+      });
       this._draw();
     }
 
@@ -615,10 +656,12 @@ export function voiceElements(Base) {
       return this._language === "en" ? "en-GB" : this._language;
     }
 
-    // The voice of a row, none where the account has none.
+    // The voice of a row, none where the account has none. A list that is shorter than the one on
+    // the page, such as that of another language, begins anew.
     _voiceOf(index) {
       const select = this.shadowRoot.querySelector(`select[data-index="${index}"]`);
-      return this._engines[index].voices[select ? select.value : 0];
+      const { voices } = this._engines[index];
+      return voices[select?.value] ?? voices[0];
     }
 
     // Chooses in a list of a row, of the voices or of the models.
@@ -638,7 +681,7 @@ export function voiceElements(Base) {
     _modelOf(index) {
       const models = this._engines[index].account?.models ?? [];
       const select = this.shadowRoot.querySelector(`select[data-model="${index}"]`);
-      return models[select ? select.value : 0];
+      return models[select?.value] ?? models[0];
     }
 
     // The recording of a voice that is there already, with the model that is chosen: another one
@@ -658,6 +701,11 @@ export function voiceElements(Base) {
 
     _paid(characters, index) {
       return Math.ceil(characters * (this._modelOf(index)?.price ?? 1) * (this._voiceOf(index)?.rate ?? 1));
+    }
+
+    // The same for a sample of it.
+    _paidSample(index) {
+      return { least: this._paid(SAMPLE.least, index), most: this._paid(SAMPLE.most, index) };
     }
 
     // A model or a voice, with its price where that is another than usual.
@@ -702,15 +750,15 @@ export function voiceElements(Base) {
     }
 
     // What to send of it, or null while a question is open, which then says so.
-    _allowance(budget, enough) {
-      const { limit, valid, grows, names, shows, show } = this._allows(budget, enough);
+    _allowance({ engine }, { limit, valid, grows, names, shows, show }) {
       this._error = "";
       if (valid && grows !== null && (!shows || NUMBER.test(show))) {
         this._question = null;
         return { limit: Number(limit), grows, names, show: shows ? Number(show) : 0 };
       }
       // Nobody spends anything month after month without a word: the questions want an answer.
-      this._question = budget.engine;
+      this._question = engine;
+      if (shows && !NUMBER.test(show)) this._unfolded.add(`more ${engine}`);
       this._draw();
       this.shadowRoot.querySelector(".open input").focus();
       return null;
@@ -725,7 +773,7 @@ export function voiceElements(Base) {
       const asked = { voice: { ...this._voiceAsked(index), name }, feeling: this._feeling, ...(own ? { along: own.source } : {}) };
       if (this._withBots.has(id)) asked.bots = true;
       if (budget) {
-        asked.budget = this._allowance(budget, this._enough(index));
+        asked.budget = this._allowance(budget, this._planOf(index));
         if (!asked.budget) return;
       }
       await this._start(asked);
@@ -847,6 +895,8 @@ export function voiceElements(Base) {
       for (const [name, value] of chosen) {
         const field = this._field(name);
         if (field) field.value = value;
+        // What a new list no longer has can't stay chosen.
+        if (field?.selectedIndex === -1) field.selectedIndex = 0;
       }
       this._showWhole(this._field("words"));
       const active = this._field(focus);
@@ -897,6 +947,8 @@ export function voiceElements(Base) {
         const fits = budget.limit === null ? null : this._fits(budget.missing, budget, this._accountOf(budget));
         if (fits !== null) words.push(this._t("voice_lacks_later", this._numbers({ count: fits })));
       }
+      // The numbers are then what it counts at the least, also those of the names of the bot.
+      if (budget?.sure === false && (missing || bots?.names) && !gone) words.push(this._t("voice_lacks_unsure"));
       if (budget?.grows && missing && !silent) words.push(this._t("voice_grows", this._numbers({ spent: budget.spent, limit: budget.limit })));
       if (files) words.push(this._t("voice_own", { count: files }));
       words.push(...this._whole.words(one));
@@ -1023,7 +1075,10 @@ export function voiceElements(Base) {
     _limitBox(pack, budget) {
       const first = this._recordsThen ? `<p role="status">${escapeHtml(this._t("voice_limit_first"))}</p>` : "";
       const keep = this._t(this._recordsThen ? "voice_budget_record" : "voice_budget_keep");
-      return `<div class="box">${first}${this._questions(budget, SOME)}
+      const allows = this._allows(budget, SOME);
+      const asks = this._question === budget.engine;
+      return `<div class="box">${first}${this._limitField(budget, allows, "voice_limit", asks && !allows.valid)}<p>${escapeHtml(this._limitHint(budget).join(" "))}</p>
+        ${this._growsField(budget, allows, asks && allows.valid && allows.grows === null)}${this._othersField(budget, allows, Math.ceil(A_NAME * (budget.each ?? 1)))}
         <button type="button" class="main" data-do="_keepLimit" data-pack="${escapeHtml(pack)}" data-focus="keep limit">${escapeHtml(keep)}</button></div>`;
     }
 
@@ -1036,7 +1091,8 @@ export function voiceElements(Base) {
     }
 
     async _keepLimit({ pack }) {
-      const budget = this._allowance(this._packs.find((one) => one.pack === pack).budget, SOME);
+      const { budget: asked } = this._packs.find((one) => one.pack === pack);
+      const budget = this._allowance(asked, this._allows(asked, SOME));
       if (!budget) return;
       const message = { type: "homedarts/voice_budget", language: language(this._hass), pack, budget };
       const kept = (await this._ask(message, "refused")) !== "refused";
@@ -1090,7 +1146,10 @@ export function voiceElements(Base) {
       const natural = connected || this._engines.some(({ engine, at_home: atHome }) => atHome || engine === NATURAL);
       const free = this._hasNone();
       const ways = natural ? "" : this._ways(rows ? "voice_more" : "voice_none", free);
-      return `${button}<div class="box">${free ? this._freePart() : ""}${hint}${ways}${connected ? "" : this._connect(free)}${free ? "" : this._guide("voice_free_page")}</div>`;
+      // Whoever can record a good voice already reads later how to get one for nothing.
+      const first = free && !natural ? this._freePart() : "";
+      const later = free && natural ? `<div class="inside">${this._fold("free", this._t("voice_free"), this._freePart(false))}</div>` : "";
+      return `${button}<div class="box">${first}${hint}${ways}${connected ? "" : this._connect(free)}${free ? later : this._guide("voice_free_page")}</div>`;
     }
 
     // ElevenLabs stands here also before somebody has connected it, and while it doesn't answer,
@@ -1123,8 +1182,8 @@ export function voiceElements(Base) {
         (feeling) => `<label><input type="radio" name="feeling" value="${feeling}" data-focus="feeling ${feeling}"${feeling === this._feeling ? " checked" : ""}>
           ${escapeHtml(this._t(`voice_feeling_${feeling}`))}</label>`,
       );
-      return `<fieldset class="feeling"><legend>${escapeHtml(this._t("voice_feeling"))}</legend>
-        <div class="chips">${choices.join("")}</div><p>${escapeHtml(this._t("voice_feeling_hint"))}</p></fieldset>`;
+      return `<fieldset class="feeling three"><legend>${escapeHtml(this._t("voice_feeling"))}</legend>
+        <div class="chips">${choices.join("")}</div><p>${escapeHtml(this._t(`voice_feeling_${this._feeling}_hint`))}</p></fieldset>`;
     }
 
     // What an account has left, and when it is filled up again.
@@ -1138,19 +1197,62 @@ export function voiceElements(Base) {
       return resets ? this._t("voice_left_until", { date: formatDateTime(this._hass, resets * 1000) }) : "";
     }
 
-    // Said before anything is spent: what the pack counts, that it may cost money, what the account
-    // has left and whether it goes on after that, and what somebody allows in a month.
-    _costs({ budget, account }, index) {
+    // What an engine that may cost is allowed for the voice of its row, and how much of that voice
+    // still fits into the month, null for all of it. Whether the rest comes by itself is a question
+    // only where a month follows in which the voice still speaks: else, nothing comes without a tap.
+    _planOf(index) {
+      const { budget, account } = this._engines[index];
+      const allows = this._allows(budget, this._enough(index));
+      const fits = allows.valid ? this._fits(this._count(index), { ...budget, limit: Number(allows.limit) }, account) : null;
+      const goesOn = this._speaksNext(index);
+      const asks = fits !== null && goesOn;
+      return { ...allows, fits, goesOn, asks, grows: allows.grows ?? (asks ? null : false) };
+    }
+
+    // Whether the voice of a row is still there once its account or the month begins anew.
+    _speaksNext(index) {
+      const { until } = this._voiceOf(index);
+      const { resets } = this._engines[index].account ?? {};
+      const now = new Date();
+      const next = resets ? new Date(resets * 1000) : new Date(now.getFullYear(), now.getMonth() + 1);
+      return !until || next <= new Date(until);
+    }
+
+    // In sight before anything is spent, on a phone as well: what the voice counts and that it may
+    // cost money, the limit with what is left of it and of the account, and what counts later.
+    _costs(engine, index) {
+      const { budget, account } = engine;
       if (!budget) return "";
+      const plan = this._planOf(index);
       const count = this._count(index);
       const whole = this._recordedOf(index) ? "voice_costs_rest" : "voice_costs";
-      const words = [this._t(count ? whole : "voice_costs_nothing", this._numbers({ count })), this._t("voice_may_cost")];
-      const { limit, valid } = this._allows(budget, this._enough(index));
-      const fits = valid ? this._fits(count, { ...budget, limit: Number(limit) }, account) : null;
-      if (fits !== null) words.splice(1, 0, this._t("voice_costs_later", this._numbers({ count: fits })));
-      if (account) words.push(...this._leftIn(account));
-      words.push(this._t("voice_sample_costs"));
-      return `<div><p>${escapeHtml(words.join(" "))}</p>${this._botsToo(index)}${this._questions(budget, this._enough(index))}</div>`;
+      const words = [this._t(count ? whole : "voice_costs_nothing", this._numbers({ count, ...this._paidSample(index) })), this._t("voice_may_cost")];
+      // The numbers are then what it counts at the least.
+      if (this._voiceOf(index).sure === false) words.push(`${this._t("voice_lacks_unsure")}.`);
+      if (plan.fits !== null) words.push(this._t(plan.goesOn ? "voice_costs_later" : "voice_costs_end", this._numbers({ count: plan.fits })));
+      const asks = this._question === budget.engine;
+      const later = this._laterOf(plan, this._paid(A_NAME, index));
+      return `<div><p>${escapeHtml(words.join(" "))}</p>
+        ${this._limitField(budget, plan, "voice_limit_month", asks && !plan.valid)}
+        ${plan.valid ? `<p>${escapeHtml(this._roomOf(budget, plan, account))}</p>` : ""}
+        ${plan.asks ? this._growsField(budget, plan, asks && plan.grows === null) : ""}
+        ${later && `<p>${escapeHtml(later)}</p>`}</div>`;
+    }
+
+    // What the month and the account still have.
+    _roomOf({ spent }, { limit }, account) {
+      const room = Math.max(0, Number(limit) - spent);
+      if (!account) return this._t("voice_room", this._numbers({ room }));
+      const { left } = account;
+      return left === null ? this._t("voice_room_unknown", this._numbers({ room })) : this._t("voice_room_account", this._numbers({ room, left }));
+    }
+
+    // What counts once the voice is there, with what a name costs at the most. Nothing comes each
+    // month in a voice that is gone by the next one.
+    _laterOf({ names, shows, show, grows, goesOn }, name) {
+      const words = [names && this._t("voice_later_names", this._numbers({ name })), shows && this._t("voice_later_show", { show: NUMBER.test(show) ? formatNumber(this._hass, Number(show)) : show })];
+      const others = names || shows ? "voice_later_tap" : "voice_later_none";
+      return [...words, grows ? goesOn && this._t("voice_later_grows") : this._t(others)].filter(Boolean).join(" ");
     }
 
     // All names that the bot can have, with what they count: nobody pays for them without a tap.
@@ -1178,29 +1280,42 @@ export function voiceElements(Base) {
       return `<label class="limit${open ? " open" : ""}"><span>${escapeHtml(this._t(label))}</span>${this._allowField(allow, engine, "text", html)}</label>`;
     }
 
-    // The limit of a month for a whole engine, what it has said of it, the question whether missing
-    // calls come by themselves, which nothing here answers for anybody, and new names.
-    _questions(budget, enough) {
-      const { engine } = budget;
-      const { limit, valid, grows, names, shows, show } = this._allows(budget, enough);
-      const field = (allow, type, html, more = "") => this._allowField(allow, engine, type, html, more);
+    _wrong(key) {
+      return `<p class="error" role="alert">${escapeHtml(this._t(key))}</p>`;
+    }
+
+    // A number of characters, with what is wrong with it.
+    _charactersField(allow, { engine }, label, value, wrong) {
+      return `${this._numberField(allow, engine, label, value, wrong)}${wrong ? this._wrong("voice_limit_number") : ""}`;
+    }
+
+    _limitField(budget, { limit }, label, wrong) {
+      return this._charactersField("limit", budget, label, limit, wrong);
+    }
+
+    // The limit of a month holds for a whole engine.
+    _limitHint({ spent }) {
+      return [this._t("voice_limit_hint"), spent && this._t("voice_counted", this._numbers({ spent }))].filter(Boolean);
+    }
+
+    // Whether missing calls come by themselves, which nothing here answers for anybody.
+    _growsField({ engine }, { limit, valid, grows }, open) {
       const answer = (yes) => {
         const html = `name="grows ${escapeHtml(engine)}" value="${yes ? "yes" : "no"}"${grows === yes ? " checked" : ""}`;
-        return `<label>${field("grows", "radio", html, yes)}${escapeHtml(this._t(yes ? "voice_grow_yes" : "voice_grow_no"))}</label>`;
+        return `<label>${this._allowField("grows", engine, "radio", html, yes)}${escapeHtml(this._t(yes ? "voice_grow_yes" : "voice_grow_no"))}</label>`;
       };
-      const asks = this._question === engine;
-      const wrong = (key) => `<p class="error" role="alert">${escapeHtml(this._t(key))}</p>`;
-      const number = (allow, label, value, open) => `${this._numberField(allow, engine, label, value, open)}${open ? wrong("voice_limit_number") : ""}`;
-      const noNumber = asks && !valid;
-      const noAnswer = asks && valid && grows === null;
-      const hints = [this._t("voice_limit_hint")];
-      if (budget.spent) hints.push(this._t("voice_counted", this._numbers({ spent: budget.spent })));
-      return `${number("limit", "voice_limit", limit, noNumber)}<p>${escapeHtml(hints.join(" "))}</p>
-        <fieldset class="feeling${noAnswer ? " open" : ""}"><legend>${escapeHtml(this._t("voice_grow_ask", this._numbers({ limit: valid ? Number(limit) : 0 })))}</legend>
-          <div class="chips answers">${answer(true)}${answer(false)}</div>${noAnswer ? wrong("voice_grow_first") : ""}</fieldset>
-        <label>${field("names", "checkbox", names ? "checked" : "")}${escapeHtml(this._t("voice_new_names"))}</label>
-        <label>${field("shows", "checkbox", shows ? "checked" : "")}${escapeHtml(this._t("voice_show"))}</label>
-        ${shows ? number("show", "voice_show_limit", show, asks && !NUMBER.test(show)) : ""}`;
+      return `<fieldset class="feeling${open ? " open" : ""}"><legend>${escapeHtml(this._t("voice_grow_ask", this._numbers({ limit: valid ? Number(limit) : 0 })))}</legend>
+        <div class="chips answers">${answer(true)}${answer(false)}</div>${open ? this._wrong("voice_grow_first") : ""}</fieldset>`;
+    }
+
+    // New names, each with what it costs at the most, and whole sentences with what they may use of
+    // the limit in an evening.
+    _othersField(budget, { names, shows, show }, name) {
+      const { engine } = budget;
+      const wrong = this._question === engine && !NUMBER.test(show);
+      const tick = (allow, words, on) => `<label>${this._allowField(allow, engine, "checkbox", on ? "checked" : "")}${escapeHtml(this._t(words, this._numbers({ name })))}</label>`;
+      return `${tick("names", "voice_new_names", names)}${tick("shows", "voice_show", shows)}
+        ${shows ? this._charactersField("show", budget, "voice_show_limit", show, wrong) : ""}`;
     }
 
     // The models of ElevenLabs, where the account has several.
@@ -1211,45 +1326,130 @@ export function voiceElements(Base) {
       return `<label class="wide">${escapeHtml(this._t("voice_model"))}<select data-model="${index}" data-focus="model ${index}">${options}</select></label>`;
     }
 
-    _engineRow(engine, index) {
-      const { name, at_home: atHome, voices, more } = engine;
-      const called = (voice) => this._priced(voice.name ? `${voice.name} (${voice.language})` : voice.language, voice.rate);
+    // The engine whose voices are in view, one at a time: the one that somebody has opened, null
+    // once they have closed it, and before that the one of the chosen voice, or else the first.
+    _inView() {
+      const there = (id) => this._engines.some(({ engine }) => engine === id);
+      if (this._engines.length < 2) return this._engines[0]?.engine;
+      if (this._engineInView === null || there(this._engineInView)) return this._engineInView;
+      const own = this._packs?.find(({ pack }) => pack === voicePackName(this._data))?.budget?.engine;
+      return there(own) ? own : this._engines[0].engine;
+    }
+
+    _show({ index }) {
+      const { engine } = this._engines[index];
+      this._engineInView = this._inView() === engine ? null : engine;
+      this._draw();
+      this._toEngine();
+    }
+
+    // The settings are long on a phone: an engine that somebody opens is in sight whole, or from
+    // its name on.
+    _toEngine() {
+      this.shadowRoot.querySelector(".inside:not([hidden])")?.parentNode.scrollIntoView({ block: "nearest" });
+    }
+
+    // Leads to something of an engine, whose voices then are in view.
+    _goTo(index, name) {
+      this._engineInView = this._engines[index]?.engine;
+      this._draw();
+      this._focusOn(name);
+    }
+
+    // What few people need waits behind a word that says what it is. It stays on the page, as a
+    // model that somebody has chosen there counts also while nobody sees it.
+    _fold(what, words, html) {
+      const open = this._unfolded.has(what);
+      return `<button type="button" class="fold" data-do="_unfold" data-what="${escapeHtml(what)}" data-focus="fold ${escapeHtml(what)}" aria-expanded="${open}">${escapeHtml(words)}</button>
+        <div${open ? "" : " hidden"}>${html}</div>`;
+    }
+
+    _unfold({ what }) {
+      this._unfolded[this._unfolded.has(what) ? "delete" : "add"](what);
+      this._draw();
+    }
+
+    // How a voice stands in the list: its name first, as that is what people look for, and a
+    // phone shows no more of it.
+    _listed(voices) {
       // Whatever every voice has is worth no word beside each.
       const some = voices.some(({ moods }) => !moods.length);
       const kind = ({ announcer, moods }) => (announcer ? "voice_announcer" : some && moods.length ? "voice_with_moods" : null);
-      // One that goes is no longer praised for anything.
-      const listed = (voice) => {
-        if (voice.needs_plan) return this._t("voice_plan_only", { voice: called(voice) });
-        if (voice.until) return this._t("voice_until", { voice: called(voice), date: this._day(voice.until, "numeric") });
-        return kind(voice) ? this._t(kind(voice), { voice: called(voice) }) : called(voice);
-      };
-      const options = voices.map((voice, number) => `<option value="${number}">${escapeHtml(listed(voice))}</option>`).join("");
-      // A single voice needs no list to choose from.
-      const several = voices.length > 1;
-      const title = voices.length === 1 ? `${name}, ${called(voices[0])}` : name;
-      const label = escapeHtml(this._t("voice_of", { name }));
-      const list = `<select data-index="${index}" data-focus="select ${index}" aria-label="${label}">${options}</select>`;
-      const missing = more ? `<p>${escapeHtml(this._t("voice_more_moods", { voice: more }))}</p>` : "";
-      const { until, needs_plan: waits } = this._voiceOf(index) ?? {};
-      const leaves = waits ? this._t("voice_plan_free") : this._untilHint(until);
-      const follows = this._follows(this._voiceOf(index)?.successor, engine.engine, `follows ${index}`);
-      // One thing at a time: whoever gets a new voice records none yet.
-      const records = voices.length && !this._isAdding(engine.engine) ? this._recordPart(engine, index) : "";
-      return `<div class="engine"><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(this._t(atHome ? "voice_at_home" : "voice_in_cloud"))}</p>${missing}</div>
-        ${several ? list : ""}
-        ${leaves ? `<div><p>${escapeHtml(leaves)}</p>${follows}</div>` : ""}
-        ${this._models(engine, index)}
-        ${this._newPart(engine, index)}${records}</div>`;
+      return voices.map((one) => {
+        const voice = this._called(one);
+        // One that goes is no longer praised for anything.
+        if (one.needs_plan) return this._t("voice_plan_only", { voice });
+        if (one.until) return this._t("voice_until", { voice, date: this._day(one.until, "numeric") });
+        return kind(one) ? this._t(kind(one), { voice }) : voice;
+      });
     }
 
-    // What the chosen voice sounds like, what it counts, and the button that records it.
+    _called({ name, language: spoken, rate }) {
+      return this._priced(name ? `${name} (${spoken})` : spoken, rate);
+    }
+
+    _engineRow(engine, index) {
+      const { engine: id, name, at_home: atHome, voices } = engine;
+      const shown = this._inView() === id;
+      const title = voices.length === 1 ? `${name}, ${this._called(voices[0])}` : name;
+      const words = `<strong>${escapeHtml(title)}</strong><small>${escapeHtml(this._t(atHome ? "voice_home" : "voice_cloud"))}</small>`;
+      const head =
+        this._engines.length > 1
+          ? `<button type="button" class="which" data-do="_show" data-index="${index}" data-focus="engine ${index}" aria-expanded="${shown}"><span>${words}</span></button>`
+          : `<div>${words}</div>`;
+      // One thing at a time: whoever gets a new voice records none yet.
+      const records = voices.length > 0 && !this._isAdding(id);
+      const inside = [
+        this._movedIn?.engine === id && `<p role="status">${escapeHtml(this._t("voice_new_there", this._movedIn))}</p>`,
+        this._voicePart(engine, index),
+        records ? this._recordPart(engine, index) : this._newPart(engine, index),
+        this._follows(this._voiceOf(index)?.successor, id, `follows ${index}`),
+        records && this._newPart(engine, index),
+      ];
+      return `<div class="engine">${head}<div class="inside"${shown ? "" : " hidden"}>${inside.filter(Boolean).join("")}</div></div>`;
+    }
+
+    // Which voice, with a sample of it, and until when it is there.
+    _voicePart(engine, index) {
+      const { name, voices } = engine;
+      if (!voices.length) return "";
+      const options = this._listed(voices).map((words, number) => `<option value="${number}">${escapeHtml(words)}</option>`);
+      const label = escapeHtml(this._t("voice_of", { name }));
+      // A single voice needs no list to choose from.
+      const list = voices.length > 1 ? `<select data-index="${index}" data-focus="select ${index}" aria-label="${label}">${options.join("")}</select>` : "";
+      const { until, needs_plan: waits } = this._voiceOf(index);
+      const leaves = waits ? this._t("voice_plan_free") : this._untilHint(until);
+      const listen = `<button type="button" data-do="_engine" data-index="${index}" data-focus="sample ${index}"
+        aria-label="${escapeHtml(this._t("voice_listen_to", engine))}">${sign("play")} ${escapeHtml(this._t("voice_listen"))}</button>`;
+      return `<div class="pick">${list}${this._isAdding(engine.engine) ? "" : listen}</div>
+        ${this._speaking === index ? `<p role="status">${escapeHtml(this._t("voice_speaking"))}</p>` : ""}
+        ${leaves ? `<p>${escapeHtml(leaves)}</p>` : ""}`;
+    }
+
+    // What the chosen voice counts, the button that records it, and what few people need.
     _recordPart(engine, index) {
-      return `${this._moods(this._voiceOf(index).moods, index)}
-        ${this._costs(engine, index)}
-        ${this._speaking === index ? `<div><p role="status">${escapeHtml(this._t("voice_speaking"))}</p></div>` : ""}
-        <button type="button" data-do="_engine" data-index="${index}" data-focus="sample ${index}"
-          aria-label="${escapeHtml(this._t("voice_listen_to", engine))}">${sign("play")} ${escapeHtml(this._t("voice_listen"))}</button>
-        <button type="button" class="main" data-do="_record" data-index="${index}" data-focus="record ${index}">${escapeHtml(this._t("voice_record"))}</button>`;
+      const { engine: id, at_home: atHome, more, budget } = engine;
+      const { moods } = this._voiceOf(index);
+      const models = this._models(engine, index);
+      const what = [moods.length && "voice_fold_moods", models && "voice_fold_model", budget && "voice_fold_names"].filter(Boolean);
+      const holds = (what.length ? what : ["voice_fold_about"]).map((key) => this._t(key)).join(", ");
+      const about = [atHome ? "voice_at_home" : "voice_in_cloud"].map((key) => this._t(key));
+      if (more) about.push(this._t("voice_more_moods", { voice: more }));
+      const rest = `${about.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}${this._moods(moods, index)}${models}${this._moreCosts(engine, index)}`;
+      // Whose names go elsewhere is for whoever taps to decide, so it stands right above the button.
+      const names = atHome ? "" : `<p class="who">${escapeHtml(this._t("voice_names_go"))}</p>`;
+      return `${this._costs(engine, index)}${names}
+        <button type="button" class="main" data-do="_record" data-index="${index}" data-focus="record ${index}">${escapeHtml(this._t("voice_record"))}</button>
+        ${this._fold(`more ${id}`, this._t("voice_fold", { what: holds }), rest)}`;
+    }
+
+    // How it is counted, and what somebody may allow or want besides.
+    _moreCosts({ budget, account }, index) {
+      if (!budget) return "";
+      const plan = this._planOf(index);
+      const words = [...(account ? this._leftIn(account) : []), ...this._limitHint(budget), this._t("voice_sample_costs")];
+      return `<p>${escapeHtml(words.join(" "))}</p>${this._botsToo(index)}${this._othersField(budget, plan, this._paid(A_NAME, index))}
+        ${plan.asks ? "" : this._growsField(budget, plan, false)}`;
     }
 
     // The moods of a voice, each to hear with a tap.

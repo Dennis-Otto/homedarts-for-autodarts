@@ -1,20 +1,32 @@
 """The voices of the library of ElevenLabs that cost more than their model says: what their
 owner asks for is in the number before a tap, and in the limit before a word is said."""
 
+import math
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 
+from custom_components.homedarts.calls import phrases
 from custom_components.homedarts.elevenlabs import async_rate
 from custom_components.homedarts.engines import async_purse, async_say
 from custom_components.homedarts.moods import Feeling
 from custom_components.homedarts.pack_files import Voice
 from custom_components.homedarts.shared_voices import _adds
 from custom_components.homedarts.speaker_sounds import sounds_of
-from custom_components.homedarts.voice_budget import NoRoomError, Why, books
+from custom_components.homedarts.voice_budget import (
+    NoPriceError,
+    NoRoomError,
+    PausedError,
+    Why,
+    books,
+)
 from custom_components.homedarts.voice_recorder import (
+    ONE_NAME,
+    _by_itself,
     async_price_again,
+    async_voice_engines,
     async_voice_packs,
     new_recipe,
 )
@@ -35,6 +47,7 @@ from .test_voice_recorder import (
     engine,  # noqa: F401
     record,
 )
+from .test_voice_recorder import told as a_third  # noqa: F401
 from .test_voices import generate
 
 BRIAN = Voice(ELEVEN, "de", "b1")
@@ -143,9 +156,51 @@ async def test_a_voice_that_is_newer_than_the_list_is_asked_for(
     await books(hass).async_allow(ELEVEN, limit=1_000)
     await says(hass, "a" * 40)
     assert (await spent(hass), asked) == (40 * times, ["b1"])
+    # Its integration starts anew, and has a newer list then.
+    client.entry.runtime_data = SimpleNamespace(**vars(client.entry.runtime_data))
     keeps(client, told("b1", 2))
     await says(hass, "a" * 40)
     assert (await spent(hass), asked) == (40 * times + 80, ["b1"])
+
+
+@pytest.mark.usefixtures("a_third")
+async def test_a_price_that_came_with_a_question_stays_known(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """The settings show what it is before a tap, and nobody asks for it again. Until then,
+    they say that it is only what the voice costs at the least."""
+    page = await hass_ws_client(hass)
+    keeps(client)
+    answers(client)
+
+    async def shown() -> tuple[float, bool]:
+        """The price in the list of the voices, and whether it is sure."""
+        [eleven] = [
+            one
+            for one in await async_voice_engines(hass, "de")
+            if one["engine"] == ELEVEN
+        ]
+        [brian] = [one for one in eleven["voices"] if one["voice"] == "b1"]
+        return brian["rate"], brian["sure"]
+
+    assert await shown() == (1, False)
+    # An answer that doesn't say which voice it is about counts once.
+    client.voices.get = AsyncMock(return_value=told("c1", 2))
+    assert await async_rate(hass, ELEVEN, "b1") == 2
+    assert await shown() == (1, False)
+    asked = answers(client, told("b1", 3))
+    assert (await record(hass, page, voice=VOICE, budget=allows(90_000)))["state"] == (
+        "done"
+    )
+    assert set(asked) == {"b1"}
+    asked.clear()
+    assert await shown() == (3, True)
+    assert (await async_rate(hass, ELEVEN, "b1"), asked) == (3, [])
+    [pack] = await async_voice_packs(hass)
+    assert (pack["budget"]["each"], pack["budget"]["sure"]) == (3, True)
 
 
 async def test_an_ordinary_voice_stays_one_while_elevenlabs_is_silent(hass, client):  # noqa: F811
@@ -258,7 +313,7 @@ async def test_the_action_counts_what_the_chosen_voice_costs(
     lacks = pack["budget"]["missing"]
     chooses(hass, client, "a1")
     [pack] = [one for one in await async_voice_packs(hass) if one["pack"] == "show"]
-    assert lacks == pack["budget"]["missing"] * (times if kept else 1)
+    assert lacks == pack["budget"]["missing"] * (times if kept or answer else 1)
 
 
 async def test_a_voice_that_nobody_knows_counts_as_a_dear_one(hass, client):  # noqa: F811
@@ -273,6 +328,113 @@ async def test_a_voice_that_nobody_knows_counts_as_a_dear_one(hass, client):  # 
     terms = await purse.async_terms()
     # What it counts, and what it costs at the least, which is shown.
     assert (terms.price, terms.least, terms.shown) == (10, 1, 1)
+
+
+@pytest.mark.parametrize("short", ["limit", "credits"])
+async def test_a_guess_that_has_no_room_is_no_limit_that_is_reached(
+    hass,
+    client,  # noqa: F811
+    short,
+):
+    """It would fit at the price of most voices, and with that of a dear one it doesn't. As
+    soon as anybody tells the price, the sentence is said."""
+    client.heads = lambda text: {}
+    keeps(client)
+    answers(client)
+    client.account.character_limit, client.account.character_count = 10_000, 0
+    if short == "credits":
+        client.account.character_count = 10_000 - 100
+    await books(hass).async_allow(ELEVEN, limit=100 if short == "limit" else 10_000)
+    with pytest.raises(NoPriceError) as error:
+        await says(hass, "a" * 11)
+    assert error.value.translation_key == "voice_pack_no_price"
+    assert (await spent(hass), client.texts) == (0, [])
+    # What wouldn't fit at any price is another matter.
+    with pytest.raises(PausedError) as error:
+        await says(hass, "a" * 101)
+    known = {"limit": "voice_pack_limit", "credits": "voice_pack_no_credits"}
+    assert error.value.translation_key == known[short]
+    answers(client, told("b1"))
+    await says(hass, "a" * 11)
+    assert (await spent(hass), client.texts) == (11, ["a" * 11])
+
+
+async def test_a_sample_without_a_price_says_so_in_its_own_words(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """Nothing is recorded, and there is nothing to go on with later."""
+    page = await hass_ws_client(hass)
+    keeps(client)
+    answers(client)
+    await books(hass).async_allow(ELEVEN, limit=100)
+    sample = {
+        "voice": {name: VOICE[name] for name in ("engine", "language", "voice")},
+        "say": [{"text": "Einhundertachtzig!", "mood": "shout"}],
+        "feeling": "lively",
+        "language": "de",
+    }
+    answer = await ask(page, "voice_sample", **sample)
+    words = await phrases(hass, "de")
+    assert answer["error"]["message"] == words["voice_sample_no_price"]
+    assert "Hörprobe" in words["voice_sample_no_price"]
+    assert (await spent(hass), client.texts) == (0, [])
+    answers(client, told("b1"))
+    assert (await ask(page, "voice_sample", **sample))["success"] is True
+
+
+@pytest.mark.parametrize("grows", [False, True])
+async def test_the_settings_say_why_a_voice_without_a_price_pauses(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    grows,
+):
+    """And that their numbers are only what it counts at the least, as long as nobody tells
+    more."""
+    page = await hass_ws_client(hass)
+    keeps(client)
+    answers(client)
+    end = await record(hass, page, voice=VOICE, budget=allows(900, grows=grows))
+    assert end["state"] == "paused" and await spent(hass) < 900 - 50
+    text = (await phrases(hass, "de"))[
+        "voice_pack_no_price_later" if grows else "voice_pack_no_price"
+    ]
+    assert end["error"] == text and "zehnmal" in text and "{" not in text
+
+    async def sure() -> bool:
+        [pack] = await async_voice_packs(hass)
+        return pack["budget"]["sure"]
+
+    assert await sure() is False
+    keeps(client, told("b1"))
+    assert await sure() is True
+
+
+@pytest.mark.usefixtures("a_third")
+async def test_a_voice_without_a_price_leaves_a_guest_the_room_of_a_dear_one(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """The bot has its name only where there is room for that of a guest as well."""
+    page = await hass_ws_client(hass)
+    await record(hass, page, voice=VOICE, budget=allows(20_000))
+    mark = await async_mark(hass, PACK)
+
+    async def bots(left: int) -> bool:
+        limit = math.ceil(await spent(hass)) + left
+        await books(hass).async_allow(ELEVEN, limit=limit)
+        return (await _by_itself(hass, mark, mark.voice)).bots
+
+    room = 2 * ONE_NAME
+    assert [await bots(room - 1), await bots(room)] == [False, True]
+    keeps(client)
+    assert [await bots(10 * room - 1), await bots(10 * room)] == [False, True]
 
 
 async def test_the_settings_show_what_a_dearer_voice_costs(

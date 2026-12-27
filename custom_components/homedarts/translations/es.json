@@ -1218,8 +1218,17 @@
     "voice_pack_limit_later": {
       "message": "Se ha alcanzado el límite de {limit} caracteres de este mes. Lo grabado se queda, y el resto llega solo el mes que viene."
     },
+    "voice_pack_no_price": {
+      "message": "ElevenLabs no dice ahora mismo cuánto cuesta esta voz. Por seguridad, HomeDarts reserva diez veces más caracteres para cada frase, y este mes ya no quedan tantos. Lo grabado se queda. No hace falta un límite más alto: vuelve a grabar más tarde, y seguirá en cuanto ElevenLabs diga el precio."
+    },
+    "voice_pack_no_price_later": {
+      "message": "ElevenLabs no dice ahora mismo cuánto cuesta esta voz. Por seguridad, HomeDarts reserva diez veces más caracteres para cada frase, y este mes ya no quedan tantos. Lo grabado se queda, y el resto llega solo en cuanto ElevenLabs diga el precio. No hace falta un límite más alto."
+    },
     "voice_sample_limit": {
       "message": "Este motor puede decir {limit} caracteres este mes, y ya no cabe otra muestra. Lo que ya has oído se repite sin coste."
+    },
+    "voice_sample_no_price": {
+      "message": "ElevenLabs no dice ahora mismo cuánto cuesta esta voz. La muestra podría contar diez veces más caracteres de lo normal, y este mes ya no quedan tantos. No hace falta un límite más alto: escúchala más tarde, en cuanto ElevenLabs diga el precio. Lo que ya has oído se repite sin coste."
     },
     "voice_pack_no_limit": {
       "message": "Esta voz puede costar dinero. Pon primero un límite para el mes, y HomeDarts nunca grabará más de lo que quieres."
@@ -1277,6 +1286,9 @@
     },
     "voice_make_sample": {
       "message": "¡Buenas noches, damas y caballeros! [shouts] ¡Ciento ochenta! [whispers] Alex necesita el doble veinte."
+    },
+    "voice_make_sample_expert": {
+      "message": "He contado todos los dardos. Al final eran ovejas. El dardo tiene que ir a la diana. Nueve años de carrera."
     },
     "voice_make_limit": {
       "message": "Tu límite ya no alcanza este mes para tres propuestas. No se ha contado nada."

@@ -7,7 +7,7 @@
 import { escapeHtml } from "./texts.js";
 
 // For whoever has no idea yet. Each has a description, in the language of the caller.
-const IDEAS = ["host", "stadium", "referee", "landlord", "tales", "robot"];
+const IDEAS = ["host", "expert", "stadium", "referee", "landlord", "tales", "robot"];
 // How many letters a description has at ElevenLabs, where nobody has asked it yet.
 const MOST_WORDS = 1000;
 // Something that ElevenLabs can read: a sign that nobody sees would cost as much as a voice.
@@ -19,6 +19,8 @@ export const inventVoice = (Base) =>
     _filled = { ...this._filled, words: "", called: "" };
     // The three proposals of an engine.
     _three = null;
+    // The engine whose price stands on the button, and that price.
+    _onButton = null;
 
     async _openMake({ engine, makes }) {
       // What is on its way comes here by itself.
@@ -47,6 +49,31 @@ export const inventVoice = (Base) =>
       this._typed("words");
     }
 
+    // The price on the button is that of the words above it, also while somebody writes them.
+    _typed(field) {
+      if (field !== "words" || !this._onButton) return;
+      const { makes, count } = this._onButton;
+      if (this._countOf(makes) !== count) this._draw();
+    }
+
+    // An idea may have lines of its own for the proposals to say, see elevenlabs_make.py. Whoever
+    // changes its description keeps them while one of its sentences is left.
+    _ideaIn({ ideas = {} }) {
+      const words = this._filled.words.replace(/\s+/g, " ");
+      const sentences = (idea) => this._said(`voice_make_words_${idea}`).split(". ");
+      return IDEAS.find((idea) => idea in ideas && sentences(idea).some((sentence) => words.includes(sentence)));
+    }
+
+    // The idea whose description nobody has changed, if any.
+    _untouched() {
+      return IDEAS.find((idea) => this._said(`voice_make_words_${idea}`) === this._filled.words);
+    }
+
+    // How many characters the three proposals for the words in the field count together.
+    _countOf(makes) {
+      return makes.ideas?.[this._ideaIn(makes)] ?? makes.characters;
+    }
+
     // Fills in a description, which one can go on writing.
     _idea({ idea }) {
       this._describe(this._said(`voice_make_words_${idea}`));
@@ -58,7 +85,7 @@ export const inventVoice = (Base) =>
     // Three proposals need a limit, as a recording does. Whoever has one with too little left can
     // change it here.
     _asksLimit({ budget, makes }) {
-      return budget.limit === null || budget.limit - budget.spent < makes.characters;
+      return budget.limit === null || budget.limit - budget.spent < this._countOf(makes);
     }
 
     // What stands in the way of three proposals, with the field that mends it.
@@ -71,13 +98,13 @@ export const inventVoice = (Base) =>
       const { limit, valid } = this._allows(budget, this._enough(index));
       if (!valid) return [field, this._t("voice_limit_number")];
       const left = Number(limit) - budget.spent;
-      const count = makes.characters;
+      const count = this._countOf(makes);
       return left < count ? [field, this._t("voice_make_room", this._numbers({ left: Math.max(0, left), count }))] : null;
     }
 
     async _askThree({ index }) {
       const one = this._engines[index];
-      const { engine, budget } = one;
+      const { engine, budget, makes } = one;
       const lacks = this._lacksFor(index);
       if (lacks) {
         const [field, words] = lacks;
@@ -88,12 +115,21 @@ export const inventVoice = (Base) =>
         return;
       }
       const limit = this._asksLimit(one) ? { limit: Number(this._allows(budget, this._enough(index)).limit) } : {};
-      const asked = { type: "homedarts/invent_voice", engine, spoken: this._asksFor(), words: this._filled.words.trim(), ...limit };
+      const idea = this._ideaIn(makes);
+      const words = this._filled.words.trim();
+      const asked = { type: "homedarts/invent_voice", engine, spoken: this._asksFor(), words, ...(idea ? { idea } : {}), ...limit };
       const three = await this._waits("voice_make_waits", asked, "make");
       this._takeOver(engine, three);
       // The limit, what is counted and what the account has left are others now.
       await this._loadEngines();
-      this._focusOn(three ? "proposal 0" : "three");
+      // Three that are paid for never come unseen, whatever somebody looks at meanwhile.
+      if (three) {
+        this._opened = true;
+        this._adds = { engine, way: "make" };
+      }
+      if (!this._isAdding(engine, "make")) return;
+      const now = this._engines.findIndex((other) => other.engine === engine);
+      this._goTo(now, three ? "proposal 0" : "three");
     }
 
     async _hearProposal({ number }) {
@@ -149,8 +185,10 @@ export const inventVoice = (Base) =>
     _makeBox(engine, index) {
       const { account, budget, makes } = engine;
       const three = this._three?.engine === engine.engine ? this._three : null;
-      const cant = this._cantAsk(account, makes);
-      const count = this._numbers({ count: makes.characters });
+      const price = this._countOf(makes);
+      this._onButton = { makes, count: price };
+      const cant = this._cantAsk(account, price);
+      const count = this._numbers({ count: price });
       const more = `${three ? "" : 'class="main"'}${cant || this._isBusy("make") ? " disabled" : ""}`;
       const ask = this._button("_askThree", three ? "voice_make_again" : "voice_make_three", "three", { index }, more, count);
       // Whoever pays now may not always do so.
@@ -164,7 +202,7 @@ export const inventVoice = (Base) =>
     }
 
     // Why nobody can ask for three right now, whatever they tap.
-    _cantAsk({ voices: used, places, left, resets }, { characters: count }) {
+    _cantAsk({ voices: used, places, left, resets }, count) {
       if (places !== null && used !== null && used >= places) return this._t("voice_make_full", this._numbers({ used, places }));
       if (left === null || left >= count) return "";
       return [this._t("voice_make_credits", this._numbers({ count })), this._turns(resets)].filter(Boolean).join(" ");

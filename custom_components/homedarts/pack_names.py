@@ -108,12 +108,14 @@ class Names:
     every name in the first tone, then the other tones of whoever plays, one tone after the
     other, and then those of each of the others. And whose name each sound is, by the key of
     the first tone. The names of those who `wait` are the ones that the bot may have one
-    day. Whose name is there and only has to be said in another way comes `again`."""
+    day. Whose name is there and only has to be said in another way comes `again`. Tones that
+    an engine has `begun` to say without a tap, right after the name, belong to it."""
 
     says: dict[str, Call]
     owners: dict[str, str]
     wait: frozenset[str] = frozenset()
     again: frozenset[str] = frozenset()
+    begun: frozenset[str] = frozenset()
 
     @classmethod
     def of(
@@ -220,7 +222,8 @@ class Names:
         ours = self.ours(sounds, named).says
         lacks = {key: call for key, call in ours.items() if new(key, call)}
         left = (key for key, call in lacks.items() if key in sounds and again(call))
-        return replace(self, says=lacks, again=frozenset(left))
+        begun = mark.begun - sounds.keys() if mark else frozenset()
+        return replace(self, says=lacks, again=frozenset(left), begun=begun)
 
     @property
     def first(self) -> Names:
@@ -232,9 +235,12 @@ class Names:
         """Those of players whose plain name is among them: nobody has said it yet, or
         somebody wants it said otherwise. What another feeling of the voice asks for `again`
         is no new name, and waits for whoever chose that; and one that the bot may have one
-        day is new only once it plays, and until then waits for whoever wants them all."""
+        day is new only once it plays, and until then waits for whoever wants them all. What
+        broke off after the plain name goes on, as nobody would tap for the rest of it."""
         news = self.says.keys() - self.again - self.wait
-        return self.only({key for key in self.says if self.owners[key] in news})
+        begun = {key for key in self.begun if self.owners.get(key) not in self.wait}
+        says = {key for key in self.says if key in begun or self.owners[key] in news}
+        return self.only(says)
 
     def plainly(self, owners: Container[str]) -> Names:
         """Of these, by the keys of their names, only the plain name."""
