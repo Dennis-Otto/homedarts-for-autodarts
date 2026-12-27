@@ -208,6 +208,7 @@ def test_home_assistant_keeps_the_client_where_it_is_looked_for():
         *("text", "voice_id", "voice_settings", "model_id"),
     }
     assert "await client.models.list()" in setup
+    assert "await client.voices.get_all()" in setup
 
 
 def test_home_assistant_takes_the_voice_and_the_model_with_each_sentence():
@@ -593,7 +594,7 @@ def test_the_errors_of_elevenlabs_in_its_words():
         HomeAssistantError(ApiError(402, code="insufficient_credits")),
     ):
         assert isinstance(explained(error), OutOfCreditsError)
-    paid = ApiError(403, code="voice_access_denied", message="Not for free users")
+    paid = ApiError(403, code="model_access_denied", message="Not for free users")
     assert str(explained(paid)) == "Not for free users"
     assert str(explained(HomeAssistantError("off"))) == "off"
     empty = OutOfCreditsError()

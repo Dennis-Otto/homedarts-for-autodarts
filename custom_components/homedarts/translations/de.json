@@ -1128,6 +1128,15 @@
     "voice_pack_key": {
       "message": "ElevenLabs nimmt den Schlüssel nicht mehr an, den Home Assistant hat. Gib unter Einstellungen, Geräte & Dienste, ElevenLabs einen neuen ein."
     },
+    "voice_gone": {
+      "message": "Diese Stimme gibt es bei ElevenLabs nicht mehr. Nimm eine andere. Was aufgenommen ist, bleibt und spricht weiter."
+    },
+    "voice_denied": {
+      "message": "ElevenLabs lässt dein Konto diese Stimme nicht benutzen. Stimmen aus der Bibliothek brauchen dort ein bezahltes Abo. Nimm eine andere. Was aufgenommen ist, bleibt und spricht weiter."
+    },
+    "voice_over": {
+      "message": "ElevenLabs hat seine Standardstimmen am 31. Dezember 2026 abgeschaltet, auch diese. Nimm eine andere. Was aufgenommen ist, bleibt und spricht weiter."
+    },
     "voice_pack_not_counted": {
       "message": "Home Assistant konnte nicht aufschreiben, was die nächste Ansage kostet. Deshalb wird nichts mehr aufgenommen. Sieh nach, ob der Speicher voll ist."
     },
@@ -1717,6 +1726,22 @@
     "voice_unlimited": {
       "title": "Eine Stimme von {engine} wird ohne Limit aufgenommen",
       "description": "Eine Automation oder ein Skript nimmt mit {engine} ein Voice-Pack auf. Diese Stimme kann Geld kosten, und niemand hat gesagt, wie viel es sein darf. Setz ein Limit für den Monat: im Feld **Limit** der Aktion *Voice-Pack erzeugen* oder neben dem Pack in den Einstellungen des Callers. HomeDarts nimmt dann in einem Monat nie mehr Zeichen auf."
+    },
+    "voice_gone": {
+      "title": "Die Stimme {voice} gibt es bei ElevenLabs nicht mehr",
+      "description": "ElevenLabs hat die Stimme nicht mehr, mit der {voice} aufgenommen wurde. Der Caller spricht mit allem weiter, was aufgenommen ist, aber Namen neuer Spieler, neue Ansagen und neue Sätze kommen nicht mehr dazu.\n\nNimm dafür in den Einstellungen des Callers unter **Bessere Stimme aufnehmen** eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nWas aufgenommen ist, bleibt. Dieser Hinweis verschwindet von selbst, sobald dort eine andere Stimme spricht oder ElevenLabs diese wieder hat."
+    },
+    "voice_denied": {
+      "title": "ElevenLabs verweigert die Stimme {voice}",
+      "description": "ElevenLabs lässt dein Konto die Stimme nicht benutzen, mit der {voice} aufgenommen wurde. Stimmen aus der Bibliothek brauchen dort ein bezahltes Abo. Der Caller spricht mit allem weiter, was aufgenommen ist, aber Namen neuer Spieler, neue Ansagen und neue Sätze kommen nicht mehr dazu.\n\nNimm dafür in den Einstellungen des Callers unter **Bessere Stimme aufnehmen** eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nOder tippe neben {voice} auf **Noch einmal versuchen**, sobald dein Abo sie erlaubt. Was aufgenommen ist, bleibt, und dieser Hinweis verschwindet von selbst, sobald dort eine andere Stimme spricht oder diese erlaubt ist."
+    },
+    "voice_over": {
+      "title": "ElevenLabs hat die Stimme {voice} abgeschaltet",
+      "description": "{voice} wurde mit einer der Standardstimmen von ElevenLabs aufgenommen, und die hat ElevenLabs am 31. Dezember 2026 abgeschaltet. Der Caller spricht mit allem weiter, was aufgenommen ist, aber Namen neuer Spieler, neue Ansagen und neue Sätze kommen nicht mehr von selbst dazu: ElevenLabs antwortet vielleicht mit einer anderen Stimme.\n\nNimm dafür in den Einstellungen des Callers unter **Bessere Stimme aufnehmen** eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nWas aufgenommen ist, bleibt. Dieser Hinweis verschwindet von selbst, sobald dort eine andere Stimme spricht."
+    },
+    "voice_leaving": {
+      "title": "ElevenLabs schaltet die Stimme {voice} am 31. Dezember 2026 ab",
+      "description": "{voice} wurde mit einer der Standardstimmen von ElevenLabs aufgenommen, und die gibt es nach dem 31. Dezember 2026 nicht mehr. Was bis dahin aufgenommen ist, bleibt und spricht weiter.\n\nNimm deshalb bis dahin auf, was noch fehlt, in den Einstellungen des Callers: Trag unter **Namen und Wörter** alle ein, die irgendwann mitspielen könnten, und tippe neben {voice} auf den Knopf, der neue Ansagen aufnimmt. Für alles, was später kommt, nimm eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nDieser Hinweis verschwindet von selbst nach diesem Tag oder sobald dort eine andere Stimme spricht."
     }
   },
   "services": {

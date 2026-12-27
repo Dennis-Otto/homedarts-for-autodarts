@@ -31,6 +31,7 @@ from .card import CARD_RESOURCES
 from .const import CONF_BOARD_ID, CONTROL_DOMAINS, DOMAIN
 from .darts import valid
 from .elevenlabs import is_off
+from .engines import lacks_voices
 from .evening import key_of
 from .films import async_films
 from .games_coordinator import AutodartsGamesCoordinator
@@ -397,7 +398,12 @@ async def ws_voice_engines(
     administrators, who may record."""
     engines = await async_voice_engines(hass, msg["language"])
     connection.send_result(
-        msg["id"], {"engines": engines, "elevenlabs_off": is_off(hass)}
+        msg["id"],
+        {
+            "engines": engines,
+            "elevenlabs_off": is_off(hass),
+            "elevenlabs_empty": lacks_voices(hass),
+        },
     )
 
 

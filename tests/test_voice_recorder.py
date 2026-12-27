@@ -211,8 +211,8 @@ async def test_the_settings_show_the_engines_and_their_voices(
         fake.module.get_engine_instance = lambda hass, engine: speakers.get(engine)
         answer = await ask(client, "voice_engines", language="en-GB")
     plain = {"language": "en", "voice": None, "name": None, "moods": []}
-    plain |= {"announcer": False}
-    british = {"language": "en_GB", "moods": [], "announcer": False}
+    plain |= {"announcer": False, "until": None}
+    british = {"language": "en_GB", "moods": [], "announcer": False, "until": None}
     free = {"costs": False, "characters": None, "account": None, "more": None}
     free |= {"budget": None}
     unlimited = {"limit": None, "spent": 0, "grows": False, "names": False, "show": 0}
@@ -305,6 +305,7 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     assert answer["result"]["recorded"] is True
     assert answer["result"]["sounds"]["j. r."][0].endswith(f"/{odd}.mp3")
     complete = {"missing": 0, "own": 0, "budget": None, "refused": False}
+    complete |= {"voice_refused": None, "until": None}
     assert (await ask(client, "voice_packs"))["result"] == {
         "packs": [
             {"pack": PACK, "sounds": total, "recorded": True} | complete,

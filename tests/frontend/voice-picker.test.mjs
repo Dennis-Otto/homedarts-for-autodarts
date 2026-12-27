@@ -96,12 +96,12 @@ const PLAYERS = {
 };
 
 // The element as the form of Home Assistant shows it, with the answers of the integration.
-async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLOUD], recording = null, components = [], refuse = {}, players = true, sounds = {}, off = false } = {}) {
+async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLOUD], recording = null, components = [], refuse = {}, players = true, sounds = {}, off = false, empty = false } = {}) {
   const asked = [];
   const told = { tell: null, stopped: 0, packs };
   const answers = {
     "homedarts/voice_packs": () => ({ packs: told.packs }),
-    "homedarts/voice_engines": () => ({ engines, elevenlabs_off: off }),
+    "homedarts/voice_engines": () => ({ engines, elevenlabs_off: off, elevenlabs_empty: empty }),
     "homedarts/voice_budget": () => null,
     "homedarts/stop_recording": () => null,
     "homedarts/record_voice": (message) => ({ pack: message.pack ?? "Alan en_GB" }),
@@ -606,6 +606,33 @@ test("ElevenLabs that doesn't answer is looked after, not connected once more", 
   assert.doesNotMatch(element.shadowRoot.textContent, /API key/);
 });
 
+test("ElevenLabs without any voice gets one there, and isn't connected once more", async () => {
+  const { element, press } = await picker({ engines: [PIPER], empty: true });
+  await press("Record a better voice");
+  const eleven = $$(element, ".engine").at(-1);
+  assert.match(eleven.textContent, /your account has no voice there\. Create one at ElevenLabs/);
+  assert.doesNotMatch(eleven.textContent, /10,000|API key/);
+  assert.equal(eleven.querySelector("a").getAttribute("href"), "/config/integrations/integration/elevenlabs");
+  assert.equal(eleven.querySelector("a").textContent, "Look in Home Assistant");
+});
+
+test("a voice that ElevenLabs switches off says until when, in the list and once it is chosen", async () => {
+  const [brian, anna] = ELEVEN.voices;
+  const plain = { language: "en", voice: "c1", name: "Carl", moods: ["calm"], announcer: false, until: "2026-12-31" };
+  const { element, press } = await picker({ engines: [{ ...ELEVEN, voices: [{ ...anna, until: null }, { ...brian, until: "2026-12-31" }, plain] }] });
+  await press("Record a better voice");
+  const options = () => $$(element, "select[data-index] option").map((one) => one.textContent);
+  assert.deepEqual(options(), [
+    "Anna (en)",
+    "Only until 12/31/2026: Brian (en)",
+    "Only until 12/31/2026: Carl (en)",
+  ]);
+  const hint = /ElevenLabs has this voice only until December 31, 2026\. What is recorded by then stays/;
+  assert.doesNotMatch($(element, ".engine").textContent, hint);
+  change($(element, "select[data-index]"), "1");
+  assert.match($(element, ".engine").textContent, hint);
+});
+
 test("before anything is spent, the settings say how much, and somebody sets the limit", async () => {
   const { element, press, asked } = await picker({ engines: [ELEVEN] });
   await press("Record a better voice");
@@ -941,6 +968,44 @@ test("a pack says where its whole sentences are, once nothing can be saved", asy
     assert.equal(/No whole sentences with your names right now/.test(row[1]), refused);
     element.remove();
   }
+});
+
+test("a pack whose voice is gone says so, stays, and asks once more with a tap", async () => {
+  const budget = { ...nothing("tts.eleven"), limit: 5000, spent: 700, grows: true, missing: 900 };
+  const of = { sounds: 300, recorded: true, own: 0, refused: false, until: "2026-12-31", budget };
+  const packs = [
+    { pack: "Gone", missing: 57, voice_refused: "gone", ...of },
+    // Nothing is missing yet, and the next name would be.
+    { pack: "Denied", missing: 0, voice_refused: "denied", ...of },
+    { pack: "Leaves", missing: 57, voice_refused: null, ...of },
+    { pack: "Stays", missing: 0, voice_refused: null, ...of, until: null },
+    { pack: "Over", missing: 57, voice_refused: "over", ...of },
+    { pack: "Complete", missing: 0, voice_refused: "over", ...of },
+  ];
+  const { element, asked, press, told } = await picker({ packs });
+  const row = (number) => $$(element, ".voice")[number];
+  const says = (number) => row(number).querySelector("p")?.textContent;
+  // What is missing never comes, so nothing promises it.
+  assert.equal(row(1).querySelector("small").textContent, "300 calls, recorded by HomeDarts");
+  assert.match(says(1), /^ElevenLabs no longer has this voice\. The caller goes on with everything that is recorded/);
+  assert.match(says(2), /^ElevenLabs doesn't let your account use this voice: .* need a paid plan there/);
+  assert.match(says(3), /^ElevenLabs has this voice only until December 31, 2026/);
+  assert.match(row(3).querySelector("small").textContent, /57 calls are missing.*Still growing/);
+  assert.equal(says(4), undefined);
+  // Of one that is switched off, whatever is missing still comes with a tap, and only so.
+  assert.match(says(5), /^ElevenLabs switched its default voices off on December 31, 2026, .* it may come in another voice\.$/);
+  assert.match(row(5).querySelector("small").textContent, /57 calls are missing/);
+  assert.doesNotMatch(row(5).querySelector("small").textContent, /Still growing/);
+  const again = (number) => row(number).querySelector("[data-do=_complete]");
+  assert.deepEqual(
+    [1, 2, 3, 4, 5, 6].map((number) => again(number)?.textContent),
+    ["Try again", "Try again", "Record 57 new calls", undefined, "Record 57 new calls", undefined],
+  );
+  await press("Try again");
+  assert.deepEqual(asked.filter(({ type }) => type === "homedarts/record_voice").map(({ pack }) => pack), ["Gone"]);
+  // While something is recorded, it waits.
+  told.tell({ pack: "Leaves", state: "recording", done: 1, total: 57, stopped: false });
+  assert.equal(again(1), null);
 });
 
 test("a name is spelled for the voices, and heard before and after", async () => {

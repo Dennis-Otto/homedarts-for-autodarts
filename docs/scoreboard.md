@@ -406,11 +406,18 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | with no filter | 26,500 |
 | **Party** instead of **Lively**, on top | 1,400 |
 
-So a free account has the names, all scores and the first of the sayings in the first month, and the rest in the months after. The settings count it exactly before you record, for your language and your choice.
+So a free account has the names, all scores and the first of the sayings in the first month, and the rest in the months after. The settings count it exactly before you record, for your language and your choice. Not every voice of ElevenLabs works with a free account, though:
 
-1. Under **Record a better voice**, tap **Connect with ElevenLabs**. It opens the setup of [Home Assistant's own integration](https://www.home-assistant.io/integrations/elevenlabs), which asks for an API key.
+| Voices | With a free account |
+| --- | --- |
+| Your own, which *Voice Design* makes from a description | Yes, [three of them](https://elevenlabs.io/docs/overview/administration/billing) |
+| The *default voices* that ElevenLabs gave to every account | Only in an account from [before March 2026](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices), and only [until December 31, 2026](https://elevenlabs.io/docs/overview/capabilities/voices): then ElevenLabs switches them off, with a paid plan as well |
+| The *Voice Library* | No, [they need a paid plan](https://elevenlabs.io/docs/overview/capabilities/voices) |
+| A clone of a real voice | No, [from the plan *Starter* on](https://elevenlabs.io/docs/overview/administration/billing) |
+
+1. A new free account has no voice yet, and Home Assistant can't connect it like that: create one at ElevenLabs with *Voice Design* first. Then, under **Record a better voice**, tap **Connect with ElevenLabs**. It opens the setup of [Home Assistant's own integration](https://www.home-assistant.io/integrations/elevenlabs), which asks for an API key.
 2. Create the key at ElevenLabs, under *Developers*, *API Keys*, with the permissions for *Text to Speech*, *Speech to Text*, *Voices* and *Models*, and for *User*, so that the settings can say how many characters you have left. You can give the key a limit there as well. It stays with Home Assistant: HomeDarts never sees it.
-3. Go back to the settings. The voices are there by themselves, those for announcers first. Tap the moods to hear one.
+3. Go back to the settings. The voices are there by themselves, those for announcers first. Tap the moods to hear one. A voice that you create later appears once you have reloaded the integration *ElevenLabs* in Home Assistant.
 4. Set the limit: how many characters ElevenLabs may count in a month. Answer whether missing calls are recorded by themselves each month, and tap **Record this voice**.
 
 - **Before anything is spent,** the settings say how many characters are still to be recorded, how many of them fit into the month, and how many your account has left. A voice that is there in part counts only what it lacks. The cheaper model, *Turbo*, counts half.
@@ -420,7 +427,8 @@ So a free account has the names, all scores and the first of the sayings in the 
 - **Changed your mind?** **Limit** beside the voice has all of it: the limit, the monthly recording and the names of new players. It holds from the next sentence on, also while a recording goes on, and with 0, nothing is said any more. **Stop** ends a recording, and what is there stays.
 - **Without a limit,** nothing is recorded in the settings. Samples, the names of new players and words for the [speakers](speakers.md) together then count at most 500 characters a month. Whoever removes ElevenLabs from Home Assistant and adds it again starts without a limit.
 - **A recorded voice goes on speaking without the account.** Whether you may share it depends on your plan and on the voice; ask ElevenLabs before you publish one.
-- **Voices of the library** of ElevenLabs need a paid plan. The voices that every account has are enough to begin with.
+- **A voice that ElevenLabs switches off** stands last in the list, with its last day, and a voice that you recorded with one says so as well, also in the [repairs](troubleshooting.md#repairs) of Home Assistant. Whatever is recorded by then goes on speaking. After that day, HomeDarts asks for nothing more with it by itself: ElevenLabs may answer with another voice, which would then say a name in your pack. A tap still records what is missing.
+- **A voice is gone,** or ElevenLabs no longer lets your account use it? The caller goes on with everything that is recorded. HomeDarts notices it once, says so below the voice and, where the voice speaks, in the [repairs](troubleshooting.md#repairs) of Home Assistant, and asks for nothing more by itself, so nothing counts in vain. New names and sentences need another voice then: record one, and the old one stays. **Try again** asks once more, for a single character, such as after you have changed your plan.
 
 Any other voice on the internet that may cost something, such as one of OpenAI, asks for a limit in the same way. Each provider has its own.
 

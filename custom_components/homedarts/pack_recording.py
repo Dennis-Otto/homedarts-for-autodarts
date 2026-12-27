@@ -10,6 +10,7 @@ there later: a pack always knows what it lacks.
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
 import shutil
 from collections.abc import (
@@ -33,7 +34,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .calls import phrases, speaks
 from .const import DOMAIN
-from .elevenlabs import SETTINGS
+from .elevenlabs import SETTINGS, async_ask_voices, last_day
 from .engines import (
     acts,
     async_may_cost,
@@ -70,7 +71,7 @@ from .pack_files import (
 )
 from .sayings import CHEEK, NICE, OFF
 from .spelling import plain
-from .voice_budget import PausedError, Purse, Why, books
+from .voice_budget import PausedError, Purse, VoiceRefusedError, Why, books
 from .voice_names import spoken_as
 from .voices import (
     async_home,
@@ -90,6 +91,8 @@ Step = Callable[[int, int], None]
 SAVE = 25
 # The seconds after which an engine that couldn't say something is asked once more.
 BREATH = 5
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class RecordedPackError(Exception):
@@ -255,7 +258,7 @@ async def _known(hass: HomeAssistant, voice: Voice, mark: Mark) -> Recipe:
         sounds = {file: Sound(text) for file, text in pack_words(say).items()}
     if recipe.feeling is None:
         platform = platform_of(hass, voice.engine)
-        recipe = Recipe(platform, recipe.name, Feeling.LIVELY)
+        recipe = Recipe(platform, recipe.name, Feeling.LIVELY, until=recipe.until)
     return replace(recipe, sounds=sounds)
 
 
@@ -643,8 +646,8 @@ async def async_record_pack(
     into one of the same voice, which then gets what it lacks and what it says otherwise
     than asked now, or, `anew`, every call once more. Files of somebody's own stay in
     either case. Without `players`, as from the action, a pack gets no names, and one of
-    another voice loses those that it has. An engine that may cost is paid from the `purse`,
-    and says no more once `go_on` says no."""
+    another voice loses those that it has with its first new sound, not before. An engine
+    that may cost is paid from the `purse`, and says no more once `go_on` says no."""
     async with _lock(hass):
         folder = packs_folder(hass) / pack
         require_engine(hass, voice.engine)
@@ -654,10 +657,10 @@ async def async_record_pack(
         home = await async_home(hass)
         try:
             before = await hass.async_add_executor_job(read_mark, folder, home)
-            if before and before.voice != voice:
-                # Else its names would be the only ones in the voice of before.
-                before = await _forget(hass, folder, before, (), ())
-                before, anew = replace(before, names=None), True
+            other = before is not None and before.voice != voice
+            anew = anew or other
+            told = before.recipe.until if before and not other else None
+            recipe = replace(recipe, until=last_day(hass, voice, told))
             sounds = (
                 await hass.async_add_executor_job(pack_sounds, folder, home)
             ) or {}
@@ -668,10 +671,12 @@ async def async_record_pack(
             for call in calls if anew else outdated:
                 if call.file in known or call.file not in files:
                     known[call.file] = _outdated(known.get(call.file))
-            named = before.names if before else None
+            old_names = before.names if before else None
+            # Else its names would be the only ones in the voice of before.
+            named = None if other else old_names
             names = None
             if players is not None:
-                names = Names.of(players, spoken_as(hass)).ours(sounds, named or {})
+                names = Names.of(players, spoken_as(hass)).ours(sounds, old_names or {})
                 named = {**(named or {}), **names.files}
                 if not anew and recipe.asks_like(old):
                     # Whoever pays for a name gets it once.
@@ -685,7 +690,7 @@ async def async_record_pack(
                 before.spoken if before else {},
             )
             new = await hass.async_add_executor_job(
-                _begin, hass.config, folder, mark, home
+                _begin, hass.config, folder, before or mark, home
             )
         except ExportFolderError as err:
             raise _no_folder(folder.parent) from err
@@ -705,6 +710,7 @@ async def async_record_pack(
                 why=why,
                 go_on=go_on,
                 step=step,
+                before=before,
             )
         except PausedError:
             raise
@@ -715,8 +721,8 @@ async def async_record_pack(
                 await hass.async_add_executor_job(_leave, folder, home)
 
 
-async def async_voice_of(hass: HomeAssistant, pack: str) -> Voice:
-    """The voice of a pack that was recorded here."""
+async def async_voice_of(hass: HomeAssistant, pack: str) -> tuple[Voice, Recipe]:
+    """The voice of a pack that was recorded here, and how it is asked."""
     found = voice_folder(hass)
     mark = None
     if found is not None and valid_pack(pack):
@@ -724,7 +730,7 @@ async def async_voice_of(hass: HomeAssistant, pack: str) -> Voice:
         mark = await hass.async_add_executor_job(read_mark, found[1] / pack, home)
     if mark is None or mark.voice is None:
         raise _recorded_pack(printable(pack))
-    return mark.voice
+    return mark.voice, mark.recipe
 
 
 async def async_complete_voice_pack(
@@ -800,12 +806,56 @@ async def _forget(
     kept = {key: file for key, file in mark.names.items() if key in here}
     spoken = {file: sound for file, sound in mark.spoken.items() if file not in gone}
     left = replace(mark, names=kept, spoken=spoken)
-    # A name that somebody has spoken themselves is no longer that of the recording.
-    known = {file: mark.spoken[file] for file in gone if file in mark.spoken}
-    own = await hass.async_add_executor_job(own_files, folder, known, known)
-    gone = [file for file in gone if file not in own]
-    await hass.async_add_executor_job(remember, folder, left, gone)
+    recorded = await _recorded_names(hass, folder, mark, gone)
+    await hass.async_add_executor_job(remember, folder, left, recorded)
     return left
+
+
+async def _recorded_names(
+    hass: HomeAssistant, folder: Path, mark: Mark, files: Iterable[str] | None
+) -> set[str]:
+    """Which files of names, all of them with None, the recording has made: one that somebody
+    has spoken themselves is no longer that of it."""
+    names = set((mark.names or {}).values() if files is None else files)
+    known = {file: mark.spoken[file] for file in names if file in mark.spoken}
+    return names - await hass.async_add_executor_job(own_files, folder, known, known)
+
+
+async def async_remember_day(
+    hass: HomeAssistant, pack: str, voice: Voice, recipe: Recipe
+) -> None:
+    """Keep the last day of a voice with its pack, for as long as anybody tells it: once
+    ElevenLabs has switched the voice off, nobody may."""
+    await async_ask_voices(hass, voice.engine)
+    if last_day(hass, voice, recipe.until) == recipe.until:
+        return
+    async with _lock(hass):
+        folder, home = packs_folder(hass) / pack, await async_home(hass)
+        mark = await hass.async_add_executor_job(read_mark, folder, home)
+        if mark is None or mark.voice is None:
+            return
+        until = last_day(hass, mark.voice, mark.recipe.until)
+        mark = replace(mark, recipe=replace(mark.recipe, until=until))
+        try:
+            await hass.async_add_executor_job(remember, folder, mark)
+        except OSError as err:
+            _LOGGER.debug("The voice pack %s keeps nothing: %s", pack, err)
+
+
+async def async_ask_voice(
+    hass: HomeAssistant, pack: str, voice: Voice, recipe: Recipe
+) -> None:
+    """Hear from the provider of a pack whether it still refuses the voice, for the shortest
+    word there is, which nobody hears: a question that fails counts as well."""
+    require_engine(hass, voice.engine)
+    _require_same(hass, voice.engine, recipe)
+    purse = await async_purse(hass, voice, recipe.model)
+    try:
+        await async_say(hass, purse, voice, recipe, Way(), "1", Why.TAP)
+    except (ServiceValidationError, PausedError):
+        raise
+    except HomeAssistantError as err:
+        raise failed(pack, err) from err
 
 
 def _outdated(sound: Sound | None) -> Sound:
@@ -827,10 +877,12 @@ async def _complete(
     why: Why | None = Why.TAP,
     go_on: Callable[[], bool] | None = None,
     step: Step | None = None,
+    before: Mark | None = None,
 ) -> int:
     """Record the names given and, with `calls`, what the pack lacks, the names first, as
     far as the limit of an engine that may cost reaches. Without a reason `why`, it comes by
-    itself."""
+    itself. A pack is as it was `before` until its first new sound where that one speaks in
+    another voice, and goes on so where the voice turns out to be gone."""
     kept = mark
     lacking: list[Call] = []
     unsure: set[str] = set()
@@ -869,8 +921,12 @@ async def _complete(
     if new:
         require_engine(hass, voice.engine)
         _require_same(hass, voice.engine, recipe)
-    if mark != kept:
+    earlier = before if before and before.voice != voice else None
+    if mark != (before or kept) and earlier is None:
         await hass.async_add_executor_job(remember, folder, mark)
+    leave = await _recorded_names(hass, folder, earlier, None) if earlier else set()
+    # Whether the pack is still the one of before.
+    stays = earlier is not None
     sounds, spoken = dict(recipe.sounds or {}), dict(mark.spoken)
     spoke = {call.file for call in new} - {call.file for call in lacking}
 
@@ -899,8 +955,14 @@ async def _complete(
             recorded += 1
             if step is not None:
                 step(recorded, max(recorded, total))
+            if stays:
+                for file in leave:
+                    spoken.pop(file, None)
             (spoken if call.file in spoke else sounds)[call.file] = sound
-            if purse or recorded % SAVE == 0:
+            if stays:
+                stays = False
+                await keep(leave - {call.file})
+            elif purse or recorded % SAVE == 0:
                 # What somebody has paid for, nobody forgets, whatever happens next.
                 await keep()
             if call.file in spoke or recorded % SAVE == 0:
@@ -923,8 +985,14 @@ async def _complete(
         if allowed and allowed.grows and mark.names is not None:
             raise err.by_itself() from err
         raise
+    except VoiceRefusedError:
+        if before and not recorded:
+            # Else it would lack for good whatever was asked of the voice this time.
+            await hass.async_add_executor_job(remember, folder, before)
+            stays = True
+        raise
     finally:
-        if new:
+        if new and not stays:
             await keep()
             tell()
     return recorded

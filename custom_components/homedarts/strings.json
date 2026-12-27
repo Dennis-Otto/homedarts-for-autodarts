@@ -1128,6 +1128,15 @@
     "voice_pack_key": {
       "message": "ElevenLabs no longer takes the key that Home Assistant has. Enter a new one under Settings, Devices & services, ElevenLabs."
     },
+    "voice_gone": {
+      "message": "ElevenLabs no longer has this voice. Choose another one. What is recorded stays and goes on speaking."
+    },
+    "voice_denied": {
+      "message": "ElevenLabs doesn't let your account use this voice. Voices of its library need a paid plan there. Choose another one. What is recorded stays and goes on speaking."
+    },
+    "voice_over": {
+      "message": "ElevenLabs switched its default voices off on December 31, 2026, and this is one of them. Choose another one. What is recorded stays and goes on speaking."
+    },
     "voice_pack_not_counted": {
       "message": "Home Assistant couldn't write down what the next call costs, so nothing more is recorded. Look whether its disk is full."
     },
@@ -1717,6 +1726,22 @@
     "voice_unlimited": {
       "title": "A voice of {engine} is recorded without a limit",
       "description": "An automation or a script records a voice pack with {engine}. That voice may cost money, and nobody has said how much it may be. Set a limit for the month: in the field **Limit** of the action *Generate voice pack*, or beside the pack in the settings of the caller. HomeDarts then never records more characters in a month."
+    },
+    "voice_gone": {
+      "title": "The voice {voice} is gone at ElevenLabs",
+      "description": "ElevenLabs no longer has the voice with which {voice} was recorded. The caller goes on with everything that is recorded, but the names of new players, new calls and new sentences no longer come.\n\nFor those, record another voice in the settings of the caller, under **Record a better voice**, and choose it where {voice} speaks now:\n\n{places}\n\nWhat is recorded stays. This notice goes by itself once another voice speaks there, or once ElevenLabs has this one again."
+    },
+    "voice_denied": {
+      "title": "ElevenLabs refuses the voice {voice}",
+      "description": "ElevenLabs doesn't let your account use the voice with which {voice} was recorded. Voices of its library need a paid plan there. The caller goes on with everything that is recorded, but the names of new players, new calls and new sentences no longer come.\n\nFor those, record another voice in the settings of the caller, under **Record a better voice**, and choose it where {voice} speaks now:\n\n{places}\n\nOr tap **Try again** beside {voice} once your plan allows it. What is recorded stays, and this notice goes by itself once another voice speaks there, or this one is allowed."
+    },
+    "voice_over": {
+      "title": "ElevenLabs has switched the voice {voice} off",
+      "description": "{voice} was recorded with one of the default voices of ElevenLabs, which it switched off on December 31, 2026. The caller goes on with everything that is recorded, but the names of new players, new calls and new sentences no longer come by themselves: ElevenLabs may answer with another voice.\n\nFor those, record another voice in the settings of the caller, under **Record a better voice**, and choose it where {voice} speaks now:\n\n{places}\n\nWhat is recorded stays. This notice goes by itself once another voice speaks there."
+    },
+    "voice_leaving": {
+      "title": "ElevenLabs switches the voice {voice} off on December 31, 2026",
+      "description": "{voice} was recorded with one of the default voices of ElevenLabs, and those are gone after December 31, 2026. What is recorded by then stays and goes on speaking.\n\nSo record until then what is missing, in the settings of the caller: under **Names and words**, add everybody who may play one day, and tap the button that records new calls beside {voice}. For whatever comes later, record another voice, and choose it where {voice} speaks now:\n\n{places}\n\nThis notice goes by itself after that day, or once another voice speaks there."
     }
   },
   "services": {

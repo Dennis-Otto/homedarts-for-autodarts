@@ -24,17 +24,26 @@ import logging
 import re
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import asdict, dataclass
+from datetime import date
 from typing import Any, NamedTuple
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
 from .moods import ELEVENLABS, EXPRESSIVE
 from .pack_files import Voice
-from .voice_budget import OutOfCreditsError, PausedError, counted
+from .voice_budget import (
+    OutOfCreditsError,
+    PausedError,
+    Refusal,
+    VoiceRefusedError,
+    counted,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -43,6 +52,25 @@ _LOGGER = logging.getLogger(__name__)
 SETTINGS = {"similarity_boost": 0.75}
 # What its errors say when the credits of the month are used up, now and in earlier years.
 _NO_CREDITS = {"insufficient_credits", "quota_exceeded"}
+# What they say of a voice that it doesn't have, and of one that is not for this account, or not
+# with that model, such as one of its library without a paid plan
+# (https://elevenlabs.io/docs/eleven-api/resources/errors). Anything else may pass, such as a
+# bill that is still open.
+_GONE = {"voice_not_found"}
+_DENIED = {
+    *("voice_access_denied", "subscription_required", "feature_not_available"),
+    "paid_plan_required",
+}
+# The voices that it once gave to every account, which it calls default voices today and
+# premade in its answers, and their last day
+# (https://elevenlabs.io/docs/overview/capabilities/voices).
+_PREMADE = "premade"
+DEFAULTS_END = date(2026, 12, 31)
+# The voices of an account by its engine, where Home Assistant doesn't keep them, with what its
+# integration kept when they were asked for.
+LISTS: HassKey[dict[str, tuple[Any, list[Any]]]] = HassKey(
+    f"{DOMAIN}_elevenlabs_voices"
+)
 # The head of an answer in which it says what the sentence has cost, in credits.
 _COST = "character-cost"
 # The seconds for a look at the account.
@@ -132,7 +160,7 @@ def announcers(hass: HomeAssistant, engine: str, voices: Mapping[Any, str]) -> s
     """The voices that suit a caller, of those with their names: by what ElevenLabs says
     of them, where the integration keeps it."""
     texts = dict(voices)
-    for voice in getattr(_runtime(hass, engine), "voices", None) or []:
+    for voice in _told(hass, engine):
         known = getattr(voice, "voice_id", None)
         if known in texts:
             labels = getattr(voice, "labels", None)
@@ -142,27 +170,91 @@ def announcers(hass: HomeAssistant, engine: str, voices: Mapping[Any, str]) -> s
     return {voice for voice, text in texts.items() if _ANNOUNCER.search(text)}
 
 
+@callback
+def _told(hass: HomeAssistant, engine: str) -> list[Any]:
+    """What ElevenLabs has told of the voices of the account, as far as anybody keeps it."""
+    runtime = _runtime(hass, engine)
+    asked, voices = hass.data.get(LISTS, {}).get(engine, (None, []))
+    kept = getattr(runtime, "voices", voices if runtime is asked else None)
+    return kept if isinstance(kept, list) else []
+
+
+async def async_ask_voices(hass: HomeAssistant, engine: str) -> None:
+    """Home Assistant keeps the voices of the account since 2026.11. An earlier one asks for
+    them when it starts, and so does HomeDarts then, once, which is free: else nobody would
+    know which of them ElevenLabs switches off."""
+    runtime, client = _runtime(hass, engine), client_of(hass, engine)
+    lists = hass.data.setdefault(LISTS, {})
+    known = hasattr(runtime, "voices") or lists.get(engine, (None,))[0] is runtime
+    if client is None or known:
+        return
+    answer = await _ask(hass, lambda: client.voices.get_all)
+    if isinstance(voices := getattr(answer, "voices", None), list):
+        lists[engine] = runtime, voices
+
+
+@callback
+def _leave(hass: HomeAssistant, engine: str) -> dict[Any, bool]:
+    """Whether ElevenLabs switches each voice off, of those of which anybody knows what they
+    are. One that somebody has taken from its library stays, whatever it is called."""
+    return {
+        getattr(voice, "voice_id", None): voice.category == _PREMADE
+        and getattr(voice, "sharing", None) is None
+        for voice in _told(hass, engine)
+        if getattr(voice, "category", None)
+    }
+
+
+@callback
+def leaving(hass: HomeAssistant, engine: str) -> set[Any]:
+    """The voices that ElevenLabs switches off."""
+    return {voice for voice, leaves in _leave(hass, engine).items() if leaves}
+
+
+@callback
+def switched_off(hass: HomeAssistant, engine: str) -> set[Any]:
+    """Those that it has switched off by now, whatever it still tells of them."""
+    return leaving(hass, engine) if is_over(DEFAULTS_END) else set()
+
+
+@callback
+def last_day(hass: HomeAssistant, voice: Voice, known: date | None) -> date | None:
+    """The last day of a voice that ElevenLabs switches off, None for any other. Once it is
+    gone, or while ElevenLabs doesn't answer, nobody tells, and what was `known` holds."""
+    leaves = _leave(hass, voice.engine).get(voice.voice)
+    if leaves is None:
+        return known
+    return DEFAULTS_END if leaves else None
+
+
+@callback
+def is_over(until: date | None) -> bool:
+    """Whether the last day of a voice is over."""
+    return until is not None and dt_util.now().date() > until
+
+
+async def _ask(hass: HomeAssistant, question: Callable[[], Any]) -> Any:
+    """What the client answers, None where it doesn't."""
+    try:
+        async with asyncio.timeout(_LOOK):
+            # The client reads each part of itself from the disk when it is first used.
+            method = await hass.async_add_executor_job(question)
+            return await method()
+    except Exception as err:
+        _LOGGER.debug("ElevenLabs told nothing: %s", type(err).__name__)
+        return None
+
+
 async def async_account(hass: HomeAssistant, engine: str) -> Account:
     """What the account has. Both questions are free, and neither has to be answered: the
     key of Home Assistant may see the models, but the credits only with one more
     permission."""
     client = client_of(hass, engine)
-
-    async def ask(question: Callable[[], Any]) -> Any:
-        try:
-            async with asyncio.timeout(_LOOK):
-                # The client reads each part of itself from the disk when it is first used.
-                method = await hass.async_add_executor_job(question)
-                return await method()
-        except Exception as err:
-            _LOGGER.debug("ElevenLabs told nothing: %s", type(err).__name__)
-            return None
-
     if client is None:
         return Account(_models(None))
     models, credits = await asyncio.gather(
-        ask(lambda: client.models.list),
-        ask(lambda: client.user.subscription.get),
+        _ask(hass, lambda: client.models.list),
+        _ask(hass, lambda: client.user.subscription.get),
     )
     limit = getattr(credits, "character_limit", None)
     used = getattr(credits, "character_count", None)
@@ -275,21 +367,41 @@ def _begun(convert: Any, voice: str | None, how: dict[str, Any], has: str) -> An
     return None
 
 
+def _answer(err: BaseException) -> tuple[Any, dict[str, Any], set[Any]]:
+    """The error of the client in an error, also in one of Home Assistant, None without one,
+    with what ElevenLabs says in it, and its codes."""
+    source = next((one for one in (err, *err.args) if hasattr(one, "body")), None)
+    body = getattr(source, "body", None)
+    detail = body.get("detail") if isinstance(body, dict) else None
+    detail = detail if isinstance(detail, dict) else {}
+    return source, detail, {detail.get("code"), detail.get("status")}
+
+
+def refusal_of(err: BaseException) -> Refusal | None:
+    """Whether ElevenLabs refuses the voice that it was asked for, whatever it shall say.
+    None for whatever may pass, such as without an answer, with a key that it doesn't take or
+    with a bill that is still open, and for an answer that nobody knows."""
+    says = _answer(err)[2]
+    if _GONE & says:
+        return Refusal.GONE
+    return Refusal.DENIED if _DENIED & says else None
+
+
 def explained(err: Exception) -> HomeAssistantError:
     """An error of ElevenLabs in its own words, also one that came through Home Assistant,
     and never with the head of its answer, which is nobody's business."""
     if isinstance(err, PausedError):
         return err
-    source = next((one for one in (err, *err.args) if hasattr(one, "body")), None)
+    source, detail, says = _answer(err)
     if source is None:
         if isinstance(err, HomeAssistantError):
             return err
         return HomeAssistantError(str(err) or type(err).__name__)
-    detail = source.body.get("detail") if isinstance(source.body, dict) else None
-    detail = detail if isinstance(detail, dict) else {}
-    says = {detail.get("code"), detail.get("status")}
     if _NO_CREDITS & says:
         return OutOfCreditsError()
+    if refusal := refusal_of(err):
+        _LOGGER.debug("ElevenLabs refuses a voice: %s", detail.get("message"))
+        return VoiceRefusedError(refusal)
     if "invalid_api_key" in says:
         return HomeAssistantError(
             translation_domain=DOMAIN, translation_key="voice_pack_key"

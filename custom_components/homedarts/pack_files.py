@@ -17,6 +17,7 @@ import re
 from collections import Counter
 from collections.abc import Container, Iterable, Mapping
 from dataclasses import asdict, dataclass, field
+from datetime import date
 from pathlib import Path, PurePath
 from typing import Any
 from zlib import crc32
@@ -88,8 +89,8 @@ class Recipe:
     """How the sounds of a pack were made: the integration of the engine, what people call
     the voice, how much feeling it has, how each mood was asked for, each sound by the
     name of its file, and of an engine that has them, its model and the settings that hold
-    for every mood. No sounds at all in a pack from before 2.20, which was given the words
-    of the screen."""
+    for every mood. `until` is the last day of a voice that its provider switches off. No
+    sounds at all in a pack from before 2.20, which was given the words of the screen."""
 
     platform: str | None = None
     name: str | None = None
@@ -98,6 +99,7 @@ class Recipe:
     sounds: Mapping[str, Sound] | None = None
     model: str | None = None
     settings: Mapping[str, float] = field(default_factory=dict)
+    until: date | None = None
 
     def way(self, mood: Mood | None) -> Way:
         """How the engine is asked for a mood; for one that the voice lacks as for a calm
@@ -345,7 +347,15 @@ def read_recipe(saved: dict[str, Any]) -> Recipe:
         _read_sounds(saved.get("sounds")),
         model if (model := _word(saved.get("model"))) in EXPRESSIVE else None,
         read_numbers(saved.get("settings")),
+        _read_day(saved.get("until")),
     )
+
+
+def _read_day(saved: object) -> date | None:
+    try:
+        return date.fromisoformat(str(saved))
+    except ValueError:
+        return None
 
 
 def _read_sounds(saved: object) -> dict[str, Sound] | None:
@@ -408,6 +418,8 @@ def recipe_text(mark: Mark) -> str:
         "feeling": recipe.feeling,
         "moods": {mood: way.kept() for mood, way in recipe.ways.items()},
     }
+    if recipe.until is not None:
+        kept["until"] = recipe.until.isoformat()
     if recipe.sounds is not None:
         kept["sounds"] = _sounds(recipe.sounds)
     return json.dumps(kept, ensure_ascii=False, indent=1)

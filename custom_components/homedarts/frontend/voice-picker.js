@@ -12,7 +12,7 @@
 import { callerSounds, voicePack, voicePackName } from "./caller.js";
 import { callerAudio, callerVoice, loadSound, playCall, resumeCaller, silenceCaller, soundUrl, utter } from "./caller-voice.js";
 import { profileNames } from "./players.js";
-import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, language, TEXT, translate, voiceLanguage } from "./texts.js";
+import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, formatter, language, TEXT, translate, voiceLanguage } from "./texts.js";
 import { VoiceNames } from "./voice-names.js";
 
 export const VOICE_FIELD_TYPE = "homedarts_voice";
@@ -27,6 +27,8 @@ const ELEVENLABS = "elevenlabs";
 const CONNECT = `/config/integrations/dashboard/add?domain=${ELEVENLABS}`;
 // And where it says what is wrong with one that is there.
 const REPAIR = `/config/integrations/integration/${ELEVENLABS}`;
+// What a pack says whose voice its provider refuses, or has switched off, by the reason.
+const REFUSALS = { gone: "voice_gone", denied: "voice_denied", over: "voice_over" };
 const PIPER_DOCS = "https://www.home-assistant.io/integrations/piper/";
 
 // How many characters whole sentences may use in an evening, where nobody says otherwise, and a
@@ -48,7 +50,7 @@ export const VOICE_CSS = `
   label { flex: 1 1 180px; display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; overflow-wrap: anywhere; }
   label small { display: block; color: var(--secondary-text-color); font-size: 12px; }
   input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary-color); flex: none; }
-  .engine > div { flex: 1 1 100%; }
+  .engine > div, .voice > p { flex: 1 1 100%; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
   .feeling { margin: 12px 0; }
   .feeling legend { font-size: 14px; font-weight: 600; }
@@ -74,6 +76,7 @@ export const VOICE_CSS = `
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
   .name button { flex: none; padding: 8px 12px; }
   .names, .better { margin-top: 8px; }
+  .names { margin-right: 12px; }
   .box { margin-top: 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--divider-color); }
   .box a { display: inline-block; margin: 4px 0 8px; }
   progress { width: 100%; height: 8px; accent-color: var(--primary-color); }
@@ -121,9 +124,11 @@ export function voiceElements(Base) {
       this._question = null;
       this._limitOf = null;
       this._recordsThen = false;
-      // The engine whose sample is on its way, and whether ElevenLabs is there without an answer.
+      // The engine whose sample is on its way, and whether ElevenLabs is there without an answer or
+      // without a voice.
       this._speaking = null;
       this._elevenOff = false;
+      this._elevenEmpty = false;
       // A tap that leaves a field changes the page between its press and its release, and what is
       // drawn anew by then never hears of the tap, or closes the list that it has just opened. So
       // nothing is drawn until it is over: until the release, or until something in the list is
@@ -418,6 +423,7 @@ export function voiceElements(Base) {
       const answer = await this._ask({ type: "homedarts/voice_engines", language: this._asksFor() }, { engines: [] });
       this._engines = answer.engines;
       this._elevenOff = answer.elevenlabs_off === true;
+      this._elevenEmpty = answer.elevenlabs_empty === true;
       this._draw();
     }
 
@@ -609,22 +615,26 @@ export function voiceElements(Base) {
       return rows.join("");
     }
 
-    _packRow({ pack, sounds, recorded, missing, budget, refused, own: files }, own, recording) {
+    _packRow({ pack, sounds, recorded, missing, budget, refused, voice_refused: silent, until, own: files }, own, recording) {
       const words = [this._t(recorded ? "voice_recorded" : "voice_copied", { count: sounds })];
-      if (budget && missing) {
+      // Of a voice that its provider refuses, nothing more comes, whatever is missing. One whose
+      // last day is over may still say it, with a tap.
+      const gone = silent && silent !== "over";
+      if (budget && missing && !gone) {
         words.push(this._t("voice_lacks", this._numbers({ count: missing, characters: budget.missing })));
         const { account } = this._engines?.find(({ engine }) => engine === budget.engine) ?? {};
         const fits = budget.limit === null ? null : this._fits(budget.missing, budget, account);
         if (fits !== null) words.push(this._t("voice_lacks_later", this._numbers({ count: fits })));
       }
-      if (budget?.grows && missing) words.push(this._t("voice_grows", this._numbers({ spent: budget.spent, limit: budget.limit })));
+      if (budget?.grows && missing && !silent) words.push(this._t("voice_grows", this._numbers({ spent: budget.spent, limit: budget.limit })));
       if (files) words.push(this._t("voice_own", { count: files }));
       if (refused) words.push(this._t("voice_takes_refused"));
       const hint = words.join(". ");
+      const note = silent ? this._t(REFUSALS[silent], { date: until && this._day(until) }) : this._untilHint(until);
       const complete =
-        this._admin && missing && !recording
+        this._admin && (missing || gone) && !recording
           ? `<button type="button" data-do="_complete" data-pack="${escapeHtml(pack)}" data-focus="complete ${escapeHtml(pack)}">` +
-            `${escapeHtml(this._t("voice_complete", { count: missing }))}</button>`
+            `${escapeHtml(this._t(gone ? "voice_again" : "voice_complete", { count: missing }))}</button>`
           : "";
       const limit =
         this._admin && budget
@@ -632,7 +642,17 @@ export function voiceElements(Base) {
               aria-label="${escapeHtml(this._t("voice_budget_of", { name: pack }))}">${escapeHtml(this._t("voice_budget"))}</button>`
           : "";
       const shown = limit && this._limitOf === pack ? this._limitBox(pack, budget) : "";
-      return this._row(pack, pack, hint, pack === own, "_pack", limit + complete) + shown;
+      return this._row(pack, pack, hint, pack === own, "_pack", limit + complete, note) + shown;
+    }
+
+    // The last day of a voice that its provider switches off, the same day in every time zone.
+    _day(until, month = "long") {
+      const how = { day: "numeric", month, year: "numeric", timeZone: "UTC" };
+      return formatter("date", language(this._hass), how).format(new Date(until));
+    }
+
+    _untilHint(until) {
+      return until ? this._t("voice_until_hint", { date: this._day(until) }) : "";
     }
 
     // What a pack may cost, for whoever changes their mind or has never been asked.
@@ -668,14 +688,14 @@ export function voiceElements(Base) {
       if (records) await this._start({ pack });
     }
 
-    _row(value, name, hint, checked, sample = "", more = "") {
+    _row(value, name, hint, checked, sample = "", more = "", note = "") {
       const focus = escapeHtml(value);
       const listen = sample
         ? `<button type="button" data-do="${sample}" data-pack="${focus}" data-focus="listen ${focus}" ` +
           `aria-label="${escapeHtml(this._t("voice_listen_to", { name }))}">▶ ${escapeHtml(this._t("voice_listen"))}</button>`
         : "";
       return `<div class="voice"><label><input type="radio" name="voice" value="${focus}" data-focus="voice ${focus}"${checked ? " checked" : ""}>
-        <span>${escapeHtml(name)}<small>${escapeHtml(hint)}</small></span></label>${more}${listen}</div>`;
+        <span>${escapeHtml(name)}<small>${escapeHtml(hint)}</small></span></label>${more}${listen}${note ? `<p>${escapeHtml(note)}</p>` : ""}</div>`;
     }
 
     // Nothing is counted before the engine has said its first words.
@@ -709,12 +729,13 @@ export function voiceElements(Base) {
     }
 
     // ElevenLabs stands here also before somebody has connected it, and while it doesn't answer,
-    // as with a key that is no longer valid: connecting it once more would only make a second one.
+    // as with a key that is no longer valid, or has no voice: connecting it once more would only
+    // make a second one.
     _connect() {
-      const off = this._elevenOff;
-      const words = off ? ["voice_eleven_off"] : ["voice_eleven", "voice_eleven_key"];
+      const wrong = (this._elevenOff && "voice_eleven_off") || (this._elevenEmpty && "voice_eleven_empty");
+      const words = wrong ? [wrong] : ["voice_eleven", "voice_eleven_key"];
       return `<div class="engine"><div><strong>ElevenLabs</strong>${words.map((key) => `<p>${escapeHtml(this._t(key))}</p>`).join("")}</div>
-        <a href="${off ? REPAIR : CONNECT}" target="_blank" rel="noreferrer">${escapeHtml(this._t(off ? "voice_eleven_look" : "voice_eleven_connect"))}</a></div>`;
+        <a href="${wrong ? REPAIR : CONNECT}" target="_blank" rel="noreferrer">${escapeHtml(this._t(wrong ? "voice_eleven_look" : "voice_eleven_connect"))}</a></div>`;
     }
 
     _numbers(values) {
@@ -807,7 +828,11 @@ export function voiceElements(Base) {
       // Whatever every voice has is worth no word beside each.
       const some = voices.some(({ moods }) => !moods.length);
       const kind = ({ announcer, moods }) => (announcer ? "voice_announcer" : some && moods.length ? "voice_with_moods" : null);
-      const listed = (voice) => (kind(voice) ? this._t(kind(voice), { voice: called(voice) }) : called(voice));
+      // One that goes is no longer praised for anything.
+      const listed = (voice) => {
+        if (voice.until) return this._t("voice_until", { voice: called(voice), date: this._day(voice.until, "numeric") });
+        return kind(voice) ? this._t(kind(voice), { voice: called(voice) }) : called(voice);
+      };
       const options = voices.map((voice, number) => `<option value="${number}">${escapeHtml(listed(voice))}</option>`).join("");
       // A single voice needs no list to choose from.
       const several = voices.length > 1;
@@ -815,8 +840,10 @@ export function voiceElements(Base) {
       const label = escapeHtml(this._t("voice_of", { name }));
       const list = `<select data-index="${index}" data-focus="select ${index}" aria-label="${label}">${options}</select>`;
       const missing = more ? `<p>${escapeHtml(this._t("voice_more_moods", { voice: more }))}</p>` : "";
+      const leaves = this._untilHint(this._voiceOf(index).until);
       return `<div class="engine"><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(this._t(atHome ? "voice_at_home" : "voice_in_cloud"))}</p>${missing}</div>
         ${several ? list : ""}
+        ${leaves ? `<div><p>${escapeHtml(leaves)}</p></div>` : ""}
         ${this._models(engine, index)}
         ${this._moods(this._voiceOf(index).moods, index)}
         ${this._costs(engine, index)}

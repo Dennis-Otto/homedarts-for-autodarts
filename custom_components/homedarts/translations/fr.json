@@ -1128,6 +1128,15 @@
     "voice_pack_key": {
       "message": "ElevenLabs n'accepte plus la clé que possède Home Assistant. Saisissez-en une nouvelle sous Paramètres, Appareils et services, ElevenLabs."
     },
+    "voice_gone": {
+      "message": "ElevenLabs n'a plus cette voix. Choisissez-en une autre. Ce qui est enregistré reste et continue de parler."
+    },
+    "voice_denied": {
+      "message": "ElevenLabs ne laisse pas votre compte utiliser cette voix. Les voix de sa bibliothèque y demandent un abonnement payant. Choisissez-en une autre. Ce qui est enregistré reste et continue de parler."
+    },
+    "voice_over": {
+      "message": "ElevenLabs a désactivé ses voix par défaut le 31 décembre 2026, et celle-ci en fait partie. Choisissez-en une autre. Ce qui est enregistré reste et continue de parler."
+    },
     "voice_pack_not_counted": {
       "message": "Home Assistant n'a pas pu noter ce que coûte l'annonce suivante, donc rien d'autre n'est enregistré. Vérifiez si le stockage est plein."
     },
@@ -1717,6 +1726,22 @@
     "voice_unlimited": {
       "title": "Une voix de {engine} est enregistrée sans limite",
       "description": "Une automatisation ou un script enregistre un pack de voix avec {engine}. Cette voix peut coûter de l'argent, et personne n'a dit combien. Fixez une limite pour le mois\u00a0: dans le champ **Limite** de l'action *Générer un pack de voix* ou à côté du pack dans les réglages de l'annonceur. HomeDarts n'enregistre alors jamais plus de caractères en un mois."
+    },
+    "voice_gone": {
+      "title": "ElevenLabs n'a plus la voix {voice}",
+      "description": "ElevenLabs n'a plus la voix avec laquelle {voice} a été enregistrée. L'annonceur continue avec tout ce qui est enregistré, mais les noms des nouveaux joueurs, les nouvelles annonces et les nouvelles phrases ne viennent plus.\n\nPour eux, enregistrez une autre voix dans les réglages de l'annonceur, sous **Enregistrer une meilleure voix**, et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nCe qui est enregistré reste. Cet avis disparaît de lui-même dès qu'une autre voix y parle ou qu'ElevenLabs a de nouveau celle-ci."
+    },
+    "voice_denied": {
+      "title": "ElevenLabs refuse la voix {voice}",
+      "description": "ElevenLabs ne laisse pas votre compte utiliser la voix avec laquelle {voice} a été enregistrée. Les voix de sa bibliothèque y demandent un abonnement payant. L'annonceur continue avec tout ce qui est enregistré, mais les noms des nouveaux joueurs, les nouvelles annonces et les nouvelles phrases ne viennent plus.\n\nPour eux, enregistrez une autre voix dans les réglages de l'annonceur, sous **Enregistrer une meilleure voix**, et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nOu touchez **Réessayer** à côté de {voice} une fois que votre abonnement la permet. Ce qui est enregistré reste, et cet avis disparaît de lui-même dès qu'une autre voix y parle ou que celle-ci est permise."
+    },
+    "voice_over": {
+      "title": "ElevenLabs a désactivé la voix {voice}",
+      "description": "{voice} a été enregistrée avec l'une des voix par défaut d'ElevenLabs, qui les a désactivées le 31 décembre 2026. L'annonceur continue avec tout ce qui est enregistré, mais les noms des nouveaux joueurs, les nouvelles annonces et les nouvelles phrases ne viennent plus d'eux-mêmes\u00a0: ElevenLabs répond peut-être avec une autre voix.\n\nPour eux, enregistrez une autre voix dans les réglages de l'annonceur, sous **Enregistrer une meilleure voix**, et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nCe qui est enregistré reste. Cet avis disparaît de lui-même dès qu'une autre voix y parle."
+    },
+    "voice_leaving": {
+      "title": "ElevenLabs désactive la voix {voice} le 31 décembre 2026",
+      "description": "{voice} a été enregistrée avec l'une des voix par défaut d'ElevenLabs, qui n'existent plus après le 31 décembre 2026. Ce qui est enregistré d'ici là reste et continue de parler.\n\nEnregistrez donc d'ici là ce qui manque, dans les réglages de l'annonceur\u00a0: ajoutez sous **Noms et mots** tous ceux qui joueront peut-être un jour, et touchez à côté de {voice} le bouton qui enregistre de nouvelles annonces. Pour ce qui vient plus tard, enregistrez une autre voix et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nCet avis disparaît de lui-même après ce jour, ou dès qu'une autre voix y parle."
     }
   },
   "services": {

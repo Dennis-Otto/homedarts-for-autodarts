@@ -1128,6 +1128,15 @@
     "voice_pack_key": {
       "message": "ElevenLabs accepteert de sleutel van Home Assistant niet meer. Vul een nieuwe in bij Instellingen, Apparaten & diensten, ElevenLabs."
     },
+    "voice_gone": {
+      "message": "ElevenLabs heeft deze stem niet meer. Kies een andere. Wat opgenomen is, blijft en spreekt verder."
+    },
+    "voice_denied": {
+      "message": "ElevenLabs laat je account deze stem niet gebruiken. Stemmen uit de bibliotheek hebben daar een betaald abonnement nodig. Kies een andere. Wat opgenomen is, blijft en spreekt verder."
+    },
+    "voice_over": {
+      "message": "ElevenLabs heeft zijn standaardstemmen op 31 december 2026 uitgeschakeld, en deze is er een van. Kies een andere. Wat opgenomen is, blijft en spreekt verder."
+    },
     "voice_pack_not_counted": {
       "message": "Home Assistant kon niet opschrijven wat de volgende call kost, dus er wordt niets meer opgenomen. Kijk of de opslag vol is."
     },
@@ -1717,6 +1726,22 @@
     "voice_unlimited": {
       "title": "Een stem van {engine} wordt zonder limiet opgenomen",
       "description": "Een automatisering of een script neemt met {engine} een stempakket op. Die stem kan geld kosten, en niemand heeft gezegd hoeveel. Stel een limiet voor de maand in: in het veld **Limiet** van de actie *Stempakket maken* of naast het pakket in de instellingen van de caller. HomeDarts neemt dan in een maand nooit meer tekens op."
+    },
+    "voice_gone": {
+      "title": "ElevenLabs heeft de stem {voice} niet meer",
+      "description": "ElevenLabs heeft de stem niet meer waarmee {voice} is opgenomen. De caller gaat verder met alles wat opgenomen is, maar namen van nieuwe spelers, nieuwe teksten en nieuwe zinnen komen er niet meer bij.\n\nNeem daarvoor in de instellingen van de caller onder **Betere stem opnemen** een andere stem op en kies die waar nu {voice} spreekt:\n\n{places}\n\nWat opgenomen is, blijft. Deze melding verdwijnt vanzelf zodra daar een andere stem spreekt of ElevenLabs deze weer heeft."
+    },
+    "voice_denied": {
+      "title": "ElevenLabs weigert de stem {voice}",
+      "description": "ElevenLabs laat je account de stem niet gebruiken waarmee {voice} is opgenomen. Stemmen uit de bibliotheek hebben daar een betaald abonnement nodig. De caller gaat verder met alles wat opgenomen is, maar namen van nieuwe spelers, nieuwe teksten en nieuwe zinnen komen er niet meer bij.\n\nNeem daarvoor in de instellingen van de caller onder **Betere stem opnemen** een andere stem op en kies die waar nu {voice} spreekt:\n\n{places}\n\nOf tik naast {voice} op **Opnieuw proberen** zodra je abonnement ze toelaat. Wat opgenomen is, blijft, en deze melding verdwijnt vanzelf zodra daar een andere stem spreekt of deze is toegestaan."
+    },
+    "voice_over": {
+      "title": "ElevenLabs heeft de stem {voice} uitgeschakeld",
+      "description": "{voice} is opgenomen met een van de standaardstemmen van ElevenLabs, en die heeft ElevenLabs op 31 december 2026 uitgeschakeld. De caller gaat verder met alles wat opgenomen is, maar namen van nieuwe spelers, nieuwe teksten en nieuwe zinnen komen er niet meer vanzelf bij: ElevenLabs antwoordt misschien met een andere stem.\n\nNeem daarvoor in de instellingen van de caller onder **Betere stem opnemen** een andere stem op en kies die waar nu {voice} spreekt:\n\n{places}\n\nWat opgenomen is, blijft. Deze melding verdwijnt vanzelf zodra daar een andere stem spreekt."
+    },
+    "voice_leaving": {
+      "title": "ElevenLabs schakelt de stem {voice} op 31 december 2026 uit",
+      "description": "{voice} is opgenomen met een van de standaardstemmen van ElevenLabs, en die zijn er na 31 december 2026 niet meer. Wat tot dan opgenomen is, blijft en spreekt verder.\n\nNeem daarom tot die dag op wat nog ontbreekt, in de instellingen van de caller: voeg onder **Namen en woorden** iedereen toe die ooit mee kan spelen, en tik naast {voice} op de knop die nieuwe teksten opneemt. Neem voor wat later komt een andere stem op en kies die waar nu {voice} spreekt:\n\n{places}\n\nDeze melding verdwijnt vanzelf na die dag, of zodra daar een andere stem spreekt."
     }
   },
   "services": {

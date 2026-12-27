@@ -17,9 +17,9 @@ from __future__ import annotations
 import asyncio
 import math
 from collections.abc import Awaitable, Callable, Iterable, Mapping
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import timedelta
-from enum import Enum
+from enum import Enum, StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -27,15 +27,18 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
-from .pack_files import Mark, read_mark
+from .pack_files import Mark, Voice, read_mark
 from .voices import async_home, voice_folder
 
 BOOKS: HassKey[Books] = HassKey(f"{DOMAIN}_voice_budget")
+# Sent when a provider refuses a voice, and when it speaks with one again.
+VOICE_NOTED = f"{DOMAIN}_voice_noted"
 STORAGE_KEY = f"{DOMAIN}.voice_budget"
 # The repair for an automation that records without a limit.
 UNLIMITED = "voice_unlimited"
@@ -126,6 +129,32 @@ class OutOfCreditsError(PausedError):
         super().__init__("voice_pack_no_credits")
 
 
+class Refusal(StrEnum):
+    """Why nobody asks for anything in a voice without a tap: its provider has it no more, or
+    not for this account, or has said that it switches it off on a day that is over. What it
+    says of the last one, nobody knows, and it may speak in another voice."""
+
+    GONE = "gone"
+    DENIED = "denied"
+    OVER = "over"
+
+
+_REFUSALS = {
+    Refusal.GONE: "voice_gone",
+    Refusal.DENIED: "voice_denied",
+    Refusal.OVER: "voice_over",
+}
+
+
+class VoiceRefusedError(HomeAssistantError):
+    """A voice is refused, and would be the next time as well. What was recorded with it
+    stays, and the other voices of its provider speak."""
+
+    def __init__(self, refusal: Refusal) -> None:
+        super().__init__(translation_domain=DOMAIN, translation_key=_REFUSALS[refusal])
+        self.refusal = refusal
+
+
 @dataclass(frozen=True)
 class Allowance:
     """What somebody allows an engine in a month, and what it has said. A `limit` of 0
@@ -135,7 +164,9 @@ class Allowance:
     `before` was said in the month before by a clock that nobody could confirm: it counts
     again in a month of the account that ends before `upto`. `month` counts the months.
     `show` is how much of the limit whole sentences may use in one evening, 0 for none, and
-    `shown` what they have used in the one that ends at `dawn`."""
+    `shown` what they have used in the one that ends at `dawn`. `refused` are the voices that
+    the provider has refused, by their identifier, or by that and the model where another one
+    may do: nobody asks for one again without a tap."""
 
     limit: int | None = None
     names: bool = False
@@ -149,6 +180,12 @@ class Allowance:
     show: int = 0
     shown: float = 0
     dawn: float = 0
+    refused: Mapping[str, Refusal] = field(default_factory=dict)
+
+    def refusal(self, voice: Voice, model: str | None) -> Refusal | None:
+        """Why the provider refuses a voice, None for one that it speaks with."""
+        known = (self.refused.get(key) for key in _keys(voice, model))
+        return next(filter(None, known), None)
 
     def bound(self, why: Why, cap: float = math.inf) -> float:
         """How many characters the engine may say in the month for something."""
@@ -162,6 +199,13 @@ class Allowance:
         """How many of them are left."""
         left = self.bound(why, cap) - self.spent
         return min(left, self.show - self.shown) if why is Why.SHOW else left
+
+
+def _keys(voice: Voice, model: str | None) -> tuple[str, str]:
+    """What the refusal of a voice is kept under: that of the voice, which it has no more
+    with any model, and that of the voice with a model, which a plan may lack."""
+    one = voice.voice or ""
+    return one, f"{one} {model}" if model else one
 
 
 @dataclass(frozen=True)
@@ -336,6 +380,25 @@ class Books:
         if changes.get("limit") is not None:
             ir.async_delete_issue(self._hass, DOMAIN, f"{UNLIMITED}_{engine}")
 
+    async def async_note(
+        self, voice: Voice, model: str | None, refusal: Refusal | None
+    ) -> None:
+        """Remember that the provider refuses a voice, or that it no longer does. Each
+        answer takes the place of what was known of the voice, and of it with the model."""
+        async with self._lock:
+            key, (one, with_model) = self._key(voice.engine), _keys(voice, model)
+            now = (await self._known()).get(key, Allowance())
+            refused = {
+                name: why
+                for name, why in now.refused.items()
+                if name not in (one, with_model)
+            }
+            if refusal:
+                refused[one if refusal is Refusal.GONE else with_model] = refusal
+            if refused != now.refused:
+                await self._keep(key, replace(now, refused=refused))
+                async_dispatcher_send(self._hass, VOICE_NOTED)
+
     @callback
     def suggest(self, engine: str) -> None:
         """Suggest a limit, as an automation records without one."""
@@ -466,7 +529,13 @@ def _read(kept: Any) -> Allowance:
         show=show if isinstance(show, int) and show > 0 else 0,
         shown=shown,
         dawn=dawn,
+        refused=_read_refused(kept.get("refused")),
     )
+
+
+def _read_refused(kept: Any) -> dict[str, Refusal]:
+    kept = kept if isinstance(kept, Mapping) else {}
+    return {voice: Refusal(why) for voice, why in kept.items() if why in list(Refusal)}
 
 
 def counted(value: Any) -> float | None:

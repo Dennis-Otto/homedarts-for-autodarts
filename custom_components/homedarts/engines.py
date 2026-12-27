@@ -30,7 +30,10 @@ from .elevenlabs import (
     client_of,
     cost_of,
     explained,
+    is_over,
+    last_day,
     price_of,
+    switched_off,
 )
 from .moods import (
     CLOUD,
@@ -44,7 +47,7 @@ from .moods import (
     ways,
 )
 from .pack_files import AUDIO_TYPES, Recipe, Voice
-from .voice_budget import Purse, Terms, Why
+from .voice_budget import Purse, Refusal, Terms, VoiceRefusedError, Why, books
 from .voices import printable
 
 if TYPE_CHECKING:
@@ -72,6 +75,8 @@ _OUT_OF_REACH = (
 _ACTORS = {GEMINI, ELEVENLABS}
 # The answers that are about whoever asks: they stay the same a moment later.
 _NOT_US = {HTTPStatus.UNAUTHORIZED, HTTPStatus.PAYMENT_REQUIRED, HTTPStatus.FORBIDDEN}
+# What somebody asks for who hears what comes of it.
+_TAPS = {Why.TAP, Why.SAMPLE}
 # Says one sentence.
 Speak = Callable[[], Awaitable[Said]]
 
@@ -160,6 +165,38 @@ def missing_voice(
     return of[0] if of and not voices.keys() & set(of) else None
 
 
+@callback
+def lacks_voices(hass: HomeAssistant) -> bool:
+    """Whether ElevenLabs answers, and its account has no voice that anybody could choose,
+    such as a free one once ElevenLabs has switched its default voices off."""
+    entities = {
+        state.entity_id: entity
+        for state in hass.states.async_all("tts")
+        if platform_of(hass, state.entity_id) == ELEVENLABS
+        and (entity := engine_entity(hass, state.entity_id))
+    }
+    return bool(entities) and not any(
+        {
+            voice.voice_id
+            for language in entity.supported_languages
+            for voice in entity.async_get_supported_voices(language) or []
+        }
+        - switched_off(hass, engine)
+        for engine, entity in entities.items()
+    )
+
+
+async def async_refusal(
+    hass: HomeAssistant, voice: Voice, recipe: Recipe
+) -> Refusal | None:
+    """Why nobody asks for anything in the voice of a pack without a tap, None for one that
+    speaks."""
+    allowed = await books(hass).async_of(voice.engine)
+    if refusal := allowed.refusal(voice, recipe.model):
+        return refusal
+    return Refusal.OVER if is_over(last_day(hass, voice, recipe.until)) else None
+
+
 async def async_purse(
     hass: HomeAssistant, voice: Voice, model: str | None, cap: float = math.inf
 ) -> Purse | None:
@@ -188,7 +225,11 @@ async def async_say(
 ) -> tuple[str, bytes]:
     """The type of a sentence, such as .mp3, and its sound, in one of the ways of a recipe.
     Whatever HomeDarts has an engine say comes through here, and what may cost through its
-    purse: it counts before the engine hears a word."""
+    purse: it counts before the engine hears a word. What the provider makes of the voice is
+    remembered: one that it refuses is asked for again only with a tap. So is one whose last
+    day is over, as whatever comes then may be in another voice."""
+    if why not in _TAPS and is_over(last_day(hass, voice, recipe.until)):
+        raise VoiceRefusedError(Refusal.OVER)
     speak = speaker(hass, voice, recipe, way, text)
     if purse is None:
         return (await _async_say(voice.engine, speak))[:2]
@@ -199,9 +240,12 @@ async def async_say(
         cost = said.cost
     except HomeAssistantError as err:
         cost = cost_of(err)
+        if isinstance(err, VoiceRefusedError):
+            await books(hass).async_note(voice, recipe.model, err.refusal)
         raise
     finally:
         await purse.async_settle(receipt, cost)
+    await books(hass).async_note(voice, recipe.model, None)
     return said[:2]
 
 
@@ -266,12 +310,13 @@ def says_no(err: BaseException) -> bool:
     out of reach says nothing about the way. Most tell by the status of their provider, and
     an error without one may be either."""
     status = _status(err)
-    return status is None or status in _CANT
+    return not gives_up(err) and (status is None or status in _CANT)
 
 
 def gives_up(err: BaseException) -> bool:
-    """Whether an engine says the same a moment later, such as with a wrong key."""
-    return _status(err) in _NOT_US
+    """Whether an engine says the same a moment later, such as with a wrong key or of a voice
+    that is gone."""
+    return isinstance(err, VoiceRefusedError) or _status(err) in _NOT_US
 
 
 def _status(err: BaseException) -> int | None:
