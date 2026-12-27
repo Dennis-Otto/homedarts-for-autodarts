@@ -10,6 +10,7 @@ there later: a pack always knows what it lacks.
 from __future__ import annotations
 
 import asyncio
+import logging
 import shutil
 from collections.abc import (
     AsyncIterator,
@@ -39,6 +40,7 @@ from .engines import (
     printable,
     request,
     require_engine,
+    says_no,
     voice_ways,
 )
 from .export import ExportFolderError, export_folder
@@ -55,6 +57,7 @@ from .pack_files import (
     Sound,
     Voice,
     checksum,
+    count,
     files_of,
     keep_sound,
     name_files,
@@ -80,10 +83,18 @@ Step = Callable[[int, int], None]
 # After so many sounds, the pack keeps what it has, for the case that the power fails, and
 # the scoreboards play it.
 SAVE = 25
+# The seconds after which an engine that couldn't say something is asked once more.
+BREATH = 5
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class RecordedPackError(Exception):
     """A pack of that name exists and was not generated."""
+
+
+class NoRoomError(Exception):
+    """The month has no room for what an engine that may cost should say without a tap."""
 
 
 @dataclass(frozen=True)
@@ -387,18 +398,48 @@ async def _generate(
 # -- a pack that fills ------------------------------------------------------------------
 
 
+class Purse:
+    """What a pack may still ask of an engine that may cost while nobody has tapped, and the
+    only place that decides it. Each attempt counts before the engine hears a word, in the
+    month of that moment, and the count is on the disk by then: nobody knows whether the
+    provider also bills one that fails, or that a power failure ends."""
+
+    def __init__(self, hass: HomeAssistant, folder: Path, budget: Budget) -> None:
+        self._hass = hass
+        self._folder = folder
+        self.budget = budget
+
+    async def pay(self, text: str) -> None:
+        """Count one attempt, or say that there is no room for it."""
+        after = self.budget.pays(text, this_month())
+        if after is None:
+            raise NoRoomError
+        await self._hass.async_add_executor_job(count, self._folder, after)
+        self.budget = after
+
+
 class Performer:
     """Says the calls of a pack as its recipe wants them, and finds another way where the
     engine refuses a mood, such as for a variant of a voice that its provider has taken
-    away. The recipe then asks for that mood no more."""
+    away. The recipe then asks for that mood no more. Whatever it asks for goes through
+    the purse, if there is one."""
 
-    def __init__(self, hass: HomeAssistant, voice: Voice, recipe: Recipe) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        voice: Voice,
+        recipe: Recipe,
+        purse: Purse | None = None,
+    ) -> None:
         self._hass = hass
         self._voice = voice
+        self._purse = purse
         self.recipe = recipe
 
     async def _ask(self, way: Way, text: str) -> tuple[str, bytes]:
         source = request(self._hass, self._voice, way, text)
+        if self._purse is not None:
+            await self._purse.pay(text)
         return await async_say(self._hass, self._voice.engine, source)
 
     async def say(self, call: Call) -> tuple[str, bytes]:
@@ -406,27 +447,37 @@ class Performer:
         way = self.recipe.way(call.mood)
         try:
             return await self._ask(way, call.text)
-        except HomeAssistantError:
+        except HomeAssistantError as err:
+            if not says_no(err):
+                await asyncio.sleep(BREATH)
+                return await self._ask(way, call.text)
             refused = [way]
             for other in (self.recipe.way(Mood.CALM), Way()):
                 if other in refused:
                     continue
                 try:
                     calm = await self._ask(other, call.text)
-                except HomeAssistantError:
+                except HomeAssistantError as no:
+                    if not says_no(no):
+                        raise
                     refused.append(other)
                     continue
-                return await self._once_more(way, call.text) or self._without(
-                    refused, calm
-                )
+                return await self._once_more(way, call.text, refused, calm)
             raise
 
-    async def _once_more(self, way: Way, text: str) -> tuple[str, bytes] | None:
-        """An engine that says it another way may only have stumbled."""
+    async def _once_more(
+        self, way: Way, text: str, refused: list[Way], calm: tuple[str, bytes]
+    ) -> tuple[str, bytes]:
+        """An engine that says it another way may only have stumbled, so a mood goes only
+        when it is refused again a moment later. If the engine is just busy then, or the
+        month is full, the pack keeps the mood, and this call stays as it is."""
+        await asyncio.sleep(BREATH)
         try:
             return await self._ask(way, text)
-        except HomeAssistantError:
-            return None
+        except NoRoomError:
+            return calm
+        except HomeAssistantError as err:
+            return self._without(refused, calm) if says_no(err) else calm
 
     def _without(
         self, refused: list[Way], sound: tuple[str, bytes]
@@ -554,6 +605,7 @@ async def async_complete_voice_pack(
     calls: bool,
     stay: Iterable[str] | None,
     thrifty: bool = False,
+    say_names: bool = True,
     go_on: Callable[[], bool] | None = None,
     step: Step | None = None,
 ) -> int:
@@ -564,7 +616,8 @@ async def async_complete_voice_pack(
     that the pack itself recorded are ever removed, and a pack that somebody copied there
     stays as it is. One without names, such as that of the action, stays without: nobody
     has chosen its engine for them. `thrifty` is for an engine that may cost while nobody
-    has tapped: it says no more names than the pack allows in a month."""
+    has tapped: it says no more names than the pack allows in a month. Without `say_names`,
+    no new name comes at all, and the others still go."""
     async with _lock(hass):
         found = voice_folder(hass)
         if found is None or not valid_pack(pack):
@@ -579,7 +632,9 @@ async def async_complete_voice_pack(
             sounds = (
                 await hass.async_add_executor_job(pack_sounds, folder, home)
             ) or {}
-            names = None if mark.names is None else Names.of(players).without(sounds)
+            names = None
+            if mark.names is not None and say_names:
+                names = Names.of(players).without(sounds)
             if names and thrifty:
                 names = _within(mark.budget, names)
             return await _complete(
@@ -713,23 +768,17 @@ async def _complete(
         _require_same(hass, voice.engine, recipe)
     if mark != kept:
         await hass.async_add_executor_job(remember, folder, mark)
-    performer = Performer(hass, voice, recipe)
+    purse = Purse(hass, folder, mark.budget)
+    performer = Performer(hass, voice, recipe, purse if counts else None)
     sounds, spoken = dict(recipe.sounds or {}), dict(mark.spoken)
     spoke = {call.file for call in new} - {call.file for call in lacking}
     recorded = 0
-    # What new names have cost this month, before the first one and after each.
-    budgets = [mark.budget]
-    for call in new:
-        after = budgets[-1].pays(call.text, this_month())
-        budgets.append(after or budgets[-1])
 
     async def keep(gone: Collection[str] = ()) -> None:
         recipe = performer.recipe
         if calls:
             recipe = replace(recipe, sounds=dict(sounds))
-        now = replace(mark, recipe=recipe, spoken=dict(spoken))
-        if counts:
-            now = replace(now, budget=budgets[recorded])
+        now = replace(mark, recipe=recipe, spoken=dict(spoken), budget=purse.budget)
         await hass.async_add_executor_job(remember, folder, now, gone)
         async_dispatcher_send(hass, PACK_CHANGED, folder.name)
 
@@ -752,6 +801,9 @@ async def _complete(
             for file in gone:
                 del sounds[file]
             await keep(gone - own)
+    except NoRoomError:
+        # A name that needed more than one attempt took the room of another.
+        _LOGGER.debug("The month has no room for more names in %s", folder.name)
     finally:
         if new:
             await keep()
