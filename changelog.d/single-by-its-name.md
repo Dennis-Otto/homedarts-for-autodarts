@@ -1,3 +1,0 @@
-### Features
-
-- **"Single 8" instead of "8".** A caller who calls every dart by its bed now says a single by its name as well, as he does with "Double 16" and "Treble 20". The voice of the browser does it at once. A voice that you recorded has 20 new calls for it, 171 characters at ElevenLabs: one at home records them by itself, any other with a tap on **Record … new calls**. Until then, it says the number as before. **With a voice that ElevenLabs switches off on December 31, 2026, record them before that day.** By its points, a dart is called as before, and so are the route, the next target and the numbers of Random Cricket.
