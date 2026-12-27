@@ -101,7 +101,7 @@ async function board({ rules = [], admin = true, mood = null, nice = mood === "c
     part: (selector) => root.querySelector(selector),
     parts: (selector) => [...root.querySelectorAll(selector)],
     key: (key) => [...root.querySelectorAll("[data-key]")].find(({ dataset }) => dataset.key === key),
-    words: () => root.querySelector(".page").innerHTML.replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim(),
+    words: () => root.querySelector(".page").innerHTML.replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]*>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(),
     async tap(...keys) {
       for (const key of keys) {
         assert.ok(made.key(key), `${key}: ${made.words()}`);
