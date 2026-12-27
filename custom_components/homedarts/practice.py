@@ -23,7 +23,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any
 
-from .board import distance_mm
+from .board import bounced_off, measured_mm
 from .bot import DEFAULT_DELAY, MAX_DELAY, valid_level
 from .cricket import CRICKET_GAMES, CRICKET_NUMBERS
 from .darts import EARLY, HOT, LATE, ROBOT, apart, shown
@@ -1693,12 +1693,40 @@ class PracticeGame:
 
     # -- bull-off ----------------------------------------------------------------
 
-    def _book_bull_off(self) -> Events:
-        """The first dart of the visit counts; the closest dart starts the match."""
+    @property
+    def bull_dart(self) -> int | None:
+        """Which dart of the visit counts in the bull-off, by its index: the first one
+        that stayed in the board. One that bounced off is thrown again, as the WDF wants
+        (12.03). None while there is none."""
+        return next(
+            (
+                index
+                for index, dart in enumerate(self._thrown())
+                if not bounced_off(dart, self._position(index))
+            ),
+            None,
+        )
+
+    @property
+    def bull_follower(self) -> int | None:
+        """The seat that the next dart at the bull belongs to, once the player at the
+        board has thrown theirs, which stays in the board where it missed the bull
+        (WDF 21). None before that and for the last player; the bot waits for the
+        takeout."""
         bulling = self.bulling
+        if bulling is None or self.bull_dart is None:
+            return None
+        return None if bulling.follower == self.bot_seat else bulling.follower
+
+    def _book_bull_off(self) -> Events:
+        """The dart that counts is booked; the closest dart starts the match."""
+        bulling, counted = self.bulling, self.bull_dart
         assert bulling is not None
+        if counted is None:
+            # Every dart bounced off: the same player throws again.
+            return [self._turn()]
         winner = bulling.book(
-            self._thrown()[0], self._position(0), self.bull_off_distance
+            self._thrown()[counted], self._position(counted), self.bull_off_distance
         )
         if winner is None:
             return [self._turn()]
@@ -1712,11 +1740,14 @@ class PracticeGame:
         bulling = self.bulling
         if bulling is None:
             return None
-        thrown = self._thrown()
-        live = {
-            "distance": distance_mm(self._position(0)) if thrown else None,
-            "hit": hit_key(thrown[0]) if thrown else None,
-        }
+        thrown, counted = self._thrown(), self.bull_dart or 0
+        live: dict[str, Any] = {"distance": None, "hit": None}
+        if thrown:
+            dart = thrown[counted]
+            live = {
+                "distance": measured_mm(dart, self._position(counted)),
+                "hit": hit_key(dart),
+            }
         return {
             "player": bulling.thrower + 1,
             "name": self._name(bulling.thrower),
@@ -2268,8 +2299,9 @@ class PracticeGame:
         if self.bulling:
             booking.player = self.bulling.thrower
             booking.game = "bull_off"
-            booking.end = booking.start + 1
-            booking.aims[booking.start] = "BULL"
+            booking.end = booking.start + (self.bull_dart or 0) + 1
+            for index in range(booking.start, booking.end):
+                booking.aims[index] = "BULL"
         else:
             self.mode.booking(booking, thrown)
         booking.name = None if booking.player is None else self._name(booking.player)

@@ -20,12 +20,13 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from .bot import BOT_DARTS, Bot, aim_dart
+from .bull_log import BullOffLog
 from .coach import WEAK_SPOT, WEAKEST
 from .errors import ActionRefused
 from .evening import Seat, key_of
 from .lifecycle import GameLifecycle
 from .local_api import number
-from .manual import ManualDarts, stored_position
+from .manual import Extra, ManualDarts, stored_position
 from .modes import VisitRefused
 from .moments import stamp
 from .plans import PlanRunner
@@ -157,8 +158,10 @@ class BoardGames:
         self.practice = PracticeGame()
         self.quality = DetectionQuality()
         self.records = PersonalRecords()
-        # The visit whose bests were looked up last, by its fact, and those.
-        self._ahead: tuple[int, list[tuple[int, dict[str, Any]]]] = (0, [])
+        # The visit whose bests were looked up last, by its fact and darts, and those.
+        self._ahead: tuple[
+            tuple[int, dict[str, Any]], list[tuple[int, dict[str, Any]]]
+        ] = ((0, {}), [])
         # What the people at the board want to hear from the caller; no undo takes back
         # what somebody banned, so the games don't store it with the visits.
         self.sayings = self.practice.sayings.settings
@@ -188,6 +191,8 @@ class BoardGames:
         self.revision = 0
         # Raised whenever the next match of a tournament is due at another time.
         self.fixtures = 0
+        # What the board said during the last bull-offs, for the diagnostics.
+        self.bull_log = BullOffLog()
         # Board positions of the darts in the last state the training took.
         self._positions: list[tuple[float, float] | None] = []
         # The game and the statistics before each of the last visits of the players
@@ -284,6 +289,7 @@ class BoardGames:
         """Whether a player throws while the bot is at the board, which then
         throws the rest of its visit at once, and the next one too where it is
         up again, see follow_visit."""
+        self.manual.reread(state)
         return self.practice.bot_up and bool(self.manual.board_darts(state))
 
     def follow_visit(
@@ -301,10 +307,34 @@ class BoardGames:
         while visits and self.interrupts_bot(state):
             self._finish_bot(data, state, now)
             visits -= 1
+        if self.manual.beside:
+            entered, self.manual.beside = self.manual.beside, None
+            self._pass_the_bull(data, state, source, now)
+            self.manual.extras.append(entered)
+        while self.practice.bulling and self.manual.lands(state):
+            # A dart at the bull beside that of the player before is the next one's, also
+            # where both come in one state.
+            if self.practice.bull_follower is not None:
+                self._pass_the_bull(data, state, source, now)
+            landed = self.manual.apply(self.manual.next_dart(state))
+            self._track(data, landed, source, now)
         effective = self.manual.apply(state)
         self._track(data, effective, source, now)
         data["throws"] = self._visit_throws(effective)
         return self.drain()
+
+    def _pass_the_bull(
+        self, data: dict[str, Any], state: dict[str, Any], source: str, now: datetime
+    ) -> None:
+        """The visit at the bull ends because the next player has thrown as well. Their
+        turn says so: nobody has to call them to the board any more."""
+        told = len(self._announced)
+        self.manual.end_visit()
+        held = self.manual.apply(self.manual.held(state))
+        self._track(data, held, source, now)
+        for kind, attributes, _ in self._announced[told:]:
+            if kind == "turn_changed":
+                attributes["thrown"] = True
 
     def drain(self) -> list[Announcement]:
         """The events announced since the last drain, in order: those of a
@@ -365,6 +395,7 @@ class BoardGames:
         visit = self.training.visit()
         aligned = _aligned(self._positions, len(visit))
         played = self.practice.track(visit, aligned, now=now)
+        self.bull_log.follow(state, self._positions, self.practice, now)
         # The third dart was announced before the game knew it: a bust counts nothing.
         thrown.update(self.practice.visit_result() if thrown else {})
         for kind, attributes in self._recorded(played, now):
@@ -385,11 +416,13 @@ class BoardGames:
         visit = practice.facts.complete()
         if visit is None or practice.bot_up:
             return []
-        # Another dart, such as after a correction, makes another fact of the visit.
-        if self._ahead[0] == visit["id"]:
-            return self._ahead[1]
         thrown = visit_details(self.training.visit(), self.bull_mode)
         thrown["score"] = points_counted(thrown["score"], visit.get("worth"))
+        # Another dart, such as after a correction, makes another fact of the visit, but
+        # one after the dart that counts at the bull only makes the visit a better one.
+        told = visit["id"], thrown
+        if self._ahead[0] == told:
+            return self._ahead[1]
         bests = [
             (visit["seat"], best)
             for best in self.records.beaten("visit_completed", thrown)
@@ -398,7 +431,7 @@ class BoardGames:
         if not leg.get("bot"):
             beaten = self.records.beaten("leg_won", leg)
             bests += [(leg["player"], best) for best in beaten]
-        self._ahead = visit["id"], bests
+        self._ahead = told, bests
         return bests
 
     def _book_visit(
@@ -1235,6 +1268,10 @@ class BoardGames:
     ) -> None:
         """A dart entered by hand, as if the board had detected it there."""
         self._check_entry()
+        if self.practice.bull_follower is not None:
+            # The next player's dart, beside the one that is in the board already.
+            self.manual.beside = Extra({**segment, "manual": True}, position, 0)
+            return
         if len(self.training.visit()) >= BOT_DARTS:
             raise ActionRefused("visit_full")
         self.manual.add(segment, position, "manual")

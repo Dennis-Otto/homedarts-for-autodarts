@@ -201,6 +201,8 @@ class Caller:
         throws in a match."""
         who = self._who(attributes)
         if attributes.get("bull_off"):
+            if attributes.get("thrown"):
+                return ""
             return self.say["caller_bull_off_turn"].format(name=who)
         remaining = attributes.get("remaining")
         if attributes.get("checkout"):

@@ -297,7 +297,7 @@ Lass die Kalibrierungstaste leer, wenn die Board-Einstellung *Beim Start kalibri
 | Leg tied | `{{ call }}` | Wird gesagt, wenn ein Leg von [Shanghai](games.de.md#shanghai), [Halve-It](games.de.md#halve-it) oder [Bermuda](games.de.md#bermuda) mit mehreren Spielern gleichauf an der Spitze endet und deshalb noch einmal gespielt wird. |
 | Leg won on the round limit | `{{ call }}` | Wird gesagt, wenn die niedrigste Restpunktzahl ein X01-Leg an der [Rundengrenze](games.de.md#x01) gewinnt, außer es entscheidet das Match: „Rundenlimit, und das Leg, Sam!“. |
 | Match won on the round limit | `{{ call }}` | Wird gesagt, wenn die Rundengrenze das Match entscheidet: „Rundenlimit, und das Match, Sam!“. |
-| Bull-off throw | leer | Wird gesagt, wenn der nächste Spieler zum Ausbullen wirft; `{{ call }}` sagt „Sam, dein Wurf aufs Bull“. Der erste Spieler des Ausbullens wird nicht aufgerufen. |
+| Bull-off throw | leer | Wird gesagt, wenn der nächste Spieler zum Ausbullen wirft; `{{ call }}` sagt „Sam, dein Wurf aufs Bull“. Der erste Spieler des Ausbullens wird nicht aufgerufen, und niemand, der schon geworfen hat, neben den Dart des Spielers davor. |
 | Bull-off won | leer | Wird gesagt, wenn das Ausbullen entscheidet, wer beginnt, zusammen mit der ersten Ansage des Matches; `{{ bull_off_call }}` sagt „Sam beginnt. Game on!“. Leer bleibt stumm. |
 | Word for a player without a name | `Player` | Ergibt „Player 2“ in `who` deiner eigenen Texte, in einem Match ohne Namen. |
 | Word for the bot | `Bot` | Der Name des [Bots](entities.de.md#bot) im Übungsspiel in `who` deiner eigenen Texte, so wie die Anzeigetafel ihn zeigt, etwa „Bot, you require 40“. |
@@ -643,7 +643,7 @@ Mit Home Assistant auf Deutsch sagt der Übungs-Caller seine Ansagen ohne eigene
 | Leg won on the round limit | `Rundengrenze, das Leg geht an {{ team or who }} mit {{ remaining }} Rest!` |
 | Match won on the round limit | `Rundengrenze, das Match geht an {{ team or who }}!` |
 | Bull-off throw | `{{ who }}, dein Wurf aufs Bull` |
-| Bull-off won | `{{ who }} beginnt. Game on!`, oder `{{ who }} gewinnt das Ausbullen{{ ' mit ' ~ (distance \| round \| int) ~ ' Millimetern' if distance is number }}` |
+| Bull-off won | `{{ who }} beginnt. Game on!`, oder `{{ who }} gewinnt das Ausbullen{{ ', ' ~ (distance \| round \| int) ~ ' Millimeter von der Mitte' if distance is number }}` |
 | Word for a player without a name | `Spieler` |
 
 ### Deutscher Wochenbericht

@@ -588,8 +588,10 @@ class Teller(Moments):
         match = self._match
         thrown = match._thrown()
         if match.bulling:
-            # The first dart counts, and the closest one is known with the takeout.
-            count = Count(done=1) if thrown else None
+            # One dart counts, and the closest one is known with the takeout.
+            counted = match.bull_dart
+            done = None if counted is None else counted + 1
+            count = Count(done=done) if thrown else None
         else:
             count = None if match.over else match.mode.count(ended)
         if count is None:

@@ -771,6 +771,9 @@ def test_the_way_a_visit_comes_makes_no_difference(chosen, visits, data):
     plain, games = new(game, **rules), new(game, **rules)
     seen, card = Card(), Card()
     for beds in visits:
+        if plain.practice.bulling:
+            # A second dart is the next player's, see test_bull_off.py.
+            del beds[1:]
         hits = [HITS[bed] for bed in beds]
         for count in range(1, len(hits) + 1):
             play(plain, board(*hits[:count]))

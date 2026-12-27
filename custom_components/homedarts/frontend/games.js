@@ -453,21 +453,24 @@ export function bullOffView(state) {
   };
 }
 
-// The bullseye beats the outer bull, which beats every other bed.
-const BULL_RANKS = { BULL: 2, 25: 1 };
+// The bullseye beats the outer bull, which beats every other bed, and a dart beside
+// the board comes last.
+const BULL_RANKS = { BULL: 2, 25: 1, MISS: -1 };
 
 // The players whose dart no other beats so far, as the integration decides:
 // the better bull bed first; outside the bull, or by distance if the players
-// want, the closer dart. Darts the board did not measure stay tied.
+// want, the closer dart. A dart the board did not measure stays tied inside the bull and
+// loses outside it, and darts beside the board always throw again.
 export function bullOffLeaders(bullOff) {
   const thrown = bullOff.throws.filter((item) => item.hit);
   const rank = (item) => BULL_RANKS[item.hit] ?? 0;
-  const best = Math.max(0, ...thrown.map(rank));
+  const best = Math.max(-1, ...thrown.map(rank));
   const leaders = thrown.filter((item) => rank(item) === best);
-  const measured = leaders.every((item) => item.distance !== null);
-  if (leaders.length < 2 || (best && !bullOff.byDistance) || !measured) return leaders.map((item) => item.player);
-  const nearest = Math.min(...leaders.map((item) => item.distance));
-  return leaders.filter((item) => item.distance === nearest).map((item) => item.player);
+  const measured = leaders.filter((item) => item.distance !== null);
+  const enough = best > 0 ? bullOff.byDistance && measured.length === leaders.length : best === 0 && measured.length > 0;
+  if (!enough) return leaders.map((item) => item.player);
+  const nearest = Math.min(...measured.map((item) => item.distance));
+  return measured.filter((item) => item.distance === nearest).map((item) => item.player);
 }
 
 // Beds of a target: a number, any double (with the bull) or treble, the

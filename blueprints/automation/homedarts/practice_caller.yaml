@@ -226,7 +226,8 @@ blueprint:
           description: >-
             Said when the next player throws for the bull, for example
             `{{ who }}, throw for the bull`, or `{{ call }}` in the language of
-            Home Assistant. The first player of the bull-off is not called.
+            Home Assistant. The first player of the bull-off is not called, and
+            nobody who has thrown already, beside the dart of the player before.
             Empty uses the "Next player" message.
           default: ""
           selector:
@@ -321,6 +322,8 @@ variables:
   points: "{{ (trigger.to_state | default(example)).attributes.get('points') | int(0) }}"
   target: "{{ (trigger.to_state | default(example)).attributes.get('target') or '' }}"
   bull_off: "{{ (trigger.to_state | default(example)).attributes.get('bull_off', false) }}"
+  # The next player of a bull-off has thrown already, beside the dart before.
+  thrown: "{{ (trigger.to_state | default(example)).attributes.get('thrown', false) }}"
   # A won bull-off is called with the next turn, so its dart is the event before.
   hit: >-
     {{ ((trigger.from_state | default(example)).attributes.get('hit') if previous == 'bull_off_won'
@@ -389,7 +392,7 @@ variables:
     {%- else %}{{ checkout_text if checkout else (setup_text if setup and setup_text else turn_text) }}{% endif %}
   message: >-
     {% if kind == 'visit_thrown' %}{{ visit_said }}
-    {%- elif kind == 'turn_changed' and bull_off %}{{ bull_off_turn_text or turn_text }}
+    {%- elif kind == 'turn_changed' and bull_off %}{{ '' if thrown else bull_off_turn_text or turn_text }}
     {%- elif kind == 'turn_changed' %}
     {%- set said = turn_said | string | trim %}
     {%- if previous == 'bull_off_won' %}{{ (bull_off_text | string ~ ' ' ~ said) | trim }}

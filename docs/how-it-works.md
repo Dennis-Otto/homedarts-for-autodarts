@@ -106,7 +106,8 @@ Sessions do not know players or games. A running session counts every detected d
 
 The practice game follows the darts of the current visit, including corrections, like the training session does. When you pull the darts, the visit is booked. The [rules](#rules) below say how every game counts.
 
-- **Visits:** a visit has three darts. A fourth dart before the takeout does not count. Darts the board does not detect, such as bounce-outs or darts on the floor, are not counted; a visit with fewer darts counts only the darts detected.
+- **Visits:** a visit has three darts. A fourth dart before the takeout does not count. Darts the board does not detect, such as bounce-outs or darts on the floor, are not counted; a visit with fewer darts counts only the darts detected. In a [bull-off](games.md#bull-off), each player's visit is the one dart that counts, so the next dart begins the visit of the next player.
+- **A dart that the board takes back:** Board Manager 2.1.1 resets itself about two seconds after every takeout and forgets what it took for a dart until then, such as a hand that leaves the board. When such a reset comes within three seconds of a takeout, the integration forgets that dart too, and the same player stays at the board. A dart that you entered or corrected by hand stays, and so do those of the bot. Any later reset ends the visit, and its darts count.
 - **Checkout route:** the integration tries every combination for the darts left in the visit and picks the route the professional checkout charts pick, by these principles in this order:
     1. The fewest darts, so 50 is the bullseye even with three darts in hand.
     2. No double to set up, and a double before the bullseye to finish.
