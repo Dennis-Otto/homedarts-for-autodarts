@@ -506,6 +506,29 @@ A recorded voice has a sound for every name and for the words around it, so it c
 - **Is the engine off or slow?** After three sentences in a row that didn't come in time, nobody waits for it any more, and the recorded parts speak at once. Every ten minutes, it says one sentence to show whether it is quicker by now. What came too late is kept for the next time.
 - **Is the media folder full?** Then no engine is asked, as nobody should pay for what can't be kept, and the line of the voice in the settings says so.
 
+### The sentences of those who play often
+
+"Alex, you require 40" comes again and again, and between two darts nobody waits for an engine. So HomeDarts can record such sentences ahead, for the players who are often here. **Whole sentences**, beside a voice that you recorded, asks for whom and how many:
+
+| How many | For each player | Characters for each, about |
+| --- | --- | --- |
+| **The most frequent:** who throws first, the first three legs, the first lead, and what you require at a double, such as 40, 32 and 16 | 13 | 320 |
+| **Most of them** | 50 | 1,100 |
+| **Nearly all** | 152 | 3,300 |
+
+With the most frequent ones, every second sentence with a name comes in one go, and with nearly all of them, only now and then one is still put together from parts. The settings suggest the first choice, for everybody who has finished ten legs and was here in the last three months, and count the characters for your players before you say yes.
+
+- **They come while nobody plays,** the most frequent for everybody first. A new game, a new name or a tap of yours goes before them.
+- **Each is paid once and stays,** as long as the player is there and you want it, also when you delete the voice and bring it back. If a later release says a sentence in other words or in another mood, your recording goes on speaking, and nobody pays for it a second time.
+- **What matters more goes first in the limit.** There is always room for what the voice still lacks and for the names of four new guests. The sentences take only what is left after that, and what doesn't fit into the month comes in the next one.
+- **If the voice ends on a day,** as the *Default Voices* of ElevenLabs do on December 31, 2026, nothing comes after it. The settings say how much still fits by then, so that you raise the limit in time or choose fewer. Whatever is there by then goes on speaking, and you can still choose for whom.
+- **You never pay more than you have seen.** If the voice has become dearer since your yes, nothing is recorded until you say yes to the new price. Where ElevenLabs names no price, the settings say that a sentence may count more.
+- **A sentence that fails holds up no other one.** HomeDarts tries it again later, and never beyond the characters that you have seen. If it still doesn't work, the row of the voice says how many are missing, and another yes under **Whole sentences** tries again.
+- **Another name is another yes.** Whoever is renamed, or gets another spelling under **Names and words**, has the name itself recorded anew, and is put together from parts until you say yes to the sentences once more. With a player whom you delete, all of them go.
+- **Your own voice comes first.** Whoever has [said their name themselves](#your-own-voice) hears that and can't be chosen here, and a call of your own is heard in place of the sentence with it.
+- **Another voice or another way to call** begins anew, and asks you first.
+- **A voice at home** costs nothing, so take nearly all of them.
+
 ### Your own voice
 
 Whoever wants to shout the 180 themselves does: **Say it yourself**, beside a voice that HomeDarts recorded, takes a call or a name with the microphone of your phone.

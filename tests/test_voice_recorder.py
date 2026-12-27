@@ -330,15 +330,23 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     assert f"/{odd}.mp3?" in answer["result"]["sounds"]["j. r."][0]
     complete = {"missing": 0, "own": 0, "aside": 0, "budget": None, "refused": False}
     complete |= {"voice_refused": None, "until": None, "successor": None}
-    complete |= {"borrowed": False, "bots": None, "mine": [], "people": []}
+    complete |= {
+        "borrowed": False,
+        "bots": None,
+        "mine": [],
+        "people": [],
+        "ahead": None,
+    }
     listed = (await ask(client, "voice_packs"))["result"]
     assert all(one.pop("size") for one in listed["packs"])
     kinds = [one.pop("origin")["kind"] for one in listed["packs"]]
     assert kinds == ["engine", "own"]
     assert listed == {
         "packs": [
-            {"pack": PACK, "sounds": total, "recorded": True} | complete,
-            {"pack": "russ-bray", "sounds": 2, "recorded": False} | complete,
+            {"pack": PACK, "sounds": total, "recorded": True, "sentences": True}
+            | complete,
+            {"pack": "russ-bray", "sounds": 2, "recorded": False, "sentences": False}
+            | complete,
         ],
         "deleted": [],
         "checked": [],
@@ -352,7 +360,7 @@ async def test_the_recording_goes_on_without_the_page_and_tells_how_far_it_is(
     page = await hass_ws_client(hass)
     first = await ask(page, "voice_recording")
     assert first["success"] is True
-    assert (await page.receive_json())["event"] == {"recording": None}
+    assert (await page.receive_json())["event"] == {"recording": None, "ahead": None}
     assert (await ask(page, "record_voice", language="de", voice=VOICE))["success"]
     # A second tap, also on what another pack lacks, waits its turn.
     for what in ({"voice": VOICE}, {"pack": "another"}):

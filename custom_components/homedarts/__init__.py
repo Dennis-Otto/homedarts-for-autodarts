@@ -56,6 +56,7 @@ from .services import async_setup_services
 from .shipped_blueprints import async_install_blueprints
 from .speaker_api import async_setup_speakers
 from .storage import TrainingStore
+from .voice_ahead import ahead
 from .voice_names import async_load_names, async_remove_names
 from .voice_notices import async_forget_notices, async_watch_voices
 from .voice_recorder import async_follow_players
@@ -293,6 +294,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: AutodartsConfigEntry) -
         await async_remove_card_resources(hass)
         await async_remove_names(hass)
         await takes(hass).async_remove()
+        await ahead(hass).async_remove()
         async_forget_notices(hass)
 
 

@@ -1290,6 +1290,9 @@
     "voice_make_slow": {
       "message": "ElevenLabs heeft niet op tijd geantwoord. Misschien telt het toch. Probeer het later nog eens."
     },
+    "voice_ahead_dearer": {
+      "message": "Intussen zouden het {now} tekens zijn in plaats van {shown}. Bekijk de nieuwe prijs en zeg nog een keer ja als die je bevalt."
+    },
     "voice_pack_not_counted": {
       "message": "Home Assistant kon niet opschrijven wat de volgende call kost, dus er wordt niets meer opgenomen. Kijk of de opslag vol is."
     },

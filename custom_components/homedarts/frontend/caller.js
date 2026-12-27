@@ -8,7 +8,7 @@ import { fill } from "./texts.js";
 import { GOLD, VISIT_COLORS } from "./board.js";
 import { dartKey, keyScore, visitThrows } from "./entities.js";
 import { hitBeds, newestVisit } from "./training.js";
-import { JOINED, nameSound, nameSounds, SENTENCE, soundName } from "./joints.js";
+import { JOINED, nameSound, nameSounds, SENTENCE, soundName, wholeSound } from "./joints.js";
 import { CHECKOUT_DRILLS, cricketMarks, greatOf, guestPlace, playerName, targetBeds, upScore } from "./games.js";
 
 // What the caller says --------------------------------------------------------
@@ -630,6 +630,8 @@ export function inOneVoice(call, parts, helps = false) {
 export function callerSounds(call, has, t) {
   const sound = (key) => (has(key) ? { sound: key } : null);
   const one = (key) => (has(key) ? [{ sound: key }] : null);
+  // A whole sentence with the name in it, which sounds better than any parts, see voice_ahead.py.
+  const whole = (key) => (call.name ? one(wholeSound(key, call.name)) : null);
   // Parts that nobody would pause between.
   const joined = (found) => found && found.map((part, index) => (index < found.length - 1 ? { ...part, pause: JOINED } : part));
   // A name in a mood, before the rest of the sentence or, as its `end`, after it.
@@ -666,12 +668,16 @@ export function callerSounds(call, has, t) {
   if (call.kind === "score") return one(String(call.score));
   if (call.kind === "leg") {
     // "Game shot, and the second leg" is one sound or two; without its number, the leg is a leg.
+    const sentence = !call.set && whole(`leg_${call.number}`);
+    if (sentence) return sentence;
     const leg = call.set ? one("gameshot_set") : (one(`gameshot_l${call.number}_n`) ?? parts([["gameshot"], [`leg_${call.number}`]]));
     const words = leg ?? one("gameshot");
     return words && [...words, ...winner("excited").filter((who) => !call.seen || who.sound)];
   }
   if (call.kind === "game_on") {
     const match = call.match && one("matchon");
+    const sentence = !match && call.players > 1 && whole("first");
+    if (sentence) return sentence;
     const on = match || one("gameon") || [];
     const who = call.players > 1 ? player("happy") : {};
     const [begins] = who.sound ? (one("first_to_throw") ?? []) : [];
@@ -681,6 +687,8 @@ export function callerSounds(call, has, t) {
   }
   if (call.kind === "standing") {
     if (call.legs === call.to) return one(`legs_level_${call.legs}`);
+    const sentence = whole(`leads_${call.legs}_${call.to}`);
+    if (sentence) return sentence;
     // From one breath where the pack has it. The sound 0 is "No score".
     const score = one(`leads_${call.legs}_${call.to}`) ?? parts([["leg_leads"], [String(call.legs)], ["leg_to"], [call.to === 0 ? "leg_zero" : String(call.to)]]);
     // Nobody leads without a name. The bot is "the bot" then, unlike in calls that go without: on the screen,
@@ -709,6 +717,8 @@ export function callerSounds(call, has, t) {
   const lead = requires ? "you_require" : "leave_yourself";
   if (score && call.whisper) return [score];
   if (score && call.brief) return [player("calm"), score];
+  const sentence = requires && call.players > 1 && whole(`yr_${left}`);
+  if (sentence) return sentence;
   const words = (requires && one(`yr_${left}`)) || (has(lead) && score ? joined([{ sound: lead }, score]) : null);
   // Alone, nobody needs a name; in a match, unnamed players have a number.
   return words && call.players > 1 ? [player("calm"), ...words] : words;
@@ -716,7 +726,8 @@ export function callerSounds(call, has, t) {
 
 // The files that the calls of a card may need in this game, a list for each sound and the
 // likeliest first: the names of the players, what ends a leg and begins the next one, the beds
-// where the card says them, what a visit counts, and what a player requires.
+// where the card says them, what a visit counts, whole sentences with the names, and what a player
+// requires.
 export function soundsAhead({ sounds }, { mode, seats }, options) {
   const numbers = (from, to, before = "", after = "") =>
     Array.from({ length: to - from + 1 }, (_, index) => `${before}${from + index}${after}`);
@@ -727,11 +738,14 @@ export function soundsAhead({ sounds }, { mode, seats }, options) {
   const aims = dartCalls(options) || options.call_route === true || options.call_target === true;
   const counts = mode === "cricket" ? ["0", ...numbers(1, 9, "marks_")] : [...numbers(20, 100), "140", "180", ...numbers(0, 19), ...numbers(101, 180)];
   const requires = ["x01", "drill"].includes(mode) ? [...numbers(2, 170, "yr_"), ...numbers(2, 170, "c_")] : [];
+  const there = [...sounds.keys()];
+  const whole = seats.flatMap(({ name }) => (name ? there.filter((key) => key.endsWith(wholeSound("", name))) : []));
   const keys = [
     ...seats.flatMap(({ name }) => (name ? nameSounds(name) : [])),
     ...["busted", "gameshot", "matchshot", "matchon", "gameon", "first_to_throw", "you_require"],
     ...(aims ? beds : []),
     ...counts,
+    ...whole.filter((key) => requires.length || !key.startsWith("yr_")),
     ...requires,
     ...numbers(1, 11, "gameshot_l", "_n"),
     ...numbers(1, 11, "leg_"),

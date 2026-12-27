@@ -86,6 +86,7 @@ from .shared_voices import (
     async_shared_pack,
     async_tell_origin,
 )
+from .voice_ahead import Much, ahead
 from .voice_budget import MOST
 from .voice_names import (
     MAX_NAMES,
@@ -99,12 +100,15 @@ from .voice_names import (
 )
 from .voice_recorder import (
     RECORDING_CHANGED,
+    ahead_state,
+    async_agree_ahead,
     async_bring_own_sounds,
     async_complete_voice,
     async_learns,
     async_learns_names,
     async_names_changed,
     async_no_own_sound,
+    async_offer_ahead,
     async_own_sound,
     async_pack_samples,
     async_reason,
@@ -156,6 +160,8 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_keep_voice)
     websocket_api.async_register_command(hass, ws_record_voice)
     websocket_api.async_register_command(hass, ws_voice_names)
+    websocket_api.async_register_command(hass, ws_voice_ahead)
+    websocket_api.async_register_command(hass, ws_save_voice_ahead)
     websocket_api.async_register_command(hass, ws_save_voice_names)
     websocket_api.async_register_command(hass, ws_greet_room)
     websocket_api.async_register_command(hass, ws_voice_budget)
@@ -350,11 +356,13 @@ async def ws_voice_pack(
             msg["id"], websocket_api.ERR_NOT_FOUND, "No such voice pack"
         )
         return
+    # Whole sentences with the names of those who play often, such as yr_40@alex.
+    whole = await ahead(hass).async_sounds(msg["pack"], mark) if mark else {}
     connection.send_result(
         msg["id"],
         {
             "pack": msg["pack"],
-            "sounds": sounds,
+            "sounds": {**whole, **sounds},
             "recorded": mark is not None,
             "language": speaks(mark.voice.language) if mark and mark.voice else None,
             "names": mark is not None and mark.speaks_names,
@@ -606,11 +614,13 @@ def ws_voice_recording(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Tell how far the recording of a voice pack is: now, with each of its sounds and
-    at its end, null when none was recorded since Home Assistant started."""
+    at its end, null when none was recorded since Home Assistant started. And how far the
+    whole sentences are that a pack gets by itself, null while it gets none."""
 
     @callback
     def changed(state: dict[str, Any] | None) -> None:
-        connection.send_event(msg["id"], {"recording": state})
+        told = {"recording": state, "ahead": ahead_state(hass)}
+        connection.send_event(msg["id"], told)
 
     connection.subscriptions[msg["id"]] = async_dispatcher_connect(
         hass, RECORDING_CHANGED, changed
@@ -1477,6 +1487,62 @@ async def ws_voice_budget(
     of it goes without a tap."""
     try:
         await async_set_budget(hass, msg["pack"], **msg["budget"])
+    except HomeAssistantError as err:
+        reason = await async_reason(hass, err, msg["language"])
+        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
+        return
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/voice_ahead",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("pack"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_voice_ahead(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The whole sentences that a pack can record ahead: how many, for which players, and
+    what they cost."""
+    try:
+        offer = await async_offer_ahead(hass, msg["pack"])
+    except HomeAssistantError as err:
+        reason = await async_reason(hass, err, msg["language"])
+        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
+        return
+    connection.send_result(msg["id"], offer)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/save_voice_ahead",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("pack"): vol.All(str, vol.Length(min=1, max=PACK_LENGTH)),
+        # How many sentences, or null for none, and the names of the players.
+        vol.Required("much"): vol.Any(None, vol.Coerce(Much)),
+        vol.Required("players"): vol.All(
+            [vol.All(str, vol.Length(min=1, max=NAME_LENGTH))],
+            vol.Length(max=MAX_NAMES),
+        ),
+        # What the page has shown for them, in characters: nobody pays more than that.
+        vol.Required("characters"): vol.All(int, vol.Range(min=0)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_save_voice_ahead(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Say yes to whole sentences for some players, or to none. They are recorded while nobody
+    plays; homedarts/voice_recording tells how far they are."""
+    try:
+        await async_agree_ahead(
+            hass, msg["pack"], msg["much"], msg["players"], msg["characters"]
+        )
     except HomeAssistantError as err:
         reason = await async_reason(hass, err, msg["language"])
         connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)

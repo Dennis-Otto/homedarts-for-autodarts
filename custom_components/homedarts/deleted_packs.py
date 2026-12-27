@@ -49,6 +49,7 @@ from .pack_recording import (
 )
 from .pack_use import async_dashboards, automations, boards
 from .shared_voices import LEFT
+from .voice_ahead import ahead
 from .voice_recorder import async_price_again, at_rest, keep_up
 from .voices import (
     PACK_NAME,
@@ -272,6 +273,7 @@ async def async_delete_pack(hass: HomeAssistant, pack: str) -> dict[str, Any]:
         gone, size = await _in_folder(
             hass, pack, lambda voices: _delete(voices, pack, home, now)
         )
+    await ahead(hass).async_move(pack, gone.folder)
     async_dispatcher_send(hass, PACK_CHANGED, pack)
     return _told(gone, size)
 
@@ -296,8 +298,10 @@ async def async_deleted_pack(hass: HomeAssistant, folder: str, back: bool) -> No
         await _in_folder(
             hass, gone.pack, lambda voices: _remove(_give_up(voices, gone))
         )
+        await ahead(hass).async_move(gone.folder, None)
         return
     await _in_folder(hass, gone.pack, lambda voices: _bring_back(voices, gone))
+    await ahead(hass).async_move(gone.folder, gone.pack)
     async_dispatcher_send(hass, PACK_CHANGED, gone.pack)
     keep_up(hass)
 
@@ -313,6 +317,8 @@ def async_clean_packs(hass: HomeAssistant) -> None:
         days = await _days(hass).async_of(filter(None, map(Deleted.of, there)))
         over = [gone for gone, waited in days.items() if waited > KEPT_DAYS]
         await hass.async_add_executor_job(_clean, found[1], over)
+        for gone in over:
+            await ahead(hass).async_move(gone.folder, None)
 
     async_call_later(hass, FIRST_LOOK, HassJob(clean, cancel_on_shutdown=True))
     async_track_time_interval(hass, clean, timedelta(days=1), cancel_on_shutdown=True)

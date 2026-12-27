@@ -18,7 +18,7 @@ We measured it with a German voice with moods, which said the same sentences onc
 1. **One sound, and the page changes its pitch and its speed.** Cheap, but a calm name is more than a lively one played lower, and everybody hears the effect.
 2. **Every name in every mood.** Thirteen sounds for each player, most of which nobody tells from the next.
 3. **Every name in the tones that differ to the ear,** each for a sentence that goes on or for one that ends.
-4. **Whole sentences only.** The best sound, but a player would cost thousands of characters before the first dart.
+4. **Whole sentences only.** The best sound, but a player would cost thousands of characters before the first dart, see [decision 1149](1149-the-sentences-of-the-regulars-are-recorded-ahead.md).
 
 ## Decision
 
@@ -41,4 +41,4 @@ Option 3, with seven tones, the most useful first: the plain name, calm, warm an
 ## Consequences
 
 - With a voice that has all seven tones, a player costs about 60 characters more, once. The words before a name are 30 to 42 parts and 690 to 960 characters, once for each voice, depending on the language.
-- What is left is that nobody knows the next word: a name in the right tone still is no sentence in one go. Where nobody throws, a sentence is one take, see [decision 1133](1133-a-sentence-with-a-name-is-one-take.md).
+- What is left is that nobody knows the next word: a name in the right tone still is no sentence in one go. Whoever wants that records the sentences themselves ahead.

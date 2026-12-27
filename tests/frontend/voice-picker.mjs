@@ -131,7 +131,8 @@ export async function picker({ data, admin = true, packs = PACKS, engines = [PIP
       subscribeMessage: async (callback, message) => {
         if (refuse.subscribe) throw new Error("unknown command");
         assert.equal(message.type, "homedarts/voice_recording");
-        told.tell = (state) => callback({ recording: state });
+        told.tell = (state) => callback({ recording: state, ahead: null });
+        told.ahead = (ahead, state = recording) => callback({ recording: state, ahead });
         callback({ recording });
         return () => (told.stopped += 1);
       },

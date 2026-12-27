@@ -248,7 +248,7 @@ test("one tap records a voice, chooses it and shows how far it is", async () => 
   assert.equal($(element, "[data-do=_stop]").textContent, "Stop");
   const bar = $(element, "progress");
   assert.equal($(element, ".state").textContent, "Alan en_GB: about to begin");
-  told.tell({ pack: "Alan en_GB", state: "recording", done: 0, total: 0 });
+  told.tell({ pack: "Alan en_GB", state: "recording", done: 0, total: 0, error: null });
   assert.equal(bar.max, 1);
   told.tell({ pack: "Alan en_GB", state: "recording", done: 120, total: 476 });
   assert.equal($(element, "progress"), bar);

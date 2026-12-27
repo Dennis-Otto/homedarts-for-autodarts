@@ -51,6 +51,7 @@ from custom_components.homedarts.services import (
     START_GAME_SCHEMA,
 )
 from custom_components.homedarts.tournament import NAMED_STAGES
+from custom_components.homedarts.voice_ahead import Much
 
 from .local_helpers import entity_id, setup_local
 
@@ -448,6 +449,8 @@ CARD_TEXT_FAMILIES = (
     ("voice_make_idea_", ""),
     ("voice_make_words_", ""),
     ("voice_mood_", ""),
+    ("voice_sentences_", ""),
+    ("voice_sentences_", "_hint"),
     ("voice_try_", ""),
     ("wild_", ""),
     ("", "_alone"),
@@ -513,6 +516,8 @@ RULES = frozenset(
         *(f"holes_{holes}" for holes in GOLF_HOLES),
     )
 )
+# How many whole sentences a voice says ahead, or none.
+AMOUNTS = frozenset((*Much, "none"))
 CARD_TEXT_SOURCES = {
     ("about_", ""): RULES,
     ("about_", "_none"): frozenset({"max_rounds"}),
@@ -525,6 +530,8 @@ CARD_TEXT_SOURCES = {
     ("saying_", ""): frozenset(MOMENTS),
     ("tournament_stage_", ""): frozenset(NAMED_STAGES),
     ("voice_feeling_", ""): frozenset(Feeling),
+    ("voice_sentences_", ""): AMOUNTS,
+    ("voice_sentences_", "_hint"): AMOUNTS,
     ("voice_mood_", ""): frozenset(Mood),
     ("voice_try_", ""): frozenset(Mood),
 }

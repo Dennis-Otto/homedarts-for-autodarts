@@ -1,4 +1,5 @@
-// How the sounds of one sentence are joined: in which tone a name comes, and how long the voice pauses.
+// How the sounds of one sentence are joined: in which tone a name comes, how long the voice pauses, and
+// the whole sentences that need no joint at all.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -58,8 +59,31 @@ test("each call takes the name that fits to it", () => {
   assert.deepEqual([first.pause, second.pause], [JOINED, SENTENCE]);
 });
 
-test("the tones of those who play come ahead of the calls", () => {
-  const sounds = new Map(["sam", "sam_calm_on", "kim_calm_on", "yr_40"].map((key) => [key, key]));
+test("a sentence that is there whole needs no parts", () => {
+  const sam = { name: " Sam", player: 1, players: 2 };
+  const parts = ["gameshot", "gameshot_l2_n", "gameshot_set", "first_to_throw", "gameon", "leg_leads", "leg_to", "1", "2", "yr_40", "c_40", "40"];
+  const whole = ["first@sam", "leg_2@sam", "leads_2_1@sam", "yr_40@sam"];
+  const say = (call, ...more) => heard({ ...sam, ...call }, ...parts, ...whole, ...more);
+  assert.deepEqual(say({ kind: "game_on" }), ["first@sam"]);
+  assert.deepEqual(say({ kind: "leg", number: 2 }), ["leg_2@sam"]);
+  assert.deepEqual(say({ kind: "standing", legs: 2, to: 1 }), ["leads_2_1@sam"]);
+  assert.deepEqual(say({ kind: "require", remaining: 40 }), ["yr_40@sam"]);
+  // Where it would say something else than the call, the parts speak: a set, a pack whose match begins with
+  // words of its own, a call that is brief or whispered, and somebody who plays alone.
+  assert.deepEqual(say({ kind: "leg", number: 2, set: true }), ["gameshot_set", "sam_loud_end"]);
+  assert.deepEqual(say({ kind: "game_on", match: true }, "matchon"), ["sam_warm_on", "first_to_throw", "matchon"]);
+  assert.deepEqual(say({ kind: "game_on", match: true }), ["first@sam"]);
+  assert.deepEqual(say({ kind: "require", remaining: 40, brief: true }), ["sam_calm_on", "c_40"]);
+  assert.deepEqual(say({ kind: "require", remaining: 40, whisper: true }), ["c_40"]);
+  assert.deepEqual(say({ kind: "require", remaining: 40, players: 1 }), ["yr_40"]);
+  // Nobody else hears it, and nobody without a name.
+  assert.deepEqual(say({ kind: "require", remaining: 40, name: null }, "player_1"), ["player_1", "yr_40"]);
+});
+
+test("the whole sentences of those who play come ahead of the calls", () => {
+  const sounds = new Map(["sam", "sam_calm_on", "yr_40", "yr_40@sam", "yr_40@kim", "first@sam"].map((key) => [key, key]));
   const seats = [{ name: "Sam" }, { name: null }];
-  assert.deepEqual(soundsAhead({ sounds }, { mode: "x01", seats }, {}), ["sam", "sam_calm_on", "yr_40"]);
+  assert.deepEqual(soundsAhead({ sounds }, { mode: "x01", seats }, {}), ["sam", "sam_calm_on", "yr_40@sam", "first@sam", "yr_40"]);
+  // Cricket has no rest to call.
+  assert.deepEqual(soundsAhead({ sounds }, { mode: "cricket", seats }, {}), ["sam", "sam_calm_on", "first@sam"]);
 });

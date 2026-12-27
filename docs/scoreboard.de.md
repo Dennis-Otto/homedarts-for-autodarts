@@ -506,6 +506,29 @@ Eine aufgenommene Stimme hat für jeden Namen einen Sound und für die Worte dru
 - **Ist die Engine aus oder langsam?** Nach drei Sätzen hintereinander, die nicht rechtzeitig kamen, wartet niemand mehr auf sie, und die aufgenommenen Teile sprechen sofort. Alle zehn Minuten spricht sie einen Satz und zeigt so, ob sie inzwischen schneller ist. Was zu spät kam, bleibt für das nächste Mal.
 - **Ist der Medienordner voll?** Dann wird keine Engine gefragt, denn niemand soll für etwas bezahlen, das sich nicht aufheben lässt, und die Zeile der Stimme in den Einstellungen sagt es.
 
+### Die Sätze derer, die oft spielen
+
+„Alex, du brauchst 40“ kommt immer wieder, und zwischen zwei Darts wartet niemand auf eine Sprachausgabe. Deshalb kann HomeDarts solche Sätze vorher aufnehmen, für die Spieler, die oft da sind. **Ganze Sätze**, neben einer Stimme, die du aufgenommen hast, fragt, für wen und wie viele:
+
+| Wie viele | Für jeden | Zeichen für jeden, etwa |
+| --- | --- | --- |
+| **Die häufigsten:** wer beginnt, die ersten drei Legs, die erste Führung und was du am Doppel brauchst, etwa 40, 32 und 16 | 13 | 320 |
+| **Die meisten** | 50 | 1.100 |
+| **Fast alle** | 152 | 3.300 |
+
+Mit den häufigsten kommt jeder zweite Satz mit Namen am Stück, und mit fast allen wird nur noch selten einer aus Teilen zusammengesetzt. Die Einstellungen schlagen die erste Wahl vor, für alle, die zehn Legs zu Ende gespielt haben und in den letzten drei Monaten da waren, und zählen die Zeichen für deine Spieler, bevor du ja sagst.
+
+- **Sie kommen, während niemand spielt,** die häufigsten zuerst für alle. Ein neues Spiel, ein neuer Name oder ein Tipp von dir geht vor.
+- **Jeder wird einmal bezahlt und bleibt,** solange es den Spieler gibt und du ihn willst, auch wenn du die Stimme löschst und wieder zurückholst. Sagt eine spätere Version einen Satz mit anderen Worten oder in anderer Stimmung, spricht deine Aufnahme weiter, und niemand bezahlt einen zweiten Mal dafür.
+- **Wichtigeres geht im Limit vor.** Für das, was der Stimme noch fehlt, und für die Namen von vier neuen Gästen bleibt immer Platz. Die Sätze nehmen nur, was danach übrig ist, und was nicht mehr in den Monat passt, kommt im nächsten.
+- **Endet die Stimme an einem Tag,** wie die *Default Voices* von ElevenLabs am 31. Dezember 2026, kommt danach nichts mehr dazu. Die Einstellungen sagen, wie viel bis dahin noch passt, damit du rechtzeitig das Limit erhöhst oder weniger wählst. Was dann da ist, spricht weiter, und für wen, wählst du auch danach noch aus.
+- **Du bezahlst nie mehr, als du gesehen hast.** Ist die Stimme seit deinem Ja teurer geworden, wird nichts aufgenommen, bis du dem neuen Preis zustimmst. Nennt ElevenLabs keinen Preis, steht dabei, dass ein Satz mehr zählen kann.
+- **Klappt ein Satz nicht, hält er keinen anderen auf.** HomeDarts versucht es später noch einmal, aber nie über die Zeichen hinaus, die du gesehen hast. Klappt es dann immer noch nicht, steht in der Zeile der Stimme, wie viele fehlen, und ein neues Ja unter **Ganze Sätze** versucht es wieder.
+- **Ein anderer Name braucht ein neues Ja.** Wer umbenannt wird oder unter **Namen und Wörter** eine andere Schreibweise bekommt, dessen Name selbst wird neu aufgenommen, und die Sätze setzt HomeDarts aus Teilen zusammen, bis du noch einmal ja sagst. Mit einem Spieler, den du löschst, verschwinden sie alle.
+- **Deine eigene Stimme geht vor.** Wer den [Namen selbst eingesprochen](#deine-eigene-stimme) hat, hört diesen und lässt sich hier nicht auswählen, und eine selbst gesprochene Ansage erklingt statt des Satzes mit ihr.
+- **Eine andere Stimme oder eine andere Art zu rufen** beginnt von vorn und fragt dich vorher.
+- **Eine Stimme zu Hause** kostet nichts, also nimm dort fast alle.
+
 ### Deine eigene Stimme
 
 Wer die 180 selbst rufen will, tut es: **Selbst einsprechen**, neben einer von HomeDarts aufgenommenen Stimme, nimmt eine Ansage oder einen Namen mit dem Mikrofon deines Handys auf.

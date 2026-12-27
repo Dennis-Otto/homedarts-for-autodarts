@@ -838,10 +838,17 @@ async def async_record_pack(
 
 async def async_voice_of(hass: HomeAssistant, pack: str) -> tuple[Voice, Recipe]:
     """The voice of a pack that was recorded here, and how it is asked."""
+    mark = await async_recorded_mark(hass, pack)
+    assert mark.voice is not None
+    return mark.voice, mark.recipe
+
+
+async def async_recorded_mark(hass: HomeAssistant, pack: str) -> Mark:
+    """What a pack keeps that was recorded here, with its voice."""
     mark = await async_mark(hass, pack)
     if mark is None or mark.voice is None:
         raise _recorded_pack(printable(pack))
-    return mark.voice, mark.recipe
+    return mark
 
 
 class Stay(NamedTuple):

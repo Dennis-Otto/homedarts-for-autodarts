@@ -25,6 +25,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
 from .elevenlabs import (
+    DEAR,
     DEFAULTS_END,
     OddClientError,
     Said,
@@ -292,13 +293,20 @@ def elevenlabs_purse(
     proposals for a new one, a character is a credit."""
 
     async def look() -> Terms:
+        rate: float | None = 1
         if voice is None:
-            account, rate = await async_account(hass, engine), 1.0
+            account = await async_account(hass, engine)
         else:
             account, rate = await asyncio.gather(
                 async_account(hass, engine), async_rate(hass, engine, voice.voice)
             )
-        return Terms(price_of(account, model) * rate, account.resets, account.left)
+        price = price_of(account, model)
+        # A voice of which nobody tells anything is a dear one: without a voice or a model,
+        # Home Assistant speaks, which doesn't say what a sentence has cost.
+        least = price if rate is None else None
+        cost = price * (DEAR if rate is None else rate)
+        told = rate is not None and not account.guessed
+        return Terms(cost, account.resets, account.left, least, told, account.limit)
 
     return Purse(hass, engine, look, cap)
 

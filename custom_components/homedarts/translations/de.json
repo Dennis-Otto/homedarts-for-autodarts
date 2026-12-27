@@ -1290,6 +1290,9 @@
     "voice_make_slow": {
       "message": "ElevenLabs hat nicht rechtzeitig geantwortet. Vielleicht zählt es trotzdem. Versuch es später noch einmal."
     },
+    "voice_ahead_dearer": {
+      "message": "Inzwischen wären es {now} Zeichen statt {shown}. Sieh dir den neuen Preis an und sag noch einmal Ja, wenn er dir passt."
+    },
     "voice_pack_not_counted": {
       "message": "Home Assistant konnte nicht aufschreiben, was die nächste Ansage kostet. Deshalb wird nichts mehr aufgenommen. Sieh nach, ob der Speicher voll ist."
     },

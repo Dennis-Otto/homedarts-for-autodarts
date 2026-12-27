@@ -9,7 +9,9 @@ plays it waits a moment for it, and takes the parts where it isn't there in time
 The same sentence is never said, or paid, twice: a take is known by its voice, its model, the
 mood and its finished words, and lies in a folder of its own beside the packs. A pack may be
 shared, and what was said about guests must not go with it. A take goes when nobody has heard
-it for a month, and with the players whose names are in it.
+it for a month, and with the players whose names are in it. One that somebody has said yes to
+knows as well which sentence it is, see voice_ahead.py: a later version may say it in other
+words or in another mood, and it still speaks and stays.
 
 An engine that may cost says them only where somebody allowed it, up to a limit for each
 evening within that of the month, see voice_budget.py. No engine is paid for what nobody can
@@ -25,10 +27,11 @@ import json
 import logging
 import math
 import re
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence, Set
 from dataclasses import asdict, dataclass
 from datetime import timedelta
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
@@ -53,7 +56,7 @@ from .moods import Mood, Way, felt, pointed
 from .pack_files import AUDIO_TYPES, Mark, Voice
 from .sayings import EVERY, HOST, PLACES
 from .spelling import plain, spelled
-from .voice_budget import PausedError, VoiceRefusedError, Why, books, counted
+from .voice_budget import PausedError, Purse, VoiceRefusedError, Why, books, counted
 
 FOLDER = Path("homedarts", "takes")
 TAKES: HassKey[Takes] = HassKey(f"{DOMAIN}_voice_takes")
@@ -177,18 +180,20 @@ def _key(name: str) -> str:
 
 @dataclass(frozen=True)
 class Take:
-    """The file of a sentence, whose names are in it, and when it was last heard."""
+    """The file of a sentence, whose names are in it, when it was last heard, and which
+    sentences it is among those that are recorded ahead: two players may be said alike."""
 
     file: str
     names: tuple[str, ...]
     used: float
+    of: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
 class Asked:
     """A sentence of a pack that isn't there yet: its key, its folder, its words as the engine
-    gets them, the way in which it says them, whose names are in it, and whether a bot is
-    named."""
+    gets them, the way in which it says them, whose names are in it, whether a bot is
+    named, and which sentence it is where it is recorded ahead."""
 
     key: str
     folder: Path
@@ -198,6 +203,12 @@ class Asked:
     words: str
     names: tuple[str, ...]
     bot: bool
+    of: tuple[str, ...] = ()
+
+    @property
+    def tagged(self) -> str:
+        """What the engine is paid for."""
+        return self.way.tagged(self.words)
 
 
 @callback
@@ -232,15 +243,30 @@ class Takes:
         """Where the take of a sentence is in the media folder, in the voice of a pack that
         was recorded here with the names of the players: a new one, unless it is there. None
         where there is none, and nobody has to know why: the parts of the pack speak."""
-        found = media_folder(self._hass, FOLDER)
-        if not (mark.speaks_names and mark.voice and found):
-            return None
         if not mark.mine.keys().isdisjoint(line.names):
             # Whoever has said a name themselves wants to hear that.
             return None
+        asked = self.asked(mark, line)
+        if asked is None:
+            return None
+        # One that is there waits for no engine that says another one.
+        take = await self._heard(asked) or await self._new(asked)
+        return self._address(take.file) if take else None
+
+    def _address(self, file: str) -> str:
+        """Where a take is in the media folder."""
+        found = media_folder(self._hass, FOLDER)
+        assert found is not None
+        return f"{found[0]}/{FOLDER.as_posix()}/{file}"
+
+    @callback
+    def asked(self, mark: Mark, line: Line) -> Asked | None:
+        """What the engine of a pack is asked for with a sentence, None where it gets none:
+        without a folder, in a pack without the names of the players, or in one that was
+        recorded before there were moods."""
+        found = media_folder(self._hass, FOLDER)
         voice, recipe = mark.voice, mark.recipe
-        if recipe.feeling is None:
-            # Recorded before there were moods, it would sound like somebody else.
+        if not (mark.says_sentences and voice and recipe.feeling and found):
             return None
         mood = felt(line.mood, recipe.feeling)
         way = recipe.way(mood)
@@ -255,11 +281,43 @@ class Takes:
         ]
         what = json.dumps(asked, sort_keys=True)
         key = hashlib.sha256(what.encode()).hexdigest()[:32]
-        source, folder = found
-        this = Asked(key, folder, mark, voice, way, words, line.names, line.bot)
-        # One that is there waits for no engine that says another one.
-        take = await self._heard(this) or await self._new(this)
-        return f"{source}/{FOLDER.as_posix()}/{take.file}" if take else None
+        return Asked(key, found[1], mark, voice, way, words, line.names, line.bot)
+
+    async def async_there(self, asked: Iterable[Asked]) -> dict[str, str]:
+        """Where the takes are that are there already, by their keys."""
+        folders = {one.key: one.folder for one in asked}
+        files = await self._hass.async_add_executor_job(_list, set(folders.values()))
+        return {key: self._address(files[key]) for key in folders if key in files}
+
+    async def async_of(self, sentences: Set[str]) -> dict[str, str]:
+        """Where these sentences are among those that were recorded ahead, whatever their
+        words and their mood are by now."""
+        found = media_folder(self._hass, FOLDER)
+        if found is None:
+            return {}
+        files = await self._hass.async_add_executor_job(_list, {found[1]})
+        return {
+            one: self._address(files[key])
+            for key, take in (await self._known()).items()
+            if key in files
+            for one in take.of
+            if one in sentences
+        }
+
+    async def async_say_ahead(self, asked: Asked, purse: Purse | None) -> bool:
+        """Have the engine say a sentence that nobody waits for, unless it is there, and
+        return whether it is now; `purse` pays for all of them. Whatever the engine or its
+        limit has against it is raised."""
+        async with self._lock:
+            if self._ends or not await self._keeps(asked.folder):
+                return False
+            if await self._heard(asked):
+                return True
+            said = await self._perform(asked, Why.AHEAD, purse)
+            if said is None:
+                return False
+            self._left = asked, *said
+            return await self._keeps(asked.folder)
 
     async def _new(self, asked: Asked) -> Take | None:
         """A sentence that isn't there yet, None where nobody should wait for it."""
@@ -292,14 +350,10 @@ class Takes:
             if not await self._may_say(asked):
                 return None
             late = loop.call_later(IN_TIME, self._is_late, engine)
-            saying = self._saying = self._hass.async_create_background_task(
-                self._said(asked), f"{DOMAIN} engine"
-            )
             try:
-                await asyncio.wait({saying})
-                if saying.cancelled():
+                said = await self._perform(asked, Why.SHOW)
+                if said is None:
                     return None
-                suffix, audio = saying.result()
             except PausedError as err:
                 _LOGGER.debug("No take: %s", err)
                 return None
@@ -316,7 +370,7 @@ class Takes:
                 late.cancel()
                 self._late = False
             # One that came too late is there for the next time.
-            self._left = asked, suffix, audio
+            self._left = asked, *said
             return await self._heard(asked) if await self._keeps(asked.folder) else None
 
     async def _may_say(self, asked: Asked) -> bool:
@@ -334,13 +388,23 @@ class Takes:
             return False
         return await self._keeps(asked.folder)
 
-    async def _said(self, asked: Asked) -> tuple[str, bytes]:
+    async def _perform(
+        self, asked: Asked, why: Why, purse: Purse | None = None
+    ) -> tuple[str, bytes] | None:
+        """What the engine makes of a sentence, None once nobody wants to hear another."""
+        saying = self._saying = self._hass.async_create_background_task(
+            self._said(asked, why, purse), f"{DOMAIN} engine"
+        )
+        await asyncio.wait({saying})
+        return None if saying.cancelled() else saying.result()
+
+    async def _said(
+        self, asked: Asked, why: Why, purse: Purse | None
+    ) -> tuple[str, bytes]:
         hass, voice, recipe = self._hass, asked.voice, asked.mark.recipe
         require_engine(hass, voice.engine)
-        purse = await async_purse(hass, voice, recipe.model)
-        return await async_say(
-            hass, purse, voice, recipe, asked.way, asked.words, Why.SHOW
-        )
+        purse = purse or await async_purse(hass, voice, recipe.model)
+        return await async_say(hass, purse, voice, recipe, asked.way, asked.words, why)
 
     async def _keeps(self, folder: Path) -> bool:
         """Whether the folder takes files, tried with what it still has to take, or with as
@@ -354,7 +418,7 @@ class Takes:
                 file = f"{asked.key}{suffix}"
                 await hass.async_add_executor_job(_keep, hass, folder, file, audio)
                 self._left = None
-                take = Take(file, asked.names, _now())
+                take = _taken(file, asked, None)
                 await self._save({**await self._known(), asked.key: take})
         except (ExportFolderError, OSError) as err:
             _LOGGER.debug("The folder of the takes takes nothing: %s", err)
@@ -372,24 +436,41 @@ class Takes:
         async with self._lock:
             return not await self._keeps(found[1])
 
-    async def async_tidy(self, known: Collection[str] | None) -> None:
+    async def async_tidy(
+        self,
+        known: Collection[str] | None,
+        paid: Mapping[str, str] = MappingProxyType({}),
+        asked: Iterable[Asked] = (),
+    ) -> None:
         """Remove what nobody has heard for a month, and what names somebody who isn't
-        `known` any more, by the keys of the names; None while nobody knows who is."""
+        `known` any more, by the keys of the names; None while nobody knows who is. The takes
+        of the sentences that are `paid` for stay, each of which comes with the key of the
+        name in it: whoever is gone is named in none, also where somebody else is said alike.
+        Those that were `asked` for by their words and are there know from now on which
+        sentences they are."""
         found = media_folder(self._hass, FOLDER)
         async with self._lock:
             if found is None:
                 return
-            there = await self._known()
-            old = _now() - KEPT.total_seconds()
-            stay = {
-                key: take
-                for key, take in there.items()
-                if take.used >= old and (known is None or set(take.names) <= set(known))
-            }
+            run = self._hass.async_add_executor_job
+            files = await run(_list, {found[1]})
+            there = dict(await self._known())
+            for one in asked:
+                if file := files.get(one.key):
+                    there[one.key] = _taken(file, one, there.get(one.key))
+            old, stay = _now() - KEPT.total_seconds(), {}
+            for key, take in there.items():
+                if of := tuple(one for one in take.of if one in paid):
+                    names = tuple(dict.fromkeys(paid[one] for one in of))
+                    stay[key] = Take(take.file, names, _now(), of)
+                elif take.used >= old and (
+                    known is None or set(take.names) <= set(known)
+                ):
+                    stay[key] = take
             gone = [take.file for key, take in there.items() if key not in stay]
-            files = {take.file for take in stay.values()}
-            await self._hass.async_add_executor_job(_remove, found[1], gone, files, old)
-            if gone:
+            named = {take.file for take in stay.values()}
+            await run(_remove, found[1], gone, named, old)
+            if gone or self._is_news(stay):
                 await self._save(stay)
 
     async def async_remove(self) -> None:
@@ -417,11 +498,20 @@ class Takes:
         if file is None:
             return None
         there = await self._known()
-        known = there.get(key)
-        if known is None or _now() - known.used > USED.total_seconds():
-            known = Take(file, asked.names, _now())
+        known = _taken(file, asked, there.get(key))
+        if self._is_news({key: known}):
             await self._save({**there, key: known})
         return known
+
+    def _is_news(self, there: Mapping[str, Take]) -> bool:
+        """Whether what is known of some takes is news for the disk."""
+        known, used = self._takes or {}, USED.total_seconds()
+        return any(
+            (before := known.get(key)) is None
+            or (take.of, take.names) != (before.of, before.names)
+            or take.used - before.used > used
+            for key, take in there.items()
+        )
 
     def _rests(self, engine: str) -> bool:
         times, at = self._missed.get(engine, (0, 0.0))
@@ -438,9 +528,11 @@ class Takes:
     async def _known(self) -> dict[str, Take]:
         if self._takes is None:
             kept = await self._store.async_load() or {}
-            self._takes = {
-                key: take for key, one in kept.items() if (take := _read(one))
-            }
+            # Somebody else may have read them meanwhile, and changed them already.
+            if self._takes is None:
+                self._takes = {
+                    key: take for key, one in kept.items() if (take := _read(one))
+                }
         return self._takes
 
     async def _save(self, there: dict[str, Take]) -> None:
@@ -452,14 +544,21 @@ def _now() -> float:
     return dt_util.utcnow().timestamp()
 
 
+def _taken(file: str, asked: Asked, known: Take | None) -> Take:
+    """What is kept of a take that is there, which counts as heard right now."""
+    of = known.of if known else ()
+    return Take(file, asked.names, _now(), tuple(dict.fromkeys((*of, *asked.of))))
+
+
 def _read(kept: Any) -> Take | None:
     """A take of the storage, None for one that can't be."""
     kept = kept if isinstance(kept, Mapping) else {}
-    file, names, used = (kept.get(key) for key in ("file", "names", "used"))
+    file, names, used, of = (kept.get(key) for key in ("file", "names", "used", "of"))
     plain = isinstance(file, str) and Path(file).suffix in AUDIO_TYPES
     if not plain or Path(file).name != file or not isinstance(names, list | tuple):
         return None
-    return Take(file, tuple(map(str, names)), counted(used) or 0)
+    of = of if isinstance(of, list | tuple) else ()
+    return Take(file, tuple(map(str, names)), counted(used) or 0, tuple(map(str, of)))
 
 
 def _keep(hass: HomeAssistant, folder: Path, file: str, audio: bytes) -> None:
@@ -479,6 +578,17 @@ def _try(hass: HomeAssistant, folder: Path) -> None:
         trial.write_bytes(bytes(ROOM_FOR_ONE))
     finally:
         trial.unlink(missing_ok=True)
+
+
+def _list(folders: Iterable[Path]) -> dict[str, str]:
+    """Every take by its key; runs in the executor."""
+    return {
+        path.stem: path.name
+        for folder in folders
+        if folder.is_dir()
+        for path in folder.iterdir()
+        if path.suffix in AUDIO_TYPES
+    }
 
 
 def _find(folder: Path, key: str) -> str | None:
