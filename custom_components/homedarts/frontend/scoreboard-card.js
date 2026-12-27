@@ -98,7 +98,7 @@ import { callerState, celebrationHtml, celebrationOf, factsOf } from "./caller.j
 import { wakeCaller } from "./caller-voice.js";
 import { CALLER_CSS, CardCaller } from "./card-caller.js";
 import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
-import { cardComes, loadNewCards, scoreboardLeaves, shownBefore } from "./new-version.js";
+import { cardComes, keepShown, loadNewCards, scoreboardLeaves, shownBefore } from "./new-version.js";
 
 // What a running game waits for: the milliseconds until the band over the scoreboard says so, and
 // the texts below the status there and on its button. What belongs to a normal game never gets
@@ -1557,12 +1557,11 @@ export function scoreboardCard(PadCard) {
       else if (this._fullscreen) this._fullscreenChanged();
     }
 
-    // After the page loaded itself again for new cards, or Home Assistant built the dashboard anew
-    // as its connection came back, the scoreboard shows as before: in idle mode at once, and over
-    // the whole page. The browser gives the whole screen only for a tap, which any one on the
-    // scoreboard is, see _touch().
+    // After the page was loaded again, or Home Assistant built the dashboard anew, the scoreboard
+    // shows as before: in idle mode at once, and over the whole page. The browser gives the whole
+    // screen only for a tap, which any one on the scoreboard is, see _touch().
     _showAsBefore() {
-      const { full, idle } = shownBefore();
+      const { full, idle } = shownBefore(this);
       this._rests = idle === true;
       if (!full || typeof this.showPopover !== "function") return;
       this._fill(true);
@@ -1612,6 +1611,7 @@ export function scoreboardCard(PadCard) {
       this._fullscreen = this._filled === true || (this.isConnected && this.getRootNode().fullscreenElement === this);
       this._showFullscreen();
       this._keepAwake();
+      keepShown(this);
     };
 
     // In full screen the scoreboard fills the screen, as at full height, without the room
@@ -1894,6 +1894,8 @@ export function scoreboardCard(PadCard) {
       });
       // Every tap and key at the screen ends idle mode and starts the idle time again.
       for (const kind of ["click", "keydown"]) this._el.board.addEventListener(kind, () => this._touch());
+      // While Home Assistant starts, the card may be on the page before its board is there.
+      if (this.isConnected && !this._place) this._showAsBefore();
     }
 
     // A big moment shows at once, with or without the caller; a new one starts afresh. A film
@@ -2531,6 +2533,7 @@ export function scoreboardCard(PadCard) {
         if (seconds > 0) this._lobbyTimer = setTimeout(() => this._openLobby(true), seconds * 1000);
       }
       this._scheduleIdle(state);
+      keepShown(this);
     }
 
     _scheduleIdle(state) {
@@ -2593,8 +2596,15 @@ export function scoreboardCard(PadCard) {
       this._caller.touch();
       wakeCaller();
       if (this._wantsScreen) {
+        // Home Assistant may put another scoreboard here before the browser answers.
+        this._asksScreen = true;
         this._fill(false);
-        this.requestFullscreen().catch(() => this._fill(true));
+        this.requestFullscreen()
+          .catch(() => this.isConnected && this._fill(true))
+          .finally(() => {
+            this._asksScreen = false;
+            keepShown(this);
+          });
       }
       if (this._idle) {
         this._idleOff();
@@ -2604,6 +2614,7 @@ export function scoreboardCard(PadCard) {
       } else if (this._followed) {
         this._scheduleIdle(this._followed.state);
       }
+      keepShown(this);
     }
 
     // The idle panels with something to show.

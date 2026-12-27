@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-import { $, loadCards, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
+import { $, DEVICE, loadCards, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
 
 const { document } = window;
 const { cardsFolder, loadNewCards, openCards } = await loadCards();
@@ -27,6 +27,7 @@ function home(folder = NEW, running = true) {
   const callWS = async ({ type }) => {
     assert.equal(type, "homedarts/cards");
     has.asked += 1;
+    await has.until;
     if (has.fails) throw { code: "unknown_command" };
     return { folder: has.folder, running: has.running };
   };
@@ -38,7 +39,8 @@ beforeEach(() => {
   toasts.length = 0;
   document.body.append(app);
   window.sessionStorage.clear();
-  Object.assign(openCards, { asks: true, own: OLD, now: null, stuck: false, touched: 0, back: -Infinity, connection: null, load: () => (loaded += 1) });
+  window.history.replaceState(null, "", "/lovelace/0");
+  Object.assign(openCards, { asks: true, own: OLD, now: null, stuck: false, touched: 0, connection: null, load: () => (loaded += 1) });
 });
 
 const NOTHING = { "sensor.local_visit_score": { state: "0", attributes: { throws: [] } }, "sensor.practice_remaining": "unknown", "sensor.tournament": "unknown" };
@@ -107,7 +109,8 @@ test("while Home Assistant starts, the page asks again, and gives up on one with
   has.fails = false;
   has.running = true;
   await waits(5.2);
-  assert.equal(has.asked, 14);
+  // Once more before it loads itself again.
+  assert.equal(has.asked, 15);
   assert.equal(loaded, 1);
   Object.assign(has, { fails: true, asked: 0 });
   has.comesBack();
@@ -223,14 +226,31 @@ test("whoever touches, types, edits or has something open keeps the page", async
   field.getRootNode().host.remove();
 });
 
+// The place of a scoreboard on the page of the tests, and what is kept for it.
+const PLACE = "homedarts-shown-as /lovelace/0 ";
+const keptFor = (place = PLACE) => JSON.parse(window.sessionStorage.getItem(place));
+
+// A scoreboard with idle mode on the page, in a browser that lets an element fill the page, on
+// which `fills` says what it did.
+const IDLE = { idle: true, idle_after: 60, idle_panels: ["clock"] };
+function scoreboard(hass, { config = {}, fills = [], preview = false } = {}) {
+  const card = document.createElement("homedarts-scoreboard-card");
+  Object.assign(card, { showPopover: () => fills.push("over the page"), hidePopover: () => fills.push("away") });
+  card.setConfig({ type: "custom:homedarts-scoreboard-card", ...IDLE, ...config });
+  card.hass = hass;
+  card.preview = preview;
+  document.body.append(card);
+  return card;
+}
+
 test("idle mode loads the page as it begins, and the page comes back in it, over the whole screen", async (t) => {
   const has = home();
-  const { card, waits } = await page(t, has, { config: { idle: true, idle_after: 60, idle_panels: ["clock"] } });
+  const { card, waits } = await page(t, has, { config: IDLE });
   Object.assign(card, { showPopover() {}, hidePopover() {} });
-  card._fullscreen = true;
+  $(card, ".fullscreen-toggle").click();
   await waits(1.1);
   assert.equal(loaded, 1);
-  assert.deepEqual(JSON.parse(window.sessionStorage.getItem("homedarts-shown-as")), { full: true, idle: true });
+  assert.deepEqual(keptFor(), { full: true, idle: true });
   card.remove();
 
   // The page after it, with the new cards.
@@ -251,10 +271,10 @@ test("idle mode loads the page as it begins, and the page comes back in it, over
   document.body.append(next);
   assert.deepEqual(asked.splice(0), ["over the page", "over the page"]);
   await waits(0.2);
-  assert.deepEqual([Boolean(next._idle), window.sessionStorage.length, loaded], [true, 1, 1]);
+  assert.deepEqual([Boolean(next._idle), window.sessionStorage.getItem("homedarts-loaded-for"), loaded], [true, NEW, 1]);
   has.comesBack();
   await settle();
-  assert.equal(window.sessionStorage.length, 0);
+  assert.equal(window.sessionStorage.getItem("homedarts-loaded-for"), null);
   // The browser gives the whole screen for a tap alone; one that says no leaves the page as it is.
   $(next, ".board, .scoreboard").click();
   await settle();
@@ -271,33 +291,169 @@ test("idle mode loads the page as it begins, and the page comes back in it, over
   delete document.fullscreenEnabled;
 });
 
-test("the scoreboard shows as before once Home Assistant built the dashboard anew, and not after a visit elsewhere", async (t) => {
+test("the scoreboard shows as before once Home Assistant built the dashboard anew, however long that took and whatever for", async (t) => {
   const has = home(OLD);
-  const config = { idle: true, idle_after: 60, idle_panels: ["clock"] };
-  const { card, waits } = await page(t, has, { config });
+  const { card, waits } = await page(t, has, { config: IDLE });
+  Object.assign(card, { showPopover() {}, hidePopover() {} });
+  $(card, ".fullscreen-toggle").click();
   await waits(1.1);
-  const over = [];
-  const next = () => {
-    const one = document.createElement("homedarts-scoreboard-card");
-    Object.assign(one, { showPopover: () => over.push("over the page"), hidePopover() {} });
-    one.setConfig({ type: "custom:homedarts-scoreboard-card", ...config });
-    one.hass = card._hass;
-    document.body.append(one);
-    return one;
-  };
   assert.equal(Boolean(card._idle), true);
-  card._fullscreen = true;
-  card.remove();
-  const elsewhere = next();
-  await waits(0.2);
-  assert.deepEqual([over, Boolean(elsewhere._idle)], [[], false]);
-  await waits(1);
-  elsewhere._fullscreen = true;
+  // A slow server gives the dashboard long after the connection has come back.
   has.comesBack();
-  elsewhere.remove();
-  const anew = next();
+  await waits(3);
+  card.remove();
+  await waits(3);
+  const fills = [];
+  let next = scoreboard(card._hass, { fills });
   await waits(0.2);
-  assert.deepEqual([over, Boolean(anew._idle)], [["over the page"], true]);
+  assert.deepEqual([fills.splice(0), Boolean(next._idle)], [["over the page"], true]);
+  // The automatic dashboard is built anew without any gap in the connection, and Home Assistant
+  // loads the page again after its own updates, also twice in a row before anybody touches it.
+  for (let time = 0; time < 2; time += 1) {
+    next.remove();
+    next = scoreboard(card._hass, { fills });
+    assert.deepEqual(fills.splice(0), ["over the page"]);
+  }
+  // A tap ends idle mode, and the button full screen: neither comes back.
+  $(next, ".scoreboard").click();
+  assert.deepEqual(keptFor(), { full: true, idle: false });
+  $(next, ".fullscreen-toggle").click();
+  assert.equal(keptFor(), null);
+  next.remove();
+  fills.length = 0;
+  next = scoreboard(card._hass, { fills });
+  await waits(0.2);
+  assert.deepEqual([fills, Boolean(next._idle)], [[], false]);
+});
+
+test("the full screen of the browser comes back as well, and not once somebody left it", async (t) => {
+  const { card } = await page(t, home(OLD));
+  let whole = null;
+  Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => whole });
+  t.after(() => delete document.fullscreenElement);
+  whole = card;
+  card.dispatchEvent(new window.Event("fullscreenchange"));
+  assert.deepEqual(keptFor(), { full: true, idle: false });
+  whole = null;
+  card.dispatchEvent(new window.Event("fullscreenchange"));
+  assert.equal(keptFor(), null);
+});
+
+test("a scoreboard that is replaced while the browser gives it the screen hands the page on", async (t) => {
+  const { card } = await page(t, home(OLD));
+  const hass = card._hass;
+  card.remove();
+  window.sessionStorage.setItem(PLACE, JSON.stringify({ full: true, idle: false }));
+  const answers = [];
+  const taps = (one) => {
+    one.requestFullscreen = () => new Promise((resolve, reject) => answers.push({ resolve, reject }));
+    one._wantsScreen = true;
+    $(one, ".scoreboard").click();
+  };
+  const fills = [];
+  let next = scoreboard(hass, { fills });
+  taps(next);
+  assert.deepEqual([next._filled, keptFor()], [false, { full: true, idle: false }]);
+  next.remove();
+  fills.length = 0;
+  next = scoreboard(hass, { fills });
+  answers.shift().reject(new TypeError("Element is not connected"));
+  await settle();
+  assert.deepEqual([fills, next._filled], [["over the page"], true]);
+  // On the page, the browser has the last word: a no fills the page again, and a yes that somebody
+  // left before it was told leaves it.
+  taps(next);
+  answers.shift().reject(new TypeError("Not allowed"));
+  await settle();
+  assert.deepEqual([next._filled, keptFor()], [true, { full: true, idle: false }]);
+  next.remove();
+  next = scoreboard(hass);
+  taps(next);
+  answers.shift().resolve();
+  await settle();
+  assert.deepEqual([next._filled, keptFor()], [false, null]);
+});
+
+test("a scoreboard comes back as it was in its own place alone", async (t) => {
+  const { card, waits } = await page(t, home(OLD), { config: IDLE });
+  const hass = card._hass;
+  card.remove();
+  const goes = (path) => window.history.pushState(null, "", path);
+  const fills = [];
+  // Somebody opened another page of the dashboard, and comes back later.
+  const first = scoreboard(hass);
+  await waits(1.1);
+  assert.deepEqual(keptFor(), { full: false, idle: true });
+  goes("/lovelace/party");
+  first.remove();
+  assert.equal(keptFor(), null);
+  const party = scoreboard(hass, { fills });
+  assert.equal(party._rests, false);
+  $(party, ".fullscreen-toggle").click();
+  assert.deepEqual(keptFor("homedarts-shown-as /lovelace/party "), { full: true, idle: false });
+  goes("/lovelace/0");
+  party.remove();
+  assert.equal(window.sessionStorage.length, 0);
+  // Two boards on one page: the one that filled it fills it again, and never both of them.
+  const boards = () => [scoreboard(hass), scoreboard(hass, { config: { device_id: DEVICE } })];
+  let [one, other] = boards();
+  $(other, ".fullscreen-toggle").click();
+  [one, other].forEach((each) => each.remove());
+  [one, other] = boards();
+  assert.deepEqual([Boolean(one._filled), other._filled], [false, true]);
+  const twin = scoreboard(hass, { config: { device_id: DEVICE } });
+  assert.equal(Boolean(twin._filled), false);
+  // Whoever edits the dashboard is at the screen.
+  other.remove();
+  twin.remove();
+  scoreboard(hass, { config: { device_id: DEVICE }, preview: true }).remove();
+  assert.equal(keptFor(`${PLACE}${DEVICE}`), null);
+  one.remove();
+});
+
+test("a card that comes before its board shows as before once the board is there", async (t) => {
+  window.sessionStorage.setItem(PLACE, JSON.stringify({ full: true, idle: true }));
+  const { card, waits } = await page(t, home(OLD));
+  const hass = card._hass;
+  card.remove();
+  window.sessionStorage.setItem(PLACE, JSON.stringify({ full: true, idle: true }));
+  const early = scoreboard({ ...hass, devices: {}, entities: {} });
+  await waits(0.2);
+  assert.equal(early._filled, undefined);
+  early.hass = hass;
+  await waits(0.2);
+  assert.deepEqual([early._filled, Boolean(early._idle)], [true, true]);
+});
+
+test("a page that a version before loaded again comes back as well", async (t) => {
+  const { card, waits } = await page(t, home(OLD));
+  const hass = card._hass;
+  card.remove();
+  window.sessionStorage.setItem("homedarts-shown-as", JSON.stringify({ full: true, idle: true }));
+  const next = scoreboard(hass);
+  await waits(0.2);
+  assert.deepEqual([next._filled, Boolean(next._idle), window.sessionStorage.getItem("homedarts-shown-as")], [true, true, null]);
+});
+
+test("the page never loads itself again while Home Assistant goes down", async (t) => {
+  const has = home();
+  const { waits } = await page(t, has);
+  await waits(4.8);
+  for (const down of [{ running: false }, { fails: true }]) {
+    Object.assign(has, down);
+    await waits(2);
+    assert.equal(loaded, 0);
+  }
+  // Its answer takes a while, and somebody has touched the page by then.
+  let answers;
+  Object.assign(has, { running: true, fails: false, until: new Promise((resolve) => (answers = resolve)) });
+  await waits(0.4);
+  uses("pointerdown");
+  answers();
+  await waits(4.8);
+  assert.equal(loaded, 0);
+  await waits(0.4);
+  assert.equal(loaded, 1);
 });
 
 test("the page loads itself again with the browser's own way", (t) => {
