@@ -49,8 +49,12 @@ STANDARD = 500
 MOST = 100_000_000
 # The seconds after which the account is asked again, which is free.
 _LOOK_AGAIN = 60
-# The seconds in which the account may not have counted yet what it has said.
+# The seconds in which the account may not have counted yet what it has said, and before the
+# turn of its month in which it may count something in the next one: its clock is another
+# than ours, a sentence takes a moment, and what a task knows of the turn may be a minute old.
 _LATE = 300
+# A day is that long before the turn while the account is silent, as nobody confirms our clock
+# then, and so long after it a month is surely over.
 _DAY = 86_400
 # The seconds of the shortest month, with a day for a clock that is a little off, and of the
 # longest.
@@ -162,7 +166,9 @@ class Allowance:
     is what a pack lacks, each without a tap. `spent` counts until the month turns, `until`,
     in seconds, which is 0 before the first sentence; `told` is whether the account said so.
     `before` was said in the month before by a clock that nobody could confirm: it counts
-    again in a month of the account that ends before `upto`. `month` counts the months.
+    again in a month of the account that ends before `upto`. `late` was said around the turn
+    that the account has told, so it counts in both months: the next one begins with it.
+    `month` counts the months.
     `show` is how much of the limit whole sentences may use in one evening, 0 for none, and
     `shown` what they have used in the one that ends at `dawn`. `refused` are the voices that
     the provider has refused, by their identifier, or by that and the model where another one
@@ -176,6 +182,7 @@ class Allowance:
     told: bool = False
     before: float = 0
     upto: float = 0
+    late: float = 0
     month: int = 0
     show: int = 0
     shown: float = 0
@@ -212,13 +219,14 @@ def _keys(voice: Voice, model: str | None) -> tuple[str, str]:
 
 @dataclass(frozen=True)
 class Receipt:
-    """What a sentence was counted with, in which month, and in which evening of the show,
-    0 for one of no show."""
+    """What a sentence was counted with, in which month, in which evening of the show, 0 for
+    one of no show, and whether it counts in the next month as well."""
 
     key: str
     characters: float
     month: int
     dawn: float = 0
+    late: bool = False
 
 
 @dataclass(frozen=True)
@@ -271,21 +279,25 @@ class Purse:
 
     async def _reach_of_account(self, before: Allowance, unknown: float) -> None:
         """How far the month may go by what the account has left."""
-        now = await self._books.async_of(self._engine, self._terms.turns)
-        spent = (before if now.month == before.month else now).spent - unknown
+        now = await self._now(self._terms)
+        # In the month that the account means: it may have turned since.
+        spent = _turned(before, self._terms.turns, True).spent - unknown
         left = self._terms.left
         has = None if left is None else spent + left
         self._has = self._books.lowest(self._engine, now.month, has)
 
     async def async_allowance(self) -> Allowance:
-        """What the engine may say right now."""
-        return await self._books.async_of(self._engine)
+        """What the engine may say right now, before the account has told anything."""
+        return await self._now(Terms())
+
+    async def _now(self, terms: Terms) -> Allowance:
+        return await self._books.async_of(self._engine, terms.turns, sure=True)
 
     async def async_reach(self, sentences: Iterable[tuple[str, Why]]) -> int:
         """How many of some sentences the engine may say, as far as anybody knows before
         the first one."""
         terms, reached, cost = await self._known(), 0, 0.0
-        allowed = await self._books.async_of(self._engine, terms.turns)
+        allowed = await self._now(terms)
         for words, why in sentences:
             cost += len(words) * terms.price
             if cost > min(allowed.room(why, self._cap), self._has - allowed.spent):
@@ -366,12 +378,15 @@ class Books:
     def _disk(self) -> Store[dict[str, Any]]:
         return Store(self._hass, 1, STORAGE_KEY, private=True, atomic_writes=True)
 
-    async def async_of(self, engine: str, turns: float | None = None) -> Allowance:
+    async def async_of(
+        self, engine: str, turns: float | None = None, *, sure: bool = False
+    ) -> Allowance:
         """What an engine may say, and what it has said this month. `turns` is when the month
-        of the account ends, where it tells."""
+        of the account ends, where it tells. Whoever is about to pay has to be `sure` that a
+        month is over; the settings show the next one at once."""
         async with self._lock:
             known = (await self._known()).get(self._key(engine), Allowance())
-            return _turned(known, turns)
+            return _turned(known, turns, sure)
 
     async def async_allow(self, engine: str, **changes: Any) -> None:
         """Change what an engine may say, from its next sentence on. What it has said this
@@ -428,17 +443,21 @@ class Books:
         the credits of the account reach, and `turns` when its month ends, where it tells."""
         async with self._lock:
             key = self._key(engine)
-            now = _turned((await self._known()).get(key, Allowance()), turns)
+            now = _turned((await self._known()).get(key, Allowance()), turns, True)
             if characters > now.room(why, cap):
                 raise NoRoomError(why, now.bound(why, cap))
             if characters > has - now.spent:
                 raise OutOfCreditsError
             shows = why is Why.SHOW
+            late = _near_turn(now, _DAY if turns is None else _LATE)
             now = replace(now, spent=now.spent + characters)
             if shows:
                 now = replace(now, shown=now.shown + characters)
+            if late:
+                now = replace(now, late=now.late + characters)
             await self._keep(key, now)
-            receipt = Receipt(key, characters, now.month, now.dawn if shows else 0)
+            dawn = now.dawn if shows else 0
+            receipt = Receipt(key, characters, now.month, dawn, late)
             self._open.append(receipt)
             return receipt
 
@@ -447,12 +466,15 @@ class Books:
         async with self._lock:
             now = (await self._known())[receipt.key]
             more = cost - receipt.characters
+            same = now.month == receipt.month
             # A sentence of the last month gives nothing back in this one.
-            if more > 0 or (more and now.month == receipt.month):
+            if more > 0 or (more and same):
                 spent = max(0, now.spent + more)
                 tonight = more if receipt.dawn == now.dawn else 0
                 shown = max(0, now.shown + tonight)
-                await self._keep(receipt.key, replace(now, spent=spent, shown=shown))
+                late = max(0, now.late + (more if same and receipt.late else 0))
+                now = replace(now, spent=spent, shown=shown, late=late)
+                await self._keep(receipt.key, now)
 
     def _key(self, engine: str) -> str:
         """An engine as Home Assistant knows it for good: somebody may rename it."""
@@ -512,13 +534,13 @@ def _marks(voices: Path, home: str) -> list[Mark]:
 
 def _read(kept: Any) -> Allowance:
     """An allowance of the storage. What nobody can count with allows nothing."""
-    later = dict.fromkeys(("before", "upto", "shown", "dawn"), 0)
+    later = dict.fromkeys(("before", "upto", "late", "shown", "dawn"), 0)
     kept = later | dict(kept if isinstance(kept, Mapping) else {})
     limit, show = kept.get("limit"), kept.get("show")
     numbers = [counted(kept.get(key)) for key in ("spent", "until", *later)]
     if None in numbers:
         return Allowance(limit=0)
-    spent, until, before, upto, shown, dawn = (number or 0 for number in numbers)
+    spent, until, before, upto, late, shown, dawn = (number or 0 for number in numbers)
     return Allowance(
         limit if isinstance(limit, int) and limit >= 0 else None,
         kept.get("names") is True,
@@ -528,6 +550,7 @@ def _read(kept: Any) -> Allowance:
         kept.get("told") is True,
         before,
         upto,
+        late,
         show=show if isinstance(show, int) and show > 0 else 0,
         shown=shown,
         dawn=dawn,
@@ -553,7 +576,9 @@ def _month_end() -> float:
     return dt_util.start_of_local_day(later.replace(day=1)).timestamp()
 
 
-def _turned(now: Allowance, turns: float | None = None) -> Allowance:
+def _turned(
+    now: Allowance, turns: float | None = None, sure: bool = False
+) -> Allowance:
     """An allowance as of this moment. A new month begins with nothing said, once the clock
     has passed the turn of the last one: a clock that goes back opens none a second time.
     Where the account tells when it turns, `turns`, it has to have turned as well."""
@@ -562,17 +587,29 @@ def _turned(now: Allowance, turns: float | None = None) -> Allowance:
     if now.until > clock + _FAR:
         now = replace(now, until=clock + _LONG, told=False)
     if turns is None or abs(turns - clock) > _FAR:
-        return _by_clock(now, clock)
+        return _by_clock(now, clock, sure)
     if now.told:
+        if turns < now.until and turns - _LATE <= clock:
+            # What another task has heard before the turn. With it, the next answer would
+            # open the same month once more.
+            return now
         # Another turn a little later is that of the same month, as after a change of plan.
-        if clock < now.until or turns < now.until + _SHORT:
-            return replace(now, until=turns)
-        return replace(now, spent=0, until=turns, month=now.month + 1)
-    now = _by_clock(now, clock)
+        if clock < now.until - _LATE or turns < now.until + _SHORT:
+            now = replace(now, until=turns)
+            # Far from it, as after a clock that was ahead, nothing was said around it.
+            return now if _near_turn(now, _LATE) else replace(now, late=0)
+        return replace(now, spent=now.late, until=turns, late=0, month=now.month + 1)
+    now = _by_clock(now, clock, sure)
     again = now.before if turns < now.upto else 0
-    return replace(
+    known = replace(
         now, spent=now.spent + again, until=turns, told=True, before=0, upto=0
     )
+    return replace(known, late=now.spent if _near_turn(known, _LATE) else 0)
+
+
+def _near_turn(now: Allowance, seconds: float) -> bool:
+    """Whether the account may count what is said right now in its next month."""
+    return now.told and dt_util.utcnow().timestamp() >= now.until - seconds
 
 
 def _tonight(now: Allowance, clock: float) -> Allowance:
@@ -586,20 +623,22 @@ def _tonight(now: Allowance, clock: float) -> Allowance:
     return replace(now, shown=0 if now.dawn <= clock else now.shown, dawn=dawn)
 
 
-def _by_clock(now: Allowance, clock: float) -> Allowance:
+def _by_clock(now: Allowance, clock: float, sure: bool) -> Allowance:
     """The same where the account says nothing. The month is then that of the calendar, or
-    goes on from the last turn that the account has told."""
+    goes on from the last turn that the account has told, and to be `sure` that it is over by
+    the clock of the account as well, a day later."""
     if not now.until:
         return replace(now, until=_month_end())
-    if clock < now.until:
+    if clock < now.until + (_DAY if sure and now.told else 0):
         return now
     until = max(_month_end(), now.until + _LONG) if now.told else _month_end()
     return replace(
         now,
-        spent=0,
+        spent=now.late,
         until=until,
         told=False,
-        before=now.spent,
+        before=now.spent - now.late,
         upto=now.until + (_SHORT if now.told else _LONG),
+        late=0,
         month=now.month + 1,
     )
