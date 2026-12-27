@@ -1119,6 +1119,81 @@
     "voice_pack_stuck": {
       "message": "La carpeta del paquete de voz {pack} se queda como está, porque no se puede mover ni eliminar: {error}"
     },
+    "voice_shared_address": {
+      "message": "Esta no es la dirección de una voz en GitHub. Se parece a propietario/repositorio o a github.com/propietario/repositorio."
+    },
+    "voice_shared_elsewhere": {
+      "message": "GitHub lleva a otro servidor ({host}), del que HomeDarts no carga nada."
+    },
+    "voice_shared_unreachable": {
+      "message": "Home Assistant no puede llegar a GitHub, de donde carga la voz. Tiene que llegar a github.com y githubusercontent.com por sí mismo, sin proxy."
+    },
+    "voice_shared_wait": {
+      "message": "GitHub está frenando las peticiones ahora mismo. Inténtalo más tarde."
+    },
+    "voice_shared_status": {
+      "message": "GitHub no puede dar la voz ahora mismo (HTTP {status}). Inténtalo más tarde."
+    },
+    "voice_shared_missing": {
+      "message": "No hay ninguna voz en {source}: su versión en GitHub no tiene el archivo {file}."
+    },
+    "voice_shared_large": {
+      "message": "El archivo {file} es más grande de lo que puede ser una voz, así que HomeDarts ha dejado de cargarlo."
+    },
+    "voice_shared_broken": {
+      "message": "Algo en esta voz no está bien, así que no se ha guardado nada de ella. Díselo a quien la comparte: el registro de Home Assistant dice qué es."
+    },
+    "voice_shared_paid": {
+      "message": "Esta voz trae sonidos de un motor cuyas condiciones no permiten a nadie pasarlos a otros, así que HomeDarts no la carga."
+    },
+    "voice_shared_endless": {
+      "message": "Descomprimir esta voz tarda demasiado, así que HomeDarts ha parado. No se ha guardado nada de ella."
+    },
+    "voice_shared_changed": {
+      "message": "Esta voz ha cambiado desde que HomeDarts la comprobó, así que HomeDarts no la carga."
+    },
+    "voice_shared_busy": {
+      "message": "Se está cargando otra voz. Inténtalo de nuevo cuando esté."
+    },
+    "voice_shared_disk": {
+      "message": "Home Assistant no puede guardar la voz. Su registro dice por qué."
+    },
+    "voice_shared_room": {
+      "message": "No hay sitio para esta voz: necesita {needed} MB, y hay {free} MB libres."
+    },
+    "voice_shared_full": {
+      "message": "El disco de Home Assistant está lleno, así que no hay sitio para la voz."
+    },
+    "voice_shared_link": {
+      "message": "El paquete de voz {pack} es un enlace a una carpeta de otro sitio, así que HomeDarts no cambia nada en él."
+    },
+    "voice_shared_engine": {
+      "message": "Ningún motor de voz de aquí tiene la voz {voice}, así que esta no puede seguir."
+    },
+    "voice_share_theirs": {
+      "message": "Esta voz es de otra persona. Pasa mejor su dirección: {page}"
+    },
+    "voice_share_licence": {
+      "message": "Estas grabaciones son archivos tuyos, así que necesitan una licencia tuya."
+    },
+    "voice_share_unknown": {
+      "message": "HomeDarts no sabe qué ha hablado {pack}. Graba la voz otra vez para compartirla."
+    },
+    "voice_share_leaves": {
+      "message": "Esta voz se queda aquí: ElevenLabs la desactiva el 31 de diciembre de 2026, y después nadie podría grabarla."
+    },
+    "voice_share_private": {
+      "message": "Esta voz no la tiene todo el mundo, o HomeDarts no puede saberlo. Solo su nombre ya puede decir de quién es, así que se queda aquí."
+    },
+    "voice_share_letters": {
+      "message": "El nombre de la voz o el tuyo tiene caracteres que nadie ve. Escribe los dos de nuevo."
+    },
+    "voice_share_empty": {
+      "message": "Aquí no hay nada que compartir: un sonido necesita el nombre de una frase y tiene que ser MP3 o WAV."
+    },
+    "voice_share_large": {
+      "message": "Esta voz es más grande de lo que puede ser: como mucho 100 MB en un archivo y 250 MB descomprimida. Ayudan sonidos más pequeños, como MP3 en lugar de WAV."
+    },
     "voice_pack_limit": {
       "message": "Se ha alcanzado el límite de {limit} caracteres de este mes. Lo grabado se queda, y el resto espera a que vuelvas a grabar, el mes que viene o con un límite más alto."
     },

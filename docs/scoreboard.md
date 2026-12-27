@@ -426,7 +426,7 @@ So a free account has the names, all scores and the first of the sayings in the 
 - **When the limit or your credits are used up,** what is there stays and speaks, and that is most of a game: the names come first, then the scores and the calls of the great moments, then the sayings, with what you hear most in front. If you said yes, the rest follows by itself, next month or once your account has credits again. If you said no, it waits for a tap.
 - **Changed your mind?** **Limit** beside the voice has all of it: the limit, the monthly recording and the names of new players. It holds from the next sentence on, also while a recording goes on, and with 0, nothing is said any more. **Stop** ends a recording, and what is there stays.
 - **Without a limit,** nothing is recorded in the settings. Samples, the names of new players and words for the [speakers](speakers.md) together then count at most 500 characters a month. Whoever removes ElevenLabs from Home Assistant and adds it again starts without a limit.
-- **A recorded voice goes on speaking without the account.** Whether you may share it depends on your plan and on the voice; ask ElevenLabs before you publish one.
+- **A recorded voice goes on speaking without the account.** Its sounds are for your home alone; what you can share is [its recipe](#share-a-voice).
 - **A voice that ElevenLabs switches off** stands last in the list, with its last day, and a voice that you recorded with one says so as well, also in the [repairs](troubleshooting.md#repairs) of Home Assistant. Whatever is recorded by then goes on speaking. After that day, HomeDarts asks for nothing more with it by itself: ElevenLabs may answer with another voice, which would then say a name in your pack. A tap still records what is missing.
 - **A voice is gone,** or ElevenLabs no longer lets your account use it? The caller goes on with everything that is recorded. HomeDarts notices it once, says so below the voice and, where the voice speaks, in the [repairs](troubleshooting.md#repairs) of Home Assistant, and asks for nothing more by itself, so nothing counts in vain. New names and sentences need another voice then: record one, and the old one stays. **Try again** asks once more, for a single character, such as after you have changed your plan.
 
@@ -486,9 +486,49 @@ A recorded voice is a voice pack, and so are the packs of others. A voice pack g
 
 The files are `.mp3`, `.wav`, `.ogg` or `.flac`, also in folders of the pack. A call with several files, such as `gameshot.mp3` and `gameshot+2.mp3`, plays one of them at random, as in darts-caller. Every call the pack has no file for, such as the marks of a Cricket visit with a pack of darts-caller, is said by the browser's voice, as is a call whose file does not load in time. Only who throws first and the score in legs are left out where the pack has no files for them. The files of one call follow each other like the words of a sentence, without the silence at their ends, and the sounds that HomeDarts recorded are all played equally loud. Calls never talk over each other. The screen loads the files from Home Assistant with its own login, and only those Home Assistant lists for the pack: those of this game while nobody speaks, so that no call waits for the Wi-Fi.
 
+### Voices from others
+
+People share voices for the caller on GitHub, and administrators load one with a few taps:
+
+1. In the settings of the caller, under **Voice**, tap **Voices from others**.
+2. Paste the address of its page, such as `https://github.com/owner/repository`, and tap **Look at it**. You see who made the voice, its language, how large it is, what you may do with it, whether an AI or a person speaks, and whether it has sayings without a filter.
+3. Tap **Listen**, then **Load this voice**, and save.
+
+- **HomeDarts has not checked these voices.** Whoever shares one is responsible for what it says, so listen first. Nothing but sounds gets into your home: every file has to be one of a call of HomeDarts and a sound indeed, and anything else stays out. You hear and load only what you have seen: when the voice has changed since you looked at it, its card stands there once more.
+- **A voice with sounds that an engine has spoken** gets in only where everybody may use that voice, such as a free one of Piper. HomeDarts refuses the others, as nobody may pass them on.
+- **A voice without sounds** comes as a recipe: the engine, the voice and how it calls. **Record this voice** opens [your own recording](#a-better-voice) with all of that chosen. ElevenLabs then counts it to your account, within [your limit](#elevenlabs), and wants a paid plan for a voice from its library. The page says so before, and it says when ElevenLabs no longer has the voice, as far as HomeDarts knows that without asking.
+- **The names of your players:** Where Home Assistant has the same voice, **Add the names of your players** records them into it, and nothing else. Every sound that came with the voice stays as it is, and only a call that has no sound at all comes later by itself, as long as the engine is one at home that costs nothing. Without this tap, no name goes anywhere, and the caller leaves the names out. An engine on the internet, or one that may cost, asks first and says how many characters it is about, and says nothing more without another tap.
+- **A newer version:** Behind **More**, **Look for a newer version** asks GitHub. Your own files and the names of your players stay. A call that was recorded here stays until the new version has one of its own. Where somebody else shares the voice now, or under another licence, you read that before you load it, and another engine or another speaker by the same name is a new voice beside yours. HomeDarts never looks by itself.
+- **What GitHub learns:** the address of your internet connection, as from everybody who opens the page. HomeDarts sends no login, no name and nothing about your games.
+- **Home Assistant has no way to the internet?** Open the page with another device, take `voice.zip` from its latest release and unpack it into a folder of its own in `homedarts/voices`, as [below voice packs](#voice-packs).
+
+### Share a voice
+
+Behind **More** beside a voice stands **Share this voice**. It makes a file with everything that a page on GitHub needs, and says before what goes with it:
+
+| Where the voice comes from | What goes with it |
+| --- | --- |
+| A free voice of Piper: *thorsten_emotional*, *cori*, *ljspeech*, *davefx*, *siwis* and *mls* | The sounds, with the licence and the people behind the voice |
+| The other voices of Piper, those of Home Assistant Cloud, Google Gemini and Google Translate, and at ElevenLabs those that stand in its public library | The recipe alone. The terms of these services or of the voice don't allow you to pass the sounds on, and everybody can record the same voice with their own engine. For one from the library of ElevenLabs, they need a [paid plan](#elevenlabs) there |
+| A voice that somebody has made of a person, and every other one of which HomeDarts can't tell that everybody has it | Nothing. Its name or its number at the service alone may say who it is |
+| A *default voice* of ElevenLabs, which every account once had | Nothing: ElevenLabs [switches them off](#elevenlabs), and then nobody could record it |
+| Files that you have put there, as MP3 or WAV | The sounds of the calls, once you say that they are yours to share, with the licence that you choose |
+
+The names of your players, files of your own in a recorded voice, keys and the time of the recording never go into it. HomeDarts also takes out of each sound what programs write into it unseen, such as your name, a folder of your computer or the date, and leaves out a file of which it can't, such as OGG and FLAC. Everybody sees the name that you type as yours, so a nickname is enough.
+
+1. Fill in the name of the voice and your own, and tap **Make the file**. The browser downloads it, and Home Assistant keeps a copy in the folder of your [exports](entities.md#export-training-data-homedartsexport).
+2. Unpack it. Inside are `voice.json`, up to three samples and `voice.zip`, which stays packed.
+3. Create a public repository [on GitHub](https://github.com/new), with a few words on the voice and its licence in the README.
+4. In this repository, choose **Releases**, **Create a new release**, give it a tag such as `1`, drop the files of step 2 into it, and publish it.
+5. Try it: paste the address of the repository under **Voices from others**.
+
+A newer version is a new release with the files of a new download. Everybody has it after **Look for a newer version**.
+
+**Never share the voice of somebody who hasn't agreed,** and none of a film, a TV show or a known caller. A voice belongs to the person who speaks it.
+
 ### Delete a voice
 
-Each voice in the settings of the caller says how much space it takes, and administrators find **Delete** beside it. Before anything goes, the settings say what goes with it: how many files of your own are in it, also in its folders, such as walk-on songs, on which dashboards it speaks, and which automations and scripts use it. Of a voice that you pay for, they also say about how many characters recording it again would cost, or that you can't record it again: ElevenLabs [switches some voices off](#elevenlabs).
+Each voice in the settings of the caller says how much space it takes, and administrators find **Delete** behind **More** beside it. Before anything goes, the settings say what goes with it: how many files of your own are in it, also in its folders, such as walk-on songs, on which dashboards it speaks, and which automations and scripts use it. Of a voice that you pay for, they also say about how many characters recording it again would cost, or that you can't record it again: ElevenLabs [switches some voices off](#elevenlabs).
 
 An automation that records the voice itself, with the action `homedarts.generate_voice_pack`, stands apart from the others. While the voice is there, its runs cost nothing, as they record only what is missing. After you have deleted the voice, the next run records all of it again, and an engine that costs something is paid for it a second time, within the limit that you have set.
 
@@ -576,6 +616,7 @@ overlay_color: "#FF00FF"
 - **The screen goes dark during a game:** In full screen the scoreboard keeps the screen on only at an `https://` address, in the browser and in the Companion app alike; elsewhere it says so once. Switch off the screen timeout of the tablet; see [full screen](#full-screen).
 - **The caller stays silent:** Tap **Caller** once after every reload of the page: browsers play sound only after a tap. Check the volume of the device.
 - **The caller speaks with the browser's voice despite a voice pack:** The name of the pack is the name of its folder in `homedarts/voices` of the media folder, in the same case. Calls the pack has no file for are always the browser's; see the [files of a pack](#voice-packs). Files copied after the caller was switched on count after the next tap on **Caller**.
+- **A voice from others doesn't load:** Home Assistant itself has to reach `github.com` and `githubusercontent.com`, without a proxy. A firewall for devices of the smart home or a DNS filter may stop it. The message in the settings says what GitHub or the network answered. Without a way, [unpack the voice yourself](#voices-from-others).
 - **The new game screen does not open:** It never opens in the preview of the card editor, and not with `lobby: false`.
 - **The screen shows an old version of the card after an update:** It loads the new one by itself once nobody plays or taps, see [after an update](#after-an-update). Reload the page to have it at once. In the Home Assistant app, use *Settings → Companion app → Debugging → Reset frontend cache*.
 - **Idle mode starts during a game:** Idle mode waits for `idle_after` seconds without darts and taps, and only when no game runs or the game is decided. Raise `idle_after`, or set `idle: false`.

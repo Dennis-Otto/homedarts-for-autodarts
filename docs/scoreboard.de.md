@@ -426,7 +426,7 @@ Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und die er
 - **Ist das Limit oder dein Guthaben aufgebraucht,** bleibt, was da ist, und spricht. Das ist das meiste eines Spiels: Zuerst kommen die Namen, dann die Punkte und die Ansagen der großen Momente, dann die Sprüche, die du am häufigsten hörst, vor den seltenen. Hast du ja gesagt, kommt der Rest von selbst, nächsten Monat oder sobald dein Konto wieder Guthaben hat. Hast du nein gesagt, wartet er auf einen Tipp.
 - **Anders überlegt?** **Limit** neben der Stimme hat alles davon: das Limit, das Aufnehmen jeden Monat und die Namen neuer Spieler. Es gilt ab dem nächsten Satz, auch während einer Aufnahme, und mit 0 wird nichts mehr gesagt. **Anhalten** beendet eine Aufnahme, und was da ist, bleibt.
 - **Ohne Limit** wird in den Einstellungen nichts aufgenommen. Hörproben, die Namen neuer Spieler und Worte für die [Lautsprecher](speakers.de.md) zählen dann zusammen höchstens 500 Zeichen im Monat. Wer ElevenLabs aus Home Assistant entfernt und neu hinzufügt, fängt ohne Limit an.
-- **Eine aufgenommene Stimme spricht auch ohne das Konto weiter.** Ob du es weitergeben darfst, hängt von deinem Abo und von der Stimme ab; frag ElevenLabs, bevor du eine veröffentlichst.
+- **Eine aufgenommene Stimme spricht auch ohne das Konto weiter.** Ihre Aufnahmen sind nur für dein Zuhause; teilen kannst du [ihr Rezept](#eine-stimme-teilen).
 - **Eine Stimme, die ElevenLabs abschaltet,** steht in der Liste ganz hinten, mit ihrem letzten Tag, und auch eine Stimme, die du damit aufgenommen hast, sagt das, ebenso die [Reparaturen](troubleshooting.de.md#reparaturen) von Home Assistant. Was bis dahin aufgenommen ist, spricht weiter. Nach diesem Tag fragt HomeDarts von selbst nichts mehr mit ihr an: ElevenLabs antwortet vielleicht mit einer anderen Stimme, und die würde dann einen Namen in deinem Paket sagen. Was fehlt, nimmt ein Tipp weiterhin auf.
 - **Eine Stimme gibt es nicht mehr,** oder ElevenLabs lässt dein Konto sie nicht mehr benutzen? Der Caller spricht mit allem weiter, was aufgenommen ist. HomeDarts merkt es einmal, sagt es unter der Stimme und, wo die Stimme spricht, auch in den [Reparaturen](troubleshooting.de.md#reparaturen) von Home Assistant, und fragt von selbst nichts mehr an, damit nichts umsonst zählt. Neue Namen und Sätze brauchen dann eine andere Stimme: Nimm eine auf, die alte bleibt. **Noch einmal versuchen** fragt mit einem einzigen Zeichen noch einmal nach, etwa wenn du dein Abo geändert hast.
 
@@ -486,9 +486,49 @@ Eine aufgenommene Stimme ist ein Voice-Pack, und die Packs von anderen sind es a
 
 Die Dateien sind `.mp3`, `.wav`, `.ogg` oder `.flac`, auch in Ordnern des Packs. Eine Ansage mit mehreren Dateien, etwa `gameshot.mp3` und `gameshot+2.mp3`, spielt eine davon nach Zufall, wie bei darts-caller. Jede Ansage, für die das Pack keine Datei hat, etwa die Marks einer Cricket-Aufnahme bei einem Pack von darts-caller, sagt die Stimme des Browsers, ebenso eine Ansage, deren Datei nicht rechtzeitig lädt. Nur wer beginnt und wie es in Legs steht, entfällt, wenn das Pack keine Dateien dafür hat. Die Dateien einer Ansage folgen aufeinander wie die Wörter eines Satzes, ohne die Stille an ihren Enden, und die Sounds, die HomeDarts aufgenommen hat, sind alle gleich laut. Ansagen überlagern sich nie. Der Bildschirm lädt die Dateien mit seiner eigenen Anmeldung aus Home Assistant, und nur die, die Home Assistant für das Pack nennt: die dieses Spiels, solange niemand spricht, damit keine Ansage auf das WLAN wartet.
 
+### Stimmen von anderen
+
+Auf GitHub teilen Leute Stimmen für den Caller, und Administratoren laden eine mit ein paar Tipps:
+
+1. Tippe in den Einstellungen des Callers unter **Stimme** auf **Stimmen von anderen**.
+2. Füge die Adresse ihrer Seite ein, etwa `https://github.com/owner/repository`, und tippe auf **Ansehen**. Du siehst, wer die Stimme gemacht hat, ihre Sprache, wie groß sie ist, was du mit ihr tun darfst, ob eine KI oder ein Mensch spricht und ob sie Sprüche ohne Filter hat.
+3. Tippe auf **Anhören**, dann auf **Diese Stimme laden**, und speichere.
+
+- **HomeDarts hat diese Stimmen nicht geprüft.** Was eine Stimme sagt, verantwortet, wer sie teilt; hör sie dir also zuerst an. In dein Zuhause kommen nur Aufnahmen: Jede Datei muss zu einer Ansage von HomeDarts gehören und wirklich eine Aufnahme sein, alles andere bleibt draußen. Du hörst und lädst nur, was du gesehen hast: Hat sich die Stimme geändert, seit du sie angesehen hast, steht ihre Karte noch einmal da.
+- **Eine Stimme mit Aufnahmen einer Sprachausgabe** kommt nur herein, wenn jeder diese Stimme benutzen darf, etwa eine freie von Piper. Die anderen lehnt HomeDarts ab, weil niemand sie weitergeben darf.
+- **Eine Stimme ohne Aufnahmen** kommt als Rezept: die Sprachausgabe, die Stimme und wie sie ruft. **Diese Stimme aufnehmen** öffnet [deine eigene Aufnahme](#eine-bessere-stimme), in der all das schon gewählt ist. ElevenLabs rechnet sie dann deinem Konto an, innerhalb [deines Limits](#elevenlabs), und verlangt für eine Stimme aus seiner Bibliothek ein bezahltes Abo. Das steht vorher da, und auch, wenn ElevenLabs die Stimme nicht mehr hat, soweit HomeDarts das weiß, ohne zu fragen.
+- **Die Namen deiner Spieler:** Hat Home Assistant dieselbe Stimme, nimmt **Namen deiner Spieler ergänzen** sie dazu auf, und sonst nichts. Jede Aufnahme, die mit der Stimme kam, bleibt, wie sie ist, und nur eine Ansage ganz ohne Aufnahme kommt später von selbst dazu, solange die Sprachausgabe bei dir zu Hause läuft und nichts kostet. Ohne diesen Tipp geht kein Name irgendwohin, und der Caller lässt die Namen weg. Eine Sprachausgabe im Internet oder eine, die etwas kosten kann, fragt zuerst und nennt die Zahl der Zeichen, und ohne einen weiteren Tipp sagt sie nichts mehr.
+- **Eine neuere Version:** Unter **Mehr** fragt **Nach neuer Version sehen** bei GitHub nach. Deine eigenen Dateien und die Namen deiner Spieler bleiben. Eine Ansage, die hier aufgenommen wurde, bleibt, bis die neue Version eine eigene dafür hat. Teilt jetzt jemand anderes die Stimme oder unter einer anderen Lizenz, liest du das vor dem Laden, und eine andere Sprachausgabe oder ein anderer Sprecher mit demselben Namen ist eine neue Stimme neben deiner. Von selbst sieht HomeDarts nie nach.
+- **Was GitHub erfährt:** die Adresse deines Internetanschlusses, wie von jedem, der die Seite öffnet. HomeDarts schickt keine Anmeldung, keinen Namen und nichts über deine Spiele.
+- **Home Assistant kommt nicht ins Internet?** Öffne die Seite mit einem anderen Gerät, nimm `voice.zip` aus ihrem neuesten Release und entpacke es in einen eigenen Ordner in `homedarts/voices`, wie bei den [Voice-Packs](#voice-packs).
+
+### Eine Stimme teilen
+
+Unter **Mehr** neben einer Stimme steht **Diese Stimme teilen**. Es erstellt eine Datei mit allem, was eine Seite auf GitHub braucht, und sagt vorher, was mitgeht:
+
+| Woher die Stimme kommt | Was mitgeht |
+| --- | --- |
+| Eine freie Stimme von Piper: *thorsten_emotional*, *cori*, *ljspeech*, *davefx*, *siwis* und *mls* | Die Aufnahmen, mit der Lizenz und den Menschen hinter der Stimme |
+| Die anderen Stimmen von Piper, die von Home Assistant Cloud, Google Gemini und Google Translate und bei ElevenLabs die, die in der öffentlichen Bibliothek stehen | Nur das Rezept. Die Bedingungen dieser Dienste oder der Stimme erlauben dir nicht, die Aufnahmen weiterzugeben, und jeder kann dieselbe Stimme mit seiner eigenen Sprachausgabe aufnehmen. Für eine aus der Bibliothek von ElevenLabs braucht er dort ein [bezahltes Abo](#elevenlabs) |
+| Eine Stimme, die jemand von einem Menschen gemacht hat, und jede andere, von der HomeDarts nicht weiß, dass jeder sie hat | Nichts. Schon ihr Name oder ihre Nummer bei dem Dienst kann verraten, wer es ist |
+| Eine der *Default Voices* von ElevenLabs, die früher jedes Konto hatte | Nichts: ElevenLabs [schaltet sie ab](#elevenlabs), und dann könnte sie niemand mehr aufnehmen |
+| Dateien, die du dort abgelegt hast, als MP3 oder WAV | Die Aufnahmen der Ansagen, sobald du bestätigst, dass du sie teilen darfst, mit der Lizenz, die du wählst |
+
+Die Namen deiner Spieler, eigene Dateien in einer aufgenommenen Stimme, Schlüssel und wann du sie aufgenommen hast, stehen nie darin. HomeDarts nimmt auch aus jeder Aufnahme heraus, was Programme ungesehen hineinschreiben, etwa deinen Namen, einen Ordner deines Computers oder das Datum, und lässt eine Datei weg, bei der es das nicht kann, etwa OGG und FLAC. Den Namen, den du als deinen einträgst, sehen alle; ein Spitzname genügt.
+
+1. Trage den Namen der Stimme und deinen eigenen ein und tippe auf **Datei erstellen**. Der Browser lädt sie herunter, und Home Assistant behält eine Kopie im Ordner deiner [Exporte](entities.de.md#trainingsdaten-exportieren-homedartsexport).
+2. Entpacke sie. Darin sind `voice.json`, bis zu drei Hörproben und `voice.zip`, das gepackt bleibt.
+3. Lege [auf GitHub](https://github.com/new) ein öffentliches Repository an, mit ein paar Worten zur Stimme und ihrer Lizenz in der README.
+4. Wähle in diesem Repository **Releases**, **Create a new release**, gib ihm ein Tag wie `1`, zieh die Dateien aus Schritt 2 hinein und veröffentliche es.
+5. Probiere es aus: Füge die Adresse des Repositorys unter **Stimmen von anderen** ein.
+
+Eine neuere Version ist ein neues Release mit den Dateien eines neuen Downloads. Alle haben sie nach **Nach neuer Version sehen**.
+
+**Teile nie die Stimme von jemandem, der nicht zugestimmt hat,** und keine aus einem Film, einer Fernsehsendung oder von einem bekannten Caller. Eine Stimme gehört dem Menschen, der sie spricht.
+
 ### Eine Stimme löschen
 
-Jede Stimme in den Einstellungen des Callers sagt, wie viel Platz sie braucht, und Administratoren finden daneben **Löschen**. Bevor etwas verschwindet, sagen die Einstellungen, was mitgeht: wie viele eigene Dateien darin sind, auch in ihren Ordnern, etwa Walk-on-Songs, auf welchen Dashboards sie spricht und welche Automationen und Skripte sie benutzen. Bei einer Stimme, für die du bezahlst, sagen sie außerdem, wie viele Zeichen eine neue Aufnahme etwa kosten würde, oder dass du sie nicht mehr neu aufnehmen kannst: ElevenLabs [schaltet manche Stimmen ab](#elevenlabs).
+Jede Stimme in den Einstellungen des Callers sagt, wie viel Platz sie braucht, und Administratoren finden daneben unter **Mehr** den Knopf **Löschen**. Bevor etwas verschwindet, sagen die Einstellungen, was mitgeht: wie viele eigene Dateien darin sind, auch in ihren Ordnern, etwa Walk-on-Songs, auf welchen Dashboards sie spricht und welche Automationen und Skripte sie benutzen. Bei einer Stimme, für die du bezahlst, sagen sie außerdem, wie viele Zeichen eine neue Aufnahme etwa kosten würde, oder dass du sie nicht mehr neu aufnehmen kannst: ElevenLabs [schaltet manche Stimmen ab](#elevenlabs).
 
 Eine Automation, die die Stimme selbst aufnimmt, mit der Aktion `homedarts.generate_voice_pack`, steht getrennt von den anderen. Solange die Stimme da ist, kosten ihre Läufe nichts, denn sie nehmen nur auf, was fehlt. Hast du die Stimme gelöscht, nimmt der nächste Lauf alles neu auf, und eine kostenpflichtige Engine wird ein zweites Mal dafür bezahlt, innerhalb des Limits, das du festgelegt hast.
 
@@ -576,6 +616,7 @@ overlay_color: "#FF00FF"
 - **Der Bildschirm geht während eines Spiels aus:** Im Vollbild lässt die Anzeigetafel den Bildschirm nur unter einer `https://`-Adresse an, im Browser wie in der Companion-App; sonst sagt sie das einmal. Schalte die automatische Bildschirmabschaltung des Tablets aus; siehe [Vollbild](#vollbild).
 - **Der Caller bleibt stumm:** Tippe nach jedem Neuladen der Seite einmal auf **Caller**: Browser spielen Ton erst nach einem Tipp ab. Prüfe die Lautstärke des Geräts.
 - **Der Caller spricht trotz Voice-Pack mit der Stimme des Browsers:** Der Name des Packs ist der Name seines Ordners in `homedarts/voices` des Medienordners, in derselben Groß- und Kleinschreibung. Ansagen, für die das Pack keine Datei hat, spricht immer der Browser; siehe die [Dateien eines Packs](#voice-packs). Dateien, die nach dem Einschalten des Callers kopiert wurden, zählen nach dem nächsten Tipp auf **Caller**.
+- **Eine Stimme von anderen lädt nicht:** Home Assistant selbst muss `github.com` und `githubusercontent.com` erreichen, ohne Proxy. Eine Firewall für Geräte des Smart Homes oder ein DNS-Filter hält es vielleicht auf. Die Meldung in den Einstellungen sagt, was GitHub oder das Netzwerk geantwortet hat. Ohne einen Weg dorthin [entpackst du die Stimme selbst](#stimmen-von-anderen).
 - **Die Spielauswahl öffnet sich nicht:** Sie öffnet sich nie in der Vorschau des Karteneditors und nicht mit `lobby: false`.
 - **Nach einem Update zeigt der Bildschirm eine alte Version der Karte:** Er lädt die neue von selbst, sobald niemand spielt oder tippt, siehe [nach einem Update](#nach-einem-update). Lade die Seite neu, um sie sofort zu haben. In der Home-Assistant-App nutzt du *Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen*.
 - **Der Ruhemodus beginnt während eines Spiels:** Der Ruhemodus wartet `idle_after` Sekunden ohne Darts und Tippen, und nur, wenn kein Spiel läuft oder das Spiel entschieden ist. Erhöhe `idle_after` oder setze `idle: false`.

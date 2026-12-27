@@ -166,6 +166,13 @@ def test_texts_are_tidy(language):
         assert_tidy(language, path, text)
 
 
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_no_text_holds_a_web_address(language):
+    """hassfest, which only the CI runs, wants each in a placeholder."""
+    for path, text in texts(TRANSLATIONS[language]).items():
+        assert not re.search(r"\w://|www\.", text), path
+
+
 async def test_the_game_options_agree_everywhere(hass, aioclient_mock):
     game = SERVICES["start_game"]["fields"]["game"]["selector"]["select"]
     assert [str(option) for option in game["options"]] == list(GAME_OPTIONS)

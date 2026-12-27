@@ -96,11 +96,11 @@ const PLAYERS = {
 };
 
 // The element as the form of Home Assistant shows it, with the answers of the integration.
-async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLOUD], recording = null, components = [], refuse = {}, players = true, sounds = {}, off = false, empty = false } = {}) {
+async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLOUD], recording = null, components = [], refuse = {}, players = true, sounds = {}, off = false, empty = false, more = {} } = {}) {
   const asked = [];
   const told = { tell: null, stopped: 0, packs, deleted: undefined, used: { dashboards: [], automations: [], records: [] } };
   const answers = {
-    "homedarts/voice_packs": () => ({ packs: told.packs, deleted: told.deleted }),
+    "homedarts/voice_packs": () => ({ packs: told.packs, deleted: told.deleted, checked: told.checked }),
     "homedarts/voice_pack_use": () => told.used,
     "homedarts/delete_voice_pack": () => null,
     "homedarts/voice_engines": () => ({ engines, elevenlabs_off: off, elevenlabs_empty: empty }),
@@ -110,6 +110,7 @@ async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLO
     "homedarts/voice_pack": ({ pack }) => ({ pack, sounds, recorded: true }),
     // Each sentence comes back as it is.
     "homedarts/voice_sample": ({ say }) => ({ sounds: say.map(({ text }) => ({ type: "audio/mpeg", audio: btoa(text) })) }),
+    ...more,
   };
   const hass = {
     ...makeHass(),
@@ -219,6 +220,8 @@ function change(field, value) {
   if (["checkbox", "radio"].includes(field.type)) field.checked = value;
   else field.value = value;
   field.dispatchEvent(new window.Event("change", { bubbles: true }));
+  // What stands around a field for a text follows once somebody is at the next one.
+  return field.type === "text" ? task() : null;
 }
 const allow = (element, what, value = "") => $(element, `[data-allow=${what}]${value ? `[value=${value}]` : ""}`);
 
@@ -650,7 +653,7 @@ test("before anything is spent, the settings say how much, and somebody sets the
   assert.match(text(), /All of it counts 3,200 characters/);
   assert.equal(limit().value, "4000");
   assert.equal($(element, "select[data-model]").value, "1");
-  change(limit(), "1500");
+  await change(limit(), "1500");
   assert.equal(limit().value, "1500");
   // Whether it goes on each month is a question, which nobody but the user answers.
   assert.match(text(), /Record missing calls by itself each month, at most 1,500 characters\?/);
@@ -664,7 +667,7 @@ test("before anything is spent, the settings say how much, and somebody sets the
   assert.equal($(element, ".open"), null);
   // An empty field is no limit, and nobody guesses one.
   for (const wrong of ["", "12.5", "-1"]) {
-    change(limit(), wrong);
+    await change(limit(), wrong);
     const count = asked.length;
     await press("Record this voice");
     assert.equal(asked.length, count);
@@ -672,7 +675,7 @@ test("before anything is spent, the settings say how much, and somebody sets the
     assert.equal(element.shadowRoot.activeElement, limit());
     assert.equal(limit().getAttribute("aria-invalid"), "true");
   }
-  change(limit(), "1500");
+  await change(limit(), "1500");
   assert.equal($(element, ".error"), null);
   await press("Shouts");
   const voice = { engine: "tts.eleven", language: "en", voice: "b1", model: "eleven_v4_turbo" };
@@ -696,12 +699,12 @@ test("sentences with the names of an evening are said in one go for whoever want
   change(allow(element, "shows"), true);
   // No more than the month has.
   assert.deepEqual(limits(), ["1500", "1500"]);
-  change(allow(element, "limit"), "30,000");
+  await change(allow(element, "limit"), "30,000");
   assert.deepEqual(limits(), ["30000", "2000"]);
-  change(allow(element, "show"), "two");
+  await change(allow(element, "show"), "two");
   await press("Save limit");
   assert.match($(element, "[role=alert]").textContent, /number/);
-  change(allow(element, "show"), "3.000");
+  await change(allow(element, "show"), "3.000");
   await press("Save limit");
   assert.deepEqual(asked.at(-2).budget, { limit: 30_000, grows: false, names: true, show: 3000 });
 });
@@ -824,10 +827,17 @@ test("a limit that somebody is typing outlives whatever comes meanwhile", async 
   assert.equal(typed().value, "30");
   // As people write it.
   for (const thousands of ["7.000", "7,000", "7 000"]) {
-    change(typed(), thousands);
+    await change(typed(), thousands);
     assert.match($(element, ".engine").textContent, /each month, at most 7,000 characters/);
-    change(typed(), "30");
+    await change(typed(), "30");
   }
+  // Whoever goes on with the Tab key finds the next field in place.
+  const next = $(element, "[data-allow=names]");
+  const drawn = change(typed(), "31");
+  assert.ok($(element, "[data-allow=names]") === next);
+  await drawn;
+  assert.ok($(element, "[data-allow=names]") !== next);
+  await change(typed(), "30");
   // Also the place where they were, while the settings only draw something anew.
   typed().focus();
   typed().setSelectionRange(1, 2);
@@ -847,10 +857,10 @@ test("the number before a tap is that of what is still to be recorded", async ()
   const { element, text } = await shows(engine(left("eleven_v4", 900), { limit: 1000, spent: 400 }));
   assert.match(text(), /What this voice still lacks counts 900 characters\. 600 characters of that still fit into this month: the names and the scores first/);
   // With another limit, all of it fits.
-  change(allow(element, "limit"), "1300");
+  await change(allow(element, "limit"), "1300");
   assert.doesNotMatch(text(), /still fit/);
   // One that is used up has no room, and no less than that.
-  change(allow(element, "limit"), "100");
+  await change(allow(element, "limit"), "100");
   assert.match(text(), /0 characters of that still fit/);
   // A pack of one feeling lacks more than one of another.
   change($(element, "input[value=party]"), true);
@@ -1108,7 +1118,7 @@ test("whoever changes their mind changes the limit of a voice", async () => {
   await press("Limit of Brian en");
   assert.deepEqual([allow(element, "limit").value, allow(element, "grows", "yes").checked, allow(element, "names").checked], ["7000", true, true]);
   // Nothing at all is a limit as well.
-  change(allow(element, "limit"), "0");
+  await change(allow(element, "limit"), "0");
   change(allow(element, "grows", "no"), true);
   change(allow(element, "names"), false);
   await press("Save limit");
@@ -1120,7 +1130,7 @@ test("whoever changes their mind changes the limit of a voice", async () => {
   assert.deepEqual([allow(element, "limit").value, allow(element, "grows", "no").checked, allow(element, "names").checked], ["5000", false, false]);
   await press("Save limit");
   assert.equal($(element, ".error").textContent, "Answer this question first, then it begins.");
-  change(allow(element, "limit"), "900");
+  await change(allow(element, "limit"), "900");
   // Another tap closes it and forgets what was not kept, and what Home Assistant refuses stays open.
   await press("Limit of Old");
   assert.equal(allow(element, "limit"), null);
@@ -1143,7 +1153,7 @@ test("a pack without a limit gets one before its new calls", async () => {
   assert.equal(asked.length, count);
   assert.match($(element, ".box [role=status], .box p").textContent, /This voice may cost money\. Set a limit first/);
   assert.equal(element.shadowRoot.activeElement, allow(element, "limit"));
-  change(allow(element, "limit"), "300");
+  await change(allow(element, "limit"), "300");
   change(allow(element, "grows", "no"), true);
   await press("Save limit and record");
   const kinds = asked.slice(count).map(({ type }) => type.split("/")[1]);
@@ -1164,6 +1174,8 @@ test("whoever deletes a voice hears first what goes with it and where it speaks"
     ["Sounds different on every device, and like a robot on many", "48 MB", "0.1 MB"],
   );
   told.used = { dashboards: ["Darts", "/lovelace"], automations: ["Caller <b>"], records: [] };
+  assert.equal(button("Delete russ-bray"), undefined);
+  await press("More on russ-bray");
   await press("Delete russ-bray");
   assert.deepEqual(asked.at(-1), { type: "homedarts/voice_pack_use", pack: "russ-bray" });
   assert.deepEqual(lines(element), [
@@ -1198,6 +1210,7 @@ test("whoever deletes a voice hears first what goes with it and where it speaks"
 
 test("a recorded voice says which files of somebody's own go with it", async () => {
   const { element, press } = await picker({ packs: [{ ...SIZED[0], own: 3, aside: 2 }] });
+  await press("More on by");
   await press("Delete by");
   assert.deepEqual(lines(element), [
     'Delete by "me" <b>, 48 MB?',
@@ -1209,6 +1222,7 @@ test("a recorded voice says which files of somebody's own go with it", async () 
 
 test("whoever deletes a voice hears what recording it again would cost", async () => {
   const { element, press, told } = await picker({ packs: [{ ...SIZED[1], recorded: true }] });
+  await press("More on russ-bray");
   for (const [used, said] of [
     [{ records: [], again: 10996 }, "Recording it again later would cost about 10,996 characters."],
     [{ records: ["Nights"], again: 10996 }, "These automations and scripts record it again with their next run, which costs about 10,996 characters: Nights"],
@@ -1227,6 +1241,7 @@ test("whoever deletes a voice that its provider switches off hears that nobody r
   const used = { dashboards: [], automations: ["Show"], records: ["Nights"], again: 10996 };
   const leaves = await picker({ packs: [voice] });
   leaves.told.used = used;
+  await leaves.press("More on russ-bray");
   await leaves.press("Delete russ-bray");
   assert.deepEqual(lines(leaves.element).slice(1, -1), [
     "These automations and scripts go on without its sounds: Show",
@@ -1238,6 +1253,7 @@ test("whoever deletes a voice that its provider switches off hears that nobody r
   for (const voice_refused of ["gone", "over"]) {
     const gone = await picker({ packs: [{ ...voice, voice_refused, until: "2026-12-31" }] });
     gone.told.used = used;
+    await gone.press("More on russ-bray");
     await gone.press("Delete russ-bray");
     assert.deepEqual(lines(gone.element).slice(1, -1), [
       "These automations and scripts go on without its sounds: Nights, Show",
@@ -1274,6 +1290,7 @@ test("a deleted voice comes back with a tap, or goes for good after a question",
 test("a voice that can't be deleted says why, and one that is being recorded has no button", async () => {
   const refuse = { "homedarts/delete_voice_pack": { message: "It stays." } };
   const { element, press, button, told } = await picker({ packs: SIZED, refuse });
+  await press("More on russ-bray");
   await press("Delete russ-bray");
   $(element, "[data-do=_delete]").click();
   for (let turn = 0; turn < 12; turn += 1) await settle();
@@ -1281,14 +1298,454 @@ test("a voice that can't be deleted says why, and one that is being recorded has
   assert.equal(element.shadowRoot.activeElement, button("Delete russ-bray"));
   told.tell({ pack: "russ-bray", state: "recording", done: 0, total: 9 });
   assert.equal(button("Delete russ-bray"), undefined);
-  assert.ok(button("Delete by"));
+  assert.equal(button("More on russ-bray"), undefined);
+  assert.ok(button("More on by"));
 });
 
 test("a link to a pack elsewhere stays, and only administrators delete", async () => {
   const linked = await picker({ packs: [{ ...PACKS[1], size: null }] });
-  assert.equal(linked.button("Delete"), undefined);
+  assert.equal(linked.button("More on"), undefined);
   const { button } = await picker({ packs: SIZED, admin: false });
-  assert.equal(button("Delete"), undefined);
+  assert.equal(button("More on"), undefined);
+});
+
+// -- voices from others, see shared-voices.js ------------------------------------------------
+
+const PAGE = "https://github.com/kim/voice";
+const CARD = {
+  ...{ name: "Kim <i>", language: "de-DE", author: "Kim", licence: "CC-BY-4.0", credit: "", version: "2", engine: null, voice: null, model: null },
+  ...{ feeling: "lively", unfiltered: false, calls: 1234, size: 31e6, samples: 1 },
+};
+const SEEN = { card: CARD, digest: "a".repeat(64), address: PAGE, source: "kim/voice", checked: false, pack: null, newest: false, goes_on: null };
+const OWN = { kind: "own", engine: null, sounds: true, goes_on: null, name: "russ-bray" };
+const from = (origin) => ({ ...PACKS[1], size: 5e6, origin });
+const words = (element, box = ".box .box") => $$(element, `${box} > p`).map(({ textContent }) => textContent);
+const types = (element, name, value) => {
+  const field = $(element, `[data-fills=${name}]`);
+  if (field.type === "checkbox") field.checked = value;
+  else field.value = value;
+  for (const kind of ["input", "change"]) field.dispatchEvent(new window.Event(kind, { bubbles: true }));
+};
+const others = ({ seen = SEEN, answer = { pack: "Kim de-DE", left: 0 }, ...how } = {}) =>
+  picker({
+    ...how,
+    more: {
+      "homedarts/shared_voice": ({ listen }) => (listen ? { sounds: [{ type: "audio/mpeg", audio: btoa("180!") }] } : seen),
+      "homedarts/install_voice": () => answer,
+      "homedarts/go_on_with_voice": () => null,
+      ...how.more,
+    },
+  });
+
+test("each voice says where it comes from", async () => {
+  const kinds = [
+    [OWN, "600 calls. Files that somebody has put here. 5.0 MB"],
+    [{ kind: "engine", engine: "elevenlabs" }, "600 calls. Spoken by ElevenLabs. 5.0 MB"],
+    [{ kind: "engine", engine: "another" }, "600 calls. Spoken by another. 5.0 MB"],
+    [{ kind: "engine", engine: null }, "600 calls. 5.0 MB"],
+    // Whose page it is, whatever the voice says of itself.
+    [{ kind: "shared", owner: "kim <b>", author: "HomeDarts", engine: "wyoming" }, "600 calls. Shared by kim <b>. 5.0 MB"],
+  ];
+  const { element } = await picker({ packs: kinds.map(([origin]) => from(origin)), admin: false });
+  assert.deepEqual(rows(element).slice(1).map(([, hint]) => hint), kinds.map(([, hint]) => hint));
+});
+
+test("a voice of somebody else is there after a look, a sample and a tap", async () => {
+  const { element, press, button, asked, values, told } = await others();
+  await press("Voices from others");
+  assert.equal(button("Voices from others").getAttribute("aria-expanded"), "true");
+  // Nothing asks GitHub before somebody types an address and taps.
+  await press("Look at it");
+  assert.deepEqual(asked.map(({ type }) => type), ["homedarts/voice_packs"]);
+  types(element, "address", "kim/voice");
+  $(element, "[data-fills=address]").dispatchEvent(new window.KeyboardEvent("keydown", { key: "a", bubbles: true }));
+  $(element, "[data-fills=address]").dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  assert.match($(element, "[role=status]").textContent, /Asking GitHub/);
+  assert.equal(button("Look at it").disabled, true);
+  // A second tap meanwhile asks nothing.
+  element._look();
+  await settle();
+  await settle();
+  assert.deepEqual(asked.slice(1), [{ type: "homedarts/shared_voice", language: "en", address: "kim/voice" }]);
+  assert.deepEqual(words(element), [
+    "kim/voice, version 2",
+    "1,234 calls, German (Germany), 31 MB.",
+    "By Kim, licence CC-BY-4.0.",
+    "Spoken by a person.",
+    "HomeDarts has not checked this voice. Listen to it first.",
+  ]);
+  assert.equal(element.shadowRoot.activeElement, button("Load this voice"));
+  await press("Listen to Kim");
+  assert.deepEqual(heard, ["180!"]);
+  assert.deepEqual(asked.at(-1), { type: "homedarts/shared_voice", language: "en", address: PAGE, listen: SEEN.digest });
+  told.packs = [...PACKS, { ...PACKS[1], pack: "Kim de-DE" }];
+  await press("Load this voice");
+  assert.deepEqual(asked.at(-2), { language: "en", type: "homedarts/install_voice", address: PAGE, digest: SEEN.digest });
+  assert.equal(element.data, "Kim de-DE");
+  assert.deepEqual(values, ["Kim de-DE"]);
+  assert.deepEqual($$(element, "[role=status]").map(({ textContent }) => textContent), ["Kim de-DE is there and chosen. Save to use it."]);
+  assert.equal($(element, "[data-fills=address]").value, "");
+  await press("Voices from others");
+  assert.equal($(element, "[data-fills=address]"), null);
+});
+
+test("a voice that has changed since the look is shown once more, and nothing of it is heard or loaded", async () => {
+  const seen = { ...SEEN, digest: "c".repeat(64) };
+  const now = { ...SEEN, digest: "b".repeat(64), card: { ...CARD, licence: "CC-BY-NC-4.0", unfiltered: true } };
+  const more = { "homedarts/shared_voice": ({ listen }) => (listen === seen.digest ? { changed: now } : listen ? { sounds: [] } : seen) };
+  const { element, press, asked, button } = await others({ answer: { changed: now }, more });
+  const looks = async () => {
+    types(element, "address", "kim/voice");
+    await press("Look at it");
+    assert.equal($(element, "[role=alert]"), null);
+  };
+  const again = () => {
+    assert.equal($(element, "[role=alert]").textContent, "This voice has changed since you looked at it. This is what it is now.");
+    assert.ok(words(element).includes("By Kim, licence CC-BY-NC-4.0."));
+    assert.ok(words(element).some((line) => /without a filter/.test(line)));
+    // Whoever taps twice loads nothing that they haven't seen.
+    assert.equal(element.shadowRoot.activeElement, button("Look at it"));
+  };
+  element.openOthers();
+  await looks();
+  // Only the last of two taps says so.
+  button("Listen to Kim").click();
+  await press("Listen to Kim");
+  again();
+  assert.deepEqual(heard, []);
+  await looks();
+  const packs = asked.filter(({ type }) => type === "homedarts/voice_packs").length;
+  await press("Load this voice");
+  again();
+  assert.equal(element.data, undefined);
+  assert.equal(asked.filter(({ type }) => type === "homedarts/voice_packs").length, packs);
+  // From then on, the taps are for what is there now.
+  await press("Listen to Kim");
+  assert.equal(asked.at(-1).listen, now.digest);
+  await press("Load this voice");
+  assert.equal(asked.at(-1).digest, now.digest);
+});
+
+test("who shares a voice now, and under what, stands there before the tap", async () => {
+  const before = { author: "Sam", licence: "CC0-1.0" };
+  const { element, press } = await others({ seen: { ...SEEN, pack: "Kim de-DE", before } });
+  element.openOthers();
+  types(element, "address", PAGE);
+  await press("Look at it");
+  assert.deepEqual(words(element).slice(2, 4), ["By Kim, licence CC-BY-4.0.", "The version that you have is by Sam, licence CC0-1.0."]);
+});
+
+test("the card says what a voice is, and what somebody has of it already", async () => {
+  const card = { ...CARD, version: "", engine: "wyoming", credit: "Thorsten", unfiltered: true, language: "not a language", samples: 0 };
+  const seen = { ...SEEN, card, checked: true, pack: "Kim de-DE" };
+  const older = await others({ seen, answer: { pack: "Kim de-DE", left: 3 } });
+  older.element.openOthers();
+  assert.equal(older.element.shadowRoot.activeElement.dataset.fills, "address");
+  // Once more changes nothing.
+  older.element.openOthers();
+  types(older.element, "address", PAGE);
+  await older.press("Look at it");
+  assert.deepEqual(words(older.element), [
+    "kim/voice",
+    "1,234 calls, not a language, 31 MB.",
+    "By Kim, licence CC-BY-4.0.",
+    "The voice behind it: Thorsten.",
+    "Spoken by an AI: Piper.",
+    "It has sayings without a filter, which are nothing for children.",
+    "You have an earlier version. Your own files and the names of your players stay.",
+  ]);
+  assert.equal(older.button("Listen to Kim"), undefined);
+  await older.press("Load the new version");
+  assert.match($$(older.element, "[role=status]").at(-1).textContent, /stayed out: 3$/);
+  older.element.remove();
+  const same = await others({ seen: { ...seen, newest: true } });
+  same.element.openOthers();
+  types(same.element, "address", PAGE);
+  await same.press("Look at it");
+  assert.match(words(same.element).at(-1), /in its newest version/);
+  assert.equal(same.button("Load"), undefined);
+});
+
+test("what GitHub or Home Assistant refuses says why", async () => {
+  const refuse = { "homedarts/shared_voice": { message: "Home Assistant can't reach GitHub." } };
+  const { element, press, button } = await others({ refuse });
+  element.openOthers();
+  types(element, "address", "kim/voice");
+  await press("Look at it");
+  assert.equal($(element, ".error").textContent, "Home Assistant can't reach GitHub.");
+  assert.equal(element.shadowRoot.activeElement.value, "kim/voice");
+  delete refuse["homedarts/shared_voice"];
+  await press("Look at it");
+  refuse["homedarts/install_voice"] = { message: "No room." };
+  await press("Load this voice");
+  assert.equal($(element, ".error").textContent, "No room.");
+  assert.ok(button("Load this voice"));
+});
+
+test("the voices that HomeDarts has checked stand in a list, once there are any", async () => {
+  const { element, press, told, asked } = await others();
+  element.openOthers();
+  assert.equal(element.shadowRoot.textContent.includes("Thorsten"), false);
+  told.checked = [{ name: "Thorsten", language: "de", address: "a/b", digest: "" }];
+  element._loadPacks();
+  await settle();
+  await press("Look at Thorsten");
+  assert.equal(asked.at(-1).address, "a/b");
+});
+
+test("a voice without sounds is recorded with the same voice of the engine here", async () => {
+  const card = { ...CARD, name: "Anna", engine: "elevenlabs", voice: "a1", model: "eleven_v4_turbo", feeling: "party", calls: 0, samples: 0, size: 0 };
+  const lacks = await others({ seen: { ...SEEN, card } });
+  lacks.element.openOthers();
+  types(lacks.element, "address", PAGE);
+  await lacks.press("Look at it");
+  assert.deepEqual(words(lacks.element).slice(1), [
+    "German (Germany). It comes without sounds: your own ElevenLabs records them.",
+    "For that, Home Assistant needs ElevenLabs with the voice a1.",
+    "Voices from the library of ElevenLabs need a paid plan there.",
+    "By Kim.",
+    "Spoken by an AI: ElevenLabs.",
+  ]);
+  assert.equal(lacks.button("Record this voice"), undefined);
+  // Another engine has no voices to choose from.
+  lacks.element._seen = { ...SEEN, card: { ...card, engine: "google_translate", voice: null } };
+  lacks.element._draw();
+  assert.equal(words(lacks.element)[2], "For that, Home Assistant needs Google Translate.");
+  // What somebody writes for an engine is only a word.
+  lacks.element._seen = { ...SEEN, card: { ...card, engine: "constructor", voice: null } };
+  lacks.element._draw();
+  assert.equal(words(lacks.element)[2], "For that, Home Assistant needs constructor.");
+  lacks.element.remove();
+  const { element, press, asked } = await others({ seen: { ...SEEN, card, goes_on: "tts.eleven" }, engines: [PIPER, ELEVEN] });
+  element.openOthers();
+  types(element, "address", PAGE);
+  await press("Look at it");
+  $(element, "[data-do=_recordSame]").click();
+  for (let turn = 0; turn < 12; turn += 1) await settle();
+  assert.deepEqual(asked.at(-1), { type: "homedarts/voice_engines", language: "de-DE" });
+  assert.equal($(element, "select[data-index='1']").value, "1");
+  assert.equal($(element, "select[data-model='1']").value, "1");
+  assert.equal($(element, "[name=feeling]:checked").value, "party");
+  assert.equal(element.shadowRoot.activeElement.dataset.focus, "record 1");
+});
+
+test("a recipe says until when ElevenLabs has its voice, and that it is gone", async () => {
+  const card = { ...CARD, name: "Anna", engine: "elevenlabs", voice: "a1", calls: 0, samples: 0, size: 0 };
+  const { element, press, button } = await others({ seen: { ...SEEN, card, goes_on: "tts.eleven", until: "2026-12-31" }, engines: [PIPER, ELEVEN] });
+  element.openOthers();
+  types(element, "address", PAGE);
+  await press("Look at it");
+  assert.deepEqual(words(element).slice(1, 3), [
+    "German (Germany). It comes without sounds: your own ElevenLabs records them.",
+    "ElevenLabs has this voice only until December 31, 2026. What is recorded by then stays and goes on speaking, but no new names and sentences come after that.",
+  ]);
+  assert.ok(button("Record this voice"));
+  element._seen = { ...element._seen, gone: true };
+  element._draw();
+  assert.deepEqual(words(element).slice(1, 3), [
+    "German (Germany). It comes without sounds, and ElevenLabs no longer has its voice, so nobody can record it.",
+    "By Kim.",
+  ]);
+  assert.equal(button("Record this voice"), undefined);
+});
+
+test("an engine with one voice and no models needs no choice, and one that has just gone changes nothing", async () => {
+  const card = { ...CARD, engine: "cloud", calls: 0, samples: 0 };
+  const seen = { ...SEEN, card, goes_on: "tts.cloud" };
+  for (const engines of [[CLOUD], []]) {
+    const { element, press } = await others({ seen, engines });
+    element.openOthers();
+    types(element, "address", PAGE);
+    await press("Look at it");
+    $(element, "[data-do=_recordSame]").click();
+    for (let turn = 0; turn < 12; turn += 1) await settle();
+    assert.equal(element.shadowRoot.activeElement?.dataset.focus, engines.length ? "record 0" : "install");
+    element.remove();
+  }
+});
+
+const AT_HOME = { names: 2, characters: null, at_home: true };
+const THEIRS = {
+  ...{ kind: "shared", page: `${PAGE}/releases/tag/v1`, newer: PAGE, owner: "kim", author: "Kim", licence: "CC0-1.0" },
+  ...{ engine: "wyoming", voice: "alan", goes_on: "tts.piper", adds: AT_HOME },
+};
+
+test("a voice from elsewhere gets the names of the players where the same voice is here", async () => {
+  const refuse = {};
+  const { press, asked, element, told, button } = await others({ packs: [from(THEIRS)], refuse });
+  // Home Assistant records the names, and nothing else is asked for.
+  assert.equal(button("Add the names of your players").hasAttribute("aria-expanded"), false);
+  await press("Add the names of your players");
+  assert.deepEqual(asked.slice(1), [
+    { type: "homedarts/go_on_with_voice", language: "en", pack: "russ-bray" },
+    { type: "homedarts/voice_packs" },
+  ]);
+  refuse["homedarts/go_on_with_voice"] = { message: "No such voice." };
+  await press("Add the names of your players");
+  assert.equal($(element, ".error").textContent, "No such voice.");
+  // Where it isn't, the settings say what it takes, and where to look for a newer version: not
+  // on the page of the release that somebody has.
+  told.packs = [from({ ...THEIRS, goes_on: null, adds: null })];
+  element._loadPacks();
+  await settle();
+  assert.equal(button("Add the names"), undefined);
+  await press("More on russ-bray");
+  assert.deepEqual(words(element, ".box"), [
+    "By Kim, licence CC0-1.0.",
+    "Once Home Assistant has Piper with the voice alan, it can also say the names of your players.",
+  ]);
+  assert.equal($(element, ".box a").href, THEIRS.page);
+  assert.equal(button("Share russ-bray"), undefined);
+  // It can be loaded once more, unlike files that somebody has copied.
+  await press("Delete russ-bray");
+  assert.match(element.shadowRoot.textContent, /Delete russ-bray, 5\.0 MB\?/);
+  assert.doesNotMatch(element.shadowRoot.textContent, /HomeDarts didn't record these files/);
+  await press("Keep");
+  await press("Look for a newer version");
+  assert.deepEqual(asked.at(-1), { type: "homedarts/shared_voice", language: "en", address: PAGE });
+  assert.equal($(element, "[data-fills=address]").value, PAGE);
+  await press("More on russ-bray");
+  assert.equal(button("Look for a newer"), undefined);
+});
+
+test("no name goes to the internet, and nothing costs anything, before somebody has read so", async () => {
+  const cloud = /^Speaks on the internet: the calls and the names of your players go to its provider/;
+  const cases = [
+    [{ names: 3, characters: null, at_home: false }, [cloud]],
+    [{ names: 3, characters: 1234, at_home: false }, [/^Speaks on the internet: these names go to its provider\.$/, /^Names: 3, which count about 1,234 characters\. Those of new players come only with another tap\.$/]],
+    [{ names: 1, characters: 5, at_home: true }, [/^Names: 1, which count about 5 characters/]],
+  ];
+  for (const [adds, says] of cases) {
+    const { press, asked, element, button } = await others({ packs: [from({ ...THEIRS, kind: "engine", engine: "elevenlabs", adds })] });
+    const goes = () => asked.filter(({ type }) => type === "homedarts/go_on_with_voice").length;
+    await press("Add the names of your players");
+    assert.equal(goes(), 0);
+    assert.equal(button("Add the names of your players").getAttribute("aria-expanded"), "true");
+    assert.equal($(element, ".box strong").textContent, "Add the names of your players to russ-bray?");
+    const lines = words(element, ".box");
+    assert.equal(lines.length, says.length);
+    for (const [index, line] of lines.entries()) assert.match(line, says[index]);
+    const yes = $(element, ".box .main");
+    assert.equal(element.shadowRoot.activeElement, yes);
+    // Whoever would rather not, and whoever taps once more, closes it.
+    await press("Cancel");
+    assert.equal($(element, ".box"), null);
+    assert.equal(element.shadowRoot.activeElement, button("Add the names of your players"));
+    await press("Add the names of your players");
+    await press("Add the names of your players");
+    assert.equal($(element, ".box"), null);
+    await press("Add the names of your players");
+    $(element, ".box .main").click();
+    await settle();
+    assert.equal(goes(), 1);
+    assert.equal($(element, ".box"), null);
+    element.remove();
+  }
+});
+
+// Sharing a pack, and what the browser downloads then.
+async function sharing(origin, answer = { download: "/api/homedarts/export/homedarts-voice-kim.zip", calls: 1234, left: 0 }, refuse = {}, pack = {}) {
+  const signed = { "homedarts/share_voice": () => answer, "auth/sign_path": ({ path }) => ({ path: `${path}?signed` }) };
+  const found = await others({ packs: [{ ...from(origin), ...pack }], more: signed, refuse });
+  await found.press("More on russ-bray");
+  await found.press("Share russ-bray");
+  const links = [];
+  found.element.shadowRoot.addEventListener("click", (event) => {
+    if (!event.target.matches("a[download]")) return;
+    event.preventDefault();
+    links.push([event.target.getAttribute("href"), event.target.download]);
+  });
+  return { ...found, links };
+}
+
+test("a voice of one's own is shared with a licence, once somebody says that it is theirs", async () => {
+  const { element, press, asked, links, button } = await sharing(OWN, { download: "/api/homedarts/export/homedarts-voice-kim.zip", calls: 1234, left: 2 });
+  assert.equal(element.shadowRoot.activeElement.dataset.fills, "author");
+  assert.equal($(element, "[data-fills=name]").value, "russ-bray");
+  assert.match(words(element, ".box")[0], /^Share only what you have spoken yourself/);
+  assert.deepEqual($$(element, "[data-fills=spoken] option").map(({ textContent }) => textContent), ["English", "German", "Spanish", "French", "Dutch"]);
+  await press("Make the file");
+  assert.equal($(element, ".error").textContent, "Fill in the name of the voice and your own.");
+  assert.equal(element.shadowRoot.activeElement.dataset.fills, "author");
+  types(element, "author", " Kim ");
+  await press("Make the file");
+  assert.equal($(element, ".error").textContent, "Say first that the sounds are yours to share.");
+  types(element, "mine", true);
+  types(element, "name", " ");
+  await press("Make the file");
+  assert.equal(element.shadowRoot.activeElement.dataset.fills, "name");
+  // Whoever goes on to the next field finds it as it was.
+  const next = $(element, "[data-fills=author]");
+  types(element, "name", "Kim");
+  assert.ok($(element, "[data-fills=author]") === next);
+  types(element, "spoken", "de");
+  types(element, "licence", "CC0-1.0");
+  assert.equal(asked.some(({ type }) => type === "homedarts/share_voice"), false);
+  await press("Make the file");
+  assert.deepEqual(asked.at(-2), {
+    ...{ language: "en", type: "homedarts/share_voice", pack: "russ-bray", name: "Kim", author: "Kim", spoken: "de", licence: "CC0-1.0" },
+  });
+  assert.deepEqual(links, [["/api/homedarts/export/homedarts-voice-kim.zip?signed", "homedarts-voice-kim.zip"]]);
+  assert.equal($(element, "a[download]"), null);
+  assert.deepEqual($$(element, "[role=status]").map(({ textContent }) => textContent), ["The file has 1,234 calls. Unpack it, and add what is in it to a release on GitHub.", "Files that stay here: 2. They are names, files of your own, or sounds that HomeDarts can't clean of what programs write into them, such as OGG and FLAC."]);
+  await press("Share russ-bray");
+  assert.equal(button("Make the file"), undefined);
+  assert.equal(element.shadowRoot.activeElement, button("Share russ-bray"));
+  // Whoever deletes it instead is asked that alone.
+  await press("Share russ-bray");
+  await press("Delete russ-bray");
+  assert.equal(button("Make the file"), undefined);
+});
+
+test("a free voice goes with its sounds, and one of ElevenLabs as its recipe", async () => {
+  const free = { kind: "engine", engine: "wyoming", sounds: true, licence: "CC0-1.0", credit: "Thorsten", name: "Thorsten", goes_on: null };
+  const piper = await sharing(free, undefined, {}, { recorded: true });
+  assert.deepEqual(words(piper.element, ".box"), [
+    "The sounds go with it, as everybody may use this voice: CC0-1.0, Thorsten.",
+    "The names of players and files of your own stay here.",
+  ]);
+  types(piper.element, "author", "Kim");
+  await piper.press("Make the file");
+  assert.equal("licence" in piper.asked.at(-2), false);
+  assert.equal(piper.links.length, 1);
+  piper.element.remove();
+  const eleven = await sharing({ kind: "engine", engine: "elevenlabs", voice: "a1", sounds: false, name: "Anna", goes_on: "tts.eleven", adds: AT_HOME }, { download: "/api/homedarts/export/a.zip", calls: 0, left: 0 });
+  const [stays, plan] = words(eleven.element, ".box");
+  assert.match(stays, /^The sounds stay here, as the terms of ElevenLabs or of this voice don't allow you/);
+  assert.equal(plan, "Voices from the library of ElevenLabs need a paid plan there.");
+  types(eleven.element, "author", "Kim");
+  await eleven.press("Make the file");
+  assert.match($(eleven.element, "[role=status]").textContent, /^The file has the recipe of the voice/);
+});
+
+test("a voice that somebody has made of a person stays, and says why", async () => {
+  const { element, button, asked } = await sharing({ kind: "engine", engine: "elevenlabs", voice: "a1", sounds: false, private: true, name: "Anna" });
+  assert.match(words(element, ".box").at(-1), /^This voice stays here: it isn't one that everybody has/);
+  assert.equal(button("Make the file"), undefined);
+  assert.equal($(element, "[data-fills]"), null);
+  assert.equal(element.shadowRoot.activeElement, button("Share russ-bray"));
+  assert.equal(asked.some(({ type }) => type === "homedarts/share_voice"), false);
+});
+
+test("a voice that ElevenLabs switches off stays, as nobody could record it", async () => {
+  const origin = { kind: "engine", engine: "elevenlabs", voice: "a1", sounds: false, private: true, until: "2026-12-31", name: "Anna" };
+  const { element, button } = await sharing(origin);
+  assert.equal(words(element, ".box").at(-1), "This voice stays here: ElevenLabs has it only until December 31, 2026, and after that nobody could record it.");
+  assert.equal(button("Make the file"), undefined);
+});
+
+test("a voice that can't be shared says why, and so does a download that isn't allowed", async () => {
+  const refuse = { "homedarts/share_voice": { message: "No sound of a call." } };
+  const { element, press, links } = await sharing(OWN, undefined, refuse);
+  types(element, "author", "Kim");
+  types(element, "mine", true);
+  await press("Make the file");
+  assert.equal($(element, ".error").textContent, "No sound of a call.");
+  delete refuse["homedarts/share_voice"];
+  refuse["auth/sign_path"] = { message: "Not allowed." };
+  await press("Make the file");
+  assert.equal($(element, ".error").textContent, "Not allowed.");
+  assert.deepEqual(links, []);
 });
 
 test("only administrators record, and everybody chooses", async () => {
@@ -1321,9 +1778,19 @@ test("the voice passes axe-core's WCAG 2.1 A and AA rules", async () => {
   const { element, press, told } = await picker({ data: "gone", packs: SIZED });
   told.deleted = [GONE];
   await press("Record a better voice");
+  await press("More on by");
   await press("Delete by");
   element._loadPacks();
   await settle();
+  // And one that somebody shares, with a voice of somebody else below it.
+  told.packs = [from(OWN)];
+  element._loadPacks();
+  await settle();
+  await press("More on russ-bray");
+  await press("Share russ-bray");
+  element.openOthers();
+  element._seen = SEEN;
+  element._draw();
   window.eval(readFileSync(new URL("../../node_modules/axe-core/axe.min.js", import.meta.url), "utf8"));
   const result = await window.axe.run(element.shadowRoot.querySelector("fieldset").parentNode.host, {
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },

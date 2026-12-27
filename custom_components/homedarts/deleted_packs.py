@@ -27,7 +27,6 @@ from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from secrets import token_hex
 from typing import Any
 
 from homeassistant.core import HassJob, HomeAssistant, callback
@@ -41,8 +40,15 @@ from homeassistant.util.hass_dict import HassKey
 from .const import DOMAIN
 from .export import ExportFolderError, export_folder
 from .pack_files import pack_size, pack_sounds
-from .pack_recording import PACK_CHANGED, no_folder, packs_folder
+from .pack_recording import (
+    PACK_CHANGED,
+    forget_before,
+    given_up,
+    no_folder,
+    packs_folder,
+)
 from .pack_use import async_dashboards, automations
+from .shared_voices import LEFT
 from .voice_recorder import async_price_again, at_rest, keep_up
 from .voices import (
     PACK_NAME,
@@ -62,6 +68,7 @@ FIRST_LOOK = timedelta(hours=1)
 DELETED = re.compile(rf"\.({PACK_NAME.pattern})\.deleted-(\d{{1,11}})")
 # One whose files are being removed, or were when something broke that off.
 REMOVED = re.compile(rf"\.{PACK_NAME.pattern}\.gone-[0-9a-f]{{8}}")
+DAY = 86_400
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -151,6 +158,7 @@ def _delete(voices: Path, pack: str, home: str, now: int) -> tuple[Deleted, int]
         raise PackError("voice_pack_gone")
     size = pack_size(folder) or 0
     gone = Deleted(pack, now)
+    forget_before(voices, pack)
     _rename(folder, gone.folder, "voice_pack_gone")
     return gone, size
 
@@ -176,8 +184,7 @@ def _give_up(voices: Path, gone: Deleted) -> Path:
     goes: else somebody could get half of it."""
     if gone.folder not in _folders(voices):
         raise PackError("voice_pack_over")
-    name = f".{gone.pack}.gone-{token_hex(4)}"
-    return _rename(voices / gone.folder, name, "voice_pack_over")
+    return _rename(voices / gone.folder, given_up(gone.pack), "voice_pack_over")
 
 
 def _remove(folder: Path) -> None:
@@ -204,11 +211,22 @@ def _clean(voices: Path, over: Iterable[Deleted]) -> None:
             continue
         except OSError as err:
             _LOGGER.warning("The deleted voice pack %s stays: %s", gone.pack, err)
-    for name in filter(REMOVED.fullmatch, _folders(voices)):
+    for name in _folders(voices):
         try:
-            _remove(voices / name)
+            if REMOVED.fullmatch(name) or (
+                LEFT.fullmatch(name) and _old(voices / name)
+            ):
+                _remove(voices / name)
         except OSError as err:
             _LOGGER.warning("The folder %s of a voice pack stays: %s", name, err)
+
+
+def _old(folder: Path) -> bool:
+    """Whether a voice that is being loaded there is none any more, but what a power failure
+    has left of it."""
+    with suppress(FileNotFoundError):
+        return folder.stat().st_mtime < dt_util.utcnow().timestamp() - DAY
+    return False
 
 
 # -- for the settings and the action ----------------------------------------------------

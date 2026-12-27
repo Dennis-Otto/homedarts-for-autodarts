@@ -47,6 +47,8 @@ MAX_SOUNDS = 10_000
 # A generated pack has this file, so the generator replaces only its own packs.
 MARK = ".homedarts-voice-pack"
 RECIPE = "recipe.json"
+# What a voice from elsewhere says of itself, see voice_package.py.
+CARD = "voice.json"
 # Where a pack of before 2.21 puts the sounds that a recording replaces: it didn't keep what
 # it had recorded, so one of them may be somebody's own all the same.
 BEFORE = ".before"
@@ -182,7 +184,9 @@ class Mark:
     that lost it, the file of each name of a player by the key of its sound, None in
     a pack without names, such as one that the action recorded, the home that
     recorded it, None in a pack of an earlier release, its recipe, what it may
-    cost, and what was recorded for each name, by its file."""
+    cost, and what was recorded for each name, by its file. One that is `adopted` came from
+    elsewhere with its sounds: a recording adds what has no sound at all, and changes and
+    removes none."""
 
     voice: Voice | None
     names: dict[str, str] | None
@@ -190,6 +194,7 @@ class Mark:
     recipe: Recipe = field(default_factory=Recipe)
     budget: Budget = field(default_factory=Budget)
     spoken: Mapping[str, Sound] = field(default_factory=dict)
+    adopted: bool = False
 
     @property
     def speaks_names(self) -> bool:
@@ -281,7 +286,9 @@ def others_files(folder: Path, ours: Container[str]) -> tuple[int, int]:
         elif inside:
             own += len(seen)
         else:
-            own += sum(name != RECIPE and not _of(name, ours) for name in seen)
+            own += sum(
+                name not in (RECIPE, CARD) and not _of(name, ours) for name in seen
+            )
     return own, aside
 
 
@@ -306,7 +313,7 @@ def _leads_out(path: str, root: Path) -> bool:
 # -- what a recorded pack keeps -----------------------------------------------------
 
 
-def _saved(path: Path) -> dict[str, Any] | None:
+def read_json(path: Path) -> dict[str, Any] | None:
     """A file with a JSON object, an empty one for anything else, None without the file.
     A pack may come from anywhere, so nothing in it is trusted."""
     try:
@@ -324,13 +331,13 @@ def read_mark(pack: Path, home: str) -> Mark | None:
     """What a recorded pack keeps of its voice and its names, None for a pack that
     somebody copied there, also when HomeDarts recorded it in another home; runs in
     the executor."""
-    saved = _saved(pack / MARK)
+    saved = read_json(pack / MARK)
     if saved is None:
         return None
     names, made = saved.get("names"), saved.get("home")
     if made is not None and made != home:
         return None
-    recipe = _saved(pack / RECIPE)
+    recipe = read_json(pack / RECIPE)
     return Mark(
         _read_voice(saved),
         # The files of names are removed with their players, so a name is never a file
@@ -349,6 +356,7 @@ def read_mark(pack: Path, home: str) -> Mark | None:
         else read_recipe(recipe),
         _read_budget(saved.get("budget")),
         _read_sounds(saved.get("spoken")) or {},
+        saved.get("adopted") is True,
     )
 
 
@@ -427,6 +435,8 @@ def mark_text(mark: Mark) -> str:
         kept["names"] = mark.names
         kept["budget"] = asdict(mark.budget)
         kept["spoken"] = _sounds(mark.spoken)
+    if mark.adopted:
+        kept["adopted"] = True
     return json.dumps(kept, ensure_ascii=False)
 
 

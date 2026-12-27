@@ -283,7 +283,7 @@ async def test_only_administrators_delete(
         assert (await ask(client, kind, **what))["error"]["code"] == "unauthorized"
     await delete(hass, "russ-bray")
     # Nor do others hear what somebody has deleted.
-    assert (await ask(client, "voice_packs"))["result"] == {"packs": [], "deleted": []}
+    assert (await ask(client, "voice_packs"))["result"]["deleted"] == []
 
 
 async def test_after_a_month_a_deleted_pack_goes_by_itself(
@@ -408,7 +408,8 @@ async def test_a_removal_that_breaks_off_is_no_pack_any_more(
         assert "Input/output error" in await change(client, deleted=GONE)
     [left] = here(packs)
     assert list((packs / left).rglob("*.mp3"))
-    assert (await ask(client, "voice_packs"))["result"] == {"packs": [], "deleted": []}
+    listed = (await ask(client, "voice_packs"))["result"]
+    assert listed == {"packs": [], "deleted": [], "checked": []}
     for folder in (GONE, left):
         assert await change(client, deleted=folder, back=True)
     assert here(packs) == [left]

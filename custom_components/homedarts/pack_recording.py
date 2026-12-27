@@ -13,6 +13,7 @@ import asyncio
 import logging
 import math
 import shutil
+import threading
 from collections.abc import (
     AsyncIterator,
     Callable,
@@ -21,10 +22,11 @@ from collections.abc import (
     Iterable,
     Mapping,
 )
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
+from secrets import token_hex
 from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
@@ -97,6 +99,10 @@ Step = Callable[[int, int], None]
 SAVE = 25
 # The seconds after which an engine that couldn't say something is asked once more.
 BREATH = 5
+
+# How a pack is called while another one takes its place, and one of the two at a time.
+_OLD = ".old"
+_PLACES = threading.Lock()
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -312,13 +318,14 @@ async def async_state(
 ) -> State:
     """What a recorded pack lacks, or says with other words or in another mood than
     today, or than a `new` recipe asks for. Runs before anything is recorded, so a file of
-    somebody's own is known by its size alone."""
+    somebody's own is known by its size alone. One that came with its sounds lacks only what
+    has none."""
     recipe = await _known(hass, voice, mark)
     known = dict(recipe.sounds or {})
     changed = await hass.async_add_executor_job(own_files, folder, known, ())
     for file in changed:
         del known[file]
-    lacking = replace(recipe, sounds=known).lacks(
+    lacking = replace(recipe, sounds={} if mark.adopted else known).lacks(
         await async_calls(hass, voice, new or recipe), files, new
     )
     names = set((mark.names or {}).values())
@@ -330,12 +337,11 @@ async def async_state(
 
 
 def _keep_recorded(pack: Path, home: str) -> None:
-    """Refuse a pack of that name that was not generated here; runs in the executor."""
-    if (
-        pack.exists()
-        and read_mark(pack, home) is None
-        and (not pack.is_dir() or any(pack.iterdir()))
-    ):
+    """Refuse a pack of that name that was not generated here, as well as one that came from
+    elsewhere and only goes on here; runs in the executor."""
+    mark = read_mark(pack, home)
+    empty = not pack.exists() or (pack.is_dir() and not any(pack.iterdir()))
+    if (mark is None and not empty) or (mark is not None and mark.adopted):
         raise RecordedPackError(pack)
 
 
@@ -345,6 +351,7 @@ def _prepare(config: Config, target: Path, home: str) -> Path:
     # The rules of the exports: not hidden, and where Home Assistant allows writing.
     voices = export_folder(config, str(target.parent))
     voices.mkdir(parents=True, exist_ok=True)
+    bring_back(voices)
     _keep_recorded(voices / target.name, home)
     # What a recording left that a restart broke off.
     for left in voices.glob(".*.new"):
@@ -367,19 +374,73 @@ def _finish(staging: Path, pack: str, mark: Mark, home: str) -> Path:
     sounds = mark.recipe.sounds or {}
     left = {file: sound for file, sound in sounds.items() if file not in own}
     remember(staging, replace(mark, recipe=replace(mark.recipe, sounds=left)))
-    old = staging.parent / f".{pack}.old"
-    shutil.rmtree(old, ignore_errors=True)
-    if target.exists():
-        target.rename(old)
-    try:
-        staging.rename(target)
-    except OSError:
-        # The new pack stays out, so the one before comes back.
-        if old.exists():
-            old.rename(target)
-        raise
-    shutil.rmtree(old, ignore_errors=True)
+    take_place(staging, target)
     return target
+
+
+def take_place(staging: Path, target: Path) -> None:
+    """Put a pack that is complete in the place of the one before, which comes back when
+    that fails; runs in the executor."""
+    old = target.parent / f".{target.name}{_OLD}"
+    with _PLACES:
+        _remove(old)
+        if target.exists():
+            target.rename(old)
+        try:
+            staging.rename(target)
+        except OSError:
+            # The new pack stays out, so the one before comes back.
+            if old.exists():
+                old.rename(target)
+            raise
+        _remove(old)
+
+
+def bring_back(voices: Path) -> None:
+    """Give a pack its name back that a power failure took away, between the two names of
+    take_place: it has files of somebody's own, which the next recording would remove with
+    it. Runs in the executor."""
+    with _PLACES:
+        for old in voices.glob(f".*{_OLD}"):
+            target = voices / old.name[1 : -len(_OLD)]
+            try:
+                if target.exists():
+                    _remove(old)
+                elif valid_pack(target.name):
+                    old.rename(target)
+            except OSError as err:
+                _LOGGER.warning("The voice pack %s can't come back: %s", target, err)
+
+
+async def async_bring_back(hass: HomeAssistant) -> None:
+    """The same once Home Assistant starts, before anybody looks at the packs."""
+    if (found := voice_folder(hass)) is not None:
+        await hass.async_add_executor_job(bring_back, found[1])
+
+
+def _remove(old: Path) -> None:
+    """Remove a pack that has made room, of a link only the link. It gets a name first by
+    which nobody brings it back: something may keep one of its files, and what is left of it
+    would come back as soon as the pack in its place is deleted."""
+    if old.is_symlink():
+        old.unlink()
+        return
+    with suppress(OSError):
+        old = old.rename(old.with_name(given_up(old.name[1 : -len(_OLD)])))
+    shutil.rmtree(old, ignore_errors=True)
+
+
+def given_up(pack: str) -> str:
+    """What the folder of a pack is called while its files are being removed. What is left
+    of it goes later, see deleted_packs.py."""
+    return f".{pack}.gone-{token_hex(4)}"
+
+
+def forget_before(voices: Path, pack: str) -> None:
+    """Remove what a pack that is being deleted has made room for, in case it is still there:
+    it would come back in its place. Runs in the executor."""
+    with _PLACES:
+        _remove(voices / f".{pack}{_OLD}")
 
 
 def _bring_along(before: Path, pack: Path, home: str) -> set[str]:
@@ -419,7 +480,8 @@ def bring_along(
         for recorded in files_of(pack, file):
             recorded.unlink()
     for path in own:
-        if path.is_dir():
+        # A link stays one, also to a folder: what it leads to is elsewhere.
+        if path.is_dir() and not path.is_symlink():
             shutil.copytree(path, pack / path.name, symlinks=True)
         else:
             shutil.copy2(path, pack / path.name, follow_symlinks=False)
@@ -705,6 +767,7 @@ async def async_record_pack(
         speaker(hass, voice, recipe, Way(), calls[0].text)
         home = await async_home(hass)
         try:
+            await hass.async_add_executor_job(_keep_recorded, folder, home)
             before = await hass.async_add_executor_job(read_mark, folder, home)
             other = before is not None and before.voice != voice
             anew = anew or other
@@ -926,8 +989,9 @@ async def _complete(
 ) -> int:
     """Record the names given and, with `calls`, what the pack lacks, the names first, as
     far as the limit of an engine that may cost reaches. Without a reason `why`, it comes by
-    itself. A pack is as it was `before` until its first new sound where that one speaks in
-    another voice, and goes on so where the voice turns out to be gone."""
+    itself. A pack that came with its sounds keeps every one of them. Any is as it was
+    `before` until its first new sound where that one speaks in another voice, and goes on
+    so where the voice turns out to be gone."""
     kept = mark
     lacking: list[Call] = []
     unsure: set[str] = set()
@@ -942,6 +1006,9 @@ async def _complete(
             if file in files
         }
         wanted = await async_calls(hass, voice, recipe)
+        # What a pack from elsewhere has already is as good as the words of today.
+        if mark.adopted:
+            wanted = [call for call in wanted if call.file not in files]
         replaced = {
             call.file for call in replace(recipe, sounds=sounds).lacks(wanted, files)
         }
@@ -1018,8 +1085,9 @@ async def _complete(
         # What the pack says no more, such as the takes of one that is plain now. A saying
         # stays while nobody wants to hear it, or while a board is away: whoever wants it
         # again doesn't wait for it, nor pay for it twice.
-        says = await async_calls(hass, voice, recipe, every=True) if calls else []
-        if gone := sounds.keys() - {call.file for call in says} if calls else ():
+        ends = calls and not mark.adopted
+        says = await async_calls(hass, voice, recipe, every=True) if ends else []
+        if gone := sounds.keys() - {call.file for call in says} if ends else ():
             own = await hass.async_add_executor_job(own_files, folder, sounds, gone)
             for file in gone:
                 del sounds[file]

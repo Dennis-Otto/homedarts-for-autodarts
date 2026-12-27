@@ -1,7 +1,7 @@
 """Dart positions for the cards, thousands of them too many for attributes, the
 form of a player for the training card, the summary of a match of the history for
 the players card, the sounds of a voice pack for the caller of the scoreboard and what
-its settings need to record one, the films for its big moments and the clips of the
+its settings need to record one, to share it and to load one of somebody else, the films for its big moments and the clips of the
 highlights for its replay, the own training plans of a board for the editor of the training
 card, the darts of the players as they dress them, the name of the bot in the next match,
 the sayings of the caller and what the people at a board want to hear of them, the power
@@ -10,6 +10,7 @@ Home Assistant serves for a page that stays open."""
 
 from __future__ import annotations
 
+from collections.abc import Awaitable
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
@@ -28,7 +29,7 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .calls import speaks
 from .card import CARD_RESOURCES
-from .const import CONF_BOARD_ID, CONTROL_DOMAINS, DOMAIN
+from .const import CONF_BOARD_ID, CONTROL_DOMAINS, DOMAIN, LANGUAGES
 from .darts import valid
 from .deleted_packs import (
     async_delete_pack,
@@ -59,6 +60,17 @@ from .plans import (
 from .practice import PARTY_PLAYERS
 from .profiles import NAME_LENGTH, clean_name
 from .sayings import CHEEK, CHILDREN, IDS, MOODS, NICE, OFF, PACE, SAYINGS
+from .shared_voices import (
+    CHECKED,
+    LICENCES,
+    async_go_on,
+    async_install,
+    async_look,
+    async_sample,
+    async_share,
+    async_shared_pack,
+    async_tell_origin,
+)
 from .voice_budget import MOST
 from .voice_names import (
     MAX_NAMES,
@@ -105,6 +117,10 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_voice_packs)
     websocket_api.async_register_command(hass, ws_voice_pack_use)
     websocket_api.async_register_command(hass, ws_delete_voice_pack)
+    websocket_api.async_register_command(hass, ws_shared_voice)
+    websocket_api.async_register_command(hass, ws_install_voice)
+    websocket_api.async_register_command(hass, ws_go_on_with_voice)
+    websocket_api.async_register_command(hass, ws_share_voice)
     websocket_api.async_register_command(hass, ws_voice_pack_changes)
     websocket_api.async_register_command(hass, ws_voice_take)
     websocket_api.async_register_command(hass, ws_voice_recording)
@@ -274,7 +290,9 @@ def ws_match_summary(
 
 
 PACK = vol.All(str, vol.Length(min=1, max=PACK_LENGTH))
+DIGEST = vol.All(str, vol.Length(min=64, max=64))
 LANGUAGE = vol.All(str, vol.Length(min=2, max=35))
+ADDRESS = vol.All(str, vol.Length(min=3, max=300))
 
 
 @websocket_api.websocket_command(
@@ -288,10 +306,11 @@ async def ws_voice_pack(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Every sound of a voice pack by its key, with the addresses the scoreboard
-    loads them from with its login, whether the integration recorded it and in which
-    language of the integration, and whether it gets the names of the players; not found
-    for a pack without sounds."""
-    mark = await async_mark(hass, msg["pack"])
+    loads them from with its login, whether the integration recorded it, here or in the home
+    that shared it, and in which language of the integration, and whether it gets the names of
+    the players; not found for a pack without sounds."""
+    pack = msg["pack"]
+    mark = await async_mark(hass, pack) or await async_shared_pack(hass, pack)
     sounds = await async_voice_pack(hass, msg["pack"], mark)
     if not sounds:
         connection.send_error(
@@ -368,12 +387,18 @@ async def ws_voice_take(
 async def ws_voice_packs(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """The voice packs to choose from in the settings of the caller, for every user, and for
-    administrators those that somebody has deleted and can still bring back."""
+    """The voice packs to choose from in the settings of the caller, for every user, each with
+    where it comes from, and for administrators those that somebody has deleted and can still
+    bring back, and the voices of others that HomeDarts has checked."""
     admin = connection.user.is_admin
     packs = await async_voice_packs(hass, admin=admin)
-    deleted = await async_deleted_packs(hass) if admin else []
-    connection.send_result(msg["id"], {"packs": packs, "deleted": deleted})
+    for one in packs:
+        one["origin"] = await async_tell_origin(hass, one["pack"], admin)
+    told: dict[str, Any] = {"packs": packs, "deleted": [], "checked": []}
+    if admin:
+        told["deleted"] = await async_deleted_packs(hass)
+        told["checked"] = [asdict(one) for one in CHECKED]
+    connection.send_result(msg["id"], told)
 
 
 @websocket_api.websocket_command(
@@ -418,6 +443,103 @@ async def ws_delete_voice_pack(
         connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
         return
     connection.send_result(msg["id"])
+
+
+async def _answer(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    work: Awaitable[Any],
+) -> None:
+    """Send what a command returns, or why it failed, in the language of the user."""
+    try:
+        answer = await work
+    except HomeAssistantError as err:
+        reason = await async_reason(hass, err, msg["language"])
+        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
+        return
+    connection.send_result(msg["id"], answer)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/shared_voice",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("address"): ADDRESS,
+        # The sounds to listen to first, instead of the card, by the checksum of the card.
+        vol.Optional("listen"): DIGEST,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_shared_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The card of a voice that somebody shares on GitHub, or its samples."""
+    if digest := msg.get("listen"):
+        work = async_sample(hass, msg["address"], digest)
+    else:
+        work = async_look(hass, msg["address"])
+    await _answer(hass, connection, msg, work)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/install_voice",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("address"): ADDRESS,
+        # The checksum of the card, so that nobody gets another voice than they have seen.
+        vol.Required("digest"): DIGEST,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_install_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Load a voice that somebody shares on GitHub into the voice packs."""
+    work = async_install(hass, msg["address"], msg["digest"])
+    await _answer(hass, connection, msg, work)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/go_on_with_voice",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("pack"): PACK,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_go_on_with_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Let the same voice at an engine here go on with a voice pack from elsewhere, and say
+    the names of the players; homedarts/voice_recording tells the rest."""
+    work = async_go_on(hass, msg["pack"], msg["language"])
+    await _answer(hass, connection, msg, work)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/share_voice",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("pack"): PACK,
+        vol.Required("name"): vol.All(str, vol.Length(min=1, max=60)),
+        vol.Required("author"): vol.All(str, vol.Length(min=1, max=80)),
+        # Of files that no engine has spoken: the language, and what others may do with them.
+        vol.Optional("spoken", default="en"): vol.In(LANGUAGES),
+        vol.Optional("licence"): vol.In(LICENCES),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_share_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Write the package of a voice pack, for a repository on GitHub, to download."""
+    who = (msg["name"], msg["author"], msg["spoken"], msg.get("licence"))
+    await _answer(hass, connection, msg, async_share(hass, msg["pack"], *who))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/voice_recording"})

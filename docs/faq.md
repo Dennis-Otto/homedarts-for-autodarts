@@ -88,7 +88,7 @@ English, German, Dutch, French and Spanish, following the language of Home Assis
 
 ### What leaves my network?
 
-Nothing, in local mode. Only what you choose talks to the internet: the board search asks the public Autodarts discovery service once, and the online bridge only receives the calls of Tools for Autodarts. Board secrets are never stored, and diagnostics redact board IDs, addresses and player names. Some browsers speak the scoreboard's calls with online voices; an offline voice of the device keeps them at home. [Privacy](how-it-works.md#privacy) · [Security design](security.md)
+Nothing, in local mode. Only what you choose talks to the internet: the board search asks the public Autodarts discovery service once, [a voice of somebody else](scoreboard.md#voices-from-others) comes from GitHub, and the online bridge only receives the calls of Tools for Autodarts. Board secrets are never stored, and diagnostics redact board IDs, addresses and player names. Some browsers speak the scoreboard's calls with online voices; an offline voice of the device keeps them at home. [Privacy](how-it-works.md#privacy) · [Security design](security.md)
 
 ### Board cloud shows green although I signed out of Autodarts
 

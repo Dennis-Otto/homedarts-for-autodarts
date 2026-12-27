@@ -6088,6 +6088,11 @@ def better_voice(browser: Browser) -> None:
     check(measured["sounds"] > 500, f"The pack has {measured['sounds']} sounds")
     names_ahead(page, voice, pack)
     grows(page, voice)
+    # The stand-in has voices of which nobody knows whose they are.
+    voice.locator(".voice", has_text=pack).locator("[data-do=_toggleMore]").click()
+    voice.locator("[data-do=_share]").click()
+    expect(voice).to_contain_text("This voice stays here")
+    check(voice.locator("[data-do=_make]").count() == 0, "A voice of anybody is shared")
     voice_returns(voice, pack)
     page.keyboard.press("Escape")
     errors = page_errors(page, [])
@@ -6160,16 +6165,35 @@ def grows(page: Page, voice: Locator) -> None:
         f"The voice has said: {chosen.inner_text()}",
     )
     check(voice.locator(".error").count() == 0, "The settings show an error")
+    is_shared(voice, chosen)
     page.evaluate(REMOVE_VOICE, entry)
+
+
+def is_shared(voice: Locator, row: Locator) -> None:
+    """Whoever shares a voice downloads a file with what a release on GitHub needs: of one
+    that everybody has at ElevenLabs, its recipe."""
+    row.locator("[data-do=_toggleMore]").click()
+    voice.locator("[data-do=_share]").click()
+    voice.locator("[data-fills=name]").fill("Kim")
+    voice.locator("[data-fills=author]").fill("Kim")
+    with voice.page.expect_download() as download:
+        voice.locator("[data-do=_make]").click()
+    done = voice.locator("[role=status]", has_text="The file has the recipe")
+    expect(done).to_be_visible()
+    file = download.value
+    check(file.suggested_filename == "homedarts-voice-kim.zip", file.suggested_filename)
+    with zipfile.ZipFile(file.path()) as package:
+        card = json.loads(package.read("voice.json"))
+        check(package.namelist() == ["voice.json"], f"Shared: {package.namelist()}")
+    check((card["name"], card["author"]) == ("Kim", "Kim"), f"Shared: {card}")
 
 
 def voice_returns(voice: Locator, pack: str) -> None:
     """A voice goes after a question, and comes back with everything that was in it."""
     row = voice.locator(".voice", has_text=pack)
     before = row.locator("small").inner_text()
-    row.locator("[data-do=_askDelete]").click()
-    question = voice.locator(".box[role=group]")
-    expect(question).to_contain_text(f"Delete {pack}, ")
+    voice.locator("[data-do=_askDelete]").click()
+    question = voice.locator(".box[role=group]", has_text=f"Delete {pack}, ")
     question.locator("[data-do=_delete]").click()
     gone = voice.locator(".engine", has_text=pack)
     expect(gone).to_contain_text("gone for good on")

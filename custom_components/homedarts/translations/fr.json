@@ -1119,6 +1119,81 @@
     "voice_pack_stuck": {
       "message": "Le dossier du pack de voix {pack} reste tel quel, car il est impossible de le déplacer ou de le supprimer : {error}"
     },
+    "voice_shared_address": {
+      "message": "Ce n'est pas l'adresse d'une voix sur GitHub. Elle ressemble à propriétaire/dépôt ou à github.com/propriétaire/dépôt."
+    },
+    "voice_shared_elsewhere": {
+      "message": "GitHub mène à un autre serveur ({host}), depuis lequel HomeDarts ne charge rien."
+    },
+    "voice_shared_unreachable": {
+      "message": "Home Assistant n'arrive pas à joindre GitHub, d'où il charge la voix. Il doit joindre github.com et githubusercontent.com lui-même, sans proxy."
+    },
+    "voice_shared_wait": {
+      "message": "GitHub ralentit les demandes en ce moment. Réessayez plus tard."
+    },
+    "voice_shared_status": {
+      "message": "GitHub ne peut pas fournir la voix en ce moment (HTTP {status}). Réessayez plus tard."
+    },
+    "voice_shared_missing": {
+      "message": "Il n'y a pas de voix dans {source}\u00a0: sa version sur GitHub n'a pas de fichier {file}."
+    },
+    "voice_shared_large": {
+      "message": "Le fichier {file} est plus grand que ce qu'une voix peut être, HomeDarts a donc arrêté de le charger."
+    },
+    "voice_shared_broken": {
+      "message": "Quelque chose ne va pas dans cette voix, rien n'en a donc été gardé. Dites-le à la personne qui la partage\u00a0: le journal de Home Assistant dit ce que c'est."
+    },
+    "voice_shared_paid": {
+      "message": "Cette voix contient des sons d'un moteur dont les conditions ne permettent à personne de les transmettre. HomeDarts ne la charge donc pas."
+    },
+    "voice_shared_endless": {
+      "message": "Décompresser cette voix prend beaucoup trop de temps, HomeDarts s'est donc arrêté. Rien n'en a été gardé."
+    },
+    "voice_shared_changed": {
+      "message": "Cette voix a changé depuis que HomeDarts l'a vérifiée. HomeDarts ne la charge donc pas."
+    },
+    "voice_shared_busy": {
+      "message": "Une autre voix est en cours de chargement. Réessayez quand elle sera là."
+    },
+    "voice_shared_disk": {
+      "message": "Home Assistant n'arrive pas à enregistrer la voix. Son journal dit pourquoi."
+    },
+    "voice_shared_room": {
+      "message": "Il n'y a pas de place pour cette voix\u00a0: il lui faut {needed} Mo, et {free} Mo sont libres."
+    },
+    "voice_shared_full": {
+      "message": "Le disque de Home Assistant est plein, il n'y a donc pas de place pour la voix."
+    },
+    "voice_shared_link": {
+      "message": "Le pack de voix {pack} est un lien vers un dossier situé ailleurs, HomeDarts n'y change donc rien."
+    },
+    "voice_shared_engine": {
+      "message": "Aucun moteur de synthèse vocale ici n'a la voix {voice}, celle-ci ne peut donc pas continuer."
+    },
+    "voice_share_theirs": {
+      "message": "Cette voix appartient à quelqu'un d'autre. Transmettez plutôt son adresse\u00a0: {page}"
+    },
+    "voice_share_licence": {
+      "message": "Ces sons sont vos propres fichiers, il leur faut donc une licence de votre part."
+    },
+    "voice_share_unknown": {
+      "message": "HomeDarts ne sait pas ce qui a parlé dans {pack}. Enregistrez la voix encore une fois pour la partager."
+    },
+    "voice_share_leaves": {
+      "message": "Cette voix reste ici : ElevenLabs la désactive le 31 décembre 2026, et ensuite personne ne pourrait plus l'enregistrer."
+    },
+    "voice_share_private": {
+      "message": "Tout le monde n'a pas cette voix, ou HomeDarts ne peut pas le savoir. Son nom seul peut dire de qui il s'agit, elle reste donc ici."
+    },
+    "voice_share_letters": {
+      "message": "Le nom de la voix ou le vôtre contient des caractères que personne ne voit. Tapez-les tous les deux à nouveau."
+    },
+    "voice_share_empty": {
+      "message": "Rien ici ne peut être partagé\u00a0: un son doit porter le nom d'une annonce et être en MP3 ou en WAV."
+    },
+    "voice_share_large": {
+      "message": "Cette voix est trop grande\u00a0: au plus 100 Mo en fichier et 250 Mo décompressée. Des sons plus petits aident, par exemple MP3 au lieu de WAV."
+    },
     "voice_pack_limit": {
       "message": "La limite de {limit} caractères pour ce mois est atteinte. Ce qui est enregistré reste, et le reste attend que vous enregistriez à nouveau, le mois prochain ou avec une limite plus haute."
     },

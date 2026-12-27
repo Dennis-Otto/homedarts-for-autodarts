@@ -1119,6 +1119,81 @@
     "voice_pack_stuck": {
       "message": "The folder of the voice pack {pack} stays as it is, because it can't be moved or removed: {error}"
     },
+    "voice_shared_address": {
+      "message": "This is no address of a voice on GitHub. It looks like owner/repository or github.com/owner/repository."
+    },
+    "voice_shared_elsewhere": {
+      "message": "GitHub leads to another server ({host}), from which HomeDarts loads nothing."
+    },
+    "voice_shared_unreachable": {
+      "message": "Home Assistant can't reach GitHub, from where it loads the voice. It has to reach github.com and githubusercontent.com by itself, without a proxy."
+    },
+    "voice_shared_wait": {
+      "message": "GitHub is slowing things down right now. Try it again later."
+    },
+    "voice_shared_status": {
+      "message": "GitHub can't give the voice out right now (HTTP {status}). Try it again later."
+    },
+    "voice_shared_missing": {
+      "message": "There is no voice in {source}: its release on GitHub has no file {file}."
+    },
+    "voice_shared_large": {
+      "message": "The file {file} is larger than a voice can be, so HomeDarts has stopped loading it."
+    },
+    "voice_shared_broken": {
+      "message": "Something in this voice is wrong, so nothing of it was kept. Tell whoever shares it: the log of Home Assistant says what it is."
+    },
+    "voice_shared_paid": {
+      "message": "This voice comes with sounds of an engine whose terms don't allow anybody to pass them on, so HomeDarts doesn't load it."
+    },
+    "voice_shared_endless": {
+      "message": "Unpacking this voice takes much too long, so HomeDarts has stopped. Nothing of it was kept."
+    },
+    "voice_shared_changed": {
+      "message": "This voice has changed since HomeDarts checked it, so HomeDarts doesn't load it."
+    },
+    "voice_shared_busy": {
+      "message": "Another voice is being loaded. Try again when it is there."
+    },
+    "voice_shared_disk": {
+      "message": "Home Assistant can't write the voice to its disk. Its log says why."
+    },
+    "voice_shared_room": {
+      "message": "There is no room for this voice: it needs {needed} MB, and {free} MB are free."
+    },
+    "voice_shared_full": {
+      "message": "The disk of Home Assistant is full, so there is no room for the voice."
+    },
+    "voice_shared_link": {
+      "message": "The voice pack {pack} is a link to a folder elsewhere, so HomeDarts changes nothing in it."
+    },
+    "voice_shared_engine": {
+      "message": "No text-to-speech engine here has the voice {voice}, so this one can't go on."
+    },
+    "voice_share_theirs": {
+      "message": "This voice belongs to somebody else. Pass its address on instead: {page}"
+    },
+    "voice_share_licence": {
+      "message": "These sounds are files of your own, so they need a licence of yours."
+    },
+    "voice_share_unknown": {
+      "message": "HomeDarts doesn't know what has spoken {pack}. Record the voice once more to share it."
+    },
+    "voice_share_leaves": {
+      "message": "This voice stays here: ElevenLabs switches it off on December 31, 2026, and after that nobody could record it."
+    },
+    "voice_share_private": {
+      "message": "This voice isn't one that everybody has, or HomeDarts can't tell. Its name alone may say who it is, so it stays here."
+    },
+    "voice_share_letters": {
+      "message": "The name of the voice or your own has characters that nobody can see. Type both of them anew."
+    },
+    "voice_share_empty": {
+      "message": "Nothing here can be shared: a sound needs the name of a call, and has to be MP3 or WAV."
+    },
+    "voice_share_large": {
+      "message": "This voice is larger than one can be: at most 100 MB as a file, and 250 MB unpacked. Smaller sounds help, such as MP3 instead of WAV."
+    },
     "voice_pack_limit": {
       "message": "The limit of {limit} characters for this month is reached. What is recorded stays, and the rest waits until you record again, next month or with a higher limit."
     },

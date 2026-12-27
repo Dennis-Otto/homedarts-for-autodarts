@@ -310,12 +310,15 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     complete |= {"voice_refused": None, "until": None}
     listed = (await ask(client, "voice_packs"))["result"]
     assert all(one.pop("size") for one in listed["packs"])
+    kinds = [one.pop("origin")["kind"] for one in listed["packs"]]
+    assert kinds == ["engine", "own"]
     assert listed == {
         "packs": [
             {"pack": PACK, "sounds": total, "recorded": True} | complete,
             {"pack": "russ-bray", "sounds": 2, "recorded": False} | complete,
         ],
         "deleted": [],
+        "checked": [],
     }
 
 
@@ -535,7 +538,8 @@ async def test_without_a_media_folder_there_is_nothing_to_record_into(
     client = await hass_ws_client(hass)
     answer = await ask(client, "record_voice", language="en", voice=VOICE)
     assert answer["error"]["message"].startswith("Home Assistant has no media folder")
-    assert (await ask(client, "voice_packs"))["result"] == {"packs": [], "deleted": []}
+    nothing = {"packs": [], "deleted": [], "checked": []}
+    assert (await ask(client, "voice_packs"))["result"] == nothing
     assert await voices.async_mark(hass, PACK) is None
     await voice_recorder.async_keep_packs(hass)
     said = [{"language": "en", "voice": None, "name": None}]
@@ -543,7 +547,7 @@ async def test_without_a_media_folder_there_is_nothing_to_record_into(
     assert "recorded" not in said[0]
     # Nor before the first pack.
     hass.config.media_dirs = {"local": str(board.folder / "nowhere")}
-    assert (await ask(client, "voice_packs"))["result"] == {"packs": [], "deleted": []}
+    assert (await ask(client, "voice_packs"))["result"] == nothing
 
 
 @pytest.mark.expected_errors

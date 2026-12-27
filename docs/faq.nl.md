@@ -88,7 +88,7 @@ Nederlands, Engels, Duits, Frans en Spaans, volgens de taal van Home Assistant: 
 
 ### Wat verlaat mijn netwerk?
 
-Niets, in de lokale modus. Alleen wat je zelf kiest, praat met het internet: de bordzoekfunctie raadpleegt de openbare zoekdienst van Autodarts één keer, en de onlinebrug ontvangt alleen de oproepen van Tools for Autodarts. Geheimen van het bord worden nooit opgeslagen, en de diagnose verbergt de ID's van borden, adressen en spelersnamen. Sommige browsers spreken de oproepen van het scorebord uit met online stemmen; een offline stem van het apparaat houdt ze thuis. [Privacy](how-it-works.md#privacy) · [Security design](security.md)
+Niets, in de lokale modus. Alleen wat je zelf kiest, praat met het internet: de bordzoekfunctie raadpleegt de openbare zoekdienst van Autodarts één keer, [een stem van iemand anders](scoreboard.md#voices-from-others) komt van GitHub, en de onlinebrug ontvangt alleen de oproepen van Tools for Autodarts. Geheimen van het bord worden nooit opgeslagen, en de diagnose verbergt de ID's van borden, adressen en spelersnamen. Sommige browsers spreken de oproepen van het scorebord uit met online stemmen; een offline stem van het apparaat houdt ze thuis. [Privacy](how-it-works.md#privacy) · [Security design](security.md)
 
 ### Bordcloud blijft groen, hoewel ik me heb afgemeld bij Autodarts
 

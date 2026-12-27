@@ -1119,6 +1119,81 @@
     "voice_pack_stuck": {
       "message": "De map van het stempakket {pack} blijft zoals hij is, want hij kan niet worden verplaatst of verwijderd: {error}"
     },
+    "voice_shared_address": {
+      "message": "Dit is geen adres van een stem op GitHub. Het ziet eruit als eigenaar/repository of github.com/eigenaar/repository."
+    },
+    "voice_shared_elsewhere": {
+      "message": "GitHub leidt naar een andere server ({host}), waarvan HomeDarts niets laadt."
+    },
+    "voice_shared_unreachable": {
+      "message": "Home Assistant kan GitHub niet bereiken, waar het de stem laadt. Het moet github.com en githubusercontent.com zelf bereiken, zonder proxy."
+    },
+    "voice_shared_wait": {
+      "message": "GitHub remt op dit moment af. Probeer het later nog een keer."
+    },
+    "voice_shared_status": {
+      "message": "GitHub kan de stem nu niet leveren (HTTP {status}). Probeer het later nog een keer."
+    },
+    "voice_shared_missing": {
+      "message": "In {source} is geen stem: de release op GitHub heeft geen bestand {file}."
+    },
+    "voice_shared_large": {
+      "message": "Het bestand {file} is groter dan een stem kan zijn, dus HomeDarts is gestopt met laden."
+    },
+    "voice_shared_broken": {
+      "message": "Er klopt iets niet aan deze stem, dus er is niets van bewaard. Zeg het tegen wie hem deelt: in het logboek van Home Assistant staat wat het is."
+    },
+    "voice_shared_paid": {
+      "message": "Bij deze stem zitten opnamen van een spraakengine waarvan de voorwaarden niemand toestaan ze door te geven. Daarom laadt HomeDarts hem niet."
+    },
+    "voice_shared_endless": {
+      "message": "Het uitpakken van deze stem duurt veel te lang, dus HomeDarts is gestopt. Er is niets van bewaard."
+    },
+    "voice_shared_changed": {
+      "message": "Deze stem is veranderd sinds HomeDarts hem heeft gecontroleerd, dus HomeDarts laadt hem niet."
+    },
+    "voice_shared_busy": {
+      "message": "Er wordt al een andere stem geladen. Probeer het opnieuw als die er is."
+    },
+    "voice_shared_disk": {
+      "message": "Home Assistant kan de stem niet opslaan. In het logboek staat waarom."
+    },
+    "voice_shared_room": {
+      "message": "Er is geen ruimte voor deze stem: hij heeft {needed} MB nodig, en er is {free} MB vrij."
+    },
+    "voice_shared_full": {
+      "message": "De schijf van Home Assistant is vol, dus er is geen ruimte voor de stem."
+    },
+    "voice_shared_link": {
+      "message": "Het stempakket {pack} is een link naar een map ergens anders, dus HomeDarts verandert er niets in."
+    },
+    "voice_shared_engine": {
+      "message": "Geen spraakengine hier heeft de stem {voice}, dus deze kan niet verdergaan."
+    },
+    "voice_share_theirs": {
+      "message": "Deze stem is van iemand anders. Geef in plaats daarvan het adres door: {page}"
+    },
+    "voice_share_licence": {
+      "message": "Deze opnamen zijn eigen bestanden van jou, dus ze hebben een licentie van jou nodig."
+    },
+    "voice_share_unknown": {
+      "message": "HomeDarts weet niet wat {pack} heeft ingesproken. Neem de stem nog een keer op om hem te delen."
+    },
+    "voice_share_leaves": {
+      "message": "Deze stem blijft hier: ElevenLabs schakelt hem op 31 december 2026 uit, en daarna zou niemand hem nog kunnen opnemen."
+    },
+    "voice_share_private": {
+      "message": "Niet iedereen heeft deze stem, of HomeDarts kan het niet zien. Alleen al de naam kan zeggen wie het is, dus hij blijft hier."
+    },
+    "voice_share_letters": {
+      "message": "In de naam van de stem of in die van jou staan tekens die niemand ziet. Typ ze allebei opnieuw."
+    },
+    "voice_share_empty": {
+      "message": "Hier valt niets te delen: een opname heeft de naam van een tekst nodig en moet MP3 of WAV zijn."
+    },
+    "voice_share_large": {
+      "message": "Deze stem is groter dan er een kan zijn: hoogstens 100 MB als bestand en 250 MB uitgepakt. Kleinere opnamen helpen, zoals MP3 in plaats van WAV."
+    },
     "voice_pack_limit": {
       "message": "De limiet van {limit} tekens voor deze maand is bereikt. Wat opgenomen is blijft, en de rest wacht tot je weer opneemt, volgende maand of met een hogere limiet."
     },

@@ -12,6 +12,7 @@
 import { callerSounds, voicePack, voicePackName } from "./caller.js";
 import { callerAudio, callerVoice, loadSound, playCall, resumeCaller, silenceCaller, soundUrl, utter } from "./caller-voice.js";
 import { profileNames } from "./players.js";
+import { ELEVENLABS, sharedVoices } from "./shared-voices.js";
 import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, formatter, language, TEXT, translate, voiceLanguage } from "./texts.js";
 import { VoiceNames } from "./voice-names.js";
 
@@ -22,7 +23,6 @@ export const VOICE_FIELD_ELEMENT = `ha-form-${VOICE_FIELD_TYPE}`;
 const NOBODY = "Alex";
 // The engine of Home Assistant Cloud, whose voices sound like people.
 const NATURAL = "tts.home_assistant_cloud";
-const ELEVENLABS = "elevenlabs";
 // Where Home Assistant sets up its integration for it, which asks for the key.
 const CONNECT = `/config/integrations/dashboard/add?domain=${ELEVENLABS}`;
 // And where it says what is wrong with one that is there.
@@ -46,12 +46,13 @@ export const VOICE_CSS = `
   legend { padding: 0; font-size: 16px; }
   p { margin: 4px 0; color: var(--secondary-text-color); line-height: 1.4; }
   .voice, .engine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 0; }
+  .does { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin-inline-start: auto; }
   .voice + .voice, .engine + .engine { border-top: 1px solid var(--divider-color); }
   label { flex: 1 1 180px; display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; overflow-wrap: anywhere; }
   label small { display: block; color: var(--secondary-text-color); font-size: 12px; }
   input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary-color); flex: none; }
   .engine > div, .voice > p { flex: 1 1 100%; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
   .feeling { margin: 12px 0; }
   .feeling legend { font-size: 14px; font-weight: 600; }
   .feeling label { flex: 1 1 0; justify-content: center; min-width: 88px; padding: 0 10px; border-radius: 20px; border: 1px solid var(--divider-color); }
@@ -67,6 +68,10 @@ export const VOICE_CSS = `
   .engine > .wide { flex-basis: 100%; min-width: 0; }
   .limit input { flex: 0 0 110px; width: 110px; height: auto; min-height: 40px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; font: inherit;
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
+  .text { flex-wrap: wrap; gap: 2px 10px; margin: 6px 0; }
+  .text span { flex: 1 1 100%; }
+  .text input { flex: 1 1 180px; min-width: 0; height: auto; min-height: 40px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; font: inherit;
+    color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
   .add { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
   .add textarea { flex: 1 1 180px; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; font: inherit; resize: vertical;
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
@@ -79,6 +84,7 @@ export const VOICE_CSS = `
   .names { margin-right: 12px; }
   .box { margin-top: 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--divider-color); }
   .box a { display: inline-block; margin: 4px 0 8px; }
+  .box .chips a { margin: 0; }
   progress { width: 100%; height: 8px; accent-color: var(--primary-color); }
   .error { color: var(--error-color); }
 `;
@@ -104,7 +110,7 @@ export function sampleContext() {
 }
 
 export function voiceElements(Base) {
-  class VoicePicker extends Base {
+  class VoicePicker extends sharedVoices(Base) {
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
@@ -114,6 +120,7 @@ export function voiceElements(Base) {
       // The packs that somebody has deleted, which can still come back, and the pack or the
       // folder of a deleted one that a question is about, with whatever uses it.
       this._deleted = [];
+      this._checked = [];
       this._asks = null;
       this._used = null;
       this._recording = null;
@@ -156,6 +163,8 @@ export function voiceElements(Base) {
       this.shadowRoot.addEventListener("change", (event) => {
         const { name, value, checked, type, dataset } = event.target;
         if (event.target.matches("select")) this._release();
+        // Nothing else depends on such a field, and whoever leaves it is on the way to the next.
+        if (dataset.fills) return;
         if (dataset.allow) {
           const given = type === "checkbox" ? checked : type === "radio" ? value === "yes" : value;
           this._allow(dataset.of, { [dataset.allow]: given });
@@ -167,12 +176,18 @@ export function voiceElements(Base) {
           this._loadEngines();
         }
         if (name === "spoken") this._people.spell(event.target.dataset.name, value);
-        // The moods are those of the voice in the list, and the price that of the model.
-        this._draw();
+        // The moods are those of the voice in the list, and the price that of the model. Whoever
+        // leaves a field with the Tab key finds the next one in place, and gets there first.
+        if (type === "text") setTimeout(() => this._draw());
+        else this._draw();
       });
       // A number that somebody is still typing stays, whatever else comes meanwhile.
-      this.shadowRoot.addEventListener("input", ({ target: { value, dataset } }) => {
+      this.shadowRoot.addEventListener("input", ({ target: { value, checked, type, dataset } }) => {
         if (["limit", "show"].includes(dataset.allow)) this._allow(dataset.of, { [dataset.allow]: value });
+        if (dataset.fills) this._filled[dataset.fills] = type === "checkbox" ? checked : value;
+      });
+      this.shadowRoot.addEventListener("keydown", ({ key, target: { dataset } }) => {
+        if (key === "Enter" && dataset.enter) this[dataset.enter]();
       });
     }
 
@@ -241,9 +256,11 @@ export function voiceElements(Base) {
     }
 
     async _loadPacks() {
-      const { packs, deleted = [] } = await this._ask({ type: "homedarts/voice_packs" }, { packs: [] });
-      this._packs = packs;
+      const { packs, deleted = [], checked = [] } = await this._ask({ type: "homedarts/voice_packs" }, { packs: [] });
+      // After an update, the page may be newer than Home Assistant until that has started anew.
+      this._packs = packs.map((one) => ({ origin: {}, ...one }));
       this._deleted = deleted;
+      this._checked = checked;
       this._draw();
     }
 
@@ -363,18 +380,30 @@ export function voiceElements(Base) {
       await this._speak({ voice: this._voiceAsked(index), ...asked }, Number(index));
     }
 
-    // Plays what an engine makes of some words, and says `where` that they are on their way.
+    // Plays what an engine makes of some words.
     async _speak(asked, where) {
+      await this._play({ type: "homedarts/voice_sample", language: language(this._hass), ...asked }, where);
+    }
+
+    // Plays the sounds that Home Assistant answers with, and says `where` that they are on their way.
+    async _play(message, where) {
       const context = sampleContext();
       this._error = "";
-      const message = { type: "homedarts/voice_sample", language: language(this._hass), ...asked };
       const key = JSON.stringify(message);
       const turn = (this._turn = {});
       this._speaking = where;
       this._draw();
       try {
         if (!samples.has(key)) samples.set(key, this._hass.callWS(message));
-        const { sounds } = await samples.get(key);
+        const { sounds, changed } = await samples.get(key);
+        // A voice of somebody else that isn't the one any more that they have seen.
+        if (changed) {
+          samples.delete(key);
+          if (this._turn !== turn) return;
+          this._speaking = null;
+          this._showAgain(changed);
+          return;
+        }
         const bytes = sounds.map(({ audio }) => Uint8Array.from(atob(audio), (char) => char.charCodeAt(0)).buffer);
         const options = { context, even: true };
         const parts = sounds.map((_, number) => ({ url: `${key} ${number}` }));
@@ -425,8 +454,8 @@ export function voiceElements(Base) {
       if (this._opened) await this._loadEngines();
     }
 
-    async _loadEngines() {
-      const answer = await this._ask({ type: "homedarts/voice_engines", language: this._asksFor() }, { engines: [] });
+    async _loadEngines(spoken = this._asksFor()) {
+      const answer = await this._ask({ type: "homedarts/voice_engines", language: spoken }, { engines: [] });
       this._engines = answer.engines;
       this._elevenOff = answer.elevenlabs_off === true;
       this._elevenEmpty = answer.elevenlabs_empty === true;
@@ -542,7 +571,7 @@ export function voiceElements(Base) {
         this._limitOf = pack;
         this._recordsThen = true;
         this._draw();
-        this.shadowRoot.querySelector(".box input").focus();
+        this.shadowRoot.querySelector(".limit input").focus();
         return;
       }
       await this._start({ pack });
@@ -578,6 +607,7 @@ export function voiceElements(Base) {
       }
       this._error = "";
       this._used = await this._ask({ type: "homedarts/voice_pack_use", pack }, { dashboards: [], automations: [], records: [] });
+      this._shares = null;
       this._askAbout(pack);
     }
 
@@ -660,7 +690,7 @@ export function voiceElements(Base) {
       return `<fieldset><legend>${escapeHtml(this.label ?? "")}</legend>
         <p>${escapeHtml(this.helper ?? "")}</p>
         ${this._voices(recording)}</fieldset>
-        ${this._gone()}${error}${this._admin ? this._people.html() : ""}${recording ? this._progress(recording) : this._better()}`;
+        ${this._gone()}${error}${this._admin ? this._people.html() : ""} ${recording ? this._progress(recording) : this._better()} ${this._othersPart()}`;
     }
 
     _voices(recording) {
@@ -679,8 +709,10 @@ export function voiceElements(Base) {
     }
 
     _packRow(one, own, recording) {
-      const { pack, size, sounds, recorded, missing, budget, refused, voice_refused: silent, until, own: files } = one;
+      const { pack, size, sounds, recorded, missing, budget, refused, voice_refused: silent, until, own: files, origin } = one;
       const words = [this._t(recorded ? "voice_recorded" : "voice_copied", { count: sounds })];
+      const from = this._from(origin);
+      if (from) words.push(from);
       // Of a voice that its provider refuses, nothing more comes, whatever is missing. One whose
       // last day is over may still say it, with a tap.
       const gone = silent && silent !== "over";
@@ -708,10 +740,16 @@ export function voiceElements(Base) {
               aria-label="${escapeHtml(this._t("voice_budget_of", { name: pack }))}">${escapeHtml(this._t("voice_budget"))}</button>`
           : "";
       const shown = limit && this._limitOf === pack ? this._limitBox(pack, budget) : "";
+      const goesOn = this._admin && origin.goes_on && !recording ? this._namesButton(one) : "";
       const goes = this._admin && size && recording?.pack !== pack;
-      const asks = goes && this._asks === pack;
-      const away = goes ? this._button("_askDelete", "voice_delete", `delete ${pack}`, { pack }, `aria-expanded="${asks}" aria-label="${escapeHtml(this._t("voice_delete_of", { name: pack }))}"`) : "";
-      return this._row(pack, pack, hint, pack === own, "_pack", limit + complete + away, note) + shown + (asks ? this._deleteBox(one) : "");
+      const offers = this._admin && (goes || this._offers(origin));
+      const open = offers && this._more === pack;
+      const more = offers
+        ? this._button("_toggleMore", "voice_row_more", `more ${pack}`, { pack }, `aria-expanded="${open}" aria-label="${escapeHtml(this._t("voice_row_more_of", { name: pack }))}"`)
+        : "";
+      const names = goesOn && this._asks === `names/${pack}` ? this._namesBox(one) : "";
+      const box = open ? this._moreBox(one, goes) + (goes && this._asks === pack ? this._deleteBox(one) : "") : "";
+      return this._row(pack, pack, hint, pack === own, "_pack", limit + complete + goesOn + more, note) + shown + names + box;
     }
 
     // The last day of a voice that its provider switches off, the same day in every time zone.
@@ -734,7 +772,7 @@ export function voiceElements(Base) {
       return { size: formatNumber(this._hass, Math.max(megabytes, 0.1), megabytes < 10 ? 1 : 0) };
     }
 
-    _deleteBox({ pack, size, recorded, own, aside, voice_refused: gone, until }) {
+    _deleteBox({ pack, size, recorded, own, aside, origin, voice_refused: gone, until }) {
       const { dashboards, again } = this._used;
       // Nothing records a voice again that its provider refuses.
       const records = gone ? [] : this._used.records;
@@ -743,7 +781,8 @@ export function voiceElements(Base) {
       const cost = again && !gone ? this._numbers({ characters: again }) : null;
       const anew = cost && !records.length ? this._t("voice_delete_again", cost) : "";
       const words = [
-        !recorded && this._t("voice_delete_copied"),
+        // What somebody shares can be loaded once more.
+        !recorded && origin.kind !== "shared" && this._t("voice_delete_copied"),
         own && this._t("voice_delete_own", { count: own }),
         aside && this._t("voice_delete_aside", { count: aside }),
         dashboards.length && this._t("voice_delete_dashboards", { names: dashboards.join(", ") }),
@@ -774,10 +813,10 @@ export function voiceElements(Base) {
       return `<fieldset class="feeling"><legend>${escapeHtml(this._t("voice_deleted"))}</legend>${rows.join("")}</fieldset>`;
     }
 
-    _sure(ask, words, yes, focus) {
+    _sure(ask, words, yes, focus, no = "voice_delete_no") {
       const lines = words.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
       return `<div class="box" role="group" aria-label="${escapeHtml(ask)}"><strong>${escapeHtml(ask)}</strong>${lines}
-        <div class="chips">${yes}${this._button("_keep", "voice_delete_no", "keep", { focus })}</div></div>`;
+        <div class="chips">${yes}${this._button("_keep", no, "keep", { focus })}</div></div>`;
     }
 
     // What a pack may cost, for whoever changes their mind or has never been asked.
@@ -820,7 +859,7 @@ export function voiceElements(Base) {
           `aria-label="${escapeHtml(this._t("voice_listen_to", { name }))}">▶ ${escapeHtml(this._t("voice_listen"))}</button>`
         : "";
       return `<div class="voice"><label><input type="radio" name="voice" value="${focus}" data-focus="voice ${focus}"${checked ? " checked" : ""}>
-        <span>${escapeHtml(name)}<small>${escapeHtml(hint)}</small></span></label>${more}${listen}${note ? `<p>${escapeHtml(note)}</p>` : ""}</div>`;
+        <span>${escapeHtml(name)}<small>${escapeHtml(hint)}</small></span></label><div class="does">${more}${listen}</div>${note ? `<p>${escapeHtml(note)}</p>` : ""}</div>`;
     }
 
     // Nothing is counted before the engine has said its first words.

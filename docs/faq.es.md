@@ -88,7 +88,7 @@ Español, inglés, alemán, neerlandés y francés, según el idioma de Home Ass
 
 ### ¿Qué sale de mi red?
 
-Nada, en el modo local. Solo lo que tú eliges habla con internet: la búsqueda de dianas pregunta una vez al servicio público de descubrimiento de Autodarts, y el puente en línea solo recibe las llamadas de Tools for Autodarts. Los secretos de la diana nunca se guardan, y los diagnósticos ocultan los ID de las dianas, las direcciones y los nombres de los jugadores. Algunos navegadores pronuncian los cantos del marcador con voces en línea; una voz sin conexión del dispositivo los mantiene en casa. [Privacy](how-it-works.md#privacy) · [Security design](security.md)
+Nada, en el modo local. Solo lo que tú eliges habla con internet: la búsqueda de dianas pregunta una vez al servicio público de descubrimiento de Autodarts, [una voz de otra persona](scoreboard.md#voices-from-others) viene de GitHub, y el puente en línea solo recibe las llamadas de Tools for Autodarts. Los secretos de la diana nunca se guardan, y los diagnósticos ocultan los ID de las dianas, las direcciones y los nombres de los jugadores. Algunos navegadores pronuncian los cantos del marcador con voces en línea; una voz sin conexión del dispositivo los mantiene en casa. [Privacy](how-it-works.md#privacy) · [Security design](security.md)
 
 ### El indicador Nube de la diana sigue en verde aunque cerré sesión en Autodarts
 

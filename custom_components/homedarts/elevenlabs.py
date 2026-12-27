@@ -73,6 +73,9 @@ LISTS: HassKey[dict[str, tuple[Any, list[Any]]]] = HassKey(
 )
 # The head of an answer in which it says what the sentence has cost, in credits.
 _COST = "character-cost"
+# What a voice of the library is as long as nobody has withdrawn it: the one that its owner
+# shares, and what somebody has taken over from there.
+_PUBLISHED = {"enabled", "copied"}
 # The seconds for a look at the account.
 _LOOK = 10
 # What makes a voice one for a caller, in its name, its description and its labels.
@@ -243,6 +246,22 @@ async def _ask(hass: HomeAssistant, question: Callable[[], Any]) -> Any:
     except Exception as err:
         _LOGGER.debug("ElevenLabs told nothing: %s", type(err).__name__)
         return None
+
+
+@callback
+def in_library(hass: HomeAssistant, engine: str, voice: str) -> bool:
+    """Whether everybody can have a voice: one of the library in which people publish
+    theirs, and in which nobody has withdrawn it. Of a voice that somebody has made of a
+    person for themselves, ElevenLabs says something else or nothing. Those that came with
+    every account are none: ElevenLabs switches them off."""
+    for one in _told(hass, engine):
+        if getattr(one, "voice_id", None) == voice:
+            shared = getattr(one, "sharing", None)
+            return (
+                getattr(shared, "enabled_in_library", None) is True
+                and getattr(shared, "status", None) in _PUBLISHED
+            )
+    return False
 
 
 async def async_account(hass: HomeAssistant, engine: str) -> Account:

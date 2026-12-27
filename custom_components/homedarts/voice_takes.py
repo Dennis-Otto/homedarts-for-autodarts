@@ -279,10 +279,10 @@ class Takes:
         if await async_refusal(hass, asked.voice, asked.mark.recipe):
             return False
         allowed = await books(hass).async_of(engine)
-        # Of a bot, nobody would hear what they have paid for a second time.
-        if (asked.bot or allowed.room(Why.SHOW) <= 0) and await async_may_cost(
-            hass, engine
-        ):
+        # Of a bot, nobody would hear what they have paid for a second time. And in a voice
+        # of somebody else, nothing is paid for without a tap.
+        unpaid = asked.bot or asked.mark.adopted or allowed.room(Why.SHOW) <= 0
+        if unpaid and await async_may_cost(hass, engine):
             return False
         return await self._keeps(asked.folder)
 

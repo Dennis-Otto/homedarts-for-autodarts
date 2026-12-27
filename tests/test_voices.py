@@ -22,7 +22,12 @@ from homeassistant.exceptions import (
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 
-from custom_components.homedarts import pack_files, pack_recording, voices
+from custom_components.homedarts import (
+    deleted_packs,
+    pack_files,
+    pack_recording,
+    voices,
+)
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.pack_files import (
     MARK,
@@ -704,3 +709,90 @@ async def test_only_administrators_and_automations_generate_packs(
         "piper-en",
         "quiet",
     ]
+
+
+async def test_a_pack_comes_back_when_the_power_fails_between_two_names(
+    hass, tmp_path, caplog
+):
+    """While another pack takes its place, a pack is called something else for a moment.
+    When Home Assistant starts, it has its name again, with everything that is in it."""
+    hass.config.media_dirs = {}
+    await pack_recording.async_bring_back(hass)
+    packs = folders(hass, tmp_path)
+    recorded(packs / "show", "180.mp3", "own.mp3")
+    recorded(packs / "new", "180.mp3")
+
+    class PowerError(BaseException):
+        """Nothing after it runs any more."""
+
+    real = Path.rename
+
+    def fails(self, target):
+        if self.name == "new":
+            raise PowerError
+        return real(self, target)
+
+    with patch.object(Path, "rename", fails), pytest.raises(PowerError):
+        pack_recording.take_place(packs / "new", packs / "show")
+    assert {path.name for path in packs.iterdir()} == {".show.old", "new"}
+    # What is there under both names is over, also a link, and what is no pack stays.
+    recorded(packs / ".new.old", "170.mp3")
+    recorded(packs / "linked", "180.mp3")
+    (packs / ".linked.old").symlink_to(tmp_path / "elsewhere")
+    recorded(tmp_path / "elsewhere", "180.mp3")
+    recorded(packs / ".a+b.old", "180.mp3")
+    assert await async_setup_component(hass, DOMAIN, {})
+    assert {path.name for path in packs.iterdir()} == {
+        *("show", "new", "linked", ".a+b.old"),
+    }
+    assert {path.name for path in (packs / "show").iterdir()} == {"180.mp3", "own.mp3"}
+    assert (tmp_path / "elsewhere" / "180.mp3").is_file()
+    # One that can't come back holds nobody up.
+    (packs / "show").rename(packs / ".show.old")
+    with patch.object(Path, "rename", side_effect=PermissionError("Read-only")):
+        pack_recording.bring_back(packs)
+    assert "can't come back: Read-only" in caplog.text
+
+
+async def test_a_recording_after_such_a_failure_keeps_what_was_there(
+    hass, integration, engine, tmp_path
+):
+    """Also when nobody has started Home Assistant since."""
+    packs = folders(hass, tmp_path)
+    await generate(hass, pack="show")
+    recorded(packs / "show", "own.mp3")
+    (packs / "show").rename(packs / ".show.old")
+    await generate(hass, pack="show")
+    assert (packs / "show" / "own.mp3").is_file()
+    assert not (packs / ".show.old").exists()
+
+
+async def test_what_a_pack_has_made_room_for_never_comes_back(
+    hass, integration, engine, tmp_path
+):
+    """Something keeps a file of the pack before, as a computer on the network may, and
+    somebody deletes the one in its place."""
+    packs = folders(hass, tmp_path)
+    await generate(hass, pack="show")
+
+    def held(folder: Path, ignore_errors: bool = False) -> None:
+        assert ignore_errors
+
+    def there(*names: str) -> bool:
+        left = {path.name.partition(".gone-")[0] for path in packs.iterdir()}
+        return left == set(names)
+
+    with patch.object(pack_recording.shutil, "rmtree", held):
+        await generate(hass, pack="show")
+    assert there("show", ".show")
+    # What it couldn't even call something else goes with the pack at last.
+    recorded(packs / ".show.old", "180.mp3")
+    what = {"pack": "show"}
+    await hass.services.async_call(DOMAIN, "delete_voice_pack", what, blocking=True)
+    [gone] = [path for path in packs.iterdir() if ".deleted-" in path.name]
+    assert there(".show", gone.name)
+    pack_recording.bring_back(packs)
+    assert there(".show", gone.name)
+    # The next look at the deleted packs clears the rest away.
+    deleted_packs._clean(packs, ())
+    assert there(gone.name)

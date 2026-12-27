@@ -82,6 +82,7 @@ export * from "./card-caller.js";
 export * from "./aim-map.js";
 export * from "./voice-names.js";
 export * from "./voice-picker.js";
+export * from "./shared-voices.js";
 export * from "./sayings-picker.js";
 export * from "./speaker-picker.js";
 export * from "./editors.js";
