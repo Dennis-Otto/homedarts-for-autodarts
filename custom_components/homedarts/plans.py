@@ -15,24 +15,26 @@ were all skipped without a dart counts as stopped: nobody trained.
 What a plan brought stays on the scoreboard until the next game, plan or dart, each
 step against the best before it. A step with a limit is no whole game: it counts
 against the most that its player brought in the same step, see Progress.steps_of.
-A step that plays its game to the end counts against the personal best of the board
-in that game, as everywhere else.
+A step that plays its game to the end counts against the best whole game of its player,
+and where that is not known, against the record of the board. It goes with the evening:
+once nobody has thrown for as long as that, or somebody begins another by hand.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from .drills import DRILLS, CheckoutDrill
 from .errors import ActionRefused
-from .moments import stamp
+from .evening import QUIET
+from .moments import parse_moment, stamp
 from .practice import PracticeGame
 from .records import RECORDS, PersonalRecords
 
 if TYPE_CHECKING:
-    from .progress import Progress
+    from .progress import Pending, Progress
 
 # A board event: its type and its attributes.
 Event = tuple[str, dict[str, Any]]
@@ -44,6 +46,8 @@ STEPS_KEPT = MAX_PLANS * MAX_STEPS
 MAX_NAME = 40
 MAX_DARTS = 1000
 MAX_ROUNDS = 300
+# How much of the time between two visits counts as training: nobody pulls darts for longer.
+PAUSE = timedelta(minutes=3)
 # What plan_finished tells of how a plan ended.
 FINISHED, STOPPED, REPLACED = "finished", "stopped", "replaced"
 # A step without a limit plays until its game ends, which these never do.
@@ -458,8 +462,15 @@ class PlanRunner:
         # A result per step played; the plan's results, in order.
         self.results: list[dict[str, Any]] = []
         self.started = ""
-        # The personal best before the step being played, where it plays a whole game.
+        # When the last visit was, and for how many seconds the plan has been played.
+        self.last: datetime | None = None
+        self.seconds = 0.0
+        # The best whole game of the player before the last visit, where it is known, and
+        # the record of the board before the step, which counts a game with its last dart.
         self.best: float | int | None = None
+        self.record: float | int | None = None
+        # Who plays the game of the step for the first time ever, by the name.
+        self.first: str | None = None
         # What the last plan brought, until the next game, plan or dart.
         self.result: dict[str, Any] | None = None
         # The plans finished on one day, for the offer of the plan of the day.
@@ -524,6 +535,7 @@ class PlanRunner:
         events = self._end(practice, REPLACED, now, keep_game=True) if self.plan else []
         self.plan, self.index, self.results = plan, 0, []
         self.started, self.result = stamp(now), None
+        self.last, self.seconds = now, 0.0
         self._begin(practice)
         return events
 
@@ -531,7 +543,7 @@ class PlanRunner:
         step = self.step
         self._narrow(practice, step.low, step.high)
         self.darts, self.visits = 0, 0
-        self.best = self.records.best_of(step.drill, None) if step.whole else None
+        self.first, self.record = None, self.records.best_of(step.drill, None)
         # For player 1, like every training game; the others keep their seats for
         # the next match.
         practice.play(step.drill)
@@ -540,13 +552,22 @@ class PlanRunner:
     def _narrow(practice: PracticeGame, low: int, high: int) -> None:
         cast(CheckoutDrill, practice.drills["checkout"]).narrow(low, high)
 
-    def booked(self, practice: PracticeGame, darts: int, now: datetime) -> list[Event]:
-        """A visit with this many darts was booked; the step may be over."""
+    def booked(
+        self, practice: PracticeGame, pending: Pending, now: datetime
+    ) -> list[Event]:
+        """A visit was booked, with the moment before it; the step may be over."""
+        darts = len(pending.booking.darts)
         if not darts:
             return []
         if self.plan is None:
             self.result = None
             return []
+        if self.last is not None:
+            passed = now.astimezone(UTC) - self.last.astimezone(UTC)
+            self.seconds += min(max(passed, timedelta()), PAUSE).total_seconds()
+        self.last, self.best = now, pending.best
+        if not self.visits:
+            self.first = practice.names[0] if pending.first else None
         self.darts += darts
         self.visits += 1
         step = self.step
@@ -619,17 +640,29 @@ class PlanRunner:
     def _against_best(
         self, told: dict[str, Any], name: str, broken_off: bool
     ) -> dict[str, Any]:
-        """The number that tells how good the step was, the best before it, None for
-        the first time, and whether the step beat it. One that was broken off, or
-        brought nothing, beats none and is none to beat."""
+        """The number that tells how good the step was, the best before it, if any,
+        whether that is the record of the board, as none of the player is known, whether
+        the step beat it, and whether the player has never played its game before. One
+        that was broken off, or brought nothing, beats none and is none to beat."""
         step = self.step
         unit = step.unit(broken_off)
         value = told[unit]
-        shown = {"unit": unit, "value": value, "best": None, "new_best": False}
+        shown = {
+            "unit": unit,
+            "value": value,
+            "best": None,
+            "board_best": False,
+            "new_best": False,
+            "first": False,
+        }
         if broken_off:
             return shown
+        shown["first"] = bool(name) and name == self.first
         bests = self.progress.steps_of(name)
         best = self.best if step.whole else bests.get(step.key)
+        if best is None and step.whole:
+            best = self.record
+            shown["board_best"] = best is not None
         shown["best"] = best
         if value <= 0:
             return shown
@@ -675,6 +708,7 @@ class PlanRunner:
             "steps": len(plan.steps),
             "played": sum(not result["skipped"] for result in results),
             "darts": darts,
+            "minutes": round(self.seconds / 60),
             "results": results,
             "started": self.started,
             "ended": stamp(now),
@@ -690,9 +724,9 @@ class PlanRunner:
     @staticmethod
     def _told(event: dict[str, Any]) -> dict[str, Any]:
         """What stays of a plan for the scoreboard."""
-        kept = ("plan", "completed", "steps", "darts", "results", "started", "ended")
+        kept = ("plan", "completed", "steps", "darts", "minutes", "results")
         return {
-            **{key: event[key] for key in kept},
+            **{key: event[key] for key in (*kept, "started", "ended")},
             "name": event["plan_name"],
             "player": event["name"],
         }
@@ -705,9 +739,14 @@ class PlanRunner:
         ):
             self.result = {**self.result, "player": new_name}
 
+    def result_ends(self) -> datetime | None:
+        """When what the last plan brought goes, with the evening; None without any."""
+        ended = parse_moment(self.result.get("ended")) if self.result else None
+        return ended.astimezone(UTC) + QUIET if ended else None
+
     def _clear(self, practice: PracticeGame) -> None:
         self.plan, self.index, self.darts, self.visits = None, 0, 0, 0
-        self.results, self.started, self.best = [], "", None
+        self.results, self.started = [], ""
         self._narrow(practice, LOWEST_CHECKOUT, HIGHEST_CHECKOUT)
 
     def _mark_done(self, plan: Plan, day: date) -> None:
@@ -764,21 +803,26 @@ class PlanRunner:
             "visits": self.visits,
             "results": [dict(result) for result in self.results],
             "started": self.started,
-            "best": self.best,
+            "last": stamp(self.last) if self.last else None,
+            "seconds": self.seconds,
+            "first": self.first,
+            "record": self.record,
             "result": self.result,
             "done_day": self.done_day,
             "done": list(self.done),
         }
 
-    def restore(self, saved: object, practice: PracticeGame) -> None:
+    def restore(self, saved: object, practice: PracticeGame, now: datetime) -> None:
         """The plan as stored, with the game of its step on the board; anything
-        else starts without a plan."""
+        else starts without a plan. A result whose evening is over is gone."""
         stored = saved if isinstance(saved, dict) else {}
         done, day = stored.get("done"), stored.get("done_day")
         if isinstance(done, list) and isinstance(day, str):
             self.done_day = day
             self.done = [key for key in done if isinstance(key, str)]
         self.result = _stored_result(stored.get("result"))
+        if (ends := self.result_ends()) is None or ends <= now:
+            self.result = None
         plan, index = parse_plan(stored.get("plan")), stored.get("index")
         if (
             plan is None
@@ -791,8 +835,12 @@ class PlanRunner:
         self.darts = _limit(stored.get("darts"), MAX_DARTS * MAX_STEPS) or 0
         self.visits = _limit(stored.get("visits"), MAX_DARTS * MAX_STEPS) or 0
         self.results = _stored_steps(stored.get("results"))
-        best = stored.get("best")
-        self.best = best if type(best) in (int, float) else None
+        self.last = parse_moment(stored.get("last"))
+        seconds, first = stored.get("seconds"), stored.get("first")
+        self.seconds = float(seconds) if isinstance(seconds, int | float) else 0.0
+        self.first = first if isinstance(first, str) else None
+        record = stored.get("record")
+        self.record = record if isinstance(record, int | float) else None
         started = stored.get("started")
         self.started = started if isinstance(started, str) else ""
         self._narrow(practice, self.step.low, self.step.high)

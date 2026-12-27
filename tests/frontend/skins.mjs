@@ -58,9 +58,10 @@ export const PLAN_RESULT = {
   steps: 2,
   darts: 90,
   results: [
-    { drill: "doubles", unit: "hits", value: 18, best: 14, new_best: true, darts: 60, hit_rate: 30, skipped: false, stopped: false },
-    { drill: "checkout", unit: "successes", value: 4, attempts: 10, best: null, new_best: false, darts: 30, skipped: false, stopped: false },
+    { drill: "doubles", unit: "hits", value: 18, best: 14, board_best: false, new_best: true, first: false, darts: 60, hit_rate: 30, skipped: false, stopped: false },
+    { drill: "checkout", unit: "successes", value: 4, attempts: 10, best: null, board_best: false, new_best: false, first: true, darts: 30, skipped: false, stopped: false },
   ],
+  minutes: 14,
   started: "2026-10-01T20:00:00+00:00",
   ended: "2026-10-01T20:14:20+00:00",
   streak: 3,

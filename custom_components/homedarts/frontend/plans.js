@@ -92,8 +92,9 @@ function stepBest(step, ui) {
   if (step.newBest) return [ui.t("best_new"), fill(ui.t("best_before"), { value: best })];
   if (step.skipped) return [ui.t("plan_skipped"), ""];
   if (step.stopped) return [ui.t("plan_broken_off"), ""];
-  if (step.first) return [ui.t("plan_first"), ""];
-  return best ? [`${ui.t("drill_best")} ${best}`, ""] : ["", ""];
+  // Nothing is known of the player: the record of the board says so.
+  const shown = best && `${ui.t(step.boardBest ? "plan_board_best" : "drill_best")} ${best}`;
+  return step.first ? [ui.t("plan_first"), shown] : [shown, ""];
 }
 
 const counted = (key, value, { t, format }) => fill(t(key), { value: format(value, 0) });
@@ -102,6 +103,7 @@ const counted = (key, value, { t, format }) => fill(t(key), { value: format(valu
 export function planResultWords(result, ui) {
   const { t, format } = ui;
   const done = result.steps.filter((step) => !step.skipped && !step.stopped).length;
+  const all = result.completed && done === result.steps.length;
   return {
     title: planName(result, ui),
     meta: [
@@ -111,9 +113,9 @@ export function planResultWords(result, ui) {
     ]
       .filter(Boolean)
       .join(" · "),
-    banner: result.completed
+    banner: all
       ? fill(t(result.player ? "plan_result_done_by" : "plan_result_done"), { name: result.player ?? "" })
-      : fill(t("plan_result_steps"), { done, steps: result.count }),
+      : fill(t(done ? "plan_result_steps" : "plan_result_begun"), { done, steps: result.count }),
   };
 }
 

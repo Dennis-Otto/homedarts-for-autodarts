@@ -305,7 +305,9 @@ const step = (drill, unit, value, best, more = {}) => ({
   unit,
   value,
   best,
+  board_best: false,
   new_best: false,
+  first: false,
   darts: 30,
   visits: 10,
   finished: false,
@@ -324,9 +326,10 @@ const RESULT = {
   results: [
     step("doubles", "hits", 18, 14, { new_best: true, darts: 60, hit_rate: 30 }),
     step("bobs_27", "score", 203, 355),
-    step("checkout", "successes", 4, null, { attempts: 10 }),
+    step("checkout", "successes", 4, null, { attempts: 10, first: true }),
     step("singles", "score", 0, null, { darts: 0, skipped: true }),
   ],
+  minutes: 14,
   started: "2026-10-01T20:00:00+00:00",
   ended: "2026-10-01T20:14:20+00:00",
   streak: 3,
@@ -367,6 +370,7 @@ test("the result of a plan reads the practice sensor", () => {
     value: 18,
     attempts: null,
     best: 14,
+    boardBest: false,
     newBest: true,
     first: false,
     darts: 60,
@@ -374,7 +378,8 @@ test("the result of a plan reads the practice sensor", () => {
     skipped: false,
     stopped: false,
   });
-  // The first time, there is no best before it; a step that was skipped had no time at all.
+  // A dart is quicker than a minute.
+  assert.equal(view({ ...RESULT, minutes: 0 }).minutes, null);
   assert.deepEqual(
     steps.map((item) => item.first),
     [false, false, true, false]
@@ -390,7 +395,8 @@ test("the scoreboard shows how each step of a plan went, and what to practise ne
   const { card, hass } = scoreboard({ ...withResult(RESULT), ...GAMES });
   assert.equal(text(card, ".title"), "Doubles day");
   assert.equal(text(card, ".meta"), "105 darts · 14 min · 3 days in a row");
-  assert.equal(text(card, ".banner"), "Alex has done the training!");
+  // One of the four was skipped.
+  assert.equal(text(card, ".banner"), "3 of 4 steps done!");
   assert.deepEqual(rows(card), [
     ["Doubles training | 60 darts · 30%", "18 | hits", "New record | before 14"],
     ["Bob's 27 | 30 darts", "203 | points", "Best 355"],
@@ -409,21 +415,56 @@ test("the scoreboard shows how each step of a plan went, and what to practise ne
   assert.notEqual($(card, ".idle-actions .lobby-cta"), null);
 });
 
+test("a plan is done only when every step of it was played", () => {
+  const banner = (more, ...results) => text(scoreboard(withResult({ ...RESULT, results, ...more })).card, ".banner");
+  const [played, skipped] = [step("doubles", "hits", 1, null), step("singles", "score", 0, null, { darts: 0, skipped: true })];
+  assert.equal(banner({}, played, played, played, played), "Alex has done the training!");
+  assert.equal(banner({ player: null }, played, played, played, played), "Training done!");
+  assert.equal(banner({}, played, skipped, skipped, skipped), "1 of 4 steps done!");
+  // Whoever stops in the first step has begun.
+  assert.equal(banner({ completed: false }, { ...played, stopped: true }), "A good start!");
+  assert.equal(banner({}, { ...skipped, darts: 2 }, skipped, skipped, skipped), "A good start!");
+});
+
+test("the best of the board has a name of its own, and only somebody new plays for the first time", () => {
+  const compare = (more) => {
+    const { card } = scoreboard(withResult({ ...RESULT, results: [step("bobs_27", "score", 203, 355, more)] }));
+    return words($(card, ".compare")).join(" | ");
+  };
+  assert.equal(compare({}), "Best 355");
+  assert.equal(compare({ board_best: true }), "Board record 355");
+  assert.equal(compare({ board_best: true, first: true }), "First time | Board record 355");
+  assert.equal(compare({ board_best: true, first: true, new_best: true, best: 190 }), "New record | before 190");
+  // Without a word of the integration, it is no first time.
+  assert.equal(compare({ best: null }), "");
+});
+
+test("the keypad stays beside the result of a plan, and its first dart takes the result away", () => {
+  const manual = { "sensor.local_status": "manual", "sensor.training_darts": "0" };
+  const hass = makeHass({ states: { ...withResult(RESULT), ...GAMES, ...manual }, device: { primary_config_entry: "01J" } });
+  const card = mount("homedarts-scoreboard-card", hass, { device_id: DEVICE });
+  assert.notEqual($(card, ".plan-result"), null);
+  assert.deepEqual([$(card, ".pad-area").hidden, $(card, ".visit").hidden], [false, true]);
+  assert.notEqual($(card, ".pad-number"), null);
+  const dart = { segment: "S20", number: 20, multiplier: 1, score: 20 };
+  card.hass = update(card._hass, { "sensor.local_visit_score": { state: "20", attributes: { throws: [dart] } } });
+  assert.equal($(card, ".plan-result"), null);
+  assert.deepEqual([$(card, ".pad-area").hidden, $(card, ".visit").hidden], [false, false]);
+});
+
 test("a plan that was stopped says how far it came", () => {
   const results = [
     step("doubles", "hits", 0, null, { hit_rate: 0 }),
     step("bobs_27", "hits", 2, null, { stopped: true }),
   ];
-  const stopped = { ...RESULT, player: null, completed: false, results, streak: 1, ended: RESULT.started };
+  const stopped = { ...RESULT, player: null, completed: false, results, streak: 1, minutes: 0 };
   const { card } = scoreboard(withResult(stopped));
-  assert.equal(text(card, ".banner"), "1 of 4 steps done");
+  assert.equal(text(card, ".banner"), "1 of 4 steps done!");
   assert.equal(text(card, ".meta"), "105 darts");
   assert.deepEqual(rows(card), [
     ["Doubles training | 30 darts · 0%", "0 | hits", ""],
     ["Bob's 27 | 30 darts", "2 | hits", "Broken off"],
   ]);
-  // Somebody without a name finished it.
-  assert.equal(text(scoreboard(withResult({ ...RESULT, player: null })).card, ".banner"), "Training done!");
 });
 
 test("the steps of a long plan stand in two tables, which a wide screen shows side by side", () => {
@@ -452,14 +493,35 @@ test("the result of a plan goes with the next dart, or once somebody closes it",
   assert.notEqual($(card, ".plan-result"), null);
 });
 
-test("the new game screen doesn't open by itself over the result of a plan", (t) => {
+test("the result of a plan stays for a minute at least, and then the new game screen opens by itself", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
-  const { card } = scoreboard({ ...PLAYING, ...GAMES }, { lobby_after: 8 });
-  card.hass = update(card._hass, withResult(RESULT));
-  t.mock.timers.tick(60_000);
-  assert.equal($(card, ".lobby"), null);
-  assert.notEqual($(card, ".plan-result"), null);
-  // Without one, it opens as after every other game.
+  const opened = (card) => $(card, ".lobby") !== null;
+  const over = (lobby_after) => {
+    const { card } = scoreboard({ ...PLAYING, ...GAMES }, { lobby_after });
+    card.hass = update(card._hass, withResult(RESULT));
+    return card;
+  };
+  const cards = [8, 90, 0].map(over);
+  t.mock.timers.tick(59_000);
+  assert.deepEqual(cards.map(opened), [false, false, false]);
+  assert.notEqual($(cards[0], ".plan-result"), null);
+  t.mock.timers.tick(1_000);
+  assert.deepEqual(cards.map(opened), [true, false, false]);
+  t.mock.timers.tick(30_000);
+  assert.deepEqual(cards.map(opened), [true, true, false]);
+  // Without it, the screen opens like after every other game: once somebody closed it, too.
+  const closed = over(8);
+  $(closed, ".plan-close").click();
+  t.mock.timers.tick(7_000);
+  assert.equal(opened(closed), false);
+  t.mock.timers.tick(1_000);
+  assert.equal(opened(closed), true);
+  // Whoever throws goes on, and doesn't need it.
+  const thrown = over(8);
+  const dart = { segment: "S20", number: 20, multiplier: 1, score: 20 };
+  thrown.hass = update(thrown._hass, { "sensor.local_visit_score": { state: "20", attributes: { throws: [dart] } } });
+  t.mock.timers.tick(600_000);
+  assert.equal(opened(thrown), false);
   const { card: other } = scoreboard({ ...PLAYING, ...GAMES }, { lobby_after: 8 });
   other.hass = update(other._hass, IDLE);
   t.mock.timers.tick(8_000);

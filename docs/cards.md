@@ -446,7 +446,7 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `caller_volume` | number, 0–100 | `100` | How loud the caller and the cheer are, in percent, beside the volume of the device |
 | `lobby` | boolean | `true` | Offer the [new game screen](#new-game-screen) and the [plan of the day](games.md#training-plans) |
 | `lobby_games` | list of games | every game | The games the new game screen offers, for example `["501", cricket, killer]`; the plan of the day is offered only if all its games are among them |
-| `lobby_after` | seconds, 0–600 | `8` | How long the result of a game stays before the new game screen opens by itself; `0` keeps it until you tap **New game** |
+| `lobby_after` | seconds, 0–600 | `8` | How long the result of a game stays before the new game screen opens by itself, that of a training plan at least a minute; `0` keeps it until you tap **New game** |
 | `idle` | boolean | `true` | Switch [idle mode](#idle-mode) on |
 | `idle_after` | seconds, 10–3600 | `180` | Time without darts and taps before idle mode starts |
 | `idle_interval` | seconds, 3–120 | `10` | Time each panel shows |

@@ -534,10 +534,10 @@ test("the result of a training plan is a state of its own, in the words of the c
     room: ROOM,
   });
   assert.deepEqual(
-    steps.map(({ kind, name, value, unit, best, newBest, first }) => [kind, name, value, unit, best, newBest, first]),
+    steps.map(({ kind, name, value, unit, best, boardBest, newBest, first }) => [kind, name, value, unit, best, boardBest, newBest, first]),
     [
-      ["doubles", "Doubles training", 18, "hits", 14, true, false],
-      ["checkout", "Checkout training", 4, "checkouts", null, false, true],
+      ["doubles", "Doubles training", 18, "hits", 14, false, true, false],
+      ["checkout", "Checkout training", 4, "checkouts", null, false, false, true],
     ]
   );
   assert.deepEqual(next, { name: "Plan of the day: Checkout day", note: "Checkout training" });

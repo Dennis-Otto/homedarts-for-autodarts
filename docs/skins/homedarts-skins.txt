@@ -1175,7 +1175,7 @@ export interface PlanResult {
   scene: "planResult";
   /** The name of the plan, in the language of the user where it comes with HomeDarts. */
   name: string;
-  /** How it ended, in the language of the user: `Alex has done the training!`, or `2 of 4 steps done`. */
+  /** How it ended, in the language of the user: `Alex has done the training!`, or `2 of 4 steps done!`. */
   note: string;
   /** Who trained; `null` without a name. */
   player: { name: string; avatar: string | null } | null;
@@ -1183,7 +1183,7 @@ export interface PlanResult {
   completed: boolean;
   /** Darts thrown in the whole plan. */
   darts: number;
-  /** How long it took; `null` for less than half a minute. */
+  /** How long it took, without the pauses; `null` for less than half a minute. */
   minutes: number | null;
   /** On how many days in a row the player has trained, with today. */
   streak: number;
@@ -1207,9 +1207,11 @@ export interface PlanStep {
   attempts: number | null;
   /** The best before this step, in the same unit; `null` where there was none. */
   best: number | null;
-  /** Whether it is better than that. */
+  /** Whether that is the best of the board, as nothing is known of the player. */
+  boardBest: boolean;
+  /** Whether the value is better than that. */
   newBest: boolean;
-  /** The first result of its kind, with nothing to compare it with. */
+  /** The player has never played this training game before. */
   first: boolean;
   /** Darts thrown in the step. */
   darts: number;
@@ -4540,8 +4542,8 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "streak": 3,
   "count": 2,
   "steps": [
-    {"kind": "doubles", "name": "Doubles training", "unit": "hits", "value": 18, "attempts": null, "best": 14, "newBest": true, "first": false, "darts": 60, "hitRate": 30, "skipped": false, "stopped": false},
-    {"kind": "checkout", "name": "Checkout training", "unit": "checkouts", "value": 4, "attempts": 10, "best": null, "newBest": false, "first": true, "darts": 30, "hitRate": null, "skipped": false, "stopped": false}
+    {"kind": "doubles", "name": "Doubles training", "unit": "hits", "value": 18, "attempts": null, "best": 14, "boardBest": false, "newBest": true, "first": false, "darts": 60, "hitRate": 30, "skipped": false, "stopped": false},
+    {"kind": "checkout", "name": "Checkout training", "unit": "checkouts", "value": 4, "attempts": 10, "best": null, "boardBest": false, "newBest": false, "first": true, "darts": 30, "hitRate": null, "skipped": false, "stopped": false}
   ],
   "next": {"name": "Plan of the day: Checkout day", "note": "Checkout training"},
   "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false}

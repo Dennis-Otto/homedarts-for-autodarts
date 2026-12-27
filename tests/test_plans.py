@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.homedarts.achievements import ACHIEVEMENTS
 from custom_components.homedarts.calls import Caller
@@ -512,7 +513,9 @@ def test_a_step_with_a_limit_moves_on_with_the_visit_that_reaches_it():
         "unit": "hits",
         "value": 1,
         "best": None,
+        "board_best": False,
         "new_best": False,
+        "first": False,
     }
     # The next game is on the board, announced as a game of its own.
     assert games.practice.drill == "bobs_27"
@@ -650,6 +653,11 @@ def bests(result):
     return [tuple(step[key] for key in keys) for step in result["results"]]
 
 
+def firsts(result):
+    """Whether each step was the first time that its player played the game."""
+    return [step["first"] for step in result["results"]]
+
+
 def test_what_a_plan_brought_stays_on_the_board():
     games = planned(TWO_STEPS, player="Alex")
     assert games.practice_snapshot()["plan_result"] is None
@@ -667,6 +675,8 @@ def test_what_a_plan_brought_stays_on_the_board():
         "completed": True,
         "steps": 2,
         "darts": 6,
+        # Of the nine minutes before the second visit, a pause counts for three.
+        "minutes": 3,
         "started": NOW.isoformat(),
         "ended": (NOW + timedelta(minutes=9)).isoformat(),
         "streak": 1,
@@ -677,6 +687,88 @@ def test_what_a_plan_brought_stays_on_the_board():
         (1, "hits", None, False),
         (4, "score", None, False),
     ]
+    assert firsts({"results": steps}) == [True, True]
+
+
+def test_the_time_of_a_plan_is_the_time_between_its_visits():
+    games = planned(THREE_STEPS, player="Alex")
+    after = timedelta(seconds=40)
+    throw(games, MISS, MISS, MISS, now=NOW + after)
+    throw(games, D1, now=NOW + 2 * after)
+    # The rest comes the next day, after a restart in the middle of the step.
+    later = NOW + timedelta(hours=20)
+    again = BoardGames(Reports(), later, random.Random(1))
+    again.restore(json.loads(json.dumps(games.stored())), later)
+    follow(again, board(), now=later)
+    throw(again, D1, now=later)
+    throw(again, S1, now=later + after)
+    result = again.practice_snapshot()["plan_result"]
+    assert (result["minutes"], result["ended"]) == (5, (later + after).isoformat())
+    # A clock that goes back takes nothing away.
+    games = planned(TWO_STEPS)
+    throw(games, D1, now=NOW - timedelta(hours=1))
+    throw(games, S1, now=NOW)
+    assert games.practice_snapshot()["plan_result"]["minutes"] == 3
+
+
+def test_the_first_time_is_one_only_for_whoever_never_played_the_game():
+    games = planned(TWO_STEPS, player="Alex")
+    throw(games, MISS, MISS, MISS)
+    throw(games, S1)
+    # It was the first time, though it brought nothing, and the next time is none.
+    assert firsts(games.practice_snapshot()["plan_result"]) == [True, True]
+    assert firsts(play(games, (D1,), (S1,), player="Alex")) == [False, False]
+    # Somebody who has trained at the doubles without a plan knows them.
+    games.practice.seat_first("Kim")
+    games.practice.play("doubles")
+    games.changed([], NOW)
+    throw(games, D1)
+    assert firsts(play(games, (D1,), (S1,), player="Kim")) == [False, True]
+    # Two visits are one step, and nobody knows who it was without a name.
+    longer = [{"drill": "doubles", "rounds": 2}]
+    assert firsts(play(games, (D1,), (D2,), steps=longer, player="Lea")) == [True]
+    assert firsts(play(games, (D1,), (D2,), steps=longer, player="Lea")) == [False]
+    games.practice.seat_first("")
+    assert firsts(play(games, (D1,), (S1,))) == [False, False]
+
+
+def test_the_first_time_is_that_of_who_began_the_step():
+    games = planned([{"drill": "doubles", "rounds": 2}], player="Alex")
+    throw(games, D1)
+    games.practice.seat_first("Sam")
+    throw(games, D1)
+    assert firsts(games.practice_snapshot()["plan_result"]) == [False]
+
+
+def test_the_first_time_survives_a_restart_and_an_undo():
+    games = planned([{"drill": "doubles", "rounds": 2}], player="Alex")
+    throw(games, D1)
+    games.undo_visit(NOW)
+    throw(games, D1)
+    again = BoardGames(Reports(), NOW, random.Random(1))
+    again.restore(json.loads(json.dumps(games.stored())), NOW)
+    follow(again, board())
+    throw(again, D1)
+    assert firsts(again.practice_snapshot()["plan_result"]) == [True]
+
+
+def test_whoever_trained_before_the_games_were_counted_may_have_played_them_all():
+    games = planned(TWO_STEPS, player="Alex")
+    throw(games, D1)
+    throw(games, S1)
+    stored = json.loads(json.dumps(games.stored()))
+    del stored["progress"]["players"][0]["games"]
+    again = BoardGames(Reports(), NOW, random.Random(1))
+    again.restore(stored, NOW)
+    steps = [{"drill": "jdc_challenge", "rounds": 1}]
+    assert firsts(play(again, (S1,), steps=steps, player="Alex")) == [False]
+    # Nobody has any progress in a store that is older still, only a profile.
+    del stored["progress"]
+    stored["practice"]["profiles"] = {"players": [{"name": "Alex", "x01_darts": 3}]}
+    again = BoardGames(Reports(), NOW, random.Random(1))
+    again.restore(stored, NOW)
+    known = again.progress.players["alex"].games
+    assert known == dict.fromkeys(DRILLS)
 
 
 def test_a_step_with_a_limit_counts_against_the_same_step_before():
@@ -714,27 +806,103 @@ def test_everybody_has_bests_of_their_own_in_a_plan():
     assert [best for _, _, best, _ in bests(play(games, *visits))] == [1, 3]
 
 
-def test_a_whole_game_counts_against_the_personal_best_of_the_board():
-    whole = [{"drill": "around_the_clock"}]
-    fast = [tuple((f"S{n}", n, 1) for n in range(at, at + 3)) for at in range(1, 19, 3)]
-    fast += [(("S19", 19, 1), ("S20", 20, 1), ("25", 25, 1))]
-    slow = [(MISS, MISS, MISS), *fast]
+CLOCK = [{"drill": "around_the_clock"}]
+FAST = [
+    *(tuple((f"S{n}", n, 1) for n in range(at, at + 3)) for at in range(1, 19, 3)),
+    (("S19", 19, 1), ("S20", 20, 1), ("25", 25, 1)),
+]
+SLOW = [(MISS, MISS, MISS), *FAST]
+
+
+def boards(result):
+    """Whether the best before each step is only known as that of the board."""
+    return [step["board_best"] for step in result["results"]]
+
+
+def test_a_whole_game_counts_against_the_best_of_its_player():
+    slower = [(MISS, MISS, MISS), *SLOW]
     games = BoardGames(Reports(), NOW, random.Random(1))
-    assert bests(play(games, *slow, steps=whole)) == [(24, "darts", None, False)]
-    # Fewer darts are better, whoever threw the best before.
-    assert bests(play(games, *fast, steps=whole, player="Sam")) == [
-        (21, "darts", 24, True)
-    ]
-    assert bests(play(games, *slow, steps=whole, player="Sam")) == [
-        (24, "darts", 21, False)
-    ]
+    result = play(games, *SLOW, steps=CLOCK)
+    assert (bests(result), boards(result)) == ([(24, "darts", None, False)], [False])
+    # Nothing is known of Sam: the record of the board, for which fewer darts are better.
+    result = play(games, *FAST, steps=CLOCK, player="Sam")
+    assert (bests(result), boards(result)) == ([(21, "darts", 24, True)], [True])
+    result = play(games, *slower, steps=CLOCK, player="Kim")
+    assert (bests(result), boards(result)) == ([(27, "darts", 21, False)], [True])
+    # Kim beats Kim, however far it is from the record of Sam.
+    result = play(games, *SLOW, steps=CLOCK, player="Kim")
+    assert (bests(result), boards(result)) == ([(24, "darts", 27, True)], [False])
+    result = play(games, *slower, steps=CLOCK, player="kim")
+    assert bests(result) == [(27, "darts", 24, False)]
+    # Without a name nobody knows whose best it was.
+    games.practice.seat_first("")
+    result = play(games, *SLOW, steps=CLOCK)
+    assert (bests(result), boards(result)) == ([(24, "darts", 21, False)], [True])
     # A game that is broken off tells how far it came, and beats nothing.
-    games.start_plan(NOW, name="Evening", steps=whole)
-    throw(games, *fast[0])
+    games.start_plan(NOW, name="Evening", steps=CLOCK)
+    throw(games, *FAST[0])
     games.stop_plan(NOW)
     result = games.practice_snapshot()["plan_result"]
     assert bests(result) == [(3, "hits", None, False)]
     assert (result["completed"], result["results"][0]["stopped"]) == (False, True)
+
+
+def test_a_whole_game_without_a_plan_is_a_best_as_well():
+    games = BoardGames(Reports(), NOW, random.Random(1))
+    games.practice.seat_first("Kim")
+    games.practice.play("around_the_clock")
+    games.changed([], NOW)
+    follow(games, board())
+    for hits in FAST:
+        throw(games, *hits)
+    result = play(games, *SLOW, steps=CLOCK, player="Kim")
+    assert (bests(result), boards(result)) == ([(24, "darts", 21, False)], [False])
+
+
+def test_the_records_of_a_board_are_those_of_the_only_one_who_trained_there():
+    def restored(*names, unnamed=False):
+        games = BoardGames(Reports(), NOW, random.Random(1))
+        games.records.bests["bobs_27"] = {"value": 300, "date": "", "name": None}
+        for name in ("", *names) if unnamed else names:
+            games.practice.seat_first(name)
+            play(games, (D1,), (S1,))
+        stored = json.loads(json.dumps(games.stored()))
+        for player in stored["progress"]["players"]:
+            # As before the games of a player were counted.
+            del player["games"]
+            player["counters"]["around_the_clock"] = 40
+        again = BoardGames(Reports(), NOW, random.Random(1))
+        again.restore(stored, NOW)
+        again.restore(json.loads(json.dumps(again.stored())), NOW)
+        known = again.progress.players["alex"].games
+        return known["bobs_27"], known["around_the_clock"], known["checkout"]
+
+    assert restored("Alex") == (300, 40, None)
+    assert restored("Alex", "Sam") == (None, 40, None)
+    assert restored("Alex", unnamed=True) == (None, 40, None)
+
+
+def test_the_games_of_a_player_join_and_make_sense():
+    ours, theirs = Progress(), Progress()
+    for progress, games in (
+        (ours, {"around_the_clock": 30, "bobs_27": 200, "doubles": None}),
+        (theirs, {"around_the_clock": 40, "bobs_27": 300, "singles": None}),
+    ):
+        progress.steps_of("Alex")
+        progress.players["alex"].games = games
+    ours.merge(theirs, PracticeGame().profiles, NOW)
+    joined = {
+        "around_the_clock": 30,
+        "bobs_27": 300,
+        "doubles": None,
+        "singles": None,
+    }
+    assert ours.players["alex"].games == joined
+    saved = ours.stored()
+    saved["players"][0]["games"] |= {"darts": 7, "doubles": "many", "singles": -1}
+    again = Progress()
+    again.restore(saved, PracticeGame().profiles, NOW)
+    assert again.players["alex"].games == joined
 
 
 def test_a_game_lost_below_zero_is_no_best():
@@ -742,7 +910,8 @@ def test_a_game_lost_below_zero_is_no_best():
     games = BoardGames(Reports(), NOW, random.Random(1))
     lost = [(MISS, MISS, MISS)] * 5
     for _ in range(2):
-        assert bests(play(games, *lost, steps=whole)) == [(-3, "score", None, False)]
+        result = play(games, *lost, steps=whole, player="Alex")
+        assert bests(result) == [(-3, "score", None, False)]
 
 
 def test_a_skipped_step_counts_against_nothing():
@@ -804,16 +973,37 @@ def test_what_a_plan_brought_survives_a_restart():
     again.restore(json.loads(json.dumps(games.stored())), NOW)
     shown = games.practice_snapshot()["plan_result"]
     assert again.practice_snapshot()["plan_result"] == shown
-    # The bests of the steps as well, and the best before a game that goes on.
+    # The bests of the steps as well.
     assert bests(play(again, (D1, D2), (S1,))) == [
         (2, "hits", 1, True),
         (1, "score", 1, False),
     ]
-    again.records.bests["bobs_27"] = {"value": 300, "date": "", "name": None}
-    again.start_plan(NOW, name="Evening", steps=[{"drill": "bobs_27"}])
-    third = BoardGames(Reports(), NOW, random.Random(1))
-    third.restore(json.loads(json.dumps(again.stored())), NOW)
-    assert (third.plans.best, third.plans.result) == (300, None)
+
+
+def test_the_record_of_the_board_before_a_step_survives_a_restart():
+    games = BoardGames(Reports(), NOW, random.Random(1))
+    play(games, *SLOW, steps=CLOCK, player="Sam")
+    games.start_plan(NOW, name="Evening", steps=CLOCK, player="Kim")
+    follow(games, board())
+    again = BoardGames(Reports(), NOW, random.Random(1))
+    again.restore(json.loads(json.dumps(games.stored())), NOW)
+    follow(again, board())
+    for hits in FAST:
+        throw(again, *hits)
+    result = again.practice_snapshot()["plan_result"]
+    assert (bests(result), boards(result)) == ([(21, "darts", 24, True)], [True])
+
+
+def test_what_a_plan_brought_goes_with_its_evening():
+    games = planned(TWO_STEPS)
+    throw(games, D1)
+    throw(games, S1)
+    stored = json.dumps(games.stored())
+    for hours, there in ((5, True), (6, False), (24 * 30, False)):
+        later = NOW + timedelta(hours=hours)
+        again = BoardGames(Reports(), later, random.Random(1))
+        again.restore(json.loads(stored), later)
+        assert (again.practice_snapshot()["plan_result"] is not None) is there
 
 
 @pytest.mark.parametrize(
@@ -825,6 +1015,8 @@ def test_what_a_plan_brought_survives_a_restart():
         {"results": []},
         {"results": "none"},
         {"results": [{"darts": "three", "skipped": False}, 7]},
+        {"ended": "yesterday"},
+        {"ended": "2026-09-30T20:00:00"},
     ],
 )
 def test_a_broken_result_of_a_plan_in_the_store_is_none(change):
@@ -1154,6 +1346,10 @@ def test_broken_counts_in_the_store_start_from_zero():
         darts="many",
         visits=None,
         started=3,
+        last="just now",
+        seconds="many",
+        first=7,
+        record="best",
         results=[
             "x",
             {"darts": "3", "skipped": False},
@@ -1167,6 +1363,11 @@ def test_broken_counts_in_the_store_start_from_zero():
     restarted.restore(saved, NOW)
     runner = restarted.plans
     assert (runner.darts, runner.visits, runner.started) == (0, 0, "")
+    assert (runner.last, runner.first, runner.record) == (None, None, None)
+    # The next visit is the one from which the time counts on.
+    follow(restarted, board())
+    throw(restarted, D1)
+    assert (runner.last, runner.seconds) == (NOW, 0)
     assert runner.results == [{"darts": 3, "skipped": True}]
     assert runner.done == []
     saved["plan"].update(results="none", done_day="2026-10-01", done=["warm_up", 3])
@@ -1473,6 +1674,38 @@ async def test_the_offer_changes_at_midnight(hass, aioclient_mock):
         coordinator.data["practice"]["plan_of_the_day"]["plan"]
         == coordinator.games.plans.today().key
     )
+
+
+async def test_a_result_goes_with_the_evening(hass, aioclient_mock, freezer):
+    entry = await setup_local(hass, aioclient_mock)
+    coordinator = entry.runtime_data.local
+    plans = coordinator.games.plans
+
+    async def brought():
+        ended = dt_util.utcnow().isoformat()
+        step = {"drill": "singles", "darts": 3, "skipped": False}
+        plans.result = {"player": None, "ended": ended, "results": [step]}
+        await coordinator.async_set_daily_goal(0)
+        return coordinator.data["practice"]["plan_result"] is not None
+
+    async def there(**later):
+        freezer.tick(timedelta(**later))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        return coordinator.data["practice"]["plan_result"] is not None
+
+    assert await brought()
+    assert await there(hours=5, minutes=59)
+    assert not await there(minutes=2)
+    # Another evening that somebody begins by hand takes it away at once.
+    assert await brought()
+    await hass.services.async_call(DOMAIN, "new_evening", {}, blocking=True)
+    assert coordinator.data["practice"]["plan_result"] is None
+    # Its timer goes with the integration.
+    assert await brought()
+    assert coordinator._result_unsub is not None
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert coordinator._result_unsub is None
 
 
 async def test_the_options_keep_own_plans(hass, aioclient_mock):

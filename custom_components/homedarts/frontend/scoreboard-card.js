@@ -178,6 +178,10 @@ export const SURFACES = {
   nothing: () => ({ title: "", meta: "", main: "" }),
 };
 
+// How long what a training plan brought stays at least, in seconds, before the new game screen
+// opens by itself: there is more to read than after one game.
+const PLAN_STAYS = 60;
+
 // What a skin can draw in the middle, by the names of its scenes.
 const DRAWN_SURFACES = { game: "game", plan: "planResult" };
 
@@ -647,7 +651,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   }
   .plan-result { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   .plan-result :is(th, td) { padding: .16em .4em; line-height: 1.15; text-align: center; vertical-align: middle; }
-  .plan-result th { width: 42%; font-size: .8em; font-weight: 700; text-align: left; color: var(--ad-text); overflow-wrap: anywhere; }
+  .plan-result th { width: 42%; font-size: max(12px, .8em); font-weight: 700; text-align: left; color: var(--ad-text); overflow-wrap: anywhere; }
   .plan-result td { font-weight: 800; color: var(--ad-accent-text); }
   .plan-result .compare { width: 32%; font-size: max(11px, .72em); font-weight: 700; color: var(--ad-muted-text); }
   .plan-result small { display: block; font-size: max(11px, .55em); font-weight: 600; color: var(--ad-muted-text); }
@@ -660,6 +664,13 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   @container (min-width: 760px) {
     .plan-results.two { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: clamp(14px, 2cqi, 34px); }
     .plan-result + .plan-result tr:first-child > * { border-top: none; }
+  }
+  /* What comes next stays in reach while the steps of a long plan scroll beneath it, as the
+     start of a game does. */
+  .plan-results ~ .idle-actions {
+    --ad-card-fill: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+    position: sticky; bottom: 0; z-index: 1; padding-block: 4px;
+    background: var(--ad-own-background, linear-gradient(var(--ad-card-fill), var(--ad-card-fill)), var(--primary-background-color, #111));
   }
   .plan-offer-name { font-size: clamp(14px, 1.8cqi, 22px); font-weight: 700; }
   .plan-offer-games { font-size: clamp(12px, 1.2cqi, 15px); }
@@ -1087,13 +1098,23 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   @container (min-width: 760px) {
     .scoreboard.full .plan-results.two { font-size: clamp(12px, min(2.4cqi, (100cqh - 90px) / var(--rows) / 2.4), 60px); }
   }
-  /* A phone lying down has one line for each step. */
+  /* A phone with the keypad: the buttons leave the height to the steps. */
+  @container (max-height: 340px) {
+    .scoreboard.full .plan-results ~ .idle-actions :is(.plan-offer, .lobby-cta) { min-height: 44px; }
+    .scoreboard.full .plan-results ~ .idle-actions .plan-offer-games { display: none; }
+  }
+  /* A phone lying down has one line for each step, and one for the buttons. */
   @container (max-height: 240px) {
-    .scoreboard.full .plan-result:has(tr:nth-child(5)) th small { display: none; }
-    .scoreboard.full .plan-result:has(tr:nth-child(5)) td { white-space: nowrap; }
-    .scoreboard.full .plan-result:has(tr:nth-child(5)) td small:not(:empty) { display: inline; margin-inline-start: .4em; }
-    .scoreboard.full .plan-result:has(tr:nth-child(5)) th { width: 30%; font-size: 11px; }
-    .scoreboard.full .plan-result:has(tr:nth-child(5)) .compare { width: 42%; }
+    .scoreboard.full .plan-results { font-size: clamp(12px, min(3cqi, (100cqh - 64px) / var(--steps) / 1.6), 26px); }
+    .scoreboard.full .plan-result th small { display: none; }
+    .scoreboard.full .plan-result td { white-space: nowrap; }
+    .scoreboard.full .plan-result td small:not(:empty) { display: inline; margin-inline-start: .4em; }
+    .scoreboard.full .plan-result th { width: 30%; }
+    .scoreboard.full .plan-result .compare { width: 42%; }
+    .scoreboard.full .plan-results ~ .idle-actions { flex-wrap: nowrap; }
+    .scoreboard.full .plan-results ~ .idle-actions button { min-width: 0; padding-inline: 12px; }
+    .scoreboard.full .plan-results ~ .idle-actions :is(.lobby-cta, .plan-close) { flex: none; }
+    .scoreboard.full .plan-offer-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
   .scoreboard.full .summary tr.result td { font-size: clamp(16px, min(5.6cqi, 7.5cqh), 96px); }
   .scoreboard.full .slot { font-size: clamp(12px, min(2cqi, 3.3cqh), 26px); }
@@ -1147,6 +1168,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
       grid-template-rows: auto auto auto minmax(0, 1fr) auto;
       grid-template-areas: "header header" "waits waits" "banner banner" "main pad" "visit pad";
     }
+    /* What a training plan brought always has a banner, beside which the keys need the height. */
+    .scoreboard.full.with-pad:has(> .main > .plan-results) { grid-template-areas: "header header" "banner pad" "main pad" "visit pad"; }
     .scoreboard.full.with-pad > .waits { grid-area: waits; }
     .scoreboard.full.with-pad > .main { grid-area: main; }
     .scoreboard.full.with-pad > .visit { grid-area: visit; }
@@ -1935,6 +1958,7 @@ export function scoreboardCard(PadCard) {
         const plan = event.target.closest("[data-plan]");
         if (plan?.dataset.plan === "close") {
           this._planClosed = plan.dataset.value;
+          this._openLobbyLater();
           this._update();
         } else if (plan) this._planAction(plan.dataset.plan, plan.dataset.value, plan.dataset.player);
       });
@@ -2586,18 +2610,23 @@ export function scoreboardCard(PadCard) {
       const started = another && state === "running" && !darts.length;
       if (previous && darts.length > previous.darts && this._lobby?.auto) this._lobby = null;
       if (started) this._lobby = null;
-      // The summary of a match comes first: the screen opens by itself only after it, and not
-      // over what a training plan brought, which has its button.
+      // The summary of a match comes first: the screen opens by itself only after it. What a
+      // training plan brought stays for a while, and a dart takes its place.
       const summaryEnded = Boolean(this._summaryShown && !summary);
+      const resultGone = Boolean(this._resultShown && !result);
       this._summaryShown = Boolean(summary);
-      if (state === "running" || summary || result) {
-        clearTimeout(this._lobbyTimer);
-      } else if ((previous?.state === "running" || summaryEnded) && !this.preview && this.isConnected) {
-        clearTimeout(this._lobbyTimer);
-        const seconds = Math.min(Number(this._config.lobby_after) || 0, 600);
-        if (seconds > 0) this._lobbyTimer = setTimeout(() => this._openLobby(true), seconds * 1000);
-      }
+      this._resultShown = Boolean(result);
+      if (state === "running" || summary || (resultGone && darts.length)) clearTimeout(this._lobbyTimer);
+      else if (previous?.state === "running" || summaryEnded) this._openLobbyLater(result ? PLAN_STAYS : 0);
       this._scheduleIdle(state);
+    }
+
+    // The new game screen opens by itself some seconds after a game, as the settings say.
+    _openLobbyLater(least = 0) {
+      if (this.preview || !this.isConnected) return;
+      clearTimeout(this._lobbyTimer);
+      const seconds = Math.min(Number(this._config.lobby_after) || 0, 600);
+      if (seconds > 0) this._lobbyTimer = setTimeout(() => this._openLobby(true), Math.max(seconds, least) * 1000);
     }
 
     _scheduleIdle(state) {
@@ -2884,10 +2913,11 @@ export function scoreboardCard(PadCard) {
         this._tournamentTick = counting ? setInterval(() => this._update(), 1000) : null;
       }
       // The new game screen, the idle panels, the match summary and the tournament need the room of the
-      // visit; an overlay between games shows none.
+      // visit; an overlay between games shows none. What a training plan brought leaves the keypad
+      // where it is, whose next dart takes its place.
       const away = !["game", "board"].includes(surface);
       const darts = visitThrows(visit).slice(-3);
-      const pad = this.preview || away ? null : this._pad(view, darts);
+      const pad = this.preview || (away && surface !== "plan") ? null : this._pad(view, darts);
       this._showWaits(!away && !this.preview && !overlay && gameState(view) === "running");
       el.pad.hidden = !pad;
       el.board.classList.toggle("with-pad", Boolean(pad));

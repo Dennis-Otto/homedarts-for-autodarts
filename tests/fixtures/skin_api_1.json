@@ -238,6 +238,7 @@
  "PlanStep.unit": "\"darts\" | \"hits\" | \"checkouts\" | \"points\"",
  "PlanStep.attempts": "number | null",
  "PlanStep.best": "number | null",
+ "PlanStep.boardBest": "boolean",
  "PlanStep.newBest": "boolean",
  "PlanStep.first": "boolean",
  "PlanStep.darts": "number",

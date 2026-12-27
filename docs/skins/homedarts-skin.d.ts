@@ -874,7 +874,7 @@ export interface PlanResult {
   scene: "planResult";
   /** The name of the plan, in the language of the user where it comes with HomeDarts. */
   name: string;
-  /** How it ended, in the language of the user: `Alex has done the training!`, or `2 of 4 steps done`. */
+  /** How it ended, in the language of the user: `Alex has done the training!`, or `2 of 4 steps done!`. */
   note: string;
   /** Who trained; `null` without a name. */
   player: { name: string; avatar: string | null } | null;
@@ -882,7 +882,7 @@ export interface PlanResult {
   completed: boolean;
   /** Darts thrown in the whole plan. */
   darts: number;
-  /** How long it took; `null` for less than half a minute. */
+  /** How long it took, without the pauses; `null` for less than half a minute. */
   minutes: number | null;
   /** On how many days in a row the player has trained, with today. */
   streak: number;
@@ -906,9 +906,11 @@ export interface PlanStep {
   attempts: number | null;
   /** The best before this step, in the same unit; `null` where there was none. */
   best: number | null;
-  /** Whether it is better than that. */
+  /** Whether that is the best of the board, as nothing is known of the player. */
+  boardBest: boolean;
+  /** Whether the value is better than that. */
   newBest: boolean;
-  /** The first result of its kind, with nothing to compare it with. */
+  /** The player has never played this training game before. */
   first: boolean;
   /** Darts thrown in the step. */
   darts: number;

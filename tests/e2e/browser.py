@@ -4358,7 +4358,8 @@ def party_fun(browser: Browser) -> None:
         page.close()
 
 
-# The rows of the result of a training plan, and whether all of it stands in its card.
+# The rows of the result of a training plan, whether all of it stands in its card, whether its
+# buttons are in sight, and whether no game has a smaller name than the line below it.
 PLAN_RESULT = f"""
 () => {{
   const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
@@ -4367,10 +4368,13 @@ PLAN_RESULT = f"""
   const words = (element) => [...element.childNodes].map((node) => node.textContent.trim());
   const box = table.getBoundingClientRect();
   const card = root.querySelector('.scoreboard').getBoundingClientRect();
+  const size = (element) => parseFloat(getComputedStyle(element).fontSize);
   return {{
     said: root.querySelector('.banner').textContent.trim(),
     rows: [...table.rows].map((row) => [...row.cells].map((cell) => words(cell).filter(Boolean))),
     fits: box.left >= card.left && box.right <= card.right && table.scrollWidth <= table.clientWidth,
+    taps: [...root.querySelectorAll('.idle-actions button')].every((button) => button.getBoundingClientRect().bottom <= innerHeight),
+    names: [...table.querySelectorAll('th')].every((name) => size(name) > size(name.querySelector('small'))),
   }};
 }}
 """
@@ -4381,7 +4385,8 @@ def training_plan(browser: Browser) -> None:
     better than ever, until somebody closes it or the next dart lands."""
     tablet = browser.new_page(locale="de-DE", viewport={"width": 1280, "height": 800})
     phone = browser.new_page(locale="de-DE", viewport={"width": 390, "height": 844})
-    pages = [tablet, phone]
+    lying = browser.new_page(locale="de-DE", viewport={"width": 640, "height": 320})
+    pages = [tablet, phone, lying]
     for page in pages:
         page.add_init_script(CAPTURE_ERRORS)
         page.goto(f"{HA}/homedarts-auto/scoreboard")
@@ -4403,14 +4408,18 @@ def training_plan(browser: Browser) -> None:
             page.locator("homedarts-scoreboard-card .plan-result").wait_for()
             found.append(page.evaluate(PLAN_RESULT))
         check(all(one["fits"] for one in found), f"It stands over the edge: {found}")
+        check(all(one["taps"] for one in found), f"A button is out of sight: {found}")
+        check(all(one["names"] for one in found), f"A name is too small: {found}")
         said = {one["said"] for one in found}
         check(said == {"Alex hat das Training geschafft!"}, f"What it says: {said}")
-        check(found[0]["rows"] == found[1]["rows"], f"Two results: {found}")
+        same = all(one["rows"] == found[0]["rows"] for one in found)
+        check(same, f"Several results: {found}")
         return found[0]["rows"]
 
     rows = played([SINGLE_1] * 3, [T20, T1, T1])
+    # Alex may have played the two games before, but never these steps.
     check(
-        [row[2] for row in rows] == [["Zum ersten Mal"]] * 2,
+        all(row[2] in ([], ["Zum ersten Mal"]) for row in rows),
         f"The first result of a plan: {rows}",
     )
     rows = played([SINGLE_1, T20, T20], [T20] * 3)

@@ -539,7 +539,7 @@ export function planResultView(state) {
     (step) => DRILLS.includes(step?.drill) && STEP_UNITS.includes(step.unit)
   );
   if (!named(result?.plan) || !steps.length) return null;
-  const minutes = Math.round((Date.parse(result.ended) - Date.parse(result.started)) / 60000);
+  const minutes = finite(result.minutes) ?? 0;
   return {
     key: result.plan,
     name: String(result.name),
@@ -559,8 +559,9 @@ export function planResultView(state) {
         value,
         attempts: finite(step.attempts),
         best,
+        boardBest: step.board_best === true,
         newBest: step.new_best === true,
-        first: value > 0 && best === null && !skipped && !stopped,
+        first: step.first === true,
         darts: finite(step.darts) ?? 0,
         hitRate: finite(step.hit_rate),
         skipped,

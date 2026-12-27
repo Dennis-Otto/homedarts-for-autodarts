@@ -28,6 +28,8 @@ RECORDS: dict[str, bool] = {
 }
 # Training games whose score is the record.
 SCORED_DRILLS = ("catch_40", "jdc_challenge", "singles", "treble_20")
+# Training games that a player can play to their end, with a record for whoever did it best.
+WHOLE_GAMES = ("around_the_clock", "bobs_27", "doubles", *SCORED_DRILLS)
 # Training games whose highest finish checked out is the record.
 FINISHED_DRILLS = ("checkout", "checkout_121")
 # Records of a leg, which its winner holds; the others are those of a visit, of a
@@ -86,6 +88,27 @@ def points_counted(score: int, worth: dict[str, Any] | None) -> int | None:
         return score
     counts = worth["unit"] == POINTS and worth["value"] <= score
     return worth["value"] if counts else None
+
+
+def whole_game(result: dict[str, Any]) -> tuple[str, float | int | None] | None:
+    """The record that a training game played to its end counts for, with its value: none
+    for Bob's 27 that was lost. None for a game without such a record."""
+    drill = result.get("drill")
+    if drill in ("around_the_clock", "doubles"):
+        return str(drill), _value(result.get("darts"))
+    if drill == "bobs_27":
+        completed = result.get("completed") is True
+        return "bobs_27", _value(result.get("score")) if completed else None
+    return (str(drill), _value(result.get("score"))) if drill in SCORED_DRILLS else None
+
+
+def better_of(
+    record: str, one: float | int | None, other: float | int | None
+) -> float | int | None:
+    """The better of two values of a record, or the only one."""
+    if one is None or other is None:
+        return other if one is None else one
+    return max(one, other) if RECORDS[record] else min(one, other)
 
 
 class PersonalRecords:
@@ -178,10 +201,7 @@ class PersonalRecords:
     def best_of(self, record: str, value: float | int | None) -> float | int | None:
         """The personal best of a record, or the value if that is better or the
         only one: a training game knows the best of its last results alone."""
-        best: float | int | None = self.bests.get(record, {}).get("value")
-        if best is None or value is None:
-            return value if best is None else best
-        return max(best, value) if RECORDS[record] else min(best, value)
+        return better_of(record, self.bests.get(record, {}).get("value"), value)
 
     # -- counting --------------------------------------------------------------
 
@@ -262,13 +282,8 @@ class PersonalRecords:
                 records.append((f"fewest_darts_{start}", _value(value("darts")), name))
             return records
         drill = value("drill")
-        if kind == "drill_finished" and drill in ("around_the_clock", "doubles"):
-            return [(str(drill), _value(value("darts")), None)]
-        if kind == "drill_finished" and drill == "bobs_27":
-            completed = value("completed") is True
-            return [("bobs_27", _value(value("score")) if completed else None, None)]
-        if kind == "drill_finished" and drill in SCORED_DRILLS:
-            return [(str(drill), _value(value("score")), None)]
+        if kind == "drill_finished" and (found := whole_game(attributes)):
+            return [(*found, None)]
         if kind == "checkout_attempt" and drill in FINISHED_DRILLS:
             success = value("success") is True
             return [(str(drill), _value(value("target")) if success else None, None)]
