@@ -1,7 +1,0 @@
-### Bug fixes
-
-- **A score typed after *Undo* is yours again.** If you took a visit back and then typed your finish with fewer darts than the visit had, the visit counted a second time, and your finish went to the next player. The same happened after darts typed one by one. Now the score takes the place of those darts.
-- **Every dart counts once for the day.** *Darts today*, the daily goal and the streak counted a visit twice when you undid several visits and played them again. A dart that fell out of the board counted for the day and for the week, and again once you entered it by hand. The training, the games and the player profiles were right. If you have built graphs of your own from the long-term statistics of *Darts today*, the darts of the day of this update count twice there, this one time.
-- **An undo over the end of the week leaves nothing behind.** The darts of the visits that you took back on Monday stayed in the weekly report of the new week.
-- **The first dart after a match says who threw it.** The event `dart_detected` of the dart that begins the next match had the name of the winner of the last one, so an automation could speak of the wrong player. Between two matches of a tournament, a dart has no name now, as it counts for nobody.
-- **Undo shows only where it takes something back.** When a player left with three darts in the board and one more dart landed on them, *Undo* was there and took back nothing.
