@@ -162,7 +162,7 @@ Niemand muss raten, was fair ist: **Fairer Start** in der [Spielauswahl](scorebo
 
 <img src="images/de/bot-match.webp" alt="Animation: ein 301-Match gegen den Bot auf der Anzeigetafel. Alex wirft und zieht die Darts, die drei Darts des Bots landen nacheinander, und Alex ist wieder am Board" width="760">
 
-Niemand zum Mitspielen? X01 und die Cricket-Spiele lassen sich gegen den Bot spielen: gegen einen, der etwa so gut spielt wie du, oder gegen einen Spieler, von jemandem, der zum allerersten Mal wirft, bis zum Profi.
+Niemand zum Mitspielen? Bei X01, den Cricket- und den Partyspielen spielt der Bot mit: einer, der etwa so gut spielt wie du, oder ein Spieler, von jemandem, der zum allerersten Mal wirft, bis zum Profi.
 
 - **Passt sich dir an** ist der Bot für die meisten und steht zuerst in der Liste. Er spielt etwa so gut wie du gerade und geht nach jeder Aufnahme mit: Wirfst du besser, dann er auch; wirfst du schlechter, dann er auch.
     - **Er beginnt mit dem, was er weiß.** Deine Statistik oder das, was du an diesem Abend geworfen hast, sagt es ihm vom ersten Dart an. Bei jemandem, den niemand kennt, beginnt er vorsichtig und weiß es nach ein paar Aufnahmen besser.
@@ -186,11 +186,16 @@ Niemand zum Mitspielen? X01 und die Cricket-Spiele lassen sich gegen den Bot spi
 - **Sein Name:** Jeder Bot hat einen Vornamen, und der Bildschirm schreibt ihn als *Nora (Bot)*, damit ihn niemand für einen Spieler hält; der Caller der Anzeigetafel sagt einfach Nora. Ein [Voice-Pack](automations.de.md#voice-packs-der-caller) ohne einen Sound für den Namen sagt „Bot“ und ruft einen Game Shot ohne beides. Ein neues Match bringt einen neuen Namen, eine Revanche behält ihn. Gefällt er dir nicht? Würfle mit dem Würfel neben dem Bot in der Spielauswahl. Kein Name kommt zweimal, bevor alle an der Reihe waren, und nie hat der Bot den Namen eines Spielers, auch nicht den Vornamen einer Nora K. oder von jemandem an deinen anderen Boards: Kommt jemand mit demselben dazu, nimmt der Bot einen anderen. Mit `bot_name` gibt ihm `homedarts.start_game` einen Namen deiner Wahl.
 - **Als Zahl:** *Average selbst einstellen* in der Spielauswahl, *Übungsspiel Bot-Stärke* und `bot_level` legen den 3-Dart-Average fest, den der Bot spielt, von 5 bis 120, mehr als der Saison-Average jedes Profis. `0` spielt ohne Bot. Stärken von 1 bis 4 gibt es nicht: In *Übungsspiel Bot-Stärke* setzt ein Schritt nach oben von 0 den Bot auf 5, ein Schritt nach unten von 5 schickt ihn nach Hause. Solange der Bot sich anpasst, zeigt *Übungsspiel Bot-Stärke* die Stärke, die er gerade spielt, und eine Zahl von Hand behält er. Sobald ein Spieler X01-Legs hat, stellt *Auf meinem Niveau* den Average der letzten 30 davon ein.
 - **In den Cricket-Spielen** spielt die Stärke die Marks pro Runde eines Spielers mit diesem Average, etwa ein Vierundzwanzigstel davon: 2,5 bei Stärke 60, 3,3 bei 80, 4,2 bei 100 und 5 bei 120. Bei [Wild Mouse](#wild-mouse) wirft ein Bot unter Stärke 40 auf 3 in a Bed wie einer der Stärke 40, denn mit der Streuung eines Anfängers landen drei Darts so gut wie nie im selben Feld; so verlängert 3 in a Bed sein Leg auf jeder Stärke nur um ein paar Aufnahmen.
-- **Sein Platz:** nach den Spielern. Mit dem Bot spielen bis zu drei Spieler, auch als vierter Spieler von zwei Teams; ein solches Team hat keinen Teamnamen. Wählst du X01 oder ein Cricket-Spiel für vier Spieler, während eine Bot-Stärke eingestellt ist, bittet dich die Meldung, erst Platz zu machen.
-- **Die Stärke ändern:** Während eines Matches spielt der Bot die neue Stärke ab seinem nächsten Dart. Den Bot dazuzusetzen oder mit `0` nach Hause zu schicken, beginnt ein neues Match; in Party- und Trainingsspielen, in denen er nicht mitspielt, ändert eine neue Stärke bis zum nächsten X01- oder Cricket-Spiel nichts.
+- **Bei den Partyspielen** spielt er wie ein Freund mehr am Board. Er zielt auf die Zahl der Runde, aufs Triple oder auf das große Single-Feld, wie es jemand seiner Stärke täte, versucht den Shanghai und geht bei Halve-It auf Nummer sicher, bis ein Dart getroffen hat. Beim Golf zielt er aufs Double und zieht seine Darts nach einem guten.
+- **Bei Killer und Gotcha hackt er auf niemandem herum.** Auf wessen Leben oder Punkte er es abgesehen hat, entscheidet der Zufall: Er wählt für jede Aufnahme neu und bleibt dann bis zu ihrem Ende bei diesem Spieler. Wer führt, kommt etwas öfter dran, bei Killer auch, wer schon Killer ist. Bei Gotcha hat jemand mit weniger als einem Zehntel der Zielpunktzahl nichts von ihm zu befürchten, außer ein Dart von ihm landet aus Versehen dort. Die Karten sagen, wen er jagt, etwa *jagt Sam*.
+- **Sein Platz:** nach den Spielern. Mit dem Bot spielen bis zu drei Spieler, auch als vierter Spieler von zwei Teams, und bei einem Partyspiel bis zu sieben; ein Team mit dem Bot hat keinen Teamnamen. Allein mit dem Bot kannst du auch Killer spielen.
+- **Spieler gehen vor.** Spielt ihr zu viert X01 oder ein Cricket-Spiel oder zu acht ein Partyspiel, setzt der Bot dieses Spiel aus: Er bleibt eingestellt und spielt wieder mit, sobald in einem neuen Spiel ein Platz frei ist, und die Spielauswahl sagt es.
+- **Bei einem Partyspiel muss ihn jemand dazuholen.** In der Spielauswahl steht der eingestellte Bot mit seinem ✕ schon da, und in einer Automation spielt er mit `bot`, `bot_level` oder `bot_name` mit. Ein Partyspiel, das anders beginnt, etwa mit *Übungsspiel Spiel*, läuft ohne ihn; stellst du *Übungsspiel Bot* vor dem ersten Dart ein, kommt er dazu und bleibt für die Partyspiele danach.
+- **Ein Leg gegen den Bot hat eine letzte Runde,** bei Killer, Round the World und Gotcha, damit niemand ewig auf einen Glückstreffer wartet: [die letzte Runde](#die-letzte-runde). In einem langen Leg wirft der Bot außerdem etwas schneller, ab der achten Runde und ab der 16. mit drei Fünfteln seiner Pause.
+- **Die Stärke ändern:** Während eines Matches spielt der Bot die neue Stärke ab seinem nächsten Dart. Den Bot dazuzusetzen oder mit `0` nach Hause zu schicken, beginnt ein neues Match; in einem Trainingsspiel, in dem er nicht mitspielt, ändert eine neue Stärke nichts bis zum nächsten Spiel, bei dem er dabei ist.
 - **Sein Zug:** Sind deine Darts gezogen, wirft der Bot seine drei Darts nacheinander, jeweils nach der Pause von *Übungsspiel Bot-Pause* (2 Sekunden), und sie erscheinen auf den Karten dort, wo sie gelandet sind. Wirfst du, während er am Board ist, wirft er den Rest seiner Aufnahme sofort.
 - **Wie er spielt:** wie ein Spieler: auf die Triple 20 zum Punkten, entlang des Checkout-Wegs zum Checken und auf einen [Stellwurf](#x01), wo es keinen Weg gibt; bei Cricket schließt er die Zahlen und punktet, solange er zurückliegt, und bei Hidden Cricket sucht er die noch verdeckten Zahlen. Mit Double-In eröffnet er mit einem Double, das gewinnt oder für seine Darts einen checkbaren Rest lässt, sonst mit der Double 20 oder, wo die Double 20 überwerfen würde, mit einem kleineren Double; mit Master-In eröffnet er mit der Triple 20, wo sie nicht überwirft. Er spielt den Out-Modus und den Bull-Modus des Legs. Ohne Double-Out und ohne Checkout nimmt er das größte Feld, das nicht überwirft. Er zielt immer auf die üblichen Checkout-Wege, auch mit *Übungsspiel persönliche Checkout-Wege*, und die Karten zeigen diese Wege in seinem Zug. Seine Darts streuen so stark wie die eines Spielers seiner Stärke. [Wie der Bot spielt](how-it-works.de.md#bot).
-- **Was zählt:** Die Darts des Bots zählen für niemandes Statistik, Bestleistungen oder Erfolge; das Ergebnis des Matches zählt in deinem Spielerprofil. Partyspiele, Trainingsspiele und Turniere laufen ohne Bot; nach einem Turnier kommt der Bot mit den übrigen Einstellungen des Übungsspiels zurück.
+- **Was zählt:** Die Darts des Bots zählen für niemandes Statistik, Bestleistungen oder Erfolge; das Ergebnis des Matches zählt in deinem Spielerprofil. Trainingsspiele und Turniere laufen ohne Bot; nach einem Turnier kommt der Bot mit den übrigen Einstellungen des Übungsspiels zurück.
 
 <img src="images/de/scoreboard-bot.png" alt="Anzeigetafel eines 301-Matches gegen den Bot: Alex spielt mit 169 Startpunkten und hat noch 169, und statt eines Checkouts zeigt die Karte T20 T20 S17 Rest 32; die Kachel des Bots heißt Nora (Bot) Stärke 80" width="760">
 
@@ -493,7 +498,7 @@ Sechs Kneipenklassiker und drei Spiele von play.autodarts.io für einen bis acht
 - Danach zählen nur Doubles. Wer das Double der eigenen Zahl trifft, ist für den Rest des Legs Killer. Vorher bewirken die Doubles der anderen nichts.
 - Ein Killer nimmt mit jedem Treffer auf das Double eines anderen ein Leben und verliert mit jedem Treffer auf das eigene eines, auch mit einem zweiten eigenen Double in der Aufnahme, die ihn zum Killer gemacht hat.
 - Wer keine Leben mehr hat, ist raus: Der Rest der Aufnahme bewirkt nichts, und der Wurf überspringt ihn von da an.
-- Wer als Letzter noch ein Leben hat, gewinnt sofort; spätere Darts der Aufnahme zählen nicht.
+- Wer als Letzter noch ein Leben hat, gewinnt sofort; spätere Darts der Aufnahme zählen nicht. Gegen den Bot, und auf Wunsch auch unter euch, ist das Leg spätestens nach 25 Runden vorbei: Dann gewinnt, wer die meisten Leben hat, und bei gleich vielen liegt ein Killer vor den anderen ([die letzte Runde](#die-letzte-runde)).
 - Killer führt keine Punkte: `turn_changed` und `leg_won` nennen stattdessen die `lives` des Spielers und ob er `killer` ist.
 
 ### Golf
@@ -533,8 +538,8 @@ Sechs Kneipenklassiker und drei Spiele von play.autodarts.io für einen bis acht
 
 - Jeder Spieler geht für sich einmal ums Board: die Zahlen 1 bis 20, dann das Bull. *Übungsspiel Round-the-World-Reihenfolge* spielt 1 bis 20 (`ascending`, der Standard), 20 bis 1 (`descending`) oder die Zahlen in jedem Leg in einer neuen zufälligen Reihenfolge (`random`); das Bull kommt immer zuletzt. Eine Änderung startet ein Round-the-World-Spiel neu.
 - Jedes Feld des Ziels erledigt es, und der nächste Dart zielt auf das nächste Ziel, auch innerhalb einer Aufnahme. Single-Bull und Bullseye erledigen beide das Bull.
-- Jeder Treffer bringt seine Punkte, ein Triple 3 also neun. Die Kacheln zeigen die Punkte und wie viele der 21 Ziele jeder Spieler geschafft hat.
-- Wer zuerst das Bull erledigt, gewinnt sofort; spätere Darts der Aufnahme zählen nicht.
+- Jeder Treffer bringt seine Punkte, ein Triple 3 also neun. Die Kacheln zeigen die Punkte und wie viele der 21 Ziele jeder Spieler geschafft hat; in einem Leg mit letzter Runde sind die Ziele die große Zahl, weil sie es dann entscheiden.
+- Wer zuerst das Bull erledigt, gewinnt sofort; spätere Darts der Aufnahme zählen nicht. Gegen den Bot, und auf Wunsch auch unter euch, ist das Leg spätestens nach 20 Runden vorbei: Dann gewinnt, wer die meisten Ziele geschafft hat ([die letzte Runde](#die-letzte-runde)).
 
 ### Gotcha
 
@@ -545,12 +550,21 @@ Sechs Kneipenklassiker und drei Spiele von play.autodarts.io für einen bis acht
 - Ein Dart, der über die Zielpunktzahl hinausgeht, mit Double- oder Master-Out 1 übrig lässt oder das Ziel mit einem Dart erreicht, den der Out-Modus nicht nimmt, überwirft die Aufnahme: Sie zählt nichts.
 - **Gotcha:** Ein Dart, der dich genau auf die Punktzahl eines anderen Spielers bringt, schickt diesen auf 0 zurück. Eine überworfene Aufnahme nimmt ihre Gotchas zurück.
 - Die Kacheln zeigen die Punkte jedes Spielers und was ihm noch fehlt. Wer zuerst auscheckt, gewinnt sofort.
-- Anders als auf play.autodarts.io hat Gotcha hier kein Rundenlimit: *Übungsspiel maximale Runden* gilt nur für X01, und ein Leg läuft, bis jemand auscheckt.
+- Unter euch läuft ein Leg, bis jemand auscheckt, anders als auf play.autodarts.io; *Übungsspiel maximale Runden* gilt nur für X01. Gegen den Bot, und auf Wunsch auch unter euch, ist es bis 301 spätestens nach 20 Runden vorbei, und je 40 Punkte mehr eine Runde später: Dann gewinnt, wer die meisten Punkte hat ([die letzte Runde](#die-letzte-runde)).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/de/gotcha-rules-dark.png">
   <img src="images/de/gotcha-rules-light.png" alt="Was ein Dart bei Gotcha bewirkt: Ein Dart zählt seine Punkte dazu. Über die Zielpunktzahl hinaus, bei 1 Rest mit Double- oder Master-Out oder auf der Zielpunktzahl mit einem Dart, der nicht zum Out-Modus passt, ist die Aufnahme überworfen und zählt nichts, auch ihre Gotchas nicht. Auf der Zielpunktzahl mit einem passenden Dart gewinnt der Spieler das Leg. Darunter fällt jeder andere Spieler mit genau der neuen Punktzahl auf 0 zurück, und der nächste Dart folgt" width="460">
 </picture>
+
+### Die letzte Runde
+
+Killer, Round the World und Gotcha laufen, bis es jemand geschafft hat, und das kann bei Anfängern eine Stunde dauern. Deshalb hat ein Leg gegen den Bot eine letzte Runde: 25 Runden Killer, 20 Runden Round the World und 20 Runden Gotcha bis 301. Wer ab und zu trifft, ist bis dahin längst fertig; ein Leg von zwei Anfängern endet nach höchstens etwa einer Viertelstunde.
+
+- **Ihr wisst es von Anfang an:** Die Karten zeigen die Runde und wie viele es sind. Die letzten Runden zählt die Anzeigetafel in einer großen Zeile herunter: *Noch 3 Runden*, *Noch 2 Runden* und *Letzte Runde: Wer dann vorn liegt, gewinnt*, bei Round the World *Wer dann die meisten Ziele hat, gewinnt*.
+- **Alle werfen gleich oft:** Das Leg endet, wenn der letzte Spieler der Runde geworfen hat. Dann gewinnt, wer vorn liegt, bei Killer nach den Leben, bei Round the World nach den Zielen und bei Gotcha nach den Punkten.
+- **Bei Gleichstand geht es weiter:** Die Spieler an der Spitze spielen Zusatzrunden mit je drei Darts, wohin sie wollen, und die höchste Aufnahme gewinnt. Solange es auch da gleich steht, kommt noch eine.
+- **Auf Wunsch auch unter euch:** Schalte *Mit letzter Runde* in der Spielauswahl oder *Übungsspiel letzte Runde* ein, oder starte ein Spiel mit `last_round: true`. Standardmäßig ist es aus, eure Spiele behalten also ihre Regeln. Eine Änderung startet eines dieser Spiele neu; mit dem Bot gibt es immer eine letzte Runde.
 
 ## Trainingsspiele
 

@@ -16,7 +16,7 @@ from hypothesis.stateful import (
 )
 
 from custom_components.homedarts.board import bed_name
-from custom_components.homedarts.bot import Bot, aim
+from custom_components.homedarts.bot import Bot
 from custom_components.homedarts.cricket import CRICKET_GAMES, MARKS_TO_CLOSE
 from custom_components.homedarts.drills import DRILLS, RESULTS
 from custom_components.homedarts.manual import ManualDarts, parse_bed
@@ -190,17 +190,12 @@ class PracticeMachine(RuleBasedStateMachine):
         if not self.game.bot_up:
             return
         bot = Bot(random.Random(seed))
-        while True:
-            snapshot = self.game.snapshot()
-            thrown = len(self.darts)
-            if snapshot["bull_off"] and thrown:
-                break
-            if thrown == 3 or snapshot.get("bust") or snapshot.get("won"):
-                break
+        while aim := self.game.bot_aim(len(self.darts)):
             dart, position = bot.throw(
-                aim(snapshot),
+                aim.bed,
                 self.game.bot_throws,
-                cricket=snapshot["game"] in CRICKET_GAMES,
+                cricket=self.game.bot_marks,
+                three_in_a_bed=aim.easy,
                 closer=self.game.bot_closer,
             )
             self.darts.append(bed_name(dart["number"], dart["multiplier"]))
@@ -343,15 +338,15 @@ class PracticeMachine(RuleBasedStateMachine):
             assert snapshot["bot"] is None
             assert game.humans == len(game.players)
             return
-        assert seat == len(game.players) - 1 and 1 <= game.humans <= MAX_PLAYERS - 1
+        assert seat == len(game.players) - 1 and 1 <= game.humans <= game.seats - 1
         assert (
             snapshot["bot"].items()
             >= {"player": seat + 1, "level": game.bot_level}.items()
         )
         assert snapshot["scores"][seat]["bot"] is True
         assert snapshot["scores"][seat]["name"] is None
-        # The bot plays X01 and the Cricket games only.
-        assert snapshot["game"] in (*GAMES, *CRICKET_GAMES)
+        # The bot plays every game but the training games.
+        assert snapshot["game"] not in DRILLS
         assert all(
             not match["players"][seat].get("name")
             for match in game.profiles.matches
@@ -507,23 +502,19 @@ class VisitMachine(RuleBasedStateMachine):
         if self.game.bot_up and self.manual.board_darts(state):
             # The player throws while the bot is at the board: it finishes first.
             before = self.manual.held(state)
-            while not self.bot_done():
-                self.bot_dart()
+            while self.bot_dart():
                 self.follow(before)
             self.manual.end_visit()
             self.follow(before)
         self.follow(state)
 
-    def bot_done(self) -> bool:
-        snapshot = self.game.snapshot()
-        thrown = self.manual.bot_darts()
-        if snapshot["bull_off"]:
-            return thrown >= 1
-        return thrown >= 3 or snapshot["bust"] or snapshot["won"]
-
-    def bot_dart(self) -> None:
-        dart, position = self.bot.throw(aim(self.game.snapshot()), 60)
+    def bot_dart(self) -> bool:
+        aim = self.game.bot_aim(self.manual.bot_darts())
+        if aim is None:
+            return False
+        dart, position = self.bot.throw(aim.bed, 60)
         self.manual.add(dart, position, "bot")
+        return True
 
     @rule(bed=st.sampled_from(BEDS))
     def throw(self, bed) -> None:
@@ -584,10 +575,8 @@ class VisitMachine(RuleBasedStateMachine):
         """The bot throws a dart or ends its visit, as its timer does."""
         if not self.game.bot_up:
             return
-        if self.bot_done():
+        if not self.bot_dart():
             self.manual.end_visit()
-        else:
-            self.bot_dart()
         self.observe()
 
     @rule()

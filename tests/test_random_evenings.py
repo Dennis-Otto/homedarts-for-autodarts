@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable
 
 import pytest
 
-from .evenings import PARTIES, X01_GAMES, Evening
+from .evenings import OPEN, PARTIES, X01_GAMES, Evening
 from .local_helpers import SECOND_BASE, board, setup_local
 from .referee import CRICKETS, DRILLS
 
@@ -28,10 +28,21 @@ async def play(evening: Evening, games: tuple[str, ...], visits: int = 10) -> No
             await evening.play_visit()
 
 
+def slowly(game: str) -> Callable[[Evening], Awaitable[None]]:
+    """Beginners at a game that only its last round brings to an end."""
+
+    async def played(evening: Evening) -> None:
+        evening.slow = True
+        await play(evening, (game,), 80)
+
+    return played
+
+
 KINDS: dict[str, Callable[[Evening], Awaitable[None]]] = {
     "x01": lambda evening: play(evening, X01_GAMES, 20),
     "cricket": lambda evening: play(evening, CRICKETS),
     "party": lambda evening: play(evening, PARTIES),
+    **{f"last_round_of_{game}": slowly(game) for game in OPEN},
     "training": lambda evening: play(evening, tuple(DRILLS), 6),
     "plan": lambda evening: evening.play_plan(),
     "round_robin": lambda evening: evening.play_cup("round_robin", 4),

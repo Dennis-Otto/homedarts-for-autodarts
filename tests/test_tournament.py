@@ -1064,7 +1064,7 @@ def test_stored_settings_to_come_back_to_are_checked():
     good = PracticeGame().settings()
     assert valid_settings(good) == good
     assert valid_settings({**good, "names": ["{Zoe}", "", "", ""]})["names"][0] == "Zoe"
-    # Up to version 2.24, no bot adapted to its players; without a level, none is there.
+    # Up to version 2.20, no bot adapted to its players; without a level, none is there.
     old = {key: good[key] for key in good if key not in ("bot_adapts", "bot_mood")}
     assert valid_settings(old) == good
     odd = {**good, "bot_adapts": True, "bot_mood": "angry"}

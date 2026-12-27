@@ -24,6 +24,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 
+from custom_components.homedarts.board import RADIUS_MM
 from custom_components.homedarts.bot import Bot
 from custom_components.homedarts.local_api import board_state
 
@@ -68,6 +69,8 @@ PARTIES = (
     "round_the_world",
     "gotcha",
 )
+# Those that go on until somebody has done it, but for a last round.
+OPEN = ("killer", "round_the_world", "gotcha")
 # The bots by their level; the first one plays as well as the players do.
 BOTS = {
     "adaptive": 0,
@@ -168,6 +171,22 @@ def bed_of(name: str) -> Dart:
     return Dart(int(name[1:]), " SDT".index(name[0]))
 
 
+class Machine(Bot):
+    """The bot, and how far from the middle its darts landed, in millimeters: no event
+    tells an inner single from an outer one."""
+
+    def __init__(self, rng: random.Random) -> None:
+        super().__init__(rng)
+        self.radii: list[float] = []
+
+    def throw(
+        self, *args: Any, **more: Any
+    ) -> tuple[dict[str, Any], tuple[float, float]]:
+        dart, spot = super().throw(*args, **more)
+        self.radii.append(math.hypot(*spot) * RADIUS_MM)
+        return dart, spot
+
+
 def place_of(dart: Dart, rng: random.Random) -> tuple[float, float]:
     """A spot in the bed, in millimeters."""
     if dart.bed == "MISS":
@@ -227,6 +246,8 @@ class Evening:
         # Darts in the pause of a tournament belong to no match of it.
         self.loose = False
         self.slept = False
+        # Players who hardly ever hit, so that the legs come to their last round.
+        self.slow = False
         # Which of the bots it is; None for one at an average of its own.
         self.figure: str | None = None
         # What the board sees: also darts of visits that have ended already.
@@ -278,7 +299,7 @@ class Evening:
         order draws it from the chance that everybody shares."""
         random.seed(self.luck.random())
         games = self.coordinator.games
-        games.bot = Bot(self.luck)
+        self.machine = games.bot = Machine(self.luck)
         games.practice.rng = games.practice.rival.rng = self.luck
         for drill in games.practice.drills.values():
             if hasattr(drill, "_rng"):
@@ -796,6 +817,8 @@ class Evening:
         party = game in PARTIES
         most = 8 if party else 4
         count = min(most, rng.choice((1, 2, 2, 2, 3, 4, 4, 5, 6, 8)))
+        if self.slow:
+            count = min(count, 2)
         if game == "killer":
             count = max(2, count)
         names = rng.sample(NAMES, count)
@@ -807,7 +830,7 @@ class Evening:
         }
         rules: dict[str, Any] = {}
         starts = None
-        bot = not party and count < 4 and rng.random() < 0.3
+        bot = count < most and rng.random() < (0.6 if self.slow else 0.3)
         if bot:
             setup["bot"] = self.figure = rng.choice((*BOTS, "adaptive", "adaptive"))
             setup["bot_mood"] = rng.choice(("kind", "even", "tough"))
@@ -850,11 +873,13 @@ class Evening:
             setup["order"] = way
         elif game == "gotcha":
             rules = {
-                "target": rng.choice((101, 150, 301)),
+                "target": rng.choice((101, 150, 301, 501)),
                 "out_mode": rng.choice(("double", "straight", "master")),
             }
             setup["target_score"] = rules["target"]
             setup["out_mode"] = rules["out_mode"]
+        if game in OPEN:
+            setup["last_round"] = rules["ends"] = self.slow or rng.random() < 0.3
         setup["teams"] = teams
         if teams and count == 4:
             # Two teams need four players at the board.
@@ -911,6 +936,8 @@ class Evening:
             return MISS
         if self.drill is not None:
             return self.aim_in_training(self.drill)
+        if self.slow and table and table.passes and rng.random() < 0.93:
+            return MISS
         if table is None or table.winner is not None or rng.random() < 0.25:
             return self._single(rng.choice(BEDS))
         leg, done = table.look(self.playing)
@@ -1015,7 +1042,8 @@ class Evening:
         if self.manual and rng.random() < 0.2 and await self.enter_score():
             self.check()
             return
-        if rng.random() < 0.02 and len(self.board) == 3:
+        # Without a visit, whoever threw these darts has gone home.
+        if rng.random() < 0.02 and len(self.board) == 3 and self.visit:
             await self.fourth()
             self.check()
         await self.end()
@@ -1078,12 +1106,18 @@ class Evening:
 
     def hear(self) -> int:
         """Takes in what the bot has thrown since; how many visits it ended."""
-        ended = 0
-        for kind, details in self.events[self.heard :]:
+        ended, thrown = 0, 0
+        for at, (kind, details) in enumerate(self.events):
             if not details.get("bot"):
                 continue
+            thrown += kind == "dart_detected"
+            if at < self.heard:
+                continue
             if kind == "dart_detected":
-                self.bot_visit.append(bed_of(details["segment"]))
+                dart = bed_of(details["segment"])
+                if dart.multiplier == 1:
+                    dart = dart._replace(inner=self.machine.radii[thrown - 1] < 103)
+                self.bot_visit.append(dart)
             elif kind == "visit_completed":
                 darts, self.bot_visit = self.bot_visit, []
                 self._book(darts, bot=True)

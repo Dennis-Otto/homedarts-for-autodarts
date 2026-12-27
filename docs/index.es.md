@@ -98,7 +98,7 @@ HomeDarts for Autodarts es un proyecto no oficial de la comunidad, sin relación
 
     ---
 
-    Torneos de tres a 32 jugadores, como todos contra todos con clasificación, eliminación directa, doble eliminación o grupos y eliminación directa, en una diana o en varias a la vez, y un bot que se adapta a ti contra el que jugar X01 y Cricket.
+    Torneos de tres a 32 jugadores, como todos contra todos con clasificación, eliminación directa, doble eliminación o grupos y eliminación directa, en una diana o en varias a la vez, y un bot que se adapta a ti y juega contigo a X01, Cricket y los juegos de fiesta.
 
     [:octicons-arrow-right-24: Tournaments](games.md#tournaments) · [The bot](games.md#playing-against-the-bot)
 

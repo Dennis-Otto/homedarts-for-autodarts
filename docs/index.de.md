@@ -98,7 +98,7 @@ HomeDarts for Autodarts ist ein inoffizielles Community-Projekt ohne Verbindung 
 
     ---
 
-    Turniere mit drei bis 32 Spielern, jeder gegen jeden mit Tabelle, im K.-o.-System, im Doppel-K.-o.-System oder in Gruppen mit K.-o.-System, an einem Board oder auf mehreren Boards zugleich, und ein Bot als Gegner bei X01 und Cricket, der sich dir anpasst.
+    Turniere mit drei bis 32 Spielern, jeder gegen jeden mit Tabelle, im K.-o.-System, im Doppel-K.-o.-System oder in Gruppen mit K.-o.-System, an einem Board oder auf mehreren Boards zugleich, und ein Bot, der sich dir anpasst und bei X01, Cricket und den Partyspielen mitspielt.
 
     [:octicons-arrow-right-24: Turniere](games.de.md#turniere) · [Der Bot](games.de.md#gegen-den-bot-spielen)
 

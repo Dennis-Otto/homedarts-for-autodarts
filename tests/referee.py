@@ -509,9 +509,59 @@ class Golf(Party):
             self.points[seat] += 5
 
 
-class Killer(Party):
+class Open(Party):
+    """A game until somebody has done it. With a last round, whoever is ahead after it
+    has won; after a tie the game stands still, and those at the top play extra rounds,
+    of which the highest visit wins."""
+
+    last = 20
+
     def setup(self) -> None:
         super().setup()
+        self.rounds = self.last if self.rules["ends"] else None
+        self.tied = False
+        # What the players of an extra round have thrown in it.
+        self.shots = [0] * self.seats
+
+    def throw(self, seat: int, darts: list[Dart]) -> Outcome:
+        if not self.tied:
+            return super().throw(seat, darts)
+        self.shots[seat] = sum(dart.value for dart in darts[:3])
+        return Outcome(used=len(darts[:3]))
+
+    def stand(self, seat: int) -> tuple[int, ...]:
+        """How far a player is."""
+        return (self.points[seat],)
+
+    def drop(self, seat: int) -> None:
+        super().drop(seat)
+        del self.shots[seat]
+
+    def round_over(self, outcome: Outcome) -> None:
+        if self.rounds is None or self.done < self.rounds:
+            return
+        stands = {
+            seat: (self.shots[seat],) if self.tied else self.stand(seat)
+            for seat in self.throwing
+        }
+        best = max(stands.values())
+        self.among = [seat for seat, stand in stands.items() if stand == best]
+        if len(self.among) == 1:
+            outcome.winner = self.among[0]
+        self.tied, self.shots = True, [0] * self.seats
+
+    def limit(self) -> dict[str, Any]:
+        among = [seat + 1 for seat in self.throwing] if self.tied else None
+        return {"rounds": self.rounds, "playoff": among}
+
+
+class Killer(Open):
+    last = 25
+
+    def setup(self) -> None:
+        super().setup()
+        # Whether the visit picks a number: such a one belongs to no round.
+        self.picks = False
         self.number = [0] * self.seats
         self.lives = [3] * self.seats
         self.killer = [False] * self.seats
@@ -525,6 +575,8 @@ class Killer(Party):
         if self.choosing:
             return super().leave(seat)
         self.lives[seat] = 0
+        self.among = [one for one in self.among if one != seat]
+        self.turn_round(Outcome())
         return False
 
     def drop(self, seat: int) -> None:
@@ -533,8 +585,20 @@ class Killer(Party):
 
     def next_up(self, seat: int) -> int:
         seat %= self.seats
-        ready = self.lives[seat] and not self.choosing
+        ready = seat in self.throwing and not self.choosing
         return seat if ready or not self.number[seat] else self.after(seat)
+
+    @property
+    def throwing(self) -> list[int]:
+        return [seat for seat in self.among if self.lives[seat]]
+
+    def close(self, seat: int, outcome: Outcome) -> None:
+        if not self.picks:
+            super().close(seat, outcome)
+
+    def stand(self, seat: int) -> tuple[int, ...]:
+        # With as many lives, a killer is ahead of the others.
+        return self.lives[seat], int(self.killer[seat])
 
     @property
     def last_one(self) -> int | None:
@@ -542,6 +606,7 @@ class Killer(Party):
         return alive[0] if len(alive) == 1 and not self.choosing else None
 
     def throw(self, seat: int, darts: list[Dart]) -> Outcome:
+        self.picks = self.choosing
         if self.last_one is not None:
             # The others have gone home: this one has won before the first dart.
             return Outcome(winner=self.last_one if darts else None)
@@ -575,8 +640,8 @@ class Killer(Party):
         if waits[seat]:
             return seat
         following = (seat + 1) % self.seats
-        may = waits if any(waits) else [lives > 0 for lives in self.lives]
-        while not may[following]:
+        may = [one for one in range(self.seats) if waits[one]] or self.throwing
+        while following not in may:
             following = (following + 1) % self.seats
         return following
 
@@ -591,7 +656,7 @@ class Killer(Party):
         ]
 
 
-class RoundTheWorld(Party):
+class RoundTheWorld(Open):
     def setup(self) -> None:
         super().setup()
         self.at = [0] * self.seats
@@ -606,6 +671,9 @@ class RoundTheWorld(Party):
             done.winner = seat
         return done.winner is not None
 
+    def stand(self, seat: int) -> tuple[int, ...]:
+        return (self.at[seat],)
+
     def drop(self, seat: int) -> None:
         super().drop(seat)
         del self.at[seat]
@@ -617,7 +685,12 @@ class RoundTheWorld(Party):
         ]
 
 
-class Gotcha(Party):
+class Gotcha(Open):
+    def setup(self) -> None:
+        # One round more for every 40 points above 301.
+        self.last = 20 + max(0, self.rules["target"] - 301) // 40
+        super().setup()
+
     def throw(self, seat: int, darts: list[Dart]) -> Outcome:
         before = list(self.points)
         done = super().throw(seat, darts)
@@ -893,7 +966,9 @@ class Table:
                 or range(20, 9 if game == "tactics" else 14, -1),
                 wild=[one for one in wild if one] if game == "wild_mouse" else [],
             )
-        return PARTY[game](seats, **rules)
+        # Against the bot, a leg always has a last round.
+        ends = rules.get("ends", False) or any(seat.bot for seat in self.seats)
+        return PARTY[game](seats, **{**rules, "ends": ends})
 
     def side(self, seat: int) -> list[int]:
         return [seat % 2, seat % 2 + 2] if self.teams else [seat]
@@ -1211,6 +1286,7 @@ class Table:
             "won": done.winner is not None,
             "starter": self.starter + 1,
             "round": leg.round,
+            **(leg.limit() if isinstance(leg, Open) else {}),
             "scores": [
                 {
                     "legs": seat.legs,

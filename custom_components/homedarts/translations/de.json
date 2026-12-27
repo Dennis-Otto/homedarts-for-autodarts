@@ -496,6 +496,9 @@
       },
       "practice_bermuda_halve_on_miss": {
         "name": "Übungsspiel Bermuda halbieren ohne Treffer"
+      },
+      "practice_last_round": {
+        "name": "Übungsspiel letzte Runde"
       }
     },
     "select": {
@@ -1254,9 +1257,6 @@
     "invalid_bot_level": {
       "message": "Die Bot-Stärke ist 0 (kein Bot) oder ein 3-Dart-Average von 5 bis 120."
     },
-    "bot_seat": {
-      "message": "Mit dem Bot spielen bis zu drei Spieler: Der Bot nimmt den vierten Platz ein."
-    },
     "too_many_players": {
       "message": "Dieses Spiel nimmt höchstens {count} Spieler; Partyspiele bis zu acht."
     },
@@ -1811,6 +1811,10 @@
           "name": "Bermuda halbieren",
           "description": "Bermuda: Eine Aufnahme ohne Treffer halbiert die Punkte, wie bei play.autodarts.io. Aus behält die Punkte."
         },
+        "last_round": {
+          "name": "Letzte Runde",
+          "description": "Killer, Round the World und Gotcha: Wer nach einer letzten Runde vorn liegt, gewinnt das Leg, damit es nie zu lange dauert. Gegen den Bot hat ein Leg immer eine."
+        },
         "order": {
           "name": "Round-the-World-Reihenfolge",
           "description": "Die Reihenfolge der Zahlen in Round the World vor dem Bull: 1 bis 20, 20 bis 1 oder zufällig."
@@ -1821,7 +1825,7 @@
         },
         "bot": {
           "name": "Bot",
-          "description": "Gegen wen du in X01 und den Cricket-Spielen spielst: gegen einen, der sich dir anpasst und nach jeder Aufnahme etwa so gut spielt wie du, oder gegen einen Spieler, von jemandem, der zum allerersten Mal wirft, bis zum Profi. Nicht zusammen mit der Bot-Stärke."
+          "description": "Gegen wen du in X01, den Cricket- und den Partyspielen spielst: gegen einen, der sich dir anpasst und nach jeder Aufnahme etwa so gut spielt wie du, oder gegen einen Spieler, von jemandem, der zum allerersten Mal wirft, bis zum Profi. Nicht zusammen mit der Bot-Stärke."
         },
         "bot_mood": {
           "name": "Bot-Laune",
@@ -1833,7 +1837,7 @@
         },
         "bot_level": {
           "name": "Bot-Stärke",
-          "description": "Gegen den Bot spielen, in X01 und den Cricket-Spielen: der 3-Dart-Average, den er spielt, 5 bis 120; 0 spielt ohne Bot. Der Bot wirft nach den Spielern. Nicht zusammen mit Bot."
+          "description": "Gegen den Bot spielen, in X01, den Cricket- und den Partyspielen: der 3-Dart-Average, den er spielt, 5 bis 120; 0 spielt ohne Bot. Der Bot wirft nach den Spielern. Nicht zusammen mit Bot."
         }
       }
     },

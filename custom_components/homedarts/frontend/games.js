@@ -37,6 +37,10 @@ export function botView(bot) {
     mood: named(bot.mood),
     trend: ["up", "down"].includes(bot.trend) ? bot.trend : null,
     closer: bot.closer === true,
+    // In a party game, while it is at the board: the bed it aims at, and the player whose
+    // life or points that dart is to cost.
+    aim: named(bot.aim),
+    after: Number.isInteger(bot.after) ? bot.after : null,
   };
 }
 
@@ -429,6 +433,13 @@ export const SCORECARD_GAMES = ["golf", "baseball"];
 export const BOARD_NUMBERS = Array.from({ length: 20 }, (_, index) => index + 1);
 
 // A party game of the remaining-score sensor, which has no state then.
+// The party games that last until somebody has done it, or until a last round where the leg
+// has one.
+export const OPEN_GAMES = ["killer", "round_the_world", "gotcha"];
+
+// Their extra rounds after a tie, in which nothing but the points of a visit counts.
+export const pointsDecide = (party) => Boolean(party.playoff) && OPEN_GAMES.includes(party.kind);
+
 export function partyView(state) {
   const attributes = state?.attributes || {};
   if (!state || state.state === "unavailable" || !PARTY_GAMES.includes(attributes.game)) return null;
@@ -437,6 +448,7 @@ export function partyView(state) {
     .map((score) => ({
       player: score.player,
       name: named(score.name),
+      ...botOf(score),
       points: finite(score.points) ?? 0,
       legs: finite(score.legs) ?? 0,
       sets: finite(score.sets) ?? 0,
@@ -447,9 +459,12 @@ export function partyView(state) {
       // Round the World: the targets done; Gotcha: the points left to the target score.
       progress: Number.isInteger(score.progress) ? score.progress : null,
       left: Number.isInteger(score.left) ? score.left : null,
+      // What was thrown in the extra round of an open game, once it was.
+      thrown: Number.isInteger(score.playoff_points) ? score.playoff_points : null,
     }));
   return {
     kind: attributes.game,
+    bot: botView(attributes.bot),
     // How Gotcha has to be finished, and whether a visit without a hit halves the points, as
     // in Halve-It always and in Bermuda unless it is played without.
     outMode: attributes.game === "gotcha" ? outModeOf(attributes) : null,
@@ -549,9 +564,11 @@ export function targetBeds(target) {
 }
 
 // Beds to aim at in a party game: a number, any double or treble, the bull, or
-// the doubles a killer hunts.
+// the doubles a killer hunts; and only its own bed while the bot throws.
 export function partyBeds(party) {
   if (!party || party.won || party.winner !== null || party.needsPlayers) return [];
+  if (party.bot?.aim) return hitBeds(party.bot.aim);
+  if (pointsDecide(party)) return [];
   if (party.kind === "killer") {
     if (party.phase === "choose") return [];
     if (party.target) return hitBeds(party.target);
@@ -738,6 +755,12 @@ export function nameHtml(ui, score, match) {
   const cut = name.lastIndexOf(" (");
   return `<span class="bot-name"><span>${escapeHtml(name.slice(0, cut))}</span> <span>${escapeHtml(name.slice(cut + 1))}</span></span>`;
 }
+
+// Whom the bot goes for with its next darts, in Killer and in Gotcha; nothing for anybody else.
+export const botHunts = (party, ui) => {
+  const prey = party.scores.find((score) => score.player === party.bot?.after);
+  return prey ? fill(ui.t("bot_after"), { name: playerName(ui, prey, true) }) : "";
+};
 
 // The Cricket game as players call it: Cricket, Cut-Throat Cricket, Tactics.
 export const cricketTitle = (t, kind) => t(kind === "cricket" ? "cricket" : `cricket_${kind}`);

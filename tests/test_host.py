@@ -256,6 +256,51 @@ def test_more_than_two_and_one_against_the_bot():
     assert bot.lines() == {"bot": (1, None)}
 
 
+@pytest.mark.parametrize("bot_wins", [False, True])
+@pytest.mark.parametrize("people", [1, 2, 3])
+@pytest.mark.parametrize(
+    ("game", "hits"),
+    [
+        # The last round decides the first two.
+        ("round_the_world", "S1 S2 S3"),
+        ("gotcha", "S1 S2 S3"),
+        ("shanghai", "S1 D1 T1"),
+    ],
+)
+def test_the_bot_of_a_party_game_is_nobody_of_the_room(game, hits, people, bot_wins):
+    """The host knows it as the one opponent of a single player, and counts nobody but
+    the people."""
+    party = Evening(game, people, legs_to_win=2)
+    match = party.game
+    match.sayings.of = lambda scene: None
+    match.set_bot(40)
+    assert match.bot_seat == people and match.bot_name
+    true = host.opening(match.seats_taken, match.sayings, match.profiles, party.now)
+    assert ("bot" in true) is (people == 1)
+    assert ("three" in true) is ("each" in true) is (people == 3)
+    # Two people and the bot are no duel.
+    assert "two" not in true
+    match.facts.open(party.now)
+    winner = people if bot_wins else 0
+    # The board keeps only the last ones, and a leg can take twenty rounds.
+    said = {fact["id"]: fact for fact in party.facts()}
+    while not match.over:
+        party.throw(hits if match.current == winner else "MISS")
+        said |= {fact["id"]: fact for fact in party.facts()}
+    assert match.winner == winner
+    silence(party)
+    said |= {fact["id"]: fact for fact in party.facts()}
+    # He has no words for two people and the bot who are about to begin, as in X01.
+    moments = [*([host.MATCH] if people != 2 else []), host.BREAK, host.NEXT]
+    assert [fact["moment"] for fact in said.values()] == moments
+    for fact in said.values():
+        for line in fact["say"].values():
+            # Whoever is named is one of the people, or the bot against a single one.
+            who = [("{name}", "seat"), ("{other}", "other")]
+            named = {fact[of] for mark, of in who if mark in BY_ID[line].say}
+            assert people == 1 or people + 1 not in named, BY_ID[line]
+
+
 def test_the_room_is_greeted_where_somebody_named_it():
     party = Party()
     party.game.evening.clear()

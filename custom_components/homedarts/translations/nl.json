@@ -496,6 +496,9 @@
       },
       "practice_bermuda_halve_on_miss": {
         "name": "Oefenspel Bermuda halveren zonder treffer"
+      },
+      "practice_last_round": {
+        "name": "Oefenspel laatste ronde"
       }
     },
     "select": {
@@ -1254,9 +1257,6 @@
     "invalid_bot_level": {
       "message": "Het botniveau is 0 (geen bot) of een 3-dart-gemiddelde van 5 tot 120."
     },
-    "bot_seat": {
-      "message": "Met de bot spelen maximaal drie spelers: de bot neemt de vierde plaats in."
-    },
     "too_many_players": {
       "message": "Dit spel neemt maximaal {count} spelers; partyspellen tot acht."
     },
@@ -1811,6 +1811,10 @@
           "name": "Bermuda halveren",
           "description": "Bermuda: een beurt zonder treffer halveert de punten, zoals op play.autodarts.io. Uit houdt de punten."
         },
+        "last_round": {
+          "name": "Laatste ronde",
+          "description": "Killer, Round the World en Gotcha: wie na een laatste ronde voor staat, wint de leg, zodat die nooit te lang duurt. Tegen de bot heeft een leg er altijd een."
+        },
         "order": {
           "name": "Round the World-volgorde",
           "description": "De volgorde van de getallen in Round the World vóór de bull: 1 tot 20, 20 tot 1 of willekeurig."
@@ -1821,7 +1825,7 @@
         },
         "bot": {
           "name": "Bot",
-          "description": "Tegen wie je speelt in X01 en de Cricket-spellen: tegen een bot die zich aan jou aanpast en na elke beurt ongeveer zo goed speelt als jij, of tegen een speler, van iemand die voor het allereerst gooit tot een prof. Niet samen met het botniveau."
+          "description": "Tegen wie je speelt in X01, de Cricket- en de partyspellen: tegen een bot die zich aan jou aanpast en na elke beurt ongeveer zo goed speelt als jij, of tegen een speler, van iemand die voor het allereerst gooit tot een prof. Niet samen met het botniveau."
         },
         "bot_mood": {
           "name": "Bothumeur",
@@ -1833,7 +1837,7 @@
         },
         "bot_level": {
           "name": "Botniveau",
-          "description": "Speel tegen de bot in X01 en de Cricket-spellen: het 3-dart-gemiddelde waarop hij speelt, 5 tot 120; bij 0 speel je zonder bot. De bot neemt de plaats na de spelers in. Niet samen met Bot."
+          "description": "Speel tegen de bot in X01, de Cricket- en de partyspellen: het 3-dart-gemiddelde waarop hij speelt, 5 tot 120; bij 0 speel je zonder bot. De bot neemt de plaats na de spelers in. Niet samen met Bot."
         }
       }
     },

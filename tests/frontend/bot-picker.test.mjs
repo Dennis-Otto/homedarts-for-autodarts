@@ -14,7 +14,7 @@ const { lobbyChange, lobbyChoice, startGameData } = await import("../../custom_c
 const python = (name) => readFileSync(new URL(`../../custom_components/homedarts/${name}`, import.meta.url), "utf8");
 const t = (key) => TEXT.en[key];
 const board = (more) => ({ game: "501", names: ["Alex"], players: 1, legs: 1, sets: 1, ...more });
-const choiceOf = (more, games = ["501", "cricket", "shanghai"]) => lobbyChoice(board(more), games);
+const choiceOf = (more, games = ["501", "cricket", "shanghai", "doubles"]) => lobbyChoice(board(more), games);
 
 test("the players and the moods are those of the integration", () => {
   const [, figures] = python("bot.py").match(/^FIGURES = \{\n([^}]+)\}/m);
@@ -65,8 +65,9 @@ test("a tap makes the bot somebody else", () => {
   assert.equal(choice.bot, 0);
   go("add");
   assert.deepEqual([choice.bot, choice.bot_adapts], [60, true]);
-  // The bot that adapts plays no party games, and brings no level into them.
-  assert.equal("bot" in startGameData(lobbyChange(choice, "game", "shanghai")), false);
+  // It plays the party games as well, but no training game.
+  assert.equal(startGameData(lobbyChange(choice, "game", "shanghai")).bot, "adaptive");
+  assert.equal("bot" in startGameData(lobbyChange(choice, "game", "doubles")), false);
 });
 
 test("a fair start takes the bot that adapts for the middle of its players", () => {

@@ -115,6 +115,30 @@ def test_the_bot_has_a_name_beside_its_mark():
     assert practice.throws() == {"name": "Kim"}
 
 
+def test_the_bot_has_a_name_in_a_party_game_and_none_while_it_sits_out():
+    made = games()
+    practice = made.practice
+    made.start_game("killer", names=["Kim"], bot_level=60, bot_name="Robin")
+    assert practice.snapshot()["bot"]["name"] == practice.bot_name == "Robin"
+    throw(practice, "S20")
+    practice.rematch()
+    assert practice.bot_name == "Robin"
+    # Eight people need every seat, so nobody is called by its name.
+    eight = ["Kim", "Lea", "Pat", "Jo", "Max", "Eva", "Tim", "Ute"]
+    made.start_game("killer", names=eight, bot_level=60, bot_name="Robin")
+    assert practice.bot_name is None and practice.bot_seat is None
+    assert practice.bot_names.wanted is None
+    # The next one comes with a name of its own, and only where it is asked for.
+    made.start_game("killer", names=["Kim", "Lea"])
+    assert practice.bot_name is None
+    made.start_game("killer", names=["Kim"], bot_level=60)
+    assert practice.bot_name not in {None, "Robin"}
+    # Nobody is there to be called without a level.
+    made.start_game("killer", names=["Kim", "Lea"], bot_level=0)
+    made.start_game("killer", names=["Kim", "Lea"], bot_name="Robin")
+    assert practice.bot_name is None and practice.bot_invited is False
+
+
 def test_a_new_match_brings_another_name_and_a_rematch_keeps_it():
     practice = games().practice
     first = practice.bot_name

@@ -119,6 +119,7 @@ function rivalOf(bot, name) {
     mood: text(bot?.mood),
     trend: text(bot?.trend),
     closer: bot?.closer === true,
+    after: whole(bot?.after),
   };
 }
 
@@ -177,8 +178,8 @@ const NOTES = {
     return game.target === null ? SILENCE : say("aim", card.targetText(ui, game.target));
   },
   party(game, ui, card) {
-    const { kind, phase, taken, target } = game;
-    const { targetText } = card;
+    const { kind, phase, taken, target, bot } = game;
+    const { targetText, botHunts, pointsDecide } = card;
     if (game.won) return wonNote(game, ui, card);
     if (phase === "choose" && kind === "killer") {
       const words = (key, number) => ui.fill(ui.t(key), { number });
@@ -186,6 +187,11 @@ const NOTES = {
       const picked = card.pickedNumber(game);
       return picked ? say("aim", words("killer_yours", picked)) : say("aim", ui.t("killer_choose"), ui.t("killer_choose_short"));
     }
+    if (bot?.aim) {
+      const bed = ui.label(bot.aim);
+      return say("aim", [bed, botHunts(game, ui)].filter(Boolean).join(" "), bed);
+    }
+    if (pointsDecide(game)) return say("aim", ui.t("playoff_points"), ui.t("playoff"));
     if (target) return say("aim", targetText(ui, target));
     const current = game.scores.find((score) => score.player === game.player);
     if (current?.left !== null && current?.left !== undefined) {
@@ -226,12 +232,16 @@ const X01_IN_OUT = (game) => ({ in: game.inMode, out: game.outMode, outerBull: g
 const PARTY = {
   halve_it: ({ halves }) => ({ halves }),
   bermuda: ({ halves }) => ({ halves }),
-  killer: ({ phase, taken }) => ({ phase, taken }),
+  killer: ({ phase, taken, playoff }) => ({ phase, taken, playoff: Boolean(playoff) }),
   golf: ({ playoff }) => ({ playoff: Boolean(playoff) }),
   baseball: ({ playoff }) => ({ playoff: Boolean(playoff) }),
   count_up: ({ playoff }) => ({ playoff: Boolean(playoff) }),
-  round_the_world: (_, { card }) => ({ targets: card.WORLD_TARGETS }),
-  gotcha: ({ outMode }, { attributes }) => ({ goal: whole(attributes.goal), out: outMode }),
+  round_the_world: ({ playoff }, { card }) => ({ targets: card.WORLD_TARGETS, playoff: Boolean(playoff) }),
+  gotcha: ({ outMode, playoff }, { attributes }) => ({
+    goal: whole(attributes.goal),
+    out: outMode,
+    playoff: Boolean(playoff),
+  }),
 };
 
 // The big number of a training game: what is left of the score to check out, the points, or

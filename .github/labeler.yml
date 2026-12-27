@@ -65,6 +65,7 @@
           - custom_components/homedarts/modes.py
           - custom_components/homedarts/moments.py
           - custom_components/homedarts/party.py
+          - custom_components/homedarts/party_bot.py
           - custom_components/homedarts/plans.py
           - custom_components/homedarts/practice.py
           - custom_components/homedarts/rival.py

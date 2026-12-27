@@ -496,6 +496,9 @@
       },
       "practice_bermuda_halve_on_miss": {
         "name": "Division sans touche de la partie Bermuda"
+      },
+      "practice_last_round": {
+        "name": "Dernier tour de la partie"
       }
     },
     "select": {
@@ -1254,9 +1257,6 @@
     "invalid_bot_level": {
       "message": "Le niveau du bot vaut 0 (sans bot) ou une moyenne 3 fléchettes de 5 à 120."
     },
-    "bot_seat": {
-      "message": "Avec le bot, trois joueurs au maximum peuvent jouer\u00a0: le bot prend la quatrième place."
-    },
     "too_many_players": {
       "message": "Ce jeu accepte {count} joueurs au maximum\u00a0; les jeux de soirée jusqu'à huit."
     },
@@ -1811,6 +1811,10 @@
           "name": "Division Bermuda",
           "description": "Bermuda\u00a0: une volée sans touche divise les points par deux, comme sur play.autodarts.io. Désactivé, les points restent."
         },
+        "last_round": {
+          "name": "Dernier tour",
+          "description": "Killer, Round the World et Gotcha\u00a0: qui mène après un dernier tour gagne la manche, pour qu'elle ne dure jamais trop longtemps. Contre le bot, une manche en a toujours un."
+        },
         "order": {
           "name": "Ordre de Round the World",
           "description": "L'ordre des numéros de Round the World avant le bull\u00a0: 1 à 20, 20 à 1 ou au hasard."
@@ -1821,7 +1825,7 @@
         },
         "bot": {
           "name": "Bot",
-          "description": "Contre qui vous jouez en X01 et dans les jeux de Cricket\u00a0: un bot qui s'adapte à vous et joue après chaque volée à peu près aussi bien que vous, ou un joueur, de quelqu'un qui lance pour la toute première fois jusqu'au pro. Pas en même temps que le niveau du bot."
+          "description": "Contre qui vous jouez en X01, dans les jeux de Cricket et dans les jeux de soirée\u00a0: un bot qui s'adapte à vous et joue après chaque volée à peu près aussi bien que vous, ou un joueur, de quelqu'un qui lance pour la toute première fois jusqu'au pro. Pas en même temps que le niveau du bot."
         },
         "bot_mood": {
           "name": "Humeur du bot",
@@ -1833,7 +1837,7 @@
         },
         "bot_level": {
           "name": "Niveau du bot",
-          "description": "Jouez contre le bot en X01 et dans les jeux de Cricket\u00a0: la moyenne 3 fléchettes qu'il joue, de 5 à 120\u00a0; 0 joue sans le bot. Le bot prend la place après les joueurs. Pas en même temps que Bot."
+          "description": "Jouez contre le bot en X01, dans les jeux de Cricket et dans les jeux de soirée\u00a0: la moyenne 3 fléchettes qu'il joue, de 5 à 120\u00a0; 0 joue sans le bot. Le bot prend la place après les joueurs. Pas en même temps que Bot."
         }
       }
     },

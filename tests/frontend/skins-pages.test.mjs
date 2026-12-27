@@ -406,7 +406,7 @@ test("a page knows how many play each game, and the last one with its players an
   $(card, ".lobby-toggle").click();
   assert.deepEqual(
     got.ui.games().map(({ id, group, minPlayers, maxPlayers, teams, bot }) => [id, group, minPlayers, maxPlayers, teams, bot]),
-    [["501", "x01", 1, 4, true, true], ["cricket", "cricket", 1, 4, true, true], ["killer", "party", 2, 8, false, false], ["bobs_27", "training", 1, 1, false, false]]
+    [["501", "x01", 1, 4, true, true], ["cricket", "cricket", 1, 4, true, true], ["killer", "party", 2, 8, false, true], ["bobs_27", "training", 1, 1, false, false]]
   );
   const last = got.ui.lastGame();
   assert.deepEqual([last.game, last.players, last.legs, last.out, last.bullOff, last.rounds], ["501", ["Alex", "Sam"], 3, "master", true, null]);
@@ -439,7 +439,14 @@ test("a page seats the bot that adapts, or one with a level of its own", async (
   };
   assert.deepEqual(await started({ bot: "adaptive" }), { bot: "adaptive", bot_mood: "tough", bot_level: undefined });
   assert.deepEqual(await started({ bot: 60 }), { bot: undefined, bot_mood: undefined, bot_level: 60 });
+  assert.deepEqual(await started({ game: "killer", bot: 60 }), { bot: undefined, bot_mood: undefined, bot_level: 60 });
   assert.deepEqual(await started({}), { bot: undefined, bot_mood: undefined, bot_level: 0 });
+  assert.equal(got.ui.lastGame().bot, "adaptive");
+  // After a game without it, such as a party game that nobody asked it for, the last game has none.
+  const played = (...scores) => next(card, { "sensor.practice_remaining": { state: "3", attributes: { game: "killer", scores } } });
+  played({ name: "Alex", lives: 3 }, { name: "Sam", lives: 3 });
+  assert.equal(got.ui.lastGame().bot, 0);
+  played({ name: "Alex", lives: 3 }, { bot: true, lives: 3 });
   assert.equal(got.ui.lastGame().bot, "adaptive");
 });
 

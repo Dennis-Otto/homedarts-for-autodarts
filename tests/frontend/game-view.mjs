@@ -15,7 +15,19 @@ const CHECKOUTS = ["checkout", "checkout_121", "catch_40"];
 const ENDLESS = ["checkout", "checkout_121"];
 const AIMED = ["around_the_clock", "doubles", "bobs_27", "singles", "treble_20"];
 const COUNTED = [...AIMED, "catch_40", "jdc_challenge"];
-const ROUNDS = ["shanghai", "halve_it", "golf", "baseball", "count_up", "bermuda"];
+const PARTY = ["shanghai", "halve_it", "killer", "golf", "baseball", "count_up", "bermuda", "round_the_world", "gotcha"];
+const ROUNDS = [
+  "shanghai",
+  "halve_it",
+  "golf",
+  "baseball",
+  "count_up",
+  "bermuda",
+  // Where the leg has a last round.
+  "killer",
+  "round_the_world",
+  "gotcha",
+];
 
 const seat = {
   player: { type: "number", about: "The number of the seat, from 1; players throw in this order" },
@@ -139,6 +151,17 @@ export const TYPES = {
     mood: { type: '"kind" | "even" | "tough" | null', about: "How it plays against them; null for one that doesn't adapt" },
     trend: { type: '"up" | "down" | null', about: "Whether it has sped up or slackened with the last visit of a player" },
     closer: { type: "boolean", about: "Whether it stands a step closer to the board, as nobody gets anywhere" },
+    aim: {
+      type: "string | null",
+      about: "The bed that its next dart is for, while it is at the board in a party game",
+      only: PARTY,
+      seen: ["killer", "gotcha"],
+    },
+    after: {
+      type: "number | null",
+      about: "The seat of the player whose life or points that dart is to cost; null while it is after nobody",
+      only: ["killer", "gotcha"],
+    },
   },
   X01Score: {
     ...seat,
@@ -242,8 +265,8 @@ export const TYPES = {
     playoff: {
       type: "number[] | null",
       about: "The players of the extra rounds after a tie, while they play them",
-      only: ["golf", "baseball", "count_up"],
-      seen: ["count_up"],
+      only: ["golf", "baseball", "count_up", "killer", "round_the_world", "gotcha"],
+      seen: ["count_up", "killer"],
     },
     target: {
       type: "string | null",
@@ -267,10 +290,13 @@ export const TYPES = {
       only: ["shanghai", "halve_it", "bermuda"],
       seen: ["shanghai"],
     },
+    bot: { type: "Bot | null", about: "Who the bot is and how it plays now; null without it" },
     scores: scoresOf("PartyScore"),
   },
   PartyScore: {
     ...seat,
+    bot,
+    botName,
     ...result,
     points: { type: "number", about: "The points, strokes or runs" },
     number: {
@@ -287,6 +313,12 @@ export const TYPES = {
     },
     progress: { type: "number | null", about: "How many of the 21 targets are done", only: ["round_the_world"] },
     left: { type: "number | null", about: "The points left to the target score", only: ["gotcha"] },
+    thrown: {
+      type: "number | null",
+      about: "The points thrown in the extra round after a tie, once the player has thrown",
+      only: ["killer", "round_the_world", "gotcha"],
+      seen: ["killer"],
+    },
   },
   Drill: {
     kind: {

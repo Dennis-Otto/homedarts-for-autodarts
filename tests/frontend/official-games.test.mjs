@@ -67,6 +67,13 @@ test("Round the World shows how far every player has come round the board", () =
   assert.match(html.main, /3\/21/);
   assert.match(html.main, /0\/21/);
   assert.match(html.main, /<span class="bed">4<\/span>/);
+  // Where a last round can decide the leg, what decides it is the large number.
+  const large = (practice) => [...board(practice).main.matchAll(/class="big[^>]*>([^<]*)</g)].map((found) => found[1]);
+  assert.deepEqual(large(world), ["6", "0", "0"]);
+  const ends = structuredClone(world);
+  ends.attributes.rounds = 20;
+  assert.deepEqual(large(ends), ["3/21", "0/21", "0"]);
+  assert.match(board(ends).main, /6 drill_points/);
   // The caller says what the integration counted, as the target moves with every hit.
   assert.deepEqual(visitCount(view(world), ["S1", "S2", "S3"], null), { kind: "score", score: 6 });
   assert.equal(visitCount(view(party("round_the_world", { scores: [] })), ["S1"], null), null);
