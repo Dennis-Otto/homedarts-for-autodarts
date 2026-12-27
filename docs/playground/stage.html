@@ -45,7 +45,9 @@
         --primary-background-color: #111111;
         --card-background-color: #1c1c1c;
       }
-      :root.full { --ha-card-border-radius: 0; }
+      /* As Home Assistant shows a card that is alone in its view: a border around it would make
+         it taller than the screen. */
+      :root.full { --ha-card-border-radius: 0; --ha-card-border-width: 0; }
       * { box-sizing: border-box; }
       body {
         margin: 0; background: var(--primary-background-color); color: var(--primary-text-color);

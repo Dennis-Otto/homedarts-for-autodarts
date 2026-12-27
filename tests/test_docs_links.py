@@ -117,14 +117,16 @@ START = r"(?<![\w-])"
 # What the text counts, as it says it in its languages: "thirteen blueprints",
 # "sieben Dashboard-Karten", "zeven dashboardkaarten", "sept cartes de tableau de
 # bord", "siete tarjetas del panel", "the fourteen `homedarts.*` actions" and "die
-# vierzehn Aktionen `homedarts.*`". A count of some of them, such as "two voice
-# blueprints", names no total and is left alone.
+# vierzehn Aktionen `homedarts.*`", and the games of which the check of a skin draws
+# "every move" ("jeden Zug"). A count of some of them, such as "two voice blueprints",
+# names no total and is left alone.
 COUNTED_PATTERNS = {
     "blueprints": r"{START}{NUMBER}\s+(?:Autodarts[\s-]+)?Blueprints\b",
     "cards": r"{START}{NUMBER}\s+(?:Dashboard[\s-]*)?"
     r"(?:cards|Karten|kaarten|cartes|tarjetas)\b",
     "actions": r"{START}{NUMBER}\s+"
     r"(?:`homedarts\.\*`\s+actions|Aktionen\s+`homedarts\.\*`)",
+    "games": r"(?:every\s+move\s+of|jeden\s+Zug\s+von)\s+{NUMBER}\s+(?:games|Spielen)\b",
 }
 COUNTED = {
     language: {
@@ -669,7 +671,8 @@ def test_the_repository_has_the_topics_that_github_shows():
 
 
 def counts_in_the_code() -> dict[str, int]:
-    """How many blueprints, dashboard cards and actions the integration brings."""
+    """How many blueprints, dashboard cards and actions the integration brings, and how
+    many games the playground for skins plays."""
     blueprints = ROOT / "blueprints" / "automation" / "homedarts"
     cards = re.search(
         r"^const CARDS = \[$(.*?)^\];$",
@@ -682,6 +685,7 @@ def counts_in_the_code() -> dict[str, int]:
         "blueprints": len(list(blueprints.glob("*.yaml"))),
         "cards": len(re.findall(r"^\s*\{ type: ", cards.group(1), re.MULTILINE)),
         "actions": len(re.findall(r"^[a-z_]+:", services, re.MULTILINE)),
+        "games": len(json.loads((DOCS / "playground" / "games.json").read_bytes())),
     }
 
 
@@ -714,15 +718,17 @@ def wrong_counts(text: str, actual: dict[str, int], language: str = "en") -> lis
 
 
 def test_the_code_has_what_the_text_counts():
-    """The counts come from the blueprint files, the card picker and the actions."""
+    """The counts come from the blueprint files, the card picker, the actions and the
+    recorded games of the playground."""
     actual = counts_in_the_code()
     assert actual["blueprints"] >= 13
     assert actual["cards"] >= 7
     assert actual["actions"] >= 14
+    assert actual["games"] >= 38
 
 
 def test_the_counts_in_the_prose_match_the_code():
-    """A new blueprint, card or action updates every sentence that counts them."""
+    """A new blueprint, card, action or game updates every sentence that counts them."""
     actual = counts_in_the_code()
     named: set[str] = set()
     wrong: list[str] = []
@@ -776,13 +782,15 @@ def test_the_counts_in_the_prose_match_the_code():
             13,
             "de",
         ),
+        ("it draws every move of 33 games, on a TV", "games", 33, "en"),
+        ("Das zeichnet jeden Zug von 33 Spielen, auf Fernseher", "games", 33, "de"),
     ],
 )
 def test_a_wrong_count_is_found(sentence, kind, number, language):
     """The sentences the docs once had wrong, in each language, and their kin."""
     found = [(found, said) for found, said, *_ in claims(sentence, language)]
     assert found == [(kind, number)]
-    code = {"blueprints": 0, "cards": 0, "actions": 0}
+    code = dict.fromkeys(COUNTED_PATTERNS, 0)
     assert not wrong_counts(sentence, {**code, kind: number}, language)
     wrong = wrong_counts(sentence, {**code, kind: number + 1}, language)
     assert len(wrong) == 1

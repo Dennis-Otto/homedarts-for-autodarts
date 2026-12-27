@@ -3,27 +3,21 @@
 // the installed browser, where there is one, as on the runners of GitHub.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { fileURLToPath } from "node:url";
 
 import { browserAt, check, main, marksOf, openBrowser, PICTURES, report, serve, skinAt, summaryOf } from "../../docs/playground/check-skin.mjs";
 import { SIZES } from "../../docs/playground/check.js";
 import { wordsFor } from "../../docs/playground/texts.js";
+import { noBrowser, ROOT, siteIn } from "./check-site.mjs";
 
-const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), "check-skin-test-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
-// The website as MkDocs and its hooks build it, as far as the check needs it.
-const site = join(scratch, "site");
-cpSync(join(ROOT, "docs/playground"), join(site, "playground"), { recursive: true });
-cpSync(join(ROOT, "docs/demo"), join(site, "demo"), { recursive: true });
-cpSync(join(ROOT, "docs/skins"), join(site, "skins"), { recursive: true });
-cpSync(join(ROOT, "custom_components/homedarts/frontend"), join(site, "demo"), { recursive: true });
+const site = siteIn(scratch);
 
 function folder(name, files) {
   const place = join(scratch, name);
@@ -181,21 +175,34 @@ test("without a folder it says how it is used", async () => {
   assert.match(run.stderr, /^There is no .*nowhere\n$/);
 });
 
-const installed = (() => {
-  try {
-    return existsSync(browserAt());
-  } catch {
-    return false;
-  }
-})();
-
 test("a browser that doesn't start says why", async () => {
   await assert.rejects(openBrowser(join(scratch, "no-browser")), /no-browser didn't start: .*ENOENT/);
   // Node.js knows none of the options of a browser, and ends.
   await assert.rejects(openBrowser(process.execPath), /didn't start: it ended with 9$/);
 });
 
-test("a skin is checked in the installed browser, with pictures", { skip: installed ? false : "no Chrome here", timeout: 180000 }, async () => {
+test("the TV of the stage shows the whole card, without a scrollbar", { skip: noBrowser, timeout: 120000 }, async () => {
+  const skin = await skinAt(folder("plain", { "homedarts-a.js": SKIN }));
+  const server = await serve(site, skin);
+  const browser = await openBrowser(browserAt());
+  try {
+    await browser.size(SIZES.tv);
+    await browser.send("Page.navigate", { url: `${server.address}playground/stage.html` });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const [whole, seen] = await browser.run(async () => {
+      while (!window.homedartsStage) await new Promise((resolve) => setTimeout(resolve, 50));
+      window.homedartsStage.show({ name: "501", move: 4, skin: "standard", full: true, dark: true, language: "en" });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return [document.documentElement.scrollHeight, window.innerHeight];
+    });
+    assert.deepEqual([whole, seen], [SIZES.tv.height, SIZES.tv.height]);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test("a skin is checked in the installed browser, with pictures", { skip: noBrowser, timeout: 180000 }, async () => {
   const text = `(window.homedartsSkins ??= []).push({
     id: "bad", name: "Bad", version: "1.0", api: 1, issues: "https://example.org", from: import.meta.url,
     scenes: { game: ({ game }, ui) => game.kind === "x01" ? ui.html\`<b>\${String(game.nothing)}</b><img src="\${ui.file("gone.png")}">\` : null },

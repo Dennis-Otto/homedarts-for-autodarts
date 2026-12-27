@@ -368,7 +368,8 @@ const CARD_STYLE = `
     display: block;
     color: var(--primary-text-color);
     background: var(--ha-card-background, var(--card-background-color));
-    border: 1px solid var(--divider-color);
+    box-sizing: border-box;
+    border: var(--ha-card-border-width, 1px) solid var(--divider-color);
     border-radius: var(--ha-card-border-radius, 12px);
     box-shadow: var(--ha-card-box-shadow, none);
   }`;

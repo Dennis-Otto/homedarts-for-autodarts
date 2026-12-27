@@ -150,7 +150,7 @@ Du brauchst etwas HTML und CSS. Ein Skin ist eine Datei in JavaScript, und das h
 Damit stellt die Seite [Ton & Show](scoreboard.de.md#ton-und-show) deinen Skin vor:
 
 - **`about`** ist ein Satz darüber, was man sieht, und **`author`** sagt, wer ihn gemacht hat.
-- **`picture`** ist eine Datei neben dem Skin, aufgenommen mitten in einem Spiel: 16:9, etwa 640 mal 360 Pixel und unter 100 kB.
+- **`picture`** ist eine Datei neben dem Skin, aufgenommen mitten in einem Spiel: 16:9, etwa 640 mal 360 Pixel und unter 100 kB. Die [Prüfung](#prüfen) macht dir eins, `501-tv.png`: Verkleinere es auf die halbe Breite.
 - **`needs`** ist die erste Version von HomeDarts, die alles hat, was der Skin nutzt. Eine ältere zeigt das Standard-Aussehen und sagt, dass er ein neueres HomeDarts braucht.
 
 [homedarts-chalk.js](skins/homedarts-chalk.js) ist ein Skin zum Weitermachen: rund hundert Zeilen, die jedes Spiel auf jedem Bildschirm zeichnen, mit den Marks von Cricket, den Zahlen von Killer und einer eigenen Schrift. Alles, was ein Skin benutzen kann, steht mit einem Kommentar zu jedem Teil in [homedarts-skin.d.ts](skins/homedarts-skin.d.ts), auf Englisch. Visual Studio Code liest sie: Leg sie neben deine Datei, beginne die Datei mit `/// <reference path="homedarts-skin.d.ts" />`, und der Editor ergänzt die Felder innerhalb von `push({ … })`, während du schreibst.

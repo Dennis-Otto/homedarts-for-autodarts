@@ -50,13 +50,17 @@ Schreib oben im Code in zwei Zeilen einen eigenen Namen, hier *Neon*:
 
 ## 4. Prüfe ihn
 
-An deinem Board siehst du deine Spiele. **Wähle *Prüfe meinen Skin***, weiter unten: Das zeichnet jeden Zug von 33 Spielen, auf Fernseher, Tablet, Handy und in einer Spalte, mit acht Spielern, langen Namen und in fünf Sprachen. Es dauert eine halbe Minute.
+An deinem Board siehst du deine Spiele. **Wähle *Prüfe meinen Skin***, weiter unten: Das zeichnet jeden Zug von 38 Spielen, auf Fernseher, Tablet, Handy und in einer Spalte, mit acht Spielern, langen Namen und in fünf Sprachen. Es dauert eine halbe Minute.
 
-<img src="images/de/first-skin-check.png" alt="Prüfe meinen Skin hat etwas gefunden: Mit vier Spielern auf einem Fernseher sind Punkte wie 226 rechts abgeschnitten. Jeder Fund sagt, was zu tun ist, und hat eine Schaltfläche Zeigen" width="760">
+<img src="images/de/first-skin-check.png" alt="Prüfe meinen Skin ist fertig: Nichts zu beanstanden. Dein Skin zeichnet jedes Spiel auf jedem Bildschirm" width="760">
 
-- **Du bist den Schritten bis hier gefolgt?** Dann steht dort *Nichts zu beanstanden*, und du kannst weitermachen. Dieses Bild ist ein Beispiel dafür, was sie bei einem anderen Skin findet.
-- **Was dort steht:** was nicht stimmt, wo, und was hilft. ***Zeigen*** bringt dich zu dem Moment und markiert ihn.
-- **Im Bild** sind die Punkte zu breit für vier Spieler, im Element `<b>`. Die Zeile der Styles, die mit `b {` beginnt, hat ihre Größe, bei diesem Skin `font-size: 3.6em`, und `2.5em` passt.
+**Du bist den Schritten bis hier gefolgt?** Dann steht dort *Nichts zu beanstanden*, wie hier, und du kannst weitermachen.
+
+**Du änderst später mehr, und es findet etwas?** Dann sieht es so aus. Für das Bild haben wir absichtlich einen Fehler gemacht: In der Zeile der Styles, die mit `b {` beginnt, war die Größe der Punkte `min(3.6em, 50cqw / var(--columns))`, also nie breiter als ihr Platz. Jetzt ist sie `3em`.
+
+<img src="images/de/first-skin-mistake.png" alt="Prüfe meinen Skin nach dem absichtlichen Fehler: Mit vier Spielern auf einem Fernseher sind Punkte wie 226 rechts abgeschnitten. Jeder Fund sagt, was zu tun ist, und hat eine Schaltfläche Zeigen" width="760">
+
+- **Was dort steht:** was nicht stimmt, wo, und was hilft. Ein Fehler zeigt sich oft an mehreren Stellen: Hier sind die Punkte im Element `<b>` zu breit für vier Spieler auf einem Fernseher, und bei Killer schieben sie die Zeile unter sich aus dem Bild. ***Zeigen*** bringt dich zu dem Moment und markiert ihn.
 - **Was zu tun ist:** Was *zu beheben* ist, scheitert oder ist nicht zu sehen. Sieh dir jeden anderen Fund mit *Zeigen* an, und entscheide.
 
 ## 5. Bring ihn auf deine Anzeigetafel

@@ -5157,6 +5157,7 @@ def first_skin(page: Page, address: str) -> str:
     page.locator(".check").scroll_into_view_if_needed()
     shot(3400)
     recorder.save("first-skin", width=SETUP_WIDTH)
+    element_shot(page, "first-skin-check", page.locator(".check"))
 
     page.evaluate(
         CODE,
@@ -5185,13 +5186,14 @@ def first_skin(page: Page, address: str) -> str:
     page.screenshot(path=str(path), clip=clip, full_page=True, animations="allow")
     saved(path)
     code = page.evaluate("() => window.playground.files[window.playground.main]")
-    # A mistake that nobody sees at the own board: with four players, the scores are too wide.
-    page.evaluate(CODE, [["min(3.6em, 50cqw / var(--columns))", "3.6em"]])
+    # A mistake on purpose, which nobody sees at the own board: with four players, the
+    # scores are too wide. The guide names it beside the picture.
+    page.evaluate(CODE, [["min(3.6em, 50cqw / var(--columns))", "3em"]])
     expect(good).to_be_visible()
     drawn(page)
     page.locator("#run").click()
     page.locator("#findings li").first.wait_for(timeout=120_000)
-    element_shot(page, "first-skin-check", page.locator(".check"))
+    element_shot(page, "first-skin-mistake", page.locator(".check"))
     return code
 
 
