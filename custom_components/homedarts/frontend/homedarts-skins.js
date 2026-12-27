@@ -16,6 +16,7 @@ import "./skins/colors.js";
 import "./skins/live.js";
 import "./skins/picture.js";
 import "./skins/moment.js";
+import "./skins/music.js";
 import "./skins/pages.js";
 import { Registry } from "./skins/registry.js";
 import { Look } from "./skins/look.js";

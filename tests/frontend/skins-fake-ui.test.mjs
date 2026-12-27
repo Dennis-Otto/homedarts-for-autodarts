@@ -50,7 +50,7 @@ test("the test that the documentation shows runs, and finds a name that is HTML"
 });
 
 test("it has every helper, and its own two for the frames", () => {
-  const all = livingHelpers(real({}), window.document.body, new AbortController().signal, (action) => action(), {});
+  const all = livingHelpers(real({}), window.document.body, new AbortController().signal, (action) => action(), { band: () => ({}) });
   assert.deepEqual(Object.keys(fakeUi()).filter((name) => !["step", "end"].includes(name)).sort(), Object.keys(all).sort());
 });
 

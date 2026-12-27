@@ -32,7 +32,7 @@ test("the test knows such a sign when it sees one", () => {
 });
 
 test("a drawn sign has the size and the color of the words beside it, and says nothing", () => {
-  for (const name of ["play", "speaker", "muted", "dislike", "bin"]) {
+  for (const name of ["play", "speaker", "muted", "music", "dislike", "bin"]) {
     const html = sign(name);
     assert.match(html, /^<svg data-sign="[a-z]+" .*width="1em" height="1em" .*aria-hidden="true" .*stroke="currentColor"/);
     assert.match(html, /<path d="[^"]+"/);

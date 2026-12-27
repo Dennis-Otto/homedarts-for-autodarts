@@ -37,7 +37,7 @@ const next = frozen({
 
 test("the examples register without a word of complaint", () => {
   assert.deepEqual(said, []);
-  assert.deepEqual([...registry.known.keys()].sort(), ["chalk", "first", "midnight"]);
+  assert.deepEqual([...registry.known.keys()].sort(), ["chalk", "first", "groove", "midnight"]);
   assert.equal(browser.hidden, false);
 });
 

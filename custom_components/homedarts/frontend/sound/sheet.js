@@ -19,6 +19,7 @@ const HEARD = 500;
 const FIELDS = { voice: "ha-form-homedarts_voice", sayings: "ha-form-homedarts_sayings", speakers: "ha-form-homedarts_speaker" };
 const NOTHING = { mood: null, options: {}, everybody: true };
 
+const stepped = (volume, step) => Math.min(100, Math.max(LOWEST, volume + Number(step)));
 const all = (names, value) => Object.fromEntries(names.map((name) => [name, value]));
 const runKey = ({ id, version }) => `homedarts-look-${id}-${version}`;
 
@@ -147,6 +148,19 @@ export class SoundSheet {
 
   get volume() {
     return Math.round(this.card._caller.volume * 100);
+  }
+
+  // The music of the look: whether this screen can play it, what holds for it, and whether one hears it now.
+  get tuneful() {
+    return this.card._showtime.tuneful;
+  }
+
+  get music() {
+    return this.tools.musicOf(this.card._config);
+  }
+
+  get sounds() {
+    return this.music.on && this.tools.callerAudio.unlocked && !this.card._caller.told.muted;
   }
 
   // What holds for good: on every screen, or on this one.
@@ -297,11 +311,12 @@ export class SoundSheet {
     Object.assign(this, { focused: event.target.dataset.key ?? "", spot: event.composedPath()[0] });
   }
 
-  // What the page goes by: another choice, another user, and what the speakers do.
+  // What the page goes by: another choice, another user, what the speakers do, and the music of a look that has
+  // just come.
   get news() {
-    const { admin, household, speaks } = this;
+    const { admin, household, sounds, speaks, tuneful } = this;
     const { gone, told: { chosen, names, muted, on } } = this.card._caller;
-    return JSON.stringify([admin, household, speaks, gone, chosen, names, muted, on]);
+    return JSON.stringify([admin, household, speaks, tuneful, sounds, gone, chosen, names, muted, on]);
   }
 
   // The card has news, or the speakers of the board: only some of it changes this page.
@@ -423,12 +438,28 @@ export class SoundSheet {
     this.draw();
   }
 
-  do_volume(step) {
-    const volume = Math.min(100, Math.max(LOWEST, this.volume + Number(step)));
+  do_caller_volume(step) {
+    const volume = stepped(this.volume, step);
     this.tools.chooseHere(this.card._deviceId, { caller_volume: volume });
     clearTimeout(this.hearing);
     // It is that of this screen, and the speakers have their own.
     if (this.speaks && !this.aloud) this.hearing = setTimeout(() => this.card._caller.greet(), HEARD);
+    this.draw();
+  }
+
+  // It is one sound for this device, which the tap unlocks. Whoever has the caller off gets the music without him.
+  do_music() {
+    const { card, sounds, speaks, tools } = this;
+    const alone = !sounds && !speaks && card._config.caller;
+    if (!sounds) tools.sampleMusic();
+    tools.chooseHere(card._deviceId, { music: !sounds, ...(alone ? { caller: false } : {}) });
+    if (!sounds && !tools.callerAudio.unlocked) tools.switchSound(true);
+    this.draw();
+  }
+
+  do_music_volume(step) {
+    this.tools.sampleMusic();
+    this.tools.chooseHere(this.card._deviceId, { music_volume: stepped(this.music.volume, step) });
     this.draw();
   }
 

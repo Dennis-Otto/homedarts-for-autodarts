@@ -67,6 +67,12 @@ const volumeField = {
   selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } },
   default: SCOREBOARD_DEFAULTS.caller_volume,
 };
+const musicVolumeField = {
+  name: "music_volume",
+  selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } },
+  default: SCOREBOARD_DEFAULTS.music_volume,
+};
+const showToggles = (names) => toggles(names, { ...SCOREBOARD_DEFAULTS, music: true });
 // Every dart called by its points or its bed, for players who cannot see the board well.
 const dartCallsField = () => dropdown("call_darts", "call_darts", DART_CALLS);
 // Where the overlay of a stream lies in the picture, and the colour that a chroma key takes out.
@@ -103,6 +109,8 @@ const FORM_HELPERS = {
   moments_section: "moments_section_helper",
   moments: "moments_helper",
   moment_rules: "moment_rules_helper",
+  music: "music_helper",
+  music_volume: "music_volume_helper",
   replay: "replay_helper",
   tricks: "tricks_helper",
   ...Object.fromEntries(MOMENT_KINDS.map((kind) => [kind, `moments_${kind}_helper`])),
@@ -340,7 +348,8 @@ export const FORMS = {
         dropdown("moments", "moments", MOMENT_LEVELS),
         momentRules(pageText),
         dropdown("tricks", "tricks", TRICK_LEVELS),
-        toggles(["teasing", "moments_screen", "moments_sound", "tension", "replay", "show_only"], SCOREBOARD_DEFAULTS),
+        showToggles(["teasing", "moments_screen", "moments_sound", "music", "tension", "replay", "show_only"]),
+        musicVolumeField,
       ],
     },
     // The overlay of a stream is for a browser source of OBS, not for the screen at the board.
@@ -436,7 +445,8 @@ export const strategyForm = (hass) => [
           select: { mode: "dropdown", options: TRICK_LEVELS.map((value) => ({ value, label: translate(hass, `tricks_${value}`) })) },
         },
       },
-      toggles(["teasing", "moments_screen", "moments_sound", "tension", "replay"], SCOREBOARD_DEFAULTS),
+      showToggles(["teasing", "moments_screen", "moments_sound", "music", "tension", "replay"]),
+      musicVolumeField,
     ],
   },
   {

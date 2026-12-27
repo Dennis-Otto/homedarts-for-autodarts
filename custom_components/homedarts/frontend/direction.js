@@ -101,7 +101,7 @@ export function victorySheet(parts, crowd, { size, piece, alone = false }) {
 
 // The march under what is said of somebody who walks on, in seconds, and what comes after it. The last one gets the
 // higher chord.
-export const MARCH = { file: "desk-march.mp3", loop: (16 * 60) / 132 };
+export const MARCH = { file: "desk-march.mp3", loop: (16 * 60) / 132, cue: "march" };
 const [ROLL, HIT, LAST_HIT, BIG_CHEER] = ["desk-roll.mp3", "desk-button.mp3", "desk-button-high.mp3", "desk-cheer-big.mp3"];
 export const WALK_ON = [MARCH.file, ROLL, HIT, LAST_HIT, BIG_CHEER];
 // The march is alone for two beats, the roll for a little more, and the crowd until the next one walks on, in

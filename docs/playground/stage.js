@@ -34,6 +34,9 @@ export class Stage {
   constructor(window, { cards, looks, recorded, tell }) {
     this.window = window;
     this.registry = looks.registry;
+    this.switchSound = cards.switchSound;
+    // Whether the skin sounds; a page that was here before may have left it on.
+    this.sounds = null;
     this.blanks = looks.blanks;
     this.games = new Games(recorded);
     this.tell = tell;
@@ -230,10 +233,12 @@ export class Stage {
     this.pointer?.remove();
     // Two frames later, the scene is drawn.
     if (view.mark) this.window.setTimeout(() => this.view === view && this.point(view.mark), 60);
-    const { skin, settings, full, second, dark, language, keypad = false, still = false, quiet = false } = view;
+    const { skin, settings, full, second, dark, language, keypad = false, still = false, quiet = false, sound = false } = view;
     this.view = view;
     if (still !== this.still || quiet !== this.quiet) for (const card of this.cards.splice(0)) card.remove();
     Object.assign(this, { still, quiet });
+    if (sound !== this.sounds) this.switchSound(sound);
+    this.sounds = sound;
     document.documentElement.lang = language;
     document.documentElement.classList.toggle("dark", dark);
     document.documentElement.classList.toggle("full", full);

@@ -3,7 +3,7 @@
  * (homedarts-sound.js), which a browser loads with the first tap on the button.
  */
 
-import { callerAudio } from "./caller-voice.js";
+import { callerAudio, switchSound } from "./caller-voice.js";
 import { voicePackName } from "./caller.js";
 import { SCOREBOARD_DEFAULTS } from "./entities.js";
 import { gameState, gameView } from "./games.js";
@@ -11,7 +11,7 @@ import { loadLooks, wears } from "./looks.js";
 import { chooseHere, layered, screenChoices } from "./moods.js";
 import { styles } from "./older-browsers.js";
 import { keepHere, keptHere, onCast, readColor } from "./page.js";
-import { showConfig, showLoader } from "./showtime.js";
+import { musicOf, sampleMusic, showConfig, showLoader } from "./showtime.js";
 import { sign } from "./signs.js";
 import { PAGE_COLOURS_CSS } from "./styles.js";
 import { cssColor, documentation, escapeHtml, fill, language, learn, translate } from "./texts.js";
@@ -31,12 +31,15 @@ const SOUND_TOOLS = {
   language,
   layered,
   loadLooks,
+  musicOf,
+  sampleMusic,
   pageColours: PAGE_COLOURS_CSS,
   readColor,
   screenChoices,
   showConfig,
   sign,
   styles,
+  switchSound,
   translate,
   voicePackName,
   wears,

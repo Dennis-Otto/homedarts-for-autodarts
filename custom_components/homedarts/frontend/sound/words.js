@@ -13,6 +13,10 @@ const WORDS_OF_SOUND = {
   sound_softer: ["Quieter", "Leiser", "Más bajo", "Moins fort", "Zachter"],
   sound_louder: ["Louder", "Lauter", "Más alto", "Plus fort", "Harder"],
   sound_volume: ["Volume", "Lautstärke", "Volumen", "Volume", "Volume"],
+  sound_music_on: ["Music is on", "Musik ist an", "Música activada", "Musique activée", "Muziek staat aan"],
+  sound_music_off: ["Music is off", "Musik ist aus", "Música desactivada", "Musique désactivée", "Muziek staat uit"],
+  sound_music_softer: ["Music quieter", "Musik leiser", "Música más baja", "Musique moins forte", "Muziek zachter"],
+  sound_music_louder: ["Music louder", "Musik lauter", "Música más alta", "Musique plus forte", "Muziek harder"],
   sound_aloud: [
     "Comes from {names}, for every screen. How loud that is stands under “Speakers”.",
     "Kommt aus {names}, für alle Bildschirme. Wie laut, steht unter „Lautsprecher“.",

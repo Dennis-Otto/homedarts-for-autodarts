@@ -217,14 +217,14 @@ Die Tabelle ordnet nach Punkten, zwei für einen Sieg und einen für ein [Unents
 
 Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, was immer gilt:
 
-- **Dieser Bildschirm:** der Caller an oder aus, und wie laut. Das gilt nur für dieses eine Gerät. Spricht der Caller aus [Lautsprechern im Raum](speakers.de.md), ist der Schalter der von allen, und die Seite nennt die Lautsprecher; wie laut sie sind, steht auf deren eigener Seite.
+- **Dieser Bildschirm:** der Caller an oder aus, und wie laut. Hat das Aussehen [Musik](skins.de.md#musik), hat sie darunter einen eigenen Schalter und eine eigene Lautstärke. Beides gilt nur für dieses eine Gerät. Spricht der Caller aus [Lautsprechern im Raum](speakers.de.md), ist der Schalter der von allen, und die Seite nennt die Lautsprecher; wie laut sie sind, steht auf deren eigener Seite.
 - **Heute Abend:** die Stimmung, auf allen Bildschirmen des Boards. Sie geht von selbst: Sechs Stunden nach dem letzten Dart ist alles wieder wie immer.
 
     | Stimmung | Was sie tut |
     | --- | --- |
     | **Wie immer** | Was ihr weiter unten gewählt habt |
     | **Party** | Der Caller sagt etwas, so oft es geht, und die [Überraschungen](tricks.de.md) kommen, so oft es geht |
-    | **Ruhig** | Nur die Ansagen: keine Sprüche, keine Überraschungen, keine Filme und kein Publikum |
+    | **Ruhig** | Nur die Ansagen: keine Sprüche, keine Überraschungen, keine Filme, keine Musik und kein Publikum |
     | **Mit Kindern** | Nur Nettes, und niemand wird geneckt |
 
     Eine Stimmung schaltet nie ein, was ihr ausgeschaltet habt, und sie bringt nie schlimmere Worte, als ihr erlaubt habt. *Mit Kindern* geht auch, wenn der Caller aus ist, und nur ein Administrator beendet es früher. Bis dahin hat auch die Seite der Sprüche nur die netten, auch in ihren Hörproben.
@@ -338,7 +338,7 @@ Je näher ein Match seinem Ende kommt, desto weniger sagt der Caller, und wer es
 - **Wie groß der Sieg wird,** hängt vom Abend ab. Das erste Match, das jemand heute gewinnt, ein Finale und eine Aufholjagd bekommen alles, 17 Sekunden, ebenso ein Match, das ins entscheidende Leg geht, sobald vier Siege weniger bekommen haben. Die anderen bekommen etwa 8 Sekunden, und ab dem vierten solchen Match hintereinander zwischen denselben Leuten etwa 4. Die Band hat drei Stücke und spielt nie zweimal hintereinander dasselbe.
 - **Ein Leg auf dem Weg dorthin** bekommt Applaus. Für den Bot jubelt niemand, und wer allein spielt, hat kein Publikum.
 
-Das geht mit der Stimme des Browsers und mit jedem Voice-Pack, in jedem Spiel. Ein Film oder ein Skin mit einem eigenen Ton tritt an die Stelle des Siegs. Solange ein Skin eigene Musik spielt, bleibt die von HomeDarts weg, das Ticken genauso wie der Marsch und die Band, denn beides zugleich wäre bloß Lärm. Wer [jeden Dart, den Weg oder das Ziel](#für-blinde-und-sehbehinderte-spieler) hören will, behält die ganzen Sätze und hat keine Musik unter dem Spiel und beim Einmarsch keinen Marsch, damit nichts zu spät kommt. Ein altes Tablet mit wenig Speicher, ein Fernseher, der die Anzeigetafel über Cast bekommt, und ein Browser, der Daten spart, lassen die Musik unter dem Spiel weg.
+Das geht mit der Stimme des Browsers und mit jedem Voice-Pack, in jedem Spiel. Ein Film oder ein Skin mit einem eigenen Ton tritt an die Stelle des Siegs. Solange ein Skin eigene Musik spielt, bleibt die von HomeDarts weg, das Ticken genauso wie der Marsch und die Band, denn beides zugleich wäre bloß Lärm. Ein Skin kann auch [Musik für den ganzen Abend](skins.de.md#musik) mitbringen, die all das übernimmt: Sie begleitet alle beim Einmarsch, wird zum Ende eines Legs hin voller und feiert den Sieger. Wer [jeden Dart, den Weg oder das Ziel](#für-blinde-und-sehbehinderte-spieler) hören will, behält die ganzen Sätze und hat keine Musik unter dem Spiel und beim Einmarsch keinen Marsch, damit nichts zu spät kommt. Ein altes Tablet mit wenig Speicher, ein Fernseher, der die Anzeigetafel über Cast bekommt, und ein Browser, der Daten spart, lassen die Musik unter dem Spiel weg.
 
 **Nur die Ansagen, bitte?** Schalte *Das Match als Show* in den Optionen des Callers im Editor der Karte aus, oder beim automatischen Dashboard in seinen Einstellungen, *Ansicht Anzeigetafel*: `call_show: false`. Ohne die Ergebnisse, `call_results: false`, gibt es auch keine Show. Alles ist so laut wie der Caller, nach `caller_volume`, und endet, wenn du ihn stumm schaltest oder das Dashboard bearbeitest. Die Sprüche und das Publikum nach einer 180 haben eigene Schalter, `call_sayings` und `call_sounds`.
 

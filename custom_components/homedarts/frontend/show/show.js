@@ -50,8 +50,8 @@ let tries = 0;
 export class Show {
   // `time` is the showtime of the card, with what the card says of itself; `card` what the show
   // takes from the cards.
-  constructor(time, { card, film: makeFilm, films, sounds }) {
-    Object.assign(this, { time, card, film: makeFilm, films, sounds });
+  constructor(time, { card, film: makeFilm, films, sounds, conductor }) {
+    Object.assign(this, { time, card, film: makeFilm, films, sounds, conductor });
     this.board = time.parts.board;
     this.sheet = document.createElement("style");
     this.sheet.textContent = card.styles(
@@ -90,7 +90,8 @@ export class Show {
     ].map(ruled);
     this.tension = new Tension(this.board, {
       play: (sound, options) => this.play(sound, options),
-      context: () => (this.sounds.ready ? card.callerAudio.context : null),
+      // The music has a heart of its own, and two of them beat against each other.
+      context: () => (this.sounds.ready && !(time.musical && conductor.serves(this)) ? card.callerAudio.context : null),
     });
     this.panel = new Panel(this, card);
     this.buttons();
@@ -197,10 +198,26 @@ export class Show {
     return numbers.length ? [[...found("header"), ...numbers], numbers, found(".main :is(.big, .cricket .total, .scorecard .total)")] : [];
   }
 
-  play(sound, options) {
+  // One that wants to be `alone`, as that of a film, has the room to itself for as long as it is heard.
+  play(sound, { alone = false, ...options }) {
     // Whoever switched the caller off for everybody means every sound.
-    if (!this.time.sounds || this.time.speaker?.told.muted) return { ended: true, stop() {}, volume() {}, heard: Promise.resolve(null) };
-    return this.sounds.play(sound, { ...options, board: this.time.board, owner: this, lost: () => this.time.lost });
+    if (!this.time.sounds || this.muted) return { ended: true, stop() {}, volume() {}, heard: Promise.resolve(null) };
+    const played = this.sounds.play(sound, { ...options, board: this.time.board, owner: this, lost: () => this.time.lost });
+    if (alone) played.heard.then((does) => does && this.conductor.hush(played));
+    return played;
+  }
+
+  get muted() {
+    return Boolean(this.time.speaker?.told.muted);
+  }
+
+  // The music of the skin (skins/music.js), or null where this screen has none, and what is `new` at the board, with
+  // the `level` that the skin wants.
+  hum(music, { news, level }) {
+    const { conductor, time } = this;
+    const rests = () => time.lost || this.muted;
+    conductor.seat(this, time.board, music && { ...music, rests, afar: (ahead) => time.speaker?.turns.speaks(ahead), lag: () => time.speaker?.lag });
+    if (news) conductor.follow(this, news, level);
   }
 
   replayOf(fact) {
@@ -284,7 +301,7 @@ export class Show {
     this.button.classList.toggle("wrong", films.problems.length > 0);
     // A skin with moments may have a sound or a film for each of them, and a trick has its tune: the
     // button comes with the first one.
-    const heard = time.sounds && (time.only || time.tense || time.source || this.surprised || films.all.some((one) => !one.picture));
+    const heard = time.musical || (time.sounds && (time.only || time.tense || time.source || this.surprised || films.all.some((one) => !one.picture)));
     time.wantsSound(Boolean(heard));
     const on = this.card.callerAudio.unlocked;
     this.sound.hidden = !time.taps || time.preview || time.caller || !heard;
@@ -310,6 +327,7 @@ export class Show {
   // The card leaves the page, or is built anew.
   leave() {
     this.tension.set(null);
+    this.conductor.leave(this);
     this.stage.leave();
     this.sounds.release(this);
     this.panel.close();

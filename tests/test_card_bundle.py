@@ -296,6 +296,7 @@ def test_the_show_runs_as_one_module(tmp_path):
     """No film would play for a slip in it, and nobody would know why."""
     (tmp_path / "show.mjs").write_text(JOINED[SHOW], "utf-8")
     script = (
+        "globalThis.window = { navigator: {} };\n"
         "const { shows } = await import(process.argv[1]);\n"
         "const { films, ...made } = shows({ nameKey: (name) => name.toLowerCase() });\n"
         "films.take({ films: [{ file: '180.mp4', moment: '180', player: null }],\n"
@@ -317,7 +318,7 @@ def test_the_show_runs_as_one_module(tmp_path):
         encoding="utf-8",
     )
     assert (result.stdout, result.stderr, result.returncode) == (
-        "180.mp4,film,sounds,join",
+        "180.mp4,film,sounds,conductor,join",
         "",
         0,
     )

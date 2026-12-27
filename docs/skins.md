@@ -12,7 +12,7 @@ A skin gives the [scoreboard](scoreboard.md) another look: other colors, or a wh
 
 **You want one of your own?** In the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html), one runs in your browser already: change something, and you see it at once. [Your first skin in ten minutes](first-skin.md) leads you from there to your scoreboard, by yourself or with an AI.
 
-**On this page:** [Two to begin with](#two-to-begin-with) · [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [The result of a training plan](#the-result-of-a-training-plan) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Big moments](#big-moments) · [Settings, fonts and files](#settings-fonts-and-files) · [Check it](#check-it) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
+**On this page:** [Two to begin with](#two-to-begin-with) · [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [The result of a training plan](#the-result-of-a-training-plan) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Big moments](#big-moments) · [Music](#music) · [Settings, fonts and files](#settings-fonts-and-files) · [Check it](#check-it) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
 
 ## Two to begin with
 
@@ -70,10 +70,11 @@ skin_chalk:
 
 In HACS, and for a skin that the Marketplace doesn't list, the address is all you need, such as `https://github.com/Dennis-Otto/homedarts-big-show` or `https://github.com/Dennis-Otto/homedarts-pixel`: in HACS, enter it under **⋮ → Custom repositories**, with the type *Dashboard*.
 
-A small skin needs no Marketplace: put its files into the folder `www` of your configuration, such as `www/homedarts-chalk.js`, and add `/local/homedarts-chalk.js` in **Settings → Dashboards**, menu (⋮) → **Resources**, as a *JavaScript module*. Two small ones, both free to use and to change:
+A small skin needs no Marketplace: put its files into the folder `www` of your configuration, such as `www/homedarts-chalk.js`, and add `/local/homedarts-chalk.js` in **Settings → Dashboards**, menu (⋮) → **Resources**, as a *JavaScript module*. Three small ones, all free to use and to change:
 
 - [homedarts-chalk.js](skins/homedarts-chalk.js) with its font [kalam.woff2](skins/kalam.woff2) and its [picture](skins/homedarts-chalk.webp), side by side in `www`: *Chalk*, as at the top of this page, for every game. Without the font, it writes in plain letters.
 - [homedarts-midnight.js](skins/homedarts-midnight.js) with its [picture](skins/homedarts-midnight.webp): *Midnight*, the standard look in the colors of the night
+- [homedarts-groove.js](skins/homedarts-groove.js): *Groove*, the standard look in warm colors, with [music](#music) that goes along with the game
 
 <img src="images/en/skin-midnight.png" alt="The scoreboard with the skin Midnight during a 301 match: the standard look in white on a dark violet gradient, with a violet frame around Alex, who throws" width="760">
 
@@ -92,7 +93,7 @@ A small skin needs no Marketplace: put its files into the folder `www` of your c
 <img src="images/en/playground.png" alt="The playground: on the left the scoreboard on a TV during a 501, the score of the player at the board large and glowing, below it buttons to play the game and to jump to a 180, a bust or a won leg; on the right the code of the skin with a field for each of its colors and buttons with ideas to try" width="760">
 
 - **34 recorded games** play by themselves or move by move, and a button leads to each event: a 180, a bust, a life lost in Killer.
-- **On a TV, a tablet, a phone and in a column,** or on all of them at once; light and dark, with long names, with the keypad, with less motion, in five languages, and with the new game screen over the game.
+- **On a TV, a tablet, a phone and in a column,** or on all of them at once; light and dark, with long names, with the keypad, with less motion, with sound, in five languages, and with the new game screen over the game.
 - **Your own files,** too: drop them onto the page, or let it follow a folder while you write in your own editor.
 - **For an AI:** *Copy for an AI* takes the code, the rules and what is wrong along.
 
@@ -318,7 +319,7 @@ const moment = (event, state, ui) => {
 - **You never have to end it.** The next dart does, a tap, an undo or the clock, and picture and sound fade out. Everything that you started with `ui.frame`, `ui.play` and `ui.signal` ends with it.
 - **`ui.effects`** is `"full"` or `"light"`. With `light`, answer with a little HTML: somebody wants it calm, the device is slow or has no graphics card, or the large files aren't there yet.
 - **`prepare(ui)`** gets the large files once for each page, behind the first picture of the game: `prepare: (ui) => ui.load("champion.mp4")`. Until it is done, `ui.effects` is `light`. If it returns a function, the card calls that a minute after the last scoreboard has got another skin, or ten minutes after it left the page: a 3D world gives its memory back there.
-- **`sounds`** has your sounds by their names, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` plays one with a moment, and `ui.play("cheer")` in what lives. Nobody hears one before the first tap on the scoreboard, and it gets quieter while the caller speaks. A hall that murmurs all evening is `ui.play("crowd", { loop: true, music: false })` in a scene that lives: it begins once the sound is on, and `volume(0.1, 2)` lets it hold its breath. As long as one with `loop` is heard in a scene, HomeDarts keeps its own music out: the ticking at the end of a match, the march and the band. That is what `music: false` is for: a crowd or the rain is no music, and with it they stay in. A tune that plays once in a scene and should have the room to itself, such as one for the walk-on, says `music: true`. In a moment, `music` changes nothing. A function in place of the file makes the sound by code: it gives the bytes of a WAV.
+- **`sounds`** has your sounds by their names, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` plays one with a moment, and `ui.play("cheer")` in what lives. Nobody hears one before the first tap on the scoreboard, and it gets quieter while the caller speaks. A hall that murmurs all evening is `ui.play("crowd", { loop: true, music: false })` in a scene that lives: it begins once the sound is on, and `volume(0.1, 2)` lets it hold its breath. As long as one with `loop` is heard in a scene, HomeDarts keeps its own music out: the ticking at the end of a match, the march and the band. That is what `music: false` is for: a crowd or the rain is no music, and with it they stay in. A tune that plays once in a scene and should have the room to itself, such as one for the walk-on, says `music: true`. In a moment, `music` changes nothing. A function in place of the file makes the sound by code: it gives the bytes of a WAV. Music that goes along with the game has [a part of its own](#music).
 - **`ui.room`** is the size of what lives there, as a moment over the whole screen is larger than the scene.
 - **`highlight`** is an event of its own, for whoever wants a [replay](films.md#a-replay-from-a-camera): the clip of a camera is recorded, some seconds after the 180. It has the `player` and the `points` or the `checkout`. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
 - **`ui.alone`** is `true` on a [second screen](films.md#a-second-screen), where no scene is to be seen. What your scene shows by itself needs a moment there.
@@ -329,6 +330,42 @@ const moment = (event, state, ui) => {
 - **A leg can have a last round.** Killer, Round the World and Gotcha carry `game.round` and `game.rounds` then, as they always do against the bot: say it once only three are left, as the card does in a banner. After a tie, `game.playoff` is true: the game stands still, and the highest visit wins, whose points are in `visit.scored`. In Round the World, the targets in `side.done` decide after the last round, not the points in `side.score`: show them large in a leg with `game.rounds`.
 - **A best of the board belongs to the visit or the leg that sets it.** `state.visit.events` has a `personal_best` beside the 180, so say both in one line and answer with `best: true`. Without that, the card shows a small line behind your moment. Once the next player is at the board, nobody is asked for a best any more.
 - **The films of a user come first.** Somebody who has a [film for the 180](films.md) sees that one, with every skin.
+
+## Music
+
+A room without music gets quiet between two darts. `music` plays all evening long, and the card does what is hard about it. Give it your files and their tempo:
+
+```js
+  from: import.meta.url,
+  music: {
+    pieces: [
+      { bpm: 118, parts: { calm: "calm.mp3", grow: "grow.mp3", full: ["full.mp3", "full-2.mp3"], win: "win.mp3" }, hooks: ["melody.mp3"] },
+    ],
+  },
+```
+
+**One file is enough,** `parts: { full: "tune.mp3" }`: the card makes the quieter levels from it, duller and softer. Every other part makes it better:
+
+| Part | When it plays |
+| --- | --- |
+| `calm`, `grow`, `full` | In the first, the second and the last third of a leg. A great visit brings more of the band for a while, a bust takes some away, and after a 180 everybody plays for half a minute |
+| `dark` | At the end of the leg that can end the match |
+| `fill` | One bar before everybody plays after a 180, such as a roll of the drums |
+| `break` | At the end of a leg that decides no match, or where the bot wins it. Without it, the next piece begins at once |
+| `win` | For whoever wins the match, to its end |
+| `hooks`, beside `parts` | Melodies without the band, which come over it now and then |
+
+- **What the card does by itself:** every change waits for the next bar. The music gets quiet before the caller speaks, from the screen or from the speakers of the home, and before the dart that can win the match there is nothing but a heartbeat. A match has music from its first moment on, also after a rematch. Between two legs it goes on softly, in the statistics and on the new game screen as if it came from next door, and after three minutes without a dart it fades out. Each leg has the next piece.
+- **`bpm`** has to be exact, or the changes come beside the beat. A bar has four beats; say `beats: 3` for a waltz. Cut each part to 1, 2, 4, 8, 16 or 32 whole bars. What rings on behind them may stay in the file, for up to a bar, and `bars: 8` says where it begins if the card can't tell.
+- **How loud:** bring every file to about −18 LUFS. The card plays it some 9 dB below that under a game, and users set the rest themselves. Listen to it on a tablet as well: its small speaker plays next to nothing below 300 Hz, so a calm part with nothing but a bass is silence there.
+- **Lists** keep it fresh: of `["full.mp3", "full-2.mp3"]`, another one plays each time.
+- **How much of the band plays,** you can say yourself with `level(state, ui)` beside `pieces`: it returns `"muffled"`, `"calm"`, `"grow"`, `"full"`, `"dark"` or `"heart"`, and nothing where the card knows best. Whatever it returns, the heartbeat stays before the dart that can win the match, and after a minute without a dart the music is `"muffled"`, as if it came from next door.
+- **In a scene or a moment that lives,** `ui.music.cue("drop")` asks for all of the band in the next bar, `"break"` for the end of a leg, and `"hush"` for silence until the next dart. Over the heartbeat, only `"hush"` does something. `ui.music.beat` says when the next beat comes, `{ bpm, next, count }`, with `next` in the time of `ui.frame`: let your lamps flash with it. It is `null` while no band plays.
+- **Not everybody hears it.** Users switch it off or set it lower for each screen, a calm evening has none, and neither has an old tablet, a TV with Cast, a browser that saves data, or somebody who has every dart called. If your skin had a switch for its music before, `setting: "music"` beside `pieces` names it, and it still turns the music off. So nothing that matters may be only in the music.
+- **A mistake costs the music alone.** A file that is missing, a wrong `bpm` or a function that fails never stops the game: the console says what is wrong.
+- **`ui.play` stays** for everything else. In a skin with `music`, a loop such as a crowd is no music, unless it says `music: true`: then the band makes room for it.
+
+[homedarts-groove.js](skins/homedarts-groove.js) is an example that needs no files: a function makes each part.
 
 ## Pages
 
@@ -394,7 +431,7 @@ ffmpeg -i killer.gif -frames:v 1 -vf "scale=400:400" killer.webp
 
 ## Check it
 
-**Check my skin** in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) draws every move of all games, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It says what it finds in words, each with a button that shows the place: a text that is cut off, `undefined` where a name should be, a name that gets into the page as HTML, a file from the internet, a picture of a game that doesn't load or that is far too large, a page that nobody can close on a touch screen, a timer that goes on when the scoreboard is gone.
+**Check my skin** in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) draws every move of all games, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It says what it finds in words, each with a button that shows the place: a text that is cut off, `undefined` where a name should be, a name that gets into the page as HTML, a file from the internet, a picture of a game that doesn't load or that is far too large, music that has odd bars or is far too loud, a page that nobody can close on a touch screen, a timer that goes on when the scoreboard is gone.
 
 The same check runs in a terminal, for you and for your AI. It needs Node.js 22 and an installed Chrome, Edge or Chromium, and your files stay on your computer:
 
@@ -455,5 +492,5 @@ Only take pictures, fonts and logos that you may pass on.
 - **Everything that [homedarts-skin.d.ts](skins/homedarts-skin.d.ts) names keeps its name and its meaning** as long as `api` is 1. New fields, events and games can come at any time. Return `null` for a game that you don't know, or draw it with the three fields.
 - **What isn't in that file isn't promised,** even if you find it: classes, elements, entities.
 - **A new `api` comes only with a major version of HomeDarts,** which then runs the old one for six months more.
-- `scenes`, `colors`, `moment`, `prepare`, `sounds`, `pictures` and `pages` are new and can still change until the first skins have run with them through one release.
+- `scenes`, `colors`, `moment`, `prepare`, `sounds`, `music`, `pictures` and `pages` are new and can still change until the first skins have run with them through one release.
 - **A mistake costs nobody the game:** the card shows the standard look in its place, and says in the console what is wrong and where.

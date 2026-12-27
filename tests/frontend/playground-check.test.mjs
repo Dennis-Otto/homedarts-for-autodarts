@@ -57,7 +57,27 @@ test("the check draws what a training plan brought as well", async (t) => {
   assert.deepEqual(new Set(codes(await wrong.check("game", { name: "training-plan" }))), new Set(["broken"]));
 });
 
+// Decodes sound with `read(bytes)`, which gives the samples of a second and how many seconds they last.
+function decodes(t, read) {
+  window.OfflineAudioContext = class {
+    async decodeAudioData(bytes) {
+      const { data, duration } = read(bytes);
+      return { duration, length: data.length, numberOfChannels: 2, getChannelData: () => data };
+    }
+  };
+  t.after(() => delete window.OfflineAudioContext);
+}
+// A WAV of one channel with 16 bits, as an example makes it.
+function readWav(bytes) {
+  const view = new DataView(bytes);
+  assert.deepEqual([view.getUint32(0), view.getUint32(8), view.getUint16(22, true), view.getUint16(34, true)], [0x52494646, 0x57415645, 1, 16]);
+  const data = Float32Array.from(new Int16Array(bytes, 44), (value) => value / 32767);
+  assert.equal(view.getUint32(40, true), 2 * data.length);
+  return { data, duration: data.length / view.getUint32(24, true) };
+}
+
 test("the skins of the documentation pass the check, in games of each kind", async (t) => {
+  decodes(t, readWav);
   // How long a drawing works: other tests run beside this one, and its clock goes on while it waits
   // for the processor.
   t.mock.method(performance, "now", () => {
@@ -75,7 +95,7 @@ test("the skins of the documentation pass the check, in games of each kind", asy
       // A pause of the computer is over when it draws all of it again; a skin that is slow stays slow.
       found.push(...(codes(seen).includes("slow") ? await check(step.part, step) : seen));
     }
-    const expected = file.includes("midnight") ? names.map(() => "standard") : [];
+    const expected = /midnight|groove/.test(file) ? names.map(() => "standard") : [];
     assert.deepEqual(codes(found), expected, file);
     // The page shows again what it showed before.
     assert.equal(made.view.name, "501");
@@ -155,6 +175,37 @@ test("a picture of a game that isn't square or far too large", async (t) => {
   browserWith(t, { "data:,wide": { size: [300, 300] }, "data:,wall": { size: [900, 900], bytes: 600_000 }, "data:,broken": { size: [48, 48] } });
   assert.deepEqual(await page.check("pictures"), [{ level: "hint", code: "picture_heavy", value: "cricket", megabytes: 0.6 }]);
   assert.deepEqual(await (await showing(skin("() => null"))).check("pictures"), []);
+});
+
+// The music as the browser decodes it: `n` bars of two seconds, at a level in decibels, both channels together, and which
+// part of them plays.
+test("a part of the music that doesn't play, has odd bars, or is far too loud", async (t) => {
+  const sounds = { "right.mp3": [8.02, -18], "long.mp3": [6, -16], "short.mp3": [3.6, -20], "loud.mp3": [4, -7], "soft.mp3": [2, -30], "tiny.mp3": [0.5, -18], "rests.mp3": [4, -20, 0.2], "none.mp3": [4, -Infinity] };
+  decodes(t, (bytes) => {
+    const [bars, loud, plays = 1] = sounds[new TextDecoder().decode(bytes)];
+    return { duration: 2 * bars, data: Float32Array.from({ length: 1000 }, (_, at) => (at < 1000 * plays ? (at % 2 ? 1 : -1) * Math.sqrt(10 ** (loud / 10) / 2) : 0)) };
+  });
+  const bring = (name) => `() => new TextEncoder().encode("${name}.mp3")`;
+  const piece = (parts, more = "") => `{ bpm: 120, ${more} parts: { ${Object.entries(parts).map(([part, names]) => `${part}: [${names.map(bring).join(", ")}]`).join(", ")} } }`;
+  const music = `music: { pieces: [${piece({ calm: ["right"], full: ["long", "loud"], win: ["long"] })}, ${piece({ full: ["short", "right"] }, "bars: 8,")}, ${piece({ grow: ["short", "soft", "gone"], dark: ["tiny"] }, `hooks: [${bring("none")}, ${bring("rests")}],`)}] },`;
+  const { check } = await showing(skin("() => null", music));
+  assert.deepEqual(await check("music"), [
+    { level: "hint", code: "music_bars", value: "music.pieces[0].parts.full[0]", count: 6, least: 4 },
+    { level: "hint", code: "music_loud", value: "music.pieces[0].parts.full[1]", count: 11 },
+    { level: "warning", code: "music_short", value: "music.pieces[1].parts.full[0]", count: 3.6, least: 8 },
+    { level: "hint", code: "music_bars", value: "music.pieces[2].parts.grow[0]", count: 3.6, least: 2 },
+    { level: "hint", code: "music_quiet", value: "music.pieces[2].parts.grow[1]", count: 12 },
+    { level: "warning", code: "music_broken", value: "music.pieces[2].parts.grow[2]" },
+    { level: "warning", code: "music_short", value: "music.pieces[2].parts.dark", count: 0.5, least: 1 },
+    { level: "hint", code: "music_quiet", value: "music.pieces[2].hooks[0]", count: 99 },
+  ]);
+  // It counts the bars as the card plays them.
+  const { barsOf } = await import("../../custom_components/homedarts/frontend/show/score.js");
+  const [, list] = /const BARS = (\[.*\]);/.exec(SOURCE);
+  for (const bars of JSON.parse(list)) assert.equal(barsOf({ bpm: 120, beats: 4 }, 2 * bars), bars);
+  assert.deepEqual(await (await showing(skin("() => null"))).check("music"), []);
+  // Nor is there any in a file that brings no skin.
+  assert.deepEqual(await (await showing("")).check("music"), []);
 });
 
 test("a picture that the card has given up already, and files that another address keeps to itself", async (t) => {

@@ -217,14 +217,14 @@ The table ranks by points, two for a win and one for a [draw](games.md#best-of-a
 
 From top to bottom, the page goes from what holds for a moment to what holds for good:
 
-- **This screen:** the caller on or off, and how loud. It holds for this one device alone. Where the caller speaks from [speakers of your home](speakers.md), the switch is that of everybody, and the page names the speakers; how loud they are stands on their own page.
+- **This screen:** the caller on or off, and how loud. Where the look has [music](skins.md#music), it has a switch and a volume of its own below. Both hold for this one device alone. Where the caller speaks from [speakers of your home](speakers.md), the switch is that of everybody, and the page names the speakers; how loud they are stands on their own page.
 - **Tonight:** the mood, on every screen of the board. It goes by itself: six hours after the last dart, everything is as usual again.
 
     | Mood | What it does |
     | --- | --- |
     | **As usual** | What you chose below |
     | **Party** | The caller has something to say as often as he can, and the [surprises](tricks.md) come as often as they can |
-    | **Calm** | Only the calls: no sayings, no surprises, no films and no crowd |
+    | **Calm** | Only the calls: no sayings, no surprises, no films, no music and no crowd |
     | **With children** | Only nice words, and nobody gets teased |
 
     A mood never switches on what you switched off, and it never brings worse words than you allowed. *With children* works while the caller is off, too, and only an administrator ends it earlier. Until then, the page of the sayings has only the nice ones as well, also in its samples.
@@ -338,7 +338,7 @@ The closer a match comes to its end, the less the caller says, and whoever wins 
 - **How much of a victory** depends on the evening. The first match that somebody wins tonight, a final and a comeback get all of it, 17 seconds, and so does a match that goes to its deciding leg, once four victories have had less. The others get about 8 seconds, and from the fourth such match in a row between the same players about 4. The band has three pieces and never plays the same one twice in a row.
 - **A leg on the way there** gets applause. Nobody cheers for the bot, and whoever plays alone has no audience.
 
-It works with the voice of the browser and with every voice pack, in every game. A film or a skin with a sound of its own takes the place of the victory. While a skin plays music of its own, that of HomeDarts stays out, the ticking, the march and the band alike, as two at once would be nothing but noise. Whoever wants to hear [every dart, the route or the target](#for-blind-and-low-vision-players) keeps the whole words and has no music under the game and no march at the walk-on, so that nothing comes late. An old tablet with little memory, a television that gets the scoreboard by Cast and a browser that saves data leave out the music under the game.
+It works with the voice of the browser and with every voice pack, in every game. A film or a skin with a sound of its own takes the place of the victory. While a skin plays music of its own, that of HomeDarts stays out, the ticking, the march and the band alike, as two at once would be nothing but noise. A skin can also bring [music for the whole evening](skins.md#music), which takes over all of that: it accompanies whoever walks on, gets fuller towards the end of a leg, and celebrates the winner. Whoever wants to hear [every dart, the route or the target](#for-blind-and-low-vision-players) keeps the whole words and has no music under the game and no march at the walk-on, so that nothing comes late. An old tablet with little memory, a television that gets the scoreboard by Cast and a browser that saves data leave out the music under the game.
 
 **Only the calls, please?** Switch off *The match as a show* in the caller options of the card's editor, or for the automatic dashboard in its settings, *Scoreboard view*: `call_show: false`. Without the results, `call_results: false`, there is no show either. All of it is as loud as the caller, by `caller_volume`, and ends when you mute him or edit the dashboard. The sayings and the crowd after a 180 have switches of their own, `call_sayings` and `call_sounds`.
 

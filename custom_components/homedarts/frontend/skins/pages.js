@@ -211,7 +211,7 @@ export class Pages {
       lastGame: () => host._pageLast(),
     };
     const play = (name, options) => look.play(skin, open.sounds, name, options);
-    const living = livingHelpers(look.helpers(skin), room, ended.signal, (action) => this.run(action), { play });
+    const living = livingHelpers(look.helpers(skin), room, ended.signal, (action) => this.run(action), { play, band: (signal) => look.band(skin, signal) });
     open.ui = Object.freeze(Object.defineProperties({}, {
       ...Object.getOwnPropertyDescriptors(living),
       ...Object.getOwnPropertyDescriptors(own),

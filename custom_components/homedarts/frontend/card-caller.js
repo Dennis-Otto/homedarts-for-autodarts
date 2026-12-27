@@ -940,7 +940,7 @@ export class CardCaller {
   // milliseconds for the end of that.
   async march(here, patience) {
     const since = Date.now();
-    while (desk.taken && Date.now() - since < patience) await moment(100);
+    while (desk.busy(desk.conductor) && Date.now() - since < patience) await moment(100);
     if (here()) desk.bed(MARCH, this.volume);
   }
 

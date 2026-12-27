@@ -4,10 +4,11 @@
  */
 
 import { Live } from "./live.js";
+import { readMusic } from "./music.js";
 import { readPicture } from "./picture.js";
 import { nameIn, rowsOf, settingFault, wordsOf } from "./settings.js";
 
-const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "moment", "prepare", "sounds", "pictures", "pages"];
+const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "moment", "prepare", "sounds", "music", "pictures", "pages"];
 const FIELDS = ["id", "name", "version", "api", "issues", "about", "author", "picture", "needs", "settings", "from", "file", ...PARTS];
 const SCENES = ["game", "planResult"];
 const API = 1;
@@ -126,8 +127,9 @@ class Skin {
     this.tries = 0;
     this.failures = new Map();
     this.fonts = [];
-    // The functions that bring the data of its sounds, by their names.
+    // The functions that bring the data of its sounds, by their names, and its music, see music.js.
     this.heard = new Map();
+    this.music = null;
     // Its files in memory, by their names, and whether the full show has all that it needs:
     // null before somebody asked, false on the way. After a fault, not before `again`.
     this.kept = new Map();
@@ -312,6 +314,15 @@ export class Registry {
       this.hint(skin, "moment has to be a function: moment(event, state, ui)");
       skin.parts = { ...parts, moment: undefined };
     }
+    skin.music = null;
+    if (parts.music !== undefined) {
+      // A file that several pieces play is one sound.
+      const files = new Map();
+      const brought = (file) => files.get(file) ?? files.set(file, Object.assign(this.bringer(skin, file), { file })).get(file);
+      const made = (sound) => (typeof sound === "function" ? this.maker(sound) : brought(sound));
+      const switches = skin.settings.filter(({ type }) => type === "switch").map(({ id }) => id);
+      skin.music = readMusic(parts.music, { tell: (text) => this.hint(skin, text), meant, made, switches });
+    }
     skin.pictures = new Map();
     for (const [game, said] of Object.entries(parts.pictures ?? {})) {
       const files = readPicture(said);
@@ -376,14 +387,23 @@ export class Registry {
   // the same each time, and what a program makes can be another sound each time.
   sound(skin, name) {
     const file = Object.entries(skin.parts.sounds ?? {}).find(([own]) => own === name)?.[1];
-    // Decoding takes the bytes away, so each time gets its own copy of them.
-    if (typeof file === "function") return async () => new window.Response(await file()).arrayBuffer();
+    if (typeof file === "function") return this.maker(file);
     if (file) {
-      if (!skin.heard.has(name)) skin.heard.set(name, async () => (await this.keep(skin, file)).blob.arrayBuffer());
+      if (!skin.heard.has(name)) skin.heard.set(name, this.bringer(skin, file));
       return skin.heard.get(name);
     }
     this.hint(skin, `${name} is none of its sounds`);
     return null;
+  }
+
+  // What makes the data of a sound, and what brings that of a file. Decoding takes the bytes away, so each time gets its
+  // own copy of them.
+  maker(make) {
+    return async () => new window.Response(await make()).arrayBuffer();
+  }
+
+  bringer(skin, file) {
+    return async () => (await this.keep(skin, file)).blob.arrayBuffer();
   }
 
   // Gets what the full show of a skin needs, once for the page, when the browser has nothing

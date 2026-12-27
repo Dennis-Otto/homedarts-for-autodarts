@@ -49,10 +49,11 @@ If you write a skin for somebody:
 `;
 
 // A state as a scene gets it, each player once: wherever else the same player stands, their place.
-// The evening, the board and the room stand with the first game alone where they are the same, and
-// `matches` says of a match which game has had the same one.
+// The evening, the board and the room stand with the first game alone where they are the same, and so do the darts that
+// somebody wears. `matches` says of a match which game has had the same one.
 function shown({ game, evening, ...rest }, first, matches) {
   const at = (key, value) => {
+    if (first && key === "dart" && value?.hat) return undefined;
     const place = game.players.indexOf(value);
     if (place >= 0 && !(key === "" || /^\d+$/.test(key))) return `= game.players[${place}]`;
     const guest = evening.players.indexOf(value);
@@ -121,7 +122,7 @@ function text() {
     "# An example that draws every game: homedarts-chalk.js",
     read("skins/homedarts-chalk.js"),
     "# The state of every game",
-    'Each player stands once, in game.players. "= game.players[0]" means: the same object, and "= the match of x01": the same as there, with the players of this game. The evening, and the board and the room where they are the same, stand with the first game alone.',
+    'Each player stands once, in game.players. "= game.players[0]" means: the same object, and "= the match of x01": the same as there, with the players of this game. The evening, and the board and the room where they are the same, stand with the first game alone, and so does the dart of a player.',
     ...games,
     "# What a training plan brought, for scenes.planResult",
     laidOut(JSON.parse(JSON.stringify(plan(PLAN_RESULT)))),

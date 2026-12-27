@@ -182,6 +182,60 @@ test("everybody switches the caller and its volume for this screen, also where t
   assert.deepEqual([card._config.caller_volume, asked], [90, []]);
 });
 
+const TUNE = { pieces: [{ bpm: 120, parts: { full: "full.mp3" } }] };
+
+test("the music of a look has a switch and a volume of its own, for this screen", async (t) => {
+  t.after(skins({ id: "tuned", music: TUNE }));
+  assert.doesNotMatch((await board()).words(), /Music/, "the standard look has none");
+  document.body.innerHTML = "";
+  const { card, tap, key, root, words, sounds } = await board({ config: { skin: "tuned", caller: true }, admin: false, speaker: CELLAR });
+  await settle();
+  sounds({ on: false, chosen: false, names: [] });
+  assert.match(words(), /Caller is off .* music Music is off − \+ Volume 70%/);
+  const built = card._el;
+  // The tap unlocks the sound of this device. Who had the caller off hears the music alone.
+  await tap("music");
+  assert.deepEqual([callerAudio.unlocked, screenChoices(DEVICE)], [true, { music: true, caller: false }]);
+  assert.match(words(), /Caller is off .* Music is on/);
+  assert.equal(key("music").getAttribute("aria-pressed"), "true");
+  await tap("caller");
+  assert.match(words(), /Caller is on .* Music is on/);
+  assert.notEqual(card._el, built);
+  // The card stays as it is while somebody finds the right volume.
+  const same = card._el;
+  // They hear it at once, though nobody has thrown yet: with the switch, and with each step of the volume.
+  const { conductor } = card._showtime.show;
+  assert.equal(conductor.lead.course.sampled, Date.now());
+  conductor.lead.course.sampled = 0;
+  await tap("music louder");
+  for (let taps = 0; taps < 4; taps += 1) await tap("music louder");
+  const shown = root.querySelector("progress[aria-label='Volume of the music']");
+  assert.deepEqual([card._config.music_volume, shown.value, card._config.caller_volume], [100, 100, 100]);
+  assert.deepEqual([conductor.lead.volume, conductor.lead.course.sampled], [100, Date.now()]);
+  for (let taps = 0; taps < 12; taps += 1) await tap("music softer");
+  assert.equal(card._config.music_volume, 10);
+  assert.equal(conductor.lead.volume, 10);
+  await tap("music");
+  assert.deepEqual([card._config.music, callerAudio.unlocked, card._el === same, conductor.lead], [false, true, true, null]);
+  assert.match(words(), /Caller is on .* Music is off/);
+  await tap("music");
+  assert.equal(screenChoices(DEVICE).caller, true, "the caller speaks on");
+  // Somebody mutes the speakers of the board, and with them everything that this screen plays.
+  sounds({ muted: true });
+  assert.match(words(), /Music is off/);
+});
+
+test("a calm evening has no music, and nobody switches it on until the mood ends", async (t) => {
+  t.after(skins({ id: "tuned", music: TUNE }));
+  callerAudio.unlocked = true;
+  const { card, key, words, tap } = await board({ config: { skin: "tuned", music: true } });
+  assert.match(words(), /Music is on/);
+  await tap("mood calm");
+  assert.deepEqual([card._config.music, key("music").disabled], [false, true]);
+  await tap("mood usual");
+  assert.deepEqual([card._config.music, key("music").disabled], [true, false]);
+});
+
 test("the caller of a page whose films have their sound says at once that it is on", async () => {
   const { tap } = await board();
   callerAudio.unlocked = true;

@@ -145,6 +145,42 @@ test("what comes together is one play, and the next one waits for the end of its
   assert.deepEqual(log(), [[2920, "require", 3000]].map(([, ...rest]) => [2920, ...rest]));
 });
 
+test("music hears when a speaker says something, and that it will", async (t) => {
+  const { turns, follow, passes } = turnsOf(t, { answer: () => ({ played: true, delay: 1000, voice_at: 500, spoken: 1500, length: 4000 }) });
+  assert.equal(turns.speaks(200), null);
+  follow(at(1, 3), "180");
+  assert.equal(turns.speaks(200), "soon");
+  await passes(100);
+  assert.equal(turns.speaks(200), "soon", "on its way");
+  await passes(1140);
+  assert.equal(turns.speaks(200), "soon");
+  await passes(180);
+  assert.equal(turns.speaks(200), "now", "a moment before one hears it");
+  // The next one waits for its end.
+  follow(at(2, 3), "score");
+  await passes(1000);
+  assert.deepEqual([turns.speaks(200), turns.playing.items.length], ["now", 1]);
+  await passes(200);
+  assert.equal(turns.speaks(200), "soon");
+  turns.clear();
+  assert.equal(turns.speaks(200), null, "nobody hears it any more");
+});
+
+test("nobody waits for a saying, but it is quiet behind it, and a sound without words is none", async (t) => {
+  const { turns, follow, passes } = turnsOf(t);
+  follow(at(1, 3), "saying");
+  assert.equal(turns.speaks(200), null);
+  await passes(100);
+  assert.equal(turns.speaks(200), null);
+  await passes(900);
+  assert.equal(turns.speaks(200), "now");
+  await passes(1700);
+  assert.equal(turns.speaks(200), null);
+  turns.show("film");
+  await passes(1200);
+  assert.deepEqual([turns.playing.sounds.length, turns.speaks(200)], [1, null]);
+});
+
 test("the next call doesn't wait for a saying, and the next dart ends it", async (t) => {
   const { turns, follow, log, passes } = turnsOf(t, { spoken: 4000, told: 1000 });
   follow(at(1, 3), "score", "saying");
@@ -871,6 +907,8 @@ test("only one page of a board says what the speaker plays", async (t) => {
     await shows(T180);
     await passes(t, 200);
     assert.deepEqual([home.played, said], [[], []]);
+    // It never hears when that is, and so music waits as long as it may take.
+    assert.equal(card._showtime.speaker.lag, 3500);
     card.remove();
   }
   // Where the speaker has no voice, each says it.
@@ -878,7 +916,7 @@ test("only one page of a board says what the speaker plays", async (t) => {
   const { card, shows, said } = await tablet(home, { config: { caller_voice: null }, sound: true });
   await shows(T180);
   await passes(t, 200);
-  assert.deepEqual([home.played, said], [[], ["180"]]);
+  assert.deepEqual([home.played, said, card._showtime.speaker.lag], [[], ["180"], 0]);
   card.remove();
 });
 

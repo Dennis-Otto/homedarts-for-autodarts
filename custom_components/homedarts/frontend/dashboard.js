@@ -261,6 +261,8 @@ const STRATEGY_SCOREBOARD = [
   "moment_rules",
   "moments_screen",
   "moments_sound",
+  "music",
+  "music_volume",
   "tricks",
   "teasing",
   "tension",

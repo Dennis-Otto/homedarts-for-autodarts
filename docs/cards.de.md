@@ -465,6 +465,8 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `teasing` | Wahrheitswert | `true` | Ob er auch [neckt, wenn Darts danebengehen](tricks.de.md#necken) |
 | `moments_screen` | Wahrheitswert | `true` | Die Filme auf dem ganzen Bildschirm abspielen, mit `false` nur über der Karte |
 | `moments_sound` | Wahrheitswert | `true` | Die Filme mit ihrem Ton abspielen, nach dem Tipp, den Browser verlangen |
+| `music` | Wahrheitswert | wie `moments_sound` | Die [Musik des Skins](skins.de.md#musik) spielen, wenn er welche hat |
+| `music_volume` | Zahl, 0–100 | `70` | Wie laut sie ist, in Prozent; `70` ist so, wie sie gemeint ist |
 | `tension` | Wahrheitswert | `false` | Der Rand der Anzeigetafel schlägt wie ein Herz [vor einem Dart, der gewinnen kann](films.de.md#herzschlag-vor-dem-letzten-dart), das Leg, den Satz oder das Match |
 | `replay` | Wahrheitswert | `false` | Den Clip, den eine Kamera von einem Highlight macht, [in der nächsten Pause noch einmal](films.de.md#eine-wiederholung-von-der-kamera) abspielen |
 | `show_only` | Wahrheitswert | `false` | Nichts als die großen Momente, für einen [zweiten Bildschirm](films.de.md#ein-zweiter-bildschirm) |

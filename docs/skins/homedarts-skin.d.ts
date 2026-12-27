@@ -129,6 +129,13 @@ export interface SkinParts {
    */
   sounds: { readonly [name: string]: string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>) };
   /**
+   * The music under the evening: give it files and their tempo, and the card plays them. It gets fuller the closer a
+   * leg comes to its end, changes with the bar, stays quiet while the caller speaks, and goes on softly in the
+   * statistics and on the new game screen: see {@link Music}. The card gets the files itself.
+   * @preview
+   */
+  music: Music;
+  /**
    * The pictures of the games on the new game screen, as files beside the skin: `{ killer: "killer.svg" }`.
    * One may move: `{ killer: { still: "killer.webp", moving: "killer.mp4" } }`, see {@link MovingPicture}. A page of
    * yours shows them with `ui.picture`.
@@ -149,6 +156,88 @@ export interface SkinParts {
    * @preview
    */
   pages: { readonly [page: string]: Page };
+}
+
+/** A sound: the name of a file beside the skin, or a function that gives the bytes of one, such as a WAV. */
+export type Sound = string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>);
+
+/**
+ * The music of a skin. One file is enough: what a level lacks, the card makes from another one, quieter and duller. A
+ * mistake in it, or a file that doesn't load, costs the music alone and never the game; the console says what is wrong.
+ */
+export interface Music {
+  /** The pieces: each leg has the next one. */
+  pieces: MusicPiece[];
+  /**
+   * How much of the band plays, where the skin knows better than the card, such as in a game whose end nobody sees
+   * coming. Called with every new state; nothing or `null` leaves it to the card. Before the dart that can win the match,
+   * and after a minute without a dart, the card doesn't ask for it.
+   */
+  level?(state: GameState, ui: Ui): MusicLevel | null | undefined;
+  /**
+   * The `id` of a switch in your `settings` that is there for the music. Where somebody has turned it off, your music is
+   * silent, and HomeDarts plays what it does in a skin without any. Every user has a switch and a volume for it anyway.
+   */
+  setting?: string;
+}
+
+/**
+ * `calm`, `grow` and `full` are the first, the second and the last third of a leg. `dark` is the end of the match,
+ * `heart` nothing but a heartbeat before the dart that can win it, and `muffled` the music as if it came from
+ * next door, while nobody plays.
+ */
+export type MusicLevel = "muffled" | "calm" | "grow" | "full" | "dark" | "heart";
+
+export interface MusicPiece {
+  /** Beats in a minute, from 40 to 240, exactly as the files have them: every change waits for the bar. */
+  bpm: number;
+  /** Beats in a bar, 4 if you don't say it. */
+  beats?: number;
+  /**
+   * The bars of each part, where a file has more than that because it rings out. Without it, the card counts them:
+   * 1, 2, 4, 8, 16 or 32, whatever fits into the file.
+   */
+  bars?: number;
+  /** At least one of `calm`, `grow` and `full`. */
+  parts: MusicParts;
+  /** Melodies over the band, without the band in them. They come one after the other, with a rest behind each. */
+  hooks?: Sound | Sound[];
+}
+
+/**
+ * Of a list, another one plays each time, so that nobody hears the same bars all evening. Bring the files to about
+ * -18 LUFS: under a game, the card plays them some 9 dB below that.
+ */
+export interface MusicParts {
+  /** The beginning of a leg. */
+  calm?: Sound | Sound[];
+  /** Its middle. */
+  grow?: Sound | Sound[];
+  /** Its end, and half a minute after a 180. */
+  full?: Sound | Sound[];
+  /** The end of the leg that can end the match. */
+  dark?: Sound | Sound[];
+  /** One bar before everybody plays after a 180, such as a roll of the drums. */
+  fill?: Sound | Sound[];
+  /** The end of a leg that decides no match, and of a match that the bot wins. */
+  break?: Sound | Sound[];
+  /** For whoever wins the match, unless it is the bot: it plays to its end. */
+  win?: Sound | Sound[];
+}
+
+/** The music of the skin for a scene or a moment. */
+export interface MusicUi {
+  /**
+   * Asks for something: `drop` for all of the band from the next bar on, half a minute long, `break` for the end of a
+   * leg on the next beat, after which the next piece plays, or `hush` for silence at once, until the next dart or until
+   * the scene or the moment is over. Nothing happens where nobody hears the music.
+   */
+  cue(cue: "drop" | "break" | "hush"): void;
+  /**
+   * When the next beat comes, as `time` of `ui.frame` has it, how fast they come and which one of its bar it is, from
+   * 1: for lamps that flash in time. `null` while no band plays, so never count on it.
+   */
+  readonly beat: { readonly bpm: number; readonly next: number; readonly count: number } | null;
 }
 
 export interface Scenes {
@@ -477,10 +566,12 @@ export interface LivingUi extends Ui {
   /**
    * Says besides whether the sound is music, which HomeDarts takes for granted of one with `loop` and of no other. A
    * crowd or the rain says `music: false`, and HomeDarts' own music stays in; a tune that plays once and should have
-   * the room to itself, such as one for the walk-on, says `music: true`. In
-   * a moment, it changes nothing, and an older HomeDarts takes no notice of it.
+   * the room to itself, such as one for the walk-on, says `music: true`. In a skin with `music`, a loop is no music
+   * either, unless it says so. In a moment, it changes nothing, and an older HomeDarts takes no notice of it.
    */
   play(sound: string, options: { loop?: boolean; volume?: number; music?: boolean }): { stop(): void; volume(value: number, seconds?: number): void };
+  /** What the scene or the moment does with the `music` of the skin. */
+  readonly music: MusicUi;
   /**
    * Calls `callback` once after so many milliseconds, such as for the next blink of something that is still
    * otherwise. The clock stands still while nobody sees the page, and ends with the scene or the moment, or with

@@ -222,7 +222,7 @@ export class SpeakerTurns {
     const sounds = this.sounds.splice(0);
     if (!items.length && !sounds.length) return;
     const never = Infinity;
-    const playing = { items, sounds, heard: never, told: never, spoken: never, ends: never, free: never, gone: false };
+    const playing = { items, sounds, heard: never, words: never, told: never, spoken: never, ends: never, free: never, gone: false };
     this.playing = playing;
     this.fading = null;
     const until = sounds.length ? Math.min(...sounds.map((shown) => shown.until)) : Date.now() + patience(items);
@@ -250,8 +250,8 @@ export class SpeakerTurns {
       return;
     }
     const begins = Date.now() + answer.delay;
-    const { told = never, spoken, length } = answer;
-    Object.assign(playing, { heard: begins, told: begins + told, spoken: begins + spoken, ends: begins + length });
+    const { told = never, voice_at: words = 0, spoken, length } = answer;
+    Object.assign(playing, { heard: begins, words: begins + words, told: begins + told, spoken: begins + spoken, ends: begins + length });
     // What comes by itself lets the crowd be heard, and is no older for that, nor is what waits for a walk-on.
     for (const item of playing.items.some(isOpening) ? this.waiting : comes) item.at = playing.ends;
     if (comes.length) this.wait(playing.ends);
@@ -264,6 +264,16 @@ export class SpeakerTurns {
     for (const shown of sounds) shown.heard(false);
     if (this.host.stops()) this.waiting.unshift(...items);
     this.hush();
+  }
+
+  // What the music of a skin makes room for: "now" while one hears words from the speaker, and from so many milliseconds
+  // `ahead` of them on, and "soon" while they are on their way. Nobody waits for a saying.
+  speaks(ahead) {
+    const now = Date.now();
+    const calls = ({ items }) => items.some((item) => !fills(item));
+    const speaking = [this.playing, this.fading].filter((play) => play && !play.gone && play.items.length > 0 && now < play.spoken);
+    if (speaking.some(({ words }) => now >= words - ahead)) return "now";
+    return calls({ items: this.waiting }) || speaking.some(calls) ? "soon" : null;
   }
 
   // Takes back what plays, where the speaker can, and what hasn't begun yet; elsewhere it is said
@@ -328,6 +338,8 @@ export const SILENT_SPEAKER = Object.freeze({
   leads: false,
 });
 const UNKNOWN = "unknown_sound";
+// How long the calls of another page may last, such as those for the winner, in milliseconds.
+const ANOTHERS = 2500;
 const CHEERED = { sounds: [{ file: ROAR, volume: CROWD }] };
 // What the scoreboards of a page can, each for itself.
 const CAN = ["caller", "words", "sayings"];
@@ -390,6 +402,12 @@ class PageSpeaker {
 
   ask(message) {
     return this.hass.callWS({ ...message, device_id: this.board });
+  }
+
+  // Another page has the speakers say what the caller says, and this one never hears when: so long it takes.
+  get lag() {
+    const { delay, leads, on, words } = this.told;
+    return on && words && !leads ? delay + ANOTHERS : 0;
   }
 
   // Whether Home Assistant hasn't said yet what the speakers of the board do.
@@ -512,7 +530,7 @@ class PageSpeaker {
       const start_by = Math.max(0, until - Date.now());
       const { missing = [], ...answer } = await this.ask({ type: "homedarts/speaker_play", voice, voice_at, sounds: there, start_by, ...about });
       const lost = missing.map((index) => there[index]);
-      Object.assign(answer, { later, missing: [...heard.keys()].filter((index) => !heard[index] || lost.includes(heard[index])) });
+      Object.assign(answer, { later, voice_at, missing: [...heard.keys()].filter((index) => !heard[index] || lost.includes(heard[index])) });
       if (!answer.played) return answer;
       const { delay, said = [] } = answer;
       const before = starts.map((parts) => said[parts - 1] ?? 0);

@@ -12,7 +12,8 @@
  * Before each word, everything behind it gets quiet, and not once it is heard: the first syllable would be
  * lost. After the last word it comes back.
  *
- * Two bands at once are nothing but noise: while a skin has music of its own, that of the desk stays out.
+ * Two bands at once are nothing but noise: while a skin has music of its own, that of the desk stays out. The
+ * conductor of a skin (show/conductor.js) hears what the desk would play, and makes room for the words with it.
  */
 
 // How much is left of what sounds behind the caller: more than 20 dB below him, as the guidelines for the web ask
@@ -63,6 +64,8 @@ export class Desk {
     this.rests = null;
     // The music of somebody else on the page.
     this.others = new Set();
+    // The conductor, while a skin has music for him, see show/conductor.js.
+    this.conductor = null;
     // Whoever clears the desk begins a new round: what waits for its moment is gone.
     this.round = 0;
     // Until when somebody speaks, on the clock of the audio, and what sounds behind him is quiet.
@@ -75,15 +78,24 @@ export class Desk {
     return this.context()?.currentTime ?? 0;
   }
 
+  // Whether the caller speaks.
+  get speaks() {
+    return this.until === Infinity;
+  }
+
   // How much is left behind him of what sounds now.
   get behind() {
     return Math.min(BEHIND, ...[...this.sounding].map(({ behind }) => behind));
   }
 
-  // Whether somebody else on the page has music now. One that waits for the first tap, or for somebody who switched the
-  // sound off, is no music to anybody.
+  // Whether somebody else on the page has music now, and whether anybody has besides one of them. What waits for the
+  // first tap, or for somebody who switched the sound off, is no music to anybody.
   get taken() {
-    return this.audible() && [...this.others].some(isHeard);
+    return this.busy(null);
+  }
+
+  busy(but) {
+    return this.audible() && [...this.others].some((one) => one !== but && isHeard(one));
   }
 
   // Somebody else has this music from now on, until it has `ended`: that of the desk goes, within so many seconds, and
@@ -147,13 +159,14 @@ export class Desk {
   }
 
   // A sound of a sheet, or the bed with `loop`, the seconds in which it goes round. Returns what plays, or null.
-  async begin({ file, volume: share = 1, at = 0, loop = null, rises = 0, lasts = null, behind = BEHIND }, volume) {
+  async begin({ file, volume: share = 1, at = 0, loop = null, rises = 0, lasts = null, behind = BEHIND, cue = "band" }, volume) {
     const { round } = this;
     this.loud(volume);
     const context = this.context();
     const asked = Date.now();
     const music = Boolean(loop) || this.music(file);
     const out = () => round !== this.round || (music && this.taken);
+    if (music && this.taken) this.conductor?.take(cue);
     const buffer = context && !out() ? await this.load(file).catch(() => null) : null;
     const late = Date.now() - asked - at;
     if (!buffer || late > OVERDUE || out() || context.state !== "running") return null;
@@ -226,15 +239,17 @@ export class Desk {
   // begin, null where he can at once.
   room() {
     const waits = this.sounding.size > 0 && this.until <= this.now;
+    const other = this.conductor?.room() ?? null;
     this.until = Infinity;
     this.turn(this.behind, ROOM);
-    return waits ? wait(ROOM) : null;
+    return waits ? wait(ROOM) : other;
   }
 
   // He is through, and unless he goes on, it comes back.
   back(hold = HOLD, time = BACK) {
     this.until = this.now + hold / 1000;
     this.turn(1, time, hold);
+    this.conductor?.back(hold, time);
   }
 
   // He has said the word that everybody waited for: what lay behind it breaks off, and whatever comes now has
@@ -242,6 +257,7 @@ export class Desk {
   hit() {
     this.lift();
     this.back(0, SNAP * 1000);
+    this.conductor?.take("hit");
   }
 
   // Nothing of it any more, also of what was to come; what is heard fades within so many seconds.

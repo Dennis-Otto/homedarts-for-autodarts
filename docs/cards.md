@@ -465,6 +465,8 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `teasing` | boolean | `true` | Whether it may [tease about darts that went wrong](tricks.md#teasing) |
 | `moments_screen` | boolean | `true` | Play the films on the whole screen, `false` only over the card |
 | `moments_sound` | boolean | `true` | Play the films with their sound, after the tap that browsers want |
+| `music` | boolean | as `moments_sound` | Play the [music of the skin](skins.md#music), where it has some |
+| `music_volume` | number, 0–100 | `70` | How loud that is, in percent; `70` is as its author meant it |
 | `tension` | boolean | `false` | The edge of the scoreboard beats like a heart [before a dart that can win](films.md#heartbeat-before-the-last-dart) the leg, the set or the match |
 | `replay` | boolean | `false` | Play the clip that a camera makes of a highlight [once more in the next break](films.md#a-replay-from-a-camera) |
 | `show_only` | boolean | `false` | Nothing but the big moments, for a [second screen](films.md#a-second-screen) |

@@ -805,7 +805,7 @@ test("an error in a clock takes the scene away, and no clock begins or goes on a
   const signal = new AbortController();
   hidden.hidden = true;
   const log = [];
-  const own = livingHelpers({}, document.body, signal.signal, (action) => action(), {});
+  const own = livingHelpers({}, document.body, signal.signal, (action) => action(), { band: () => ({}) });
   own.after(100, () => log.push("seen"));
   t.mock.timers.tick(5000);
   assert.deepEqual(log, []);

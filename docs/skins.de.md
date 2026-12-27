@@ -12,7 +12,7 @@ Ein Skin gibt der [Anzeigetafel](scoreboard.de.md) ein anderes Aussehen: andere 
 
 **Du willst einen eigenen?** Auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) läuft schon einer in deinem Browser: Ändere etwas, und du siehst es sofort. [Dein erster Skin in zehn Minuten](first-skin.de.md) führt dich von dort bis zu deiner Anzeigetafel, allein oder mit einer KI.
 
-**Auf dieser Seite:** [Zwei für den Anfang](#zwei-für-den-anfang) · [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Das Ergebnis eines Trainingsplans](#das-ergebnis-eines-trainingsplans) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Große Momente](#große-momente) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Prüfen](#prüfen) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
+**Auf dieser Seite:** [Zwei für den Anfang](#zwei-für-den-anfang) · [Aussehen wählen](#aussehen-wählen) · [Skin installieren](#skin-installieren) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt) · [Einen eigenen machen](#einen-eigenen-machen) · [Eine Szene](#eine-szene) · [Das Ergebnis eines Trainingsplans](#das-ergebnis-eines-trainingsplans) · [Farben](#farben) · [Szenen, die leben](#szenen-die-leben) · [Große Momente](#große-momente) · [Musik](#musik) · [Einstellungen, Schriften und Dateien](#einstellungen-schriften-und-dateien) · [Prüfen](#prüfen) · [Testen](#testen) · [Veröffentlichen](#veröffentlichen) · [Worauf du dich verlassen kannst](#worauf-du-dich-verlassen-kannst)
 
 ## Zwei für den Anfang
 
@@ -70,10 +70,11 @@ skin_chalk:
 
 In HACS, und für einen Skin, den der Marketplace nicht führt, reicht die Adresse, etwa `https://github.com/Dennis-Otto/homedarts-big-show` oder `https://github.com/Dennis-Otto/homedarts-pixel`: In HACS trägst du sie unter **⋮ → Benutzerdefinierte Repositories** ein, mit dem Typ *Dashboard*.
 
-Ein kleiner Skin braucht keinen Marketplace: Leg seine Dateien in den Ordner `www` deiner Konfiguration, etwa als `www/homedarts-chalk.js`, und füge unter **Einstellungen → Dashboards**, Menü (⋮) → **Ressourcen**, `/local/homedarts-chalk.js` als *JavaScript-Modul* hinzu. Zwei kleine, beide frei zu benutzen und zu ändern:
+Ein kleiner Skin braucht keinen Marketplace: Leg seine Dateien in den Ordner `www` deiner Konfiguration, etwa als `www/homedarts-chalk.js`, und füge unter **Einstellungen → Dashboards**, Menü (⋮) → **Ressourcen**, `/local/homedarts-chalk.js` als *JavaScript-Modul* hinzu. Drei kleine, alle frei zu benutzen und zu ändern:
 
 - [homedarts-chalk.js](skins/homedarts-chalk.js) mit seiner Schrift [kalam.woff2](skins/kalam.woff2) und seinem [Bild](skins/homedarts-chalk.webp), nebeneinander in `www`: *Kreide*, wie oben auf dieser Seite, für jedes Spiel. Ohne die Schrift schreibt er in schlichten Buchstaben.
 - [homedarts-midnight.js](skins/homedarts-midnight.js) mit seinem [Bild](skins/homedarts-midnight.webp): *Mitternacht*, das gewohnte Aussehen in den Farben der Nacht
+- [homedarts-groove.js](skins/homedarts-groove.js): *Groove*, das gewohnte Aussehen in warmen Farben, mit [Musik](#musik), die mit dem Spiel mitgeht
 
 <img src="images/de/skin-midnight.png" alt="Die Anzeigetafel mit dem Skin Mitternacht während eines 301-Matches: das gewohnte Aussehen in Weiß auf einem dunklen violetten Verlauf, mit einem violetten Rahmen um Alex, der wirft" width="760">
 
@@ -92,7 +93,7 @@ Ein kleiner Skin braucht keinen Marketplace: Leg seine Dateien in den Ordner `ww
 <img src="images/de/playground.png" alt="Die Spielwiese: links die Anzeigetafel auf einem Fernseher während eines 501, die Punkte des Spielers am Board groß und leuchtend, darunter Schaltflächen, um das Spiel abzuspielen und zu einer 180, zum Überwerfen oder zu einem gewonnenen Leg zu springen; rechts der Code des Skins mit einem Feld für jede seiner Farben und Schaltflächen mit Ideen zum Ausprobieren" width="760">
 
 - **34 aufgezeichnete Spiele** laufen von selbst oder Zug um Zug, und eine Schaltfläche führt zu jedem Ereignis: zu einer 180, zum Überwerfen, zu einem verlorenen Leben bei Killer.
-- **Auf Fernseher, Tablet, Handy und in einer Spalte,** oder auf allen zugleich; hell und dunkel, mit langen Namen, mit dem Tastenfeld, mit weniger Bewegung, in fünf Sprachen und mit der Spielauswahl über dem Spiel.
+- **Auf Fernseher, Tablet, Handy und in einer Spalte,** oder auf allen zugleich; hell und dunkel, mit langen Namen, mit dem Tastenfeld, mit weniger Bewegung, mit Ton, in fünf Sprachen und mit der Spielauswahl über dem Spiel.
 - **Auch deine eigenen Dateien:** Zieh sie auf die Seite, oder lass sie einem Ordner folgen, während du in deinem eigenen Editor schreibst.
 - **Für eine KI:** *Für eine KI kopieren* nimmt den Code, die Regeln und alles mit, was nicht stimmt.
 
@@ -318,7 +319,7 @@ const moment = (event, state, ui) => {
 - **Du musst ihn nie beenden.** Das macht der nächste Dart, ein Tipp, eine zurückgenommene Aufnahme oder die Uhr, und Bild und Ton blenden aus. Alles, was du mit `ui.frame`, `ui.play` und `ui.signal` begonnen hast, endet mit ihm.
 - **`ui.effects`** ist `"full"` oder `"light"`. Bei `light` antwortest du mit etwas HTML: Jemand will es ruhig, das Gerät ist langsam oder hat keine Grafikkarte, oder die großen Dateien sind noch nicht da.
 - **`prepare(ui)`** holt die großen Dateien einmal pro Seite, hinter dem ersten Bild des Spiels: `prepare: (ui) => ui.load("champion.mp4")`. Bis es fertig ist, ist `ui.effects` `light`. Gibt es eine Funktion zurück, ruft die Karte sie eine Minute, nachdem das letzte Scoreboard einen anderen Skin bekommen hat, oder zehn Minuten, nachdem es die Seite verlassen hat: Eine 3D-Welt gibt dort ihren Speicher zurück.
-- **`sounds`** hat deine Töne unter ihren Namen, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` spielt einen mit einem Moment ab, `ui.play("cheer")` in dem, was lebt. Vor dem ersten Tipp auf der Anzeigetafel hört ihn niemand, und er wird leiser, während der Caller spricht. Eine Halle, die den ganzen Abend murmelt, ist `ui.play("crowd", { loop: true, music: false })` in einer Szene, die lebt: Sie beginnt, sobald der Ton an ist, und mit `volume(0.1, 2)` hält sie den Atem an. Solange in einer Szene ein Ton mit `loop` zu hören ist, lässt HomeDarts seine eigene Musik weg: das Ticken am Ende eines Matches, den Marsch und die Band. Dafür gibt es `music: false`: Publikum oder Regen ist keine Musik, und damit bleiben sie. Eine Melodie, die in einer Szene nur einmal läuft und die Halle für sich haben soll, etwa für den Einmarsch, bekommt `music: true`. In einem Moment ändert `music` nichts. Eine Funktion statt der Datei macht den Ton mit Code: Sie gibt die Bytes einer WAV-Datei zurück.
+- **`sounds`** hat deine Töne unter ihren Namen, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` spielt einen mit einem Moment ab, `ui.play("cheer")` in dem, was lebt. Vor dem ersten Tipp auf der Anzeigetafel hört ihn niemand, und er wird leiser, während der Caller spricht. Eine Halle, die den ganzen Abend murmelt, ist `ui.play("crowd", { loop: true, music: false })` in einer Szene, die lebt: Sie beginnt, sobald der Ton an ist, und mit `volume(0.1, 2)` hält sie den Atem an. Solange in einer Szene ein Ton mit `loop` zu hören ist, lässt HomeDarts seine eigene Musik weg: das Ticken am Ende eines Matches, den Marsch und die Band. Dafür gibt es `music: false`: Publikum oder Regen ist keine Musik, und damit bleiben sie. Eine Melodie, die in einer Szene nur einmal läuft und die Halle für sich haben soll, etwa für den Einmarsch, bekommt `music: true`. In einem Moment ändert `music` nichts. Eine Funktion statt der Datei macht den Ton mit Code: Sie gibt die Bytes einer WAV-Datei zurück. Musik, die mit dem Spiel mitgeht, hat [einen eigenen Teil](#musik).
 - **`ui.room`** ist die Größe dessen, was dort lebt, denn ein Moment über dem ganzen Bildschirm ist größer als die Szene.
 - **`highlight`** ist ein eigenes Ereignis für alle, die eine [Wiederholung](films.de.md#eine-wiederholung-von-der-kamera) wollen: Der Clip einer Kamera ist aufgenommen, einige Sekunden nach der 180. Es hat den `player` und die `points` oder den `checkout`. `ui.film(event.film)` spielt ihn ab, auch in einem Rahmen von dir; mit `undefined` spielt ihn die Karte.
 - **`ui.alone`** ist `true` auf einem [zweiten Bildschirm](films.de.md#ein-zweiter-bildschirm), wo keine Szene zu sehen ist. Was deine Szene von selbst zeigt, braucht dort einen Moment.
@@ -329,6 +330,42 @@ const moment = (event, state, ui) => {
 - **Ein Leg kann eine letzte Runde haben.** Killer, Round the World und Gotcha tragen dann `game.round` und `game.rounds`, gegen den Bot also immer: Sag es, sobald nur noch drei übrig sind, wie die Karte in einer großen Zeile. Nach einem Gleichstand ist `game.playoff` wahr: Das Spiel steht still, und die höchste Aufnahme gewinnt, deren Punkte in `visit.scored` stehen. Bei Round the World entscheiden nach der letzten Runde die Ziele in `side.done`, nicht die Punkte in `side.score`: Zeig sie groß in einem Leg mit `game.rounds`.
 - **Eine Bestleistung des Boards gehört zu der Aufnahme oder dem Leg, das sie bringt.** `state.visit.events` hat neben der 180 ein `personal_best`: Sag beides in einer Zeile und antworte mit `best: true`. Ohne das zeigt die Karte hinter deinem Moment eine kleine Zeile. Sobald der nächste Spieler am Board ist, wird niemand mehr nach einer Bestleistung gefragt.
 - **Die Filme eines Benutzers kommen zuerst.** Wer einen [Film für die 180](films.de.md) hat, sieht ihn mit jedem Skin.
+
+## Musik
+
+Zwischen zwei Darts wird es ohne Musik schnell still. `music` spielt den ganzen Abend, und was daran schwer ist, macht die Karte. Gib ihr deine Dateien und ihr Tempo:
+
+```js
+  from: import.meta.url,
+  music: {
+    pieces: [
+      { bpm: 118, parts: { calm: "calm.mp3", grow: "grow.mp3", full: ["full.mp3", "full-2.mp3"], win: "win.mp3" }, hooks: ["melody.mp3"] },
+    ],
+  },
+```
+
+**Eine Datei genügt,** `parts: { full: "tune.mp3" }`: Die leiseren Stufen macht die Karte daraus, dumpfer und sanfter. Jeder weitere Teil macht es besser:
+
+| Teil | Wann er spielt |
+| --- | --- |
+| `calm`, `grow`, `full` | Im ersten, zweiten und letzten Drittel eines Legs. Eine starke Aufnahme bringt eine Weile mehr von der Band, ein Überwerfen nimmt etwas weg, und nach einer 180 spielen eine halbe Minute lang alle |
+| `dark` | Am Ende des Legs, das das Match beenden kann |
+| `fill` | Einen Takt lang, bevor nach einer 180 alle spielen, etwa ein Trommelwirbel |
+| `break` | Am Ende eines Legs, das kein Match entscheidet, oder wenn der Bot es gewinnt. Ohne ihn beginnt sofort das nächste Stück |
+| `win` | Für den Sieger des Matches, bis zum Schluss |
+| `hooks`, neben `parts` | Melodien ohne die Band, die ab und zu darüberliegen |
+
+- **Was die Karte von selbst macht:** Jeder Wechsel wartet auf den nächsten Takt. Die Musik wird leise, bevor der Caller spricht, ob vom Bildschirm oder aus den Lautsprechern der Wohnung, und vor dem Dart, der das Match gewinnen kann, schlägt nur noch ein Herz. Ein Match hat vom ersten Moment an Musik, auch nach einer Revanche. Zwischen zwei Legs spielt sie leise weiter, bei der Statistik und bei der Spielauswahl wie aus dem Nebenzimmer, und nach drei Minuten ohne Dart blendet sie aus. Jedes Leg hat das nächste Stück.
+- **`bpm`** muss genau stimmen, sonst kommen die Wechsel neben dem Schlag. Ein Takt hat vier Schläge; für einen Walzer sagst du `beats: 3`. Schneide jeden Teil auf 1, 2, 4, 8, 16 oder 32 ganze Takte. Was dahinter ausklingt, darf bis zu einem Takt lang in der Datei bleiben, und `bars: 8` sagt, wo es beginnt, wenn die Karte es nicht erkennt.
+- **Wie laut:** Bring jede Datei auf etwa −18 LUFS. Unter einem Spiel spielt die Karte sie rund 9 dB leiser, und den Rest stellen die Benutzer selbst ein. Hör sie dir auch auf einem Tablet an: Dessen kleiner Lautsprecher spielt unter 300 Hz fast nichts, ein ruhiger Teil nur mit Bass ist dort also Stille.
+- **Listen** halten es frisch: Von `["full.mp3", "full-2.mp3"]` spielt jedes Mal eine andere.
+- **Wie viel von der Band spielt,** kannst du mit `level(state, ui)` neben `pieces` selbst sagen: Es gibt `"muffled"`, `"calm"`, `"grow"`, `"full"`, `"dark"` oder `"heart"` zurück, und nichts, wo es die Karte besser weiß. Was auch immer es zurückgibt: Vor dem Dart, der das Match gewinnen kann, bleibt der Herzschlag, und nach einer Minute ohne Dart ist die Musik `"muffled"`, also gedämpft, wie von nebenan.
+- **In einer Szene oder einem Moment, der lebt,** verlangt `ui.music.cue("drop")` im nächsten Takt die ganze Band, `"break"` das Ende eines Legs und `"hush"` Stille bis zum nächsten Dart. Über dem Herzschlag bewirkt nur `"hush"` etwas. `ui.music.beat` sagt, wann der nächste Schlag kommt, `{ bpm, next, count }`, mit `next` in der Zeit von `ui.frame`: Lass deine Lampen damit blitzen. Solange keine Band spielt, ist es `null`.
+- **Nicht jeder hört sie.** Benutzer schalten sie für jeden Bildschirm aus oder leiser, ein ruhiger Abend hat keine, und ebenso wenig ein altes Tablet, ein Fernseher mit Cast, ein Browser, der Daten spart, oder jemand, der jeden Dart angesagt bekommt. Hatte dein Skin schon einen Schalter für seine Musik, nennt ihn `setting: "music"` neben `pieces`, und er schaltet sie weiter aus. Was wichtig ist, darf also nie nur in der Musik liegen.
+- **Ein Fehler kostet nur die Musik.** Eine fehlende Datei, ein falsches `bpm` oder eine Funktion, die scheitert, hält nie das Spiel an: Die Konsole sagt, was nicht stimmt.
+- **`ui.play` bleibt** für alles andere. In einem Skin mit `music` ist ein Ton mit `loop`, etwa das Publikum, keine Musik, außer er sagt `music: true`: Dann macht die Band ihm Platz.
+
+[homedarts-groove.js](skins/homedarts-groove.js) ist ein Beispiel, das keine Dateien braucht: Eine Funktion macht jeden Teil.
 
 ## Seiten
 
@@ -394,7 +431,7 @@ ffmpeg -i killer.gif -frames:v 1 -vf "scale=400:400" killer.webp
 
 ## Prüfen
 
-**Prüfe meinen Skin** auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) zeichnet jeden Zug aller Spiele, auf vier Bildschirmen, mit langen Namen, in jeder Sprache, mit jeder Einstellung und mit einem Spiel, das es noch nicht gibt. Was die Prüfung findet, sagt sie in Worten, mit einer Schaltfläche, die die Stelle zeigt: ein abgeschnittener Text, `undefined`, wo ein Name stehen soll, ein Name, der als HTML in die Seite gerät, eine Datei aus dem Internet, ein Bild eines Spiels, das nicht lädt oder viel zu groß ist, eine Seite, die auf einem Touchscreen niemand schließen kann, ein Timer, der weiterläuft, wenn die Anzeigetafel weg ist.
+**Prüfe meinen Skin** auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?lang=de) zeichnet jeden Zug aller Spiele, auf vier Bildschirmen, mit langen Namen, in jeder Sprache, mit jeder Einstellung und mit einem Spiel, das es noch nicht gibt. Was die Prüfung findet, sagt sie in Worten, mit einer Schaltfläche, die die Stelle zeigt: ein abgeschnittener Text, `undefined`, wo ein Name stehen soll, ein Name, der als HTML in die Seite gerät, eine Datei aus dem Internet, ein Bild eines Spiels, das nicht lädt oder viel zu groß ist, Musik mit krummen Takten oder viel zu laute, eine Seite, die auf einem Touchscreen niemand schließen kann, ein Timer, der weiterläuft, wenn die Anzeigetafel weg ist.
 
 Dieselbe Prüfung läuft im Terminal, für dich und für deine KI. Sie braucht Node.js 22 und ein installiertes Chrome, Edge oder Chromium, und deine Dateien bleiben auf deinem Rechner:
 
@@ -455,5 +492,5 @@ Nimm nur Bilder, Schriften und Logos, die du weitergeben darfst.
 - **Alles, was [homedarts-skin.d.ts](skins/homedarts-skin.d.ts) nennt, behält seinen Namen und seine Bedeutung,** solange `api` 1 ist. Neue Felder, Ereignisse und Spiele können jederzeit dazukommen. Gib für ein Spiel, das du nicht kennst, `null` zurück, oder zeichne es mit den drei Feldern.
 - **Was nicht in dieser Datei steht, ist nicht versprochen,** auch wenn du es findest: Klassen, Elemente, Entitäten.
 - **Eine neue `api` kommt nur mit einer Hauptversion von HomeDarts,** die die alte dann noch sechs Monate lang ausführt.
-- `scenes`, `colors`, `moment`, `prepare`, `sounds`, `pictures` und `pages` sind neu und können sich noch ändern, bis die ersten Skins ein Release lang mit ihnen gelaufen sind.
+- `scenes`, `colors`, `moment`, `prepare`, `sounds`, `music`, `pictures` und `pages` sind neu und können sich noch ändern, bis die ersten Skins ein Release lang mit ihnen gelaufen sind.
 - **Ein Fehler kostet niemanden das Spiel:** Die Karte zeigt an seiner Stelle das gewohnte Aussehen und sagt in der Konsole, was wo nicht stimmt.

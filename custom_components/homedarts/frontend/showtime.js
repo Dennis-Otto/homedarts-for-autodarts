@@ -14,10 +14,12 @@ import { sign } from "./signs.js";
 import { clearsMoments, factsOf } from "./caller.js";
 import { botTitle, greatOf, worthText } from "./games.js";
 import { callerAudio, callerTurns, callerVoice, desk, switchSound } from "./caller-voice.js";
+import { isModest } from "./direction.js";
 
 const SHOW_TOOLS = {
   callerAudio,
   callerVoice,
+  desk,
   documentation,
   escapeHtml,
   fill,
@@ -59,6 +61,17 @@ export function ruleOf(config, kind) {
   const levels = [momentsOf(config), levelOf(config.moment_rules?.[kind]) ?? "full"];
   return MOMENT_LEVELS[Math.max(...levels.map((level) => MOMENT_LEVELS.indexOf(level)))];
 }
+
+// Whether a screen has the music of its skin, and how loud it is, in percent. Whoever wanted no sound of the big
+// moments, before there was music, wants none of it either until they say so.
+// When somebody has switched the music on or changed its volume on this page, undefined if nobody has.
+let sampled;
+export const sampleMusic = () => (sampled = Date.now());
+
+export const musicOf = ({ music, music_volume: volume, moments_sound: sound }) => ({
+  on: music ?? sound !== false,
+  volume: Number.isFinite(volume) ? Math.min(100, Math.max(0, volume)) : 70,
+});
 
 // How often a trick may come, from the most to none; `level` of a trick says from which of them on
 // it is told, see tricks.py. Whoever doesn't want to be teased gets no trick of darts that went wrong.
@@ -236,6 +249,21 @@ export class Showtime {
     return this.card._config.moments_sound !== false;
   }
 
+  // Whether this screen can have the music of its skin: not beside another one that shows the game, over a stream, on a
+  // television by Cast, on an old tablet or where the network costs something, and not for somebody who goes by the
+  // words of the caller.
+  get tuneful() {
+    const { _caller: caller, _overlay: overlay } = this.card;
+    const may = !this.preview && !this.only && !overlay && !onCast() && !isModest(window.navigator) && !sparing() && !caller.aids;
+    return may && Boolean(this.source?.music);
+  }
+
+  // And whether somebody wants it.
+  get musical() {
+    const { on, volume } = musicOf(this.card._config);
+    return on === true && volume > 0 && this.tuneful;
+  }
+
   // The speakers of the board, see speaker.js.
   get speaker() {
     return this.card._caller.speaker;
@@ -364,6 +392,20 @@ export class Showtime {
     this.match = undefined;
   }
 
+  // The music goes on with the game, whatever the card shows and however large the moments are. `news` is the state of
+  // the board before and the one now, null where nothing is new.
+  hum(news) {
+    const { musical, show, source } = this;
+    if (!show) {
+      if (musical) this.look(this.match);
+      return;
+    }
+    const [before, current] = news ?? [];
+    const told = musical && current ? { current, facts: before ? factsOf(before, current) : [], clear: clearsMoments(before, current), first: !before } : null;
+    const music = musical ? { ...source.music, volume: musicOf(this.card._config).volume, sampled } : null;
+    show.hum(music, { news: told, level: told ? source.level() : undefined });
+  }
+
   // What changed on the board since the last update. `otherwise` shows the glow and the confetti
   // of the card; returns whether something else takes their place.
   follow(previous, current, otherwise) {
@@ -458,11 +500,11 @@ export class Showtime {
   }
 
   // Whether there is something to show: asked for with the first update and with every new match,
-  // for the way to the first film, and for a skin with moments of its own.
+  // for the way to the first film, and for a skin with moments or music of its own.
   look(match) {
     if (!this.card.isConnected) return;
     onPage.add(this);
-    const more = !this.show && (this.adds || (this.source && this.level !== "off" && !this.preview));
+    const more = !this.show && (this.adds || this.musical || (this.source && this.level !== "off" && !this.preview));
     const stale = Date.now() - this.asked > STALE;
     if (this.asking || (match === this.match && !more && !stale)) return;
     this.match = match;
@@ -487,6 +529,8 @@ export class Showtime {
     this.show.here();
     this.show.keep();
     this.source?.prepare();
+    // The game may have begun before the show was there.
+    this.hum([null, this.card._callerState]);
     if (this.replays) this.hear();
   }
 

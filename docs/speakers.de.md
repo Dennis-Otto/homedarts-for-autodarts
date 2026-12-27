@@ -114,6 +114,7 @@ Für Musik einen ganzen Abend lang nimm einen aus der ersten Zeile, oder einen L
 ## Mehrere Bildschirme, Boards und Lautsprecher
 
 - **Mehrere Bildschirme eines Boards:** Einer von ihnen führt und sagt, was die Lautsprecher spielen: einer, den jemand sieht, vor einem im Hintergrund, und von diesen einer mit aufgenommener Stimme. Wird er geschlossen, übernimmt der nächste. Alle schweigen zu dem, was aus den Lautsprechern kommt.
+- **Die [Musik eines Skins](skins.de.md#musik) bleibt an den Bildschirmen,** weil sie dem Spiel im Takt folgt, und wird leise, während die Lautsprecher etwas sagen. Jeder Bildschirm mit Ton spielt seine eigene: Lass einen von ihnen die Musik haben und schalte sie an den anderen aus, auf der Seite [Ton & Show](scoreboard.de.md#ton-und-show). Ein Bildschirm ohne einen solchen Skin gibt dem Sieger die Band von HomeDarts aus den Lautsprechern, über die Musik des anderen.
 - **Mehrere Lautsprecher:** Der langsamste bestimmt, was von dort kommt. HomeDarts lässt ihn beginnen und die anderen folgen, sodass sie zusammen klingen, so genau, wie du sie gemessen hast. Für sauberen Klang in einem Raum nimm eine Gruppe des Herstellers, etwa ein Stereopaar.
 - **Mehrere Boards an einem Lautsprecher:** Sie sprechen nacheinander. Während die Band des einen Boards spielt, sagt der Bildschirm des anderen seine Ansagen selbst, wenn sein Ton an ist. Ohne einen solchen fällt weg, was zu spät käme.
 

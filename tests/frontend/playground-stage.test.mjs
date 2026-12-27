@@ -8,7 +8,7 @@ import { addressesOf, blobAddress, mainOf, textOf } from "../../docs/playground/
 import { Leaks } from "../../docs/playground/leaks.js";
 import { open, placeIn } from "../../docs/playground/stage.js";
 import { line } from "../../docs/playground/wire.js";
-import { files, fresh, raise, RECORDED, stage } from "./playground-browser.mjs";
+import { files, fresh, raise, RECORDED, stage, switched } from "./playground-browser.mjs";
 import { frame, look, media } from "./skins-browser.mjs";
 import { settle, window } from "./dom.mjs";
 
@@ -326,7 +326,7 @@ test("the stage answers the page that it is in", async () => {
     parent: { value: parent },
     addEventListener: { writable: true, value: (kind, listener) => (kind === "message" ? heard.set(kind, listener) : window.addEventListener(kind, listener)) },
   });
-  const opening = open(inside, { cards: { register() {} }, looks: look, recorded: RECORDED });
+  const opening = open(inside, { cards: { register() {}, switchSound() {} }, looks: look, recorded: RECORDED });
   await settle();
   assert.deepEqual(sent, [["ready", "*"]]);
   const answers = [];
@@ -354,7 +354,7 @@ test("the stage answers the page that it is in", async () => {
 
 test("a page of its own has the stage at once", async () => {
   fresh();
-  const made = await open(window, { cards: { register() {} }, looks: look, recorded: RECORDED });
+  const made = await open(window, { cards: { register() {}, switchSound() {} }, looks: look, recorded: RECORDED });
   assert.equal(made.say("hint", "x"), undefined);
   assert.ok(made.games.names.length > 25);
 });
@@ -408,4 +408,15 @@ test("what a skin starts and doesn't end is found, and nothing else", () => {
   page.requestAnimationFrame(listen);
   page.addEventListener("resize", listen);
   assert.deepEqual(leaks.left(), []);
+});
+
+test("the skin sounds only once somebody asks for it, also where it did on an earlier page", async () => {
+  const { stage: made } = stage();
+  switched.length = 0;
+  await made.run({ files: { "x.js": push("colors: {}") }, main: "x.js" });
+  const view = { ...VIEW, skin: "mine" };
+  for (const sound of [undefined, false, true, true]) made.show({ ...view, sound });
+  assert.deepEqual(switched, [false, true]);
+  made.show(view);
+  assert.deepEqual(switched, [false, true, false]);
 });

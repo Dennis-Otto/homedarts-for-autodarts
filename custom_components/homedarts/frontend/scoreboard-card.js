@@ -1808,10 +1808,14 @@ export function scoreboardCard(PadCard) {
       this._layers = layers;
       const chosen = showConfig(overlayConfig(layered(this._dashboard, ...layers)));
       const config = { ...this.constructor.defaults, ...chosen };
-      // The volume holds from the next call on, and everything else for a card that is built anew.
-      const [now, before] = [config, this._config].map((one) => JSON.stringify({ ...one, caller_volume: 0 }));
+      // The volume holds from the next call on, the music changes at once, and everything else is for a card that is
+      // built anew.
+      const [now, before] = [config, this._config].map((one) => JSON.stringify({ ...one, caller_volume: 0, music: false, music_volume: 0 }));
       this._config = config;
-      if (now === before) return;
+      if (now === before) {
+        if (this._built) this._showtime.hum(null);
+        return;
+      }
       this._relaid = this._built;
       this._built = false;
     }
@@ -3466,6 +3470,7 @@ export function scoreboardCard(PadCard) {
       if (el.visit) this._showVisit(view, visit, darts, away);
       if (this._look) this._look.draw(middle && { ...middle, pad }, { data: { view, label: tournament.label }, ui, pad });
       else this._showTurn(Boolean(pad));
+      this._showtime.hum(this._news);
       // The game shows before anything lies over it.
       if (this._news) this._thenCelebrate(this._news);
       this._news = null;

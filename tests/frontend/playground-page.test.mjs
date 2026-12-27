@@ -486,12 +486,12 @@ test("the skin of a repository runs only after a click, on a stage of its own", 
   assert.equal($("source").href, "https://github.com/someone/homedarts-neon");
   assert.deepEqual([$("visit").textContent, $("goon").hidden, $("forget").hidden, $("there").hidden], ["Show someone/homedarts-neon", true, true, true]);
   assert.deepEqual([github.asked, page.main], [[], "homedarts-first.js"]);
-  assert.deepEqual([frameOf().getAttribute("sandbox"), frameOf().allow, frameOf().getAttribute("src")], ["allow-scripts", "fullscreen", "stage.html"]);
+  assert.deepEqual([frameOf().getAttribute("sandbox"), frameOf().allow, frameOf().getAttribute("src")], ["allow-scripts", "fullscreen; autoplay", "stage.html"]);
   const kept = window.localStorage.getItem("homedarts-playground");
 
   await press($("visit"));
   await ready();
-  assert.deepEqual([frameOf().getAttribute("sandbox"), frameOf().allow, frameOf().getAttribute("src")], ["allow-scripts", "", "stage.html?guest"]);
+  assert.deepEqual([frameOf().getAttribute("sandbox"), frameOf().allow, frameOf().getAttribute("src")], ["allow-scripts", "autoplay", "stage.html?guest"]);
   assert.deepEqual(last(stages.at(-1), "run").files, { "homedarts-neon.js": NEON });
   assert.ok(!stages[0].asked.some(([, value]) => value?.main === "homedarts-neon.js"));
   assert.match($("whose").textContent, /^This is someone\/homedarts-neon, a skin from GitHub\. The next visit asks again\./);
@@ -519,7 +519,7 @@ test("the skin of a repository runs only after a click, on a stage of its own", 
   // The own code runs on a stage that never saw the other one.
   await press($("undo"));
   await ready();
-  assert.deepEqual([frameOf().allow, frameOf().getAttribute("src")], ["fullscreen", "stage.html"]);
+  assert.deepEqual([frameOf().allow, frameOf().getAttribute("src")], ["fullscreen; autoplay", "stage.html"]);
   assert.equal(last(stages.at(-1), "run").main, "homedarts-first.js");
   assert.deepEqual([$("visit").textContent, $("there").hidden], ["Show someone/homedarts-neon", true]);
 
@@ -787,6 +787,7 @@ test("the scoreboard shows as somebody wants it", async () => {
     ["long", false, "names", null],
     ["keypad", true, "keypad", true],
     ["still", true, "still", true],
+    ["sound", true, "sound", true],
     ["language", "fr", "language", "fr"],
   ]) {
     await choose(id, value);

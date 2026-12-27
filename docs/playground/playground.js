@@ -17,7 +17,7 @@ import { filesOf, repoIn } from "./repo.js";
 import { EVENTS, filled, GAMES, TEXT, wordsFor } from "./texts.js";
 import { Screen } from "./screen.js";
 
-const SKINS = ["first", "chalk", "midnight"];
+const SKINS = ["first", "chalk", "midnight", "groove"];
 const CARD_LANGUAGES = { en: "English", de: "Deutsch", nl: "Nederlands", fr: "Français", es: "Español" };
 const SKIN_FILES = { chalk: ["kalam.woff2", "homedarts-chalk.webp"], midnight: ["homedarts-midnight.webp"] };
 const DOCS = "https://dennis-otto.github.io/homedarts-for-autodarts/";
@@ -90,7 +90,7 @@ export class Playground {
     Object.assign(this, { window, document, kept: storeOf(window) });
     this.language = pickLanguage(window.location.search, navigator.languages);
     const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    this.view = { name: "501", move: 0, skin: "standard", settings: {}, names: null, keypad: false, still: false, choosing: false, dark, language: this.language };
+    this.view = { name: "501", move: 0, skin: "standard", settings: {}, names: null, keypad: false, still: false, sound: false, choosing: false, dark, language: this.language };
     this.size = "tv";
     // The files of the skin by their names, the one that registers it and the one in the editor.
     this.files = {};
@@ -645,6 +645,7 @@ export class Playground {
     el.long.checked = view.names === "long";
     el.keypad.checked = view.keypad;
     el.still.checked = view.still;
+    el.sound.checked = view.sound;
     el.choosing.checked = view.choosing;
     el.language.value = view.language;
     el.pagelanguage.value = this.language;
@@ -840,6 +841,7 @@ export class Playground {
     on("second", "change", () => this.show());
     on("keypad", "change", () => this.show({ keypad: el.keypad.checked }));
     on("still", "change", () => this.show({ still: el.still.checked }));
+    on("sound", "change", () => this.show({ sound: el.sound.checked }));
     on("choosing", "change", () => this.choose(el.choosing.checked));
     on("language", "change", () => this.show({ language: el.language.value }));
     on("pagelanguage", "change", () => {

@@ -1356,6 +1356,41 @@ test("a skin may have a tune for the first one alone, and the next one walks on 
   assert.deepEqual(march(scene()), ["105 stop desk-march.mp3"]);
 });
 
+// The conductor of a skin: what the desk would play comes to him as a cue, see show/conductor.js.
+const conducts = (t) => {
+  const conductor = { ended: false, take: (cue) => heard.push([Date.now() - began, `cue ${cue}`]), room: () => null, back() {} };
+  desk.makeWay(conductor);
+  desk.conductor = conductor;
+  t.after(() => (desk.conductor = null));
+};
+
+test("where a skin has a conductor, he hears at once when somebody walks on, and when the name is said", async (t) => {
+  conducts(t);
+  const { pass } = await walksOn(t);
+  await pass(13_500);
+  const cues = scene().filter((what) => what.includes("cue"));
+  assert.deepEqual(cues, ["10 cue march", "47 cue hit", "64 cue march", "105 cue hit"]);
+});
+
+test("and he hears when it is the turn of the band, but a speaker that says all of it gets it without a band", async (t) => {
+  conducts(t);
+  const { card, shows, pass, says } = await scoreboard(t);
+  await shows(won());
+  await pass(800);
+  await says();
+  await pass(2000);
+  await says();
+  await pass(3000);
+  assert.deepEqual(only().filter((what) => what.includes("cue")), ["cue band"]);
+  card.remove();
+  silenceCaller();
+  t.mock.timers.reset();
+  const room = await scoreboard(t, {}, { speaker: { delay: 1000, everything: true } });
+  await room.shows(won());
+  await room.pass(3000);
+  assert.deepEqual(room.plays[0].sounds.map(({ file: name }) => name), ["desk-boom.mp3", "desk-cheer.mp3"]);
+});
+
 test("the march doesn't begin in the middle of a name, nor for somebody without a line", async (t) => {
   let tune = skinPlays();
   const { pass } = await walksOn(t, { walks: [walk(1, "a"), walk(2, null)] });

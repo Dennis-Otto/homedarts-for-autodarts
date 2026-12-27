@@ -20,6 +20,11 @@ export const PAGE_OPTIONS = {
 };
 // Why somebody who tried a look didn't see it.
 const MISSED = ["failed", "loading", "standard"];
+// The buttons beside a switch, as [step, key, name].
+const STEPS = {
+  caller: [[-10, "softer", "sound_softer"], [10, "louder", "sound_louder"]],
+  music: [[-10, "music softer", "sound_music_softer"], [10, "music louder", "sound_music_louder"]],
+};
 const RUNS = { good: "#43a047", fair: "#fb8c00", poor: "#e53935" };
 
 const pressed = (on) => `aria-pressed="${on}"`;
@@ -43,20 +48,33 @@ const switches = (sheet, names, config) =>
     )
     .join("");
 
+// The music of the look, where it has some and this screen can play it. Tonight can be calm, and then it has none.
+function music(sheet, line, level) {
+  if (!sheet.tuneful) return "";
+  const { sounds, household } = sheet;
+  const words = sheet.t(sounds ? "sound_music_on" : "sound_music_off");
+  return `<div class="now">${line("music", "music", sounds, words, STEPS.music, household.mood === "calm")}</div>${level("music-volume", sheet.music.volume, sheet.t("music_volume"))}`;
+}
+
 function home(sheet) {
   const { aloud, bound, household, may, admin } = sheet;
   const { mood } = household;
   const speaks = sheet.speaks;
   const volume = sheet.volume;
+  // One line for each thing that is heard here: whether it is on, and how loud.
+  const line = (what, icon, on, words, steps, off = false) =>
+    `<button type="button" class="big" data-do="${what}" data-key="${what}" ${pressed(on)}${off ? " disabled" : ""}>${sheet.tools.sign(icon)} ${words}</button>` +
+    steps
+      .map(([step, key, name]) => `<button type="button" class="big step" data-do="${what}_volume" data-value="${step}" data-key="${key}" aria-label="${sheet.t(name)}">${step < 0 ? "−" : "+"}</button>`)
+      .join("");
+  const level = (id, value, name = "") =>
+    `<div class="level"><small id="${id}">${sheet.t("sound_volume")}</small><progress max="100" value="${value}" ${name ? `aria-label="${name}"` : `aria-labelledby="${id}"`}></progress><small>${sheet.percent(value)}</small></div>`;
   // Nothing speaks on this device, and the words say what helps.
   const mute = sheet.mute ? `<p class="note">${sheet.t("caller_no_voice_hint")}</p>` : "";
   const now =
     `<section>${heading(sheet.t("sound_here"))}<div class="now">` +
-    `<button type="button" class="big" data-do="caller" data-key="caller" ${pressed(speaks)}>${sheet.tools.sign(speaks ? "speaker" : "muted")} ${sheet.t(speaks ? "sound_caller_on" : "sound_caller_off")}</button>` +
-    `<button type="button" class="big step" data-do="volume" data-value="-10" data-key="softer" aria-label="${sheet.t("sound_softer")}">−</button>` +
-    `<button type="button" class="big step" data-do="volume" data-value="10" data-key="louder" aria-label="${sheet.t("sound_louder")}">+</button></div>` +
-    `<div class="level"><small id="volume">${sheet.t("sound_volume")}</small><progress max="100" value="${volume}" aria-labelledby="volume"></progress><small>${sheet.percent(volume)}</small></div>` +
-    `${speaks ? `<p class="words">${sheet.playing()}</p>` : ""}${aloud ? `<p class="note">${sheet.t("sound_aloud", { names: aloud })}</p>` : ""}${mute}</section>`;
+    `${line("caller", speaks ? "speaker" : "muted", speaks, sheet.t(speaks ? "sound_caller_on" : "sound_caller_off"), STEPS.caller)}</div>${level("volume", volume)}` +
+    `${speaks ? `<p class="words">${sheet.playing()}</p>` : ""}${aloud ? `<p class="note">${sheet.t("sound_aloud", { names: aloud })}</p>` : ""}${mute}${music(sheet, line, level)}</section>`;
   const tile = (name) => {
     const on = name === (mood ?? "usual");
     return (

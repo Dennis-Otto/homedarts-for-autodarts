@@ -150,6 +150,9 @@ export const SCOREBOARD_DEFAULTS = {
   moment_rules: {},
   moments_screen: true,
   moments_sound: true,
+  // The music of a skin: `music` has no default, as it goes by `moments_sound` until somebody chooses, see
+  // musicOf() in showtime.js. In percent, of which 70 is as loud as its author meant it.
+  music_volume: 70,
   // A heartbeat around the scoreboard before a dart that can win the leg, the set or the match.
   tension: false,
   // The clip that a camera records of a highlight, once more in the next break.

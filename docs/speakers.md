@@ -114,6 +114,7 @@ For music through a whole evening, take one of the first row, or a speaker for t
 ## Several screens, boards and speakers
 
 - **Several screens of one board:** one of them leads and says what the speakers play: one that somebody sees before one in the background, and of those one with a recorded voice. When it is closed, the next takes over. All of them stay silent for what comes from the speakers.
+- **The [music of a skin](skins.md#music) stays on the screens,** as it follows the game to the beat, and gets quiet while the speakers say something. Each screen with its sound on plays its own: let one of them have the music and switch it off on the others, on the page [Sound & show](scoreboard.md#sound-and-show). A screen without such a skin gives the winner the band of HomeDarts from the speakers, over the music of the other one.
 - **Several speakers:** the slowest decides what comes from there. HomeDarts lets it begin and the others follow, so that they sound together, as well as you measured them. For a clean sound in one room, use a group of the maker, such as a stereo pair.
 - **Several boards on one speaker:** they speak one after the other. While the band of one board plays, the screen of the other says its calls, if its sound is on. Without one, what would come too late is left out.
 

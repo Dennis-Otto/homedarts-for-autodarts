@@ -36,7 +36,7 @@ If you write a skin for somebody:
 **Begin in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html):** a skin runs there already, in a game, beside its code. Change something, and you see it at once. Nothing to install, and nothing leaves the page.
 
 - **34 recorded games** play by themselves or move by move, and a button leads to each event: a 180, a bust, a life lost in Killer.
-- **On a TV, a tablet, a phone and in a column,** or on all of them at once; light and dark, with long names, with the keypad, with less motion, in five languages, and with the new game screen over the game.
+- **On a TV, a tablet, a phone and in a column,** or on all of them at once; light and dark, with long names, with the keypad, with less motion, with sound, in five languages, and with the new game screen over the game.
 - **Your own files,** too: drop them onto the page, or let it follow a folder while you write in your own editor.
 - **For an AI:** *Copy for an AI* takes the code, the rules and what is wrong along.
 
@@ -262,7 +262,7 @@ const moment = (event, state, ui) => {
 - **You never have to end it.** The next dart does, a tap, an undo or the clock, and picture and sound fade out. Everything that you started with `ui.frame`, `ui.play` and `ui.signal` ends with it.
 - **`ui.effects`** is `"full"` or `"light"`. With `light`, answer with a little HTML: somebody wants it calm, the device is slow or has no graphics card, or the large files aren't there yet.
 - **`prepare(ui)`** gets the large files once for each page, behind the first picture of the game: `prepare: (ui) => ui.load("champion.mp4")`. Until it is done, `ui.effects` is `light`. If it returns a function, the card calls that a minute after the last scoreboard has got another skin, or ten minutes after it left the page: a 3D world gives its memory back there.
-- **`sounds`** has your sounds by their names, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` plays one with a moment, and `ui.play("cheer")` in what lives. Nobody hears one before the first tap on the scoreboard, and it gets quieter while the caller speaks. A hall that murmurs all evening is `ui.play("crowd", { loop: true, music: false })` in a scene that lives: it begins once the sound is on, and `volume(0.1, 2)` lets it hold its breath. As long as one with `loop` is heard in a scene, HomeDarts keeps its own music out: the ticking at the end of a match, the march and the band. That is what `music: false` is for: a crowd or the rain is no music, and with it they stay in. A tune that plays once in a scene and should have the room to itself, such as one for the walk-on, says `music: true`. In a moment, `music` changes nothing. A function in place of the file makes the sound by code: it gives the bytes of a WAV.
+- **`sounds`** has your sounds by their names, `{ cheer: "cheer.mp3" }`. `sound: "cheer"` plays one with a moment, and `ui.play("cheer")` in what lives. Nobody hears one before the first tap on the scoreboard, and it gets quieter while the caller speaks. A hall that murmurs all evening is `ui.play("crowd", { loop: true, music: false })` in a scene that lives: it begins once the sound is on, and `volume(0.1, 2)` lets it hold its breath. As long as one with `loop` is heard in a scene, HomeDarts keeps its own music out: the ticking at the end of a match, the march and the band. That is what `music: false` is for: a crowd or the rain is no music, and with it they stay in. A tune that plays once in a scene and should have the room to itself, such as one for the walk-on, says `music: true`. In a moment, `music` changes nothing. A function in place of the file makes the sound by code: it gives the bytes of a WAV. Music that goes along with the game has a part of its own.
 - **`ui.room`** is the size of what lives there, as a moment over the whole screen is larger than the scene.
 - **`highlight`** is an event of its own, for whoever wants a replay: the clip of a camera is recorded, some seconds after the 180. It has the `player` and the `points` or the `checkout`. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
 - **`ui.alone`** is `true` on a second screen, where no scene is to be seen. What your scene shows by itself needs a moment there.
@@ -273,6 +273,42 @@ const moment = (event, state, ui) => {
 - **A leg can have a last round.** Killer, Round the World and Gotcha carry `game.round` and `game.rounds` then, as they always do against the bot: say it once only three are left, as the card does in a banner. After a tie, `game.playoff` is true: the game stands still, and the highest visit wins, whose points are in `visit.scored`. In Round the World, the targets in `side.done` decide after the last round, not the points in `side.score`: show them large in a leg with `game.rounds`.
 - **A best of the board belongs to the visit or the leg that sets it.** `state.visit.events` has a `personal_best` beside the 180, so say both in one line and answer with `best: true`. Without that, the card shows a small line behind your moment. Once the next player is at the board, nobody is asked for a best any more.
 - **The films of a user come first.** Somebody who has a film for the 180 sees that one, with every skin.
+
+## Music
+
+A room without music gets quiet between two darts. `music` plays all evening long, and the card does what is hard about it. Give it your files and their tempo:
+
+```js
+  from: import.meta.url,
+  music: {
+    pieces: [
+      { bpm: 118, parts: { calm: "calm.mp3", grow: "grow.mp3", full: ["full.mp3", "full-2.mp3"], win: "win.mp3" }, hooks: ["melody.mp3"] },
+    ],
+  },
+```
+
+**One file is enough,** `parts: { full: "tune.mp3" }`: the card makes the quieter levels from it, duller and softer. Every other part makes it better:
+
+| Part | When it plays |
+| --- | --- |
+| `calm`, `grow`, `full` | In the first, the second and the last third of a leg. A great visit brings more of the band for a while, a bust takes some away, and after a 180 everybody plays for half a minute |
+| `dark` | At the end of the leg that can end the match |
+| `fill` | One bar before everybody plays after a 180, such as a roll of the drums |
+| `break` | At the end of a leg that decides no match, or where the bot wins it. Without it, the next piece begins at once |
+| `win` | For whoever wins the match, to its end |
+| `hooks`, beside `parts` | Melodies without the band, which come over it now and then |
+
+- **What the card does by itself:** every change waits for the next bar. The music gets quiet before the caller speaks, from the screen or from the speakers of the home, and before the dart that can win the match there is nothing but a heartbeat. A match has music from its first moment on, also after a rematch. Between two legs it goes on softly, in the statistics and on the new game screen as if it came from next door, and after three minutes without a dart it fades out. Each leg has the next piece.
+- **`bpm`** has to be exact, or the changes come beside the beat. A bar has four beats; say `beats: 3` for a waltz. Cut each part to 1, 2, 4, 8, 16 or 32 whole bars. What rings on behind them may stay in the file, for up to a bar, and `bars: 8` says where it begins if the card can't tell.
+- **How loud:** bring every file to about −18 LUFS. The card plays it some 9 dB below that under a game, and users set the rest themselves. Listen to it on a tablet as well: its small speaker plays next to nothing below 300 Hz, so a calm part with nothing but a bass is silence there.
+- **Lists** keep it fresh: of `["full.mp3", "full-2.mp3"]`, another one plays each time.
+- **How much of the band plays,** you can say yourself with `level(state, ui)` beside `pieces`: it returns `"muffled"`, `"calm"`, `"grow"`, `"full"`, `"dark"` or `"heart"`, and nothing where the card knows best. Whatever it returns, the heartbeat stays before the dart that can win the match, and after a minute without a dart the music is `"muffled"`, as if it came from next door.
+- **In a scene or a moment that lives,** `ui.music.cue("drop")` asks for all of the band in the next bar, `"break"` for the end of a leg, and `"hush"` for silence until the next dart. Over the heartbeat, only `"hush"` does something. `ui.music.beat` says when the next beat comes, `{ bpm, next, count }`, with `next` in the time of `ui.frame`: let your lamps flash with it. It is `null` while no band plays.
+- **Not everybody hears it.** Users switch it off or set it lower for each screen, a calm evening has none, and neither has an old tablet, a TV with Cast, a browser that saves data, or somebody who has every dart called. If your skin had a switch for its music before, `setting: "music"` beside `pieces` names it, and it still turns the music off. So nothing that matters may be only in the music.
+- **A mistake costs the music alone.** A file that is missing, a wrong `bpm` or a function that fails never stops the game: the console says what is wrong.
+- **`ui.play` stays** for everything else. In a skin with `music`, a loop such as a crowd is no music, unless it says `music: true`: then the band makes room for it.
+
+homedarts-groove.js is an example that needs no files: a function makes each part.
 
 ## Pages
 
@@ -338,7 +374,7 @@ ffmpeg -i killer.gif -frames:v 1 -vf "scale=400:400" killer.webp
 
 ## Check it
 
-**Check my skin** in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) draws every move of all games, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It says what it finds in words, each with a button that shows the place: a text that is cut off, `undefined` where a name should be, a name that gets into the page as HTML, a file from the internet, a picture of a game that doesn't load or that is far too large, a page that nobody can close on a touch screen, a timer that goes on when the scoreboard is gone.
+**Check my skin** in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) draws every move of all games, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It says what it finds in words, each with a button that shows the place: a text that is cut off, `undefined` where a name should be, a name that gets into the page as HTML, a file from the internet, a picture of a game that doesn't load or that is far too large, music that has odd bars or is far too loud, a page that nobody can close on a touch screen, a timer that goes on when the scoreboard is gone.
 
 The same check runs in a terminal, for you and for your AI. It needs Node.js 22 and an installed Chrome, Edge or Chromium, and your files stay on your computer:
 
@@ -368,7 +404,7 @@ node check-skin.mjs dist --pictures pictures
 - **Everything that homedarts-skin.d.ts names keeps its name and its meaning** as long as `api` is 1. New fields, events and games can come at any time. Return `null` for a game that you don't know, or draw it with the three fields.
 - **What isn't in that file isn't promised,** even if you find it: classes, elements, entities.
 - **A new `api` comes only with a major version of HomeDarts,** which then runs the old one for six months more.
-- `scenes`, `colors`, `moment`, `prepare`, `sounds`, `pictures` and `pages` are new and can still change until the first skins have run with them through one release.
+- `scenes`, `colors`, `moment`, `prepare`, `sounds`, `music`, `pictures` and `pages` are new and can still change until the first skins have run with them through one release.
 - **A mistake costs nobody the game:** the card shows the standard look in its place, and says in the console what is wrong and where.
 
 
@@ -505,6 +541,13 @@ export interface SkinParts {
    */
   sounds: { readonly [name: string]: string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>) };
   /**
+   * The music under the evening: give it files and their tempo, and the card plays them. It gets fuller the closer a
+   * leg comes to its end, changes with the bar, stays quiet while the caller speaks, and goes on softly in the
+   * statistics and on the new game screen: see {@link Music}. The card gets the files itself.
+   * @preview
+   */
+  music: Music;
+  /**
    * The pictures of the games on the new game screen, as files beside the skin: `{ killer: "killer.svg" }`.
    * One may move: `{ killer: { still: "killer.webp", moving: "killer.mp4" } }`, see {@link MovingPicture}. A page of
    * yours shows them with `ui.picture`.
@@ -525,6 +568,88 @@ export interface SkinParts {
    * @preview
    */
   pages: { readonly [page: string]: Page };
+}
+
+/** A sound: the name of a file beside the skin, or a function that gives the bytes of one, such as a WAV. */
+export type Sound = string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>);
+
+/**
+ * The music of a skin. One file is enough: what a level lacks, the card makes from another one, quieter and duller. A
+ * mistake in it, or a file that doesn't load, costs the music alone and never the game; the console says what is wrong.
+ */
+export interface Music {
+  /** The pieces: each leg has the next one. */
+  pieces: MusicPiece[];
+  /**
+   * How much of the band plays, where the skin knows better than the card, such as in a game whose end nobody sees
+   * coming. Called with every new state; nothing or `null` leaves it to the card. Before the dart that can win the match,
+   * and after a minute without a dart, the card doesn't ask for it.
+   */
+  level?(state: GameState, ui: Ui): MusicLevel | null | undefined;
+  /**
+   * The `id` of a switch in your `settings` that is there for the music. Where somebody has turned it off, your music is
+   * silent, and HomeDarts plays what it does in a skin without any. Every user has a switch and a volume for it anyway.
+   */
+  setting?: string;
+}
+
+/**
+ * `calm`, `grow` and `full` are the first, the second and the last third of a leg. `dark` is the end of the match,
+ * `heart` nothing but a heartbeat before the dart that can win it, and `muffled` the music as if it came from
+ * next door, while nobody plays.
+ */
+export type MusicLevel = "muffled" | "calm" | "grow" | "full" | "dark" | "heart";
+
+export interface MusicPiece {
+  /** Beats in a minute, from 40 to 240, exactly as the files have them: every change waits for the bar. */
+  bpm: number;
+  /** Beats in a bar, 4 if you don't say it. */
+  beats?: number;
+  /**
+   * The bars of each part, where a file has more than that because it rings out. Without it, the card counts them:
+   * 1, 2, 4, 8, 16 or 32, whatever fits into the file.
+   */
+  bars?: number;
+  /** At least one of `calm`, `grow` and `full`. */
+  parts: MusicParts;
+  /** Melodies over the band, without the band in them. They come one after the other, with a rest behind each. */
+  hooks?: Sound | Sound[];
+}
+
+/**
+ * Of a list, another one plays each time, so that nobody hears the same bars all evening. Bring the files to about
+ * -18 LUFS: under a game, the card plays them some 9 dB below that.
+ */
+export interface MusicParts {
+  /** The beginning of a leg. */
+  calm?: Sound | Sound[];
+  /** Its middle. */
+  grow?: Sound | Sound[];
+  /** Its end, and half a minute after a 180. */
+  full?: Sound | Sound[];
+  /** The end of the leg that can end the match. */
+  dark?: Sound | Sound[];
+  /** One bar before everybody plays after a 180, such as a roll of the drums. */
+  fill?: Sound | Sound[];
+  /** The end of a leg that decides no match, and of a match that the bot wins. */
+  break?: Sound | Sound[];
+  /** For whoever wins the match, unless it is the bot: it plays to its end. */
+  win?: Sound | Sound[];
+}
+
+/** The music of the skin for a scene or a moment. */
+export interface MusicUi {
+  /**
+   * Asks for something: `drop` for all of the band from the next bar on, half a minute long, `break` for the end of a
+   * leg on the next beat, after which the next piece plays, or `hush` for silence at once, until the next dart or until
+   * the scene or the moment is over. Nothing happens where nobody hears the music.
+   */
+  cue(cue: "drop" | "break" | "hush"): void;
+  /**
+   * When the next beat comes, as `time` of `ui.frame` has it, how fast they come and which one of its bar it is, from
+   * 1: for lamps that flash in time. `null` while no band plays, so never count on it.
+   */
+  readonly beat: { readonly bpm: number; readonly next: number; readonly count: number } | null;
 }
 
 export interface Scenes {
@@ -853,10 +978,12 @@ export interface LivingUi extends Ui {
   /**
    * Says besides whether the sound is music, which HomeDarts takes for granted of one with `loop` and of no other. A
    * crowd or the rain says `music: false`, and HomeDarts' own music stays in; a tune that plays once and should have
-   * the room to itself, such as one for the walk-on, says `music: true`. In
-   * a moment, it changes nothing, and an older HomeDarts takes no notice of it.
+   * the room to itself, such as one for the walk-on, says `music: true`. In a skin with `music`, a loop is no music
+   * either, unless it says so. In a moment, it changes nothing, and an older HomeDarts takes no notice of it.
    */
   play(sound: string, options: { loop?: boolean; volume?: number; music?: boolean }): { stop(): void; volume(value: number, seconds?: number): void };
+  /** What the scene or the moment does with the `music` of the skin. */
+  readonly music: MusicUi;
   /**
    * Calls `callback` once after so many milliseconds, such as for the next blink of something that is still
    * otherwise. The clock stands still while nobody sees the page, and ends with the scene or the moment, or with
@@ -2423,7 +2550,7 @@ const chalk = {
 
 # The state of every game
 
-Each player stands once, in game.players. "= game.players[0]" means: the same object, and "= the match of x01": the same as there, with the players of this game. The evening, and the board and the room where they are the same, stand with the first game alone.
+Each player stands once, in game.players. "= game.players[0]" means: the same object, and "= the match of x01": the same as there, with the players of this game. The evening, and the board and the room where they are the same, stand with the first game alone, and so does the dart of a player.
 
 ### x01 (101): the leg won, the darts still in the board
 
@@ -2548,10 +2675,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.1", "name":"Alex", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":null, "players":["= game.players[0]"]},
    {"key":"1.2", "name":"Sam", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":null, "players":["= game.players[1]"]}
   ],
-  "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":null},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":null}
-  ],
+  "players": [{"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":null}, {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":null}],
   "maxPlayers": 4,
   "up": "= game.players[1]",
   "next": null,
@@ -2605,8 +2729,8 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 0, 0, 0, 0, 0, 0], "points":0, "players":["= game.players[1]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":true, "out":false, "legs":0, "sets":0, "lead":1, "score":0, "marks":[3, 3, 3, 3, 3, 3, 3], "points":0, "mpr":7.88},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 0, 0, 0, 0, 0, 0], "points":0, "mpr":0}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":true, "out":false, "legs":0, "sets":0, "lead":1, "score":0, "marks":[3, 3, 3, 3, 3, 3, 3], "points":0, "mpr":7.88},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 0, 0, 0, 0, 0, 0], "points":0, "mpr":0}
   ],
   "maxPlayers": 4,
   "up": "= game.players[0]",
@@ -2654,9 +2778,9 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.3", "name":"Kim", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":39, "marks":[1, 0, 0, 0, 0, 0, 0], "points":39, "players":["= game.players[2]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0.003, "score":19, "marks":[3, 1, 0, 0, 0, 0, 0], "points":19, "mpr":5},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#8b5cf6", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20, "marks":[0, 3, 1, 0, 0, 0, 0], "points":20, "mpr":5},
-   {"key":"1.3", "name":"Kim", "nickname":"The Dark Horse", "seat":3, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"grumpy", "hat":"cowboy", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":39, "marks":[1, 0, 0, 0, 0, 0, 0], "points":39, "mpr":3}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0.003, "score":19, "marks":[3, 1, 0, 0, 0, 0, 0], "points":19, "mpr":5},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20, "marks":[0, 3, 1, 0, 0, 0, 0], "points":20, "mpr":5},
+   {"key":"1.3", "name":"Kim", "nickname":"The Dark Horse", "seat":3, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":39, "marks":[1, 0, 0, 0, 0, 0, 0], "points":39, "mpr":3}
   ],
   "maxPlayers": 4,
   "up": "= game.players[2]",
@@ -2704,8 +2828,8 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.2", "name":"Nora (Bot)", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points":0, "players":["= game.players[1]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0.6, "score":0, "marks":[3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 3, 0], "points":0, "mpr":9},
-   {"key":"1.2", "name":"Nora (Bot)", "nickname":null, "seat":2, "named":false, "bot":80, "rival":{"name":"Nora", "figure":null, "adapts":false, "mood":null, "trend":null, "closer":false, "after":null}, "avatar":null, "dart":{"color":"#9aa7ba", "face":"robot", "hat":"antenna", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points":0, "mpr":null}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0.6, "score":0, "marks":[3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 3, 0], "points":0, "mpr":9},
+   {"key":"1.2", "name":"Nora (Bot)", "nickname":null, "seat":2, "named":false, "bot":80, "rival":{"name":"Nora", "figure":null, "adapts":false, "mood":null, "trend":null, "closer":false, "after":null}, "avatar":null, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points":0, "mpr":null}
   ],
   "maxPlayers": 4,
   "up": "= game.players[1]",
@@ -2772,8 +2896,8 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points":0, "players":["= game.players[1]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.4, "score":0, "marks":[0, 0, 0, 0, 0, 3, 0, 0, 0, 3], "points":0, "mpr":4},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points":0, "mpr":null}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.4, "score":0, "marks":[0, 0, 0, 0, 0, 3, 0, 0, 0, 3], "points":0, "mpr":4},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "points":0, "mpr":null}
   ],
   "maxPlayers": 4,
   "up": "= game.players[0]",
@@ -2820,8 +2944,8 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.2", "name":"Sam", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 0, 0, 3, 0, 0, 0], "points":0, "players":["= game.players[1]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0.067, "score":0, "marks":[3, 1, 0, 0, 0, 0, 0], "points":0, "mpr":4},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 0, 0, 3, 0, 0, 0], "points":0, "mpr":9}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0.067, "score":0, "marks":[3, 1, 0, 0, 0, 0, 0], "points":0, "mpr":4},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 0, 0, 3, 0, 0, 0], "points":0, "mpr":9}
   ],
   "maxPlayers": 4,
   "up": "= game.players[1]",
@@ -2868,8 +2992,8 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.2", "name":"Sam", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 1, 0, 0, 0, 0, 0], "points":0, "players":["= game.players[1]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0.133, "score":0, "marks":[3, 0, 0, 0, 0, 0, 0], "points":0, "mpr":3},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 1, 0, 0, 0, 0, 0], "points":0, "mpr":3}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0.133, "score":0, "marks":[3, 0, 0, 0, 0, 0, 0], "points":0, "mpr":3},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "marks":[0, 1, 0, 0, 0, 0, 0], "points":0, "mpr":3}
   ],
   "maxPlayers": 4,
   "up": "= game.players[1]",
@@ -2937,8 +3061,8 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "points":0, "players":["= game.players[1]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":true, "out":false, "legs":0, "sets":0, "lead":1, "score":6, "points":6},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "points":0}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":true, "out":false, "legs":0, "sets":0, "lead":1, "score":6, "points":6},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":0, "points":0}
   ],
   "maxPlayers": 8,
   "up": "= game.players[0]",
@@ -2987,8 +3111,8 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20, "points":20, "players":["= game.players[1]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.08, "score":36, "points":36},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20, "points":20}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.08, "score":36, "points":36},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20, "points":20}
   ],
   "maxPlayers": 8,
   "up": "= game.players[0]",
@@ -3050,14 +3174,14 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.8", "name":"Mia", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":1, "lives":3, "killer":false, "players":["= game.players[7]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":7, "lives":3, "killer":true},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#2a9d5b", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":true, "legs":0, "sets":0, "lead":0, "score":0, "points":0, "number":9, "lives":0, "killer":false},
-   {"key":"1.3", "name":"Kim", "nickname":"The Dark Horse", "seat":3, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"grumpy", "hat":"cowboy", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":11, "lives":3, "killer":true},
-   {"key":"1.4", "name":"Lea", "nickname":"The Lighthouse", "seat":4, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#8b5cf6", "face":"starry", "hat":"crown", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":2, "points":0, "number":13, "lives":2, "killer":false},
-   {"key":"1.5", "name":"Robin", "nickname":"The Blank Page", "seat":5, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#ff6fae", "face":"grumpy", "hat":"chef", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":15, "lives":3, "killer":false},
-   {"key":"1.6", "name":"Charlie", "nickname":"The Unbeatable Gherkin", "seat":6, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#e5383b", "face":"moustache", "hat":"propeller", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":17, "lives":3, "killer":true},
-   {"key":"1.7", "name":"Noah", "nickname":"The Northern Light", "seat":7, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#ff8a3d", "face":"cyclops", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":19, "lives":3, "killer":false},
-   {"key":"1.8", "name":"Mia", "nickname":"The Meteor", "seat":8, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#ffc21a", "face":"starry", "hat":"chef", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":1, "lives":3, "killer":false}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":7, "lives":3, "killer":true},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":true, "legs":0, "sets":0, "lead":0, "score":0, "points":0, "number":9, "lives":0, "killer":false},
+   {"key":"1.3", "name":"Kim", "nickname":"The Dark Horse", "seat":3, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":11, "lives":3, "killer":true},
+   {"key":"1.4", "name":"Lea", "nickname":"The Lighthouse", "seat":4, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":2, "points":0, "number":13, "lives":2, "killer":false},
+   {"key":"1.5", "name":"Robin", "nickname":"The Blank Page", "seat":5, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":15, "lives":3, "killer":false},
+   {"key":"1.6", "name":"Charlie", "nickname":"The Unbeatable Gherkin", "seat":6, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":17, "lives":3, "killer":true},
+   {"key":"1.7", "name":"Noah", "nickname":"The Northern Light", "seat":7, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":19, "lives":3, "killer":false},
+   {"key":"1.8", "name":"Mia", "nickname":"The Meteor", "seat":8, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":3, "points":0, "number":1, "lives":3, "killer":false}
   ],
   "maxPlayers": 8,
   "up": "= game.players[0]",
@@ -3108,50 +3232,10 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.4", "name":"Lea", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":32, "points":32, "scorecard":[2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], "players":["= game.players[3]"]}
   ],
   "players": [
-   {
-    "key": "1.1",
-    "name": "Alex",
-    "nickname": "The Flying Raccoon",
-    "seat": 1,
-    "named": true,
-    "bot": null,
-    "rival": null,
-    "avatar": "/alex.jpg",
-    "dart": {"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":["hot"], "earned":[]},
-    "team": null,
-    "up": true,
-    "won": false,
-    "out": false,
-    "legs": 0,
-    "sets": 0,
-    "lead": 1,
-    "score": 20,
-    "points": 20,
-    "scorecard": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
-   },
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#ff6fae", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":64, "points":64, "scorecard":[4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]},
-   {"key":"1.3", "name":"Kim", "nickname":"The Dark Horse", "seat":3, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"grumpy", "hat":"cowboy", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":64, "points":64, "scorecard":[4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]},
-   {
-    "key": "1.4",
-    "name": "Lea",
-    "nickname": "The Lighthouse",
-    "seat": 4,
-    "named": true,
-    "bot": null,
-    "rival": null,
-    "avatar": null,
-    "dart": {"color":"#8b5cf6", "face":"starry", "hat":"crown", "now":["hot"], "earned":[]},
-    "team": null,
-    "up": false,
-    "won": false,
-    "out": false,
-    "legs": 0,
-    "sets": 0,
-    "lead": 0,
-    "score": 32,
-    "points": 32,
-    "scorecard": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
-   }
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":1, "score":20, "points":20, "scorecard":[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":64, "points":64, "scorecard":[4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]},
+   {"key":"1.3", "name":"Kim", "nickname":"The Dark Horse", "seat":3, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":64, "points":64, "scorecard":[4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]},
+   {"key":"1.4", "name":"Lea", "nickname":"The Lighthouse", "seat":4, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":32, "points":32, "scorecard":[2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]}
   ],
   "maxPlayers": 8,
   "up": "= game.players[0]",
@@ -3200,8 +3284,8 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":1, "points":1, "scorecard":[1], "players":["= game.players[1]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.7, "score":8, "points":8, "scorecard":[6]},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":1, "points":1, "scorecard":[1]}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.7, "score":8, "points":8, "scorecard":[6]},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":1, "points":1, "scorecard":[1]}
   ],
   "maxPlayers": 8,
   "up": "= game.players[0]",
@@ -3251,9 +3335,9 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.3", "name":"Kim", "up":false, "won":false, "out":true, "legs":0, "sets":0, "lead":0, "score":1, "points":1, "players":["= game.players[2]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.017, "score":65, "points":65},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#8b5cf6", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":60, "points":60},
-   {"key":"1.3", "name":"Kim", "nickname":"The Dark Horse", "seat":3, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"grumpy", "hat":"cowboy", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":true, "legs":0, "sets":0, "lead":0, "score":1, "points":1}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.017, "score":65, "points":65},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":60, "points":60},
+   {"key":"1.3", "name":"Kim", "nickname":"The Dark Horse", "seat":3, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":true, "legs":0, "sets":0, "lead":0, "score":1, "points":1}
   ],
   "maxPlayers": 8,
   "up": "= game.players[0]",
@@ -3302,8 +3386,8 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":12, "points":12, "players":["= game.players[1]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.12, "score":36, "points":36},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":12, "points":12}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.12, "score":36, "points":36},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":12, "points":12}
   ],
   "maxPlayers": 8,
   "up": "= game.players[0]",
@@ -3351,8 +3435,8 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":1, "points":1, "done":1, "players":["= game.players[1]"]}
   ],
   "players": [
-   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.3, "score":10, "points":10, "done":4},
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":1, "points":1, "done":1}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.3, "score":10, "points":10, "done":4},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":1, "points":1, "done":1}
   ],
   "maxPlayers": 8,
   "up": "= game.players[0]",
@@ -3405,28 +3489,8 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
    {"key":"1.2", "name":"Sam", "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20, "points":20, "left":81, "players":["= game.players[1]"]}
   ],
   "players": [
-   {
-    "key": "1.1",
-    "name": "Alex",
-    "nickname": "The Flying Raccoon",
-    "seat": 1,
-    "named": true,
-    "bot": null,
-    "rival": null,
-    "avatar": "/alex.jpg",
-    "dart": {"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":["plaster"], "earned":[]},
-    "team": null,
-    "up": true,
-    "won": false,
-    "out": false,
-    "legs": 0,
-    "sets": 0,
-    "lead": 0.604,
-    "score": 81,
-    "points": 81,
-    "left": 20
-   },
-   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "dart":{"color":"#12a5a5", "face":"amazed", "hat":"cap", "now":[], "earned":[]}, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20, "points":20, "left":81}
+   {"key":"1.1", "name":"Alex", "nickname":"The Flying Raccoon", "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0.604, "score":81, "points":81, "left":20},
+   {"key":"1.2", "name":"Sam", "nickname":"The Secret Weapon", "seat":2, "named":true, "bot":null, "rival":null, "avatar":null, "team":null, "up":false, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20, "points":20, "left":81}
   ],
   "maxPlayers": 8,
   "up": "= game.players[0]",
@@ -3484,9 +3548,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "sides": [
    {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":2, "players":["= game.players[0]"]}
   ],
-  "players": [
-   {"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":2}
-  ],
+  "players": [{"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":2}],
   "maxPlayers": 1,
   "up": "= game.players[0]",
   "next": null,
@@ -3535,9 +3597,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "sides": [
    {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":1, "players":["= game.players[0]"]}
   ],
-  "players": [
-   {"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":1}
-  ],
+  "players": [{"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":1}],
   "maxPlayers": 1,
   "up": "= game.players[0]",
   "next": null,
@@ -3593,27 +3653,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "sides": [
    {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20, "players":["= game.players[0]"]}
   ],
-  "players": [
-   {
-    "key": "1.1",
-    "name": "Alex",
-    "nickname": null,
-    "seat": 1,
-    "named": true,
-    "bot": null,
-    "rival": null,
-    "avatar": "/alex.jpg",
-    "dart": {"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":["plaster"], "earned":[]},
-    "team": null,
-    "up": true,
-    "won": false,
-    "out": false,
-    "legs": 0,
-    "sets": 0,
-    "lead": 0,
-    "score": 20
-   }
-  ],
+  "players": [{"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":20}],
   "maxPlayers": 1,
   "up": "= game.players[0]",
   "next": null,
@@ -3665,9 +3705,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "sides": [
    {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":98, "players":["= game.players[0]"]}
   ],
-  "players": [
-   {"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":98}
-  ],
+  "players": [{"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":98}],
   "maxPlayers": 1,
   "up": "= game.players[0]",
   "next": null,
@@ -3721,9 +3759,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "sides": [
    {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":38, "players":["= game.players[0]"]}
   ],
-  "players": [
-   {"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":38}
-  ],
+  "players": [{"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":38}],
   "maxPlayers": 1,
   "up": "= game.players[0]",
   "next": null,
@@ -3774,9 +3810,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "sides": [
    {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":35, "players":["= game.players[0]"]}
   ],
-  "players": [
-   {"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":35}
-  ],
+  "players": [{"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":35}],
   "maxPlayers": 1,
   "up": "= game.players[0]",
   "next": null,
@@ -3826,9 +3860,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "sides": [
    {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":50, "players":["= game.players[0]"]}
   ],
-  "players": [
-   {"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":50}
-  ],
+  "players": [{"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":50}],
   "maxPlayers": 1,
   "up": "= game.players[0]",
   "next": null,
@@ -3878,9 +3910,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "sides": [
    {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":9, "players":["= game.players[0]"]}
   ],
-  "players": [
-   {"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":9}
-  ],
+  "players": [{"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":9}],
   "maxPlayers": 1,
   "up": "= game.players[0]",
   "next": null,
@@ -3931,9 +3961,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "sides": [
    {"key":"1.1", "name":"Alex", "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":141, "players":["= game.players[0]"]}
   ],
-  "players": [
-   {"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "dart":{"color":"#3a86ff", "face":"cheeky", "hat":"viking", "now":[], "earned":[]}, "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":141}
-  ],
+  "players": [{"key":"1.1", "name":"Alex", "nickname":null, "seat":1, "named":true, "bot":null, "rival":null, "avatar":"/alex.jpg", "team":null, "up":true, "won":false, "out":false, "legs":0, "sets":0, "lead":0, "score":141}],
   "maxPlayers": 1,
   "up": "= game.players[0]",
   "next": null,
