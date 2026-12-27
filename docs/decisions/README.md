@@ -66,3 +66,5 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [1123](1123-the-page-stages-the-end-of-a-match.md) | The page stages the end of a match | accepted |
 | [1124](1124-the-host-speaks-of-what-is-true.md) | The host speaks of what is true | accepted |
 | [1133](1133-a-sentence-with-a-name-is-one-take.md) | A sentence with a name is one take, said while the evening goes on | accepted |
+| [1137](1137-the-page-says-what-the-speakers-play.md) | The page says what the speakers play | accepted |
+| [1142](1142-a-choice-at-the-board-lies-over-the-dashboard.md) | A choice at the board lies over the dashboard | accepted |
