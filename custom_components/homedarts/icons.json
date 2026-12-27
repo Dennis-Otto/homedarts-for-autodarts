@@ -177,6 +177,12 @@
       "weekly_report_day": {
         "default": "mdi:calendar-week-begin"
       },
+      "practice_bot": {
+        "default": "mdi:robot-happy-outline"
+      },
+      "practice_bot_mood": {
+        "default": "mdi:emoticon-outline"
+      },
       "practice_golf_holes": {
         "default": "mdi:golf"
       },

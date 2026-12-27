@@ -7,6 +7,7 @@ import { hasOwn, lastOf } from "./older-browsers.js";
 import { documentation, escapeHtml, fill, TEXT } from "./texts.js";
 import { avatarHtml, cleanName, finite, LOBBY_LIMITS, named, nameKey } from "./entities.js";
 import { cueHtml } from "./styles.js";
+import { botChange, botChoice, botName, botPicture, botPickerHtml, botStart, closestLevel } from "./bot-picker.js";
 import { BULL_MODES, gameGroup, inModeOf, outModeOf, X01_MODES } from "./games.js";
 import {
   BEST_OF_LIMITS,
@@ -35,10 +36,6 @@ const LOBBY_OPTIONS = ["bull_off", "bull_off_distance", "teams", "three_in_a_bed
 const ROUND_STEPS = [0, 5, 10, 15, 20, 30, 50];
 // Teams are two pairs of players; start scores of their own go in steps of 100.
 const TEAM_SIZE = 4;
-// The bot's level: its 3-dart average, set in steps of 10.
-const BOT_LEVELS = [20, 120];
-const BOT_STEP = 10;
-const BOT_DEFAULT = 60;
 const START_STEP = 100;
 const START_LIMITS = [101, 1001];
 // A fair start score is rounded to this.
@@ -116,8 +113,8 @@ export function lobbyChoice(board, games) {
     bull_off: board.bull_off === true,
     bull_off_distance: board.bull_off_distance === true,
     three_in_a_bed: board.three_in_a_bed !== false,
-    // The bot's level, where the board has a bot.
-    ...(Number.isInteger(board.bot) && board.bot >= BOT_LEVELS[0] ? { bot: Math.min(board.bot, BOT_LEVELS[1]) } : {}),
+    // Who the bot is, where the board has one.
+    ...botChoice(board),
     // A tournament instead of a match, with the settings of the next tournament.
     tournament: false,
     format: TOURNAMENT_FORMATS.includes(board.format) ? board.format : "round_robin",
@@ -196,7 +193,8 @@ function fairLineup(choice) {
   const seated = seatedPlayers(choice);
   const averages = seated.map((name) => averageOf(choice, name));
   const bot = botSeat(choice);
-  if (bot) averages.push(choice.bot);
+  // A bot that adapts plays like the middle of them, whoever they are.
+  if (bot) averages.push(choice.bot_adapts ? meanOf(averages) : choice.bot);
   let starts = fairStarts(game, averages);
   if (teamsPlay(choice)) {
     const teams = fairStarts(game, [0, 1].map((team) => meanOf(averages.filter((_, seat) => seat % 2 === team))));
@@ -210,11 +208,7 @@ function fairLineup(choice) {
 
 // The level at which the bot plays like the players of a choice: their average, in the
 // steps of the bot; none before they have one.
-export function botMatch(choice) {
-  const mean = meanOf(seatedPlayers(choice).map((name) => averageOf(choice, name)));
-  if (mean === null) return null;
-  return Math.min(Math.max(Math.round(mean / BOT_STEP) * BOT_STEP, BOT_LEVELS[0]), BOT_LEVELS[1]);
-}
+export const botMatch = (choice) => closestLevel(meanOf(seatedPlayers(choice).map((name) => averageOf(choice, name))));
 
 // The choice after a tap: a game, a player added, moved or removed, the format or a rule.
 export function lobbyChange(choice, action, value) {
@@ -297,16 +291,10 @@ export function lobbyChange(choice, action, value) {
   } else if (action === "toggle" && [...LOBBY_OPTIONS, "third_place", "random_draw"].includes(value)) {
     next[value] = !next[value];
   } else if (action === "bot") {
-    // In, out, weaker, stronger or at the players' level; a new bot plays at a medium level.
-    const level = {
-      add: BOT_DEFAULT,
-      remove: 0,
-      lower: next.bot - BOT_STEP,
-      raise: next.bot + BOT_STEP,
-      match: botMatch(next) ?? next.bot,
-    }[value];
-    const seated = value === "add" ? room && !next.bot : Boolean(next.bot);
-    if (seated && level !== undefined) next.bot = level && Math.min(Math.max(level, BOT_LEVELS[0]), BOT_LEVELS[1]);
+    // In, out, or somebody else.
+    if (value === "add" ? room && !next.bot : next.bot) Object.assign(next, botChange(next, value, botMatch(next)));
+  } else if (action === "bot_mood") {
+    next.bot_mood = value;
   }
   const fairToggled = action === "toggle" && FAIR_TOGGLES.includes(value);
   // Off, a fair start leaves the game's start scores behind.
@@ -415,7 +403,7 @@ export function startGameData(choice, { entry = null, distance = false, bed = fa
     data.start_scores = teamsPlay(choice) ? starts.slice(0, TEAM_SIZE / 2) : starts;
   }
   // The bot plays its games once chosen, and leaves them with level 0.
-  if (rules.bot && "bot" in choice) data.bot_level = bot ? choice.bot : 0;
+  if (rules.bot && "bot" in choice) Object.assign(data, botStart(choice, bot));
   if (rules.teams && players.length + Number(bot) === TEAM_SIZE) data.teams = choice.teams === true;
   if (bed && choice.game === "wild_mouse") data.three_in_a_bed = choice.three_in_a_bed !== false;
   return data;
@@ -549,23 +537,13 @@ export function lobbyHtml(choice, ui) {
   };
   const bot = botSeat(choice);
   const seats = choice.tournament ? tournamentPlayers(choice.format)[1] : rules.maxPlayers - Number(bot);
-  // The bot sits after the players, at its level, with the start score of a fair start
-  // and the level of the players, where these have an average.
-  const level = bot ? botMatch(choice) : null;
+  // The bot sits after the players, with who it is and the start score of a fair start.
   const botRow = bot
-    ? `<li class="lobby-player bot"><span class="bot-icon" aria-hidden="true">🤖</span>` +
-      `<span class="who">${text("bot")}</span>` +
+    ? `<li class="lobby-player bot">${botPicture(choice)}` +
+      `<span class="who">${text("bot")} <span class="bot-is">${escapeHtml(botName(choice, t))}</span></span>` +
       (rules.x01 && choice.botStart
         ? `<span class="lobby-from">${text("lobby_bot_start", { start: choice.botStart })}</span>`
         : "") +
-      `<span class="lobby-start own">` +
-      button("bot", "lower", "−", ` aria-label="${text("lobby_bot_lower")}"${choice.bot <= BOT_LEVELS[0] ? " disabled" : ""}`) +
-      `<b>${choice.bot}</b>` +
-      button("bot", "raise", "+", ` aria-label="${text("lobby_bot_raise")}"${choice.bot >= BOT_LEVELS[1] ? " disabled" : ""}`) +
-      `</span>` +
-      (level === null || level === choice.bot
-        ? ""
-        : button("bot", "match", text("lobby_bot_match", { level }), ' class="bot-match"')) +
       `${button("bot", "remove", "✕", ` aria-label="${text("lobby_bot_remove")}"`)}</li>`
     : "";
   const players = choice.players
@@ -744,7 +722,15 @@ export function lobbyHtml(choice, ui) {
       (players || botRow
         ? `<ol class="lobby-players">${players}${botRow}</ol>`
         : `<p class="lobby-nobody muted">${text("lobby_nobody")}</p>`) +
-        `<div class="suggestions">${suggestions}</div>${entry}`,
+        `<div class="suggestions">${suggestions}</div>${entry}` +
+        (bot
+          ? botPickerHtml(choice, {
+              button,
+              text,
+              match: botMatch(choice),
+              straight: rules.x01 ? choice.out_mode === "straight" : null,
+            })
+          : ""),
       "players-block"
     )}` +
     (match

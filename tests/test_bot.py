@@ -12,16 +12,21 @@ from custom_components.homedarts.bot import (
     AVERAGE_PER_MPR,
     BED_LEVEL,
     CRICKET_SCATTER,
+    FIGURES,
     MAX_LEVEL,
     MIN_LEVEL,
     SCATTER,
+    STEADY,
     Bot,
     aim,
     cricket_aim,
+    figure_of,
+    hand,
     play_cricket_leg,
     play_leg,
     play_wild_mouse_leg,
     scatter,
+    steps,
     valid_level,
     x01_aim,
 )
@@ -233,10 +238,11 @@ def test_the_scatter_of_a_level():
     ("level", "valid"),
     [
         (0, True),
+        (5, True),
         (20, True),
         (60, True),
         (120, True),
-        (19, False),
+        (4, False),
         (121, False),
         (-1, False),
         (True, False),
@@ -308,7 +314,7 @@ def test_the_cricket_scatter_of_a_level():
 def test_three_in_a_bed_takes_the_scatter_of_level_40_at_most():
     assert BED_LEVEL == 40
     bed = scatter(BED_LEVEL, cricket=True)
-    for level in (MIN_LEVEL, 25, 30, 39):
+    for level in (MIN_LEVEL, STEADY, 30, 39):
         assert scatter(level, cricket=True) > bed
         assert scatter(level, cricket=True, bed=True) == bed
     for level in (40, 60, MAX_LEVEL):
@@ -321,7 +327,7 @@ def test_three_in_a_bed_takes_the_scatter_of_level_40_at_most():
     assert ratio == pytest.approx(bed / scatter(20, cricket=True), rel=0.01)
 
 
-@pytest.mark.parametrize("level", [MIN_LEVEL, 30, 60])
+@pytest.mark.parametrize("level", [STEADY, 30, 60])
 def test_the_bot_wins_wild_mouse_with_three_in_a_bed_about_as_fast(level):
     """Three in a bed adds a few visits to a leg of Wild Mouse at every level:
     with the scatter of level 20, the bot needed about seven times as many."""
@@ -333,7 +339,7 @@ def test_the_bot_wins_wild_mouse_with_three_in_a_bed_about_as_fast(level):
         with_bed += play_wild_mouse_leg(Bot(random.Random(seed)), level)
         cricket += play_cricket_leg(Bot(random.Random(seed)), level)[1] / 3
     assert with_bed <= without * 1.3
-    if level == MIN_LEVEL:
+    if level == STEADY:
         # A low level plays Wild Mouse about as fast as its Cricket.
         assert with_bed <= cricket * 1.3
 
@@ -350,8 +356,8 @@ class RecordingBot(Bot):
         super().__init__(random.Random(seed))
         self.darts: list[dict] = []
 
-    def throw(self, bed: str, level: int, cricket: bool = False):
-        dart, position = super().throw(bed, level, cricket)
+    def throw(self, bed: str, level: float, cricket: bool = False, **more):
+        dart, position = super().throw(bed, level, cricket, **more)
         self.darts.append(dart)
         return dart, position
 
@@ -377,3 +383,61 @@ def test_a_leg_of_the_bot_ends_on_a_double_or_with_single_out(
         assert set(finishes) == {2}
     else:
         assert set(finishes) - {2}
+
+
+# -- below level 20 --------------------------------------------------------------------
+
+
+def points_of(darts: list[dict]) -> int:
+    return sum(dart["number"] * dart["multiplier"] for dart in darts)
+
+
+@pytest.mark.parametrize(
+    ("level", "points", "beside"), [(5, 5.5, 85), (8, 9.5, 75), (18, 29, 30)]
+)
+def test_a_beginner_throws_beside_the_board(level, points, beside):
+    """The points of a visit at the treble 20, and the darts beside the board in
+    percent: somebody who throws for the first time scores 5 to 12 a visit."""
+    bot = Bot(random.Random(level))
+    darts = [bot.throw("T20", level) for _ in range(30_000)]
+    assert points_of([dart for dart, _ in darts]) / 10_000 == pytest.approx(
+        points, rel=0.08
+    )
+    missed = [place for dart, place in darts if dart["name"] == "MISS"]
+    assert len(missed) / 300 == pytest.approx(beside, abs=8)
+    # They land on the ring with the numbers, all around, where the cards show them.
+    away = [math.hypot(*place) for place in missed]
+    assert min(away) > 1 and max(away) <= 1.33
+    assert all(
+        any(x * a > 0 < y * b for x, y in missed) for a in (1, -1) for b in (1, -1)
+    )
+
+
+@pytest.mark.parametrize("level", [8, 18])
+def test_a_beginner_plays_its_level(level):
+    bot = Bot(random.Random(level))
+    darts = sum(play_leg(bot, level) for _ in range(400))
+    assert 501 * 3 * 400 / darts == pytest.approx(level, rel=0.12)
+
+
+def test_a_step_closer_takes_scatter_and_slips_away():
+    at_the_line = hand(8)
+    assert hand(8, closer=1) < at_the_line and hand(8, closer=3).slips < 0.4
+    # Never closer than level 40 throws, and from level 20 on nobody steps closer.
+    assert hand(8, closer=99).scatter == scatter(BED_LEVEL)
+    assert hand(8, cricket=True, closer=99).scatter == scatter(BED_LEVEL, cricket=True)
+    assert hand(STEADY, closer=99) == (scatter(STEADY), 0)
+    # Just below that, a step is a small one.
+    assert hand(19, closer=5).scatter > hand(15, closer=5).scatter
+    # At three in a bed, no dart slips.
+    assert hand(8, cricket=True, bed=True) == (scatter(BED_LEVEL, cricket=True), 0)
+    assert [steps(8, tries) for tries in (0, 4, 5, 9)] == [0, 0, 1, 5]
+    assert [steps(8, tries, cricket=True) for tries in (2, 3)] == [0, 1]
+    assert steps(8, 9, more=4) == 1 and steps(STEADY, 99) == 0
+
+
+def test_the_players_that_the_bot_can_be():
+    assert [figure_of(level) for level in FIGURES.values()] == list(FIGURES)
+    assert figure_of(60) is None
+    assert all(valid_level(level) for level in FIGURES.values())
+    assert list(FIGURES.values()) == sorted(FIGURES.values())

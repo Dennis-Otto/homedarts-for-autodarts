@@ -250,6 +250,10 @@ export const BASE_CSS = `
   }
   .note { font-weight: 800; color: var(--ad-secondary); }
   .note.won { color: var(--ad-ok-text); }
+  /* The bot that adapts speeds up or slackens. */
+  .bot-trend { font-size: .7em; vertical-align: .12em; }
+  .bot-trend.up { color: var(--ad-ok-text); }
+  .bot-trend.down { color: var(--ad-error-text); }
   .note.bust { color: var(--ad-error-text); }
   .note.rethrow { color: var(--ad-warn-text); }
   .message { padding: 18px; color: var(--ad-secondary); }

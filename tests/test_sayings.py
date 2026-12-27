@@ -413,6 +413,14 @@ def test_a_bot_that_goes_along_with_the_players_is_noticed(fact, moment):
     assert evening.after("S20 S15 S7") is None
 
 
+def test_the_bot_that_adapts_is_noticed_in_a_game():
+    """The same from the bot itself: it speeds up after a good visit of a stranger."""
+    evening = Evening("501", players=1, bot_level=30)
+    evening.game.adapt_bot()
+    quietly(evening, FORTY, FORTY)
+    assert heard(evening.after(TON, FORTY)) == ("bot_up", 2)
+
+
 def test_a_match_that_the_last_round_decides():
     """No dart wins it, so the caller says it once the darts are pulled."""
     evening = Evening("501", legs_to_win=1, max_rounds=1)

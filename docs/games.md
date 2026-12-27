@@ -162,10 +162,28 @@ Nobody has to guess what is fair: **Fair start** on the [new game screen](scoreb
 
 <img src="images/en/bot-match.webp" alt="Animation: a 301 match against the bot on the scoreboard. Alex throws and pulls the darts, the bot's three darts land one by one, and Alex is at the board again" width="760">
 
-Nobody to play with? X01 and the Cricket games can be played against the bot, a computer player of the strength you choose.
+Nobody to play with? X01 and the Cricket games can be played against the bot: one that plays about as well as you do, or a player from somebody who throws for the first time to a pro.
 
-- **A bot at your level:** once a player has X01 legs, the bot's row on the new game screen offers *At my level*, which sets the bot to the player's average of the last 30 legs, in its steps of 10. With several players, it goes by what they average.
-- **Seat the bot:** tap **+ Bot** on the [new game screen](scoreboard.md#choose-the-next-game), set *Practice bot level*, or start a game with `bot_level`. The level is the 3-dart average the bot plays, from 20 for a beginner to 120, above any professional's season average. `0` plays without the bot. There is no level from 1 to 19: in *Practice bot level*, a step up from 0 seats the bot at 20, and a step down from 20 sends it home.
+- **Adapts to you** is the bot for most people, and the first one in the list. It plays about as well as you do right now, and goes along with you after every visit: throw better, and so does the bot; throw worse, and so does the bot.
+    - **It begins with what it knows.** Your statistics, or what you have thrown this evening, tell it from the first dart. For somebody whom nobody knows it begins carefully, and knows better within a few visits.
+    - **The last visits count most,** but a single 180 makes nobody a pro. It looks at the points, at the doubles on their own, and in the Cricket games at the marks.
+    - **Its mood is yours to choose:** *Let me win more often*, *Even* or *Challenge me*. Then you win about two legs of three, every second one, or one of three; real beginners win a few less with the first and a few more with the last. In matches of a single leg, you win more, as you always begin. It has good and bad spells of its own as well, so nobody knows how it ends.
+    - **A small arrow** beside its name says that it speeds up (▲) or slackens (▼).
+    - **It never misses on purpose** because you are behind: it doesn't look at the score at all. And darts that miss on purpose don't pay: it remembers what you have shown, and towards the end of a leg it slackens only half as fast as it speeds up.
+    - **Several players:** it plays like the middle of you all.
+- **Or one of these players:**
+
+    | Player | Points a visit | What to expect | Level |
+    | --- | --- | --- | --- |
+    | First time ever | about 10 | Many darts land beside the board | 8 |
+    | Beginner | about 30 | Hits the board, seldom the number | 18 |
+    | Pub player | about 45 | A few tries at every double | 35 |
+    | Club player | about 65 | Doesn't leave you much time | 55 |
+    | Pro | about 105 | Seldom misses | 95 |
+
+- **With real beginners, nobody may hit a double for a long time.** So that a leg ends all the same, a bot below level 20 takes a step closer to the board once it has got nowhere for some visits, and one more with each visit after that. A large line on the scoreboard says so, and you may step closer, too. One that adapts does it only while you get nowhere either, and it takes half a step and no more, or a whole one with *Challenge me*: so it stays as even if you throw from the line. With the out mode *Straight*, a leg ends much sooner. A leg of 501 with double out takes *First time ever* about 65 visits on its own, one of 301 with *Straight* about 35.
+- **Seat the bot:** tap **+ Bot** on the [new game screen](scoreboard.md#choose-the-next-game) and choose who it is, set *Practice bot*, or start a game with `bot`, such as `adaptive` or `beginner`. It joins as one that adapts.
+- **By number:** *Set the average yourself* on the new game screen, *Practice bot level* and `bot_level` set the 3-dart average that the bot plays, from 5 to 120, above any professional's season average. `0` plays without the bot. There is no level from 1 to 4: in *Practice bot level*, a step up from 0 seats the bot at 5, and a step down from 5 sends it home. While the bot adapts, *Practice bot level* shows the level it plays now, and a number set by hand is one that it keeps. Once a player has X01 legs, *At my level* sets the average of the last 30 of them.
 - **In the Cricket games,** the level plays the marks per round of a player with that average, about a 24th of it: 2.5 at level 60, 3.3 at 80, 4.2 at 100 and 5 at 120. In [Wild Mouse](#wild-mouse), a bot below level 40 throws at 3 in a bed as one of level 40 does, because three darts in one bed are next to impossible with a beginner's scatter; so 3 in a bed adds only a few visits to its leg, at every level.
 - **Its seat:** after the players. With the bot, up to three players play, also as the fourth player of two teams; such a team has no team name. Choosing X01 or a Cricket game for four players while a bot level is set asks you to make room first.
 - **Changing the level** during a match lets the bot play the new level from its next dart. Seating the bot, or sending it home with `0`, starts a new match; in party and training games, where it does not play, a new level changes nothing until the next X01 or Cricket game.

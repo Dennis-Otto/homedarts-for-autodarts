@@ -24,6 +24,7 @@ from custom_components.homedarts.modes import (
 )
 from custom_components.homedarts.party import PARTY_GAMES, make_party
 from custom_components.homedarts.practice import GAMES, PracticeGame
+from custom_components.homedarts.rival import Rival
 from custom_components.homedarts.tricks import Tricks
 
 from .local_helpers import NOW, dart, throw
@@ -156,6 +157,9 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     assert stored.pop("tricks") == Tricks().stored()
     assert stored.pop("evening") == Evening().stored()
     assert stored.pop("sayings") == PracticeGame().sayings.stored()
+    # The bot that adapts to its players, and the steps closer to the board, with 2.25.
+    still = {"adapts": False, "tries": 0, "moved": False}
+    assert stored.pop("rival") == {**still, **Rival().stored()}
     for number in ("visit_id", "first_visit", "leg"):
         assert stored.pop(number) == 1
     assert json.dumps(stored) == saved

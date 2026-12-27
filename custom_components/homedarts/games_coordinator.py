@@ -168,6 +168,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.event_signal = event_signal(entry.entry_id)
         self.reports = BoardReports(hass, entry.entry_id, self)
         self.games = BoardGames(self.reports, dt_util.now())
+        self.games.practice.clock = dt_util.now
         self.games.key = entry.entry_id
         # The options flow checked them; a hand-edited store may hold anything.
         self.games.plans.custom = own_plans(entry.options.get(CONF_PLANS, [])) or ()
@@ -712,11 +713,20 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._async_changed()
 
     async def async_set_bot(
-        self, level: int | None = None, delay: float | None = None
+        self,
+        level: int | None = None,
+        delay: float | None = None,
+        adapts: bool = False,
+        mood: str | None = None,
     ) -> None:
-        """The bot's level, 0 without the bot, and the seconds between its darts."""
+        """The bot's level, 0 without the bot, or one that adapts to the players, its
+        mood, and the seconds between its darts."""
         practice = self.games.practice
-        if level is not None:
+        if mood is not None:
+            practice.set_mood(mood)
+        if adapts:
+            practice.adapt_bot()
+        elif level is not None:
             practice.set_bot(level)
         if delay is not None:
             practice.bot_delay = delay
@@ -1056,7 +1066,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._cancel_bot()
         elif self._bot_unsub is None:
             self._bot_unsub = async_call_later(
-                self.hass, self.games.practice.bot_delay, self._bot_step
+                self.hass, self.games.practice.bot_pause, self._bot_step
             )
 
     @callback

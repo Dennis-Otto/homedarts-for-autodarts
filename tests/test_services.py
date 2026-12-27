@@ -180,7 +180,7 @@ async def test_actions_on_the_players_data_are_for_administrators(
 @pytest.mark.parametrize(
     ("data", "key", "placeholders"),
     [
-        ({"bot_level": 10}, "invalid_bot_level", None),
+        ({"bot_level": 4}, "invalid_bot_level", None),
         ({"bot_level": 121}, "invalid_bot_level", None),
         # Lengths and counts are explained, so a voice assistant can say them.
         (

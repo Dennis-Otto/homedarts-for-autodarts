@@ -27,7 +27,7 @@ test("the practice view reads the remaining score sensor", () => {
       teams: [],
       route: ["T20", "25", "D18"],
       setup: null,
-      botLevel: null,
+      bot: null,
       bust: false,
       won: false,
       darts: 9,

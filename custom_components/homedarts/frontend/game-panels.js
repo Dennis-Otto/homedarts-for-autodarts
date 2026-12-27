@@ -95,6 +95,16 @@ const setupHtml = (setup, ui) =>
   `<span class="setup" title="${escapeHtml(ui.t("setup_hint"))}">${bedChips(ui, setup.route)}` +
   `<span class="leave">${escapeHtml(fill(ui.t("setup_leave"), { leave: setup.leave }))}</span></span>`;
 
+// Who the bot is beside its name: one of the players it can be, or the level it plays now.
+const botBadge = (bot, t) => (bot.figure ? t(`bot_${bot.figure}`) : fill(t("bot_level"), { level: bot.level }));
+
+// A small arrow while a bot that adapts speeds up or slackens with its players.
+const botTrend = (bot, ui) =>
+  bot?.trend
+    ? ` <span class="bot-trend ${bot.trend}" role="img" aria-label="${escapeHtml(ui.t(`bot_${bot.trend}`))}"` +
+      ` title="${escapeHtml(ui.t(`bot_${bot.trend}`))}">${bot.trend === "up" ? "▲" : "▼"}</span>`
+    : "";
+
 // Start scores are worth showing when players start from different scores.
 const handicap = (practice) => practice.scores.some((score) => score.start !== null && score.start !== practice.game);
 
@@ -110,13 +120,9 @@ function x01Players(practice, ui) {
     const active = !over(practice) && score.player === practice.player;
     return {
       name: playerName(ui, score, match),
-      // The bot shows its level; players their own start score.
-      badge:
-        score.bot && practice.botLevel
-          ? fill(t("bot_level"), { level: practice.botLevel })
-          : starts && score.start
-            ? String(score.start)
-            : "",
+      // The bot shows who it is or its level; players their own start score.
+      badge: score.bot && practice.bot ? botBadge(practice.bot, t) : starts && score.start ? String(score.start) : "",
+      trend: score.bot ? botTrend(practice.bot, ui) : "",
       value: String(score.remaining),
       state: practice.winner === score.player ? "winner" : active && match ? "active" : "",
       note: active ? x01Note(practice, ui) : "",
@@ -251,7 +257,9 @@ function bullOffPlayers(bullOff, ui) {
 
 // A start score of the player's own, the level of the bot or a number in Killer, beside the name.
 const badge = (player) =>
-  player.badge ? ` <span class="badge${player.badgeKind ? ` ${player.badgeKind}` : ""}">${escapeHtml(player.badge)}</span>` : "";
+  (player.badge
+    ? ` <span class="badge${player.badgeKind ? ` ${player.badgeKind}` : ""}">${escapeHtml(player.badge)}</span>`
+    : "") + (player.trend ?? "");
 
 // The partners of a team, the one at the board in bold.
 const membersHtml = (members) =>
@@ -329,7 +337,7 @@ function cricketColumns(cricket, ui) {
       ...members[0],
       head: members
         .map((score) => {
-          const name = escapeHtml(playerName(ui, score, true));
+          const name = escapeHtml(playerName(ui, score, true)) + (score.bot ? botTrend(cricket.bot, ui) : "");
           return playing && score.player === cricket.player ? `<b>${name}</b>` : name;
         })
         .join(" &#38; "),
@@ -341,7 +349,10 @@ function cricketColumns(cricket, ui) {
   const match = cricket.scores.length > 1;
   return cricket.scores.map((score) => ({
     ...score,
-    head: `${avatarHtml(ui.avatar?.(playerName(ui, score, match)))}${escapeHtml(playerName(ui, score, match))}`,
+    head:
+      avatarHtml(ui.avatar?.(playerName(ui, score, match))) +
+      escapeHtml(playerName(ui, score, match)) +
+      (score.bot ? botTrend(cricket.bot, ui) : ""),
     mpr: mpr(score),
     active: playing && cricket.player === score.player,
     winner: cricket.winner === score.player,
@@ -732,6 +743,9 @@ function x01Rules(practice, t) {
   return rules;
 }
 
+// The bot has taken a step closer to the board, which its players may, too.
+const closerNote = (game, t) => (game.bot?.closer && !over(game) ? t("bot_closer") : "");
+
 // The legs that win a set and the sets that win a match.
 const matchFormat = (game, t) =>
   game.scores.length > 1
@@ -788,16 +802,18 @@ export function scoreboardHtml(view, ui) {
         party: () => playerTiles(partyPlayers(game, ui), ui) + (scorecard ? scorecardTable(game, ui) : ""),
         x01: () => playerTiles(x01Tiles(game, ui), ui),
       }[view.mode];
-  // A tie plays the leg again, which the banner tells like one of the bull-off.
+  // What the players have to know before they throw stands in the banner, large enough to read
+  // from there: that a tie plays the leg again, and that they may step closer, as the bot does.
   const tied = game.tied && !over(game);
+  const closer = closerNote(game, t);
   return {
     title: { cricket: cricketTitle(t, game.kind), party: t(`party_${game.kind}`) }[view.mode] ??
       `${t("practice")} ${game.game ?? ""}`.trim(),
     meta: [round, hint ? t(hint) : "", ...(view.mode === "x01" ? x01Rules(game, t) : []), ...matchFormat(game, t)]
       .filter(Boolean)
       .join(" · "),
-    banner: tied ? t("leg_tied") : over(game) ? winnerText(game, ui) : "",
-    bannerKind: tied ? "rethrow" : "",
+    banner: tied ? t("leg_tied") : over(game) ? winnerText(game, ui) : closer,
+    bannerKind: tied ? "rethrow" : closer ? "closer" : "",
     main: main(),
   };
 }
@@ -844,7 +860,9 @@ export function livePanel(view, ui) {
       : [];
     return {
       title: cricketTitle(t, cricket.kind),
-      meta: match ? turn(cricket) : alone.filter(Boolean).join(" · "),
+      meta: match
+        ? [turn(cricket), closerNote(cricket, t)].filter(Boolean).join(" · ")
+        : alone.filter(Boolean).join(" · "),
       big: match ? String(cricket.points) : `${closed}/${cricket.numbers.length}`,
       route:
         over(cricket)
@@ -878,7 +896,11 @@ export function livePanel(view, ui) {
   const match = players.length > 1;
   return {
     title: `${t("practice")} ${practice.game ?? ""}`.trim(),
-    meta: [...x01Rules(practice, t), match ? turn(practice) : players[0].details.filter(Boolean).join(" · ")]
+    meta: [
+      ...x01Rules(practice, t),
+      match ? turn(practice) : players[0].details.filter(Boolean).join(" · "),
+      closerNote(practice, t),
+    ]
       .filter(Boolean)
       .join(" · "),
     big: String(practice.remaining),

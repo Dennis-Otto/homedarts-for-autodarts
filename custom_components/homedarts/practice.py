@@ -18,19 +18,28 @@ from __future__ import annotations
 
 import copy
 import random
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any
 
 from .board import bounced_off, measured_mm
-from .bot import DEFAULT_DELAY, MAX_DELAY, valid_level
+from .bot import (
+    DEFAULT_DELAY,
+    MAX_DELAY,
+    SLOWER,
+    STEADY,
+    figure_of,
+    steps,
+    valid_level,
+)
 from .cricket import CRICKET_GAMES, CRICKET_NUMBERS
 from .darts import EARLY, HOT, LATE, ROBOT, apart, shown
 from .doubles import DoubleHits, DoubleStats
 from .drills import DRILLS, Drill, make_drill
 from .evening import Evening, Seat, Share, key_of
 from .facts import Teller, names_seat, seats_without
+from .form import Effort, Form, Levels
 from .modes import (
     PARTY_RULES,
     STATS_KEYS,
@@ -59,6 +68,7 @@ from .party import (
     valid_gotcha_target,
 )
 from .profiles import Profiles, clean_name, renamed_seats
+from .rival import CLOSEST, EVEN, MOODS, WAITS, Rival
 from .sayings import Sayings
 from .scoring import (
     BULL_25_50,
@@ -198,6 +208,7 @@ def valid_settings(saved: object) -> dict[str, Any] | None:
     ):
         return None
     kept = ("players", "bot_level", "legs_to_win", "sets_to_win", *MATCH_RULES)
+    mood = saved.get("bot_mood")
     # Up to version 1.12, double in and double out were the In and Out mode.
     rules = {
         **DEFAULT_RULES,
@@ -212,6 +223,9 @@ def valid_settings(saved: object) -> dict[str, Any] | None:
             rule: saved[rule] if valid_rule(rule, saved.get(rule)) else rules[rule]
             for rule in X01_RULES
         },
+        # Up to version 2.24, no bot adapted to the players.
+        "bot_adapts": saved.get("bot_adapts") is True and saved["bot_level"] > 0,
+        "bot_mood": mood if mood in MOODS else EVEN,
         "names": [clean_name(name) for name in names]
         + [""] * (PARTY_PLAYERS - len(names)),
         "starts": list(starts),
@@ -321,6 +335,17 @@ class PracticeGame:
         # darts. In X01 and the Cricket games, it takes the last seat.
         self.bot_level = 0
         self.bot_delay = DEFAULT_DELAY
+        # A bot that adapts to the players, see rival.py: its level is the one that it
+        # plays now, and changes with their visits.
+        self.bot_adapts = False
+        self.rival = Rival()
+        # The visits in a row in which the bot got nowhere, for the steps closer to the
+        # board, and whether a player did since its last one.
+        self.bot_tries = 0
+        self._moved = False
+        # The time now, for what happens without a dart; without a clock, no evening is
+        # over before its next one.
+        self.clock: Callable[[], datetime] | None = None
         # A start score of their own per player; 0 plays the game's.
         self.starts = [0] * MAX_PLAYERS
         self.golf_holes = GOLF_HOLES[0]
@@ -465,6 +490,13 @@ class PracticeGame:
         self.draws = saved.get("draws") is True
         level, delay = saved.get("bot_level"), saved.get("bot_delay")
         self.bot_level = level if type(level) is int and valid_level(level) else 0
+        # Up to version 2.24, no bot adapted to the players or stepped closer.
+        rival = saved.get("rival")
+        kept = rival if isinstance(rival, dict) else {}
+        self.rival.restore(kept)
+        self.bot_adapts = kept.get("adapts") is True and self.bot_level > 0
+        self.bot_tries = bounded_count(kept.get("tries"), 0, 10**6, 0)
+        self._moved = kept.get("moved") is True
         self.bot_delay = (
             float(delay)
             if isinstance(delay, int | float) and valid_delay(delay)
@@ -618,6 +650,12 @@ class PracticeGame:
             "three_in_a_bed": self.three_in_a_bed,
             "bot_level": self.bot_level,
             "bot_delay": self.bot_delay,
+            "rival": {
+                "adapts": self.bot_adapts,
+                "tries": self.bot_tries,
+                "moved": self._moved,
+                **self.rival.stored(),
+            },
             "golf_holes": self.golf_holes,
             "count_up_rounds": self.count_up_rounds,
             "bermuda_halve_on_miss": self.bermuda_halve_on_miss,
@@ -754,16 +792,38 @@ class PracticeGame:
         self.new_match()
 
     def set_bot(self, level: int) -> None:
-        """The bot's level, 0 without the bot. A bot that joins or leaves the
-        game being played starts a new match; otherwise the new level plays
-        from the bot's next dart."""
+        """The bot's level, 0 without the bot, which it keeps from now on. A bot that
+        joins or leaves the game being played starts a new match; otherwise the new
+        level plays from the bot's next dart."""
         self._resume()
-        if not valid_level(level) or level == self.bot_level:
+        if not valid_level(level):
             return
         humans, playing = self.humans, self._bot_plays()
-        self.bot_level = level
+        self.bot_adapts, self.bot_level = False, level
         if self._bot_plays() != playing:
             self.set_players(humans)
+
+    def adapt_bot(self) -> None:
+        """A bot that adapts to the players from now on. Like a new level, it starts a
+        new match only where the bot joins the game."""
+        self._resume()
+        humans, playing = self.humans, self._bot_plays()
+        self.bot_adapts = True
+        self._meet()
+        if self._bot_plays() != playing:
+            self.set_players(humans)
+
+    def set_mood(self, mood: str) -> None:
+        """How the bot that adapts plays against its players, also for the next one."""
+        self._resume()
+        self.rival.mood = mood
+        if self.bot_adapts:
+            self._meet()
+
+    def _meet(self) -> None:
+        """The bot that adapts looks at its players, before their next visit."""
+        self.rival.meet(self.levels(), self._bot_skill())
+        self.bot_level = self.rival.level(self._bot_skill())
 
     def set_format(self, legs: int | None = None, sets: int | None = None) -> None:
         """Legs to win a set and sets to win the match, which start the match
@@ -925,6 +985,8 @@ class PracticeGame:
         self._resume()
         if 0 <= index < PARTY_PLAYERS:
             self.names[index] = clean_name(name)
+            if self.bot_adapts and self.fresh:
+                self._meet()
             if self.names[index]:
                 # A guest's dart waits for nobody else.
                 self.evening.waiting.pop(index, None)
@@ -1043,6 +1105,8 @@ class PracticeGame:
             "names": list(self.names),
             "starts": list(self.starts),
             "bot_level": self.bot_level,
+            "bot_adapts": self.bot_adapts,
+            "bot_mood": self.rival.mood,
             "legs_to_win": self.legs_to_win,
             "sets_to_win": self.sets_to_win,
             **{rule: self.setting(rule) for rule in MATCH_RULES},
@@ -1056,6 +1120,7 @@ class PracticeGame:
             return
         self.names, self.starts = list(saved["names"]), list(saved["starts"])
         self.bot_level = saved["bot_level"]
+        self.bot_adapts, self.rival.mood = saved["bot_adapts"], saved["bot_mood"]
         self.legs_to_win = saved["legs_to_win"]
         self.sets_to_win = saved["sets_to_win"]
         self.draws = False
@@ -1081,6 +1146,8 @@ class PracticeGame:
         )
         self.leg_number, self.last_leg = 1, None
         self._places = list(range(1, len(self.players) + 1))
+        if self.bot_adapts:
+            self._meet()
         self._next_leg()
         self._first_visit = self.visit_id
 
@@ -1126,6 +1193,9 @@ class PracticeGame:
         for index, player in enumerate(self.players):
             player.new_leg(self.mode.start(index), slots)
         self.mode.new_leg()
+        if self.bot_adapts:
+            self.rival.leg()
+        self.bot_tries, self._moved = 0, False
         self.current = self.starter
         self._skip = len(self._visit)
         self._announced = None
@@ -1154,6 +1224,57 @@ class PracticeGame:
         if seat is None or self.over:
             return False
         return self.up == seat
+
+    def _bot_skill(self) -> str:
+        """What the level of the bot goes by in the game: the points, or in the Cricket
+        games the marks."""
+        return "points" if self.mode.cricket is None else "marks"
+
+    def levels(self) -> list[Levels]:
+        """How well the players throw now, those of whom anybody knows something."""
+        forms = [
+            self._form(seat)
+            for seat in range(len(self.players))
+            if seat != self.bot_seat
+        ]
+        return [form.levels() for form in forms if form.known]
+
+    def _form(self, index: int) -> Form:
+        """The form of the player in a seat: what the evening says, unless it is over,
+        and where it says nothing yet, the statistics."""
+        seat = self.seated(index)
+        over = self.clock is not None and self.evening.over(self.clock())
+        share = None if over else self.evening.known(seat)
+        form = Form.restored(share.form if share else {})
+        profile = self.profiles.players.get(key_of(seat.name or ""))
+        if profile:
+            form.learn(profile)
+        return form
+
+    @property
+    def bot_throws(self) -> float:
+        """The level of the bot's next dart. One that adapts throws at a double as its
+        players do, and has good and bad spells."""
+        if not self.bot_adapts:
+            return self.bot_level
+        double = self.mode.at_a_double()
+        return self.rival.throws("doubles" if double else self._bot_skill())
+
+    @property
+    def bot_closer(self) -> float:
+        """How many steps closer to the board the bot stands."""
+        cricket = self.mode.cricket is not None
+        if not self.bot_adapts:
+            return steps(self.bot_level, self.bot_tries, cricket)
+        mood = self.rival.mood
+        closer = steps(self.bot_level, self.bot_tries, cricket, WAITS[mood])
+        return min(closer, CLOSEST[mood])
+
+    @property
+    def bot_pause(self) -> float:
+        """The seconds before the bot's next dart: whoever has hardly ever thrown takes
+        a little more time."""
+        return self.bot_delay * (SLOWER if self.bot_level < STEADY else 1)
 
     def _teamed(self) -> bool:
         """Four players of X01 or a Cricket game play as two teams."""
@@ -1489,14 +1610,59 @@ class PracticeGame:
             self.double_hits.record(self._thrown())
         played = self.drill is not None or (self.mode.playing and not self.over)
         booked = played and bool(self._thrown() or (empty and self.passes()))
+        # What the visit says of its player has to be asked before it is booked.
+        seat, ending = self.up, self.mode.ending()
+        effort = self.mode.effort() if booked and not self.bulling else None
+        leg = self.serial, self.leg_number
         ended = self.facts.end(now) if booked else None
         if not self.mode.playing:
             events = self.mode.book(now)
         elif booked:
             events = self._book_bull_off() if self.bulling else self.mode.book(now)
         events = [*self.facts.book(ended, events, now), *events]
+        if effort and seat == self.bot_seat:
+            self._bot_threw(effort, leg == (self.serial, self.leg_number), now)
+        elif effort:
+            self._player_threw(seat, effort, ending, now)
         self._visit, self._skip, self._announced = [], 0, None
         return self._summarized(events, True, now)
+
+    def _bot_threw(self, effort: Effort, goes_on: bool, now: datetime) -> None:
+        """The bot has thrown, in a leg that goes on or has ended with it: whether it
+        stands closer to the board from now on."""
+        before = self.bot_closer
+        if goes_on and effort.nowhere and not (self.bot_adapts and self._moved):
+            self.bot_tries += 1
+        elif goes_on and self.mode.cricket is not None:
+            # A mark more, and it steps back again. In X01, only a win gets it further.
+            self.bot_tries = 0
+        self._moved = False
+        if self.bot_adapts:
+            self.rival.threw()
+        if self.bot_closer > before == 0:
+            self._tell_of_bot("bot_closer", {}, now)
+
+    def _player_threw(
+        self, seat: int, effort: Effort, ending: bool, now: datetime
+    ) -> None:
+        """A player has thrown: the evening keeps the form, and the bot that adapts goes
+        along with it."""
+        self._moved = self._moved or not effort.nowhere
+        form = self._form(seat)
+        form.follow(effort)
+        if share := self.evening.known(self.seated(seat)):
+            share.form = form.stored()
+        if not self.bot_adapts or self.bot_seat is None:
+            return
+        skill = self._bot_skill()
+        turn = self.rival.follow(self.levels(), skill, ending)
+        self.bot_level = self.rival.level(skill)
+        if turn:
+            self._tell_of_bot("bot_pace", turn._asdict(), now)
+
+    def _tell_of_bot(self, kind: str, details: dict[str, Any], now: datetime) -> None:
+        assert self.bot_seat is not None
+        self.facts.tell_of_bot(self.bot_seat + 1, kind, details, now)
 
     # -- what a card can't tell from two states ----------------------------------
 
@@ -2258,9 +2424,7 @@ class PracticeGame:
             "double_in": self.double_in,
             "bull_off": self._bull_off_snapshot(),
             "teams": self._teams_snapshot(),
-            "bot": None
-            if seat is None
-            else {"player": seat + 1, "level": self.bot_level},
+            "bot": None if seat is None else self._bot_snapshot(seat),
         }
         game = self.mode.snapshot(common)
         trained = self.drills[self.drill].done if self.drill else None
@@ -2271,6 +2435,21 @@ class PracticeGame:
         game["worth"] = self.worth()
         self._show_darts(game, evening)
         return game
+
+    def _bot_snapshot(self, seat: int) -> dict[str, Any]:
+        """The bot in its seat: the level it plays now and the player that this is, if
+        it is one of them; whether it adapts, in which mood, and whether it has just sped
+        up or slackened; and whether it stands closer to the board."""
+        adapts = self.bot_adapts
+        return {
+            "player": seat + 1,
+            "level": self.bot_level,
+            "figure": None if adapts else figure_of(self.bot_level),
+            "adapts": adapts,
+            "mood": self.rival.mood if adapts else None,
+            "trend": self.rival.trend if adapts else None,
+            "closer": self.bot_closer > 0,
+        }
 
     # -- analysis ----------------------------------------------------------------
 

@@ -305,7 +305,7 @@ Choose the next game at the board, without a phone: tap **New game** below the s
     - **Choosing:** Tap a name to add the player, ▲ and ▼ to move them, ✕ to remove them. The names come from the player profiles and the player name fields; players [linked to a person](entities.md#link-a-player-to-a-person-homedartslink_player) who is at home come first, with their picture and ⌂.
     - **A new name or a guest:** Type a new name, or add a guest without one; a typed name goes in as the integration keeps it, without curly brackets, percent or number signs (*Tom #2* plays as *Tom 2*), and once in any upper and lower case (*WEISS* is *Weiß*). A name that is in the list already stays in the field, with the reason above the start. With nobody chosen, one player without a name throws.
     - **A dart of their own:** A tap on the small dart beside a name, or beside a guest, [dresses it](tricks.md#your-own-dart).
-    - **The bot:** In X01 and the Cricket games, *+ Bot* seats the [bot](entities.md#bot) after the players, at level 60; − and + change its level in steps of 10, from 20 to 120, and ✕ sends it home. With the bot, up to three players play.
+    - **The bot:** In X01 and the Cricket games, *+ Bot* seats the [bot](entities.md#bot) after the players, and ✕ sends it home. Below the players you choose who it is: one that [adapts to you](games.md#playing-against-the-bot), with its mood, or a player from *First time ever* to *Pro*. *Set the average yourself* opens its level as a number, with − and + in steps of 10, and of 5 below 20. With the bot, up to three players play.
     - **By game:** Killer needs two players; training games take the first player only. In X01, − and + beside a player set a [start score](games.md#start-scores-handicap) of their own in steps of 100, from 101 to 1001.
 - **Format:** legs to win a set and sets to win, for a match of several players. For a tournament, a sentence says how the chosen format is played, and how many matches it has with these players.
 - **Options:** for X01 the in and out mode, *Straight*, *Double* or *Master*, the bull mode *25/50* or *50/50* and *Max rounds* in steps up to 50, a tournament straight or double in and out alone; and the bull-off for a match, with bull-off by distance where the board offers it. With four players of X01 or a Cricket game, *Teams* plays 1 and 3 against 2 and 4. In X01, *Fair start* works the [start scores](games.md#fair-start) out from the averages.
@@ -313,7 +313,7 @@ Choose the next game at the board, without a phone: tap **New game** below the s
 
 The screen never opens in the preview of the card editor.
 
-<img src="images/en/lobby-bot.png" alt="The new game screen with 501 chosen: Alex and the bot at level 70 with − and + to change it" width="760">
+<img src="images/en/lobby-bot.png" alt="The new game screen with 501 chosen: Alex and the bot, and below them who the bot is: one that adapts, chosen and with its three moods, and the players from First time ever to Pro, each with a picture and a line" width="760">
 
 <img src="images/en/scoreboard-lobby.png" alt="The new game screen on a landscape tablet: the games by group with 501 chosen, Alex and Sam with their pictures, Sam starting from 301, three legs to win a set, double out and the start button" width="760">
 

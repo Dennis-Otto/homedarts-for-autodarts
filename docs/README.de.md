@@ -85,7 +85,7 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 <summary>Matches, der Bot, Korrekturen und mehr</summary>
 
 - Matches mit bis zu vier Spielern, Legs und Sätzen, zwei Teams zu zwei, Startpunkten als Handicap und Ausbullen, und eine Zusammenfassung jedes Matches
-- Ein Bot mit Stärke 20 bis 120 als Gegner bei X01 und Cricket
+- Ein Bot als Gegner bei X01 und Cricket: einer, der sich dir anpasst, oder ein Spieler von *Zum allerersten Mal* bis *Profi*
 - Ein Tipp korrigiert einen falsch erkannten Dart; ein Tastenfeld gibt Darts von Hand ein, auch an einem Autodarts-Board [noch ohne Kameras](https://dennis-otto.github.io/homedarts-for-autodarts/de/faq.html#mein-autodarts-board-hat-noch-keine-kameras-kann-ich-die-darts-von-hand-eingeben), und die letzte Aufnahme lässt sich zurücknehmen
 - Kein Autodarts? Jede Dartscheibe spielt mit, jeder Dart auf dem Tastenfeld eingegeben oder über [Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/de/bluetooth.html) gesendet, von einem Unicorn Smartboard, einem Granboard oder einem anderen Board mit Bluetooth *(die meisten experimentell)*
 - Stellwürfe, wo kein Checkout möglich ist, etwa T20 T20 S17 für Rest 32

@@ -142,6 +142,26 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
         at("901", "T20 T20 S20", names=["Alex"], before=rules(bot=60)),
     )
     yield one(
+        "501",
+        "a bot that adapts speeds up",
+        at(
+            "501",
+            *("S20 S20 S20", "S20 S5 S1", "T20 T20 S20"),
+            names=["Alex"],
+            before=PracticeGame.adapt_bot,
+        ),
+    )
+    yield one(
+        "301",
+        "a beginner of a bot stands closer",
+        at(
+            "301",
+            *("S1 S1 S1", "MISS MISS MISS") * 5,
+            names=["Alex"],
+            before=rules(bot=8, starts=(301, 32)),
+        ),
+    )
+    yield one(
         "1001",
         "with start scores of their own",
         at("1001", before=rules(starts=(1001, 501)), on="S20"),
