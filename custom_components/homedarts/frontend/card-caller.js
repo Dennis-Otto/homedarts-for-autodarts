@@ -16,6 +16,7 @@ import {
   inOneVoice,
   newsOf,
   soundsAhead,
+  THE_BOT,
   unsaid,
   voicePack,
   voicePackName,
@@ -53,6 +54,7 @@ import { passes } from "./caller-queue.js";
 import { CALLER_TIP_CSS, CallerTip } from "./caller-tip.js";
 import { BANDS, BED, bedOf, directed, HUSH, isModest, isOver, MARCH, RESULTS, soundsOfShow, victorySheet, WALK_ON, walkOnSheet } from "./direction.js";
 import { playerName } from "./games.js";
+import { nameSound } from "./joints.js";
 import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingIn, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
 import { callPlace, SILENT_SPEAKER, speakerOf } from "./speaker.js";
 import { victoriesOf } from "./victories.js";
@@ -564,7 +566,7 @@ export class CardCaller {
     if (call.kind === "walk") return this.walkCue(call);
     if (this.voice) {
       const missing = this.namesMissing(call);
-      if (missing.some((name) => !this.missed.has(name))) await this.namesCome(missing);
+      if (this.awaits(missing)) await this.namesCome(missing);
     }
     const { voice, pack } = this;
     if (voice && this.namesMissing(call).length) this.lacks = true;
@@ -714,10 +716,11 @@ export class CardCaller {
     const take = await orNothing(coming, Math.max(0, told + TAKE_WAIT - Date.now()));
     if (callerVoice.sounded >= this.landed) return null;
     const { voice } = this;
-    const sounds = voice && plays ? sayingSounds(saying, who) : [];
-    const spoken = Boolean(take) || sounds.every((sound) => voice?.sounds.has(sound));
-    const parts = spoken ? sounds.map((sound) => soundUrl(voice.sounds.get(sound))) : [];
-    return { saying, spoken, plan: take ? [take] : parts, words: sayingWords(saying, who), even: voice?.recorded };
+    const has = (key) => voice.sounds.has(key);
+    const sounds = voice && plays ? sayingSounds(saying, who, has) : [];
+    const spoken = Boolean(take) || sounds.every(({ sound }) => has(sound));
+    const parts = spoken ? sounds.map(({ sound, ...rest }) => ({ url: soundUrl(voice.sounds.get(sound)), ...rest })) : [];
+    return { saying, spoken, plan: take ? [{ url: take }] : parts, words: sayingWords(saying, who), even: voice?.recorded };
   }
 
   // What the crowd does: it may clap for a throw of which the pack says nothing, but it never laughs or groans
@@ -757,8 +760,7 @@ export class CardCaller {
       this.offer(saying);
       const { volume: level = 1, ...tone } = TONES[saying.mood];
       const how = { round, lang: this.lang, fetch: this.fetch, context, even, volume };
-      const files = plan.map((url) => ({ url }));
-      await (files.length ? playCall(files, "", how) : sayWords(words, this.lang, volume * level, tone));
+      await (plan.length ? playCall(plan, "", how) : sayWords(words, this.lang, volume * level, tone));
     }
     if (crowd && !first && round === callerVoice.round) react(crowd, volume);
   }
@@ -787,7 +789,7 @@ export class CardCaller {
   async take({ say, who, fact }, place) {
     if (!this.voice?.names) return null;
     const saying = await this.sentence(say).catch(() => null);
-    return saying && sayingSounds(saying, who).length > 1 ? this.asks(fact, place) : null;
+    return saying && sayingSounds(saying, who, () => false).length > 1 ? this.asks(fact, place) : null;
   }
 
   // The address of a saying in one go in the voice of the pack, or of the name of whoever walks on with it.
@@ -822,7 +824,7 @@ export class CardCaller {
     if (!told) return {};
     const { saying, spoken, plan, words, even } = told;
     const { volume } = TONES[saying.mood];
-    const voice = plan.length ? plan.map((file) => ({ file })) : spoken ? [{ text: words, ...(volume && { volume }) }] : [];
+    const voice = plan.length ? plan.map(({ url, ...rest }) => ({ file: url, ...rest })) : spoken ? [{ text: words, ...(volume && { volume }) }] : [];
     const how = plan.length ? { language: lang, pack, even } : { language: lang };
     const crowd = this.crowdFor(told);
     return this.withCrowd({ ...how, voice }, crowd, CROWD_FIRST.includes(crowd));
@@ -947,9 +949,10 @@ export class CardCaller {
       const called = who.nick && who.nickname ? `${name}! ${who.nickname}!` : `${name}!`;
       return [line, { text: called, tone: TONES.shout }].filter(Boolean);
     }
-    const sound = (key) => (voice.sounds.has(key) ? soundUrl(voice.sounds.get(key)) : null);
-    const nameless = who.bot ? "bot" : !who.name && `player_${who.player}`;
-    const [line, called] = [saying && sound(`say_${saying.id}`), take ?? sound(name.trim().toLowerCase()) ?? sound(nameless)];
+    const has = (key) => voice.sounds.has(key);
+    const sound = (key) => (has(key) ? soundUrl(voice.sounds.get(key)) : null);
+    const nameless = who.bot ? THE_BOT : !who.name && `player_${who.player}`;
+    const [line, called] = [saying && sound(`say_${saying.id}`), take ?? sound(nameSound(name, "shout", false, has)) ?? sound(nameless)];
     return called && [...(line ? [{ url: line, saying }] : []), { url: called }];
   }
 
@@ -998,7 +1001,7 @@ export class CardCaller {
     const plays = Boolean(callerAudio.context);
     if (this.voice && plays) {
       const missing = this.namesMissing(call);
-      if (missing.some((name) => !this.missed.has(name))) return this.waitFor(missing, call);
+      if (this.awaits(missing)) return this.waitFor(missing, call);
       if (missing.length) this.lacks = true;
     }
     const parts = this.partsOf(call, plays);
@@ -1017,7 +1020,7 @@ export class CardCaller {
     const { volume: soft, ...tone } = whisper ? TONES.whisper : { volume: 1 };
     const volume = this.volume * soft;
     if (!voice || !context) return sayWords(words, lang, volume, tone);
-    const plan = parts.map((part) => (part.sound ? { url: soundUrl(voice.sounds.get(part.sound)) } : part));
+    const plan = parts.map(({ sound, ...part }) => (sound ? { ...part, url: soundUrl(voice.sounds.get(sound)) } : part));
     const wait = callerAudio.voice === false && !passes(kind) ? { wait: SOUND_PATIENCE } : {};
     const playing = playCall(plan, words, { round: callerVoice.round, lang, fetch, context, even: voice.recorded, volume, ...wait });
     playing.then(() => parts.forEach(({ sound }, index) => sound && nextSound(voice.sounds.get(sound), plan[index].url, fetch)));
@@ -1095,6 +1098,11 @@ export class CardCaller {
       return round === callerVoice.round;
     };
     return desk.play(this.victory(call, sounds), say, this.volume);
+  }
+
+  // Whether a sound of these names may come in a moment, which nobody has waited for before.
+  awaits(names) {
+    return this.voice.learns && names.some((name) => !this.missed.has(name));
   }
 
   // The first call with the name of a new player waits a moment for its sound, once.

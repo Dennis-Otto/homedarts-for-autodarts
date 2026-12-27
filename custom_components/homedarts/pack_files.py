@@ -440,6 +440,11 @@ def mark_text(mark: Mark) -> str:
     return json.dumps(kept, ensure_ascii=False)
 
 
+# What a pack knows of the words of a sound that is about to be said anew: nothing, but for
+# the mark behind a name, which tells its tone, see pack_names.py.
+UNSAID = frozenset({"", ",", ".", "!"})
+
+
 def _sounds(sounds: Mapping[str, Sound]) -> dict[str, dict[str, Any]]:
     """Each sound without what nobody knows of it. One that is about to be said anew has
     no checksum: after a power failure, nobody knows which of the two its file is."""
@@ -447,7 +452,7 @@ def _sounds(sounds: Mapping[str, Sound]) -> dict[str, dict[str, Any]]:
         file: {
             key: value
             for key, value in vars(sound).items()
-            if value is not None and (key != "audio" or sound.say)
+            if value is not None and (key != "audio" or sound.say not in UNSAID)
         }
         for file, sound in sounds.items()
     }
@@ -485,6 +490,15 @@ def is_name_file(name: object) -> bool:
         and DEVICE_FILE.fullmatch(name) is None
         and sound_key(f"{name}.mp3") == name
     )
+
+
+# What the key and the file of a name have in a tone, such as alex_calm_on, see pack_names.py.
+TONE = re.compile(r"_(?:calm|warm|loud|whisper)_(?:on|end)$")
+
+
+def whose(key: str) -> str:
+    """The key of the name that a sound says in some tone: that of its first one."""
+    return TONE.sub("", key)
 
 
 def name_files(players: Iterable[str], calls: Iterable[str]) -> dict[str, str]:
@@ -561,6 +575,16 @@ def own_paths(
     return own
 
 
+def own_names(folder: Path, mark: Mark) -> set[str]:
+    """The names in whose place somebody has put a file of their own, by the size alone; the
+    keys of their sounds. Runs in the executor."""
+    names = mark.names or {}
+    files = set(names.values())
+    known = {file: sound for file, sound in mark.spoken.items() if file in files}
+    own = own_files(folder, known, ())
+    return {key for key, file in names.items() if file in own}
+
+
 def audio_format(path: Path) -> str:
     """What all sounds of an engine have in common: the type of the file and, of a WAV
     file, its channels, its rate and its bits, of an MP3 file, its first frame."""
@@ -589,13 +613,18 @@ def keep_sound(
     spoken in another format; one that isn't `known` to be of a recording goes into a
     hidden folder of the pack, once. Runs in the executor."""
     for path in [] if known else files_of(folder, file):
-        before = folder / BEFORE
-        before.mkdir(exist_ok=True)
-        if not (before / path.name).exists():
-            write(before, path.name, path.read_bytes())
+        put_aside(folder, path)
     write(folder, f"{file}{suffix}", audio, lasting)
     for other in AUDIO_TYPES.keys() - {suffix}:
         (folder / f"{file}{other}").unlink(missing_ok=True)
+
+
+def put_aside(folder: Path, path: Path) -> None:
+    """Keep a copy of a sound in the hidden folder of the pack, unless there is one."""
+    before = folder / BEFORE
+    before.mkdir(exist_ok=True)
+    if not (before / path.name).exists():
+        write(before, path.name, path.read_bytes())
 
 
 def remember(folder: Path, mark: Mark, gone: Iterable[str] = ()) -> None:

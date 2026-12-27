@@ -80,13 +80,12 @@ test("the caller just says Nora", () => {
   const match = { players: 2, player: 2, name: "Nora", bot: true };
   assert.equal(callerText({ ...match, kind: "require", remaining: 40 }, t), "Nora, you require 40");
   assert.equal(callerText({ ...match, kind: "match" }, t).includes("Nora"), true);
-  // Its sound in a pack that has the name, "Bot" in one that doesn't, or else the voice of the browser.
+  // Its sound in a pack that has the name, or else the voice of the browser, and never a bare "Bot".
   const parts = (...keys) => callerSounds({ ...match, kind: "require", remaining: 40 }, (key) => keys.includes(key), t);
   assert.deepEqual(parts("nora", "bot", "yr_40"), [{ sound: "nora" }, { sound: "yr_40" }]);
-  assert.deepEqual(parts("bot", "yr_40"), [{ sound: "bot" }, { sound: "yr_40" }]);
-  assert.deepEqual(parts("yr_40"), [{ text: "Nora" }, { sound: "yr_40" }]);
-  // No pack records a name of the bot for the evening: it isn't a player.
-  assert.deepEqual(callNames({ ...match, kind: "require" }), []);
+  assert.deepEqual(parts("bot", "yr_40"), [{ text: "Nora" }, { sound: "yr_40" }]);
+  // A pack records it as the match begins, like the name of a guest, and the first call waits for it.
+  assert.deepEqual(callNames({ ...match, kind: "require" }), ["nora"]);
 });
 
 test("every call for the bot has its name", () => {

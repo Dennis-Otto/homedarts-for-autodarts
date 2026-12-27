@@ -1386,7 +1386,7 @@ The darts of the [bot](entities.md#bot) fire the usual events with `bot: true` a
 
 - The visit score and the light show leave the bot out; turn on *Also for the bot* to include it.
 - The highlight photo takes no photo of the bot's darts, which are not in the board.
-- The practice caller says "Bot"; with *Call the bot by its name*, it says Nora. The scoreboard says Nora, and in a [voice pack](#voice-packs-of-the-callers) without a sound for its name, `bot` where a call needs somebody: a game shot is called without it. The score display shows *Nora (Bot)* like the scoreboard, also in your own messages, unless you set a *Word for the bot*.
+- The practice caller says "Bot"; with *Call the bot by its name*, it says Nora. The scoreboard says Nora, and in a [voice pack](#voice-packs-of-the-callers) without a sound for its name, `the_bot_calm_on` where a call needs somebody: a game shot is called without it. The score display shows *Nora (Bot)* like the scoreboard, also in your own messages, unless you set a *Word for the bot*.
 
 An automation made from a blueprint takes no conditions of its own unless you take control of it, so use these settings there. To celebrate only your own visits in an automation of your own, add a condition:
 

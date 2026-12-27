@@ -7,6 +7,7 @@
 import { CallerQueue } from "./caller-queue.js";
 import { makeCrowd } from "./crowd.js";
 import { BEHIND, Desk } from "./desk.js";
+import { COMMA } from "./joints.js";
 import { keepHere, keptHere } from "./page.js";
 
 // The sound of the page ---------------------------------------------------------
@@ -252,43 +253,68 @@ const SOUND_WAIT = 1200;
 export const SOUND_PATIENCE = 8000;
 
 // A call of several sounds is one sentence: each sound is played from its first tone to its
-// last, whatever silence the file has around them, and the next one comes after the short
-// pause of a comma. The next call waits as long as between two sentences.
-export const COMMA = 0.12;
+// last, whatever silence the file has around them, and the next one comes after the pause of the
+// marks between them, see joints.js. The next call waits as long as between two sentences.
 export const FULL_STOP = 0.35;
 // Whatever is quieter than a hundredth of the loudest tone is silence, and the seconds kept of
 // it, so that no consonant is cut off.
 const SILENCE = 0.01;
 const KEEP_BEFORE = 0.01;
 const KEEP_AFTER = 0.04;
-// How loud the sounds of a pack that HomeDarts recorded are, as the root mean square of their
-// tones: engines speak one word louder than the next. A pack from elsewhere keeps the loudness
-// its maker gave it. No sound gets louder than it can without distortion.
-const LOUDNESS = 0.12;
+// Looked at in moments of so many seconds, a sound is loud where it isn't quieter than a tenth of
+// its loudest one, and somebody still speaks where it is half as loud as that: no voice that we
+// measured gets that quiet in a word. What is quieter for longer than a consonant before the first
+// of those is a breath, and after the last one the room of the voice.
+const MOMENT = 0.02;
+const SOFT = 0.1;
+const SPOKEN = 0.05;
+const CONSONANT = 0.15;
+const TAIL = 0.25;
+// How loud the sounds of a pack that HomeDarts recorded are, as the root mean square of what is loud
+// in them: engines speak one word louder than the next, and a pause in a sentence makes no word
+// quieter. A pack from elsewhere keeps the loudness its maker gave it. No sound gets louder than it
+// can without distortion.
+const LOUDNESS = 0.14;
 const LOUDEST = 0.98;
 
 // A sound that is cut off fades out within so many seconds: one that just stops clicks, and one
 // that fades sounds like somebody who falls silent.
 const CUT = 0.12;
 
-// Where a decoded sound begins and ends, in seconds, and how much louder it has to be played.
+// How loud each moment of a sound is, as its mean square.
+function moments(channels, size) {
+  const found = [];
+  for (let at = 0; at < channels[0].length; at += size) {
+    const end = Math.min(channels[0].length, at + size);
+    let sum = 0;
+    for (const data of channels) for (let index = at; index < end; index += 1) sum += data[index] ** 2;
+    found.push(sum / channels.length / (end - at));
+  }
+  return found;
+}
+
+// Where a decoded sound begins and ends, in seconds, how loud it is, and how much louder it has to be
+// played alone.
 export function soundShape(buffer) {
   const { sampleRate, length } = buffer;
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index));
   let peak = 0;
   for (const data of channels) for (const value of data) peak = Math.max(peak, Math.abs(value));
-  if (!peak) return { from: 0, length: length / sampleRate, gain: 1 };
-  const loud = (index) => channels.some((data) => Math.abs(data[index]) > peak * SILENCE);
-  let first = 0;
-  while (!loud(first)) first += 1;
-  let last = length - 1;
-  while (!loud(last)) last -= 1;
-  let sum = 0;
-  for (const data of channels) for (let index = first; index <= last; index += 1) sum += data[index] ** 2;
-  const mean = Math.sqrt(sum / channels.length / (last - first + 1));
+  if (!peak) return { from: 0, length: length / sampleRate, loud: 0, gain: 1 };
+  const size = Math.max(1, Math.round(MOMENT * sampleRate));
+  const each = moments(channels, size);
+  const most = each.reduce((one, other) => Math.max(one, other));
+  const atLeast = (share) => each.flatMap((mean, index) => (mean >= most * share ** 2 ? [index] : []));
+  const [loud, spoken] = [atLeast(SOFT), atLeast(SPOKEN)];
+  const sounds = (index) => channels.some((data) => Math.abs(data[index]) > peak * SILENCE);
+  let first = Math.max(0, Math.round(spoken[0] * size - CONSONANT * sampleRate));
+  while (!sounds(first)) first += 1;
+  let last = Math.min(length, Math.round((spoken[spoken.length - 1] + 1) * size + TAIL * sampleRate)) - 1;
+  while (!sounds(last)) last -= 1;
+  const mean = Math.sqrt(loud.reduce((sum, index) => sum + each[index], 0) / loud.length);
   const from = Math.max(0, first / sampleRate - KEEP_BEFORE);
   const end = Math.min(length / sampleRate, (last + 1) / sampleRate + KEEP_AFTER);
-  return { from, length: end - from, gain: Math.min(LOUDNESS / mean, LOUDEST / peak) };
+  return { from, length: end - from, loud: mean, gain: Math.min(LOUDNESS / mean, LOUDEST / peak) };
 }
 
 const oneOf = (list) => list[Math.floor(Math.random() * list.length)];
@@ -368,25 +394,36 @@ export async function nextSound(urls, played, fetch) {
   files.set(url, data);
 }
 
+// How much louder each sound of a sentence is played: all of them as loud as the quietest can be, so
+// that none stands out.
+function evened(sounds) {
+  const level = Math.min(...sounds.map(({ loud, gain }) => (loud ? loud * gain : LOUDNESS)));
+  return sounds.map(({ loud }) => (loud ? level / loud : 1));
+}
+
 // Sounds that follow each other, on the clock of the audio context, so that no pause between
 // them is longer than it should be, however busy the device is.
 export function playSounds(sounds, context, even, volume = 1) {
   let at = Math.max(context.currentTime, callerVoice.rest);
   const [begins, gains] = [[], []];
-  const sources = sounds.map((sound) => {
+  const levels = even ? evened(sounds) : sounds.map(() => 1);
+  let pause = 0;
+  const sources = sounds.map((sound, index) => {
     const source = context.createBufferSource();
     source.buffer = sound.buffer;
     const gain = context.createGain();
-    gain.gain.value = (even ? sound.gain : 1) * volume;
+    gain.gain.value = levels[index] * volume;
     gains.push(gain);
     source.connect(gain);
     gain.connect(context.destination);
+    at += pause;
     source.start(at, sound.from, sound.length);
     begins.push(at);
-    at += sound.length + COMMA;
+    at += sound.length;
+    pause = sound.pause ?? COMMA;
     return source;
   });
-  callerVoice.rest = at - COMMA + FULL_STOP;
+  callerVoice.rest = at + FULL_STOP;
   const silence = () => {
     // The clock of a context that sleeps stands still, and nothing on it would fade.
     const running = context.state === "running";

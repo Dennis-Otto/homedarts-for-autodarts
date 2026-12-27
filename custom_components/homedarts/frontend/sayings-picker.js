@@ -190,9 +190,9 @@ export function sayingsElements(Base) {
       const round = callerVoice.round;
       const voice = context && (await this._pack());
       if (round !== callerVoice.round) return;
-      const sounds = voice ? sayingSounds(saying, who) : [];
-      if (sounds.length && sounds.every((sound) => voice.sounds.has(sound))) {
-        const plan = sounds.map((sound) => ({ url: soundUrl(voice.sounds.get(sound)) }));
+      const sounds = voice ? sayingSounds(saying, who, (key) => voice.sounds.has(key)) : [];
+      if (sounds.length && sounds.every(({ sound }) => voice.sounds.has(sound))) {
+        const plan = sounds.map(({ sound, pause }) => ({ url: soundUrl(voice.sounds.get(sound)), pause }));
         await playCall(plan, "", { round, context: callerAudio.context, fetch: (url) => hass.fetchWithAuth(url), even: voice.recorded });
         return;
       }

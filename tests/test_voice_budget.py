@@ -47,7 +47,16 @@ from custom_components.homedarts.voice_budget import (
 )
 
 from .local_helpers import until
-from .test_elevenlabs import ELEVEN, PACK, VOICE, ApiError, allows, client, seconds  # noqa: F401
+from .test_elevenlabs import (  # noqa: F401
+    ELEVEN,
+    NAMES,
+    PACK,
+    VOICE,
+    ApiError,
+    allows,
+    client,
+    seconds,
+)
 from .test_elevenlabs_make import Maker
 from .test_pack_recording import SOUNDS, few  # noqa: F401
 from .test_voice_recorder import (
@@ -642,7 +651,7 @@ async def test_no_account_gets_a_bill_for_more_than_it_has(
     freezer.move_to("2027-01-06 12:00:00+00:00")
     account.fills(10_000, "2027-02-05")
     assert (await record(hass, socket, pack=PACK))["state"] == "done"
-    assert len(words(board.folder / PACK)) == SOUNDS + 2
+    assert len(words(board.folder / PACK)) == SOUNDS + NAMES
 
 
 @pytest.mark.freeze_time("2026-12-27 12:00:00+00:00")
@@ -1110,8 +1119,10 @@ async def test_an_engine_that_is_busy_for_a_moment_keeps_its_moods(
     assert "shout" in recipe_of(pack)["moods"]
     first = list(client.texts)
     await record(hass, socket, voice=VOICE, budget=allows(20_000))
-    assert len(words(pack)) == SOUNDS + 2
-    assert sorted(client.texts) == sorted({*client.texts}) and len(first) > 0
+    assert len(words(pack)) == SOUNDS + NAMES
+    # A name has the same words in several tones, each asked for otherwise.
+    asked = [json.dumps(one, sort_keys=True, default=vars) for one in client.asked]
+    assert sorted(asked) == sorted({*asked}) and len(first) > 0
 
 
 async def test_a_month_that_is_full_takes_no_mood_away(
@@ -1162,7 +1173,7 @@ async def test_a_power_failure_forgets_nothing_that_was_paid(
     shutil.copytree(pack, board.folder / "after de")
     [allowed] = disk.values()
     assert allowed["spent"] >= said(client)
-    first = list(client.texts)
+    first = list(client.asked)
     gate.set()
     await spoken(hass)
     restart(hass)
@@ -1171,8 +1182,9 @@ async def test_a_power_failure_forgets_nothing_that_was_paid(
     client.asked.clear()
     await record(hass, socket, pack="after de")
     # One sound may have been on its way.
-    assert len(set(client.texts) & set(first)) <= 1
-    assert sum(map(len, first)) + said(client) <= SOME
+    twice = [one for one in client.asked if one in first]
+    assert len(twice) <= 1
+    assert sum(len(one["text"]) for one in first) + said(client) <= SOME
 
 
 async def test_a_recording_that_is_cancelled_is_counted(
@@ -1251,7 +1263,9 @@ async def test_the_month_may_turn_within_the_minute_of_a_look(
             client.account.next_character_count_reset_unix += 31 * 86_400
 
     client.text_to_speech.convert = says
-    await record(hass, socket, voice=VOICE, budget=allows(SOME, grows=True))
+    # Enough for a call in the second recording as well: with that, the new month begins.
+    enough = SOME + 50
+    await record(hass, socket, voice=VOICE, budget=allows(enough, grows=True))
     assert sum(cost for at, cost in bills if at > 0) > 20
     freezer.tick(61)
     await record(hass, socket, pack=PACK)
@@ -1260,8 +1274,9 @@ async def test_the_month_may_turn_within_the_minute_of_a_look(
         for when_ in (range(-600, -30), range(-30, 0), range(100))
     )
     assert before and near and before + near + after == said(client)
+    assert bills[-1][0] > 60
     # What was said around the turn counts in both months, so none has more than its limit.
-    assert SOME - 40 < near + after <= SOME
+    assert enough - 40 < near + after <= enough
     assert await spent(hass) == near + after
 
 

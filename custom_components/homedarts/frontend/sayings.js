@@ -4,6 +4,8 @@
  * words of it, in the language that this screen or its voice pack speaks.
  */
 
+import { nameSound, pauseOf, SENTENCE } from "./joints.js";
+
 // The words of a language by the identifiers of the sayings, once for all scoreboards of the page.
 // They come with the first saying: a caller who has nothing to say needs none.
 const books = new Map();
@@ -74,19 +76,32 @@ export function sayingOf(news, states) {
 
 const PLACES = /\{(\w+)\}/;
 const LETTER = /\p{L}/u;
+// What stands before the first letter of some words, and after the last one.
+const FIRST = /^[^\p{L}\p{N}]*/u;
+const LAST = /[^\p{L}\p{N}]*$/u;
 
-// The sounds of a saying in a voice pack: one, or the parts around the names of the players, each of
-// which has a sound of its own, as have the room and a number. As sayings.py names them. `who` is
-// what stands in the places.
-export function sayingSounds({ id, say }, who) {
+// The sounds of a saying in a voice pack, each with the pause after it: one, or the parts around the
+// names of the players, each of which has sounds of its own, as have the room and a number. As
+// sayings.py names them. `who` is what stands in the places, and `has` tells what the pack has: a
+// name comes in the tone of the saying, and goes on where its sentence does, see joints.js.
+export function sayingSounds({ id, say, mood }, who, has) {
   const parts = say.split(PLACES);
-  if (parts.length < 2) return [`say_${id}`];
+  if (parts.length < 2) return [{ sound: `say_${id}` }];
+  // Every second part is a place. The marks between two sounds belong to the first of them.
+  const found = [];
+  const marked = (marks) => found.length && (found[found.length - 1].marks += marks);
   let spoken = 0;
-  // Every second part is a place.
-  return parts.flatMap((part, index) => {
-    if (index % 2) return [who[part]?.toLowerCase()];
-    return LETTER.test(part) ? [`say_${id}_${(spoken += 1)}`] : [];
+  parts.forEach((part, index) => {
+    if (index % 2) found.push({ name: who[part] ?? "", marks: "" });
+    else if (LETTER.test(part)) {
+      marked(FIRST.exec(part)[0]);
+      found.push({ sound: `say_${id}_${(spoken += 1)}`, marks: LAST.exec(part)[0] });
+    } else marked(part);
   });
+  const last = found.length - 1;
+  const said = found.map(({ name, sound, marks }, index) => sound ?? nameSound(name, mood, index < last && pauseOf(marks) !== SENTENCE, has));
+  const whispered = said.some((key) => key?.endsWith("_whisper_on"));
+  return said.map((sound, index) => (index < last ? { sound, pause: pauseOf(found[index].marks, whispered) } : { sound }));
 }
 
 export const sayingWords = ({ say }, who) => say.replace(new RegExp(PLACES, "g"), (_, place) => who[place] ?? "…");

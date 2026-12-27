@@ -689,7 +689,7 @@ test("the sounds of the game come while nobody speaks, and a call takes them fro
 });
 
 // A pack that Home Assistant records, with the names of the players: `adds` a sound, and says so.
-const recordedAtHome = (keys) => {
+const recordedAtHome = (keys, more) => {
   const sounds = [...keys];
   let tell;
   const home = {
@@ -697,7 +697,7 @@ const recordedAtHome = (keys) => {
     listens: 0,
     callWS: async ({ type }) => {
       if (type !== "homedarts/voice_pack") throw { code: "unknown_command" };
-      return { sounds: Object.fromEntries(sounds.map((key) => [key, [`/media/${key}.mp3`]])), recorded: true, names: true };
+      return { sounds: Object.fromEntries(sounds.map((key) => [key, [`/media/${key}.mp3`]])), recorded: true, names: true, learns: true, ...more };
     },
     connection: {
       subscribeMessage: async (callback, { type }) => {
@@ -739,6 +739,11 @@ test("the first call with a new name waits for its sound, which Home Assistant t
   assert.deepEqual(await played(), ["alex", "first_to_throw", "gameon"]);
   card._caller.say({ kind: "require", name: "Sam", player: 2, players: 2, remaining: 40 });
   assert.deepEqual([await played(), words()], [["sam", "you_require", "40"], [" "]]);
+  // The bot of a match is as new as a guest.
+  card._caller.say({ kind: "require", name: "Nora", bot: true, player: 2, players: 2, remaining: 40 });
+  assert.deepEqual(await played(), []);
+  home.adds("nora");
+  assert.deepEqual([await played(), words()], [["nora", "you_require", "40"], []]);
   // A card that leaves the page listens no more, and asks for what is new once it is back.
   assert.equal(home.listens, 1);
   card.remove();
@@ -777,6 +782,20 @@ test("a name without a sound is left out of the calls of a pack, and no other vo
   await turns();
   assert.deepEqual(words(), ["Robin, you require 40"]);
   card.remove();
+});
+
+test("no call waits for a name that a pack learns only with a tap", async () => {
+  const home = recordedAtHome(["caller_on", "you_require", "40"], { learns: false });
+  const { card, tap } = scoreboard({ caller_voice: "home" }, home);
+  tap();
+  assert.deepEqual(await played(), ["caller_on"]);
+  for (const name of ["Alex", "Kim"]) {
+    card._caller.say({ kind: "require", name, player: 1, players: 2, remaining: 40 });
+    assert.deepEqual(await played(), ["you_require", "40"]);
+  }
+  assert.deepEqual(words(), [" "]);
+  card.remove();
+  await turns();
 });
 
 test("alone, nobody waits for a name, and an integration that tells of no sounds is no reason to be silent", async () => {
@@ -1140,7 +1159,7 @@ test("a call that is shortened ends with the sound that is heard", async () => {
     callerTurns.shorten();
     await settle();
     assert.deepEqual(context.started.map(({ stopped }) => stopped === undefined), [true, last > 0, last > 1]);
-    assert.deepEqual([over, callerVoice.rest.toFixed(2)], [false, (0.1 + 1.12 * last + 1.35).toFixed(2)]);
+    assert.deepEqual([over, callerVoice.rest.toFixed(2)], [false, (0.1 + 1.1 * last + 1.35).toFixed(2)]);
     context.started[last].onended();
     await playing;
     assert.equal(over, true);

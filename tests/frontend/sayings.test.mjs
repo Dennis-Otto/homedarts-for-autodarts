@@ -6,7 +6,7 @@ import { beforeEach, test } from "node:test";
 
 import { $, loadCards, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
 
-const { BREATH, callerAudio, CallerQueue, callerVoice, clearsMoments, forgetBooks, react, sayingOf, sayingSounds, sayingWords, silenceCaller, TONES } = await loadCards();
+const { BREATH, callerAudio, CallerQueue, callerVoice, clearsMoments, COMMA, forgetBooks, react, sayingOf, sayingSounds, sayingWords, SENTENCE, silenceCaller, TONES } = await loadCards();
 
 const sleep = (time) => new Promise((done) => setTimeout(done, time));
 const WORDS = [
@@ -687,21 +687,40 @@ test("every mood of the sayings has a tone, and every crowd a sound", () => {
 
 test("the name of a player is a sound of its own between the parts", () => {
   const who = { name: "Sam B.", other: "Lea" };
-  const of = (id, say) => sayingSounds({ id, say }, who);
+  const names = ["sam b.", "lea", "darts room"];
+  const has = (key) => names.includes(key);
+  const of = (id, say) => sayingSounds({ id, say, mood: "happy" }, who, has).map(({ sound }) => sound);
   assert.deepEqual(of("a", "As you were."), ["say_a"]);
   assert.deepEqual(of("b", "{name}? It's your throw."), ["sam b.", "say_b_1"]);
   assert.deepEqual(of("c", "Final call: {name}!"), ["say_c_1", "sam b."]);
   assert.deepEqual(of("d", "Hey {name}, wake up."), ["say_d_1", "sam b.", "say_d_2"]);
   assert.deepEqual(of("e", "{name} against {other}. Good luck."), ["sam b.", "say_e_1", "lea", "say_e_2"]);
   assert.deepEqual(of("f", "{name}. {other}. One board."), ["sam b.", "lea", "say_f_1"]);
-  assert.deepEqual(sayingSounds({ id: "en_host_welcome_07", say: "Good evening, {room}!" }, { room: "Darts room" }), ["say_en_host_welcome_07_1", "darts room"]);
+  const welcome = (say, places) => sayingSounds({ id: "en_host_welcome_07", say, mood: "happy" }, places, has);
+  assert.deepEqual(welcome("Good evening, {room}!", { room: "Darts room" }), [{ sound: "say_en_host_welcome_07_1", pause: COMMA }, { sound: "darts room" }]);
   // Whoever hasn't told the name of the room gets no "undefined".
-  assert.deepEqual(sayingSounds({ id: "en_host_welcome_07", say: "{room}!" }, {}), [undefined]);
+  assert.deepEqual(welcome("{room}!", {}), [{ sound: null }]);
   assert.equal(sayingWords({ say: "Good evening, {room}!" }, {}), "Good evening, …!");
   // A number has the sound of the score.
-  assert.deepEqual(of("g", "The prize: {visit}! And it goes to {name}."), ["say_g_1", undefined, "say_g_2", "sam b."]);
-  assert.deepEqual(sayingSounds({ id: "g", say: "The prize: {visit}!" }, { visit: "140" }), ["say_g_1", "140"]);
+  assert.deepEqual(of("g", "The prize: {visit}! And it goes to {name}."), ["say_g_1", null, "say_g_2", "sam b."]);
+  assert.deepEqual(sayingSounds({ id: "g", say: "The prize: {visit}!", mood: "excited" }, { visit: "140" }, (key) => key === "140"), [{ sound: "say_g_1", pause: SENTENCE }, { sound: "140" }]);
   assert.equal(sayingWords({ say: "{other}, {name} wins." }, { name: "$&", other: "Lea" }), "Lea, $& wins.");
+});
+
+test("a name comes in the tone of its saying, and pauses as the marks behind it say", () => {
+  const has = (key) => /^sam(_(calm|loud|warm)_(on|end))?$/.test(key);
+  const of = (say, mood) => sayingSounds({ id: "a", say, mood }, { name: "Sam" }, has);
+  assert.deepEqual(of("{name}, wake up.", "calm"), [{ sound: "sam_calm_on", pause: COMMA }, { sound: "say_a_1" }]);
+  assert.deepEqual(of("{name} wins.", "calm"), [{ sound: "sam_calm_on", pause: 0 }, { sound: "say_a_1" }]);
+  // A name with a full stop, a question mark or the end behind it ends its own sentence.
+  assert.deepEqual(of("{name}? Your throw.", "teasing"), [{ sound: "sam", pause: SENTENCE }, { sound: "say_a_1" }]);
+  assert.deepEqual(of("What a throw, {name}!", "excited"), [{ sound: "say_a_1", pause: COMMA }, { sound: "sam_loud_end" }]);
+  // Opening marks belong to the words behind them, and the longest pause between two sounds counts.
+  assert.deepEqual(of("¡{name}! ¿Vamos?", "excited"), [{ sound: "sam_loud_end", pause: SENTENCE }, { sound: "say_a_1" }]);
+  // A voice that whispers breathes where the comma is; one that can't pauses there as ever.
+  const hushed = (...tones) => sayingSounds({ id: "a", say: "{name}, not a word. Go on.", mood: "whisper" }, { name: "Sam" }, (key) => ["sam", ...tones].includes(key));
+  assert.deepEqual(hushed("sam_whisper_on"), [{ sound: "sam_whisper_on", pause: 0 }, { sound: "say_a_1" }]);
+  assert.deepEqual(hushed("sam_calm_on"), [{ sound: "sam_calm_on", pause: COMMA }, { sound: "say_a_1" }]);
 });
 
 test("only the newest saying is news", () => {

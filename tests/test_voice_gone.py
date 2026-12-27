@@ -18,6 +18,7 @@ from custom_components.homedarts.elevenlabs import explained, refusal_of
 from custom_components.homedarts.engines import gives_up, lacks_voices, says_no
 from custom_components.homedarts.moods import Mood
 from custom_components.homedarts.pack_files import MARK, Recipe, Voice
+from custom_components.homedarts.pack_names import TONES
 from custom_components.homedarts.voice_budget import (
     BOOKS,
     PausedError,
@@ -27,7 +28,15 @@ from custom_components.homedarts.voice_budget import (
 )
 from custom_components.homedarts.voice_takes import Line
 
-from .test_elevenlabs import ELEVEN, PACK, VOICE, ApiError, client, seconds  # noqa: F401
+from .test_elevenlabs import (
+    ELEVEN,
+    NAMES,
+    PACK,
+    VOICE,
+    ApiError,
+    client,  # noqa: F401
+    seconds,  # noqa: F401
+)
 from .test_pack_recording import FEW, fails
 from .test_voice_recorder import (
     ask,
@@ -213,7 +222,8 @@ async def test_the_other_voices_of_the_engine_go_on(
     refuse(client, {"b1"})
     await comes(hass, board, "Kim", 300)
     await comes(hass, board, "Lee", 301)
-    assert [one["voice_id"] for one in client.asked] == ["b1", "a1", "a1"]
+    # The one that is gone hears a single word, and the other one says both in every tone.
+    assert [one["voice_id"] for one in client.asked] == ["b1"] + ["a1"] * NAMES
     assert {"kim", "lee"} <= words(board.folder / "Zoe de").keys()
     for number in range(4):
         line = Line(f"Leg {number}, Alex!", Mood.CALM)
@@ -254,7 +264,7 @@ async def test_a_tap_asks_again_and_a_voice_that_is_back_learns_on(
     assert end["state"] == "done" and names_of(pack)["kim"] == "kim"
     assert (await listed(socket))["voice_refused"] is None
     await comes(hass, board, "Lee", 301)
-    assert client.texts[-1] == "Lee"
+    assert client.texts[-len(TONES)] == "Lee"
 
 
 @pytest.mark.parametrize(
@@ -340,7 +350,7 @@ async def test_a_model_that_a_plan_lacks_silences_no_other(
     back()
     assert (await listed(socket))["voice_refused"] is None
     await comes(hass, board, "Kim", 300)
-    assert client.texts[-1] == "Kim"
+    assert client.texts[-len(TONES)] == "Kim"
     # What the pack knows of its own model stays as well, until it speaks.
     await books(hass).async_note(KNOWN, MODEL, Refusal.DENIED)
     assert await hear() is True
@@ -719,8 +729,9 @@ async def test_after_its_last_day_only_a_tap_asks_for_a_default_voice(
     # On its last day, it still learns.
     freezer.move_to("2026-12-31 22:00:00")
     await comes(hass, board, "Jo", 299)
-    before["jo"] = "Jo"
-    assert words(pack) == before
+    learnt = {key: said for key, said in words(pack).items() if key not in before}
+    assert len(learnt) == len(TONES) and learnt["jo"] == "Jo"
+    before |= learnt
     # Then nobody tells what it was, and Home Assistant starts anew.
     freezer.move_to(AFTER)
     client.entry.runtime_data.voices = voices_of(client)[1:]
@@ -735,10 +746,10 @@ async def test_after_its_last_day_only_a_tap_asks_for_a_default_voice(
     with pytest.raises(HomeAssistantError) as failed:
         await generate(hass, **asks)
     assert failed.value.__cause__.refusal is Refusal.OVER
-    assert [one["voice_id"] for one in client.asked] == ["a1", "a1"]
+    assert [one["voice_id"] for one in client.asked] == ["a1"] * NAMES
     assert words(pack) == before
     shown = await listed(socket)
-    assert (shown["voice_refused"], shown["missing"]) == ("over", 3)
+    assert (shown["voice_refused"], shown["missing"]) == ("over", NAMES + 1)
     assert shown["until"] == "2026-12-31"
     # Whoever taps all the same hears what ElevenLabs says, for the shortest thing.
     back = refuse(client, {"b1"}, (404, {"code": "voice_expired", "message": "Over."}))
@@ -749,10 +760,11 @@ async def test_after_its_last_day_only_a_tap_asks_for_a_default_voice(
     back()
     client.asked.clear()
     assert (await record(hass, socket, pack=PACK))["state"] == "done"
-    assert client.texts[:3] == ["1", "Kim", "Lee"] and len(client.texts) == 4
+    assert client.texts[:3] == ["1", "Kim", "Lee"] and len(client.texts) == NAMES + 2
     # That it spoke once says nothing about the next name.
     await comes(hass, board, "Max", 302)
-    assert [one["voice_id"] for one in client.asked] == ["b1"] * 4 + ["a1"]
+    asked = [one["voice_id"] for one in client.asked]
+    assert asked == ["b1"] * (NAMES + 2) + ["a1"] * len(TONES)
     refuse(client, {"b1"})
     await record(hass, socket, pack=PACK)
     assert (await listed(socket))["voice_refused"] == "gone"
@@ -795,7 +807,7 @@ async def test_whoever_updates_after_new_year_hears_it_as_well(
         with pytest.raises(HomeAssistantError) as failed:
             await generate(hass, **asks, pack=pack)
         assert failed.value.__cause__.refusal is Refusal.OVER
-    assert [one["voice_id"] for one in client.asked] == ["a1"]
+    assert [one["voice_id"] for one in client.asked] == ["a1"] * len(TONES)
     shown = await listed(earlier)
     assert (shown["voice_refused"], shown["until"]) == ("over", "2026-12-31")
     assert recipe_of(board.folder / PACK)["until"] == "2026-12-31"

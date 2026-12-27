@@ -66,12 +66,15 @@ test("several cue sheets are one after the other, with one crowd", () => {
   const claps = { voice: [{ text: "Nice." }], language: "de", sounds: [{ file: "claps", after: 1 }] };
   const groans = { voice: [{ text: "Oh." }], ahead: 500, sounds: [{ file: "groans" }] };
   assert.deepEqual(sheetOf([{ ...call, voice_at: 700 }, {}, claps]), {
-    voice: [{ file: "leg", rest_after: 120 }, { file: "alex", rest_after: 900 }, { text: "Nice.", rest_after: 350 }],
+    voice: [{ file: "leg", rest_after: 100 }, { file: "alex", rest_after: 900 }, { text: "Nice.", rest_after: 350 }],
     voice_at: 700,
     sounds: [{ file: "claps", after: 3 }],
     about: { language: "de" },
     starts: [0, 2, 2],
   });
+  // A name follows as close as the page plays it: a part tells the seconds itself, and after the last one comes the next call.
+  const named = { voice: [{ file: "leg", pause: 0 }, { file: "alex", pause: 0.3 }, { file: "mia", pause: 0 }] };
+  assert.deepEqual(sheetOf([named]).voice, [{ file: "leg", rest_after: 0 }, { file: "alex", rest_after: 300 }, { file: "mia", rest_after: 350 }]);
   // Whoever groans does so before the words, unless somebody claps already.
   assert.deepEqual([sheetOf([groans]).voice_at, sheetOf([groans]).sounds], [500, [{ file: "groans" }]]);
   assert.deepEqual(sheetOf([call, groans]).voice[1].rest_after, 1400);
@@ -1089,7 +1092,7 @@ test("the crowd is brought once, before the first 180, and once more to a Home A
   assert.deepEqual([nothing, home.played.length], [{ played: false, why: "silent", later: [] }, count]);
   // Between the parts of one call lies a shorter rest than after it.
   await speakerOf(DEVICE).play([{ call: { kind: "standing" }, cue: async () => ({ voice: [{ text: "Alex" }, { text: "leads" }] }) }], [], 3000);
-  assert.deepEqual(home.played.at(-1).voice, [{ text: "Alex", rest_after: 120 }, { text: "leads", rest_after: 350 }]);
+  assert.deepEqual(home.played.at(-1).voice, [{ text: "Alex", rest_after: 100 }, { text: "leads", rest_after: 350 }]);
   // Any other fault is one, and the call is over.
   forgets = 1;
   home.brings = () => ({ ok: false });

@@ -1206,12 +1206,14 @@ test("a pack without any of the names begins the game at once", async (t) => {
 
 for (const [who, more, file, bot_name = "Nora"] of [
   ["its first name", { nora: ["/media/v/nora.mp3"] }, "nora.mp3"],
-  ["what a pack without that says instead", {}, "bot.mp3"],
+  ["what a pack without that says instead", {}, "the_bot.mp3"],
+  // On the screen, it is only "Bot" as well.
   ["what it is, in a match from before it had a name", {}, "bot.mp3", null],
 ]) {
   test(`a bot walks on by ${who}`, async (t) => {
-    const bot = ["/media/v/bot.mp3"];
-    const { shows, pass } = await scoreboard(t, {}, { ...packed({ ...NAMED, bot, ...more }), asks: SAYINGS });
+    // Beside a name, never only "Bot", which a pack of an earlier release has as well.
+    const [bot, the_bot] = [["/media/v/bot.mp3"], ["/media/v/the_bot.mp3"]];
+    const { shows, pass } = await scoreboard(t, {}, { ...packed({ ...NAMED, bot, the_bot, ...more }), asks: SAYINGS });
     match += 1;
     const told = opens([walk(2, "a")], {});
     Object.assign(told["sensor.practice_remaining"].attributes.scores[1], { name: null, bot: true, bot_name });

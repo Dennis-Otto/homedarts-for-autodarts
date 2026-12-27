@@ -15,6 +15,7 @@ from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.evening import Seat
 from custom_components.homedarts.moods import Mood
 from custom_components.homedarts.nicknames import Nick
+from custom_components.homedarts.pack_names import TONES
 from custom_components.homedarts.sayings import (
     EVERY,
     HOST,
@@ -712,8 +713,8 @@ async def test_a_guest_who_comes_back_costs_nothing_again(
     for _ in range(3):
         await evening()
         assert [path.suffix for path in folder_of(board).iterdir()] == [".mp3"]
-    # The sentence, and the name for the calls of the pack.
-    assert sum("Kim" in text for text in client.texts) == 2
+    # The sentence, and the name for the calls of the pack in each of its tones.
+    assert sum("Kim" in text for text in client.texts) == 1 + len(TONES)
     # It is another evening in the morning, and Kim is a guest of yesterday.
     freezer.move_to("2026-12-13 19:00:00+00:00")
     await board.local.async_set_player_name(0, "Alex")
@@ -841,6 +842,8 @@ async def test_the_scoreboard_gets_the_sentence_that_the_board_has_told(
     # A bot has its first name in it, without the word that a screen writes behind it.
     practice.facts.told = ()
     await local.async_start_game(301, names=["Alex"], bot_level=40)
+    # The pack learns its name meanwhile.
+    await spoken(hass)
     bot = practice.bot_name
     assert bot and "(" not in bot
     practice.facts.told = (told("wins_again", saying, 2), opening)

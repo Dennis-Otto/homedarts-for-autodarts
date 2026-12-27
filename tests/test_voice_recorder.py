@@ -25,6 +25,7 @@ from custom_components.homedarts import (
     voice_recorder,
     voices,
 )
+from custom_components.homedarts.bot_names import BOT_NAMES
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.moods import Feeling, Mood, Way
 from custom_components.homedarts.pack_files import (
@@ -134,16 +135,21 @@ def engine(hass, hass_storage):
 
 @pytest.fixture
 async def board(hass, tmp_path, aioclient_mock, engine):
-    """A board whose players Alex and J. R. have finished a leg, and a media folder."""
+    """A board whose players Alex and J. R. have finished a leg, and a media folder. The
+    bot has no names to choose from here but in test_voice_bots.py."""
     folder = folders(hass, tmp_path)
     entry = await setup_local(hass, aioclient_mock)
     local = entry.runtime_data.local
     played(local, "Alex", "J. R.")
     await local.async_set_daily_goal(100)
-    await spoken(hass)
-    yield SimpleNamespace(entry=entry, local=local, folder=folder)
-    # Whatever is recorded by itself ends while the engine is still the stand-in.
-    await spoken(hass)
+    with (
+        patch.object(voice_recorder, "names_of", return_value=()),
+        patch.object(voice_recorder, "every_name", return_value=set()),
+    ):
+        await spoken(hass)
+        yield SimpleNamespace(entry=entry, local=local, folder=folder)
+        # Whatever is recorded by itself ends while the engine is still the stand-in.
+        await spoken(hass)
 
 
 def played(local, *names: str) -> None:
@@ -230,7 +236,7 @@ async def test_the_settings_show_the_engines_and_their_voices(
     plain |= stays
     british = {"language": "en_GB", "moods": []} | stays
     free = {"costs": False, "characters": None, "account": None, "more": None}
-    free |= {"budget": None, "makes": None, "library": False}
+    free |= {"budget": None, "makes": None, "library": False, "bots": None}
     unlimited = {"limit": None, "spent": 0, "grows": None, "names": False, "show": 0}
     characters = answer["result"]["engines"][2]["characters"]
     assert answer["result"]["engines"] == [
@@ -266,6 +272,8 @@ async def test_the_settings_show_the_engines_and_their_voices(
             # So it may also send a bill.
             "costs": True,
             "characters": characters,
+            # Its forty names, each once, as it has no moods.
+            "bots": dict.fromkeys(characters, len("".join(BOT_NAMES["en"]))),
             "budget": unlimited | {"engine": "tts.nobodys"},
         },
     ]
@@ -319,10 +327,12 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     answer = await ask(client, "voice_pack", pack=PACK)
     assert answer["result"]["language"] == "en"
     assert answer["result"]["recorded"] is True
-    assert answer["result"]["sounds"]["j. r."][0].endswith(f"/{odd}.mp3")
+    assert (
+        answer["result"]["sounds"]["j. r."][0].partition("?")[0].endswith(f"/{odd}.mp3")
+    )
     complete = {"missing": 0, "own": 0, "aside": 0, "budget": None, "refused": False}
     complete |= {"voice_refused": None, "until": None, "successor": None}
-    complete |= {"borrowed": False}
+    complete |= {"borrowed": False, "bots": None}
     listed = (await ask(client, "voice_packs"))["result"]
     assert all(one.pop("size") for one in listed["packs"])
     kinds = [one.pop("origin")["kind"] for one in listed["packs"]]
@@ -1005,8 +1015,8 @@ async def test_the_moods_of_a_voice_are_asked_for_and_kept(
     end = await record(hass, client, voice=voice, feeling="party")
     assert end["pack"] == pack.name and recipe_of(pack)["feeling"] == "party"
     assert engine.rendered.index("45!") > 0
-    # A voice at home says everything anew.
-    assert len(engine.rendered) == CALLS_TOLD + 2
+    # A voice at home says everything anew, and both names in each tone that it has.
+    assert len(engine.rendered) == CALLS_TOLD + 2 * 3
     after = (await ask(client, "voice_pack", pack=pack.name))["result"]["sounds"]
     assert before["45"] != after["45"]
     # What came with the pack is asked for as it was, also when our tables change.

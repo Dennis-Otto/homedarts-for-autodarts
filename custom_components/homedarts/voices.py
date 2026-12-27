@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import random
 import re
+from dataclasses import replace
 from pathlib import Path, PurePath
 from typing import Any
 from urllib.parse import quote
@@ -32,7 +33,8 @@ from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
 from .highlights import media_folder
-from .pack_files import AUDIO_TYPES, Mark, pack_sounds, read_mark
+from .pack_files import AUDIO_TYPES, Mark, own_names, pack_sounds, read_mark, whose
+from .pack_names import old_tones
 
 # The folder of the voice packs inside the media directory.
 VOICES = Path("homedarts", "voices")
@@ -110,10 +112,23 @@ async def async_voice_pack(
 ) -> dict[str, list[str]]:
     """Every sound of a pack by its key, with the addresses of Home Assistant's
     media view, which load with the login of the scoreboard; none without the
-    pack. A call that was recorded with other words has another address: browsers keep
-    the sound of an address for days."""
+    pack. A sound that was recorded once more has another address: browsers keep that of an
+    address for days. A name in a tone that the voice has no more is none of them."""
     source, sounds = await _pack(hass, pack)
-    version = mark.recipe.version if mark else (lambda file: "")
+    found = voice_folder(hass)
+    theirs: set[str] = set()
+    if mark and mark.names and found:
+        folder = found[1] / pack
+        theirs = await hass.async_add_executor_job(own_names, folder, mark)
+    names = (mark and mark.names) or {}
+    known = {**mark.spoken, **(mark.recipe.sounds or {})} if mark else {}
+    for key in theirs:
+        known.pop(names[key], None)
+    version = replace(mark.recipe, sounds=known).version if mark else (lambda file: "")
+    old = old_tones(mark) if mark else {}
+    # Whose name somebody has said themselves is heard in that voice alone, and in no tone
+    # of the recording.
+    theirs |= sounds.keys() - names.keys()
     return {
         key: [
             quote(f"/media/{_place(source, pack, file)}")
@@ -121,6 +136,7 @@ async def async_voice_pack(
             for file in files
         ]
         for key, files in sounds.items()
+        if key in theirs or not (key in old or whose(key) in theirs)
     }
 
 

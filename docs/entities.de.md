@@ -1254,7 +1254,7 @@ response_variable: sound
 
 ### Ein Voice-Pack aufnehmen: `homedarts.generate_voice_pack`
 
-Nimmt ein [Voice-Pack](scoreboard.de.md#voice-packs) mit einer Text-to-Speech-Engine von Home Assistant auf: jede Ansage des Callers, die großen in mehreren Fassungen, in etwa 590 Sounds, benannt wie in den Voice-Packs von darts-caller, wo es die Ansage dort gibt, in `homedarts/voices` des Medienordners. Mit [Piper](https://www.home-assistant.io/integrations/piper/) verlässt die Stimme nie dein Zuhause. Nur für Administratoren; Automationen können sie ebenfalls nutzen.
+Nimmt ein [Voice-Pack](scoreboard.de.md#voice-packs) mit einer Text-to-Speech-Engine von Home Assistant auf: jede Ansage des Callers, die großen in mehreren Fassungen, in etwa 600 Sounds, benannt wie in den Voice-Packs von darts-caller, wo es die Ansage dort gibt, in `homedarts/voices` des Medienordners. Mit [Piper](https://www.home-assistant.io/integrations/piper/) verlässt die Stimme nie dein Zuhause. Nur für Administratoren; Automationen können sie ebenfalls nutzen.
 
 | Feld | Werte | Beschreibung |
 | --- | --- | --- |

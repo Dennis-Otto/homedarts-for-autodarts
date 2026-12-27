@@ -28,8 +28,19 @@ _FULL = 32_767
 _SILENCE = 0.01
 _KEEP_BEFORE = 0.01
 _KEEP_AFTER = 0.04
-# How loud an engine speaks, as the root mean square, and how loud anything may get.
-_LOUDNESS = 0.12
+# Looked at in moments of so many seconds, a sound is loud where it isn't quieter than a
+# tenth of its loudest one, and somebody still speaks where it is half as loud as that: no
+# voice that we measured gets that quiet in a word. What is quieter for longer than a
+# consonant before the first of those is a breath, and after the last one the room of the
+# voice.
+_MOMENT = 0.02
+_SOFT = 0.1
+_SPOKEN = 0.05
+_CONSONANT = 0.15
+_TAIL = 0.25
+# How loud an engine speaks, as the root mean square of what is loud in it, and how loud
+# anything may get.
+_LOUDNESS = 0.14
 _LOUDEST = 0.98
 # How much of a sound is left while the caller speaks, as at the desk of the page, where it is
 # measured (desk.js), and the milliseconds in which it gets quiet before the first word, stays
@@ -50,12 +61,13 @@ type Samples = array[int]
 
 @dataclass(frozen=True)
 class Voice:
-    """A part of what the caller says, the milliseconds of silence after it, and how loud
-    it is."""
+    """A part of what the caller says, the milliseconds of silence after it, how loud it
+    is, and whether it is as loud as the parts beside it."""
 
     samples: Samples
     rest: int = 0
     volume: float = 1
+    even: bool = False
 
 
 @dataclass(frozen=True)
@@ -127,24 +139,55 @@ def _scaled(samples: array[int], gain: float) -> Samples:
     return scaled
 
 
+def _loud(samples: Samples) -> tuple[int, int, float]:
+    """From which sample to which one somebody speaks, and how loud where it is loud, as the
+    root mean square: a pause in a sentence makes no word quieter. There is no sound in
+    none."""
+    size = _count(_MOMENT * 1000)
+    each = []
+    for at in range(0, len(samples), size):
+        piece = samples[at : at + size]
+        each.append(math.sumprod(piece, piece) / len(piece))
+        time.sleep(0)
+    most = max(each, default=0)
+    if not most:
+        return 0, 0, 0
+    spoken = [index for index, one in enumerate(each) if one >= most * _SPOKEN**2]
+    loud = [one for one in each if one >= most * _SOFT**2]
+    mean = math.sqrt(sum(loud) / len(loud))
+    return spoken[0] * size, min(len(samples), (spoken[-1] + 1) * size), mean
+
+
 def shaped(samples: Samples, *, even: bool) -> Samples:
-    """A sound from its first tone to its last, as loud as every other one if `even`: an
-    engine says one word louder than the next."""
-    peak = _peak(samples)
-    if not peak:
+    """A sound from its first tone to its last, without the breath before it, as loud as
+    every other one if `even`: an engine says one word louder than the next."""
+    begin, end, mean = _loud(samples)
+    if not mean:
         return array("h")
+    peak = _peak(samples)
     quiet = peak * _SILENCE
-    first = next(index for index, value in enumerate(samples) if abs(value) > quiet)
-    last = len(samples) - next(
-        index for index, value in enumerate(reversed(samples)) if abs(value) > quiet
+    begin = max(0, begin - _count(_CONSONANT * 1000))
+    end = min(len(samples), end + _count(_TAIL * 1000))
+    first = next(index for index in range(begin, end) if abs(samples[index]) > quiet)
+    last = next(
+        index for index in range(end - 1, begin, -1) if abs(samples[index]) > quiet
     )
     before, after = _count(_KEEP_BEFORE * 1000), _count(_KEEP_AFTER * 1000)
-    kept = samples[max(0, first - before) : last + after]
+    kept = samples[max(0, first - before) : last + 1 + after]
     if not even:
         return kept
-    pieces = (samples[at:end] for at, end in _pieces(first, last))
-    mean = math.sqrt(sum(math.sumprod(one, one) for one in pieces) / (last - first))
     return _scaled(kept, min(_LOUDNESS * _FULL / mean, _LOUDEST * _FULL / peak))
+
+
+def _evened(voice: Sequence[Voice]) -> list[float]:
+    """How loud each part is played: those of an engine all as loud as the quietest of them
+    can be, so that none stands out."""
+    means = [_loud(part.samples)[2] if part.even else 0 for part in voice]
+    least = min(filter(None, means), default=0)
+    return [
+        part.volume * (least / mean if mean else 1)
+        for part, mean in zip(voice, means, strict=True)
+    ]
 
 
 def mixed(
@@ -156,10 +199,10 @@ def mixed(
     spoken: Samples = array("h")
     spans: list[tuple[int, int]] = []
     rest = voice_at
-    for part in voice:
+    for part, volume in zip(voice, _evened(voice), strict=True):
         spoken.extend(silence(rest))
         spans.append((len(spoken), len(spoken) + len(part.samples)))
-        spoken.extend(_scaled(part.samples, part.volume))
+        spoken.extend(_scaled(part.samples, volume))
         rest = part.rest
     done = len(spoken)
     behind = [

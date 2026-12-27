@@ -23,8 +23,9 @@
  */
 
 import { factsTold, fills, fresh, isOpening, passed, passes, queue, untrue } from "./caller-queue.js";
-import { callerAudio, callerVoice, COMMA, CROWD, FULL_STOP, readyCrowd } from "./caller-voice.js";
+import { callerAudio, callerVoice, CROWD, FULL_STOP, readyCrowd } from "./caller-voice.js";
 import { CHEERS, isOver } from "./direction.js";
+import { COMMA } from "./joints.js";
 
 // Up to this delay a call keeps up with the darts, and up to the second one it is heard before the
 // next player has thrown, in milliseconds.
@@ -39,8 +40,8 @@ const PATIENCE = { fast: 800, usual: 3000, lasting: 8000 };
 const FILM = { busy: 1500, all: 4000, answer: 400 };
 // What comes within so many milliseconds is one play: a film begins a moment after its call.
 const GATHER = 60;
-// The pauses within a call and after it, in milliseconds.
-const PAUSES = { part: COMMA * 1000, call: FULL_STOP * 1000 };
+// The pause after a call, in milliseconds.
+const AFTER_CALL = FULL_STOP * 1000;
 // How long a page that doesn't lead waits besides the delay of the speaker, for the way there.
 const ON_THE_WAY = 150;
 // The rest of a sound that isn't worth being stopped, in milliseconds.
@@ -174,7 +175,7 @@ export class SpeakerTurns {
     clearTimeout(playing.timer);
     // The next one walks on once the crowd has had its time.
     const rests = playing.items.some(enters) ? CHEERS - this.host.delay() : 0;
-    playing.free = this.host.yields() && playing.items.length ? told + Math.max(PAUSES.call, rests) : playing.ends;
+    playing.free = this.host.yields() && playing.items.length ? told + Math.max(AFTER_CALL, rests) : playing.ends;
     playing.timer = setTimeout(() => {
       this.playing = null;
       this.fading = playing;
@@ -366,8 +367,8 @@ export function sheetOf(cues) {
     all.starts.push(length);
     if (length) all.voice[length - 1].rest_after += waits;
     else all.voice_at = waits;
-    const rests = (index) => (index < voice.length - 1 ? PAUSES.part : PAUSES.call);
-    all.voice.push(...voice.map((part, index) => ({ rest_after: rests(index), ...part })));
+    const rests = (index, pause) => (index < voice.length - 1 ? Math.round(pause * 1000) : AFTER_CALL);
+    all.voice.push(...voice.map(({ pause = COMMA, ...part }, index) => ({ rest_after: rests(index, pause), ...part })));
     if (voice.length) all.about = about;
     if (sounding) all.sounds = sounds.map(({ after = 0, ...sound }) => (after + length ? { ...sound, after: after + length } : sound));
   }

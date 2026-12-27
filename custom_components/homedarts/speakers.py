@@ -662,7 +662,8 @@ class BoardSpeaker:
             except HomeAssistantError as err:
                 _LOGGER.debug("A part of a call is missing: %s", err)
                 return Voice(silence(0))
-            return Voice(samples, asked.get("rest_after", 0), asked.get("volume", 1))
+            rest, volume = asked.get("rest_after", 0), asked.get("volume", 1)
+            return Voice(samples, rest, volume, even or "text" in asked)
 
         async def sound(asked: dict[str, Any]) -> Behind | None:
             try:

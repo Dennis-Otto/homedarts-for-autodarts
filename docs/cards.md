@@ -266,7 +266,7 @@ show_system: false
 - **Pictures:** players [linked to a person](entities.md#link-a-player-to-a-person-homedartslink_player) show the person's picture next to their name.
 - **Visit:** the three darts of the current visit along the bottom, and beside them what the visit is worth in the game: points in X01, *6 marks* in Cricket, *1 stroke* in Golf, *2 runs* in Baseball, *1 life* in Killer. [What the visit says in each game](#what-the-visit-is-worth). While the board is empty, and between games where the big number is the visit, that tile shows the last visit instead, which two taps take back. A tap on a dart corrects it; see [correcting and entering darts](#correcting-and-entering-darts). Nothing on the card changes its height during a game: the lines for a route, a note and the details keep their room while empty, and a narrow tile keeps two lines for a long route from the start.
 - **Caller:** with `caller: true`, as a dashboard that you add has it from the start, the screen at the board calls the game itself in the language of Home Assistant: English, German, Dutch, French or Spanish (other languages hear English). It calls only what counts:
-    - X01: the points a visit scored, "No score" for a bust or a visit before the opening double, "you require 81" whenever the remaining score can be finished (up to 170 with double out, 180 without), "leave yourself 32" when only a [setup](entities.md#setup-hints) is possible, the game shot of a leg and the match, and a crowd that cheers after a 180 that counted. The bot is called *Bot*.
+    - X01: the points a visit scored, "No score" for a bust or a visit before the opening double, "you require 81" whenever the remaining score can be finished (up to 170 with double out, 180 without), "leave yourself 32" when only a [setup](entities.md#setup-hints) is possible, the game shot of a leg and the match, and a crowd that cheers after a 180 that counted. The bot is called by its first name, such as "Nora".
     - Every match: who throws first, the number of each leg that is won, and between two players the score in legs.
     - Cricket games: the marks of a visit, such as "5 marks". Shanghai, Halve-It and Bermuda: the points on the target; Count-Up and Round the World: the points of the visit; Gotcha: the points of the visit, or "No score" for a visit that went too far; Baseball: the runs, such as "3 runs". Killer, Golf, where the last dart counts, and the training games get no score calls.
     - Checkout training, 121 checkout and Catch 40: what the next attempt or visit requires, such as "You require 121".
@@ -402,7 +402,7 @@ During a [tournament](entities.md#tournaments), the scoreboard follows it:
 
 <img src="images/en/tournament-double.png" alt="A double elimination of 32 players on the scoreboard after the first round of each bracket: next up Alex against Tim in winners round 2 with a countdown, the winners' bracket up to the grand final, and below it the losers' bracket up to the losers' final, its first round played" width="760">
 
-<img src="images/en/tournament-lobby.png" alt="The new game screen in tournament mode: X01 and the Cricket games, six players with their start scores, knockout with the match for third place, and the start button" width="760">
+<img src="images/en/tournament-lobby.png" alt="The new game screen in tournament mode: X01 and the Cricket games, six players, knockout with the match for third place, and the start button" width="760">
 
 ### Idle mode
 

@@ -141,11 +141,13 @@ export function voiceElements(Base) {
       this._people = new VoiceNames(this);
       // What somebody has filled in here for an engine that costs, by its engine: one limit holds
       // for all its voices. Then the engine whose questions are still open, the pack that shows its
-      // limit, and whether it is recorded once that is kept.
+      // limit, and what is recorded once that is kept.
       this._allowed = new Map();
       this._question = null;
+      // The engines whose new voice is to say every name of the bot as well.
+      this._withBots = new Set();
       this._limitOf = null;
-      this._recordsThen = false;
+      this._recordsThen = null;
       // The engine whose sample is on its way, and whether ElevenLabs is there without an answer or
       // without a voice.
       this._speaking = null;
@@ -181,6 +183,7 @@ export function voiceElements(Base) {
         }
         if (name === "voice") this._choose(value);
         if (name === "feeling") this._feeling = value;
+        if (name === "bots") this._withBots[checked ? "add" : "delete"](value);
         if (["kind", "sound"].includes(name)) this._narrow(name, value);
         if (name === "language") {
           this._language = value;
@@ -359,7 +362,7 @@ export function voiceElements(Base) {
       silenceCaller();
       const options = { round: callerVoice.round, context, fetch: (url) => this._hass.fetchWithAuth(url), even: voice.recorded };
       for (const parts of sounds) {
-        await playCall(parts.map(({ sound }) => ({ url: soundUrl(voice.sounds.get(sound)) })), "", options);
+        await playCall(parts.map(({ sound, pause }) => ({ url: soundUrl(voice.sounds.get(sound)), pause })), "", options);
       }
     }
 
@@ -530,8 +533,13 @@ export function voiceElements(Base) {
     // What is still to be recorded with a voice counts, by what the account says that a character
     // costs with the model and the voice: all of it, or what its pack lacks.
     _count(index) {
-      const { characters } = this._recordedOf(index) ?? this._engines[index];
-      return Math.ceil(characters[this._feeling] * (this._modelOf(index)?.price ?? 1) * (this._voiceOf(index)?.rate ?? 1));
+      const { characters, bots } = this._recordedOf(index) ?? this._engines[index];
+      const more = this._withBots.has(this._engines[index].engine) ? bots[this._feeling] : 0;
+      return this._paid(characters[this._feeling] + more, index);
+    }
+
+    _paid(characters, index) {
+      return Math.ceil(characters * (this._modelOf(index)?.price ?? 1) * (this._voiceOf(index)?.rate ?? 1));
     }
 
     // A model or a voice, with its price where that is another than usual.
@@ -587,9 +595,10 @@ export function voiceElements(Base) {
     // The new pack is chosen as soon as its recording starts: whoever saves the settings and
     // closes the page has it on the scoreboard once it is there.
     async _record({ index }) {
-      const { budget, name: engine } = this._engines[index];
+      const { budget, engine: id, name: engine } = this._engines[index];
       const name = this._voiceOf(index).name ?? engine;
       const asked = { voice: { ...this._voiceAsked(index), name }, feeling: this._feeling };
+      if (this._withBots.has(id)) asked.bots = true;
       if (budget) {
         asked.budget = this._allowance(budget, this._enough(index));
         if (!asked.budget) return;
@@ -604,16 +613,17 @@ export function voiceElements(Base) {
     }
 
     // A pack of an engine that may cost needs a limit first, also one of an automation.
-    async _complete({ pack }) {
+    async _complete({ pack, bots }) {
       const { budget } = this._packs.find((one) => one.pack === pack);
+      const what = bots ? { pack, bots: true } : { pack };
       if (budget && budget.limit === null) {
         this._limitOf = pack;
-        this._recordsThen = true;
+        this._recordsThen = what;
         this._draw();
         this.shadowRoot.querySelector(".limit input").focus();
         return;
       }
-      await this._start({ pack });
+      await this._start(what);
     }
 
     async _stop() {
@@ -628,6 +638,7 @@ export function voiceElements(Base) {
       if (answer) {
         this._opened = false;
         this._allowed.clear();
+        this._withBots.clear();
         if (answer.pack !== this._data) {
           this._former = former;
           this._chooseSoon(answer.pack);
@@ -749,7 +760,7 @@ export function voiceElements(Base) {
     }
 
     _packRow(one, own, recording) {
-      const { pack, size, sounds, recorded, missing, budget, refused, voice_refused: silent, until, own: files, origin } = one;
+      const { pack, size, sounds, recorded, missing, budget, bots, refused, voice_refused: silent, until, own: files, origin } = one;
       const words = [this._t(recorded ? "voice_recorded" : "voice_copied", { count: sounds })];
       const from = this._from(origin);
       if (from) words.push(from);
@@ -774,6 +785,12 @@ export function voiceElements(Base) {
           ? `<button type="button" data-do="_complete" data-pack="${escapeHtml(pack)}" data-focus="complete ${escapeHtml(pack)}">` +
             `${escapeHtml(this._t(gone ? "voice_again" : "voice_complete", { count: missing }))}</button>`
           : "";
+      // Nobody pays for forty names without a word. The one that plays comes by itself, like a new player.
+      const named =
+        this._admin && bots?.names && !recording
+          ? `<button type="button" data-do="_complete" data-bots="yes" data-pack="${escapeHtml(pack)}" data-focus="bots of ${escapeHtml(pack)}">` +
+            `${escapeHtml(this._t("voice_bots", this._numbers({ count: bots.names, characters: bots.characters })))}</button>`
+          : "";
       const limit =
         this._admin && budget
           ? `<button type="button" data-do="_limit" data-pack="${escapeHtml(pack)}" data-focus="limit of ${escapeHtml(pack)}" aria-expanded="${this._limitOf === pack}"
@@ -790,7 +807,7 @@ export function voiceElements(Base) {
       const names = goesOn && this._asks === `names/${pack}` ? this._namesBox(one) : "";
       const follows = this._admin && budget ? this._follows(one.successor, budget.engine, `follows ${pack}`) : "";
       const box = open ? this._moreBox(one, goes) + (goes && this._asks === pack ? this._deleteBox(one) : "") : "";
-      return this._row(pack, pack, hint, pack === own, "_pack", limit + complete + goesOn + more, note) + follows + shown + names + box;
+      return this._row(pack, pack, hint, pack === own, "_pack", limit + complete + named + goesOn + more, note) + follows + shown + names + box;
     }
 
     // The last day of a voice that its provider switches off, the same day in every time zone.
@@ -876,7 +893,7 @@ export function voiceElements(Base) {
 
     _limit({ pack }) {
       this._limitOf = this._limitOf === pack ? null : pack;
-      this._recordsThen = false;
+      this._recordsThen = null;
       this._question = null;
       this._allowed.clear();
       this._draw();
@@ -890,13 +907,13 @@ export function voiceElements(Base) {
       const records = kept && this._recordsThen;
       if (kept) {
         this._limitOf = null;
-        this._recordsThen = false;
+        this._recordsThen = null;
         this._allowed.clear();
       }
       // The list of the engines has the limit as well.
       if (this._opened) this._loadEngines();
       await this._loadPacks();
-      if (records) await this._start({ pack });
+      if (records) await this._start(records);
     }
 
     _row(value, name, hint, checked, sample = "", more = "", note = "") {
@@ -997,7 +1014,18 @@ export function voiceElements(Base) {
       if (fits !== null) words.splice(1, 0, this._t("voice_costs_later", this._numbers({ count: fits })));
       if (account) words.push(...this._leftIn(account));
       words.push(this._t("voice_sample_costs"));
-      return `<div><p>${escapeHtml(words.join(" "))}</p>${this._questions(budget, this._enough(index))}</div>`;
+      return `<div><p>${escapeHtml(words.join(" "))}</p>${this._botsToo(index)}${this._questions(budget, this._enough(index))}</div>`;
+    }
+
+    // All names that the bot can have, with what they count: nobody pays for them without a tap.
+    _botsToo(index) {
+      const { engine } = this._engines[index];
+      const { bots } = this._recordedOf(index) ?? this._engines[index];
+      const characters = this._paid(bots[this._feeling], index);
+      if (!characters) return "";
+      const checked = this._withBots.has(engine) ? " checked" : "";
+      return `<label><input type="checkbox" name="bots" value="${escapeHtml(engine)}" data-focus="bots ${escapeHtml(engine)}"${checked}>
+        ${escapeHtml(this._t("voice_bots_too", this._numbers({ characters })))}</label>`;
     }
 
     // Something that somebody allows an engine, which this._allowed remembers by its name.

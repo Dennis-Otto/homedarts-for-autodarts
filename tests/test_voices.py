@@ -43,8 +43,8 @@ ENGINE = "tts.piper"
 MP3 = b"ID3 a recorded call"
 # How many sounds a recorded pack has: every call once, without any feeling, and with the
 # further takes of the great ones and the loud scores for what is left.
-CALLS = 501
-SOUNDS = 587
+CALLS = 512
+SOUNDS = 598
 
 
 def folders(hass, tmp_path: Path) -> Path:
@@ -159,6 +159,7 @@ async def test_a_pack_of_darts_caller_works_as_it_is(
         "recorded": False,
         "language": None,
         "names": False,
+        "learns": False,
     }
     response = await (await hass_client()).get(f"{base}/names/alex%20bee.mp3")
     assert response.status == 200
@@ -391,7 +392,7 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
             *("marks_1", "marks_9", "runs_1", "runs_2", "shown_17", "player_4"),
             *("draw", "leg_tied", "limit_leg", "limit_match", "leave_yourself"),
             *("numbers", "and_the_bull", "bs_any_triple", "next_match", "against"),
-            *("wins_tournament", "caller_on", "bot"),
+            *("wins_tournament", "caller_on", "the_bot"),
         )
     } == {
         "marks_1": "Ein Mark",
@@ -412,13 +413,14 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
         "against": "gegen",
         "wins_tournament": "gewinnt das Turnier!",
         "caller_on": "Koller an",
-        "bot": "Bott",
+        "the_bot": "Der Bott",
     }
     # The frame of a match: who throws first, the number of a leg and the score in legs.
     assert {
         key: said[key]
         for key in (
             *("gameon", "first_to_throw", "gameshot_set", "leg_leads", "leg_to"),
+            *("leads_1_0", "leads_2_1", "leads_4_3"),
             *("leg_zero", "legs_level_1", "legs_level_2", "legs_level_10"),
             *("gameshot_l1_n", "gameshot_l11_n"),
         )
@@ -429,6 +431,9 @@ async def test_a_generated_pack_has_every_call_of_the_caller(
         "leg_leads": "führt",
         "leg_to": "zu",
         "leg_zero": "null",
+        "leads_1_0": "führt 1 zu null.",
+        "leads_2_1": "führt 2 zu 1.",
+        "leads_4_3": "führt 4 zu 3.",
         "legs_level_1": "Ein Legg für beide.",
         "legs_level_2": "2 Leggs für beide.",
         "legs_level_10": "10 Leggs für beide.",

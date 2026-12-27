@@ -943,10 +943,15 @@ async def test_nobody_pays_for_what_a_voice_from_elsewhere_has_already(
     (pack / RECIPE).write_text(json.dumps(recipe), "utf-8")
     before = sounds_of(pack)
     client = await hass_ws_client(hass)
+    # The bot that plays counts as well.
+    await board.local.async_start_game(
+        501, names=["Alex"], bot_level=60, bot_name="Ida"
+    )
     origin = await origin_of(client, "Brian")
-    names = price(Recipe(), [Call("a", "Alex", None), Call("j", "J. R.", None)])
+    says = [Call("", name, None) for name in ("Alex", "J. R.", "Ida")]
+    names = price(Recipe(), says)
     assert origin["goes_on"] == ELEVEN
-    assert origin["adds"]["names"] == 2 and origin["adds"]["at_home"] is False
+    assert origin["adds"]["names"] == 3 and origin["adds"]["at_home"] is False
     assert names <= origin["adds"]["characters"] < 100
     # Without a limit, it says nothing at all.
     answer = await ask(client, "go_on_with_voice", language="en", pack="Brian")
@@ -957,7 +962,7 @@ async def test_nobody_pays_for_what_a_voice_from_elsewhere_has_already(
     answer = await ask(client, "go_on_with_voice", language="en", pack="Brian")
     assert answer["success"] is True
     await spoken(hass)
-    assert [asked["text"] for asked in eleven.asked] == ["Alex", "J. R."]
+    assert [asked["text"] for asked in eleven.asked] == ["Alex", "J. R.", "Ida"]
     spent = (await books(hass).async_of(ELEVEN)).spent
     assert spent <= origin["adds"]["characters"]
     # A new player, a new version of HomeDarts and a night without a game: nothing more.
@@ -967,7 +972,7 @@ async def test_nobody_pays_for_what_a_voice_from_elsewhere_has_already(
     assert not await voice_recorder.async_learns(hass)
     line = Line("Alex takes it!", Mood.EXCITED, ("alex",))
     assert await takes(hass).async_take(await async_mark(hass, "Brian"), line) is None
-    assert len(eleven.asked) == 2 and engine.rendered == []
+    assert len(eleven.asked) == 3 and engine.rendered == []
     assert before.items() <= sounds_of(pack).items()
     # Another tap says the new name, and only what has no sound yet.
     await record(hass, client, pack="Brian")

@@ -1254,7 +1254,7 @@ response_variable: sound
 
 ### Record a voice pack: `homedarts.generate_voice_pack`
 
-Records a [voice pack](scoreboard.md#voice-packs) with a text-to-speech engine of Home Assistant: every call of the caller, the great ones in several takes, in about 590 sounds, named as in the voice packs of darts-caller where it has the call, in `homedarts/voices` of the media folder. With [Piper](https://www.home-assistant.io/integrations/piper/), the voice never leaves your home. For administrators; automations can use it, too.
+Records a [voice pack](scoreboard.md#voice-packs) with a text-to-speech engine of Home Assistant: every call of the caller, the great ones in several takes, in about 600 sounds, named as in the voice packs of darts-caller where it has the call, in `homedarts/voices` of the media folder. With [Piper](https://www.home-assistant.io/integrations/piper/), the voice never leaves your home. For administrators; automations can use it, too.
 
 | Field | Values | Description |
 | --- | --- | --- |

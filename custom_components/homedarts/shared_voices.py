@@ -93,9 +93,9 @@ from .voice_package import (
 from .voice_recorder import (
     async_complete_voice,
     at_rest,
+    everybody_here,
     folder_for,
     keep_up,
-    players,
     refuse_busy,
     require_limit,
 )
@@ -303,13 +303,13 @@ async def _adds(
     mark = _adopted(engine, origin, home)
     sounds = await hass.async_add_executor_job(pack_sounds, folder, home) or {}
     voice = Voice(engine, card.language, card.voice)
-    names = await async_names(hass, voice, mark, players(hass)[0], sounds)
+    names = await async_names(hass, folder, voice, mark, everybody_here(hass), sounds)
     characters = None
     if await async_may_cost(hass, engine):
-        said = price(mark.recipe, names.calls(mark.recipe.feeling))
+        said = price(mark.recipe, names.calls)
         characters = math.ceil(said * known_price(hass, voice, mark.recipe.model))
     return {
-        "names": len(names.files),
+        "names": len(names.players),
         "characters": characters,
         "at_home": await async_at_home(hass, engine),
     }

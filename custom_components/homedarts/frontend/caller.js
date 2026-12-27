@@ -8,6 +8,7 @@ import { fill } from "./texts.js";
 import { GOLD, VISIT_COLORS } from "./board.js";
 import { dartKey, keyScore, visitThrows } from "./entities.js";
 import { hitBeds, newestVisit } from "./training.js";
+import { JOINED, nameSound, nameSounds, SENTENCE, soundName } from "./joints.js";
 import { CHECKOUT_DRILLS, cricketMarks, greatOf, guestPlace, playerName, targetBeds, upScore } from "./games.js";
 
 // What the caller says --------------------------------------------------------
@@ -552,7 +553,9 @@ export function voicePack(result) {
     const urls = Array.isArray(files) ? files.filter((url) => typeof url === "string" && url.startsWith("/media/")) : [];
     if (urls.length) sounds.set(key, urls);
   }
-  return sounds.size ? { sounds, recorded: result.recorded === true, names: result.names === true, language: result.language ?? null } : null;
+  if (!sounds.size) return null;
+  const { recorded, names, learns = names, language = null } = result;
+  return { sounds, recorded: recorded === true, names: names === true, learns: learns === true, language };
 }
 
 // The sounds of a bed in darts-caller's packs, the first one a pack has counting: t20, d16,
@@ -578,7 +581,8 @@ function targetSounds(target) {
 // out: nobody asked for a second voice between the calls of the first one.
 export const EXTRA_CALLS = ["game_on", "standing"];
 
-// The calls that are one sound, with the name of a player after it where the call has one.
+// The calls that are one sound, with the name of a player after it where the call has one, and the
+// mood of those that are no shout, as the packs say them, see pack_calls.py.
 const NAMED_SOUNDS = {
   on: "caller_on",
   bust: "busted",
@@ -588,14 +592,15 @@ const NAMED_SOUNDS = {
   draw: "draw",
   tie: "leg_tied",
 };
+const NAMED_MOODS = { limit_leg: "happy", limit_match: "happy" };
 
-// The file of a name is its plain lower case, not the key of a player: Weiß is weiß.
-const soundName = (words) => String(words).trim().toLowerCase();
+// The bot in a pack that lacks its first name, see pack_calls.py: like a name, it has a tone.
+export const THE_BOT = "the_bot";
 
-// The names of players in a call, as the keys of their sounds. Alone, nobody needs one, and a
-// pack gets none for a name of the bot: it has them already, or it says "Bot".
+// The names in a call, as the keys of their sounds, with the first name of the bot, which is as
+// new in its match as that of a guest. Alone, nobody needs one.
 export function callNames(call) {
-  if (call.bot || call.players < 2) return [];
+  if (call.players < 2) return [];
   return [call.name, call.first, call.second].filter(Boolean).map(soundName);
 }
 
@@ -609,7 +614,8 @@ export function inOneVoice(call, parts) {
 }
 
 // The parts of a call as a pack says them: its recorded sounds, and the words of a name it has
-// no sound for, whose file darts-caller names in lower case. Null when the pack cannot say the
+// no sound for, whose file darts-caller names in lower case. A name has the tone of what is said
+// with it, and a part the pause after it where that isn't the one of a comma, see joints.js. Null when the pack cannot say the
 // call, which the browser's voice then says whole. What a player requires is one sound, yr_40,
 // or you_require and the score, c_40 or 40. A dart is the sound of its bed or of its points,
 // a route the sounds of its beds, and a target bs_target_is and the target. For the calls
@@ -617,16 +623,25 @@ export function inOneVoice(call, parts) {
 export function callerSounds(call, has, t) {
   const sound = (key) => (has(key) ? { sound: key } : null);
   const one = (key) => (has(key) ? [{ sound: key }] : null);
-  // A name; the bot without a sound for its own is "Bot", where the pack says that.
-  const name = (words) => sound(soundName(words)) ?? (call.bot && sound("bot")) ?? { text: words };
-  // Who won, after the call that says so: the bot only by its own name, as "Game shot, and the match" is enough.
-  const winner = () => (call.name && (!call.bot || has(soundName(call.name))) ? [name(call.name)] : []);
+  // Parts that nobody would pause between.
+  const joined = (found) => found && found.map((part, index) => (index < found.length - 1 ? { ...part, pause: JOINED } : part));
+  // A name in a mood, before the rest of the sentence or, as its `end`, after it.
+  const name = (words, mood, end = false) => {
+    const key = nameSound(words, mood, !end, has);
+    return key ? { sound: key } : { text: words };
+  };
+  // Who won, after the call that says so: the bot only in the voice of the pack, as "Game shot, and the match"
+  // is enough.
+  const winner = (mood) => {
+    const who = call.name && name(call.name, mood, true);
+    return who && !(call.bot && who.text) ? [who] : [];
+  };
   // The player a call is for: unnamed players are sounds of their own.
-  const player = () => (!call.name && !call.bot && sound(`player_${call.place ?? call.player}`)) || name(said(call, t));
+  const player = (mood) => (!call.name && !call.bot && sound(`player_${call.place ?? call.player}`)) || name(said(call, t), mood);
   // The sound of a call and the name after it.
-  const called = (key) => {
+  const called = (key, mood = "shout") => {
     const words = one(key);
-    return words && [...words, ...winner()];
+    return words && [...words, ...winner(mood)];
   };
   // Every part the first of its sounds that the pack has; without one for each part, none.
   const parts = (choices) => {
@@ -640,29 +655,34 @@ export function callerSounds(call, has, t) {
     const score = call.remaining === undefined ? [] : [[`c_${call.remaining}`, String(call.remaining)]];
     return parts(saysLeft(call.route, call.remaining) ? score : [...score, ...call.route.map(bedSounds)]);
   }
-  if (call.kind === "target") return parts([["bs_target_is"], targetSounds(call.target)]);
+  if (call.kind === "target") return joined(parts([["bs_target_is"], targetSounds(call.target)]));
   if (call.kind === "score") return one(String(call.score));
   if (call.kind === "leg") {
     // "Game shot, and the second leg" is one sound or two; without its number, the leg is a leg.
     const leg = call.set ? one("gameshot_set") : (one(`gameshot_l${call.number}_n`) ?? parts([["gameshot"], [`leg_${call.number}`]]));
     const words = leg ?? one("gameshot");
-    return words && [...words, ...winner().filter((who) => !call.seen || who.sound)];
+    return words && [...words, ...winner("excited").filter((who) => !call.seen || who.sound)];
   }
   if (call.kind === "game_on") {
-    const on = one(call.match && has("matchon") ? "matchon" : "gameon") ?? [];
-    const who = call.players > 1 ? player() : {};
-    const first = who.sound ? [who, ...(one("first_to_throw") ?? [])] : [];
-    // A name alone says nothing.
-    return on.length || first.length > 1 ? [...first, ...on] : null;
+    const match = call.match && one("matchon");
+    const on = match || one("gameon") || [];
+    const who = call.players > 1 ? player("happy") : {};
+    const [begins] = who.sound ? (one("first_to_throw") ?? []) : [];
+    // A name alone says nothing. Before "Game on!", it calls somebody to the board.
+    if (!begins) return on.length ? [...(who.sound ? [who] : []), ...on] : null;
+    return [{ ...who, pause: JOINED }, ...(on.length ? [{ ...begins, pause: SENTENCE }, ...on] : [begins])];
   }
   if (call.kind === "standing") {
     if (call.legs === call.to) return one(`legs_level_${call.legs}`);
-    // The sound 0 is "No score".
-    const score = parts([["leg_leads"], [String(call.legs)], ["leg_to"], [call.to === 0 ? "leg_zero" : String(call.to)]]);
-    const who = player();
-    return score && who.sound ? [who, ...score] : null;
+    // From one breath where the pack has it. The sound 0 is "No score".
+    const score = one(`leads_${call.legs}_${call.to}`) ?? parts([["leg_leads"], [String(call.legs)], ["leg_to"], [call.to === 0 ? "leg_zero" : String(call.to)]]);
+    // Nobody leads without a name. The bot is "the bot" then, unlike in calls that go without: on the screen,
+    // it has one.
+    const own = player("calm");
+    const who = call.bot && !own.sound ? name(THE_BOT, "calm") : own;
+    return score && who.sound ? joined([who, ...score]) : null;
   }
-  if (call.kind in NAMED_SOUNDS) return called(NAMED_SOUNDS[call.kind]);
+  if (call.kind in NAMED_SOUNDS) return called(NAMED_SOUNDS[call.kind], NAMED_MOODS[call.kind]);
   // What a visit of Cricket or Baseball counted.
   const count = call.marks ?? call.runs;
   if (count !== undefined) return one(count === 0 ? "0" : `${call.kind}_${count}`);
@@ -672,19 +692,19 @@ export function callerSounds(call, has, t) {
   }
   if (call.kind === "tournament_next") {
     const between = parts([["next_match"], ["against"]]);
-    return between && [between[0], name(call.first), between[1], name(call.second)];
+    return between && [between[0], ...joined([name(call.first, "calm"), between[1], name(call.second, "calm", true)])];
   }
-  if (call.kind === "tournament_won") return has("wins_tournament") ? [name(call.name), sound("wins_tournament")] : null;
+  if (call.kind === "tournament_won") return has("wins_tournament") ? joined([name(call.name, "shout"), sound("wins_tournament")]) : null;
   // What is left is a score that a player requires or leaves.
   const requires = call.kind === "require";
   const left = requires ? call.remaining : call.leave;
   const score = sound(`c_${left}`) ?? sound(String(left));
   const lead = requires ? "you_require" : "leave_yourself";
   if (score && call.whisper) return [score];
-  if (score && call.brief) return [player(), score];
-  const words = (requires && one(`yr_${left}`)) || (has(lead) && score ? [{ sound: lead }, score] : null);
+  if (score && call.brief) return [player("calm"), score];
+  const words = (requires && one(`yr_${left}`)) || (has(lead) && score ? joined([{ sound: lead }, score]) : null);
   // Alone, nobody needs a name; in a match, unnamed players have a number.
-  return words && call.players > 1 ? [player(), ...words] : words;
+  return words && call.players > 1 ? [player("calm"), ...words] : words;
 }
 
 // The files that the calls of a card may need in this game, a list for each sound and the
@@ -701,7 +721,7 @@ export function soundsAhead({ sounds }, { mode, seats }, options) {
   const counts = mode === "cricket" ? ["0", ...numbers(1, 9, "marks_")] : [...numbers(20, 100), "140", "180", ...numbers(0, 19), ...numbers(101, 180)];
   const requires = ["x01", "drill"].includes(mode) ? [...numbers(2, 170, "yr_"), ...numbers(2, 170, "c_")] : [];
   const keys = [
-    ...seats.flatMap(({ name }) => (name ? [soundName(name)] : [])),
+    ...seats.flatMap(({ name }) => (name ? nameSounds(name) : [])),
     ...["busted", "gameshot", "matchshot", "matchon", "gameon", "first_to_throw", "you_require"],
     ...(aims ? beds : []),
     ...counts,
@@ -709,7 +729,9 @@ export function soundsAhead({ sounds }, { mode, seats }, options) {
     ...numbers(1, 11, "gameshot_l", "_n"),
     ...numbers(1, 11, "leg_"),
     ...numbers(1, 10, "legs_level_"),
-    ...["leg_leads", "leg_to", "leg_zero", "gameshot_set", "draw", "leg_tied", "bot"],
+    ...[1, 2, 3, 4].flatMap((legs) => numbers(0, legs - 1, `leads_${legs}_`)),
+    ...["leg_leads", "leg_to", "leg_zero", "gameshot_set", "draw", "leg_tied"],
+    ...(seats.some(({ bot }) => bot) ? nameSounds(THE_BOT) : []),
   ];
   return [...new Set(keys)].map((key) => sounds.get(key)).filter(Boolean);
 }

@@ -161,7 +161,9 @@ def _best(
     def after(bed: str) -> float:
         # In Golf, only the last dart counts; elsewhere, their order doesn't matter.
         beds = bed if kind == Golf.kind else "".join(sorted(landed + bed))
-        return _best(kind, number, stake, beds, left - 1, throws)[0]
+        # Once a dart has hit, nothing is at stake: the same for all points, so known soon.
+        risk = 0 if beds.strip(ELSEWHERE) else stake
+        return _best(kind, number, risk, beds, left - 1, throws)[0]
 
     worth = {bed: after(bed) for bed in MARKS_OF}
     aims = {

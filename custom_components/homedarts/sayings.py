@@ -312,8 +312,11 @@ def _parts(saying: Saying) -> list[tuple[str, str]]:
     key, around = f"say_{saying.id}", PLACES.split(saying.say)[::2]
     if len(around) == 1:
         return [(key, saying.say)]
-    # The marks behind a name belong to it: a voice would stumble over them.
+    # The marks behind a name belong to it: a voice would stumble over them. And words that
+    # lead to a name end with a comma, as a voice lets the last word of anything else fall.
     parts = [part.lstrip(" ,.:;!?…").rstrip() for part in around]
+    before = [f"{part}," if part[-1:].isalnum() else part for part in parts[:-1]]
+    parts = [*before, parts[-1]]
     spoken = [part for part in parts if any(letter.isalpha() for letter in part)]
     return [(f"{key}_{number}", part) for number, part in enumerate(spoken, 1)]
 

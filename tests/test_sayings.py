@@ -217,9 +217,10 @@ def test_a_name_is_said_between_recorded_parts():
     )
     assert parts[f"say_{front.id}_1"] == "Letzter Aufruf:"
     assert f"say_{front.id}_2" not in parts
-    # The host names whoever plays against somebody as well, or alone.
+    # The host names whoever plays against somebody as well, or alone. Words that lead to a
+    # name end with a comma, so that the voice goes on.
     both, other = "say_de_host_match_01", "say_de_host_between_06"
-    assert (parts[f"{both}_1"], parts[f"{both}_2"][:3]) == ("gegen", "Ich")
+    assert (parts[f"{both}_1"], parts[f"{both}_2"][:3]) == ("gegen,", "Ich")
     assert parts[f"{other}_1"].startswith("jetzt")
 
 

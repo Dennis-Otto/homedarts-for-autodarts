@@ -98,6 +98,7 @@ from .voice_recorder import (
     RECORDING_CHANGED,
     async_complete_voice,
     async_learns,
+    async_learns_names,
     async_names_changed,
     async_pack_samples,
     async_reason,
@@ -329,8 +330,9 @@ async def ws_voice_pack(
 ) -> None:
     """Every sound of a voice pack by its key, with the addresses the scoreboard
     loads them from with its login, whether the integration recorded it, here or in the home
-    that shared it, and in which language of the integration, and whether it gets the names of
-    the players; not found for a pack without sounds."""
+    that shared it, and in which language of the integration, whether it gets the names of the
+    players, and whether it learns a new one by itself; not found for a pack without
+    sounds."""
     pack = msg["pack"]
     mark = await async_mark(hass, pack) or await async_shared_pack(hass, pack)
     sounds = await async_voice_pack(hass, msg["pack"], mark)
@@ -347,6 +349,7 @@ async def ws_voice_pack(
             "recorded": mark is not None,
             "language": speaks(mark.voice.language) if mark and mark.voice else None,
             "names": mark is not None and mark.speaks_names,
+            "learns": await async_learns_names(hass, mark),
         },
     )
 
@@ -846,6 +849,8 @@ async def ws_keep_voice(
         # What somebody allows an engine that may cost, for everything that it says from then
         # on. Without a limit, now or from before, it is refused.
         vol.Optional("budget"): ALLOWS,
+        # Every name that the bot can have: with a new voice as well, of a pack only them.
+        vol.Optional("bots", default=False): bool,
     }
 )
 @websocket_api.require_admin
@@ -866,10 +871,11 @@ async def ws_record_voice(
                 msg["feeling"],
                 voice.get("model"),
                 msg.get("budget"),
+                bots=msg["bots"],
             )
         else:
             pack = msg.get("pack", "")
-            await async_complete_voice(hass, pack, language)
+            await async_complete_voice(hass, pack, language, bots=msg["bots"])
     except HomeAssistantError as err:
         reason = await async_reason(hass, err, language)
         connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)

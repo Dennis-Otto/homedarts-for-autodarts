@@ -47,8 +47,10 @@ export const PACKS = [
   { pack: 'by "me" <b>', sounds: 419, recorded: true, missing: 57, own: 0 },
   { pack: "russ-bray", sounds: 600, recorded: false, missing: 0, own: 0 },
 ];
+// What the other names of the bot count: here, a voice has them all.
+export const NO_BOTS = { sober: 0, lively: 0, party: 0 };
 // Free for whoever has it.
-const FREE = { costs: false, characters: null, account: null, more: null, budget: null };
+const FREE = { costs: false, characters: null, bots: null, account: null, more: null, budget: null };
 // What an engine that may cost may say, before somebody has said anything.
 export const nothing = (engine) => ({ engine, limit: null, spent: 0, grows: false, names: false, show: 0 });
 export const PIPER = {
@@ -63,7 +65,7 @@ export const PIPER = {
   ...FREE,
 };
 const PLAIN = { language: "en", voice: null, name: null, moods: [] };
-export const CLOUD = { engine: "tts.cloud", name: "Cloud <i>", platform: "cloud", at_home: false, voices: [PLAIN], ...FREE, costs: true, characters: { sober: 4100, lively: 5200, party: 5600 }, budget: nothing("tts.cloud") };
+export const CLOUD = { engine: "tts.cloud", name: "Cloud <i>", platform: "cloud", at_home: false, voices: [PLAIN], ...FREE, costs: true, characters: { sober: 4100, lively: 5200, party: 5600 }, bots: NO_BOTS, budget: nothing("tts.cloud") };
 export const ELEVEN = {
   engine: "tts.eleven",
   name: "ElevenLabs",
@@ -75,6 +77,7 @@ export const ELEVEN = {
   ],
   costs: true,
   characters: { sober: 4100, lively: 6400, party: 7100 },
+  bots: NO_BOTS,
   account: {
     models: [
       { id: "eleven_v4", name: "Eleven v4", price: 1 },

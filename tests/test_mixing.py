@@ -40,15 +40,59 @@ def level(samples: array, begin: float, end: float) -> float:
     return max(map(abs, piece), default=0) / 32767
 
 
+def mean(samples: array) -> float:
+    """How loud a sound is, as the root mean square."""
+    return math.sqrt(sum(value * value for value in samples) / len(samples)) / 32767
+
+
 def test_a_sound_loses_the_silence_around_it_and_gets_the_loudness_of_all():
     quiet = array("h", [*silence(300), *tone(500, 0.05), *silence(400)])
     even = shaped(quiet, even=True)
     # A breath stays on both sides, so that no consonant is cut off.
     assert milliseconds(len(even)) == pytest.approx(550, abs=2)
-    mean = math.sqrt(sum(value * value for value in even) / len(even)) / 32767
-    assert mean == pytest.approx(0.12, abs=0.01)
+    assert mean(even[441:-1764]) == pytest.approx(0.14, abs=0.005)
     # A pack that somebody else made stays as loud as its maker wanted.
     assert level(shaped(quiet, even=False), 0, 600) == pytest.approx(0.05, abs=0.001)
+
+
+def test_a_breath_goes_and_a_consonant_stays():
+    breath, consonant = tone(400, 0.02), tone(100, 0.03)
+    said = array("h", [*breath, *silence(200), *consonant, *tone(500, 0.5)])
+    # What is quiet right before the first loud moment belongs to the word.
+    assert milliseconds(len(shaped(said, even=True))) == pytest.approx(610, abs=20)
+
+
+def test_a_soft_word_stays_where_the_sentence_begins_and_ends():
+    """21 decibels quieter than the loudest word, and a fifth of a second away from it."""
+    soft, word = tone(400, 0.045), tone(600, 0.5)
+    said = array("h", [*soft, *silence(200), *word, *silence(300), *soft])
+    kept = shaped(said, even=True)
+    assert milliseconds(len(kept)) == milliseconds(len(said)) == 1900
+    # It makes the sentence no louder.
+    assert level(kept, 700, 1100) == pytest.approx(
+        level(shaped(word, even=True), 0, 600)
+    )
+
+
+def test_a_pause_in_a_sentence_makes_it_no_quieter_than_a_word():
+    word = tone(300, 0.2)
+    sentence = array("h", [*word, *silence(600), *word])
+    loud = [mean(shaped(one, even=True)[441:13_000]) for one in (word, sentence)]
+    assert loud[0] == pytest.approx(loud[1], rel=0.05)
+
+
+def test_the_parts_of_a_call_are_as_loud_as_the_quietest_can_be():
+    """A click can't get as loud as a word, so the word beside it gets quieter."""
+    word = shaped(tone(400, 0.3), even=True)
+    click = array("h", [*tone(2, 0.9), *tone(380, 0.05)])
+    quiet = shaped(click, even=True)
+    mix = mixed([Voice(word, 100, even=True), Voice(quiet, even=True)], [])
+    parts = [mix.samples[: len(word)], mix.samples[len(word) + 4410 :]]
+    assert mean(parts[1]) == pytest.approx(mean(quiet), rel=0.02)
+    assert mean(parts[0]) < 0.8 * mean(word)
+    # One that isn't even with the others stays as it is.
+    alone = mixed([Voice(word), Voice(quiet, even=True)], [])
+    assert mean(alone.samples[: len(word)]) == pytest.approx(mean(word), rel=0.01)
 
 
 def test_no_sound_gets_louder_than_it_can():

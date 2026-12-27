@@ -208,15 +208,42 @@ async def test_somebodys_own_name_stays_also_when_a_player_comes_and_goes(
     assert names_of(pack).keys() == {"j. r."}
     [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
     assert (listed["own"], listed["missing"]) == (2, 0)
-    # Also without a recording in between.
+    # Also without a recording in between, and in a file that is called otherwise.
     odd = pack / f"{names_of(pack)['j. r.']}.mp3"
     odd.write_bytes(mine)
+    await board.local.async_set_daily_goal(400)
+    await voice_recorder.async_keep_packs(hass)
+    assert odd.read_bytes() == mine
+    await record(hass, client, voice=VOICE)
+    await record(hass, client, pack=PACK)
+    assert odd.read_bytes() == mine
+    # It is still heard as that of the player.
+    sounds = (await ask(client, "voice_pack", pack=PACK))["result"]["sounds"]
+    assert odd.name in sounds["j. r."][0] and "alex" in sounds
     for player in ("Kim", "Alex", "J. R."):
         await board.local.async_delete_player(player)
     await spoken(hass)
     for path in (pack / "kim.mp3", pack / "alex.mp3", odd):
         assert path.read_bytes() == mine
     assert names_of(pack) == {}
+
+
+async def test_somebodys_own_name_of_the_same_size_stays_as_well(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+):
+    """Nobody tells by the size: what is in it does before the engine says the name anew."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    path = board.folder / PACK / "alex.mp3"
+    mine = path.read_bytes()[::-1]
+    path.write_bytes(mine)
+    names = [{"name": "Alex", "spoken": "Alexx"}]
+    assert (await ask(client, "save_voice_names", names=names))["success"]
+    await spoken(hass)
+    assert path.read_bytes() == mine
+    assert names_of(board.folder / PACK).keys() == {"j. r."}
 
 
 async def test_the_action_leaves_the_names_of_the_recording_before_behind(
@@ -514,7 +541,8 @@ async def test_after_a_power_failure_nothing_half_done_counts_as_somebodys_own(
     for path, content in cut.items():
         path.write_bytes(content)
     [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
-    assert (listed["own"], listed["missing"]) == (0, SOUNDS)
+    # The names of both players as well.
+    assert (listed["own"], listed["missing"]) == (0, SOUNDS + 2)
     engine.rendered.clear()
     await record(hass, client, voice=VOICE, feeling="sober")
     said = words(pack)
@@ -624,7 +652,8 @@ def fails(engine, error: Exception, times: int = 1000):  # noqa: F811
     audio, asked = engine.audio, []
 
     async def failing(hass, media_id):
-        asked.append(media_id)
+        # A name may have the same words in two moods.
+        asked.append(f"{media_id} {engine.asked[-1]['options']}")
         if len(asked) <= times:
             raise error
         return await audio(hass, media_id)

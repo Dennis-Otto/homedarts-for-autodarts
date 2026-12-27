@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { $, $$, settle, timers, window } from "./dom.mjs";
-import { allow, change, chosen, CLOUD, CONNECT, ELEVEN, freshVoice, GUIDE, heard, nothing, PACKS, picker, PIPER, rows, samples, task, VOICE_FIELD_ELEMENT } from "./voice-picker.mjs";
+import { allow, change, chosen, CLOUD, CONNECT, ELEVEN, freshVoice, GUIDE, heard, NO_BOTS, nothing, PACKS, picker, PIPER, rows, samples, task, VOICE_FIELD_ELEMENT } from "./voice-picker.mjs";
 
 const { document } = window;
 
@@ -162,7 +162,7 @@ test("a voice that may cost says so, and whether it says new names by itself", a
   assert.doesNotMatch(piper.textContent, /charge/);
   assert.match(cloud.textContent, /Its provider may charge money or credits for every call and every sample\./);
   const names = allow(element, "names");
-  assert.match(names.closest("label").textContent, /each costs a few characters, which count to the limit above/);
+  assert.match(names.closest("label").textContent, /of new players and of the bot by itself, as soon as they play: each costs up to about 120 characters, once, which count to the limit above/);
   assert.equal(names.checked, true);
   change(names, false);
   change(allow(element, "grows", "no"), true);
@@ -479,7 +479,7 @@ test("a voice that ElevenLabs switches off says until when, in the list and once
 
 test("a voice that costs more than its model says so in the list, and its number counts it", async () => {
   const [brian, anna] = ELEVEN.voices;
-  const recorded = { model: "eleven_v4", characters: { sober: 100, lively: 200, party: 300 } };
+  const recorded = { model: "eleven_v4", characters: { sober: 100, lively: 200, party: 300 }, bots: NO_BOTS };
   const voices = [{ ...brian, rate: 1 }, { ...anna, rate: 1.5 }, { ...anna, voice: "c1", name: "Carl", rate: 2, recorded, until: "2026-12-31" }];
   const { element, press } = await picker({ engines: [{ ...ELEVEN, voices }] });
   await press("Record a better voice");
@@ -555,6 +555,57 @@ test("before anything is spent, the settings say how much, and somebody sets the
     feeling: "lively",
     budget: { limit: 1500, grows: true, names: true, show: 0 },
   });
+});
+
+test("all names of the bot come with a tap, which says what they count", async () => {
+  const budget = { engine: "tts.eleven", limit: 9000, spent: 100, grows: false, names: true, show: 0, missing: 0 };
+  const brian = { pack: "Brian en", sounds: 300, recorded: true, missing: 0, own: 0, budget, bots: { names: 38, characters: 2600 } };
+  const anna = { ...brian, pack: "Anna en", budget: { ...budget, limit: null } };
+  const whole = { ...brian, pack: "Carl en", bots: { names: 0, characters: 0 } };
+  const { element, press, asked, told } = await picker({ packs: [brian, anna, whole] });
+  const taps = () => $$(element, "[data-bots]").map((one) => one.textContent);
+  assert.deepEqual(taps(), ["Record names of the bot: 38 (2,600 characters)", "Record names of the bot: 38 (2,600 characters)"]);
+  $$(element, "[data-bots]")[0].click();
+  await settle();
+  const record = { type: "homedarts/record_voice", language: "en", bots: true };
+  assert.deepEqual(asked.filter(({ type }) => type === record.type), [{ ...record, pack: "Brian en" }]);
+  // Nobody taps a second time while it is recorded.
+  told.tell({ pack: "Brian en", done: 1, total: 38, state: "recording", error: null });
+  await settle();
+  assert.deepEqual(taps(), []);
+  told.tell({ pack: "Brian en", done: 38, total: 38, state: "done", error: null });
+  await settle();
+  // Without a limit, somebody sets one first, and then the same comes.
+  $$(element, "[data-bots]")[1].click();
+  await settle();
+  assert.equal(asked.filter(({ type }) => type === record.type).length, 1);
+  await change(allow(element, "limit"), "3000");
+  change(allow(element, "grows", "no"), true);
+  await press("Save limit and record");
+  assert.deepEqual(asked.filter(({ type }) => type === record.type).at(-1), { ...record, pack: "Anna en" });
+});
+
+test("a new voice says all names of the bot only where somebody wants them", async () => {
+  const bots = { sober: 170, lively: 2700, party: 3400 };
+  const [brian, ...others] = ELEVEN.voices;
+  const { element, press, asked } = await picker({ engines: [{ ...ELEVEN, bots, voices: [{ ...brian, rate: 2 }, ...others] }] });
+  await press("Record a better voice");
+  const text = () => $(element, ".engine").textContent.replace(/\s+/g, " ");
+  const tick = () => $(element, "input[name=bots]");
+  assert.equal(tick().checked, false);
+  assert.match(text(), /All of it counts 12,800 characters\./);
+  assert.match(text(), /Record every name that the bot can have as well: 5,400 characters more/);
+  await change(tick(), true);
+  assert.equal(tick().checked, true);
+  assert.match(text(), /All of it counts 18,200 characters\./);
+  await change(tick(), false);
+  assert.match(text(), /All of it counts 12,800 characters\./);
+  await change(tick(), true);
+  await change(allow(element, "limit"), "20000");
+  change(allow(element, "grows", "no"), true);
+  await press("Record this voice");
+  const { bots: wants } = asked.find(({ type }) => type === "homedarts/record_voice");
+  assert.equal(wants, true);
 });
 
 test("sentences with the names of an evening are said in one go for whoever wants them", async () => {
@@ -714,7 +765,7 @@ test("a limit that somebody is typing outlives whatever comes meanwhile", async 
 
 test("the number before a tap is that of what is still to be recorded", async () => {
   const [brian, ...others] = ELEVEN.voices;
-  const left = (model, lively) => ({ ...brian, recorded: { model, characters: { sober: 0, lively, party: 5000 } } });
+  const left = (model, lively) => ({ ...brian, recorded: { model, characters: { sober: 0, lively, party: 5000 }, bots: NO_BOTS } });
   const engine = (voice, budget) => ({ ...ELEVEN, voices: [voice, ...others], budget: { ...nothing("tts.eleven"), ...budget } });
   const shows = async (one) => {
     const { element, press } = await picker({ engines: [one] });
@@ -738,7 +789,7 @@ test("the number before a tap is that of what is still to be recorded", async ()
   assert.match(done.text(), /This voice has everything already\. Recording it once more counts nothing\./);
   assert.equal(allow(done.element, "limit").value, "1000");
   // Nor does the limit begin with more than the account has in a month, and what it has left counts.
-  const full = await shows({ ...engine(brian, {}), characters: { sober: 1, lively: 12_400, party: 1 } });
+  const full = await shows({ ...engine(brian, {}), characters: { sober: 1, lively: 12_400, party: 1 }, bots: NO_BOTS });
   assert.equal(allow(full.element, "limit").value, "10000");
   assert.match(full.text(), /All of it counts 12,400 characters\. 8,200 characters of that still fit into this month/);
 });
@@ -746,7 +797,7 @@ test("the number before a tap is that of what is still to be recorded", async ()
 test("an account that tells little, and an engine whose price nobody here knows", async () => {
   const silent = { ...ELEVEN, account: { models: [ELEVEN.account.models[0]], left: null, limit: null, resets: null } };
   const undated = { ...ELEVEN, engine: "tts.other", budget: nothing("tts.other"), account: { ...silent.account, left: 5, limit: 10, extends: true } };
-  const paid = { ...CLOUD, engine: "tts.paid", budget: nothing("tts.paid"), platform: "openai_conversation", characters: { sober: 1, lively: 999, party: 3 } };
+  const paid = { ...CLOUD, engine: "tts.paid", budget: nothing("tts.paid"), platform: "openai_conversation", characters: { sober: 1, lively: 999, party: 3 }, bots: NO_BOTS };
   const { element, press, asked } = await picker({ engines: [silent, undated, paid] });
   await press("Record a better voice");
   const [first, second, third] = $$(element, ".engine").map((engine) => engine.textContent);
