@@ -1077,6 +1077,21 @@
     "voice_pack_level_one": {
       "message": "Ein Leg für beide."
     },
+    "voice_pack_fever_near": {
+      "message": "Es wird heiß hier! Das Partymeter ist fast voll!"
+    },
+    "voice_pack_fever": {
+      "message": "Party-Fieber! Ab dem nächsten Dart: sechzig Sekunden Gold!"
+    },
+    "voice_pack_countdown": {
+      "message": "Zehn, Neun, Acht, Sieben, Sechs, Fünf, Vier, Drei, Zwei, Eins"
+    },
+    "voice_pack_fever_over": {
+      "message": "Und aus! Das Fieber ist vorbei. Einmal durchatmen!"
+    },
+    "voice_pack_bows": {
+      "message": "Und jetzt alle noch einmal auf die Bühne! Applaus!"
+    },
     "voice_pack_name": {
       "message": "Das Voice-Pack {pack} hat keinen gültigen Ordnernamen: bis zu 64 Buchstaben, Ziffern, Leerzeichen, Punkte, Bindestriche und Unterstriche, die mit einem Buchstaben oder einer Ziffer beginnen und enden."
     },

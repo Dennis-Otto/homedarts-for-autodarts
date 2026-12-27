@@ -16,7 +16,7 @@ from .moods import Feeling, Mood, felt, pointed
 from .practice import MAX_LEGS, MAX_PLAYERS
 from .sayings import UNFILTERED, recordings
 from .spelling import spelled, well_said
-from .takes import DRAWN, LEG, TAKEN_LEGS, TAKES
+from .takes import DRAWN, LEG, PARTY_TAKES, TAKEN_LEGS, TAKES, Take
 
 # The bot where a pack lacks its first name: as a word of its own, and in the middle of a
 # sentence, as the names of players have it, see pack_names.py.
@@ -42,6 +42,19 @@ MORE_CALLS = {
     "leg_zero": "voice_pack_zero",
     "legs_level_1": "voice_pack_level_one",
 }
+# What the caller has to say at a party, and the message with the words of its first take: the
+# meter of the evening is nearly full, the sixty seconds of its fever begin with the next dart
+# and are over, and everybody who brought them takes a bow after the match. A referee says
+# none of it.
+PARTY_CALLS = {
+    "fever": "voice_pack_fever",
+    "fever_over": "voice_pack_fever_over",
+    "fever_near": "voice_pack_fever_near",
+    "bows": "voice_pack_bows",
+}
+# He counts the last seconds of the fever down, from count_10 on, and calls the last of them
+# out loud.
+COUNTDOWN, COUNTED_LOUD = 10, 3
 # The legs of a match that have a number in "Game shot, and the second leg", as many as the
 # languages have words for, see voice_pack_ordinals; whatever comes after them is a leg.
 NUMBERED_LEGS = 11
@@ -73,6 +86,10 @@ _MOODS = {
     "limit_match": Mood.HAPPY,
     "wins_tournament": Mood.SHOUT,
     "caller_on": Mood.HAPPY,
+    "fever": Mood.SHOUT,
+    "fever_over": Mood.HAPPY,
+    "fever_near": Mood.EXCITED,
+    "bows": Mood.EXCITED,
     THE_BOT: Mood.SHOUT,
     "bullseye": Mood.HAPPY,
 }
@@ -106,6 +123,8 @@ def _mood(key: str) -> Mood:
     kind, _, count = key.partition("_")
     if kind == "gameshot":
         return Mood.EXCITED
+    if kind == "count":
+        return Mood.EXCITED if int(count) > COUNTED_LOUD else Mood.SHOUT
     if kind in ("marks", "runs") and int(count) > 3:
         return Mood.EXCITED if int(count) > 5 else Mood.HAPPY
     return Mood.CALM
@@ -168,6 +187,16 @@ def pack_words(say: dict[str, str]) -> dict[str, str]:
     return words
 
 
+def party_words(say: Mapping[str, str]) -> dict[str, str]:
+    """The words of every call for a party, by its key, the most useful first."""
+    counted = say["voice_pack_countdown"].split(", ")
+    # A language with too few numbers counts none, and says none twice.
+    numbers = [*counted, *[""] * COUNTDOWN][:COUNTDOWN]
+    down = zip(range(COUNTDOWN, 0, -1), numbers, strict=True)
+    words = {key: say[text] for key, text in PARTY_CALLS.items()}
+    return words | {f"count_{number}": word for number, word in down}
+
+
 def lead(say: Mapping[str, str], legs: int, others: int) -> str:
     """What follows the name of whoever leads."""
     to = say["voice_pack_zero"] if others == 0 else others
@@ -210,11 +239,11 @@ def _never() -> set[str]:
     return {*_numbers(NEVER_SCORED), *_numbers(NEVER_OUT, "yr_")}
 
 
-def _takes(say: dict[str, str], language: str) -> list[Call]:
+def _takes(say: dict[str, str], takes_of: Mapping[str, tuple[Take, ...]]) -> list[Call]:
     """The further takes of the great calls: all second ones, then the third ones."""
     counted = ordinals(say)[:TAKEN_LEGS]
     found = []
-    for key, takes in TAKES[language].items():
+    for key, takes in takes_of.items():
         for number, take in enumerate(takes, start=2):
             places = enumerate(counted, start=1) if key == LEG else [(0, "")]
             found += [
@@ -245,6 +274,14 @@ def _first_takes(say: dict[str, str], language: str, darts: bool) -> list[Call]:
     return [Call(key, words[key], _mood(key), drawn.get(key, "")) for key in order]
 
 
+def _party(say: dict[str, str], language: str) -> list[Call]:
+    """What a party needs besides, each call once before the further takes."""
+    drawn = DRAWN[language]
+    words = party_words(say).items()
+    first = [Call(key, text, _mood(key), drawn.get(key, "")) for key, text in words]
+    return [*first, *_takes(say, PARTY_TAKES[language])]
+
+
 def _sayings(language: str, cheek: str) -> list[Call]:
     """What the caller has to say besides the numbers, up to a level, see sayings.py."""
     return [
@@ -271,11 +308,11 @@ def pack_calls(
     if feeling is not Feeling.SOBER:
         useful, never = len(_by_worth(darts)), len(calls) - len(_never())
         sayings = _sayings(language, cheek) if cheek else []
-        takes = _takes(say, language)
+        takes = _takes(say, TAKES[language])
         # An engine may stop at the limit of a month: without a call the caller falls
         # silent in a game, and without a saying nobody misses anything.
         said = [*calls[:useful], *takes, *calls[useful:never]]
-        calls = [*said, *sayings, *calls[never:]]
+        calls = [*said, *_party(say, language), *sayings, *calls[never:]]
         # The numbers of the loud scores once more, for what is left.
         lefts = _numbers(range(LOUD_SCORES, HIGHEST_OUT + 1))
         calls += [Call(f"c_{left}", left) for left in lefts]

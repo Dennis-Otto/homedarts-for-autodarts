@@ -1077,6 +1077,21 @@
     "voice_pack_level_one": {
       "message": "Een leg voor allebei."
     },
+    "voice_pack_fever_near": {
+      "message": "Het wordt heet hier! De feestmeter is bijna vol!"
+    },
+    "voice_pack_fever": {
+      "message": "Feestkoorts! Vanaf de volgende pijl: zestig gouden seconden!"
+    },
+    "voice_pack_countdown": {
+      "message": "Tien, Negen, Acht, Zeven, Zes, Vijf, Vier, Drie, Twee, Eén"
+    },
+    "voice_pack_fever_over": {
+      "message": "Tijd! De koorts is voorbij. Even ademhalen!"
+    },
+    "voice_pack_bows": {
+      "message": "En nu iedereen nog één keer het podium op! Applaus!"
+    },
     "voice_pack_name": {
       "message": "Het stempakket {pack} heeft geen geldige mapnaam: tot 64 letters, cijfers, spaties, punten, streepjes en underscores, die met een letter of een cijfer beginnen en eindigen."
     },

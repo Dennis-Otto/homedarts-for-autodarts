@@ -4,7 +4,7 @@ recording in the background, and the names of the players that follow the profil
 import asyncio
 import base64
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -28,6 +28,7 @@ from custom_components.homedarts import (
 from custom_components.homedarts.bot_names import BOT_NAMES
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.moods import Feeling, Mood, Way
+from custom_components.homedarts.pack_calls import party_words
 from custom_components.homedarts.pack_files import (
     MARK,
     RECIPE,
@@ -741,8 +742,9 @@ async def test_the_calls_of_an_update_come_by_themselves_while_nobody_plays(
     # As a release before 2.20 left it, but for a call of the user's own.
     said = recipe_of(pack)["sounds"]
     (pack / RECIPE).unlink()
+    party = party_words(defaultdict(str))
     later = [*pack.glob("*+*.mp3"), *pack.glob("c_*.mp3"), *pack.glob("say_*.mp3")]
-    for file in later:
+    for file in [*later, *(pack / f"{call}.mp3" for call in party)]:
         file.unlink()
     for file, text in OLD.items():
         (pack / f"{file}.mp3").write_bytes(b"ID3 " + text.encode())
@@ -764,6 +766,7 @@ async def test_the_calls_of_an_update_come_by_themselves_while_nobody_plays(
     await spoken(hass)
     now = words(pack)
     assert {file: now[file] for file in RENEWED} == RENEWED and now["draw"]
+    assert party.keys() <= now.keys()
     assert not (pack / "gameshot.mp3").exists() and (pack / "gameshot+2.mp3").exists()
     # Each once, and nothing whose words are the same. Some sayings share the words beside
     # a name, such as "gegen".

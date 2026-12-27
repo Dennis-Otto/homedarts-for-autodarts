@@ -1077,6 +1077,21 @@
     "voice_pack_level_one": {
       "message": "Une manche partout."
     },
+    "voice_pack_fever_near": {
+      "message": "Il fait chaud ici\u00a0! La jauge de fête est presque pleine\u00a0!"
+    },
+    "voice_pack_fever": {
+      "message": "C'est la fièvre\u00a0! Dès la prochaine fléchette, soixante secondes en or\u00a0!"
+    },
+    "voice_pack_countdown": {
+      "message": "Dix, Neuf, Huit, Sept, Six, Cinq, Quatre, Trois, Deux, Un"
+    },
+    "voice_pack_fever_over": {
+      "message": "Terminé\u00a0! La fièvre est retombée. On respire\u00a0!"
+    },
+    "voice_pack_bows": {
+      "message": "Et maintenant, tout le monde revient sur scène\u00a0! Applaudissements\u00a0!"
+    },
     "voice_pack_name": {
       "message": "Le pack de voix {pack} n'a pas de nom de dossier valide\u00a0: jusqu'à 64 lettres, chiffres, espaces, points, tirets et tirets bas, qui commencent et finissent par une lettre ou un chiffre."
     },

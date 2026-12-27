@@ -460,10 +460,10 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 | Was er sagt | Zeichen |
 | --- | --- |
 | **Sachlich**, nur was ein Schiedsrichter sagt | 5.200 |
-| **Lebendig**, ohne Sprüche | 7.400 |
-| mit den netten Sprüchen | 27.000 |
-| auch mit den frechen | 34.500 |
-| ohne Filter | 38.500 |
+| **Lebendig**, ohne Sprüche | 8.500 |
+| mit den netten Sprüchen | 28.500 |
+| auch mit den frechen | 36.000 |
+| ohne Filter | 40.000 |
 | **Party** statt **Lebendig**, dazu | 1.700 |
 
 Die Zeichen eines kostenlosen Kontos reichen also im ersten Monat für die Namen, alle Punkte und die ersten Sprüche, und in den Monaten danach für den Rest. Genau zählen es die Einstellungen, bevor du aufnimmst, für deine Sprache und deine Wahl. Mit einem kostenlosen Konto geht aber nicht jede Stimme von ElevenLabs:
@@ -602,6 +602,7 @@ Eine aufgenommene Stimme ist ein Voice-Pack, und die Packs von anderen sind es a
 | Nur in Packs, die HomeDarts aufnimmt: Cricket und Baseball | `marks_1` bis `marks_9`, `runs_1` bis `runs_9`; eine Zahl, die Hidden Cricket zeigt, `shown_17`; die Zahlen von Random Cricket `numbers`, `s20`, `s15` und so weiter, `and_the_bull` |
 | Nur dort: Legs, Matches und Turniere | `gameshot_set` für einen Satz; der Stand in Legs mit einem Namen und `leads_2_1`, oder `leg_leads`, `2`, `leg_to` und `1` oder `leg_zero`, oder `legs_level_2` ohne Namen; `draw`, `leg_tied`, `limit_leg` und `limit_match` für das Rundenlimit, `next_match`, ein Name, `against` und ein Name, ein Name und `wins_tournament` |
 | Nur dort: ein [Spruch](#mehr-als-zahlen-sprüche) | `say_` und seine Kennung, etwa `say_de_bust_01`; steht der Name eines Spielers darin, die Teile um den Namen, `say_de_wait_01_1` |
+| Nur dort, und nicht in einem sachlichen: eine Party | `fever_near`, `fever` und `fever_over` für das Fieber des Abends, `count_10` bis `count_1` für seine letzten Sekunden, `bows` für die Verbeugung nach einem Match. Das Scoreboard sagt sie noch nicht |
 | Nur dort: alles andere | `leave_yourself` und eine Punktzahl, `bs_any_triple`, `player_1` bis `player_4` für Spieler ohne Namen, `the_bot` und `the_bot_calm_on` für einen Bot, dessen Name fehlt, `caller_on` |
 
 Die Dateien sind `.mp3`, `.wav`, `.ogg` oder `.flac`, auch in Ordnern des Packs. Eine Ansage mit mehreren Dateien, etwa `gameshot.mp3` und `gameshot+2.mp3`, spielt eine davon nach Zufall, wie bei darts-caller. Jede Ansage, für die das Pack keine Datei hat, etwa die Marks einer Cricket-Aufnahme bei einem Pack von darts-caller, sagt die Stimme des Browsers, ebenso eine Ansage, deren Datei nicht rechtzeitig lädt. Nur wer beginnt und wie es in Legs steht, entfällt, wenn das Pack keine Dateien dafür hat. Die Dateien einer Ansage folgen aufeinander wie die Wörter eines Satzes, ohne die Stille und den Atem an ihren Enden und mit einer kurzen Pause, wo ein Komma stünde. Die Sounds, die HomeDarts aufgenommen hat, sind alle gleich laut. Ansagen überlagern sich nie. Der Bildschirm lädt die Dateien mit seiner eigenen Anmeldung aus Home Assistant, und nur die, die Home Assistant für das Pack nennt: die dieses Spiels, solange niemand spricht, damit keine Ansage auf das WLAN wartet.

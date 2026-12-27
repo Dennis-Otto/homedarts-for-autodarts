@@ -24,15 +24,17 @@ from custom_components.homedarts.moods import (
 )
 from custom_components.homedarts.pack_calls import (
     CALLS,
+    COUNTDOWN,
     NEVER_OUT,
     NEVER_SCORED,
     Call,
     pack_calls,
     pack_words,
+    party_words,
 )
 from custom_components.homedarts.pack_files import Recipe, Sound
 from custom_components.homedarts.sayings import NICE, UNFILTERED, recordings
-from custom_components.homedarts.takes import DRAWN, LEG, TAKES
+from custom_components.homedarts.takes import DRAWN, LEG, PARTY_TAKES, TAKES
 
 INTEGRATION = Path(moods.__file__).parent
 EMOTIONAL = "de_DE-thorsten_emotional-medium"
@@ -63,7 +65,7 @@ def test_a_pack_that_stops_at_the_limit_of_a_month_has_every_call():
     never = {*map(str, NEVER_SCORED), *(f"yr_{left}" for left in NEVER_OUT)}
     assert behind == never
     # A free month of ElevenLabs has room for the calls and for what is heard most.
-    assert sum(len(call.text) for call in calls[:first]) < 6000
+    assert sum(len(call.text) for call in calls[:first]) < 7000
 
 
 # -- the voices ----------------------------------------------------------------------
@@ -152,11 +154,11 @@ def test_every_language_says_the_same_calls(language):
     # But the sayings, which are written in each language.
     numbers = {file for file in CALLS if not file.startswith("say_")}
     assert said(language, Feeling.PARTY).keys() == numbers
-    assert DRAWN[language].keys() >= {"180", "gameshot", LEG, "matchshot"}
-    takes = TAKES[language]
-    assert {key: len(found) for key, found in takes.items()} == {
-        key: len(found) for key, found in TAKES["de"].items()
-    }
+    assert DRAWN[language].keys() >= {"180", "gameshot", LEG, "matchshot", "fever"}
+    for takes in (TAKES, PARTY_TAKES):
+        assert {key: len(found) for key, found in takes[language].items()} == {
+            key: len(found) for key, found in takes["de"].items()
+        }
 
 
 def test_the_words_and_the_moods_of_a_lively_pack():
@@ -203,12 +205,46 @@ def test_an_engine_that_acts_draws_the_great_calls_out():
     assert said("en", Feeling.LIVELY, acts=True)["gameon"].text == "Gaaame on!"
 
 
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_party_has_calls_of_its_own(language):
+    """They come once a game has all of its calls and before the sayings, and each in full
+    before its further takes. Nobody says the same in two of them."""
+    order = list(said(language, Feeling.LIVELY, cheek=NICE))
+    words = party_words(messages(language))
+    party = [file for file in order if file.partition("+")[0] in words]
+    places = [order.index(file) for file in party]
+    assert places == list(range(places[0], places[-1] + 1))
+    assert order[places[-1] + 1].startswith("say_")
+    assert party[: len(words)] == list(words)
+    assert party[len(words)] == "fever+2" and "bows+3" in party
+    assert len(set(words.values())) == len(words)
+
+
+def test_the_last_seconds_of_a_fever_are_counted_down():
+    calls = said("de", Feeling.LIVELY)
+    down = [calls[f"count_{number}"] for number in range(COUNTDOWN, 0, -1)]
+    assert [call.text for call in down[:2]] == ["Zehn!", "Neun!"]
+    assert [call.mood for call in down] == [*[Mood.EXCITED] * 7, *[Mood.SHOUT] * 3]
+    # A language that lacks a number says none in the place of another one.
+    short = {**messages("de"), "voice_pack_countdown": "Zehn, Neun"}
+    assert [party_words(short)[f"count_{number}"] for number in (10, 9, 8, 1)] == [
+        *("Zehn", "Neun", "", ""),
+    ]
+
+
+def test_a_voice_that_acts_has_the_fever():
+    drawn = said("de", Feeling.LIVELY, acts=True)["fever"]
+    assert drawn.text.startswith("Paaarty-Fieber!") and drawn.mood is Mood.SHOUT
+
+
 def test_a_sober_pack_is_as_it_always_was():
     calls = said("de", Feeling.SOBER, acts=True)
     assert {file: call.text for file, call in calls.items()}.keys() == set(
         pack_words(messages("de"))
     )
     assert calls["180"] == Call("180", "180")
+    # A referee has nothing to say at a party.
+    assert calls.keys().isdisjoint(party_words(messages("de")))
     assert {call.mood for call in calls.values()} == {Mood.CALM}
 
 

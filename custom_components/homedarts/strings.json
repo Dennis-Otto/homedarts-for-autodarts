@@ -1077,6 +1077,21 @@
     "voice_pack_level_one": {
       "message": "One leg each."
     },
+    "voice_pack_fever_near": {
+      "message": "It's getting hot in here! The party meter is nearly full!"
+    },
+    "voice_pack_fever": {
+      "message": "Party fever! From the next dart on, sixty golden seconds!"
+    },
+    "voice_pack_countdown": {
+      "message": "Ten, Nine, Eight, Seven, Six, Five, Four, Three, Two, One"
+    },
+    "voice_pack_fever_over": {
+      "message": "Time! The fever's over. Everybody breathe!"
+    },
+    "voice_pack_bows": {
+      "message": "And now everybody back on stage! Applause!"
+    },
     "voice_pack_name": {
       "message": "The voice pack {pack} has no valid folder name: up to 64 letters, digits, spaces, dots, dashes and underscores that start and end with a letter or a digit."
     },

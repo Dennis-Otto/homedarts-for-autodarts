@@ -42,10 +42,10 @@ from .local_helpers import until
 ENGINE = "tts.piper"
 MP3 = b"ID3 a recorded call"
 # How many sounds a recorded pack has: every call once, without any feeling, and with the
-# further takes of the great ones and the loud scores for what is left.
+# further takes of the great ones, the calls of a party and the loud scores for what is left.
 CALLS = 532
 CALLED = ("0", "1", "180", "s20", "single_20", "d20", "t20")
-SOUNDS = 618
+SOUNDS = 640
 
 
 def folders(hass, tmp_path: Path) -> Path:

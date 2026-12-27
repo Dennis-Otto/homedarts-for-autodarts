@@ -1077,6 +1077,21 @@
     "voice_pack_level_one": {
       "message": "Un leg para cada uno."
     },
+    "voice_pack_fever_near": {
+      "message": "¡Qué calor hace aquí! ¡El medidor de fiesta está casi lleno!"
+    },
+    "voice_pack_fever": {
+      "message": "¡Fiebre de fiesta! ¡Desde el próximo dardo, sesenta segundos de oro!"
+    },
+    "voice_pack_countdown": {
+      "message": "Diez, Nueve, Ocho, Siete, Seis, Cinco, Cuatro, Tres, Dos, Uno"
+    },
+    "voice_pack_fever_over": {
+      "message": "¡Tiempo! Se acabó la fiebre. ¡A respirar!"
+    },
+    "voice_pack_bows": {
+      "message": "¡Y ahora, todos otra vez al escenario! ¡Un aplauso!"
+    },
     "voice_pack_name": {
       "message": "El paquete de voz {pack} no tiene un nombre de carpeta válido: hasta 64 letras, cifras, espacios, puntos, guiones y guiones bajos que empiecen y terminen con una letra o una cifra."
     },
