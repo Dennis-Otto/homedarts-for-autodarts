@@ -1738,13 +1738,16 @@ async def test_whatever_happens_the_bill_stays_within_the_limit(
         bill.passes(61, 0, freezer)
         await tap()
 
-    async def off() -> None:
-        # Also what begins while others end: nothing of them is there after a restart.
-        while running := [
+    def at_work() -> list[asyncio.Task]:
+        return [
             task
             for task in asyncio.all_tasks()
             if task in actions or task.get_name().startswith(f"{DOMAIN} voice pack")
-        ]:
+        ]
+
+    async def off() -> None:
+        # Also what begins while others end: nothing of them is there after a restart.
+        while running := at_work():
             for task in running:
                 task.cancel()
             await asyncio.gather(*running, return_exceptions=True)
@@ -1774,7 +1777,9 @@ async def test_whatever_happens_the_bill_stays_within_the_limit(
         for _ in range(80):
             step = chance.choice(steps)
             await (step(hass) if step is voice_recorder.async_keep_packs else step())
-            await asyncio.sleep(chance.random() * 0.1)
+            # The next step comes in the middle of what goes on, or once it is done.
+            with suppress(TimeoutError):
+                await until(lambda: not at_work(), chance.random() * 0.1)
         await off()
         # What follows by itself ends as well, while the engine is still the one of the test.
         await spoken(hass)

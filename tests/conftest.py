@@ -3,13 +3,16 @@
 import asyncio
 import contextlib
 import functools
+import importlib
+import itertools
 import json
 import logging
 import os
 import re
 import shutil
 import sys
-from collections.abc import AsyncIterator, Callable, Iterable, Mapping
+import traceback
+from collections.abc import AsyncIterator, Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -35,6 +38,40 @@ from .e2e import ha_reports
 custom_components.__path__.insert(
     0, str(Path(__file__).parents[1] / "custom_components")
 )
+
+
+class LightStack(traceback.StackSummary):
+    """Where a task, a future or a callback of the event loop comes from.
+
+    The test plugin runs the loop in its debug mode, which notes that for each of them,
+    for the message about one that is lost or takes long. Python then asks the disk about
+    every file of the stack and reads the line of every call: a third of the time of a
+    test that records voices. Here a message reads its lines when it shows them, for the
+    files don't change while the tests run.
+    """
+
+    @classmethod
+    def extract(cls, frame_gen, *, limit=None, lookup_lines=True, capture_locals=False):
+        if capture_locals or (limit is not None and limit < 0):
+            return super().extract(
+                frame_gen,
+                limit=limit,
+                lookup_lines=lookup_lines,
+                capture_locals=capture_locals,
+            )
+        return cls(
+            traceback.FrameSummary(
+                frame.f_code.co_filename,
+                line,
+                frame.f_code.co_name,
+                lookup_line=False,
+            )
+            for frame, line in itertools.islice(frame_gen, limit)
+        )
+
+
+# Futures and tasks call traceback.extract_stack, callbacks this class itself.
+traceback.StackSummary = LightStack
 
 # Property tests never fail on a slow machine; in CI they replay the same
 # examples on every run, so a failure shows up again on a retry. Under mutmut they
@@ -72,6 +109,37 @@ MODULES = tuple(
 
 # How much longer a test may take under mutmut than its time limit allows.
 MUTMUT_SLOWDOWN = 10
+
+
+def own_first(files: Sequence[Path], worker: str, workers: int) -> list[Path]:
+    """All the files, from another one on for each worker of pytest-xdist, gw0 to the
+    last: together, they begin with every file once."""
+    start = len(files) * int(worker.removeprefix("gw")) // workers
+    return [*files[start:], *files[:start]]
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection(session: pytest.Session) -> None:
+    """Each worker of pytest-xdist imports the test files from another one on.
+
+    Every worker collects every test. In a fresh checkout, as in CI, they would all
+    compile the same file at the same time, and pytest rewrites its asserts for that,
+    which took over a minute of the processors. This way each compiles its share and
+    finds the others' in __pycache__. The order of the tests stays: the collection
+    takes the modules from sys.modules. It also reports what fails here.
+    """
+    worker = getattr(session.config, "workerinput", None)
+    if worker is None:
+        return
+    asked = [Path(arg.partition("::")[0]).absolute() for arg in session.config.args]
+    files = [
+        file
+        for file in sorted(Path(__file__).parent.glob("test_*.py"))
+        if any(file.is_relative_to(path) for path in asked)
+    ]
+    for file in own_first(files, worker["workerid"], worker["workercount"]):
+        with contextlib.suppress(Exception, pytest.skip.Exception):
+            importlib.import_module(f"{__package__}.{file.stem}")
 
 
 def pytest_collection_modifyitems(config, items):

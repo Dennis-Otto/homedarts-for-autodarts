@@ -201,7 +201,7 @@ Für ein [Turnier](games.de.md#turniere) mit drei bis 32 Spielern führt der Bil
 
 **Turnier** in der Spielauswahl legt Spieler, Spiel, Format und Regeln fest:
 
-<img src="images/de/tournament-lobby.png" alt="Die Spielauswahl im Turniermodus: X01 und die Cricket-Spiele, sechs Spieler mit ihren Startpunkten, K.-o.-System mit Spiel um Platz 3 und die Starttaste" width="560">
+<img src="images/de/tournament-lobby.png" alt="Die Spielauswahl im Turniermodus: X01 und die Cricket-Spiele, sechs Spieler, K.-o.-System mit Spiel um Platz 3 und die Starttaste" width="560">
 
 Zwischen zwei Matches wartet das nächste Match mit seinem Countdown über der Tabelle des Turniers jeder gegen jeden:
 

@@ -1,13 +1,15 @@
 """The test harness of Home Assistant, as the tests of the integration set it up."""
 
 import asyncio
+import sys
+import traceback
 from pathlib import Path
 
 import pytest
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import INSTANCES
 
-from .conftest import TIME_ZONE, like_home_assistant
+from .conftest import TIME_ZONE, LightStack, like_home_assistant, own_first
 
 ROOT = Path(__file__).parents[1]
 
@@ -59,3 +61,35 @@ async def test_an_error_nobody_awaits_fails_a_test_without_home_assistant():
     with pytest.raises(RuntimeError, match="no exception to raise"):
         await a_test(loop.call_exception_handler, {"message": "no exception to raise"})
     assert len(told) == 2
+
+
+@pytest.mark.parametrize("workers", [1, 3, 4, 8])
+def test_the_workers_begin_with_other_test_files_and_import_all(workers):
+    files = [Path(f"test_{number}.py") for number in range(30)]
+    orders = [own_first(files, f"gw{worker}", workers) for worker in range(workers)]
+    assert all(sorted(order) == sorted(files) for order in orders)
+    share = len(files) // workers
+    begun = [file for order in orders for file in order[:share]]
+    assert len(set(begun)) == share * workers
+
+
+@pytest.mark.parametrize("how", [{}, {"limit": 3}, {"limit": -3}, {"limit": 0}])
+def test_a_message_shows_the_same_calls_as_python_would(how):
+    """The debug mode of the event loop stays, with where each task was made."""
+    frame, stacks = sys._getframe(), [LightStack, *LightStack.__bases__]
+    ours, theirs = [one.extract(traceback.walk_stack(frame), **how) for one in stacks]
+    assert ours == theirs
+    # Only a program without a file, `python -c` of a worker, doesn't show its line.
+    texts = [
+        [one for one in stack.format() if "<string>" not in one]
+        for stack in (ours, theirs)
+    ]
+    assert texts[0] == texts[1]
+    assert len(ours) == abs(how["limit"]) if how else len(ours) > 3
+
+
+async def test_a_task_still_says_where_it_was_made():
+    task = asyncio.get_running_loop().create_task(asyncio.sleep(0))
+    assert asyncio.get_running_loop().get_debug()
+    assert f"created at {__file__}:" in repr(task)
+    await task

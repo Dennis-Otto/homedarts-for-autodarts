@@ -248,6 +248,20 @@ class Player:
         self.done = 0
         # The state in which the visit began.
         self.began: dict[str, Any] = {}
+        # The state as it is now, and how many there were.
+        self.now: dict[str, Any] | None = None
+        self.states = 0
+
+    def state(self) -> dict[str, Any]:
+        """The state after the last dart or takeout, worked out once for all who look at
+        it: that takes longer than everything else here. Now and then, it is worked out
+        again, which has to say the same."""
+        if self.now is None:
+            self.now = self.practice.snapshot()
+            self.states += 1
+            if self.states % 50 == 0:
+                assert self.practice.snapshot() == self.now
+        return self.now
 
     def aim(self, state) -> str:
         """Mostly a bed that the game wants, so that games end."""
@@ -280,7 +294,7 @@ class Player:
 
     def step(self) -> tuple[list[dict], list[dict]]:
         """A dart or the takeout: what is new in the journal, and what should be."""
-        before = self.practice.snapshot()
+        before = self.state()
         known = {fact["id"] for fact in before["moments"]}
         if before["drill"] and before["drill"]["finished"]:
             # The first dart after its end starts a training game again.
@@ -296,7 +310,7 @@ class Player:
             expected = []
         for fact in expected:
             fact["visit"] = before["visit_id"]
-        after = self.practice.snapshot()["moments"]
+        after = self.state()["moments"]
         return [fact for fact in after if fact["id"] not in known], expected
 
     def points(self, bed) -> int:
@@ -376,7 +390,8 @@ class Player:
         self.beds.append(bed)
         at = len(self.beds)
         events = practice.track([dart(item) for item in self.beds], now=NOW)
-        after = practice.snapshot()
+        self.now = None
+        after = self.state()
         target = aimed(before)
         if practice.drill == "jdc_challenge" and target.isdigit():
             # A dart after the last double counts for nothing, not for the 15.
@@ -459,6 +474,7 @@ class Player:
             fact["seat"] = fact["seat"] or up
         self.beds, self.told = [], False
         practice.track([], now=NOW)
+        self.now = None
         return facts
 
     def pulled(self, kind, drill) -> list[dict]:
@@ -522,7 +538,7 @@ def tried(practice) -> tuple[str | None, list[str]]:
     if len(visit_) == 3 or state.get("bust"):
         # The visit is complete: the takeout decides what is left to decide.
         return None, []
-    decides, beds = None, []
+    decides, beds, chance = None, [], random.Random(1)
     up = (state["bull_off"] or state)["player"]
     for bed in SCORE_BEDS:
         copied = copy.deepcopy(
@@ -534,6 +550,9 @@ def tried(practice) -> tuple[str | None, list[str]]:
                 id(practice.double_hits): DoubleHits(),
                 id(practice.drills): practice.drills,
                 id(practice.rng): practice.rng,
+                # The level and the name of the bot decide nothing.
+                id(practice.rival.rng): chance,
+                id(practice.bot_names.rng): chance,
             },
         )
         copied.track([*visit_, bed], now=NOW)
@@ -566,7 +585,7 @@ def test_the_stakes_are_what_a_dart_in_any_bed_could_decide(game):
         player = Player(rng, game, players, **rules)
         checked = 0
         for _ in range(400):
-            state = player.practice.snapshot()
+            state = player.state()
             stakes = state["stakes"]
             # As tense as it gets before a dart for the match, or at the end of its leg,
             # and never for somebody alone.
@@ -579,7 +598,7 @@ def test_the_stakes_are_what_a_dart_in_any_bed_could_decide(game):
                 assert stakes != "match"
             assert alone or state["tension"] >= 3 * bool(stakes)
             if (stakes and checked < 6) or rng.random() < 0.01:
-                assert tried(player.practice) == at_stake(player.practice)
+                assert tried(player.practice) == (stakes, state["stakes_beds"])
                 checked += bool(stakes)
                 found.add(stakes)
             player.step()
@@ -599,11 +618,11 @@ def test_who_throws_next_is_who_throws_once_the_darts_are_pulled(game):
         rng = random.Random(f"next {game}{seed}")
         practice = (player := Player(rng, game, players, **rules)).practice
         for _ in range(400):
-            before = practice.snapshot()
+            before = player.state()
             last = practice.mode.last_visit() and before["result"] is None
             result = before["result"] or {}
             player.step()
-            after = practice.snapshot()
+            after = player.state()
             if before["next_player"] is None:
                 alone = len(practice.players) == 1 or before.get("needs_players")
                 ends = last or result.get("decides") == "match"
@@ -765,9 +784,15 @@ GAMES: list[tuple[str, dict[str, Any]]] = [
 ]
 
 
-@settings(max_examples=120, deadline=None)
+# A few games each, so that several processes share them and none comes near the limit.
+SHARES = [GAMES[share::4] for share in range(4)]
+
+
+@pytest.mark.parametrize(
+    "share", SHARES, ids=[" ".join(name for name, _ in share) for share in SHARES]
+)
+@settings(max_examples=40, deadline=None)
 @given(
-    chosen=st.sampled_from(GAMES),
     visits=st.lists(
         st.lists(st.sampled_from(sorted(HITS)), min_size=1, max_size=3),
         min_size=2,
@@ -775,11 +800,11 @@ GAMES: list[tuple[str, dict[str, Any]]] = [
     ),
     data=st.data(),
 )
-def test_the_way_a_visit_comes_makes_no_difference(chosen, visits, data):
+def test_the_way_a_visit_comes_makes_no_difference(share, visits, data):
     """One board sees every dart. On the other one, darts come together, are read wrong
     first, are taken back and thrown again, and Home Assistant starts anew in between:
     in the end, both tell the same."""
-    game, rules = chosen
+    game, rules = data.draw(st.sampled_from(share), label="game")
     plain, games = new(game, **rules), new(game, **rules)
     seen, card = Card(), Card()
     for beds in visits:

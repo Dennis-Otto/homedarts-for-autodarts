@@ -201,7 +201,7 @@ For a [tournament](games.md#tournaments) of three to 32 players, the screen at t
 
 **Tournament** on the new game screen sets up the players, the game, the format and the rules:
 
-<img src="images/en/tournament-lobby.png" alt="The new game screen in tournament mode: X01 and the Cricket games, six players with their start scores, knockout with the match for third place, and the start button" width="560">
+<img src="images/en/tournament-lobby.png" alt="The new game screen in tournament mode: X01 and the Cricket games, six players, knockout with the match for third place, and the start button" width="560">
 
 Between two matches, the next match waits with its countdown above the table of a round robin:
 

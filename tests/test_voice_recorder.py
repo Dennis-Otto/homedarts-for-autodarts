@@ -12,6 +12,7 @@ from unittest.mock import patch
 from zlib import crc32
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
@@ -818,6 +819,25 @@ async def test_an_update_looks_at_the_packs_once_home_assistant_has_started(
     await hass.config_entries.async_reload(board.entry.entry_id)
     await spoken(hass)
     assert engine.rendered == ["Game on!"]
+
+
+async def test_nothing_is_said_while_a_board_in_a_game_is_set_up_again(
+    hass, hass_ws_client, board, engine
+):
+    """As after a change of its options: the engine was asked in the middle of a game."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    await board.local.async_play(501)
+    await spoken(hass)
+    (board.folder / PACK / "gameon.mp3").unlink()
+    engine.rendered.clear()
+    there = board.entry.runtime_data
+    board.entry.mock_state(hass, ConfigEntryState.SETUP_IN_PROGRESS)
+    del board.entry.runtime_data
+    await voice_recorder.async_keep_packs(hass)
+    board.entry.runtime_data = there
+    board.entry.mock_state(hass, ConfigEntryState.LOADED)
+    assert engine.rendered == []
 
 
 async def test_a_name_that_failed_comes_with_the_next_leg(

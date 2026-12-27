@@ -243,7 +243,10 @@ def _quiet(hass: HomeAssistant) -> bool:
     that somebody left standing, as before an update, is no reason to wait for ever."""
     touched = hass.data.setdefault(KEEPING, Keeping()).touched
     entries = hass.config_entries.async_entries(DOMAIN, include_ignore=False)
-    # Also a board that is just being set up again.
+    # A board that is just being set up again doesn't say yet whether somebody plays there.
+    # It asks for what is missing once it is there.
+    if any(entry.state is ConfigEntryState.SETUP_IN_PROGRESS for entry in entries):
+        return False
     known = [getattr(entry, "runtime_data", None) for entry in entries]
     played = [
         at

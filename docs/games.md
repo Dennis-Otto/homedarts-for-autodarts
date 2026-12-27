@@ -242,7 +242,7 @@ Every match is an X01 match, with start scores for a handicap if you like, or a 
 
 **Tournament** on the new game screen of the scoreboard sets up the players, the game, the format and the rules:
 
-<img src="images/en/tournament-lobby.png" alt="The new game screen in tournament mode: X01 and the Cricket games, six players with their start scores, knockout with the match for third place, and the start button" width="560">
+<img src="images/en/tournament-lobby.png" alt="The new game screen in tournament mode: X01 and the Cricket games, six players, knockout with the match for third place, and the start button" width="560">
 
 Between two matches, the scoreboard shows the next match with its countdown, and the table of a round robin:
 
