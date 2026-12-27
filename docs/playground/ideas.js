@@ -155,7 +155,7 @@ export const IDEAS = [
     planResult: ({ steps }, ui) => ui.html\`
       <div class="wall" style="--rows: \${Math.ceil(steps.length / 4)}; --columns: \${Math.min(steps.length, 4)}">
         \${steps.map((step) => ui.html\`
-          <div class="side \${step.newBest ? "up" : ""}" style="white-space: normal">
+          <div class="side \${step.newBest ? "up" : ""}" style="white-space: normal; font-size: min(5cqw, 14cqh / var(--rows))">
             \${step.name} <b>\${ui.number(step.value)}</b> <small>\${step.newBest && "★"}</small>
           </div>\`)}
       </div>\`,

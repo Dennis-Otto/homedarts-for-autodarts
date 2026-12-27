@@ -4843,6 +4843,8 @@ def first_skin(page: Page, address: str) -> str:
     page.locator(".check").scroll_into_view_if_needed()
     page.locator("#run").click()
     page.locator("#result").wait_for(timeout=120_000)
+    # As the guide promises to whoever has followed it so far, in every language.
+    expect(page.locator("#findings li:not(.note)")).to_have_count(0)
     page.locator(".check").scroll_into_view_if_needed()
     shot(3400)
     recorder.save("first-skin", width=SETUP_WIDTH)
@@ -5106,8 +5108,8 @@ SECONDS = {
     # Came later: the mean of both languages in run 41328996823.
     "setup": 29.0,
     "people": 214.0,
-    # Measured on a computer of a developer.
-    "playground": 6.0,
+    # With the check of two skins: the mean of both languages in run 52074207477.
+    "playground": 74.0,
     "corrections": 53.0,
     "formats": 122.0,
     "tournaments": 109.0,
@@ -5127,6 +5129,7 @@ BUDGETS = {
     "more games": 570.0,
     "formats": 270.0,
     "people": 450.0,
+    "playground": 180.0,
     "tournaments": 240.0,
 }
 
