@@ -192,6 +192,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
       "caller",
       "show_summary",
       "fullscreen_button",
+      "menu",
       "keep_awake",
       "sound_button",
     ],
@@ -223,11 +224,12 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     form.schema[4].schema.slice(5).map((field) => [form.computeLabel(field), field.default]),
     [
       ["Full-screen button", true],
+      ["One Menu button", false],
       ["Keep the screen on in full screen", true],
       ["“Sound & show” button", true],
     ]
   );
-  assert.match(form.computeHelper(form.schema[4].schema[6]), /at an https:\/\/ address, such as with Home Assistant Cloud/);
+  assert.match(form.computeHelper(form.schema[4].schema[7]), /at an https:\/\/ address, such as with Home Assistant Cloud/);
   const [caller, lobby, idle] = form.schema.slice(6, 9);
   assert.deepEqual([caller.type, caller.name, caller.flatten], ["expandable", "caller_options", true]);
   assert.equal(form.computeLabel(caller), "Caller options");
@@ -514,6 +516,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
       ["corrections", true],
       ["idle", true],
       ["fullscreen_button", true],
+      ["menu", false],
       ["keep_awake", true],
       ["sound_button", true],
     ]

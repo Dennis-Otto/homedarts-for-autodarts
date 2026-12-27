@@ -556,6 +556,14 @@ test("the thumb bans what he said", async () => {
   card.remove();
 });
 
+test("the thumb stands at the top as well where the caller waits in the menu", async () => {
+  const { card, ban, shows } = await scoreboard({ menu: true });
+  assert.equal(ban.closest(".menu"), null);
+  await shows(x01([AS_YOU_WERE]));
+  assert.equal(ban.hidden, false);
+  card.remove();
+});
+
 test("the thumb is there for a while only", async (t) => {
   const { card, ban, shows } = await scoreboard();
   t.mock.timers.enable({ apis: ["setTimeout"] });

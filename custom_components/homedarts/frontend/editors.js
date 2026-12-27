@@ -281,6 +281,7 @@ export const FORMS = {
         "caller",
         "show_summary",
         "fullscreen_button",
+        "menu",
         "keep_awake",
         "sound_button",
       ],
@@ -411,7 +412,7 @@ export const strategyForm = (hass) => [
     type: "expandable",
     name: "scoreboard",
     schema: [
-      toggles(["caller", "keypad", "corrections", "idle", "fullscreen_button", "keep_awake", "sound_button"], SCOREBOARD_DEFAULTS),
+      toggles(["caller", "keypad", "corrections", "idle", "fullscreen_button", "menu", "keep_awake", "sound_button"], SCOREBOARD_DEFAULTS),
       voiceField,
       volumeField,
       speakerField,

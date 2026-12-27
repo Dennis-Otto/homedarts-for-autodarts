@@ -248,14 +248,20 @@ export class CardCaller {
 
   // The button and the hints ---------------------------------------------------------------------
 
-  // The label stays; the pressed state and the speaker tell whether the caller is on.
-  button() {
+  // The label stays; the pressed state and the speaker tell whether the caller is on. `item` is the
+  // class of one behind the button of the menu.
+  button(item = "") {
     if (!this.config.caller) return "";
     return (
-      `<button class="caller-toggle" aria-pressed="false" title="${escapeHtml(this.t("caller_hint"))}">` +
-      `<span class="caller-icon">${sign("muted")}</span><span class="caller-label">${escapeHtml(this.t("caller"))}</span></button>` +
-      `<button type="button" class="saying-ban" hidden></button>`
+      `<button class="caller-toggle${item}" aria-pressed="false" title="${escapeHtml(this.t("caller_hint"))}">` +
+      `<span class="caller-icon">${sign("muted")}</span><span class="caller-label">${escapeHtml(this.t("caller"))}</span></button>`
     );
+  }
+
+  // The thumb down stands at the top as well where the caller waits in the menu: it shows for a few
+  // seconds only.
+  banButton() {
+    return this.config.caller ? `<button type="button" class="saying-ban" hidden></button>` : "";
   }
 
   voiceHint() {

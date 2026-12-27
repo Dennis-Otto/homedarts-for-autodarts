@@ -1026,3 +1026,16 @@ test("more players than a game has seats see on the new game screen who would si
   assert.equal(hass.calls.some(([, service]) => service === "start_game"), false);
   assert.deepEqual($$(card, ".lobby-player").map((row) => [row.querySelector(".who").textContent.trim(), row.classList.contains("resting")]), players.map((name, seat) => [name, seat > 3]));
 });
+
+test("behind the button of the menu, the pages come first in it and close it", async () => {
+  const { got, page: rules } = kept();
+  const { card } = await wear({ rules }, X01, { menu: true });
+  assert.equal($(card, "header .header-actions > .pages"), null);
+  assert.ok($(card, ".menu").firstElementChild.matches(".pages"));
+  $(card, ".menu-toggle").click();
+  assert.equal($(card, ".menu").hidden, false);
+  $(card, ".menu .page-button.item").click();
+  assert.ok(page(card));
+  assert.equal(got.states.length, 1);
+  assert.equal($(card, ".menu").hidden, true);
+});

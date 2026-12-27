@@ -342,6 +342,8 @@ export default {
   "show_visit": "Afficher la volée en cours",
   "show_status": "Afficher l'état de la cible",
   "fullscreen_button": "Bouton plein écran",
+  "menu": "Un seul bouton de menu",
+  "menu_open": "Menu",
   "sound_button": "Bouton « Son et spectacle »",
   "sound_open": "Son et spectacle",
   "sound_open_hint": "Le caller, le volume, l’ambiance de ce soir et tout ce que vous entendez et voyez",

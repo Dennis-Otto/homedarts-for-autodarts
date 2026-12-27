@@ -534,6 +534,17 @@ test("a second screen shows nothing but the moments, with words where no film pl
   assert.deepEqual(card._showtime.named({ seats }), { 1: "Kim", 2: "Nora (Bot)", 3: "Bot" });
 });
 
+test("behind the button of the menu, the sound and the films are items with their words", async (t) => {
+  const page = await scoreboard(t, { films: [film("180.mp4", "180")], config: { menu: true } });
+  const items = $$(page.card, ".menu > .show-toggle");
+  assert.deepEqual(items.map((button) => [button.textContent, button.hidden]), [["Sound", false], ["Films", false]]);
+  assert.ok(items.every((button) => button.classList.contains("item")));
+  $(page.card, ".menu-toggle").click();
+  items[1].click();
+  assert.equal($(page.card, ".menu").hidden, true);
+  assert.equal($$(page.card, ".films-panel").length, 1);
+});
+
 test("a card in another language, or with other settings, starts its show anew", async (t) => {
   const page = await scoreboard(t, { films: [film("180.mp4", "180")] });
   const { show } = page.card._showtime;

@@ -345,6 +345,8 @@ export default {
   "show_visit": "Show the current visit",
   "show_status": "Show the board status",
   "fullscreen_button": "Full-screen button",
+  "menu": "One Menu button",
+  "menu_open": "Menu",
   "sound_button": "“Sound & show” button",
   "sound_open": "Sound & show",
   "sound_open_hint": "The caller, the volume, tonight’s mood and everything else that you hear and see",

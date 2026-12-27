@@ -435,6 +435,7 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `show_visit` | Wahrheitswert | `true` | Die Darts der aktuellen Aufnahme anzeigen |
 | `show_status` | Wahrheitswert | `true` | Den Board-Status anzeigen |
 | `fullscreen_button` | Wahrheitswert | `true` | Die [Vollbild-Taste](scoreboard.de.md#vollbild) oben rechts zeigen, wo der Browser Vollbild anbietet oder die Seite füllen kann: die Anzeigetafel allein auf dem Bildschirm, ohne die Leisten des Browsers und ohne Kopfzeile und Seitenleiste von Home Assistant |
+| `menu` | Wahrheitswert | `false` | Eine *Menü*-Taste oben: Sie enthält *Caller*, *Ton & Show* und *Vollbild* und sagt, wie das laufende Spiel gespielt wird. *Neues Spiel* und das Tastenfeld bleiben daneben, einen Tipp entfernt |
 | `keep_awake` | Wahrheitswert | `true` | Den Bildschirm anlassen, solange die Anzeigetafel im Vollbild ist, wo der Browser es erlaubt: unter einer `https://`-Adresse, im Browser wie in der Companion-App |
 | `sound_button` | Wahrheitswert | `true` | Die Taste [Ton & Show](scoreboard.de.md#ton-und-show) oben rechts zeigen: eine Seite für den Caller, die Lautstärke, die Stimmung des Abends, die Stimme, die Sprüche, die Effekte und das Aussehen |
 | `caller` | Wahrheitswert | `false` | Den Caller einschalten: Der Bildschirm sagt Aufnahmen, den Rest eines Spielers, Überwerfen und Game shot an |

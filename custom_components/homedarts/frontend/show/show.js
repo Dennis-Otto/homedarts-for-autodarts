@@ -288,7 +288,16 @@ export class Show {
       this.card.switchSound(!this.card.callerAudio.unlocked);
       this.shown();
     });
-    for (const button of [this.sound, this.button]) actions.insertBefore(button, fullscreen);
+    for (const button of [this.sound, this.button]) {
+      // Behind the button of the menu, a button is an item with its words.
+      if (actions.matches(".menu")) {
+        const said = document.createElement("span");
+        said.textContent = button.title;
+        button.classList.add("item");
+        button.append(said);
+      }
+      actions.insertBefore(button, fullscreen);
+    }
     if (!this.time.only) return;
     this.hint = document.createElement("p");
     this.hint.className = "show-hint";

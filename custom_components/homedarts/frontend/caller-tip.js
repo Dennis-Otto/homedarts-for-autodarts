@@ -37,7 +37,7 @@ export const CALLER_TIP_CSS = `
   @container (max-width: 430px) {
     .scoreboard:not(.only) > header:not(.keypad-switch) .caller-tip { inset-inline-end: 52px; }
     /* Beside the button for full screen stands the one of the page "Sound & show". */
-    .scoreboard:not(.only) > header:not(.keypad-switch):has(.sound-open) .caller-tip { inset-inline-end: 104px; padding-inline: .5em; }
+    .scoreboard:not(.only) > header:not(.keypad-switch, .with-menu):has(.sound-open) .caller-tip { inset-inline-end: 104px; padding-inline: .5em; }
   }
 `;
 

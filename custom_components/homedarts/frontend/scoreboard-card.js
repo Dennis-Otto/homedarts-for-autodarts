@@ -98,6 +98,7 @@ import {
   LINEUP_DRAWS,
   lobbyHints,
   lobbyHtml,
+  lobbyRulesHtml,
   lobbySuggestions,
   teamsText,
   LONGEST_TIMER,
@@ -383,14 +384,14 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
      Assistant, and so would the ring of its focus. The title stands beside its middle, and breaks
      even a single long word, as the name of a board can be one, before it lies on the buttons. */
   @container (max-width: 430px) {
-    .scoreboard:not(.only) > header:not(.keypad-switch) { position: relative; }
-    .scoreboard:not(.only) > header:not(.keypad-switch) > .heading {
+    .scoreboard:not(.only) > header:not(.keypad-switch, .with-menu) { position: relative; }
+    .scoreboard:not(.only) > header:not(.keypad-switch, .with-menu) > .heading {
       flex: 1 0 100%; box-sizing: border-box; min-height: 44px; align-content: center; padding-inline-end: 52px;
       grid-template-columns: minmax(0, 1fr);
     }
-    .scoreboard:not(.only) > header:not(.keypad-switch, :has(.sound-open, .fullscreen-toggle:not([hidden]))) > .heading { min-height: 0; padding-inline-end: 0; }
-    .scoreboard:not(.only) > header:not(.keypad-switch) > .header-actions { column-gap: 6px; }
-    .scoreboard:not(.only) > header:not(.keypad-switch) .fullscreen-toggle {
+    .scoreboard:not(.only) > header:not(.keypad-switch, .with-menu, :has(.sound-open, .fullscreen-toggle:not([hidden]))) > .heading { min-height: 0; padding-inline-end: 0; }
+    .scoreboard:not(.only) > header:not(.keypad-switch, .with-menu) > .header-actions { column-gap: 6px; }
+    .scoreboard:not(.only) > header:not(.keypad-switch, .with-menu) .fullscreen-toggle {
       position: absolute; inset-block-start: 0; inset-inline-end: 0; width: 44px; height: 44px;
     }
     /* The band below says in big letters what the status says: a screen reader still has it here, and
@@ -1189,6 +1190,54 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     color: #fff; background: var(--ad-accent-fill); border-color: var(--ad-accent-fill);
   }
   @media (any-pointer: coarse) { .fullscreen-toggle { width: 44px; height: 44px; } }
+  /* The buttons of the header behind one: a list with their words, over the scores. Beside it, the
+     keypad shows its icon alone, and on a phone the new game as well; screen readers say the words. */
+  .with-menu :is(.lobby-toggle, .keypad-toggle) { min-height: 44px; }
+  .with-menu .keypad-toggle { justify-content: center; min-width: 44px; padding: 0; }
+  .with-menu .keypad-toggle > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  @container (max-width: 480px) {
+    .with-menu .lobby-toggle { justify-content: center; min-width: 44px; padding: 0; }
+    .with-menu .lobby-toggle > span:last-child {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+  }
+  .with-menu .header-actions { position: relative; }
+  /* With the ground that a skin gives it, 5px around, the status looks like the button beside it. */
+  .scoreboard > .with-menu .pill > span { min-height: 34px; padding: 0 8px; border-radius: 999px; }
+  .scoreboard > .with-menu .pill::after { padding-inline: 24px 8px; }
+  .scoreboard > .with-menu .pill { margin-inline-end: 4px; }
+  .menu-toggle {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
+    font: inherit; font-size: clamp(13px, 1.5cqi, 20px); font-weight: 700; cursor: pointer; touch-action: manipulation;
+    color: var(--ad-text); border: 1px solid var(--ad-line, rgba(127,127,127,.4)); background: var(--ad-own-tile, none);
+  }
+  :is(.menu-toggle, .menu .item):focus-visible { outline: 3px solid var(--ad-accent); outline-offset: 2px; }
+  /* On a small phone its icon alone, so that the buttons and the status share one row. */
+  @container (max-width: 400px) {
+    .menu-toggle { justify-content: center; min-width: 44px; padding: 0; }
+    .menu-toggle > span:last-child {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+  }
+  .menu {
+    position: absolute; z-index: 6; inset-block-start: calc(100% + 8px); inset-inline-end: 0;
+    display: grid; gap: 8px; box-sizing: border-box; width: min(340px, 100cqi - 32px); padding: 12px; overflow-y: auto; overscroll-behavior: contain; border-radius: 18px;
+    color: var(--ad-text); border: 1px solid var(--ad-line, rgba(127,127,127,.4)); box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    background: var(--ad-own-tile, var(--ha-card-background, var(--card-background-color, #fff)));
+  }
+  /* A phone lying down has little height and much width: two buttons share a row. */
+  @media (max-height: 480px) and (min-width: 600px) {
+    .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(560px, 100cqi - 32px); }
+    .menu-rules { grid-column: 1 / -1; }
+  }
+  .menu[hidden], .menu .item[hidden] { display: none; }
+  .menu .item {
+    display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; height: auto; min-height: 48px;
+    margin: 0; padding: 0 14px; border-radius: 12px; border: 1px solid var(--ad-line, rgba(127,127,127,.4)); font: inherit; font-size: 16px; font-weight: 700; text-align: start;
+  }
+  .menu .lobby-rules { margin: 4px 2px 0; }
   /* Once, where the browser can't keep the screen on: what to do instead. It is a row of
      its own in the header, so every layout of the scoreboard keeps its grid areas. */
   .awake-hint, .voice-hint {
@@ -1501,7 +1550,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
      get the rest. */
   @media (orientation: portrait) and (max-width: 480px) and (max-height: 720px), (orientation: landscape) and (max-height: 440px) {
     .scoreboard.full.with-pad > header.keypad-switch > .heading { flex: 1 1 calc(100% - 60px); max-width: calc(100% - 52px); }
-    .scoreboard.full.with-pad :is(.keypad-toggle, .lobby-toggle) { justify-content: center; min-width: 40px; padding: 0; }
+    .scoreboard.full.with-pad > header :is(.keypad-toggle, .lobby-toggle) { justify-content: center; min-width: 40px; padding: 0; }
     .scoreboard.full.with-pad :is(.keypad-toggle > span, .lobby-toggle > span:last-child, .pad-head > .section-label) {
       position: absolute; width: 1px; height: 1px; min-width: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
     }
@@ -2171,11 +2220,27 @@ export function scoreboardCard(PadCard) {
       this._look = null;
       const c = this._config;
       const t = (key) => escapeHtml(this._t(key));
+      // Behind the button of the menu, a button is an item with its words.
+      const item = c.menu ? " item" : "";
       // An icon alone: the pressed state tells whether the scoreboard fills the screen.
       const fullscreen =
-        `<button type="button" class="fullscreen-toggle" aria-pressed="false" aria-label="${t("fullscreen")}"` +
+        `<button type="button" class="fullscreen-toggle${item}" aria-pressed="false" aria-label="${t("fullscreen")}"` +
         ` title="${t("fullscreen_hint")}"${c.fullscreen_button && fullscreenOffered() ? "" : " hidden"}>` +
-        `<ha-icon icon="mdi:fullscreen" aria-hidden="true"></ha-icon></button>`;
+        `<ha-icon icon="mdi:fullscreen" aria-hidden="true"></ha-icon>${item && `<span>${t("fullscreen")}</span>`}</button>`;
+      const lobby =
+        `<button type="button" class="lobby-toggle" hidden><span aria-hidden="true">＋</span>` +
+        `<span>${t("lobby_open")}</span></button>`;
+      const keypad = this._keypadToggleHtml();
+      const pill = c.show_status ? `<div class="pill" role="status"></div>` : "";
+      const called = this._caller.button(item);
+      const ban = this._caller.banButton();
+      const sound = soundButton(this, item);
+      // A new game and the keypad stay one tap away, as somebody needs them in the middle of a match.
+      const actions = c.menu
+        ? `${lobby}${keypad}${ban}${pill}<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="menu">` +
+          `<span aria-hidden="true">☰</span><span>${t("menu_open")}</span></button>` +
+          `<div class="menu" id="menu" hidden>${called}${sound}${fullscreen}<div class="menu-rules"></div></div>`
+        : `${lobby}${called}${ban}${sound}${pill}${fullscreen}`;
       const awake = documentation(["scoreboard.html#full-screen", "de/scoreboard.html#vollbild"]);
       // The overlay of a stream lies on a picture of its own, the stage.
       const overlay = overlayOf(c);
@@ -2186,22 +2251,14 @@ export function scoreboardCard(PadCard) {
         <ha-card${overlay ? ` class="overlay-card"` : ""}>
           <div class="root">
             ${stage}<div class="scoreboard${overlay ? " overlay" : ""}${c.show_only ? " only" : ""}">
-              <header>
+              <header${c.menu ? ` class="with-menu"` : ""}>
                 <div class="heading">
                   <div class="title"></div>
                   <div class="muted meta"></div>
                   ${this._caller.tip.html()}
                 </div>
-                ${this._keypadToggleHtml()}
-                <div class="header-actions">
-                  <button type="button" class="lobby-toggle" hidden><span aria-hidden="true">＋</span><span>${t(
-                    "lobby_open"
-                  )}</span></button>
-                  ${this._caller.button()}
-                  ${soundButton(this)}
-                  ${c.show_status ? `<div class="pill" role="status"></div>` : ""}
-                  ${fullscreen}
-                </div>
+                ${c.menu ? "" : keypad}
+                <div class="header-actions">${actions}</div>
                 <p class="awake-hint" role="status" hidden>${t("awake_hint")}
                   <a href="${awake}" target="_blank" rel="noreferrer">${t("awake_hint_link")}</a></p>
                 ${this._caller.voiceHint()}
@@ -2239,6 +2296,9 @@ export function scoreboardCard(PadCard) {
         visit: root.querySelector(".visit"),
         lobby: root.querySelector(".lobby-toggle"),
         fullscreen: root.querySelector(".fullscreen-toggle"),
+        menuToggle: root.querySelector(".menu-toggle"),
+        menu: root.querySelector(".menu"),
+        menuRules: root.querySelector(".menu-rules"),
         keypadToggle: root.querySelector(".keypad-toggle"),
         awake: root.querySelector(".awake-hint"),
         look: root.querySelector(".look-hint"),
@@ -2263,6 +2323,7 @@ export function scoreboardCard(PadCard) {
       this._el.keypadToggle.addEventListener("click", () => this._toggleKeypad());
       this._el.sound?.addEventListener("click", () => openSound(this));
       this._el.board.addEventListener("click", (event) => this._doubleTap(event));
+      if (this._el.menu) this._initMenu();
       this.addEventListener("fullscreenchange", this._fullscreenChanged);
       this._showFullscreen();
       this._el.again.addEventListener("click", (event) => {
@@ -2297,6 +2358,49 @@ export function scoreboardCard(PadCard) {
       for (const kind of ["click", "keydown"]) this._el.board.addEventListener(kind, () => this._touch());
       // While Home Assistant starts, the card may be on the page before its board is there.
       if (this.isConnected && !this._place) this._showAsBefore();
+    }
+
+    // The menu closes with a tap on one of its buttons or beside it, and with Escape, which
+    // gives the keyboard back to its button.
+    _initMenu() {
+      const { board, menu, menuToggle } = this._el;
+      const place = () => {
+        Object.assign(menu.style, { insetInlineEnd: "", maxHeight: "" });
+        const [card, box] = [board.getBoundingClientRect(), menu.getBoundingClientRect()];
+        // It ends with its button. Beside the keypad, that may stand so near the start of the
+        // card that the menu would begin outside of it.
+        const past = Math.ceil(Math.max(card.left + 16 - box.left, box.right + 16 - card.right));
+        if (past > 0) menu.style.insetInlineEnd = `${-past}px`;
+        // The full card ends with its screen, and what is longer than the rest of it scrolls.
+        const room = card.bottom - box.top - 12;
+        if (board.classList.contains("full") && room > 0) menu.style.maxHeight = `${Math.floor(room)}px`;
+      };
+      const open = (on) => {
+        menu.hidden = !on;
+        menuToggle.setAttribute("aria-expanded", String(on));
+        window.removeEventListener("resize", place);
+        if (!on) return;
+        place();
+        // A phone may be turned while it is open.
+        window.addEventListener("resize", place);
+      };
+      board.addEventListener("click", (event) => {
+        if (event.target.closest(".menu-toggle")) open(menu.hidden);
+        else if (event.target.closest(".item") || !event.target.closest(".menu")) open(false);
+      });
+      menuToggle.parentElement.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || menu.hidden) return;
+        event.stopPropagation();
+        open(false);
+        menuToggle.focus();
+      });
+    }
+
+    // How the running game is played, at the end of the menu.
+    _showRules({ mode, drill, cricket, party }) {
+      if (!this._el.menu) return;
+      const game = (drill ?? cricket ?? party)?.kind ?? (mode === "x01" ? "x01" : null);
+      this._setHtml(this._el.menuRules, game ? lobbyRulesHtml(game, { t: (key) => this._t(key) }) : "");
     }
 
     // A big moment shows at once, with or without the caller; a new one starts afresh. A film
@@ -3436,6 +3540,7 @@ export function scoreboardCard(PadCard) {
       }
       // The big button of the board without a game opens the new game screen; the header needs none.
       el.lobby.hidden = !games.length || lobby || data.opens === true;
+      this._showRules(view);
       // The hints of the new game screen are read out when they change; what is typed stays.
       const hints = lobby ? [this._lobbyError, ...lobbyHints(data.choice, ui)].filter(Boolean).join(" ") : "";
       if (hints !== this._hints) this._say(hints);

@@ -342,6 +342,8 @@ export default {
   "show_visit": "Mostrar la tirada actual",
   "show_status": "Mostrar el estado de la diana",
   "fullscreen_button": "Botón de pantalla completa",
+  "menu": "Un solo botón de menú",
+  "menu_open": "Menú",
   "sound_button": "Botón «Sonido y espectáculo»",
   "sound_open": "Sonido y espectáculo",
   "sound_open_hint": "El caller, el volumen, el ambiente de esta noche y todo lo demás que oís y veis",

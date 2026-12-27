@@ -342,6 +342,8 @@ export default {
   "show_visit": "Aktuelle Aufnahme anzeigen",
   "show_status": "Board-Status anzeigen",
   "fullscreen_button": "Vollbild-Taste",
+  "menu": "Eine Menü-Taste",
+  "menu_open": "Menü",
   "sound_button": "Taste „Ton & Show“",
   "sound_open": "Ton & Show",
   "sound_open_hint": "Caller, Lautstärke, die Stimmung für heute Abend und alles andere, was ihr hört und seht",

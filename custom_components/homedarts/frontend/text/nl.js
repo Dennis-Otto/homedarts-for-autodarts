@@ -342,6 +342,8 @@ export default {
   "show_visit": "Huidige beurt tonen",
   "show_status": "Bordstatus tonen",
   "fullscreen_button": "Knop voor volledig scherm",
+  "menu": "Eén menuknop",
+  "menu_open": "Menu",
   "sound_button": "Knop ‘Geluid & show’",
   "sound_open": "Geluid & show",
   "sound_open_hint": "De caller, het volume, de sfeer van vanavond en al het andere dat jullie horen en zien",

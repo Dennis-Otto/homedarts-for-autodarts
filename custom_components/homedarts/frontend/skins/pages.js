@@ -135,14 +135,17 @@ export class Pages {
     this.bar?.remove();
     this.bar = null;
     if (!named.length) return;
+    // Behind the button of the menu they come first, and otherwise beside the new game.
+    const { lobby, menu } = this.look.host._el;
     this.bar = madeElement("span", "pages");
     for (const [id, name] of named) {
-      const button = madeElement("button", "page-button");
+      const button = madeElement("button", menu ? "page-button item" : "page-button");
       Object.assign(button, { type: "button", textContent: name });
       button.addEventListener("click", () => this.show(id));
       this.bar.append(button);
     }
-    this.look.host._el.lobby.after(this.bar);
+    if (menu) menu.prepend(this.bar);
+    else lobby.after(this.bar);
   }
 
   // Somebody asks for a new game, or the last one is over for a while (`auto`): whether the skin has

@@ -616,7 +616,7 @@ const RULES_DOCS = {
 
 // How the chosen game is played, and a link to all its rules; nothing for a game the
 // card does not know.
-function lobbyRulesHtml(game, ui) {
+export function lobbyRulesHtml(game, ui) {
   const key = gameGroup(game) === "x01" ? "x01" : game;
   if (!hasOwn(TEXT.en, `rules_${key}`)) return "";
   const anchor = RULES_DOCS[key] ?? key.replaceAll("_", "-");

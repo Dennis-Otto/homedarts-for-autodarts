@@ -274,6 +274,7 @@ const STRATEGY_SCOREBOARD = [
   "lobby_games",
   "idle_panels",
   "fullscreen_button",
+  "menu",
   "sound_button",
   "keep_awake",
 ];
