@@ -49,9 +49,15 @@ def _take(file: str, number: int) -> str:
     return file if number == 1 else f"{file}+{number}"
 
 
+def _in_order(folder: Path, file: str) -> list[Path]:
+    """Every take of a sound that is there, the first one first: a disk lists its files in
+    any order."""
+    return sorted(takes_of(folder, file), key=lambda path: (len(path.stem), path.stem))
+
+
 def _read(folder: Path, file: str, name: bool) -> Own:
     """Every take of a sound that is there, the first one first."""
-    paths = sorted(takes_of(folder, file), key=lambda path: (len(path.stem), path.stem))
+    paths = _in_order(folder, file)
     return Own(file, [(path.suffix, path.read_bytes()) for path in paths], name)
 
 
@@ -153,7 +159,7 @@ def put_away(folder: Path, mark: Mark, keys: Collection[str]) -> Mark:
     away = _away(folder)
     for key in keys:
         file = mark.mine[key]
-        for path in takes_of(folder, file):
+        for path in _in_order(folder, file):
             away.mkdir(parents=True, exist_ok=True)
             number = 1
             while files_of(away, _take(file, number)):

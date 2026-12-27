@@ -175,6 +175,28 @@ async def test_a_name_of_somebodys_own(
     assert await mine_of(client) == {PACK: ["alex", "toni"]}
 
 
+@pytest.mark.parametrize("turned", [False, True])
+def test_the_takes_of_a_name_keep_their_order(tmp_path, turned):
+    """Whichever way the disk lists them, also with more than nine."""
+    names = ["toni.wav", *(f"toni+{number}.wav" for number in range(2, 12))]
+    for name in names:
+        (tmp_path / name).write_bytes(name.encode())
+
+    def listed(folder, file):
+        return sorted(pack_files.takes_of(folder, file), reverse=turned)
+
+    mark = pack_files.Mark(
+        None, {}, None, mine={"toni": "toni"}, people=frozenset({"toni"})
+    )
+    with patch.object(own_takes, "takes_of", side_effect=listed):
+        mark = own_takes.put_away(tmp_path, mark, ["toni"])
+        assert files(tmp_path, "toni") == [] and mark.mine == {}
+        own_takes.bring_back_names(tmp_path, mark, ["Toni"])
+    assert {name: (tmp_path / name).read_bytes().decode() for name in names} == {
+        name: name for name in names
+    }
+
+
 async def test_a_name_of_somebodys_own_stands_for_every_tone(
     hass,
     hass_ws_client,
