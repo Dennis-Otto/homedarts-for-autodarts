@@ -116,7 +116,8 @@ class Rival:
 
     def _plays(self, what: str) -> float:
         level: float = getattr(self.levels, what) * MOODS[self.mood]
-        return min(max(level, MIN_LEVEL), MAX_LEVEL)
+        # A float also at the ends, so that the store loads as it was written.
+        return float(min(max(level, MIN_LEVEL), MAX_LEVEL))
 
     def level(self, what: str) -> int:
         """The level it plays at now, for whoever shows it: without its spells."""
