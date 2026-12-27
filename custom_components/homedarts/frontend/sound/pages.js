@@ -8,7 +8,7 @@ import { DEMO } from "./demo.js";
 
 export const MOOD_ICONS = { usual: "🎯", party: "🎉", calm: "🤫", children: "🧒" };
 const EFFECTS = ["call_sounds", "call_show", "teasing", "tension", "moments_sound"];
-const CALLS = ["call_scores", "call_checkouts", "call_results", "call_match"];
+const CALLS = ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn"];
 const LOW_VISION = ["call_route", "call_target"];
 // The options of each page that can hold for one screen alone.
 export const PAGE_OPTIONS = {
@@ -37,13 +37,14 @@ function choices(sheet, name, values, chosen) {
   return `<div role="radiogroup" aria-label="${sheet.t(name)}">${values.map(option).join("")}</div>`;
 }
 
-const switches = (sheet, names, config) =>
+// `hints` are words below the name of an option.
+const switches = (sheet, names, config, hints = {}) =>
   names
     // An option of another release has no words here.
     .filter((name) => name in config)
     .map(
       (name) =>
-        `<label class="choice switch"><span>${sheet.t(name)}</span>` +
+        `<label class="choice switch"><span>${sheet.t(name)}${hints[name] ? `<small>${hints[name]}</small>` : ""}</span>` +
         `<input type="checkbox" role="switch" name="${name}" data-key="${name}"${config[name] === true ? " checked" : ""}></label>`
     )
     .join("");
@@ -93,7 +94,7 @@ function home(sheet) {
     row("💬", "sayings", sheet.t("caller_sayings"), sheet.sayingsWords()) +
     row("✨", "effects", sheet.t("sound_effects"), sheet.momentsWords()) +
     row("🎨", "look", sheet.t("skin"), sheet.lookName()) +
-    row("📣", "calls", sheet.t("sound_calls"), sheet.callsWords(CALLS)) +
+    row("📣", "calls", sheet.t("sound_calls"), sheet.callsWords(PAGE_OPTIONS.calls)) +
     row("📻", "speakers", sheet.t("caller_speaker"), sheet.speakersWords(), admin);
   const everybody = admin
     ? `<label class="choice switch"><span>${sheet.t("sound_everybody")}<small>${sheet.t("sound_everybody_hint")}</small></span>` +
@@ -129,9 +130,10 @@ function effects(sheet) {
 
 function calls(sheet) {
   const config = sheet.lasting();
+  const late = sheet.card._caller.slow ? { call_turn: sheet.t("sound_turn_late") } : {};
   return (
     where(sheet) +
-    `<section>${switches(sheet, CALLS, config)}</section>` +
+    `<section>${switches(sheet, CALLS, config, late)}</section>` +
     `<section>${heading(sheet.t("sound_low_vision"))}<h3>${sheet.t("call_darts")}</h3>${choices(sheet, "call_darts", ["off", "score", "bed"], config.call_darts)}${switches(sheet, LOW_VISION, config)}</section>`
   );
 }

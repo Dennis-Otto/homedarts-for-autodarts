@@ -19,6 +19,7 @@ export const HOUSE_OPTIONS = {
   call_checkouts: isSwitch,
   call_results: isSwitch,
   call_match: isSwitch,
+  call_turn: isSwitch,
   call_sayings: isSwitch,
   call_sounds: isSwitch,
   call_show: isSwitch,

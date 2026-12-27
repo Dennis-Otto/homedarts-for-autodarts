@@ -2787,7 +2787,8 @@ class PracticeGame:
     def _bot_snapshot(self, seat: int) -> dict[str, Any]:
         """The bot in its seat: its name, the level it plays now and the player that this
         is, if it is one of them; whether it adapts, in which mood, and whether it has
-        just sped up or slackened; and whether it stands closer to the board."""
+        just sped up or slackened; whether it stands closer to the board; and after
+        how many seconds it throws."""
         adapts = self.bot_adapts
         return {
             "player": seat + 1,
@@ -2798,6 +2799,7 @@ class PracticeGame:
             "mood": self.rival.mood if adapts else None,
             "trend": self.rival.trend if adapts else None,
             "closer": self.bot_closer > 0,
+            "pause": self.bot_pause,
             **self._bot_aims(),
         }
 

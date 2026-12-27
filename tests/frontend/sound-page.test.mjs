@@ -109,7 +109,7 @@ test("every language has every word of the page, and every option has its name",
   for (const [lang, words] of Object.entries(SOUND_WORDS)) {
     assert.deepEqual(Object.keys(words), Object.keys(SOUND_WORDS.en), lang);
     for (const [key, word] of Object.entries(words)) assert.ok(word && word.length < 130, `${lang} ${key}`);
-    for (const key of ["sound_mood_first", "sound_trying", "sound_by", "sound_calls_some"]) {
+    for (const key of ["sound_mood_first", "sound_trying", "sound_by"]) {
       assert.deepEqual(words[key].match(/\{\w+\}/g).sort(), SOUND_WORDS.en[key].match(/\{\w+\}/g).sort(), `${lang} ${key}`);
     }
   }
@@ -358,7 +358,7 @@ test("everybody chooses for good, unless an administrator keeps that", async () 
 
 test("an option holds on all screens or on this one alone", async () => {
   const { tap, pick, asked, card, key, words } = await board({ config: { tricks: "rare" } });
-  assert.match(words(), /Effects Celebrate with: .* Look Standard .* Calls All of them/);
+  assert.match(words(), /Effects Celebrate with: .* Look Standard .* Calls Visits · What is left · Game shot · Legs › 📻/u);
   await tap("open effects");
   assert.equal(key("tricks rare").checked, true);
   await pick("tricks off");
@@ -377,12 +377,30 @@ test("an option holds on all screens or on this one alone", async () => {
   assert.match(words(), /Effects Nothing ›/);
   await tap("open calls");
   for (const name of ["call_scores", "call_checkouts"]) await pick(name);
+  // Nobody hears whose turn it is before somebody wants it.
+  assert.equal(key("call_turn").checked, false);
+  await pick("call_turn");
+  assert.deepEqual(asked.at(-1).options, { call_turn: true });
   await tap("back");
-  assert.match(words(), /Calls 2 of 4/);
+  assert.match(words(), /Calls Game shot · Legs · Who throws next › 📻/u);
   await tap("open calls");
-  for (const name of ["call_results", "call_match"]) await pick(name);
+  for (const name of ["call_results", "call_match", "call_turn"]) await pick(name);
   await tap("back");
   assert.match(words(), /Calls Nothing/);
+});
+
+test("where a speaker is over three seconds late, the switch for whoever throws next says who says it", async () => {
+  const speaker = { ...CELLAR, delay: 3500 };
+  const { tap, key, sounds } = await board({ config: { caller: true }, speaker });
+  await tap("open calls");
+  const words = () => key("call_turn").closest("label").textContent;
+  assert.match(words(), /^Call who throws nextThe speaker is over 3 seconds late, so only a screen with sound says it\.$/);
+  assert.equal(key("call_match").closest("label").querySelector("small"), null);
+  for (const quick of [{ delay: 3000 }, { on: false }]) {
+    sounds(quick);
+    await settle();
+    assert.equal(words(), "Call who throws next");
+  }
 });
 
 test("a page opens where this screen has something of its own", async () => {

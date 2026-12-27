@@ -378,6 +378,7 @@ def test_a_beginner_takes_a_step_closer_and_says_so():
     game = against_the_bot(301, level=8)
     assert shown(game) == plain_bot(2, 8, figure="first_time")
     assert game.bot_pause == game.bot_delay * 1.25
+    assert game.snapshot()["bot"]["pause"] == 2.5
     game.set_format(legs=2)
     game.players[1].remaining = 32
     for _ in range(5):

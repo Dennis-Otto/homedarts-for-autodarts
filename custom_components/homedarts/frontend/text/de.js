@@ -919,6 +919,7 @@ export default {
   "call_sayings": "Auch mal etwas anderes sagen als Zahlen",
   "call_show": "Das Match als Show: der Einmarsch, Musik unter dem Spiel, Stille vor den letzten Darts, eine Band für den Sieg",
   "call_match": "Ansagen, wer beginnt, das wievielte Leg es war und wie es steht",
+  "call_turn": "Ansagen, wer als Nächstes wirft",
   "call_route": "Den Checkout-Weg ansagen",
   "call_target": "Das nächste Ziel ansagen",
   "call_darts": "Jeden Dart ansagen",

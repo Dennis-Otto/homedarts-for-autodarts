@@ -11,6 +11,7 @@ import { film } from "./show/film.js";
 import { Sounds } from "./show/sound.js";
 import { Show } from "./show/show.js";
 import "./show/course.js";
+import "./show/heart.js";
 import "./show/panel.js";
 import "./show/replay.js";
 import "./show/score.js";

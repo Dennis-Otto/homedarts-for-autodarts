@@ -372,16 +372,19 @@ test("where none of the music has come, the heart of the card beats as without i
   assert.equal(page.time.show.tension.context(), callerAudio.context);
 });
 
-test("where the music has a heart, the tension of the card only glows", async (t) => {
+test("where the music has a heart, the tension of the card only glows, and no speaker gets one", async (t) => {
   const beats = async (skin) => {
     const page = await plays(t, skin, { config: { tension: true } });
     await page.give(dart(1, 0.9, { stakes: "match" }));
     page.time.show.tension.set("match");
     const { glow, sound } = page.time.show.tension;
+    const call = { kind: "require" };
+    Object.defineProperty(page.card._caller, "told", { value: { everything: true, on: true, stops: true } });
+    const afar = page.card._caller.beatsBehind([call], { darts: 0, stakes: "match" });
     page.card.remove();
     t.mock.timers.reset();
-    return [Boolean(glow), Boolean(sound)];
+    return [Boolean(glow), Boolean(sound), afar, call.heart];
   };
-  assert.deepEqual(await beats({}), [true, false]);
-  assert.deepEqual(await beats({ music: undefined, moment: () => null }), [true, true]);
+  assert.deepEqual(await beats({}), [true, false, false, undefined]);
+  assert.deepEqual(await beats({ music: undefined, moment: () => null }), [true, true, true, "match"]);
 });

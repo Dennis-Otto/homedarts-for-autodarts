@@ -126,6 +126,8 @@ export const SCOREBOARD_DEFAULTS = {
   // The match as a show: everybody walks on, music, silence before the last darts, and a band for whoever wins.
   call_show: true,
   call_match: true,
+  // Whose turn it is, by the name alone where no other call has it.
+  call_turn: false,
   // In percent, beside the volume of the device.
   caller_volume: 100,
   // For blind and low-vision players: every dart, the route of a checkout and the next target.

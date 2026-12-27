@@ -852,6 +852,24 @@ test("the edge of the scoreboard beats while a dart can win, and one hears it wi
   assert.deepEqual(glow(), []);
 });
 
+test("while a speaker has the heart, the edge beats without a sound, and the next dart brings it back here", () => {
+  const board = element("scoreboard");
+  const played = [];
+  const tension = new Tension(board, { play: (sound, options) => (played.push(options), { stop() {} }), context: () => new Audio() });
+  tension.set("leg", true, true);
+  assert.deepEqual([board.children.length, played.length], [1, 0]);
+  tension.set("leg", true);
+  tension.set("leg", true);
+  assert.deepEqual([board.children.length, played.map(({ volume }) => volume)], [1, [0.35]]);
+  // Or the speaker didn't play it after all: it beats here then, for what is at stake.
+  tension.set("match", true, true);
+  tension.hear(false);
+  assert.deepEqual(played.map(({ volume }) => volume), [0.35, 0.55]);
+  tension.set(null);
+  tension.hear(false);
+  assert.equal(played.length, 2);
+});
+
 test("one hears the heart on a phone, and on a large loudspeaker it is as soft and as deep as without its overtones", async (t) => {
   process.env.SOUND_RATE = "24000";
   const { filter, loudness } = await import("../../tools/sounds/dsp.mjs");

@@ -30,6 +30,11 @@ export const BANDS = [
 ];
 export const isBand = (file) => BANDS.some((band) => band.file === file);
 
+// Three beats of a heart, which a speaker gets in the same sound as the number that is left, so many milliseconds
+// after it: one that goes round and round would beat on for as long as the speaker is late. How loud, by what is at
+// stake, as on the screen (show/tension.js).
+export const HEART = { file: "desk-heart.mp3", waits: 350, volume: { leg: 0.6, set: 0.77, match: 0.95 } };
+
 // So little is left of the band behind the caller, who may announce the next match over it. Measured as BEHIND
 // in desk.js: with a tenth of it, every third sentence is lost that is understood without it, and with this much
 // hardly any.
@@ -73,7 +78,8 @@ export function directed(call, { tension, players, match }, aids) {
   if (kind === "game_on") return { ...call, pause: BEFORE_THE_GAME[tension ?? 0] };
   if (REQUIRES.includes(kind)) {
     if (aids || !(tension >= TENSE)) return call;
-    if (kind === "setup") return null;
+    // Whoever wants to hear whose turn it is still does.
+    if (kind === "setup") return call.names ? { ...call, kind: "turn" } : null;
     return tension >= BREATHLESS ? { ...call, whisper: true, pause: BEFORE_THE_NUMBER } : { ...call, brief: true };
   }
   if (!RESULTS.includes(kind)) return call;

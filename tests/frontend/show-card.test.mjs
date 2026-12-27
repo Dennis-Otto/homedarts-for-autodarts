@@ -362,6 +362,17 @@ test("with the sound on, one hears the tension, once for all scoreboards of the 
   assert.equal(context.played[0].source.stopped, true);
 });
 
+test("where the speaker has the heart for now, no scoreboard plays it", async (t) => {
+  const context = unlocked(t);
+  const page = await scoreboard(t, { game: "a dart decides the match", config: { tension: true } });
+  assert.equal(page.card._showtime.beatsAfar, false);
+  page.card._caller.speaker.beats = true;
+  t.mock.method(page.card._caller, "announce", () => {});
+  page.give(board(STATES["a dart decides the match"][0], [T20]));
+  await settled();
+  assert.deepEqual([context.played.length, $(page.card, ".tension").className], [0, "tension match"]);
+});
+
 test("a card that leaves the page while it asks for the films builds nothing any more", async (t) => {
   let arrive;
   const films = new Promise((resolve) => (arrive = resolve));

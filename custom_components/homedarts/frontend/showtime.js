@@ -278,6 +278,16 @@ export class Showtime {
     return this.card._config.tension === true && this.level !== "off" && !this.preview && !this.card._overlay;
   }
 
+  // Whether the heart comes from a speaker for now, see CardCaller.beats.
+  get beatsAfar() {
+    return this.card._caller.beats;
+  }
+
+  // Whether the music of a skin has the heart on this screen, so that no speaker gets one beside it.
+  get pulses() {
+    return this.show?.pulses === true;
+  }
+
   // Whether nobody is in the middle of a visit: no dart is on the board, all three are, or none
   // counts any more. And who plays, by their seats.
   get rests() {
@@ -386,6 +396,11 @@ export class Showtime {
   // The sound was switched on or off, somewhere on the page.
   switched() {
     this.show?.shown();
+  }
+
+  // The speaker has the heart from now on, or no longer.
+  beat() {
+    this.show?.tension.hear(this.beatsAfar);
   }
 
   // The card is built anew, with another language, another board or other settings.

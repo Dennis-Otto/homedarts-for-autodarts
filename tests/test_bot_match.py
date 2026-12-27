@@ -70,7 +70,7 @@ async def test_the_bot_throws_after_the_players_visit(hass, aioclient_mock, free
     assert state(hass, "number", "practice_players") == "1"
     assert state(hass, "number", "practice_bot_level") == "120"
     remaining = hass.states.get(entity_id(hass, "sensor", "practice_remaining"))
-    assert remaining.attributes["bot"] == plain_bot(2, 120)
+    assert remaining.attributes["bot"] == plain_bot(2, 120, pause=1)
     assert remaining.attributes["players"] == 2
     events = record(hass, coordinator)
     receive(coordinator, board(T20), board())

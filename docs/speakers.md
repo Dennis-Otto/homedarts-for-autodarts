@@ -64,11 +64,11 @@ A call helps only while it is true. So what comes from a speaker goes by how lat
 | --- | --- | --- | --- |
 | Every single dart, and the next bed within a visit | Speaker | Screen | Screen |
 | A bust | Speaker | Screen, or the speaker where nobody has a screen with sound before them | Screen |
-| The score of a visit, what somebody requires | Speaker | Speaker | Screen |
+| The score of a visit, what somebody requires, and [who throws next](scoreboard.md#the-caller) | Speaker | Speaker | Screen |
 | A [saying](scoreboard.md#more-than-numbers-sayings) | Speaker | Speaker | Screen |
 | Everybody who [walks on](scoreboard.md#before-a-match-everybody-walks-on) before a match | Speaker | Speaker | Screen |
 | The crowd, films and the sounds of a skin | Speaker | Speaker | Screen |
-| A leg and the match, with the applause and [the victory](scoreboard.md#the-end-of-a-match-silence-and-victory), and who throws next | Speaker | Speaker | Speaker |
+| A leg and the match, with the applause and [the victory](scoreboard.md#the-end-of-a-match-silence-and-victory), and the next match of a tournament | Speaker | Speaker | Speaker |
 | The music under the end of a match | Screen | Screen | Screen |
 
 *Screen* means a scoreboard whose sound somebody [switched on](scoreboard.md#the-caller). Without one, these calls are left out. Nothing is said twice.
@@ -80,7 +80,9 @@ A call helps only while it is true. So what comes from a speaker goes by how lat
 - **Silence is part of it.** The pause before "Game on!" and before the last number is there on a speaker as well: its delay already is one, so HomeDarts adds only what is missing.
 - **[Sentences with your names in one go](scoreboard.md#sentences-with-your-names-in-one-go)** come from a speaker, too. A call never waits for one. If your engine is still saying it, the call and its crowd come first, and the sentence follows by itself. One that nothing goes before waits for the engine, a little over two seconds at the most.
 - **Pictures wait for the sound.** A film or the big moment of a skin starts as much later as the speaker is late, so that both come together. Where the speaker is still busy, it waits 1.5 seconds more at the most, and four seconds in all. Then it begins at once, with its sound from the screen where that is on, and so does one whose sound the speaker can't get. It never holds up the game, and the next dart ends it.
-- **Some sounds stay on the screen,** as they would come from a speaker at the wrong time: the hits and the endless sounds of a skin, the [heartbeat](films.md#heartbeat-before-the-last-dart) before a dart that can win, and the tunes of [Party fun](tricks.md). So does the music in the last third of a match: it has to break off before the dart that can win, and would do that seconds after it. And where the host speaks from a speaker, [nobody walks on](scoreboard.md#before-a-match-everybody-walks-on) to a march: the first dart couldn't end it in time. The match begins with who plays, and with "Game on!".
+- **The [heart](films.md#heartbeat-before-the-last-dart) beats three times** behind "you require 40" and the route, in the same sound, and then stops by itself: one that beat on would do so for as long as the speaker is late, after the dart. The next dart ends it, and so does a call of another board that shares the speaker. Until the first dart, the edge of the screen beats without a sound, and from then on the heart comes from there. It stays on the screen from the start where a speaker can't be stopped, as those of Sonos, ESPHome, Squeezebox and Music Assistant, where it was busy or didn't play, and where the [music of a skin](skins.md#music) plays, which has a heartbeat of its own.
+- **The bot hears only what is over before it throws,** two seconds after its turn begins, or as you set it. On a slow speaker, "Elias, you require 68" becomes "68", and where even that would come too late, a screen with sound says it, or nobody. So it is with [who throws next](scoreboard.md#the-caller). Everybody else hears it all as usual.
+- **Some sounds stay on the screen,** as they would come from a speaker at the wrong time: the hits and the endless sounds of a skin, and the tunes of [Party fun](tricks.md). So does the music in the last third of a match: it has to break off before the dart that can win, and would do that seconds after it. And where the host speaks from a speaker, [nobody walks on](scoreboard.md#before-a-match-everybody-walks-on) to a march: the first dart couldn't end it in time. The match begins with who plays, and with "Game on!".
 
 With *Only the calls*, the speakers get the words, and the crowd, the band, the films and the skins stay on the screen, where its sound is on. The crowd and the band come in time with the words of the speaker, and not at all for a leg or a match that was none, or once somebody has switched the caller off.
 

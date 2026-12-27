@@ -14,6 +14,7 @@ import {
   dartCalls,
   EXTRA_CALLS,
   inOneVoice,
+  isBare,
   newsOf,
   soundsAhead,
   THE_BOT,
@@ -25,6 +26,7 @@ import {
   callerAudio,
   callerComes,
   callerLeaves,
+  callers,
   callerTurns,
   callerVoice,
   cheer,
@@ -52,12 +54,12 @@ import {
 } from "./caller-voice.js";
 import { passes } from "./caller-queue.js";
 import { CALLER_TIP_CSS, CallerTip } from "./caller-tip.js";
-import { BANDS, BED, bedOf, directed, HUSH, isModest, isOver, MARCH, RESULTS, soundsOfShow, victorySheet, WALK_ON, walkOnSheet } from "./direction.js";
+import { BANDS, BED, bedOf, directed, HEART, HUSH, isModest, isOver, MARCH, RESULTS, soundsOfShow, victorySheet, WALK_ON, walkOnSheet } from "./direction.js";
 import { playerName } from "./games.js";
 import { nameSound } from "./joints.js";
 import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingIn, sayingOf, sayingSounds, sayingWords, STAYING, TONES } from "./sayings.js";
 import { sign } from "./signs.js";
-import { callPlace, SILENT_SPEAKER, speakerOf } from "./speaker.js";
+import { placeCall, SILENT_SPEAKER, speakerOf, USUAL } from "./speaker.js";
 import { victoriesOf } from "./victories.js";
 
 // After how many milliseconds the card asks anew for a voice pack that lacked something.
@@ -201,6 +203,19 @@ export class CardCaller {
   // What Home Assistant tells of the speakers.
   get told() {
     return this.speaker?.told ?? SILENT_SPEAKER;
+  }
+
+  // The scoreboards of this board on the page whose caller is on. They speak with one voice: what one of them
+  // has said, the others don't say again, see unsaid().
+  get together() {
+    return [...callers].filter(({ card, config }) => card._deviceId === this.card._deviceId && config.caller && !card.preview);
+  }
+
+  // What this card says. Whoever comes first says all that one of them wants to hear of whose turn it is.
+  get options() {
+    const { config, together } = this;
+    const call_turn = together.some((one) => one.config.call_turn);
+    return call_turn ? { ...config, call_turn, call_checkouts: together.some((one) => one.config.call_checkouts !== false) } : config;
   }
 
   // Whether somebody hears the caller, here or from a speaker.
@@ -503,6 +518,7 @@ export class CardCaller {
     const { told } = this;
     const here = callerAudio.unlocked;
     if (!this.config.caller || this.card.preview || told.muted || !(here || told.on)) {
+      if (!this.together.length) this.speaker?.beat(false);
       this.quiet();
       return;
     }
@@ -510,7 +526,7 @@ export class CardCaller {
     this.link();
     const board = this.card._deviceId;
     const news = previous && newsOf(previous, current);
-    const calls = callerCalls(previous, current, this.config, news);
+    const calls = callerCalls(previous, current, this.options, news);
     const begins = calls.findIndex(({ kind }) => EXTRA_CALLS.includes(kind));
     calls.splice(begins < 0 ? calls.length : begins, 0, ...more);
     const saying = this.saying(news ?? (previous && asidesOf(previous, current)), current);
@@ -525,8 +541,10 @@ export class CardCaller {
     }
     const plays = ({ begun, mode, darts }) => [begun, mode, mode === "idle" && darts > 0].join();
     if (previous && plays(previous) !== plays(current)) this.ahead();
-    const wanted = this.staged(unsaid(board, this.card._hass.states, calls), current);
-    const [aloud, afar] = ["screen", "speaker"].map((place) => wanted.filter((call) => callPlace(call, current, told, here) === place));
+    const staged = this.staged(unsaid(board, this.card._hass.states, calls), current);
+    const placed = staged.map((call) => placeCall(call, current, told, here));
+    const [aloud, afar] = ["screen", "speaker"].map((where) => placed.filter(({ place }) => place === where).map(({ call }) => call));
+    this.speaker?.beat(this.beatsBehind(afar, current));
     // The sentence in one go is on its way while he still says what comes before it.
     const place = aloud.includes(saying) ? "screen" : afar.includes(saying) && told.leads ? "speaker" : null;
     if (place) this.order(saying, place);
@@ -535,6 +553,29 @@ export class CardCaller {
     if (this.walking !== null && this.walking !== callerVoice.round) this.breakWalkOn();
     if (told.leads) this.speaker.turns.follow(current, { news, calls: afar.flatMap((call) => this.shared(call)), cue: this.cue });
     if (afar.includes(saying)) this.expect(saying);
+  }
+
+  // Whether the heart before a dart that can win comes from the speaker now, behind what somebody requires and the
+  // route. This screen has it from the first dart on, or at once where the speaker calls alone, has the crowd, or
+  // would beat on after the dart, and where the music of a skin plays here, which has a heart of its own.
+  beatsBehind(afar, { darts, stakes }) {
+    const { everything, on, stops } = this.told;
+    const time = this.card._showtime;
+    if (!on || !stakes || darts > 0) return false;
+    if (!afar.some(({ kind }) => kind === "require")) return this.beats;
+    if (!everything || !stops || !time.tense || !time.sounds || time.pulses || afar.some(({ kind }) => kind === "fanfare")) return false;
+    afar.filter(({ kind }) => ["require", "route"].includes(kind)).pop().heart = stakes;
+    return true;
+  }
+
+  // Whether a speaker has the heart now, for every scoreboard of the page.
+  get beats() {
+    return this.speaker?.beats === true;
+  }
+
+  // Whether the speaker is too slow for whoever throws next, so that only a screen says it.
+  get slow() {
+    return this.told.on && this.told.delay > USUAL;
   }
 
   breakWalkOn() {
@@ -594,7 +635,9 @@ export class CardCaller {
     // The silence before a call is there already until the speaker is heard.
     const waits = before.length ? call.pause : call.pause - this.told.delay;
     const crowd = this.config.call_sounds && callerVoice.sounded < this.landed ? call.crowd : null;
-    return this.withCrowd({ ...how, voice: parts.map(file), voice_at: Math.max(0, waits || 0) }, crowd);
+    const sheet = { ...how, voice: parts.map(file), voice_at: Math.max(0, waits || 0) };
+    if (call.heart) return { ...sheet, sounds: [{ file: HEART.file, volume: HEART.volume[call.heart], after: parts.length, at: HEART.waits }] };
+    return this.withCrowd(sheet, crowd);
   };
 
   // What sounds behind the words of a speaker comes from there as well. One that only calls leaves it to this
@@ -618,7 +661,7 @@ export class CardCaller {
   // The names in a call that the pack has no sound for, though it records them.
   namesMissing(call) {
     const { voice } = this;
-    return voice.names && !call.whisper ? callNames(call).filter((name) => !voice.sounds.has(name)) : [];
+    return voice.names && !isBare(call) ? callNames(call).filter((name) => !voice.sounds.has(name)) : [];
   }
 
   // The parts of a call in the sounds of the pack where that `plays`, with words for what it lacks, also for a name

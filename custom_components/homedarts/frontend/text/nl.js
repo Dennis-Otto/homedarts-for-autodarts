@@ -919,6 +919,7 @@ export default {
   "call_sayings": "Ook eens iets anders zeggen dan getallen",
   "call_show": "De wedstrijd als show: de opkomst, muziek onder het spel, stilte voor de laatste darts, een band voor wie wint",
   "call_match": "Omroepen wie begint, de hoeveelste leg het was en de stand in legs",
+  "call_turn": "Omroepen wie er aan de beurt is",
   "call_route": "De uitgooiroute omroepen",
   "call_target": "Het volgende doel omroepen",
   "call_darts": "Elke dart omroepen",

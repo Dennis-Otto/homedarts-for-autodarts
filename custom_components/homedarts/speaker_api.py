@@ -204,6 +204,8 @@ def ws_show(
         vol.Optional("pack"): PACK,
         # Whether every sound of the pack gets the same loudness.
         vol.Optional("even", default=True): bool,
+        # Whether a call of another board ends what sounds behind the words, as of a heart.
+        vol.Optional("gives_way", default=False): bool,
     }
 )
 @websocket_api.async_response
@@ -222,6 +224,7 @@ async def ws_play(
             pack=msg.get("pack"),
             even=msg["even"],
             voice_at=msg["voice_at"],
+            gives_way=msg["gives_way"],
         )
     except UnknownSound as err:
         connection.send_error(msg["id"], UNKNOWN_SOUND, str(err))

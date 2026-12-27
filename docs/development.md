@@ -85,7 +85,7 @@ A 180, a game shot or a won match can show a [film of the user](films.md) in pla
 | `films.js` | The films of the user: which one says a fact best, and what the page keeps in memory |
 | `panel.js` | The list of the films on the scoreboard, where administrators add and delete them |
 | `replay.js` | The clip of a highlight, which `highlights.py` tells of once it is recorded, with the word *Replay* in its corner |
-| `tension.js`, `words.js` | The heartbeat before a dart that can win, and the words of the second screen |
+| `tension.js`, `heart.js`, `words.js` | The heartbeat before a dart that can win, its formula, which `tools/sounds/` has as well for the speakers, and the words of the second screen |
 | `show.js` | All of it for one scoreboard, with its buttons |
 
 - **A module of its own.** The files of `show/` become `homedarts-show.js`, 13 KB. `showtime.js`, which is part of the card, loads it only where there is something to show: a film in the folder, the tension, the replay, the second screen, or an administrator on the new game screen. As with the skins, what it needs of the cards is handed over, in `SHOW_TOOLS`.

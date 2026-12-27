@@ -197,7 +197,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     ],
     "summary_seconds",
     [
-      ["call_scores", "call_checkouts", "call_results", "call_match", "call_sounds", "call_sayings", "call_show", "call_route", "call_target"],
+      ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn", "call_sounds", "call_sayings", "call_show", "call_route", "call_target"],
       "call_darts",
       "caller_voice",
       "caller_volume",
@@ -234,9 +234,11 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
   assert.equal(form.computeHelper(caller), "These calls are made while the caller is on.");
   assert.equal(form.schema[4].schema[3].default, false);
   assert.equal(caller.schema[0].schema[0].default, true);
+  // Whose turn it is, off until somebody wants it.
+  assert.deepEqual([form.computeLabel(caller.schema[0].schema[4]), caller.schema[0].schema[4].default], ["Call who throws next", false]);
   // For blind and low-vision players: every dart, the route and the target, all off by default.
   assert.deepEqual(
-    caller.schema[0].schema.slice(5).map((field) => [field.name, form.computeLabel(field), field.default]),
+    caller.schema[0].schema.slice(6).map((field) => [field.name, form.computeLabel(field), field.default]),
     [
       ["call_sayings", "Say something besides the numbers", true],
       ["call_show", "The match as a show: everybody walks on, music under the game, silence before the last darts, a band for whoever wins", true],
@@ -525,6 +527,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
     scoreboard.schema[6].schema.map((field) => [field.name, field.default]),
     [
       ["call_match", true],
+      ["call_turn", false],
       ["call_sayings", true],
       ["call_show", true],
       ["call_route", false],

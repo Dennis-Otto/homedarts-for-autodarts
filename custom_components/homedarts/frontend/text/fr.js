@@ -919,6 +919,7 @@ export default {
   "call_sayings": "Dire autre chose que des chiffres",
   "call_show": "Le match comme un spectacle\u00a0: l'entrée des joueurs, de la musique sous le jeu, le silence avant les dernières fléchettes, un orchestre pour qui gagne",
   "call_match": "Annoncer qui commence, le numéro de la manche et le score en manches",
+  "call_turn": "Annoncer qui lance ensuite",
   "call_route": "Annoncer la combinaison de finish",
   "call_target": "Annoncer la prochaine zone à viser",
   "call_darts": "Annoncer chaque fléchette",

@@ -104,7 +104,7 @@ A TV with a Chromecast shows the films through [Home Assistant Cast](scoreboard.
 
 ## Heartbeat before the last dart
 
-With *Heartbeat before a dart that can win* on, the edge of the scoreboard beats like a heart while the next dart can win the leg, the set or the match, more strongly for the match. With the sound on, you hear it as well: soft and deep on a television or a computer, brighter on a phone and a tablet, whose small speakers play nothing as deep as a heart. It is off until you switch it on.
+With *Heartbeat before a dart that can win* on, the edge of the scoreboard beats like a heart while the next dart can win the leg, the set or the match, more strongly for the match. With the sound on, you hear it as well: soft and deep on a television or a computer, brighter on a phone and a tablet, whose small speakers play nothing as deep as a heart. From a [speaker of your home](speakers.md#what-comes-from-there), it beats three times behind what somebody requires. It is off until you switch it on.
 
 ## A replay from a camera
 

@@ -407,6 +407,7 @@ async def test_the_test_of_a_speaker_tells_when_it_beeps(hass, world, page):
         {"sounds": [{"file": "/a", "volume": 2}]},
         {"sounds": [{"file": "/a", "lasts": -1}]},
         {"start_by": 60_000},
+        {"gives_way": "yes"},
     ],
 )
 async def test_a_wrong_cue_sheet_is_refused(page, wrong):

@@ -41,7 +41,7 @@ const landed = ({ match, told }) => [match, newest(told)?.id];
 const visiting = ({ match, told }) => [match, newest(told)?.visit];
 
 // The calls that only prepare a throw. Whoever throws doesn't wait for the rest of them.
-const ADVICE = ["standing", "opening", "walk", "game_on", "numbers", "require", "setup", "route", "target"];
+const ADVICE = ["standing", "opening", "walk", "game_on", "numbers", "turn", "require", "setup", "route", "target"];
 // The calls for a moment of the game, and by what it is over as long as they wait. The numbers that
 // a leg drew are worth saying as long as it lasts.
 const PASSING = { ...Object.fromEntries([...ADVICE, "dart"].map((kind) => [kind, throwing])), numbers: drawn, saying: landed };

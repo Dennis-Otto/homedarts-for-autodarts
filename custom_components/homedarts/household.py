@@ -40,6 +40,7 @@ SWITCHES = (
     "call_checkouts",
     "call_results",
     "call_match",
+    "call_turn",
     "call_sayings",
     "call_sounds",
     "call_show",

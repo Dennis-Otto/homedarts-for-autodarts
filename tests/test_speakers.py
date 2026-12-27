@@ -5,6 +5,7 @@ import asyncio
 import re
 from datetime import timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from homeassistant.core import callback
@@ -482,6 +483,32 @@ async def test_a_board_whose_neighbour_celebrates_hears_so_at_once(hass, world):
     board = beside(hass, world, sound=False)
     answer = await board.async_play(voice, [], start_by=300, language="en")
     assert answer == {"played": False, "why": "busy"}
+
+
+async def test_a_heart_gives_way_to_a_call_of_another_board(hass, world):
+    """At once, but only behind the words, and only where the player can end it."""
+    kitchen = world.add("kitchen", STOPS)
+    choose(world, kitchen)
+    listens(world)
+    other = beside(hass, world)
+    voice = [{"file": f"{PACK}/alex.wav?1"}]
+    heart = {"file": f"{PACK}/180.wav?1", "after": 1, "at": 2000}
+    asks = {"start_by": 5000, "language": "en"}
+    loop = hass.loop
+    first = await play(world, "alex", sounds=[heart], gives_way=True)
+    began = loop.time()
+    words = (first["delay"] + first["spoken"]) / 1000
+    assert first["length"] - first["spoken"] > 2000
+    assert (await other.async_play(voice, [], **asks))["played"] is True
+    assert words <= loop.time() - began < words + 1
+    assert world.board.players[0].play.owner is other
+    # Any other sound is heard to its end, as is each one that nobody can end.
+    player = world.board.players[0]
+    beats = speakers.Play(world.board, b"", 100, 40)
+    assert other._free(speakers.Play(world.board, b"", 100), player) == 100
+    assert (other._free(beats, player), world.board._free(beats, player)) == (60, 0)
+    with patch.object(speakers.Player, "yields", False):
+        assert other._free(beats, player) == 100
 
 
 @pytest.mark.parametrize(

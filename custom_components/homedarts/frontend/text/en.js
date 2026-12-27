@@ -922,6 +922,7 @@ export default {
   "call_sayings": "Say something besides the numbers",
   "call_show": "The match as a show: everybody walks on, music under the game, silence before the last darts, a band for whoever wins",
   "call_match": "Call who throws first, the number of the leg and the score in legs",
+  "call_turn": "Call who throws next",
   "call_route": "Call the checkout route",
   "call_target": "Call the next target",
   "call_darts": "Call every dart",

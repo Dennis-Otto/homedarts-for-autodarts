@@ -919,6 +919,7 @@ export default {
   "call_sayings": "Decir algo más que números",
   "call_show": "El partido como un espectáculo: la entrada de cada uno, música bajo el juego, silencio antes de los últimos dardos y una banda para quien gana",
   "call_match": "Anunciar quién empieza, el número del leg y el marcador de legs",
+  "call_turn": "Anunciar a quién le toca lanzar",
   "call_route": "Anunciar la ruta de cierre",
   "call_target": "Anunciar el siguiente objetivo",
   "call_darts": "Anunciar cada dardo",

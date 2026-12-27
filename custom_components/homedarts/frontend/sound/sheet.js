@@ -199,11 +199,11 @@ export class SoundSheet {
     return `${this.t(`sayings_${children ? "nice" : cheek}`)} · ${this.t(`sayings_${often}`)}`;
   }
 
+  // The calls that are on, so that somebody who looks for one finds where they are switched.
   callsWords(names) {
     const config = this.lasting();
-    const wanted = names.filter((name) => config[name]);
-    if (!wanted.length) return this.t("moments_off");
-    return wanted.length === names.length ? this.t("sound_calls_all") : this.t("sound_calls_some", { count: wanted.length, all: names.length });
+    const wanted = names.filter((name) => ![undefined, false, "off"].includes(config[name]));
+    return wanted.map((name) => this.t(`sound_${name}`)).join(" · ") || this.t("moments_off");
   }
 
   momentsWords() {
@@ -315,8 +315,8 @@ export class SoundSheet {
   // just come.
   get news() {
     const { admin, household, sounds, speaks, tuneful } = this;
-    const { gone, told: { chosen, names, muted, on } } = this.card._caller;
-    return JSON.stringify([admin, household, speaks, tuneful, sounds, gone, chosen, names, muted, on]);
+    const { gone, slow, told: { chosen, names, muted, on } } = this.card._caller;
+    return JSON.stringify([admin, household, speaks, tuneful, sounds, gone, slow, chosen, names, muted, on]);
   }
 
   // The card has news, or the speakers of the board: only some of it changes this page.

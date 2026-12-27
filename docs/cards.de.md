@@ -442,6 +442,7 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `call_checkouts` | Wahrheitswert | `true` | Ansagen, was der nächste Spieler braucht, wenn ein Checkout möglich ist |
 | `call_results` | Wahrheitswert | `true` | Überwerfen und Game shot ansagen |
 | `call_match` | Wahrheitswert | `true` | Ansagen, wer beginnt, das wievielte Leg es war und wie es in Legs steht |
+| `call_turn` | Wahrheitswert | `false` | Ansagen, wer als Nächstes wirft, nur mit dem Namen, in jedem Spiel mit zwei oder mehr Spielern, außer eine andere Ansage nennt ihn schon |
 | `call_sayings` | Wahrheitswert | `true` | Auch etwas anderes sagen als Zahlen, wie es in den [Einstellungen](scoreboard.de.md#mehr-als-zahlen-sprüche) des Boards steht |
 | `call_show` | Wahrheitswert | `true` | Das Match als Show: Am Anfang ist [Einmarsch](scoreboard.de.md#vor-dem-match-der-einmarsch), am Ende gibt es [Stille und Sieg](scoreboard.de.md#das-ende-eines-matches-stille-und-sieg), mit Musik unter dem letzten Drittel und einer Band für den Sieg. Sie braucht `call_results` |
 | `call_sounds` | Wahrheitswert | `true` | Nach einer 180 ein Publikum jubeln lassen, und zu den Sprüchen des Callers lachen, raunen oder klatschen |

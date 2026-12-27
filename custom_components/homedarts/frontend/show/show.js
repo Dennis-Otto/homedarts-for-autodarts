@@ -90,8 +90,7 @@ export class Show {
     ].map(ruled);
     this.tension = new Tension(this.board, {
       play: (sound, options) => this.play(sound, options),
-      // The music has a heart of its own, and two of them beat against each other.
-      context: () => (this.sounds.ready && !(time.musical && conductor.serves(this)) ? card.callerAudio.context : null),
+      context: () => (this.sounds.ready && !this.pulses ? card.callerAudio.context : null),
     });
     this.panel = new Panel(this, card);
     this.buttons();
@@ -113,6 +112,11 @@ export class Show {
 
   get admin() {
     return this.hass.user?.is_admin === true;
+  }
+
+  // Whether the music of a skin plays here: it has a heart of its own, and two of them beat against each other.
+  get pulses() {
+    return this.time.musical && this.conductor.serves(this);
   }
 
   // Whether only the light form will do: without films, whatever the reason.
@@ -249,7 +253,7 @@ export class Show {
   // What happened: see Stage.follow. `stakes` is what the next dart can win.
   follow({ facts, clear, names, stakes, otherwise }) {
     this.names = names;
-    this.tension.set(this.time.tense ? stakes : null, clear || facts.length > 0);
+    this.tension.set(this.time.tense ? stakes : null, clear || facts.length > 0, this.time.beatsAfar);
     // Nobody looks for a film while darts fly.
     if (clear) this.panel.yield();
     const { playing } = this.stage;

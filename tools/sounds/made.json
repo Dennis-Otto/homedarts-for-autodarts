@@ -1,5 +1,5 @@
 {
-  "sources": "a2e1ee98fe81f71d746c298563e6c84d8566acb4d7317f696f698c13abe0cb97",
+  "sources": "6285bb9d05fcf1c2a2c5625d7ddef9a9c7b1a01d3eb97aae40077aeb2aed7bf7",
   "files": {
     "boom": {
       "sha256": "53a36581eb33d88a5451620ee9615bed6cce6e59e8976316c2d17707fbcc8461",
@@ -48,6 +48,10 @@
     "cheer-180": {
       "sha256": "0cd1c8ab8810eb10d7ddfa28c70423006f6c999579f9ce731ecbb8f0cab7f90d",
       "seconds": 3.8
+    },
+    "heart": {
+      "sha256": "ad5e41eae9dd761f026487b0f5a105180ffdb9cf2e4cd1d851be16b3450ff75f",
+      "seconds": 3
     }
   }
 }
