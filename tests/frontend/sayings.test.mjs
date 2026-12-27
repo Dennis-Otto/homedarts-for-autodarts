@@ -15,6 +15,7 @@ const WORDS = [
   { id: "en_good_01", moment: "good", cheek: "nice", mood: "excited", say: "Lovely stuff!", crowd: "applause" },
   { id: "en_wait_01", moment: "wait", cheek: "nice", mood: "teasing", say: "{name}? It's your throw." },
   { id: "en_host_match_01", moment: "host_match", cheek: "nice", mood: "calm", say: "{name} against {other}. I'm neutral." },
+  { id: "en_host_match_02", moment: "host_match", cheek: "nice", mood: "excited", say: "The sequel!", crowd: "applause" },
   { id: "en_host_welcome_07", moment: "host_welcome", cheek: "nice", mood: "happy", say: "Good evening, {room}! It's a lovely night." },
   { id: "en_host_next_01", moment: "host_next", cheek: "nice", mood: "happy", say: "One more?" },
 ];
@@ -392,6 +393,15 @@ test("what a pack lacks no other voice says: the crowd may clap, and laughs at n
   heard.length = 0;
   callerVoice.cheering = null;
   await shows(x01([LOVELY, saying(101, "bust", { en: "en_bust_02" })]));
+  await sleep(550);
+  assert.deepEqual(heard, []);
+  card.remove();
+});
+
+test("without the words of the host, nobody claps for them", async () => {
+  // A pack from before he had anything to say, or that was recorded for another room.
+  const { card, shows } = await scoreboard({}, { pack: { ...PACK, language: null } });
+  await shows(x01([saying(100, "host_match", { en: "en_host_match_02" })]));
   await sleep(550);
   assert.deepEqual(heard, []);
   card.remove();

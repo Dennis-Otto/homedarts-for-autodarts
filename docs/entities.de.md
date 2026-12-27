@@ -384,7 +384,7 @@ moments:
 | `drill_finished` | Ein Trainingsspiel ist zu Ende | `completed` (`false` bei einem verlorenen Bob's 27), `score`, `darts` |
 | `personal_best` | Die Aufnahme hat eine [Bestleistung](#bestleistungen-serie-und-tagesziel) übertroffen, eine höchste Aufnahme ab 100 Punkten in einem Spiel, das sie zählt. Gemeldet wird sie mit dem Dart, der sie bringt, und sie zählt, sobald die Darts gezogen sind | `record`, `value`, `previous`, `previous_name` |
 | `trick` | Die Aufnahme ist [etwas Besonderes](tricks.de.md), etwa drei Doppel | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` wie im [Board-Ereignis](#board-ereignisse), und `dice`, eine Zahl von 0 bis 1, nach der jeder Bildschirm dieselbe Fassung wählt |
-| `saying` | Der Caller hat außer den Zahlen [etwas zu sagen](scoreboard.de.md#mehr-als-zahlen-sprüche); `seat` ist, wem er es sagt, und `dart` ist leer, außer bei einem Spieler, der endlich wirft | `moment` (etwa `twenty_six`, oder `host_welcome` für das, was der Moderator sagt), `other` (der Platz eines zweiten Spielers, von dem der Moderator spricht), `teases`, und `say`, der Spruch für jede Sprache mit seiner Kennung |
+| `saying` | Der Caller hat außer den Zahlen [etwas zu sagen](scoreboard.de.md#mehr-als-zahlen-sprüche); `seat` ist, wem er es sagt, und `dart` ist leer, außer bei einem Spieler, der endlich wirft | `moment` (etwa `twenty_six`, oder `host_welcome` für das, was der Moderator sagt), `other` (der Platz eines zweiten Spielers, von dem der Moderator spricht), `places` (was sonst noch in den Worten steht, etwa der Raum als `room`), `teases`, und `say`, der Spruch für jede Sprache mit seiner Kennung |
 
 - **`beds`** ist leer für jeden Dart einer Aufnahme, die als Punktzahl eingegeben wurde: Ihre Felder kennt niemand, und einen `dart` gibt es von ihr nicht.
 - **`scored`** ist, was das Spiel von einer Aufnahme zählt: was in X01 abgeht und was in den Partyspielen dazukommt, weniger als 0 für eine Aufnahme, die die Punkte halbiert. Bei Cricket, Killer und den Trainingsspielen ist es leer.
@@ -1080,7 +1080,7 @@ Nimmt `config_entry_id`, wenn es mehr als ein Board gibt. **Antwort:** Mit `resp
 
 ### Neuen Abend beginnen: `homedarts.new_evening`
 
-Vergisst, [was der Abend bisher gebracht hat](#der-abend-bisher): Legs, Matches, wer führt und die Überraschungen. Die nächste Aufnahme beginnt einen neuen Abend: Darts, die noch im Board sind, gehören zu keinem. Das laufende Spiel und alle Statistiken bleiben, nur die Aufnahme davor lässt sich nicht mehr rückgängig machen. Bei mehr als einem Board sagt `config_entry_id`, welches gemeint ist.
+Vergisst, [was der Abend bisher gebracht hat](#der-abend-bisher): Legs, Matches, wer führt und die Überraschungen. Die nächste Aufnahme beginnt einen neuen Abend: Darts, die noch im Board sind, gehören zu keinem. Das laufende Spiel und alle Statistiken bleiben, nur die Aufnahme davor lässt sich nicht mehr rückgängig machen. Nach dem letzten Match eines langen Abends sagt [der Moderator](scoreboard.de.md#mehr-als-zahlen-sprüche) „Gute Nacht“. Bei mehr als einem Board sagt `config_entry_id`, welches gemeint ist.
 
 ```yaml
 action: homedarts.new_evening

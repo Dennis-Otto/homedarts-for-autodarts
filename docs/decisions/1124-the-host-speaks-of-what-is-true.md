@@ -23,9 +23,13 @@ Option 3. `host.py` says at each moment what is true and of whom, such as `last`
 
 What is rare goes before what always fits: a comeback before a level match, a rematch before "who plays whom". Each line comes once in an evening, and the host speaks more rarely than there are moments: always at the first match, then as often as somebody chose for the sayings.
 
-**Everybody hears the host, so he is as mild as the one who minds most wants him.** His words before a match or a leg come before "Game on!" and go with the first throw. After a match he asks for another one, once, and says good night only after a long evening.
+**Everybody hears the host, so he is as mild as the one who minds most wants him.** His words before a match or a leg come before "Game on!" and go with the first throw. After a match he asks for another one, once.
 
-**An evening has a thread.** At its beginning the host asks who stops the winner of the last one, and the match or the good night answers it. The answer is told only where the question was, so nobody hears "the question was" out of nowhere. A joke works the same way: the first 26 of an evening is explained, later ones build on it, and a win with 26 left pays it off.
+**A break is not the end of an evening.** He says good night to a long one only after fifteen minutes without a dart, or when somebody ends it by hand, and again after another match. Whoever comes back sooner, after five minutes or more, is welcomed back, at most once an hour. A good night in the first break was the first thing that the review found: the evening went on for two hours after it.
+
+**A bot waits for him, a person doesn't.** A bot throws after two seconds, into every line of the host. So where it begins a leg, the host takes one of at most 75 letters, and the bot waits until that is said, for six seconds at most. A dart of a person ends any line at once.
+
+**An evening has a thread.** At its beginning the host asks who stops the winner of the last one, and the match or the good night answers it. The answer is told only where the question was, so nobody hears "the question was" out of nowhere, and the evening itself remembers who was the first to beat the winner, so nobody hears "nobody did" where the host had no time for the answer. A joke works the same way: the first 26 of an evening is explained, later ones build on it, and a win with 26 left pays it off.
 
 **One number says how tense a match is,** `tension` from 0 to 4, by what the next dart can decide and how close the leg is to its end. The host needs it to say less when it counts, and so does a light, so the scoreboard entity has it.
 
@@ -39,4 +43,4 @@ There is no switch of its own: *How often* and *How cheeky* hold for the host as
 - The name of the room comes from the area of the board in Home Assistant, and a recorded voice records it like the name of a player: only the engine chosen for that voice gets it.
 - A fact about the evening that no line asks for costs nothing, and a new line about a known fact needs only its line in the file.
 - A player who leaves the match takes along what was said of them, also as the second one of a line.
-- The evening remembers who played the last match and who won how often in a row, which an undo takes back like everything else of it.
+- The evening remembers who played the last match, who won how often in a row and how often each has won against each other one, which an undo takes back like everything else of it.

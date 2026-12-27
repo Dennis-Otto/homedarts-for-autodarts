@@ -540,6 +540,14 @@ class BoardGames:
             return None
         return self.practice.facts.due(now)
 
+    def new_evening(self, now: datetime) -> None:
+        """Begins the evening of the board anew. The host says good night to the one that
+        ends, but not while a tournament goes on."""
+        director, _ = self._seat()
+        if not director.running:
+            self.practice.facts.end_evening(now)
+        self.practice.new_evening()
+
     def break_silence(self, now: datetime) -> bool:
         """The caller asks for them, if it is still time; whether there is news."""
         due = self.silence(now)

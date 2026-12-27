@@ -399,7 +399,8 @@ export class CardCaller {
 
   // Says something besides the numbers, with the crowd. Nothing where a film or a skin has sounds of
   // its own for the moment. A pack says it in its own voice or not at all: then the crowd may still
-  // clap, but nobody laughs or groans at a player without a joke.
+  // clap for a throw, but nobody laughs or groans at a player without a joke, and nothing that the
+  // host says is anything without his words.
   async aside({ say, who }) {
     const { voice, volume } = this;
     const { context } = callerAudio;
@@ -412,7 +413,8 @@ export class CardCaller {
     const reacts = this.config.call_sounds && (saying.crowd !== "laugh" || Math.random() < LAUGHS);
     const sounds = voice && context ? sayingSounds(saying, who) : [];
     const spoken = sounds.every((sound) => voice?.sounds.has(sound));
-    const crowd = reacts && (spoken || saying.crowd === "applause") ? saying.crowd : null;
+    const claps = saying.crowd === "applause" && !saying.moment.startsWith("host_");
+    const crowd = reacts && (spoken || claps) ? saying.crowd : null;
     const first = CROWD_FIRST.includes(crowd);
     if (first) {
       react(crowd, volume);

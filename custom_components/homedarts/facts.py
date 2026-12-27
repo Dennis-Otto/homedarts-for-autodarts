@@ -69,8 +69,11 @@ TOLD_VISIT = 100
 
 # What the caller says to somebody who takes too long, told by the clock and not by a dart.
 CALLED = ("wait", "wait_more", "slow")
+# What no dart brings, and what the evening has heard before one: that, and what the host
+# says once a match is over.
+TIMED = (*CALLED, *host.AFTERWARDS)
 # What comes before the darts of a visit: that, and what begins a match.
-EARLY = (*CALLED, *host.OPENINGS)
+EARLY = (*TIMED, *host.OPENINGS)
 # What the fact of a saying says of it.
 OF_A_SAYING = ("seat", "moment", "teases", "say")
 
@@ -514,7 +517,7 @@ class Teller(Moments):
             hushed = ended.visit == self._hushed or self._called()
             if scene.leg and not (said or hushed):
                 facts += self._new(match.sayings.of(scene), None)
-        facts += self._between(facts, ended.visit, now)
+        facts += self._between(facts, ended, now)
         self.tell(ended.visit, ended.seat, facts, ended.darts, now, offset=ended.offset)
         # Complete before its darts were pulled, or the end of a leg.
         whole = any(
@@ -552,7 +555,10 @@ class Teller(Moments):
         match, evening = self._match, self._match.evening
         if match.visit_id == evening.left_out:
             return evening
-        facts = self._of_visit(match.visit_id)
+        # What the caller says to whoever has not thrown begins no evening.
+        facts = [
+            fact for fact in self._of_visit(match.visit_id) if fact["type"] != "saying"
+        ]
         at = self.landed_at()
         return evening.with_visit(facts, match.seats_taken, match.played, at)
 
@@ -793,7 +799,7 @@ class Teller(Moments):
             [
                 fact
                 for fact in told
-                if fact["type"] == "saying" and fact["moment"] not in CALLED
+                if fact["type"] == "saying" and fact["moment"] not in TIMED
             ],
         )
         self.clock.book(visit, match.evening.of(scene.seats[scene.seen.seat - 1]))
@@ -879,8 +885,20 @@ class Teller(Moments):
             if luck.random() >= chances[often]:
                 return None
         room = match.room()
-        stage = host.Stage(seats, now, {**true, **({"room": ()} if room else {})}, room)
+        true = {**true, **({"room": ()} if room else {})}
+        stage = host.Stage(seats, now, true, room, match.bot_up)
         return host.speak(sayings, moment, stage, visit)
+
+    def speaks(self, now: datetime) -> float:
+        """For how many seconds more a bot waits before it throws the first dart of a leg:
+        what the host says there, nobody could hear to its end otherwise."""
+        told = next((fact for fact in self.told[::-1] if fact["type"] == "saying"), {})
+        if told.get("moment") not in (*host.OPENINGS, host.BREAK):
+            return 0
+        since: float = now.timestamp() - told["id"] / 1000
+        if since >= host.WAITS:
+            return 0
+        return max(0, host.takes(told["say"].values()) - since)
 
     def open(self, now: datetime) -> bool:
         """A match begins and nobody has thrown: the host welcomes everybody, or says who
@@ -895,18 +913,21 @@ class Teller(Moments):
             or (self.told and self.told[-1].get("moment") in host.OPENINGS)
         ):
             return False
-        true = host.opening(match.seats_taken, match.sayings, match.profiles, now)
+        seats, teams = match.seats_taken, match._teamed()
+        true = host.opening(seats, match.sayings, match.profiles, now, teams)
         first = evening.new(now)
         moment = host.WELCOME if first else host.MATCH
         chances = None if first else host.OPENS
         told = self._host(moment, true, match.visit_id, now, chances)
         if told:
             self._add(told, now)
+            if "returned" in host.asked_for(told["say"].values()):
+                evening.welcomed = now
         return told is not None
 
-    def _between(self, facts: list[Fact], visit: int, now: datetime) -> list[Fact]:
+    def _between(self, facts: list[Fact], ended: Ended, now: datetime) -> list[Fact]:
         """What the host says of the match once a leg is over and the darts are pulled,
-        where nobody has heard anything about the dart that won it."""
+        where nobody has just heard something about the dart that won it."""
         match = self._match
         leg = next((fact.details for fact in facts if fact.kind == "leg_won"), None)
         players = len(match.players)
@@ -922,17 +943,48 @@ class Teller(Moments):
             true = host.between(true, legs, match.legs_to_win, behind, winner)
         if isinstance(match.kind, int):
             seat = match.legs[0]["player"]
-            if host.quick(match.legs[0], match.mode.start(seat - 1)):
-                true["quick"] = (seat,)
-        if visit == self._hushed or any(fact.kind == "saying" for fact in facts):
+            if pace := host.pace(match.legs[0], match.mode.start(seat - 1)):
+                true[pace] = (seat,)
+        said = any(fact.kind == "saying" for fact in facts)
+        if ended.visit == self._hushed or (said and now - ended.at < host.APART):
             return []
-        told = self._host(host.BREAK, true, visit, now, host.BREAKS)
+        told = self._host(host.BREAK, true, ended.visit, now, host.BREAKS)
         return [Fact("saying", told, whole=True)] if told else []
+
+    def _full(self) -> bool:
+        """Whether the evening is one that ends with a good night."""
+        evening = self._match.evening
+        began, last = evening.began, evening.last_at
+        if began is None or last is None or evening.matches < host.FULL:
+            return False
+        return last - began >= host.LONG
+
+    def end_evening(self, now: datetime) -> None:
+        """Somebody ends the evening after its last match: the host says good night, if
+        they are still there and he hasn't yet."""
+        match, evening = self._match, self._match.evening
+        last, night = evening.last_at, evening.good_night
+        if (
+            (match.over or not match.mode.playing)
+            and self._full()
+            and last is not None
+            and now - last < host.THERE
+            and (night is None or night < last)
+        ):
+            self._good_night(now)
+        self.closed = None
+
+    def _good_night(self, now: datetime) -> bool:
+        match = self._match
+        true = host.closing(match.seats_taken, match.evening, 0, False, now)
+        if said := self._tell_after(host.BYE, true, now):
+            match.evening.good_night = now
+        return said
 
     def _due_after(self, now: datetime) -> datetime | None:
         """When the host has something to say once a match is over and nobody has begun
-        another one: he asks for it, and later he says good night to a long evening."""
-        evening = self._match.evening
+        another one: he asks for it, and much later he says good night to a long
+        evening."""
         if (
             self.closed is None
             or self.after >= len(host.AFTER)
@@ -940,20 +992,17 @@ class Teller(Moments):
         ):
             return None
         moment, wait = host.AFTER[self.after]
-        full = (
-            evening.began is not None
-            and evening.matches >= host.FULL
-            and now - evening.began >= host.LONG
-            and host.BYE not in evening.together.moments
-        )
         due = self.closed + wait
-        if (moment == host.BYE and not full) or now - due > host.MISSED:
+        if (moment == host.BYE and not self._full()) or now - due > host.MISSED:
             return None
         return due
 
     def _after(self, now: datetime) -> bool:
+        """What is due after a match; whether anything was said."""
         match, (moment, _) = self._match, host.AFTER[self.after]
         self.after += 1
+        if moment == host.BYE:
+            return self._good_night(now)
         seats, near = match.seats_taken, False
         winner = 0 if match.winner is None else match.winner + 1
         if winner and len(seats) == 2 and match.sets_to_win == 1:
@@ -962,11 +1011,21 @@ class Teller(Moments):
             needed = match.players[other].legs == match.legs_to_win - 1
             near = needed and match.sayings.missed(match.serial, other + 1) > 0
         true = host.closing(seats, match.evening, winner, near, now)
-        chances = host.ASKS if moment == host.NEXT else None
+        return self._tell_after(host.NEXT, true, now, host.ASKS)
+
+    def _tell_after(
+        self,
+        moment: str,
+        true: dict[str, tuple[int, ...]],
+        now: datetime,
+        chances: dict[str, float] | None = None,
+    ) -> bool:
+        """Says something once a match is over, which no visit books."""
+        match = self._match
         told = self._host(moment, true, match.visit_id, now, chances)
         if told:
             self._add(told, now)
-            match.sayings.heard(told, seats)
+            match.sayings.heard(told, match.seats_taken)
         return told is not None
 
     def _seen(self, visit: Fact, count: Count, now: datetime) -> Seen:

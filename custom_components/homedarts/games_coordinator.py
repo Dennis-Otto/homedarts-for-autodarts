@@ -605,7 +605,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Forget what the evening has brought so far, see evening.py, with the visit
         on the board: the next one begins another evening. The game being played and
         the statistics stay."""
-        self.games.practice.new_evening()
+        self.games.new_evening(dt_util.now())
         await self._async_changed()
 
     async def async_rename_player(self, name: str, new_name: str) -> None:
@@ -1061,15 +1061,16 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @callback
     def _schedule_bot(self) -> None:
-        """The bot's next dart, or the end of its visit, after its delay; for a player,
-        what the caller says once they take too long."""
+        """The bot's next dart, or the end of its visit, after its delay, and not before
+        the host has finished at the beginning of a leg; for a player, what the caller
+        says once they take too long."""
         self._schedule_silence()
         if not self.games.practice.bot_up:
             self._cancel_bot()
         elif self._bot_unsub is None:
-            self._bot_unsub = async_call_later(
-                self.hass, self.games.practice.bot_delay, self._bot_step
-            )
+            practice = self.games.practice
+            delay = max(practice.bot_delay, practice.facts.speaks(dt_util.now()))
+            self._bot_unsub = async_call_later(self.hass, delay, self._bot_step)
 
     @callback
     def _schedule_silence(self) -> None:

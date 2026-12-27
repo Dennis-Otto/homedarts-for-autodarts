@@ -2,6 +2,7 @@
 and once it is over, and whom it is about."""
 
 import json
+import random
 from datetime import timedelta
 
 import pytest
@@ -25,6 +26,7 @@ from custom_components.homedarts.sayings import (
     SAYINGS,
     SOMETIMES,
     UNFILTERED,
+    Saying,
     gag,
 )
 from custom_components.homedarts.sayings import (
@@ -159,12 +161,62 @@ def test_the_host_says_who_plays_and_what_is_about_it():
     # Three each.
     assert party.lines()["level"] == (1, 2)
     assert "front" not in party.lines()
-    # Sam has another opponent: nothing is known of the two.
+    # Sam has another opponent: nothing is known of the two, and Alex, who only looks on, has
+    # won as much.
     party.game.names[0] = "Lea"
+    assert party.lines() == {"two": (1, 2), "new": (1, 2)}
+    party.game.evening.of(Seat(0, "Sam")).matches += 1
     assert party.lines() == {"two": (1, 2), "front": (2, 1), "new": (1, 2)}
     # Whoever has only practised is no new name.
     party.game.profiles.visit("Lea", 60, party.now)
     assert party.lines() == {"two": (1, 2), "front": (2, 1)}
+
+
+def test_only_two_who_are_level_with_each_other_are_told_so():
+    party = Party()
+    names, evening = party.game.names, party.game.evening
+    party.match(1)
+    names[0] = "Lea"
+    party.match(1)
+    # Alex and Lea have won one each, and have never met.
+    names[1] = "Alex"
+    assert "level" not in party.lines()
+    party.match(1)
+    party.match(2)
+    assert party.lines()["level"] == (1, 2)
+    # Whatever the others won: Lea against Sam, who has just gone.
+    alex, sam, lea = evening.shares.values()
+    assert evening.duels == {"1>2": 1, "3>2": 1, "3>1": 1, "1>3": 1}
+    assert (evening.duel(lea, alex), evening.duel(sam, lea)) == (1, 0)
+    # It comes back, under whatever name, and goes with whoever is deleted.
+    evening.restore(json.loads(json.dumps(evening.stored())))
+    evening.rename("Lea", "Kim")
+    assert evening.duels == {"1>2": 1, "3>2": 1, "3>1": 1, "1>3": 1}
+    evening.forget("Sam")
+    assert evening.duels == {"3>1": 1, "1>3": 1}
+    # Two who turn out to be the same person have not played each other.
+    evening.rename("Kim", "Alex")
+    assert evening.duels == {}
+    evening.restore({**evening.stored(), "duels": {"1>9": 2, "1>1": "2"}})
+    assert evening.duels == {}
+
+
+def test_who_was_two_people_keeps_the_wins_of_both():
+    party = Party()
+    names, evening = party.game.names, party.game.evening
+    party.match(1)
+    names[0] = "Alexander"
+    party.match(1)
+    evening.rename("Alexander", "Alex")
+    assert evening.duels == {"1>2": 2}
+
+
+def test_a_match_of_teams_knows_no_single_ones():
+    party = Party(4)
+    party.game.teams = True
+    assert party.lines().keys() == {"three", "teams"}
+    party.match(1)
+    assert party.game.evening.duels == {}
 
 
 def test_two_who_never_played_each_other_are_told_so():
@@ -188,13 +240,16 @@ def test_two_who_never_played_each_other_are_told_so():
 def test_more_than_two_and_one_against_the_bot():
     party = Party(3)
     party.game.names[2] = "Lea"
-    assert party.lines() == {"three": (1, None)}
+    some = {"three", "each"}
+    assert party.lines().keys() == some
     party.match(3)
     party.match(3)
-    assert party.lines() == {"three": (1, None), "front": (3, None)}
+    assert party.lines().keys() == some | {"front"}
+    assert party.lines()["front"] == (3, None)
     # Whoever has won the most isn't here any more.
     party.game.names[2] = "Kim"
-    assert party.lines() == {"three": (1, None), "new": (3, None)}
+    assert party.lines().keys() == some | {"new"}
+    assert party.lines()["new"] == (3, None)
     bot = Party(1)
     bot.game.set_bot(40)
     assert bot.game.bot_seat == 1
@@ -277,16 +332,59 @@ def test_nobody_says_that_nobody_stopped_whoever_was_stopped():
     party.settings.often = SOMETIMES
     party.leg(2)
     afterwards(party)
-    # Alex wins the evening all the same.
+    # Alex wins the evening all the same, and is the question of the next one.
     evening.of(party.game.seated(0)).matches = 3
     evening.matches = 4
     assert evening.best() == evening.champion == "Alex"
+    answers = {"stopped", "defended", "beaten"}
     true = closing(seats, evening, 2, False, party.now)
-    assert true.keys().isdisjoint({"stopped", "defended", "crowned"})
+    assert true.keys().isdisjoint(answers)
+    assert true["crowned"] == (1,)
     # And without the question, there is no answer.
     evening.said = {}
     true = closing(seats, evening, 1, False, party.now)
-    assert true.keys().isdisjoint({"stopped", "defended", "crowned"})
+    assert true.keys().isdisjoint(answers)
+
+
+def test_the_evening_remembers_who_stopped_the_last_winner():
+    """Nobody waited after the match that answered it, so nobody heard the answer."""
+    party = asked()
+    evening = party.game.evening
+    party.match(2)
+    assert evening.stopped_by == evening.of(Seat(1, "Sam")).key
+    for _ in range(3):
+        party.match(1)
+    party.now += timedelta(hours=1)
+    party.leg(1)
+    assert evening.best() == evening.champion == "Alex"
+    [asks, night] = silence(party), party.facts()[-1]
+    assert (asks[-1][0], when(night)) == (host.BYE, {"evening", "beaten"})
+    assert (night["seat"], night["other"]) == (2, 1)
+    # It is kept, moves along with whoever did it, and was nobody else.
+    evening.restore(json.loads(json.dumps(evening.stored())))
+    evening.rename("Sam", "Kim")
+    assert evening.shares[evening.stopped_by].name == "Kim"
+    evening.forget("Kim")
+    assert evening.stopped_by == ""
+    evening.restore({**evening.stored(), "stopped_by": "9"})
+    assert evening.stopped_by == ""
+
+
+def test_only_the_first_who_stops_the_last_winner_is_the_answer():
+    party = asked()
+    party.match(2)
+    party.game.names[1] = "Kim"
+    party.settings.often = SOMETIMES
+    party.leg(2)
+    true = host.closing(party.game.seats_taken, party.game.evening, 2, False, party.now)
+    assert true.keys().isdisjoint({"stopped", "defended", "beaten"})
+
+
+def test_a_draw_stops_nobody():
+    party = asked()
+    evening, seats = party.game.evening, party.game.seats_taken
+    evening.book([{"type": "match_won", "winners": []}], seats, 101, party.now)
+    assert (evening.stopped_by, evening.duels) == ("", {})
 
 
 def test_a_winner_whom_nobody_stopped_and_a_new_one():
@@ -384,12 +482,12 @@ def test_after_a_match_of_three_nobody_speaks_of_two():
 
 def test_a_leg_that_was_over_at_once():
     leg = {"darts": 12}
-    assert host.quick(leg, 301)
-    assert not host.quick({"darts": 13}, 301)
-    assert host.quick({"darts": 20}, 501)
+    assert host.pace(leg, 301) == "quick"
+    assert host.pace({"darts": 13}, 301) == host.pace({"darts": 30}, 301) == ""
+    assert host.pace({"darts": 20}, 501) == "quick"
+    assert host.pace({"darts": 31}, 301) == host.pace({"darts": 51}, 501) == "slow"
     # A short one always is, and nobody knows the darts of one from before.
-    assert not host.quick({"darts": 3}, 101)
-    assert not host.quick({"darts": 0}, 501)
+    assert host.pace({"darts": 3}, 101) == host.pace({"darts": 0}, 501) == ""
     found = set()
     for seed in range(30):
         party = Evening("301", legs_to_win=3)
@@ -407,15 +505,20 @@ def test_a_guest_without_a_name_is_not_called_by_one():
     party.match(1)
     party.match(2)
     # What needs no name is said.
-    assert party.lines() == {"level": (1, 2)}
+    assert party.lines() == {"level": (1, 2), "same": (1, 2)}
 
 
 def test_who_said_good_night_is_surprised():
     party = Party()
     party.settings.often = SOMETIMES
-    party.game.evening.together.came_to(host.BYE)
+    evening = party.game.evening
+    evening.good_night = party.now + timedelta(seconds=1)
+    party.now += timedelta(minutes=2)
     for seed in range(20):
-        assert "still" in when(party.open(float(seed)))
+        assert when(party.open(float(seed))) == {"still"}
+    # Not again once they have thrown.
+    party.match(1)
+    assert "still" not in party.lines()
 
 
 def test_what_happened_all_evening_comes_back():
@@ -454,7 +557,7 @@ def test_what_is_banned_or_was_said_never_comes():
 
 @pytest.mark.parametrize(
     ("often", "least", "most"),
-    [(OFF, 0, 0), (SOMETIMES, 45, 75), (OFTEN, 75, 95), (ALWAYS, 100, 100)],
+    [(OFF, 0, 0), (SOMETIMES, 45, 75), (OFTEN, 88, 99), (ALWAYS, 100, 100)],
 )
 def test_how_often_he_says_who_plays(often, least, most):
     party = Party()
@@ -553,7 +656,8 @@ def test_whoever_was_far_behind_and_is_level_is_welcomed_back():
     ("legs", "needed", "behind", "winner", "true"),
     [
         ([1, 1], 3, [1, 0], 0, {"level": ()}),
-        ([1, 0], 2, [0, 1], 0, {"one": (1, 2)}),
+        ([1, 0], 2, [0, 1], 0, {"ahead": (1, 2), "one": (1, 2)}),
+        ([0, 1], 3, [1, 0], 1, {"ahead": (2, 1)}),
         ([2, 0], 3, [0, 2], 0, {"one": (1, 2), "far": (1, 2)}),
         ([2, 1], 3, [0, 2], 1, {"one": (1, 2)}),
         ([1, 3], 4, [3, 0], 0, {"one": (2, 1), "far": (2, 1)}),
@@ -566,7 +670,7 @@ def test_what_is_true_between_two_legs(legs, needed, behind, winner, true):
 
 
 @pytest.mark.parametrize(
-    ("often", "least", "most"), [(SOMETIMES, 20, 40), (OFTEN, 38, 54), (ALWAYS, 60, 60)]
+    ("often", "least", "most"), [(SOMETIMES, 20, 40), (OFTEN, 48, 59), (ALWAYS, 60, 60)]
 )
 def test_between_the_legs_he_does_not_always_speak(often, least, most):
     said = 0
@@ -583,10 +687,13 @@ def test_nothing_between_the_legs_where_nobody_waits_for_it():
     assert between(Party(1, legs=3), 1) is None
     # The match is over.
     assert between(Party(), 1) is None
-    # Somebody has heard about the dart already.
-    party = Party(legs=2)
-    party.throw(WINS)
-    assert [fact["moment"] for fact in party.facts()] == ["finish"]
+    # Somebody has just heard about the dart, or a while ago.
+    for seconds, more in ((11, []), (12, [host.BREAK])):
+        party = Party(legs=2)
+        party.aim(WINS)
+        party.now += timedelta(seconds=seconds)
+        party.game.finish_visit(now=party.now)
+        assert [fact["moment"] for fact in party.facts()] == ["finish", *more]
     party = Party(legs=2)
     party.settings.often = OFF
     assert between(party, 1) is None
@@ -622,6 +729,11 @@ def test_after_a_match_he_asks_for_another_one():
     assert silence(party) == [(host.NEXT, 20.0)]
     evening = party.game.evening
     assert evening.together.moments[host.NEXT] == 1
+    # The board reports the same darts once more: what he has said stays, and is booked once.
+    before = party.facts()
+    party.game.facts.follow(party.now)
+    assert party.facts() == before
+    assert before[0]["moment"] == host.NEXT
     assert len(evening.said) == len(LANGUAGES)
     # Another match, and he is there again.
     party.game.new_match()
@@ -635,12 +747,72 @@ def test_a_long_evening_ends_with_a_good_night():
         party.match(seat)
     party.now += timedelta(hours=1)
     party.leg(1)
-    assert silence(party) == [(host.NEXT, 20.0), (host.BYE, 150.0)]
-    # Once: whoever goes on after that hears that he is surprised.
+    # A break is no end: only after a long rest he says good night.
+    assert silence(party) == [(host.NEXT, 20.0), (host.BYE, 900.0)]
+    # Whoever goes on after that hears that he is surprised, and another good night.
     party.game.new_match()
     assert "still" in when(party.open())
     party.leg(2)
-    assert silence(party) == [(host.NEXT, 20.0)]
+    assert silence(party) == [(host.NEXT, 20.0), (host.BYE, 900.0)]
+
+
+def test_who_comes_back_after_a_break_is_welcomed_once_in_a_while():
+    party = Party()
+    party.settings.often, evening = SOMETIMES, party.game.evening
+
+    def returns(minutes: float) -> bool:
+        """Whether they are welcomed back after a break of so many minutes."""
+        party.leg(1)
+        party.now += timedelta(minutes=minutes)
+        party.game.new_match()
+        told = party.facts()[-1] if party.game.facts.open(party.now) else None
+        return told is not None and "returned" in when(told)
+
+    assert not returns(4)
+    assert returns(6)
+    # They have only just heard it.
+    assert not returns(50)
+    evening.restore(json.loads(json.dumps(evening.stored())))
+    assert returns(10)
+
+
+def test_whoever_ends_a_long_evening_hears_a_good_night():
+    def ended(minutes: float = 2, matches: int = 3, hours: int = 1, **more) -> list:
+        """What he says as somebody ends the evening, so long after its last dart."""
+        party = Party()
+        for _ in range(matches - 1):
+            party.match(1)
+        party.now += timedelta(hours=hours)
+        party.leg(1)
+        party.now += timedelta(minutes=minutes)
+        evening, told = party.game.evening, len(party.facts())
+        if more.get("said"):
+            evening.good_night = party.now
+        if more.get("stopped"):
+            party.game.play(0)
+        if more.get("off"):
+            party.settings.often = OFF
+        if more.get("goes_on"):
+            party.game.new_match()
+        party.game.facts.end_evening(party.now)
+        party.game.new_evening()
+        assert (evening.began, evening.matches, evening.good_night) == (None, 0, None)
+        assert party.game.facts.due(party.now) is None
+        assert party.game.facts.evening().began is None
+        return [fact["moment"] for fact in party.facts()[told:]]
+
+    assert ended() == ended(stopped=True) == [host.BYE]
+    # Everybody has gone, he has said it, it was short, there is a match, or nobody wants
+    # to hear anything.
+    assert ended(off=True) == []
+    assert ended(minutes=31) == ended(said=True) == ended(goes_on=True) == []
+    assert ended(matches=2) == ended(hours=0) == []
+    # An evening without a dart.
+    party = Party()
+    party.game.evening.clear()
+    party.game.facts.end_evening(party.now)
+    party.game.new_evening()
+    assert party.facts() == []
 
 
 def test_a_short_evening_has_no_good_night():
@@ -654,6 +826,9 @@ def test_a_short_evening_has_no_good_night():
         party.match(seat)
     party.leg(1)
     assert silence(party) == [(host.NEXT, 20.0)]
+    party.now += timedelta(hours=1)
+    party.game.new_match()
+    party.leg(1)
     party.game.evening.began = None
     party.game.facts.after = 1
     assert party.game.facts.due(party.now) is None
@@ -1035,18 +1210,145 @@ def test_every_line_of_the_host_can_come(language):
     """What a line asks for is something that he can know."""
     facts = {*host.COMMON, *host.SURE, *host.TEASES, "last", "never", "front", "level"}
     facts |= {"same", "bot"} | {f"gag={moment}" for moment in host.GAGS}
-    facts |= {*host.RARE, "room", "quick"}
+    facts |= {*host.RARE, "room", "quick", "slow", "teams"}
     for moment in HOSTED:
         for line in SAYINGS[language][moment]:
             assert set(line.when.split()) <= facts, line
             # Whoever is named is known.
             if "{name}" in line.say:
-                nobody = {"company", "evening", "three", "room"}
+                nobody = {"company", "evening", "three", "each", "teams", "room"}
                 assert set(line.when.split()) - nobody, line
             assert ("{room}" in line.say) <= ("room" in line.when.split()), line
 
 
+# -- a whole evening -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("often", "least"), [(SOMETIMES, 10), (OFTEN, 22)])
+@pytest.mark.parametrize("legs", [2, 3])
+def test_an_evening_of_two_has_enough_words(often, least, legs):
+    """Twenty legs of the same two, whom nobody but the host tells anything: whoever wants
+    to hear a lot hears a lot more, and nothing twice."""
+    party = Party(legs=legs)
+    party.settings.often, party.settings.cheek = often, NICE
+    luck, said = random.Random(legs), []
+    party.game.evening.clear()
+    while party.game.evening.legs < 20:
+        if party.game.over:
+            silence(party)
+            party.game.new_match()
+        party.game.facts.open(party.now)
+        party.leg(luck.choice((1, 2)))
+        said += [fact for fact in party.facts() if fact not in said]
+    assert len(said) >= least
+    for language in LANGUAGES:
+        lines = [fact["say"][language] for fact in said if language in fact["say"]]
+        assert len(lines) == len(set(lines)) >= least - 1
+
+
+# -- a bot at the board ----------------------------------------------------------------------
+
+
+def test_a_bot_waits_for_a_short_line():
+    for seed in range(40):
+        party = Party(1, legs=5)
+        party.game.set_bot(40)
+        party.settings.cheek, party.game.tricks.seed = UNFILTERED, float(seed)
+        party.game.sayings.of = lambda scene: None
+        while not (party.game.legs and party.game.bot_up):
+            party.throw(LOW if party.game.bot_up else WINS)
+        fact = party.facts()[-1]
+        assert fact["moment"] == host.BREAK
+        lines = [BY_ID[line].say for line in fact["say"].values()]
+        assert max(len(line) for line in lines) <= host.SHORT
+        # So long it lasts, and with every second it is less.
+        facts, longest = party.game.facts, host.takes(fact["say"].values())
+        assert 2 < longest <= host.WAITS
+        assert facts.speaks(party.now) == pytest.approx(longest, abs=0.01)
+        party.now += timedelta(seconds=2)
+        assert facts.speaks(party.now) == pytest.approx(longest - 2, abs=0.01)
+        party.now += timedelta(seconds=5)
+        assert facts.speaks(party.now) == 0
+
+
+def test_a_bot_waits_for_nothing_else():
+    party = Party(1)
+    party.game.set_bot(40)
+    assert party.game.facts.speaks(party.now) == 0
+    party.leg(1)
+    silence(party)
+    assert party.facts()[-1]["moment"] == host.NEXT
+    assert party.game.facts.speaks(party.now) == 0
+
+
+def test_a_language_without_a_short_line_keeps_the_long_ones():
+    long, short = (
+        Saying(f"x{size}", "host_next", NICE, "calm", "a" * size) for size in (90, 20)
+    )
+    lines = {(): {"de": [long, short], "en": [long]}, (1,): {"de": [long]}}
+    assert host._short(lines) == {(): {"de": [short], "en": [long]}}
+
+
 # -- Home Assistant --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("plays", [False, True])
+def test_whoever_ends_an_evening_says_so_to_the_board(plays):
+    """Nobody says good night in the middle of a tournament."""
+    party = Party()
+    for _ in range(2):
+        party.match(1)
+    party.now += timedelta(hours=1)
+    party.leg(1)
+    made = games("Alex", "Sam")
+    if plays:
+        made.start_tournament(party.now, players=["Alex", "Sam", "Kim"])
+    else:
+        made.practice.play(0)
+    made.practice.evening.restore(party.game.evening.stored())
+    before = len(made.practice.facts.told)
+    made.new_evening(party.now)
+    told = [fact["moment"] for fact in made.practice.facts.told[before:]]
+    assert told == ([] if plays else [host.BYE])
+    assert made.practice.evening.began is None
+
+
+async def test_a_bot_of_a_board_lets_the_host_finish(hass, aioclient_mock, freezer):
+    entry = await setup_local(hass, aioclient_mock)
+    local = entry.runtime_data.local
+    local.games.sayings.often = ALWAYS
+    await local.async_start_game(101, names=["Alex"], bot_level=40, legs=3)
+    practice = local.games.practice
+
+    async def later(seconds: float) -> None:
+        freezer.tick(seconds)
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done()
+
+    async def leg() -> None:
+        """Alex wins a leg, and a while later pulls the darts."""
+        for darts in range(1, 4):
+            local.async_receive("state", board(*BEDS[:darts]))
+        await later(15)
+        local.async_receive("state", board(status="Takeout in progress"))
+        local.async_receive("state", board())
+        await hass.async_block_till_done()
+
+    await leg()
+    assert practice.bot_up
+    waits = practice.facts.speaks(dt_util.now())
+    assert local.data["practice"]["moments"][-1]["moment"] == host.BREAK
+    assert practice.bot_delay < waits <= host.WAITS
+    await later(practice.bot_delay + 0.1)
+    assert not practice._thrown()
+    await later(waits - practice.bot_delay)
+    assert practice._thrown()
+    # The next dart comes as fast as ever.
+    await later(practice.bot_delay)
+    assert [fact["type"] for fact in practice.facts.told if fact["visit"] == 3][:2] == [
+        "dart",
+        "dart",
+    ]
 
 
 async def test_the_host_of_a_board(hass, aioclient_mock, freezer):
