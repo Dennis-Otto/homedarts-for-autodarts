@@ -80,6 +80,8 @@ export class Look {
     // the other half.
     this.frame = this.timer = null;
     this.halved = false;
+    // The games whose picture of the skin didn't load.
+    this.unseen = new Set();
     // The search for a skin that the page doesn't have, and the line about it that shows.
     this.search = null;
     this.line = null;
@@ -201,6 +203,7 @@ export class Look {
   // The card was away from the page or from Home Assistant: what comes next is no news.
   away() {
     this.shown = this.seen = null;
+    this.unseen.clear();
     this.registry.again(this.skin);
   }
 
@@ -209,6 +212,7 @@ export class Look {
     if (id !== this.id) return;
     // What the one before couldn't draw, this one may.
     this.refused = null;
+    this.unseen.clear();
     this.end();
     this.host._update();
   }
@@ -319,6 +323,25 @@ export class Look {
   }
 
   color = (value) => this.card.cssColor(value, null);
+
+  // The address of the picture that the skin has for a game of the new game screen; null where ours shows.
+  picture(game) {
+    const { registry, skin } = this;
+    const file = Object.entries(skin?.parts?.pictures ?? {}).find(([own]) => own === game)?.[1];
+    if (typeof file !== "string" || this.unseen.has(game)) return null;
+    try {
+      return registry.address(skin, file);
+    } catch (error) {
+      registry.hint(skin, `the picture of ${game} can't be used: ${error.message}`);
+      return null;
+    }
+  }
+
+  // It didn't load, so ours shows in its place until the skin or the card comes back.
+  lost(game) {
+    this.unseen.add(game);
+    this.registry.complain(this.skin, `didn't load the picture of ${game}`);
+  }
 
   // The place of the scene, with the words of the card beside it for a screen reader, as a
   // scene is a picture, and below it the buttons that belong to the card.

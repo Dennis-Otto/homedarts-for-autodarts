@@ -25,6 +25,10 @@ const GLANCE = 2 * SMALL.tv;
 const PARTY = 4;
 // Less than this of a text says nothing any more.
 const HARDLY = 0.4;
+// A picture of a game that is wider than this has more than any screen shows, and one whose sides
+// differ by more than this part isn't square.
+const LARGE_PICTURE = 400;
+const SKEWED = 0.1;
 // The contrast that WCAG 2.2 asks for, of a large text and of any other.
 const [LARGE_CONTRAST, CONTRAST] = [3, 4.5];
 const LARGE_TEXT = 24;
@@ -146,12 +150,18 @@ function contrastIn({ parent }, room, window) {
 
 // Drawing -----------------------------------------------------------------------------------
 
-// Draws a view at once, without the frame that the card waits for, and says how long the skin
-// took. A card with another setting or language takes its look anew, a moment later.
-async function draw(stage, view) {
-  stage.show({ ...stage.view, second: null, names: null, dark: true, ...view });
+// Shows a view on the first card, which it gives. A card with another setting or language takes
+// its look anew, a moment later.
+async function shown(stage, view) {
+  stage.show({ ...stage.view, second: null, names: null, dark: true, choosing: false, ...view });
   const [card] = stage.cards;
   while (card._look && !card._look.settle) await null;
+  return card;
+}
+
+// Draws a view at once, without the frame that the card waits for, and says how long the skin took.
+async function draw(stage, view) {
+  const card = await shown(stage, view);
   const began = performance.now();
   card._look?.settle();
   return performance.now() - began;
@@ -291,6 +301,20 @@ export const CHECKS = {
     return found;
   },
 
+  // The pictures of the games, on the new game screen. The skin says itself which one didn't load.
+  async pictures(stage) {
+    const found = [];
+    const card = await shown(stage, { name: "501", move: 4, full: true, choosing: true });
+    for (const image of card.shadowRoot.querySelectorAll("img.game-picture")) {
+      await image.decode().catch(() => {});
+      const { naturalWidth: width, naturalHeight: height } = image;
+      const said = { value: image.dataset.picture, width, height };
+      if (Math.abs(width - height) > SKEWED * width) found.push(finding("warning", "picture_shape", said));
+      if (width > LARGE_PICTURE) found.push(finding("hint", "picture_large", said));
+    }
+    return found;
+  },
+
   // Names that are HTML. That they show as text is right here, so no hint about it counts.
   async names(stage) {
     for (const [name, move] of [["501", 4], ["cricket", 4], ["count-up-eight", 4], ["301-teams", 4]]) {
@@ -383,6 +407,7 @@ export function planOf(names) {
   return [
     { size: "tv", part: "files" },
     ...names.map((name) => ({ size: "tv", part: "game", name })),
+    { size: "tv", part: "pictures" },
     { size: "tv", part: "names" },
     { size: "tv", part: "future" },
     { size: "tv", part: "settings" },

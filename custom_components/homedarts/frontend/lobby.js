@@ -524,7 +524,7 @@ export function lobbyHtml(choice, ui) {
         `<div class="lobby-group ${group}"><div class="section-label">${text(`lobby_group_${group}`)}</div>` +
         `<div class="game-grid">${list
           .map((game) =>
-            button("game", game, escapeHtml(ui.name(game)), ` class="game" aria-pressed="${game === choice.game}"`)
+            button("game", game, `${ui.picture(game)}<span>${escapeHtml(ui.name(game))}</span>`, ` class="game" aria-pressed="${game === choice.game}"`)
           )
           .join("")}</div>${list.includes(choice.game) ? lobbyRulesHtml(choice.game, ui) : ""}</div>`
     )

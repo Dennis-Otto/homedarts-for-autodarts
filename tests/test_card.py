@@ -27,7 +27,13 @@ from custom_components.homedarts.card import (
     async_register_card,
     async_remove_card_resources,
 )
-from custom_components.homedarts.card_bundle import SHOW, SKINS, TRICKS, bundle
+from custom_components.homedarts.card_bundle import (
+    PICTURES,
+    SHOW,
+    SKINS,
+    TRICKS,
+    bundle,
+)
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.sensor import AutodartsVisitSensor
 
@@ -212,13 +218,14 @@ FILES = {
     if path.is_file()
 }
 SOUNDS = {name: content for name, content in FILES.items() if name.endswith(".mp3")}
-# What a browser gets of them: five modules, of which three only where they are needed: with
-# something to show at the big moments, with the first trick, or with a look of somebody
-# else; and the sounds of the crowd, each when it is heard.
+# What a browser gets of them: six modules, of which four only where they are needed: with
+# something to show at the big moments, with the first trick, with the first new game screen,
+# or with a look of somebody else; and the sounds of the crowd, each when it is heard.
 SERVED = {
     "homedarts-card.js": bundle(FILES),
     SHOW: bundle(FILES, SHOW),
     TRICKS: bundle(FILES, TRICKS),
+    PICTURES: bundle(FILES, PICTURES),
     SKINS: bundle(FILES, SKINS),
     "homedarts-strategy.js": FILES["homedarts-strategy.js"],
     **SOUNDS,

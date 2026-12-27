@@ -46,7 +46,7 @@ Open the editor of the scoreboard card, or in the [automatic dashboard](cards.md
 
 A tablet at the wall that is showing the scoreboard already gets a skin that you have just installed on your phone by itself.
 
-A skin draws the running game, and its colors hold for the whole card. Everything else, such as the new game screen, the summary of a match and the tournament, looks standard in those colors. Where a skin has no picture for a game, that game looks standard too. The [stream overlay](scoreboard.md#stream-overlay) keeps its own look.
+A skin draws the running game, and its colors hold for the whole card. It can also bring pictures of its own for the games to choose from. Everything else, such as the rest of the new game screen, the summary of a match and the tournament, looks standard in those colors. Where a skin has no picture for a game, that game looks standard too. The [stream overlay](scoreboard.md#stream-overlay) keeps its own look.
 
 In YAML, `skin` names the skin, and `skin_` with its name has its settings:
 
@@ -90,7 +90,7 @@ A small skin needs no Marketplace: put its files into the folder `www` of your c
 <img src="images/en/playground.png" alt="The playground: on the left the scoreboard on a TV during a 501, the score of the player at the board large and glowing, below it buttons to play the game and to jump to a 180, a bust or a won leg; on the right the code of the skin with a field for each of its colors and buttons with ideas to try" width="760">
 
 - **34 recorded games** play by themselves or move by move, and a button leads to each event: a 180, a bust, a life lost in Killer.
-- **On a TV, a tablet, a phone and in a column,** or on all of them at once; light and dark, with long names, with the keypad, with less motion, in five languages.
+- **On a TV, a tablet, a phone and in a column,** or on all of them at once; light and dark, with long names, with the keypad, with less motion, in five languages, and with the new game screen over the game.
 - **Your own files,** too: drop them onto the page, or let it follow a folder while you write in your own editor.
 - **For an AI:** *Copy for an AI* takes the code, the rules and what is wrong along.
 
@@ -310,6 +310,7 @@ const moment = (event, state, ui) => {
 
 - **`settings`** is a list of what users can choose: `select`, `switch`, `number`, `text` or `color`. The card editor shows them, and `ui.settings` has their values.
 - **`fonts`** loads fonts that lie beside the skin, each once a scene has text in it, as *Chalk* does. A font has a licence: put its text beside it. `@font-face` in `styles` does nothing.
+- **`pictures`** has your pictures of the games for the new game screen, by the names of the games: `{ 501: "501.svg", killer: "killer.png" }`. Each is a square of 200 by 200 pixels or a drawing, without words, as the name stands beside it. Make one or all of them: a game without one keeps that of the card, which takes a tint of your `accent`.
 - **`shape`** is the width of a scene divided by its height, where the card has no height of its own.
 - **A large skin** pushes a few lines and names the file with the rest: `from: import.meta.url, file: "arcade-parts.js"`. The card loads it once somebody has chosen the skin. That file exports its parts by their names, such as `export const scenes = { … }`.
 - **`ui.file("board.svg")`** is the address of a file beside the skin, always that of its version. For another module, use `import(ui.file("killer.js"))`: browsers keep the file of a plain `import` for a month, also after an update.
@@ -318,7 +319,7 @@ const moment = (event, state, ui) => {
 
 ## Check it
 
-**Check my skin** in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) draws every move of all games, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It says what it finds in words, each with a button that shows the place: a text that is cut off, `undefined` where a name should be, a name that gets into the page as HTML, a file from the internet, a timer that goes on when the scoreboard is gone.
+**Check my skin** in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) draws every move of all games, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It says what it finds in words, each with a button that shows the place: a text that is cut off, `undefined` where a name should be, a name that gets into the page as HTML, a file from the internet, a picture of a game that doesn't load, a timer that goes on when the scoreboard is gone.
 
 The same check runs in a terminal, for you and for your AI. It needs Node.js 22 and an installed Chrome, Edge or Chromium, and your files stay on your computer:
 
@@ -379,5 +380,5 @@ Only take pictures, fonts and logos that you may pass on.
 - **Everything that [homedarts-skin.d.ts](skins/homedarts-skin.d.ts) names keeps its name and its meaning** as long as `api` is 1. New fields, events and games can come at any time. Return `null` for a game that you don't know, or draw it with the three fields.
 - **What isn't in that file isn't promised,** even if you find it: classes, elements, entities.
 - **A new `api` comes only with a major version of HomeDarts,** which then runs the old one for six months more.
-- `scenes`, `colors`, `moment`, `prepare` and `sounds` are new and can still change until the first skins have run with them through one release.
+- `scenes`, `colors`, `moment`, `prepare`, `sounds` and `pictures` are new and can still change until the first skins have run with them through one release.
 - **A mistake costs nobody the game:** the card shows the standard look in its place, and says in the console what is wrong and where.

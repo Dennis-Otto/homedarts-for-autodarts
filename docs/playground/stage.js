@@ -37,7 +37,7 @@ export class Stage {
     this.blanks = looks.blanks;
     this.games = new Games(recorded);
     this.tell = tell;
-    this.boards = [new Board("board", "Dartboard"), new Board("second", "Second board")];
+    this.boards = [new Board("board", "Dartboard", cards.KNOWN_GAMES), new Board("second", "Second board", cards.KNOWN_GAMES)];
     this.cards = [];
     this.view = null;
     this.still = this.quiet = this.checking = this.probing = false;
@@ -98,6 +98,7 @@ export class Stage {
     };
     const address = registry.address.bind(registry);
     registry.address = (skin, name) => {
+      if (/^(?:blob|data):/.test(name)) return name;
       if (name.includes("/")) this.say("warning", { code: "folder", file: name });
       if (this.served) return address(skin, name);
       if (this.addresses.has(name)) return this.addresses.get(name);
@@ -218,7 +219,7 @@ export class Stage {
     this.pointer?.remove();
     // Two frames later, the scene is drawn.
     if (view.mark) this.window.setTimeout(() => this.view === view && this.point(view.mark), 60);
-    const { skin, settings, full, second, dark, language, keypad = false, still = false, quiet = false } = view;
+    const { skin, settings, full, second, dark, language, keypad = false, still = false, quiet = false, choosing = false } = view;
     this.view = view;
     if (still !== this.still || quiet !== this.quiet) for (const card of this.cards.splice(0)) card.remove();
     Object.assign(this, { still, quiet });
@@ -240,9 +241,13 @@ export class Stage {
       card.hass = hass;
       // As Home Assistant tells a card that is alone in its view.
       card.layout = full && !second ? "panel" : "grid";
-      if (this.cards[place]) return;
-      this.cards.push(card);
-      document.getElementById("cards").append(card);
+      if (!this.cards[place]) {
+        this.cards.push(card);
+        document.getElementById("cards").append(card);
+      }
+      // The new game screen lies over the game.
+      if (choosing) card._openLobby(false);
+      else card._lobbyAction("close");
     });
   }
 

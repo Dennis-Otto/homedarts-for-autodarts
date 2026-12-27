@@ -1435,6 +1435,11 @@ def lobby(browser: Browser) -> None:
     page.locator(f"{card} .lobby").wait_for(timeout=15000)
     title = page.locator(f"{card} .title").text_content()
     check(title == "New game", f"Lobby title {title!r}")
+    # Every game has its picture, from a file that comes with the first such screen.
+    drawn = page.locator(f"{card} .game > svg.game-picture > :first-child")
+    drawn.first.wait_for(state="attached", timeout=15000)
+    games = page.locator(f"{card} .lobby .game").count()
+    check(drawn.count() == games > 20, f"{drawn.count()} pictures of {games} games")
     players = page.locator(f"{card} .lobby-player .who")
     # The screen starts with the players the board has; start from nobody.
     while players.count():

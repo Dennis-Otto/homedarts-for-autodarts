@@ -108,6 +108,19 @@ export interface SkinParts {
    * @preview
    */
   sounds: { readonly [name: string]: string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>) };
+  /**
+   * The pictures of the games on the new game screen, as files beside the skin: `{ killer: "killer.svg" }`.
+   * Each is a square, the card rounds its corners, and it shows 34 to 50 pixels wide: 200 by 200 are enough. Beside
+   * it stands the name of the game, so it needs no words. A short drawing can stand right here as a `data:` address.
+   * A game without one has that of the card, which takes a tint of `colors.accent`; so does one whose file didn't
+   * load. The names of the games are those of the select *Practice game* in Home Assistant: `101`, `301`, `501`,
+   * `701`, `901`, `1001`, `cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`,
+   * `shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`,
+   * `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles` and
+   * `treble_20`.
+   * @preview
+   */
+  pictures: { readonly [game: string]: string };
 }
 
 export interface Scenes {

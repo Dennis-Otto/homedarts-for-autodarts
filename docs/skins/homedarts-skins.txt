@@ -36,7 +36,7 @@ If you write a skin for somebody:
 **Begin in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html):** a skin runs there already, in a game, beside its code. Change something, and you see it at once. Nothing to install, and nothing leaves the page.
 
 - **34 recorded games** play by themselves or move by move, and a button leads to each event: a 180, a bust, a life lost in Killer.
-- **On a TV, a tablet, a phone and in a column,** or on all of them at once; light and dark, with long names, with the keypad, with less motion, in five languages.
+- **On a TV, a tablet, a phone and in a column,** or on all of them at once; light and dark, with long names, with the keypad, with less motion, in five languages, and with the new game screen over the game.
 - **Your own files,** too: drop them onto the page, or let it follow a folder while you write in your own editor.
 - **For an AI:** *Copy for an AI* takes the code, the rules and what is wrong along.
 
@@ -256,6 +256,7 @@ const moment = (event, state, ui) => {
 
 - **`settings`** is a list of what users can choose: `select`, `switch`, `number`, `text` or `color`. The card editor shows them, and `ui.settings` has their values.
 - **`fonts`** loads fonts that lie beside the skin, each once a scene has text in it, as *Chalk* does. A font has a licence: put its text beside it. `@font-face` in `styles` does nothing.
+- **`pictures`** has your pictures of the games for the new game screen, by the names of the games: `{ 501: "501.svg", killer: "killer.png" }`. Each is a square of 200 by 200 pixels or a drawing, without words, as the name stands beside it. Make one or all of them: a game without one keeps that of the card, which takes a tint of your `accent`.
 - **`shape`** is the width of a scene divided by its height, where the card has no height of its own.
 - **A large skin** pushes a few lines and names the file with the rest: `from: import.meta.url, file: "arcade-parts.js"`. The card loads it once somebody has chosen the skin. That file exports its parts by their names, such as `export const scenes = { … }`.
 - **`ui.file("board.svg")`** is the address of a file beside the skin, always that of its version. For another module, use `import(ui.file("killer.js"))`: browsers keep the file of a plain `import` for a month, also after an update.
@@ -264,7 +265,7 @@ const moment = (event, state, ui) => {
 
 ## Check it
 
-**Check my skin** in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) draws every move of all games, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It says what it finds in words, each with a button that shows the place: a text that is cut off, `undefined` where a name should be, a name that gets into the page as HTML, a file from the internet, a timer that goes on when the scoreboard is gone.
+**Check my skin** in the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html) draws every move of all games, on four screens, with long names, in every language, with each setting and with a game that doesn't exist yet. It says what it finds in words, each with a button that shows the place: a text that is cut off, `undefined` where a name should be, a name that gets into the page as HTML, a file from the internet, a picture of a game that doesn't load, a timer that goes on when the scoreboard is gone.
 
 The same check runs in a terminal, for you and for your AI. It needs Node.js 22 and an installed Chrome, Edge or Chromium, and your files stay on your computer:
 
@@ -294,7 +295,7 @@ node check-skin.mjs dist --pictures pictures
 - **Everything that homedarts-skin.d.ts names keeps its name and its meaning** as long as `api` is 1. New fields, events and games can come at any time. Return `null` for a game that you don't know, or draw it with the three fields.
 - **What isn't in that file isn't promised,** even if you find it: classes, elements, entities.
 - **A new `api` comes only with a major version of HomeDarts,** which then runs the old one for six months more.
-- `scenes`, `colors`, `moment`, `prepare` and `sounds` are new and can still change until the first skins have run with them through one release.
+- `scenes`, `colors`, `moment`, `prepare`, `sounds` and `pictures` are new and can still change until the first skins have run with them through one release.
 - **A mistake costs nobody the game:** the card shows the standard look in its place, and says in the console what is wrong and where.
 
 
@@ -410,6 +411,19 @@ export interface SkinParts {
    * @preview
    */
   sounds: { readonly [name: string]: string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>) };
+  /**
+   * The pictures of the games on the new game screen, as files beside the skin: `{ killer: "killer.svg" }`.
+   * Each is a square, the card rounds its corners, and it shows 34 to 50 pixels wide: 200 by 200 are enough. Beside
+   * it stands the name of the game, so it needs no words. A short drawing can stand right here as a `data:` address.
+   * A game without one has that of the card, which takes a tint of `colors.accent`; so does one whose file didn't
+   * load. The names of the games are those of the select *Practice game* in Home Assistant: `101`, `301`, `501`,
+   * `701`, `901`, `1001`, `cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`,
+   * `shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`,
+   * `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles` and
+   * `treble_20`.
+   * @preview
+   */
+  pictures: { readonly [game: string]: string };
 }
 
 export interface Scenes {

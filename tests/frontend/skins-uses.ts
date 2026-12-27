@@ -43,6 +43,7 @@ export const night: Skin = {
   ...base,
   settings: [{ id: "speed", type: "number", label: "Speed", min: 0, max: 1, step: 0.1, default: 0.5 }],
   colors: (state, ui) => (state?.game.kind === "killer" ? { background: "red" } : { accent: String(ui.settings.speed) }),
+  pictures: { 501: "501.svg", killer: "killer.png" },
   shape: ({ game }) => (game.sides.length > 4 ? { narrow: 0.5 } : null),
   scenes: { game: (state, ui) => (state.game.mode === "x01" ? canvas : (scenes[state.game.kind]?.(state, ui) ?? null)) },
 };
@@ -127,5 +128,7 @@ export const later: Skin = { ...base, scenes: { game: async () => null } };
 export const silent: Skin = { id: "silent", name: "Silent", version: "1", api: 1 };
 // @ts-expect-error a select names its values
 export const bare: Skin = { ...base, settings: [{ id: "aim", type: "select", label: "Aim", default: "off" }] };
+// @ts-expect-error a picture is the name of a file
+export const drawn: Skin = { ...base, pictures: { 501: () => "501.svg" } };
 // @ts-expect-error a text of the card that isn't promised
 export const word: Scene<GameState> = (_, ui) => ui.html`${ui.t("lobby_title")}`;
