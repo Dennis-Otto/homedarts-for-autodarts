@@ -16,12 +16,20 @@ import os
 import re
 from collections import Counter
 from collections.abc import Container, Iterable, Mapping
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, field
 from pathlib import Path, PurePath
 from typing import Any
 from zlib import crc32
 
-from .moods import Feeling, Mood, Way, Ways, read_ways
+from .moods import (
+    EXPRESSIVE,
+    Feeling,
+    Mood,
+    Way,
+    Ways,
+    read_numbers,
+    read_ways,
+)
 from .pack_calls import CALLS, Call
 
 # The sounds a browser and a media player play; darts-caller reads mp3 and wav.
@@ -78,15 +86,18 @@ def checksum(audio: bytes) -> str:
 @dataclass(frozen=True)
 class Recipe:
     """How the sounds of a pack were made: the integration of the engine, what people call
-    the voice, how much feeling it has, how each mood was asked for, and each sound by the
-    name of its file. No sounds at all in a pack from before 2.20, which was given the
-    words of the screen."""
+    the voice, how much feeling it has, how each mood was asked for, each sound by the
+    name of its file, and of an engine that has them, its model and the settings that hold
+    for every mood. No sounds at all in a pack from before 2.20, which was given the words
+    of the screen."""
 
     platform: str | None = None
     name: str | None = None
     feeling: Feeling | None = None
     ways: Ways = field(default_factory=dict)
     sounds: Mapping[str, Sound] | None = None
+    model: str | None = None
+    settings: Mapping[str, float] = field(default_factory=dict)
 
     def way(self, mood: Mood | None) -> Way:
         """How the engine is asked for a mood; for one that the voice lacks as for a calm
@@ -94,6 +105,16 @@ class Recipe:
         if mood is None:
             return Way()
         return self.ways.get(mood) or self.ways.get(Mood.CALM) or Way()
+
+    def asks_like(self, other: Recipe) -> bool:
+        """Whether another recipe asks the same engine in the same way for a mood."""
+        return (self.platform, self.model, self.settings, self.ways, self.feeling) == (
+            other.platform,
+            other.model,
+            other.settings,
+            other.ways,
+            other.feeling,
+        )
 
     def lacks(
         self, calls: Iterable[Call], files: Iterable[str], new: Recipe | None = None
@@ -104,8 +125,11 @@ class Recipe:
         there = set(files)
         sounds = self.sounds or {}
         way = (new or self).way
-        # Another engine is another voice, also under the same name.
-        other = new is not None and new.platform != self.platform
+        # Another engine is another voice, also under the same name, and so is a model.
+        other = new is not None and (new.platform, new.model) != (
+            self.platform,
+            self.model,
+        )
         return [
             call
             for call in calls
@@ -139,20 +163,14 @@ MONTH = re.compile(r"\d{4}-\d\d")
 
 @dataclass(frozen=True)
 class Budget:
-    """What an engine that may cost says for a pack without a tap: the names of new
-    players, up to so many characters in a month, 0 for none, and what of them it has said
-    in which month, such as 2026-12."""
+    """What 2.21 kept in a pack about an engine that may cost: how many characters the names
+    of new players may use in a month, 0 for none, and what they have used in which month,
+    such as 2026-12. It is read once, for voice_budget.py, which decides now, and stays as it
+    is for whoever goes back to that version."""
 
     names: int = NAMES_LIMIT
     month: str = ""
-    spent: int = 0
-
-    def pays(self, text: str, month: str) -> Budget | None:
-        """What it has said after a name, None where the month has no room for it. Only a
-        later month begins anew: a clock that goes back opens none a second time."""
-        month = max(month, self.month)
-        spent = (self.spent if self.month == month else 0) + len(text)
-        return None if spent > self.names else replace(self, month=month, spent=spent)
+    spent: float = 0
 
 
 @dataclass(frozen=True)
@@ -160,7 +178,7 @@ class Mark:
     """What a recorded pack keeps: its voice, None in a file
     that lost it, the file of each name of a player by the key of its sound, None in
     a pack without names, such as one that the action recorded, the home that
-    recorded it, None in a pack of an earlier release, its recipe, what new names may
+    recorded it, None in a pack of an earlier release, its recipe, what it may
     cost, and what was recorded for each name, by its file."""
 
     voice: Voice | None
@@ -295,11 +313,11 @@ def read_mark(pack: Path, home: str) -> Mark | None:
 
 def _read_budget(saved: object) -> Budget:
     saved = saved if isinstance(saved, dict) else {}
-    names, month, spent = (saved.get(key) for key in ("names", "month", "spent"))
+    names, month = saved.get("names"), saved.get("month")
     return Budget(
         names if isinstance(names, int) else NAMES_LIMIT,
         month if isinstance(month, str) and MONTH.fullmatch(month) else "",
-        spent if isinstance(spent, int) else 0,
+        max(0, read_numbers(saved).get("spent", 0)),
     )
 
 
@@ -325,6 +343,8 @@ def read_recipe(saved: dict[str, Any]) -> Recipe:
         Feeling(str(feeling)) if feeling in Feeling else None,
         read_ways(saved.get("moods")),
         _read_sounds(saved.get("sounds")),
+        model if (model := _word(saved.get("model"))) in EXPRESSIVE else None,
+        read_numbers(saved.get("settings")),
     )
 
 
@@ -367,7 +387,7 @@ def _sounds(sounds: Mapping[str, Sound]) -> dict[str, dict[str, Any]]:
     return {
         file: {
             key: value
-            for key, value in asdict(sound).items()
+            for key, value in vars(sound).items()
             if value is not None and (key != "audio" or sound.say)
         }
         for file, sound in sounds.items()
@@ -383,6 +403,8 @@ def recipe_text(mark: Mark) -> str:
         "platform": recipe.platform,
         **(asdict(mark.voice) if mark.voice else {}),
         "name": recipe.name,
+        "model": recipe.model,
+        "settings": dict(recipe.settings),
         "feeling": recipe.feeling,
         "moods": {mood: way.kept() for mood, way in recipe.ways.items()},
     }
@@ -421,17 +443,17 @@ def name_files(players: Iterable[str], calls: Iterable[str]) -> dict[str, str]:
 # -- writing ------------------------------------------------------------------------
 
 
-def write(folder: Path, name: str, content: bytes) -> None:
+def write(folder: Path, name: str, content: bytes, lasting: bool = False) -> None:
     """A file of a pack that may be played meanwhile; runs in the executor. What is left of
     an earlier try goes first, and is never written through: a pack may come from anywhere,
-    also with a link that leads elsewhere."""
+    also with a link that leads elsewhere. One that is `lasting` is there even if the power
+    fails right after it."""
     unfinished = folder / f".{name}"
     unfinished.unlink(missing_ok=True)
     try:
         with unfinished.open("xb") as file:
             file.write(content)
-            if name in {MARK, RECIPE}:
-                # What a pack knows of itself is there even if the power fails now.
+            if lasting:
                 file.flush()
                 os.fsync(file.fileno())
         unfinished.replace(folder / name)
@@ -487,7 +509,12 @@ def audio_format(path: Path) -> str:
 
 
 def keep_sound(
-    folder: Path, file: str, suffix: str, audio: bytes, known: bool = True
+    folder: Path,
+    file: str,
+    suffix: str,
+    audio: bytes,
+    known: bool = True,
+    lasting: bool = False,
 ) -> None:
     """A recorded sound in a pack, in place of an earlier one, which an engine may have
     spoken in another format; one that isn't `known` to be of a recording goes into a
@@ -497,17 +524,9 @@ def keep_sound(
         before.mkdir(exist_ok=True)
         if not (before / path.name).exists():
             write(before, path.name, path.read_bytes())
-    write(folder, f"{file}{suffix}", audio)
+    write(folder, f"{file}{suffix}", audio, lasting)
     for other in AUDIO_TYPES.keys() - {suffix}:
         (folder / f"{file}{other}").unlink(missing_ok=True)
-
-
-def count(folder: Path, budget: Budget) -> None:
-    """Keep in the hidden file of a pack what it has used of its budget, and nothing else
-    of a recording that goes on; runs in the executor."""
-    kept = json.loads((folder / MARK).read_text("utf-8"))
-    text = json.dumps(kept | {"budget": asdict(budget)}, ensure_ascii=False)
-    write(folder, MARK, text.encode())
 
 
 def remember(folder: Path, mark: Mark, gone: Iterable[str] = ()) -> None:
@@ -517,5 +536,15 @@ def remember(folder: Path, mark: Mark, gone: Iterable[str] = ()) -> None:
     for file in gone:
         for path in (*files_of(folder, file), *files_of(folder / BEFORE, file)):
             path.unlink()
-    write(folder, RECIPE, recipe_text(mark).encode())
-    write(folder, MARK, mark_text(mark).encode())
+    for name, text in ((RECIPE, recipe_text(mark)), (MARK, mark_text(mark))):
+        content = text.encode()
+        # A pack that is paid for is kept after each sound, and most of it stays the same.
+        if not _holds(folder / name, content):
+            write(folder, name, content, lasting=True)
+
+
+def _holds(path: Path, content: bytes) -> bool:
+    try:
+        return path.read_bytes() == content
+    except OSError:
+        return False

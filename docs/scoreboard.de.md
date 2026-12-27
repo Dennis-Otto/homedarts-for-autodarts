@@ -261,7 +261,7 @@ Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, s
 
 **Einen Spruch satt?** Das 👎 neben der Taste des Callers erscheint für einige Sekunden, nachdem er etwas gesagt hat. Ein Tipp, und der Caller verstummt sofort und sagt diesen Spruch nie wieder, auf keinem Board; in der Liste schaltest du ihn wieder ein.
 
-Mit `call_sayings: false` sagt ein einzelner Bildschirm keine, und mit `teasing: false` lässt er die neckenden weg. Eine [aufgenommene Stimme](#eine-bessere-stimme) sagt nur, was sie aufgenommen hat, statt zwei Stimmen zu mischen. Nimmt HomeDarts sie auf, sind die Sprüche dabei, die bei deiner Einstellung vorkommen; machst du den Caller später frecher, kommen die neuen von selbst, sobald niemand spielt, oder mit einem Tipp, wo die Stimme etwas kosten kann. Sprüche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch, jeweils in der Sprache geschrieben und nicht übersetzt.
+Mit `call_sayings: false` sagt ein einzelner Bildschirm keine, und mit `teasing: false` lässt er die neckenden weg. Eine [aufgenommene Stimme](#eine-bessere-stimme) sagt nur, was sie aufgenommen hat, statt zwei Stimmen zu mischen. Nimmt HomeDarts sie auf, sind die Sprüche dabei, die bei deiner Einstellung vorkommen; machst du den Caller später frecher, kommen die neuen von selbst, sobald niemand spielt, oder mit einem Tipp, wo die Stimme etwas kosten kann, und die Zahl der Zeichen steht daneben. Sprüche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch, jeweils in der Sprache geschrieben und nicht übersetzt.
 
 ### Für blinde und sehbehinderte Spieler
 
@@ -305,10 +305,11 @@ Die Stimme des Browsers klingt auf jedem Gerät anders und auf vielen wie ein Ro
 
 - **Noch keine Sprachausgabe?** Die Einstellungen zeigen die zwei Wege zu einer: [Piper](https://www.home-assistant.io/integrations/piper/) ist kostenlos und spricht bei dir zu Hause, [Home Assistant Cloud](https://www.nabucasa.com/) ist ein Abo mit den natürlichsten Stimmen.
 - **Die Namen deiner Spieler** gehören zur Aufnahme, sodass „Alex, du brauchst 40“ eine Stimme ist. Ein neuer Spieler wird aufgenommen, sobald sein erstes Spiel beginnt, und die erste Ansage mit seinem Namen wartet einen Moment darauf; eine Ansage, die vor der Aufnahme kommt, lässt den Namen weg. Ein umbenannter Spieler wird neu aufgenommen, und der Name eines gelöschten verschwindet. Namen sind persönlich: Nur die Sprachausgabe, die du für diese Stimme gewählt hast, bekommt sie je, und die Einstellungen sagen, ob sie zu Hause oder im Internet spricht. Die Hörprobe einer Sprachausgabe im Internet hat einen erfundenen Namen.
-- **Bricht eine Aufnahme ab,** etwa weil die Sprachausgabe endet oder Home Assistant neu startet, bleibt, was da ist, und spricht. Eine Stimme zu Hause bekommt den Rest von selbst, während niemand spielt, jede andere mit einem Tipp auf **… neue Ansagen aufnehmen**.
+- **Bricht eine Aufnahme ab,** etwa weil die Sprachausgabe endet oder Home Assistant neu startet, bleibt, was da ist, und spricht. Eine Stimme zu Hause bekommt den Rest von selbst, während niemand spielt, und ebenso eine, die [innerhalb eines Limits wächst](#elevenlabs), jede andere mit einem Tipp auf **… neue Ansagen aufnehmen**.
 - **Eigene Dateien bleiben.** Leg deine eigene `180.mp3` in eine aufgenommene Stimme, und keine Aufnahme, kein Update und keine andere Auswahl ersetzt sie je. Die Einstellungen sagen, wie viele es sind. Eine Aufnahme aus der Zeit vor Version 2.21 hat sich nicht gemerkt, was sie selbst aufgenommen hat: Was sie ersetzt, liegt im versteckten Ordner `.before` der Stimme, falls etwas von dir dabei ist.
 - **Wer aufnehmen darf:** Administratoren. Alle anderen wählen unter den Stimmen, die da sind, und hören sie an.
-- **Neue Ansagen einer späteren Version** kommen nach dem Update von selbst in deine Aufnahme, während niemand spielt, und ebenso eine Ansage, die seitdem bessere Worte hat. **… neue Ansagen aufnehmen** neben einer Stimme erledigt es sofort. Eine Stimme, für die der Anbieter etwas verlangen kann, wartet auf diesen Tipp. Die Einstellungen sagen, bei welcher das so sein kann, und ob sie die Namen neuer Spieler von selbst aufnimmt, ist dort ein Schalter: Jeder kostet ein paar Zeichen, und es sind nie mehr als 500 im Monat je Stimme. Ein Name, der misslingt, zählt mit, denn auch dafür kann der Anbieter etwas verlangen, und die Stimme wartet dann einen halben Tag bis zum nächsten Versuch. Ein Pack, das die Aktion aufgenommen hat, wartet auf diesen Tipp; es hat keine Namen und bekommt auch keine, denn niemand hat seine Sprachausgabe dafür gewählt; nimm hier eine Stimme auf, um sie zu haben.
+- **Neue Ansagen einer späteren Version** kommen nach dem Update von selbst in deine Aufnahme, während niemand spielt, und ebenso eine Ansage, die seitdem bessere Worte hat. **… neue Ansagen aufnehmen** neben einer Stimme erledigt es sofort. Eine Stimme, für die der Anbieter etwas verlangen kann, wartet auf diesen Tipp, außer du lässt sie [innerhalb eines Limits wachsen](#elevenlabs), und die Einstellungen sagen, bei welcher Stimme das so sein kann. Ein Pack, das die Aktion aufgenommen hat, hat keine Namen und bekommt auch keine, denn niemand hat seine Sprachausgabe dafür gewählt; nimm hier eine Stimme auf, um sie zu haben.
+- **Misslingt ein Satz,** wartet HomeDarts einen Moment und fragt noch einmal. Eine Stimme, für die der Anbieter etwas verlangen kann, wartet danach einen halben Tag, oder bis du wieder tippst, und was misslang, zählt mit, denn auch dafür kann der Anbieter etwas verlangen.
 
 ### Stimmungen und Party
 
@@ -324,12 +325,43 @@ Wie gut das gelingt, hängt von der Stimme ab. Unter einer Stimme mit Stimmungen
 
 - **Piper**, kostenlos und zu Hause, hat eine deutsche Stimme mit sieben Stimmungen, *thorsten_emotional*, und eine englische, *semaine*, deren vier Stimmungen vier Menschen sind. Sie stehen in der Liste vorn. Fehlen sie bei dir, aktualisiere Piper.
 - **Home Assistant Cloud** hat auf Deutsch einen fröhlichen Conrad und auf Englisch viele Stimmen, die schreien, flüstern und murren, etwa Aria.
+- **ElevenLabs** spielt jede Stimmung und spricht im Internet: siehe [unten](#elevenlabs).
 - **Google Gemini** spielt jede Stimmung, ab Home Assistant 2026.12. Ohne Abo spricht es aber nur wenige Sätze am Tag, viel weniger, als eine Aufnahme hat.
 - **Jede andere Stimme** ruft dort etwas lebhafter, wo ein Ausrufezeichen steht, und hat trotzdem alle Fassungen.
 
 Nimmst du dieselbe Stimme mit einer anderen Auswahl auf, ändert das ihre Aufnahme. Eine aus der Zeit vor Version 2.21 bekommt die Fassungen von selbst, ihre Stimmungen aber erst, wenn du die Stimme noch einmal aufnimmst: Bis dahin spricht sie wie immer.
 
 Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `recipe.json` neben den Sounds, damit die Stimme später genauso ergänzt werden kann. Namen von Spielern und Schlüssel stehen dort nicht.
+
+### ElevenLabs
+
+[ElevenLabs](https://elevenlabs.io/) hat Stimmen, die schauspielern. Das ist ein Dienst im Internet mit einem kostenlosen Konto von 10.000 Zeichen im Monat. Wie viel eine ganze Stimme zählt, hängt von **So soll er rufen** ab und davon, wie frech seine [Sprüche](#mehr-als-zahlen-sprüche) sein dürfen; auf Deutsch sind es etwa:
+
+| Was er sagt | Zeichen |
+| --- | --- |
+| **Sachlich**, nur was ein Schiedsrichter sagt | 4.800 |
+| **Lebendig**, ohne Sprüche | 7.000 |
+| mit den netten Sprüchen | 13.400 |
+| auch mit den frechen | 18.200 |
+| ohne Filter | 20.800 |
+
+Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und viele Sprüche, und den Rest in den Monaten danach.
+
+1. Tippe unter **Bessere Stimme aufnehmen** auf **Mit ElevenLabs verbinden**. Das öffnet die Einrichtung der [eigenen Integration von Home Assistant](https://www.home-assistant.io/integrations/elevenlabs), die nach einem API-Schlüssel fragt.
+2. Lege den Schlüssel bei ElevenLabs an, unter *Developers*, *API Keys*, mit den Rechten für *Text to Speech*, *Speech to Text*, *Voices* und *Models*, und für *User*, damit die Einstellungen sagen können, wie viele Zeichen du noch hast. Du kannst dem Schlüssel dort auch ein Limit geben. Er bleibt bei Home Assistant: HomeDarts sieht ihn nie.
+3. Geh zurück zu den Einstellungen. Die Stimmen stehen von selbst da, die für Ansager zuerst. Tippe auf die Stimmungen, um eine zu hören.
+4. Setz das Limit: wie viele Zeichen ElevenLabs im Monat höchstens zählen darf. Beantworte, ob fehlende Ansagen jeden Monat von selbst aufgenommen werden, und tippe auf **Diese Stimme aufnehmen**.
+
+- **Bevor etwas verbraucht wird,** sagen die Einstellungen, wie viele Zeichen noch aufzunehmen sind, wie viele davon in den Monat passen und wie viele dein Konto noch hat. Eine Stimme, die zum Teil schon da ist, zählt nur, was ihr fehlt. Das günstigere Modell, *Turbo*, zählt die Hälfte.
+- **Das Limit ist ein Versprechen.** Jeder Satz zählt, bevor ElevenLabs ihn hört, auch eine Hörprobe und auch einer, der misslingt, und was nicht mehr hineinpasst, wird nie angefragt. Das Limit gilt für ElevenLabs als Ganzes: für alle seine Stimmen zusammen, für Namen, Hörproben, neue Ansagen und Automationen. Sein Monat ist der deines Kontos, wo ElevenLabs ihn nennt.
+- **Nie mehr, als dein Konto hat.** Aufgenommen wird auch nur, was dein Konto noch hat, selbst wenn dein Limit höher ist und selbst wenn dein Konto danach weiterläuft und extra kostet. HomeDarts fragt ElevenLabs vor jeder Aufnahme danach und währenddessen jede Minute. Ein Schlüssel ohne das Recht für *User* kann das nicht beantworten; dann zählt nur dein Limit, und die Einstellungen sagen das.
+- **Ist das Limit oder dein Guthaben aufgebraucht,** bleibt, was da ist, und spricht. Das ist das meiste eines Spiels: Zuerst kommen die Namen, dann die Punkte und die Ansagen der großen Momente, dann die Sprüche, die du am häufigsten hörst, vor den seltenen. Hast du ja gesagt, kommt der Rest von selbst, nächsten Monat oder sobald dein Konto wieder Guthaben hat. Hast du nein gesagt, wartet er auf einen Tipp.
+- **Anders überlegt?** **Limit** neben der Stimme hat alles davon: das Limit, das Aufnehmen jeden Monat und die Namen neuer Spieler. Es gilt ab dem nächsten Satz, auch während einer Aufnahme, und mit 0 wird nichts mehr gesagt. **Anhalten** beendet eine Aufnahme, und was da ist, bleibt.
+- **Ohne Limit** wird in den Einstellungen nichts aufgenommen. Hörproben und die Namen neuer Spieler zählen dann zusammen höchstens 500 Zeichen im Monat. Wer ElevenLabs aus Home Assistant entfernt und neu hinzufügt, fängt ohne Limit an.
+- **Eine aufgenommene Stimme spricht auch ohne das Konto weiter.** Ob du es weitergeben darfst, hängt von deinem Abo und von der Stimme ab; frag ElevenLabs, bevor du eine veröffentlichst.
+- **Stimmen aus der Bibliothek** von ElevenLabs brauchen ein bezahltes Abo. Die Stimmen, die jedes Konto hat, reichen für den Anfang.
+
+Jede andere Stimme im Internet, die etwas kosten kann, etwa eine von OpenAI, fragt genauso nach einem Limit. Jeder Anbieter hat sein eigenes.
 
 ### Voice-Packs
 

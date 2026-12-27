@@ -31,7 +31,6 @@ from homeassistant.helpers import instance_id
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
-from .engines import printable
 from .highlights import media_folder
 from .pack_files import AUDIO_TYPES, Mark, pack_sounds, read_mark
 
@@ -46,6 +45,11 @@ PACK_NAME = re.compile(r"(?!.*\.\.)\w(?:[\w .-]{0,62}\w)?")
 PLAYED: HassKey[dict[tuple[str, str], str]] = HassKey(f"{DOMAIN}_voice_played")
 # What a voice assistant answers when no sound of a pack fits.
 NO_SOUND = {"key": "", "media_content_id": "", "media_content_type": ""}
+
+
+def printable(text: str) -> str:
+    """A text for a message, with control characters as ?."""
+    return "".join(char if char.isprintable() else "?" for char in text)
 
 
 def valid_pack(pack: str) -> bool:

@@ -447,6 +447,15 @@ generate_voice_pack:
             - sober
             - lively
             - party
+    limit:
+      required: false
+      example: 10000
+      selector:
+        number:
+          min: 0
+          max: 100000000
+          step: 1
+          mode: box
 
 link_player:
   fields:

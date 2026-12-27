@@ -1091,6 +1091,36 @@
     "voice_pack_failed": {
       "message": "No se ha podido generar el paquete de voz {pack}: {error}"
     },
+    "voice_pack_limit": {
+      "message": "Se ha alcanzado el límite de {limit} caracteres de este mes. Lo grabado se queda, y el resto espera a que vuelvas a grabar, el mes que viene o con un límite más alto."
+    },
+    "voice_pack_limit_later": {
+      "message": "Se ha alcanzado el límite de {limit} caracteres de este mes. Lo grabado se queda, y el resto llega solo el mes que viene."
+    },
+    "voice_sample_limit": {
+      "message": "Este motor puede decir {limit} caracteres este mes, y ya no cabe otra muestra. Lo que ya has oído se repite sin coste."
+    },
+    "voice_pack_no_limit": {
+      "message": "Esta voz puede costar dinero. Pon primero un límite para el mes, y HomeDarts nunca grabará más de lo que quieres."
+    },
+    "voice_pack_no_credits": {
+      "message": "ElevenLabs no tiene créditos para la siguiente frase. Lo grabado se queda, y el resto espera a que vuelvas a grabar."
+    },
+    "voice_pack_no_credits_later": {
+      "message": "ElevenLabs no tiene créditos para la siguiente frase. Lo grabado se queda, y el resto llega solo en cuanto tu cuenta vuelva a tener créditos."
+    },
+    "voice_pack_stopped": {
+      "message": "Has parado la grabación. Lo grabado se queda, y el resto espera a que vuelvas a grabar."
+    },
+    "voice_pack_stopped_later": {
+      "message": "Has parado la grabación. Lo grabado se queda, y el resto llega solo mientras nadie juega."
+    },
+    "voice_pack_key": {
+      "message": "ElevenLabs ya no acepta la clave que tiene Home Assistant. Introduce una nueva en Ajustes, Dispositivos y servicios, ElevenLabs."
+    },
+    "voice_pack_not_counted": {
+      "message": "Home Assistant no ha podido anotar lo que cuesta la siguiente locución, así que no se graba nada más. Mira si el almacenamiento está lleno."
+    },
     "unknown_person": {
       "message": "No hay ninguna persona {person} en Home Assistant."
     },
@@ -1679,6 +1709,10 @@
           }
         }
       }
+    },
+    "voice_unlimited": {
+      "title": "Una voz de {engine} se graba sin límite",
+      "description": "Una automatización o un script graba un paquete de voz con {engine}. Esa voz puede costar dinero, y nadie ha dicho cuánto puede ser. Pon un límite para el mes: en el campo **Límite** de la acción *Generar paquete de voz* o junto al paquete en los ajustes del locutor. HomeDarts nunca grabará entonces más caracteres en un mes."
     }
   },
   "services": {
@@ -1966,7 +2000,7 @@
     },
     "generate_voice_pack": {
       "name": "Generar paquete de voz",
-      "description": "Graba un paquete de voz para el locutor con un motor de texto a voz, como Piper para una voz que no sale de casa: cada puntuación de 0 a 180, sin puntos, el game shot y el partido, lo que le queda a un jugador y cada dardo, con los nombres de archivo de los paquetes de voz de darts-caller en homedarts/voices de la carpeta multimedia. Tarda unos minutos, un paquete cada vez, y sustituye un paquete que generó antes, nunca uno que hayas copiado allí. Solo para administradores; las automatizaciones también pueden usarla.",
+      "description": "Graba un paquete de voz para el locutor con un motor de texto a voz, como Piper para una voz que no sale de casa: cada puntuación de 0 a 180, sin puntos, el game shot y el partido, lo que le queda a un jugador y cada dardo, con los nombres de archivo de los paquetes de voz de darts-caller en homedarts/voices de la carpeta multimedia. Tarda unos minutos, un paquete cada vez, y sustituye un paquete que generó antes, nunca uno que hayas copiado allí. Solo para administradores; las automatizaciones también pueden usarla. Con un motor que puede costar dinero, como ElevenLabs, graba solo lo que le falta al paquete, dentro del límite del mes, y responde cuántos caracteres ha contado.",
       "fields": {
         "tts_entity": {
           "name": "Motor de texto a voz",
@@ -1987,6 +2021,10 @@
         "feeling": {
           "name": "Emoción",
           "description": "Opcional. Cómo suenan las frases: sobrias como antes, animadas con los estados de ánimo de los grandes momentos y varias versiones de ellos, o como en una fiesta, donde cada frase tiene algo más."
+        },
+        "limit": {
+          "name": "Límite",
+          "description": "Opcional, para un motor que puede costar dinero, como ElevenLabs. Cuántos caracteres puede decir en un mes, con todas sus voces. Un límite que ya existe también vale, y con 0 no se graba nada."
         }
       }
     },

@@ -44,6 +44,7 @@ from playwright.sync_api import (
     Browser,
     BrowserContext,
     Frame,
+    Locator,
     Page,
     Playwright,
     Request,
@@ -4035,6 +4036,12 @@ def sayings_of_a_voice(browser: Browser, pack: str) -> None:
         CALL_ACTION, ["start_game", {"game": "501", "players": ["Alex", "Sam"]}]
     )
     expect_state([page], {"practice_game": "501"})
+    # A visit without a word first: whoever was missed in the game before would hear of it with
+    # their first dart, and the next dart ends that.
+    page.evaluate(SET_SAYINGS, {"often": "off"})
+    thrown([page], [aimed("S20")] * 3)
+    pulled([page])
+    page.evaluate(SET_SAYINGS, {"often": "always"})
     page.locator("homedarts-scoreboard-card .caller-toggle").click()
     before = page.evaluate(NEWEST_FACT)
     darts = [aimed("S20"), aimed("S5"), aimed("S1")]
@@ -4865,11 +4872,51 @@ def better_voice(browser: Browser) -> None:
     # Every call, and the names of the players of the demo.
     check(measured["sounds"] > 500, f"The pack has {measured['sounds']} sounds")
     page.evaluate(REMOVE_VOICE, entry)
+    grows(page, voice)
     page.keyboard.press("Escape")
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
     page.close()
     sayings_of_a_voice(browser, pack)
+
+
+def grows(page: Page, voice: Locator) -> None:
+    """ElevenLabs stands in the list to connect with, its voices come by themselves, and a
+    recording ends at the limit that somebody set, with what a game needs most. Its client
+    is the one that Home Assistant installs, and what it sends goes nowhere."""
+    voice.locator("[data-do=_open]").click()
+    eleven = voice.locator(".engine", has_text="ElevenLabs")
+    link = eleven.locator("a").get_attribute("href")
+    check(
+        link == "/config/integrations/dashboard/add?domain=elevenlabs",
+        f"ElevenLabs is set up at {link}",
+    )
+    entry = page.evaluate(ADD_VOICE, "elevenlabs")
+    voices = eleven.locator("select[data-index] option")
+    expect(voices.first).to_have_text("Announcer: Brian - Deep, Resonant (en)")
+    expect(eleven).to_contain_text("8,200 of 10,000 left")
+    eleven.locator("[data-mood=whisper]").click()
+    eleven.locator("select[data-model]").select_option(index=1)
+    limit = eleven.locator("[data-allow=limit]")
+    # The tap that leaves the field counts, on the button and on an answer.
+    limit.fill("200")
+    eleven.locator("[data-do=_record]").click()
+    # Whether it goes on each month, nobody but the user says.
+    expect(eleven.locator(".open")).to_contain_text("at most 200 characters?")
+    limit.fill("300")
+    eleven.locator("[data-allow=grows][value=yes]").check()
+    eleven.locator("[data-do=_record]").click()
+    said = voice.locator("p[role=status]")
+    expect(said).to_contain_text("The limit of 300 characters", timeout=60000)
+    chosen = voice.locator(".voice", has=page.locator("input:checked"))
+    expect(chosen).to_contain_text("Still growing")
+    counted = re.search(r"growing: (\d+) of 300", chosen.inner_text())
+    check(
+        counted is not None and 200 < int(counted[1]) <= 300,
+        f"The voice has said: {chosen.inner_text()}",
+    )
+    check(voice.locator(".error").count() == 0, "The settings show an error")
+    page.evaluate(REMOVE_VOICE, entry)
 
 
 def light_theme(browser: Browser) -> None:

@@ -1091,6 +1091,36 @@
     "voice_pack_failed": {
       "message": "Impossible de générer le pack de voix {pack}\u00a0: {error}"
     },
+    "voice_pack_limit": {
+      "message": "La limite de {limit} caractères pour ce mois est atteinte. Ce qui est enregistré reste, et le reste attend que vous enregistriez à nouveau, le mois prochain ou avec une limite plus haute."
+    },
+    "voice_pack_limit_later": {
+      "message": "La limite de {limit} caractères pour ce mois est atteinte. Ce qui est enregistré reste, et le reste suit de lui-même le mois prochain."
+    },
+    "voice_sample_limit": {
+      "message": "Ce moteur peut dire {limit} caractères ce mois-ci, et un nouvel extrait n'y tient plus. Ce que vous avez déjà entendu se rejoue gratuitement."
+    },
+    "voice_pack_no_limit": {
+      "message": "Cette voix peut coûter de l'argent. Fixez d'abord une limite pour le mois, et HomeDarts n'enregistrera jamais plus que vous ne voulez."
+    },
+    "voice_pack_no_credits": {
+      "message": "ElevenLabs n'a plus assez de crédits pour l'annonce suivante. Ce qui est enregistré reste, et le reste attend que vous enregistriez à nouveau."
+    },
+    "voice_pack_no_credits_later": {
+      "message": "ElevenLabs n'a plus assez de crédits pour l'annonce suivante. Ce qui est enregistré reste, et le reste suit de lui-même dès que votre compte a de nouveau des crédits."
+    },
+    "voice_pack_stopped": {
+      "message": "Vous avez arrêté l'enregistrement. Ce qui est enregistré reste, et le reste attend que vous enregistriez à nouveau."
+    },
+    "voice_pack_stopped_later": {
+      "message": "Vous avez arrêté l'enregistrement. Ce qui est enregistré reste, et le reste suit de lui-même pendant que personne ne joue."
+    },
+    "voice_pack_key": {
+      "message": "ElevenLabs n'accepte plus la clé que possède Home Assistant. Saisissez-en une nouvelle sous Paramètres, Appareils et services, ElevenLabs."
+    },
+    "voice_pack_not_counted": {
+      "message": "Home Assistant n'a pas pu noter ce que coûte l'annonce suivante, donc rien d'autre n'est enregistré. Vérifiez si le stockage est plein."
+    },
     "unknown_person": {
       "message": "Il n'existe aucune personne {person} dans Home Assistant."
     },
@@ -1679,6 +1709,10 @@
           }
         }
       }
+    },
+    "voice_unlimited": {
+      "title": "Une voix de {engine} est enregistrée sans limite",
+      "description": "Une automatisation ou un script enregistre un pack de voix avec {engine}. Cette voix peut coûter de l'argent, et personne n'a dit combien. Fixez une limite pour le mois\u00a0: dans le champ **Limite** de l'action *Générer un pack de voix* ou à côté du pack dans les réglages de l'annonceur. HomeDarts n'enregistre alors jamais plus de caractères en un mois."
     }
   },
   "services": {
@@ -1966,7 +2000,7 @@
     },
     "generate_voice_pack": {
       "name": "Générer un pack de voix",
-      "description": "Enregistre un pack de voix pour l'annonceur avec un moteur de synthèse vocale, comme Piper pour une voix qui reste à la maison\u00a0: chaque score de 0 à 180, aucun point, le game shot et le match, ce qu'il reste à un joueur et chaque fléchette, sous les noms de fichier des packs de voix de darts-caller dans homedarts/voices du dossier multimédia. Cela prend quelques minutes, un pack à la fois, et remplace un pack généré auparavant, jamais un pack que vous y avez copié. Réservée aux administrateurs\u00a0; les automatisations peuvent aussi l'utiliser.",
+      "description": "Enregistre un pack de voix pour l'annonceur avec un moteur de synthèse vocale, comme Piper pour une voix qui reste à la maison\u00a0: chaque score de 0 à 180, aucun point, le game shot et le match, ce qu'il reste à un joueur et chaque fléchette, sous les noms de fichier des packs de voix de darts-caller dans homedarts/voices du dossier multimédia. Cela prend quelques minutes, un pack à la fois, et remplace un pack généré auparavant, jamais un pack que vous y avez copié. Réservée aux administrateurs\u00a0; les automatisations peuvent aussi l'utiliser. Avec un moteur qui peut coûter de l'argent, comme ElevenLabs, elle n'enregistre que ce qui manque au pack, dans la limite du mois, et répond combien de caractères elle a comptés.",
       "fields": {
         "tts_entity": {
           "name": "Moteur de synthèse vocale",
@@ -1987,6 +2021,10 @@
         "feeling": {
           "name": "Émotion",
           "description": "Facultatif. La façon d'annoncer\u00a0: sobre comme avant, animé avec les humeurs des grands moments et plusieurs versions de ceux-ci, ou comme à une fête, où chaque annonce a quelque chose en plus."
+        },
+        "limit": {
+          "name": "Limite",
+          "description": "Facultatif, pour un moteur qui peut coûter de l'argent, comme ElevenLabs. Combien de caractères il peut dire en un mois, avec toutes ses voix. Une limite déjà fixée compte aussi, et avec 0, rien n'est enregistré."
         }
       }
     },

@@ -1252,10 +1252,13 @@ Nimmt ein [Voice-Pack](scoreboard.de.md#voice-packs) mit einer Text-to-Speech-En
 | `pack` | Ordnername | Der Name des Packs, bis zu 64 Buchstaben, Ziffern, Leerzeichen, Punkte, Bindestriche und Unterstriche, etwa `piper-de`; erforderlich |
 | `voice` | Text | Eine Stimme der Engine, etwa `de_DE-thorsten-medium` für Piper; ohne sie die eigene der Engine |
 | `feeling` | `sober`, `lively`, `party` | [Wie die Ansagen klingen](scoreboard.de.md#stimmungen-und-party), sonst `lively`; `sober` hat jede Ansage einmal, etwa 500 Sounds |
+| `limit` | 0 bis 100.000.000 | Für eine Engine, die etwas kosten kann, etwa ElevenLabs: wie viele Zeichen sie im Monat sagen darf, mit allen ihren Stimmen |
 
 Im Einzelnen:
 
 - **`language`:** Die Ansagen sind in ihrer Sprache, Deutsch, Englisch, Niederländisch, Französisch oder Spanisch, und Englisch für jede andere.
+- **`limit`:** Das [Limit der Engine](scoreboard.de.md#elevenlabs), das gesetzt bleibt, und eines aus den Einstellungen gilt ebenso. Ganz ohne Limit nimmt die Aktion trotzdem auf, so weit das Guthaben des Kontos reicht, wo ElevenLabs es nennt, und ein Reparaturhinweis schlägt eines vor.
+- **Eine Engine, die etwas kosten kann,** sagt nur, was dem Pack fehlt oder seitdem andere Worte oder eine andere Stimme hat; dieselbe Aktion noch einmal kostet also nichts. Ein Pack aus den Einstellungen geht mit dem Modell und dem `feeling` weiter, die dort gewählt sind. Ist das Limit oder das Guthaben des Kontos aufgebraucht, bleibt im Pack, was aufgenommen ist, und die Aktion schlägt mit dem Grund fehl; ruf sie im nächsten Monat noch einmal auf.
 
 ```yaml
 action: homedarts.generate_voice_pack
@@ -1268,7 +1271,7 @@ data:
 
 Das Pack hat die Punkte `0`, gesagt als „Keine Punkte“, bis `180`, `busted`, `gameshot`, `matchshot`, `you_require`, `yr_2` bis `yr_170` und jeden Dart für den Dart caller: `s1` bis `s20`, `d1` bis `d20`, `t1` bis `t20`, `bull`, `bullseye` und `outside` sowie `bs_target_is` und `bs_any_double` für die Ziele der Trainings- und Partyspiele, dazu [die Ansagen, für die darts-caller keine Datei hat](scoreboard.de.md#voice-packs). Die Namen von Spielern hat nur ein Pack aus [den Einstellungen des Callers](scoreboard.de.md#eine-bessere-stimme), die auch die Engines zur Wahl stellen. Es dauert so lange, wie die Engine für so viele kurze Sätze braucht, einige Minuten. Es wird immer nur ein Pack aufgenommen; ein zweiter Aufruf in der Zeit wird abgelehnt. Die Sounds entstehen neben dem Pack und ersetzen es erst, wenn alle fertig sind, sodass ein Pack, das mittendrin scheitert, das vorige lässt, wie es war. Die Aktion ersetzt nur ein Pack, das sie selbst aufgenommen hat, und Dateien, die jemand dort hineingelegt hat, bleiben darin: Ein Ordner dieses Namens mit anderen Dateien, etwa ein Pack von darts-caller, bleibt, wie er ist, und die Aktion bittet um einen anderen Namen.
 
-**Antwort:** Mit `response_variable` ist `pack` der Name des Packs, `folder` sein Ordner und `sounds` die Zahl seiner Sounds.
+**Antwort:** Mit `response_variable` ist `pack` der Name des Packs, `folder` sein Ordner und `sounds` die Zahl seiner Sounds. Bei einer Engine, die etwas kosten kann, ist `characters`, was die Aktion gezählt hat.
 
 ### Spieler mit einer Person verknüpfen: `homedarts.link_player`
 

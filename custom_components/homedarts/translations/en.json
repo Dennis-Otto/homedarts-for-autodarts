@@ -1091,6 +1091,36 @@
     "voice_pack_failed": {
       "message": "The voice pack {pack} could not be generated: {error}"
     },
+    "voice_pack_limit": {
+      "message": "The limit of {limit} characters for this month is reached. What is recorded stays, and the rest waits until you record again, next month or with a higher limit."
+    },
+    "voice_pack_limit_later": {
+      "message": "The limit of {limit} characters for this month is reached. What is recorded stays, and the rest follows next month by itself."
+    },
+    "voice_sample_limit": {
+      "message": "This engine may say {limit} characters this month, and another sample no longer fits. What you have heard already plays again for nothing."
+    },
+    "voice_pack_no_limit": {
+      "message": "This voice may cost money. Set a limit for the month first, so that HomeDarts never records more than you want."
+    },
+    "voice_pack_no_credits": {
+      "message": "ElevenLabs has no credits left for the next call. What is recorded stays, and the rest waits until you record again."
+    },
+    "voice_pack_no_credits_later": {
+      "message": "ElevenLabs has no credits left for the next call. What is recorded stays, and the rest follows by itself once your account has credits again."
+    },
+    "voice_pack_stopped": {
+      "message": "You stopped the recording. What is recorded stays, and the rest waits until you record again."
+    },
+    "voice_pack_stopped_later": {
+      "message": "You stopped the recording. What is recorded stays, and the rest follows by itself while nobody plays."
+    },
+    "voice_pack_key": {
+      "message": "ElevenLabs no longer takes the key that Home Assistant has. Enter a new one under Settings, Devices & services, ElevenLabs."
+    },
+    "voice_pack_not_counted": {
+      "message": "Home Assistant couldn't write down what the next call costs, so nothing more is recorded. Look whether its disk is full."
+    },
     "unknown_person": {
       "message": "There is no person {person} in Home Assistant."
     },
@@ -1679,6 +1709,10 @@
           }
         }
       }
+    },
+    "voice_unlimited": {
+      "title": "A voice of {engine} is recorded without a limit",
+      "description": "An automation or a script records a voice pack with {engine}. That voice may cost money, and nobody has said how much it may be. Set a limit for the month: in the field **Limit** of the action *Generate voice pack*, or beside the pack in the settings of the caller. HomeDarts then never records more characters in a month."
     }
   },
   "services": {
@@ -1966,7 +2000,7 @@
     },
     "generate_voice_pack": {
       "name": "Generate voice pack",
-      "description": "Records a voice pack for the caller with a text-to-speech engine, such as Piper for a voice that stays at home: every score from 0 to 180, no score, the game shot and the match, what a player requires and every dart, under the file names of darts-caller's voice packs in homedarts/voices of the media folder. It takes a few minutes, one pack at a time, and replaces a pack it generated before, never one you copied there. For administrators; automations can use it, too.",
+      "description": "Records a voice pack for the caller with a text-to-speech engine, such as Piper for a voice that stays at home: every score from 0 to 180, no score, the game shot and the match, what a player requires and every dart, under the file names of darts-caller's voice packs in homedarts/voices of the media folder. It takes a few minutes, one pack at a time, and replaces a pack it generated before, never one you copied there. For administrators; automations can use it, too. With an engine that may cost, such as ElevenLabs, it records only what the pack lacks, within the limit for the month, and answers how many characters it has counted.",
       "fields": {
         "tts_entity": {
           "name": "Text-to-speech engine",
@@ -1987,6 +2021,10 @@
         "feeling": {
           "name": "Feeling",
           "description": "Optional. How the calls sound: plain as before, lively with the moods of the great moments and several takes of them, or as for a party, where every call has something more."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Optional, for an engine that may cost, such as ElevenLabs. How many characters it may say in a month, with all its voices. A limit that is set already holds as well, and 0 records nothing."
         }
       }
     },

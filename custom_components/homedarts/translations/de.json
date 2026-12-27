@@ -1091,6 +1091,36 @@
     "voice_pack_failed": {
       "message": "Das Voice-Pack {pack} konnte nicht erzeugt werden: {error}"
     },
+    "voice_pack_limit": {
+      "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt, und der Rest wartet, bis du wieder aufnimmst, nächsten Monat oder mit einem höheren Limit."
+    },
+    "voice_pack_limit_later": {
+      "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt, und der Rest kommt nächsten Monat von selbst."
+    },
+    "voice_sample_limit": {
+      "message": "Diese Engine darf in diesem Monat {limit} Zeichen sprechen, und eine neue Hörprobe passt nicht mehr hinein. Was du schon gehört hast, kostet beim nächsten Mal nichts."
+    },
+    "voice_pack_no_limit": {
+      "message": "Diese Stimme kann Geld kosten. Setz zuerst ein Limit für den Monat, damit HomeDarts nie mehr aufnimmt, als du willst."
+    },
+    "voice_pack_no_credits": {
+      "message": "Bei ElevenLabs reicht das Guthaben nicht für die nächste Ansage. Was aufgenommen ist, bleibt, und der Rest wartet, bis du wieder aufnimmst."
+    },
+    "voice_pack_no_credits_later": {
+      "message": "Bei ElevenLabs reicht das Guthaben nicht für die nächste Ansage. Was aufgenommen ist, bleibt, und der Rest kommt von selbst, sobald dein Konto wieder Guthaben hat."
+    },
+    "voice_pack_stopped": {
+      "message": "Du hast die Aufnahme angehalten. Was aufgenommen ist, bleibt, und der Rest wartet, bis du wieder aufnimmst."
+    },
+    "voice_pack_stopped_later": {
+      "message": "Du hast die Aufnahme angehalten. Was aufgenommen ist, bleibt, und der Rest kommt von selbst, während niemand spielt."
+    },
+    "voice_pack_key": {
+      "message": "ElevenLabs nimmt den Schlüssel nicht mehr an, den Home Assistant hat. Gib unter Einstellungen, Geräte & Dienste, ElevenLabs einen neuen ein."
+    },
+    "voice_pack_not_counted": {
+      "message": "Home Assistant konnte nicht aufschreiben, was die nächste Ansage kostet. Deshalb wird nichts mehr aufgenommen. Sieh nach, ob der Speicher voll ist."
+    },
     "unknown_person": {
       "message": "Es gibt keine Person {person} in Home Assistant."
     },
@@ -1679,6 +1709,10 @@
           }
         }
       }
+    },
+    "voice_unlimited": {
+      "title": "Eine Stimme von {engine} wird ohne Limit aufgenommen",
+      "description": "Eine Automation oder ein Skript nimmt mit {engine} ein Voice-Pack auf. Diese Stimme kann Geld kosten, und niemand hat gesagt, wie viel es sein darf. Setz ein Limit für den Monat: im Feld **Limit** der Aktion *Voice-Pack erzeugen* oder neben dem Pack in den Einstellungen des Callers. HomeDarts nimmt dann in einem Monat nie mehr Zeichen auf."
     }
   },
   "services": {
@@ -1966,7 +2000,7 @@
     },
     "generate_voice_pack": {
       "name": "Voice-Pack erzeugen",
-      "description": "Nimmt ein Voice-Pack für den Caller mit einer Text-to-Speech-Engine auf, etwa Piper für eine Stimme, die zu Hause bleibt: jede Punktzahl von 0 bis 180, keine Punkte, das Game shot und das Match, was ein Spieler braucht, und jeden Dart, unter den Dateinamen der Voice-Packs von darts-caller in homedarts/voices des Medienordners. Das dauert einige Minuten, ein Pack nach dem anderen, und ersetzt ein Pack, das die Aktion vorher erzeugt hat, nie eines, das du dorthin kopiert hast. Nur für Administratoren; Automationen können sie ebenfalls nutzen.",
+      "description": "Nimmt ein Voice-Pack für den Caller mit einer Text-to-Speech-Engine auf, etwa Piper für eine Stimme, die zu Hause bleibt: jede Punktzahl von 0 bis 180, keine Punkte, das Game shot und das Match, was ein Spieler braucht, und jeden Dart, unter den Dateinamen der Voice-Packs von darts-caller in homedarts/voices des Medienordners. Das dauert einige Minuten, ein Pack nach dem anderen, und ersetzt ein Pack, das die Aktion vorher erzeugt hat, nie eines, das du dorthin kopiert hast. Nur für Administratoren; Automationen können sie ebenfalls nutzen. Mit einer Engine, die Geld kosten kann, etwa ElevenLabs, nimmt sie nur auf, was dem Pack fehlt, innerhalb des Limits für den Monat, und nennt in der Antwort die gezählten Zeichen.",
       "fields": {
         "tts_entity": {
           "name": "Text-to-Speech-Engine",
@@ -1987,6 +2021,10 @@
         "feeling": {
           "name": "Gefühl",
           "description": "Optional. Wie die Ansagen klingen: sachlich wie früher, lebendig mit den Stimmungen der großen Momente und mehreren Fassungen davon, oder wie auf einer Party, wo jede Ansage noch etwas mehr hat."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Optional, für eine Engine, die Geld kosten kann, etwa ElevenLabs. Wie viele Zeichen sie in einem Monat sprechen darf, mit allen ihren Stimmen. Ein Limit, das es schon gibt, gilt ebenfalls, und bei 0 wird nichts aufgenommen."
         }
       }
     },
