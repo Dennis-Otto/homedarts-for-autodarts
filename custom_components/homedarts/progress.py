@@ -14,6 +14,7 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from itertools import islice
 from typing import Any
 
 from .achievements import ACHIEVEMENTS, CATALOGUE
@@ -470,9 +471,10 @@ class Progress:
             first=bool(name) and drill not in games,
         )
 
-    def session_visit(self, booking: Booking) -> None:
-        """The darts of a completed visit of the training session."""
-        for position, aim in zip(booking.positions, booking.aims, strict=True):
+    def session_visit(self, booking: Booking, darts: int | None = None) -> None:
+        """The darts of a completed visit of the training session, or so many of them."""
+        each = zip(booking.positions, booking.aims, strict=True)
+        for position, aim in islice(each, darts):
             self.session.add(position, aim)
 
     def session_started(self) -> None:

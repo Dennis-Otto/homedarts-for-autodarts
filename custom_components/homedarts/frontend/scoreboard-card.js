@@ -50,8 +50,11 @@ import {
 import { BASE_CSS, DIALOG_CSS, EDIT_ICON, OWN_COLOURS_CSS, PAD_CSS, UNDO_CUE } from "./styles.js";
 import { recentVisits } from "./training.js";
 import {
+  bullOffDart,
+  bullOffLast,
   dartWorths,
   deadDarts,
+  deadWhy,
   gameName,
   gameState,
   gameView,
@@ -426,14 +429,14 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   }
   /* The keyboard scrolls the scores too; its ring stays inside what scrolls. */
   .scoreboard.full .main:focus-visible { outline-offset: -2px; border-radius: 20px; }
-  .players { display: grid; gap: clamp(8px, 1.6cqi, 24px); }
+  .players { --gap: clamp(8px, 1.6cqi, 24px); display: grid; gap: var(--gap); }
   .players.n1 { grid-template-columns: minmax(0, 1fr); }
   .players.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .players.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .players.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   /* A party of five to eight in two rows as even as they can be, a shorter one in the
      middle, on tiles with less room around the score, so that all of them fit a screen. */
-  .players:is(.n5, .n6, .n7, .n8) { gap: clamp(6px, 1.2cqi, 16px); }
+  .players:is(.n5, .n6, .n7, .n8) { --gap: clamp(6px, 1.2cqi, 16px); }
   .players:is(.n5, .n6) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .players:is(.n7, .n8) { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .players:is(.n5, .n6, .n7, .n8) > .player { grid-column-end: span 2; }
@@ -497,16 +500,27 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     color: var(--ad-text);
   }
   /* Sized by width and height, so a landscape screen shows everything at once. */
-  .n1 .big, .single .big { font-size: clamp(80px, min(24cqi, 32vh), 320px); }
+  :is(.players, .single) .big { font-size: var(--size); }
+  .n1, .single { --size: clamp(80px, min(24cqi, 32vh), 320px); }
   .single .big.long { font-size: clamp(48px, min(11cqi, 20vh), 150px); letter-spacing: -0.02em; }
-  .n2 .big { font-size: clamp(64px, min(15cqi, 26vh), 240px); }
-  .n3 .big { font-size: clamp(48px, min(10cqi, 22vh), 170px); }
-  .n4 .big { font-size: clamp(44px, min(8cqi, 20vh), 140px); }
-  :is(.n5, .n6, .n7, .n8) .big { font-size: clamp(36px, min(7cqi, 13vh), 120px); }
+  .n2 { --size: clamp(64px, min(15cqi, 26vh), 240px); --columns: 2; }
+  .n3 { --size: clamp(48px, min(10cqi, 22vh), 170px); --columns: 3; }
+  .n4 { --size: clamp(44px, min(8cqi, 20vh), 140px); --columns: 4; }
+  :is(.n5, .n6, .n7, .n8) { --size: clamp(36px, min(7cqi, 13vh), 120px); --columns: 4; }
   @container (max-width: 640px) {
     ${PAIRS}
-    .n3 .big, .n4 .big { font-size: clamp(44px, min(15cqi, 14vh), 120px); }
-    :is(.n5, .n6, .n7, .n8) .big { font-size: clamp(32px, min(12cqi, 9vh), 96px); }
+    .n3, .n4 { --size: clamp(44px, min(15cqi, 14vh), 120px); --columns: 2; }
+    :is(.n5, .n6, .n7, .n8) { --size: clamp(32px, min(12cqi, 9vh), 96px); --columns: 2; }
+  }
+  /* A score of four digits or a word, such as that of a dart beside the board, is as wide as
+     its tile at most, and in the overlay of a stream as those digits. Its line stays as high as
+     that of a number, so nothing moves. */
+  .scoreboard:not(.full) .players.long-values .big:not(.lives) {
+    font-size: calc(var(--size) * 3 / (var(--chars) - 1)); line-height: var(--size);
+  }
+  .scoreboard:not(.full, .overlay) .players.long-values .big:not(.lives) {
+    --tile: calc((100cqi - 2 * var(--ad-pad) + var(--gap)) / var(--columns) - var(--gap) - 28px);
+    font-size: min(var(--size), var(--tile) * 1.65 / var(--chars));
   }
   /* The route, a note and the details keep their lines while empty, so a tile stays as
      high from the first dart to the game shot. A tile too narrow for a route with what it
@@ -1216,7 +1230,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .scoreboard.full .player .route { font-size: clamp(13px, min(14cqi, 12cqh), 104px); }
   .scoreboard.full .player .route-line { column-gap: min(.4em, 3cqi); min-height: 1.6em; font-size: 1em; }
   .scoreboard.full .player .route-line > * { font-size: min(.85em, 10cqi); }
-  .scoreboard.full .player .route-line > .hunt { font-size: min(.75em, 8cqi); }
+  .scoreboard.full .player .route-line > :is(.hunt, .rule) { font-size: min(.75em, 8cqi); }
   .scoreboard.full .player .route-line > .bed { font-size: min(1em, 14cqi); }
   .scoreboard.full .player .route-line:has(> .bed:nth-child(3)) > .bed { font-size: min(1em, 10.2cqi - 1.4px); }
   .scoreboard.full .player .route-line > .setup { font-size: min(1em, 11.6cqi); }
@@ -1256,7 +1270,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
       font-size: clamp(12px, min(112cqi / var(--letters, 12), 36cqh), 28px); min-height: 0; justify-self: start; text-align: left;
     }
     .scoreboard.full :is(.players, .players.long-names, .players.teams) .player :is(.big, .big.lives) {
-      font-size: clamp(18px, min(24cqi, 72cqh), 64px);
+      font-size: clamp(18px, min(24cqi, 96cqi / var(--chars, 3), 72cqh), 64px);
     }
     .scoreboard.full .player :is(.route, .members, .details) { display: none; }
     /* The name of the bot needs the room more than how strong it is. */
@@ -1612,12 +1626,12 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   }
   .stage .overlay .player.winner { border-color: ${GOLD}; background: color-mix(in srgb, ${GOLD} 16%, var(--ad-plate)); }
   .stage .overlay .player .name { font-size: 3.2cqh; }
-  .stage .overlay .big { font-size: 12cqh; }
+  .stage .overlay .big { --size: 12cqh; }
   .stage .overlay .route { font-size: 2.8cqh; }
   .stage .overlay .details, .stage .overlay .members { font-size: 2.2cqh; }
   .stage .overlay :is(.n5, .n6, .n7, .n8) > .player .name { font-size: 2.4cqh; }
-  .stage .overlay :is(.n5, .n6, .n7, .n8) .big { font-size: 7cqh; }
-  .stage .overlay .single .big { font-size: 12cqh; }
+  .stage .overlay :is(.n5, .n6, .n7, .n8) .big { --size: 7cqh; }
+  .stage .overlay .single .big { --size: 12cqh; }
   .stage .overlay .single .big.long { font-size: 7cqh; }
   .stage .overlay .single .label { font-size: 2.2cqh; }
   .stage .overlay .facts-box { font-size: 2.4cqh; }
@@ -1658,6 +1672,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .stage[data-layout="lower_third"] .overlay .players {
     grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 30cqw); justify-content: start;
   }
+  /* So many beside each other leave a word or 1001 no more room than a number. */
+  .stage[data-layout="lower_third"] .overlay :is(.n7, .n8).long-values .big:not(.lives) { font-size: calc(var(--size) * 3 / var(--chars)); }
   .stage[data-layout="lower_third"] .overlay .main > .cricket { width: 56cqw; }
   .stage[data-layout="lower_third"] .overlay > .visit { width: 14cqw; grid-template-columns: minmax(0, 1fr); gap: .8cqh; }
   .stage[data-layout="lower_third"] .overlay > .visit > :is(.dart, .sum) {
@@ -1674,7 +1690,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .stage[data-layout="corner"] .overlay .player .name {
     grid-area: name; justify-self: start; text-align: left; font-size: 2.6cqh;
   }
-  .stage[data-layout="corner"] .overlay .player .big { grid-area: big; font-size: 7cqh; }
+  .stage[data-layout="corner"] .overlay .player .big { grid-area: big; --size: 7cqh; }
   .stage[data-layout="corner"] .overlay .player .route { grid-area: route; font-size: 2.2cqh; }
   .stage[data-layout="corner"] .overlay .player .route .route-line { justify-content: flex-start; }
   .stage[data-layout="corner"] .overlay .player .details { grid-area: details; text-align: left; font-size: 1.8cqh; }
@@ -1692,11 +1708,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .stage[data-layout="full"] .overlay .outcome { justify-content: center; }
   .stage[data-layout="full"] .overlay .banner { font-size: 4.6cqh; }
   .stage[data-layout="full"] .overlay .player .name { font-size: 4.4cqh; }
-  .stage[data-layout="full"] .overlay :is(.n1, .single) .big { font-size: 30cqh; }
-  .stage[data-layout="full"] .overlay .n2 .big { font-size: 22cqh; }
-  .stage[data-layout="full"] .overlay .n3 .big { font-size: 17cqh; }
-  .stage[data-layout="full"] .overlay .n4 .big { font-size: 13cqh; }
-  .stage[data-layout="full"] .overlay :is(.n5, .n6, .n7, .n8) .big { font-size: 9cqh; }
+  .stage[data-layout="full"] .overlay :is(.n1, .single) .big { --size: 30cqh; }
+  .stage[data-layout="full"] .overlay .n2 .big { --size: 22cqh; }
+  .stage[data-layout="full"] .overlay .n3 .big { --size: 17cqh; }
+  .stage[data-layout="full"] .overlay .n4 .big { --size: 13cqh; }
+  .stage[data-layout="full"] .overlay :is(.n5, .n6, .n7, .n8) .big { --size: 9cqh; }
   .stage[data-layout="full"] .overlay .route { font-size: 3.8cqh; }
   .stage[data-layout="full"] .overlay :is(.details, .members) { font-size: 2.8cqh; }
   .stage[data-layout="full"] .overlay .dart .segment { font-size: 5cqh; }
@@ -1716,10 +1732,9 @@ const TABS_SHOW = 1000;
 const signHtml = (worth, words) =>
   `<span class="words">${words}</span><span class="sign" role="img" aria-label="${words}" data-sign="${worthSign(worth)}"></span>`;
 
-// What a visit is worth in the tile beside the darts: the number large and what it counts small,
-// both as large as the tile has room for them.
-function worthHtml(worth, t) {
-  const [before, number, after] = worthParts(worth, t);
+// What the tile beside the darts says of the visit: the number large and what it counts small, both
+// as large as the tile has room for them.
+function tileHtml([before, number, after]) {
   const unit = (words) => (words ? `<span class="unit">${escapeHtml(words)}</span>` : "");
   const letters = [before, after].reduce((sum, words) => sum + (words ? words.length + 1 : 0), 0);
   // A number of points is a number and no more; what has words, or is one, such as Killer, is fitted.
@@ -2909,22 +2924,27 @@ export function scoreboardCard(PadCard) {
       const t = (key) => this._t(key);
       // Before the first dart of a match, the last visit belongs to the game before.
       const fresh = gameState(view) === "running" && view.fresh;
-      const last = fresh && !undo ? undefined : recentVisits(visit?.attributes?.recent_visits, 1)[0];
+      const start = fresh && undo ? bullOffLast(this._state("practice")?.attributes) : null;
+      const last = (fresh && !undo) || start ? undefined : recentVisits(visit?.attributes?.recent_visits, 1)[0];
       const current = view.mode !== "idle" && darts.length > 0;
       const points = current ? (usable(visit) ? Number(visit.state) : null) : (last?.score ?? null);
       // The game says what the visit is worth; between games, it is worth its points.
       const worth = worthView(current ? view.worth : last?.worth) ?? (points === null ? null : { value: points, unit: "points" });
-      const name = current ? "visit_short" : "last_short";
+      // At the bull, no points count: it says how far from the middle the one dart is.
+      const bull = view.mode === "bulloff" ? bullOffDart(view.bullOff, this._ui()) : null;
+      const bed = start && ["", this._ui().label(start), ""];
+      const said = bull ? bull.value && ["", bull.value, bull.unit] : (bed ?? (worth && worthParts(worth, t)));
+      const name = bull ? bull.title : t(current ? "visit_short" : "last_short");
       const style = current ? "sum" : "sum last";
       // The space keeps the word and the score apart for screen readers and voice control.
-      const value = worth ? worthHtml(worth, t) : `<span class="value">–</span>`;
-      const content = (key) => `<span class="muted">${escapeHtml(t(key))}</span> ${value}`;
+      const value = said ? tileHtml(said) : `<span class="value">–</span>`;
+      const content = (words) => `<span class="muted">${escapeHtml(words)}</span> ${value}`;
       if (!undo) return `<div class="${style}">${content(name)}</div>`;
       const confirm = this._confirm === "undo";
-      const shown = confirm ? "undo_short" : name;
+      const shown = confirm ? t("undo_short") : name;
       // The name begins with what the tile says, by which voice control finds it.
-      const score = worth ? worthParts(worth, t).filter(Boolean).join(" ") : "–";
-      const spoken = `${t(shown)} ${score} – ${t(confirm ? "confirm" : current ? "undo_before" : "undo_visit")}`;
+      const score = said ? said.filter(Boolean).join(" ") : "–";
+      const spoken = `${shown} ${score} – ${t(confirm ? "confirm" : current ? "undo_before" : "undo_visit")}`;
       return (
         `<button type="button" class="${style} tappable${confirm ? " confirm" : ""}" data-pad="undo" data-focus="undo:"` +
         ` aria-label="${escapeHtml(spoken)}">${content(shown)}${UNDO_CUE}</button>`
@@ -3493,7 +3513,7 @@ export function scoreboardCard(PadCard) {
       const tappable = c.corrections && !this.preview && !away;
       el.visit.hidden = away;
       const undo = Boolean(c.corrections && !this.preview && !away && this._undoable());
-      // A dart that counted nothing in a Cricket game is struck through.
+      // A dart that counted nothing in a Cricket game or in the bull-off is struck through.
       const dead = deadDarts(view, darts);
       // What a dart counts in the game: marks in Cricket, strokes in Golf, not its points.
       const worths = dartWorths(view, darts);
@@ -3511,7 +3531,7 @@ export function scoreboardCard(PadCard) {
         const shown = worth && worth.unit !== "points" ? signHtml(worth, escapeHtml(points)) : points;
         // The space keeps the bed and the points apart for screen readers.
         const content = `<span class="segment">${escapeHtml(bed)}</span> <span class="points">${shown}</span>`;
-        const nothing = dead[index] ? t("cricket_dead") : "";
+        const nothing = dead[index] ? t(deadWhy(view)) : "";
         const title = nothing ? ` title="${escapeHtml(nothing)}"` : "";
         // The label names the dart and what a tap does: "T20 60 – Correct dart 1".
         const spoken = [`${bed} ${points}`, nothing, fill(t("correct_title"), { dart: dart.dart })];

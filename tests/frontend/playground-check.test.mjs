@@ -439,7 +439,7 @@ test("a game with one target after the other says what to throw at", async () =>
   assert.deepEqual(await targets("<b>${game.target?.slice(1)}</b>", "bobs-27"), []);
   assert.deepEqual(await targets("<canvas></canvas>", "bobs-27"), []);
   assert.deepEqual(await targets("${game.sides[0].score}", "501"), []);
-  assert.deepEqual((await targets("${game.sides[0].name}", "101-sets")).map(([value]) => value), ["Bull"]);
+  assert.deepEqual((await targets("${game.sides[0].name}", "101-sets")).map(([value]) => value), ["One dart at the bull"]);
 });
 
 test("a weak contrast is found where the ground is known", async () => {

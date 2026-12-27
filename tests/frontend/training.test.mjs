@@ -112,6 +112,8 @@ test("undone visits leave the history, the bot's never join it, and new rows add
   assert.deepEqual(visitsFromHistory(rows, 0, known).map((visit) => visit.score), [45]);
   // The known visits stay as they were.
   assert.deepEqual(known.map((visit) => visit.score), [81]);
+  // What comes back at the bull never was a visit of the history.
+  assert.deepEqual(visitsFromHistory([row("10", "visit_undone", { score: 25, bull_off: true })], 0, known), known);
 });
 
 test("a session start drops visits of the previous session in the same second", () => {

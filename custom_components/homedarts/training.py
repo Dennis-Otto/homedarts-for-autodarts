@@ -264,6 +264,8 @@ class TrainingSession:
         # Throws since the baseline are announced; throws during a session count.
         self._tracked: list[bool] = []
         self._counting: list[bool] = []
+        # Which of them somebody threw at the bull for the start of a match.
+        self._at_bull: list[bool] = []
         # What the outer bull scores in the game on the board, see
         # BoardGames.bull_mode.
         self.bull_mode = BULL_25_50
@@ -343,6 +345,7 @@ class TrainingSession:
             "darts": [dict(dart) for dart in self._active],
             "tracked": list(self._tracked),
             "counting": list(self._counting),
+            "at_bull": list(self._at_bull),
             "full": self._full,
             # Without this visit, which stored counts already.
             "highest_visit": self._highest_visit,
@@ -365,6 +368,9 @@ class TrainingSession:
         if saved.get("bull_mode") in BULL_MODES:
             self.bull_mode = saved["bull_mode"]
         self._active, self._tracked, self._counting = darts, tracked, counting
+        # The store of an earlier release does not say it: the game does, see at_the_bull.
+        at_bull = _stored_flags(saved.get("at_bull"), darts)
+        self._at_bull = at_bull or [False] * len(darts)
         # The totals of the store have the darts of the visit already.
         current, hits = self._contribution(), self._hit_counts()
         manual, total = self._manual_darts(), self._total_darts()
@@ -463,24 +469,41 @@ class TrainingSession:
             if tracked
         ]
 
+    def played(self) -> list[dict[str, Any]]:
+        """Those of them that make a visit: all but the ones thrown at the bull."""
+        return [self._active[at] for at in self.visit_slots() if not self._at_bull[at]]
+
+    def at_the_bull(self, first: int) -> None:
+        """The darts of the visit from the index `first` on are thrown at the bull for
+        the start of a match. That is no visit: they count for no session, and nobody is
+        told of a visit when they are pulled."""
+        for slot in self.visit_slots()[first:]:
+            self._counting[slot], self._at_bull[slot] = False, True
+        self._full = self._full and len(self.played()) >= 3
+
     def visit_slots(self) -> list[int]:
         """Where the darts of the current visit are among the darts on the board."""
         return [index for index, tracked in enumerate(self._tracked) if tracked]
 
     def _commit(self, now: datetime, announce: bool = False) -> None:
-        announced = self.visit()
-        flags = dart_flags(announced)
+        announced, played = self.visit(), self.played()
+        flags = dart_flags(played or announced)
         # The bot's visits count nowhere, so the human's visit stays undoable.
         booked = announce and bool(announced) and not flags.get("bot")
         last = self._before_commit() if booked else None
         self._fold()
         if announce and announced:
-            visit = visit_details(announced, self.bull_mode)
+            visit = visit_details(played or announced, self.bull_mode)
+            if not played:
+                # Only the game hears of it, to book who starts.
+                flags["bull_off"] = True
             # Automations that announced the visit with its third dart skip it now.
             self._completed.append(
                 ("visit_completed", {**visit, "thrown": self._full, **flags})
             )
             if last is not None:
+                self._last.append(last)
+            if last is not None and played:
                 self.recent_visits.insert(
                     0,
                     {
@@ -494,7 +517,6 @@ class TrainingSession:
                     },
                 )
                 del self.recent_visits[RECENT_VISITS:]
-                self._last.append(last)
         self._rest([])
 
     def weigh(self, worth: dict[str, Any] | None) -> None:
@@ -510,6 +532,8 @@ class TrainingSession:
             "session": self.started,
             "darts": [dict(self._active[slot]) for slot in slots],
             "counting": [self._counting[slot] for slot in slots],
+            "at_bull": [self._at_bull[slot] for slot in slots],
+            "listed": bool(self.played()),
             "contribution": self._contribution(),
             "hits": self._hit_counts(),
             "highest": self._highest_visit,
@@ -548,11 +572,13 @@ class TrainingSession:
             self._highest_visit = last["highest"]
             self._manual -= last["manual"]
             self._total -= last["total"]
-            del self.recent_visits[:1]
+            if last["listed"]:
+                del self.recent_visits[:1]
         darts: list[dict[str, Any]] = last["darts"]
         self._active = [dict(dart) for dart in darts]
         self._tracked = [True] * len(darts)
         self._counting = list(last["counting"])
+        self._at_bull = list(last["at_bull"])
         self._full = last["full"]
         self._undone = len(darts)
         return [dict(dart) for dart in darts]
@@ -562,20 +588,23 @@ class TrainingSession:
         self._active = list(observed)
         self._tracked = [False] * len(observed)
         self._counting = [False] * len(observed)
+        self._at_bull = [False] * len(observed)
         self._full = False
         self._undone = 0
 
     def _withdraw(self, observed: list[dict[str, Any]]) -> None:
         """Drop darts the board no longer reports, keeping the others' flags."""
         before = self._players_darts()
-        remaining = list(zip(self._active, self._tracked, self._counting, strict=True))
+        each = zip(self._tracked, self._counting, self._at_bull, strict=True)
+        remaining = list(zip(self._active, each, strict=True))
         flags = []
         for dart in observed:
-            index = next(i for i, (old, _, _) in enumerate(remaining) if old == dart)
-            flags.append(remaining.pop(index)[1:])
+            index = next(i for i, (old, _) in enumerate(remaining) if old == dart)
+            flags.append(remaining.pop(index)[1])
         self._active = list(observed)
-        self._tracked = [tracked for tracked, _ in flags]
-        self._counting = [counting for _, counting in flags]
+        self._tracked = [tracked for tracked, _, _ in flags]
+        self._counting = [counting for _, counting, _ in flags]
+        self._at_bull = [at_bull for _, _, at_bull in flags]
         self._withdrawn += before - self._players_darts()
 
     def _players_darts(self) -> int:
@@ -676,7 +705,7 @@ class TrainingSession:
 
     def _thrown(self) -> list[tuple[str, dict[str, Any]]]:
         """The visit once its third dart has landed, announced once per visit."""
-        announced = self.visit()
+        announced = self.played()
         if self._full or len(announced) < 3:
             return []
         self._full = True
@@ -758,6 +787,7 @@ class TrainingSession:
                 self._tracked.append(True)
                 # The bot's darts never count for the players' training.
                 self._counting.append(self.active and not dart.get("bot"))
+                self._at_bull.append(False)
                 kind = "dart_detected"
             elif dart != self._active[index]:
                 previous = self._active[index]

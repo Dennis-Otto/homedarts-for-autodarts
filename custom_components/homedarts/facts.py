@@ -74,6 +74,8 @@ TOLD_VISIT = 100
 
 # What the caller says to somebody who takes too long, told by the clock and not by a dart.
 CALLED = ("wait", "wait_more", "slow")
+# What the caller says to a dart that counts for nobody in the bull-off.
+ONE_DART = "one_dart"
 # What no dart brings, and what the evening has heard before one: that, and what the host
 # says once a match is over.
 TIMED = (*CALLED, *host.AFTERWARDS)
@@ -432,6 +434,9 @@ class Teller(Moments):
         self.clock = Clock()
         # The visit whose saying nobody wanted to hear: it gets no other one.
         self._hushed = -1
+        # The first visit of the match whose bull-off has heard that each player has one
+        # dart: once, also where the board loses a dart and sees it again.
+        self._ruled = -1
         # When the names of those are called who walk on in the match, by host.who.
         self._names: dict[str, datetime] = {}
         # When the match was over, and how much the host has said since or left out, see
@@ -594,6 +599,9 @@ class Teller(Moments):
             evening.begin(ended.at)
             if scene:
                 self._book_sayings(scene, told)
+            for fact in told:
+                if fact.get("moment") == ONE_DART:
+                    match.sayings.heard(fact, match.seats_taken)
             evening.book(told, match.seats_taken, match.played, ended.at)
             evening.last_at = ended.at
             shares = evening.of(match.seated(ended.seat - 1)), evening.together
@@ -736,6 +744,8 @@ class Teller(Moments):
             facts += self._leg(count.leg, count.done)
         if thrown and self._called():
             facts += self._at_last(match.up + 1, at)
+        if match.bull_extra:
+            facts += self._one_dart(at)
         if seen and match.mode.playing and (scene := self._scene(seen)):
             scene = self._decided(scene, facts)
             facts += self._say(scene, count.done)
@@ -877,6 +887,22 @@ class Teller(Moments):
         if any(fact["type"] == "dart" for fact in told):
             return self._said(1, whole=False)
         return self._speak("at_last", seat, now, 1)
+
+    @only_talks(list)
+    def _one_dart(self, now: datetime) -> list[Fact]:
+        """Whoever throws another dart in the bull-off hears that each player has one: with
+        the first of them, and once, also where a tie has them throw again."""
+        match = self._match
+        at = len(match._thrown()) - match.bull_extra + 1
+        for fact in self.told:
+            if fact.get("moment") == ONE_DART and fact["visit"] >= match._first_visit:
+                here = fact["visit"] == match.visit_id
+                return self._said(at, whole=False) if here else []
+        quiet = match.sayings.settings.pace == OFF or match.visit_id == self._hushed
+        if quiet or match.bot_up or self._ruled == match._first_visit:
+            return []
+        self._ruled = match._first_visit
+        return self._speak(ONE_DART, match.up + 1, now, at)
 
     @only_talks(nothing)
     def settle(self, now: datetime) -> None:

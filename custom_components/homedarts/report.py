@@ -217,7 +217,7 @@ class WeeklyReport:
                     (now - self.last_dart).total_seconds()
                 )
             self.last_dart = dt_util.as_utc(now)
-        elif kind == "visit_completed":
+        elif kind == "visit_completed" and not value("bull_off"):
             darts, score = _count(value("darts")), _count(value("score"))
             if darts:
                 count["visits"] += 1

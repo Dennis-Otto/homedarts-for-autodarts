@@ -136,7 +136,7 @@ The scoreboard always shows what is being played, and the player at the board is
 - **X01:** Every player's or team's remaining score, legs, sets and average; the checkout route, a bust or the game shot of the player at the board, and where no checkout exists the [setup](games.md#x01) with the score it leaves
 - **Cricket games:** A large chalkboard with the marks of every player or team, the points and the marks per round; the next open number in the top-left corner, and [frames](games.md#cricket-games) where the player at the board scores or had better close
 - **Party games:** The round and the target, every player's points, in Killer their number beside the name and their lives, in Golf and Baseball a scorecard of every hole or inning
-- **Bull-off:** The bed of every player's dart and its distance from the center, the dart that leads, and *Tie – throw again* when a tie throws again
+- **Bull-off:** The bed of every player's dart and its distance from the center, the dart that leads, and *Tie – throw again* when a tie throws again. Each player has one dart: a further one of the same player is grey, and *The first dart counts* says why. The tile beside the darts says the distance of the dart that counts instead of points, or its bed where nobody measured it
 - **Training games:** The target in large type with the round, the points or the hit rate
 
 Nobody has to know the game: below the title of a party game, a Cricket game or a training game, one line says what it is about, such as *The last player with a life wins*. A bust says why, such as *Bust: no final double*, and Killer says what to do next, such as *Now pull your dart*.
@@ -358,7 +358,7 @@ call_route: true
 call_target: true
 ```
 
-- `call_darts: bed`: Every dart as it lands, in every game, by its bed: "Treble 20", "Double 16", "5" for a single, "25", "Bull" for the bullseye or "Miss". `call_darts: score` says its points instead, such as "60" or "50". A dart you correct is called again.
+- `call_darts: bed`: Every dart as it lands, in every game, by its bed: "Treble 20", "Double 16", "5" for a single, "25", "Bull" for the bullseye or "Miss". `call_darts: score` says its points instead, such as "60" or "50". A dart you correct is called again, and in the bull-off a dart that counts for nobody isn't called.
 - `call_route: true`: In X01, the checkout training, 121 checkout and Catch 40: the route of a checkout after what the player requires, such as "Treble 19, Double 12", and after each dart that leaves another finish for the darts left, the score that is left and the bed that comes next: "62: Treble 10".
 - `call_target: true`: In Around the Clock, the doubles and singles training, Bob's 27, the JDC Challenge and the party games with a target, such as Shanghai, Halve-It, Bermuda, Round the World, Golf and Baseball: the next target, such as "Target: Double 16", "Target: Any double" or "Target: Bull", as soon as it moves on and whenever a player's turn comes. A target that moves on with the last dart of a visit is said when the next visit begins.
 
@@ -428,9 +428,9 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | --- | --- |
 | **Plain**, only what a referee says | 4,600 |
 | **Lively**, without sayings | 6,800 |
-| with the nice sayings | 24,500 |
+| with the nice sayings | 25,000 |
 | with the cheeky ones as well | 30,500 |
-| with no filter | 34,000 |
+| with no filter | 34,500 |
 | **Party** instead of **Lively**, on top | 1,600 |
 
 So the characters of a free account last for the names, all scores and the first of the sayings in the first month, and for the rest in the months after. The settings count it exactly before you record, for your language and your choice. Not every voice of ElevenLabs works with a free account, though:

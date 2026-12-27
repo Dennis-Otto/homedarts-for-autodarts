@@ -184,6 +184,9 @@ test("the bull-off: who throws, the beds and how far they are from the middle", 
     ]
   );
   assert.deepEqual([second.player, second.rethrow, second.byDistance], [2, false, false]);
+  assert.deepEqual([second.dart, second.extra], [1, 0]);
+  const further = seen("501", "bull-off, a further dart of the last player");
+  assert.deepEqual([further.dart, further.extra, further.throws[1].hit], [1, 1, "25"]);
   // Again in the other order, and nobody has thrown yet.
   const again = seen("501", "bull-off, thrown again after a tie");
   assert.deepEqual([again.rethrow, again.byDistance], [true, true]);

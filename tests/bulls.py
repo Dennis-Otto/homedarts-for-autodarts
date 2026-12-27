@@ -37,6 +37,8 @@ class AtTheBull:
         self.thrown: dict[int, Thrown] = {}
         self.live: Thrown | None = None
         self.bounced = False
+        # How many whoever is up has thrown after the one that counts, for nobody.
+        self.extra = 0
         # Whether the visit on the board is one that was taken back.
         self.back = False
         # Whether a draw has them throw again.
@@ -60,6 +62,7 @@ class AtTheBull:
         """A dart lands or is typed in; whether it counts for anybody."""
         if self.live is not None:
             if self.follower is None:
+                self.extra += 1
                 return False
             self.book()
         self.live, self.bounced = (bed, distance), False
@@ -69,7 +72,7 @@ class AtTheBull:
         """The visit is over."""
         state = {key: copy.copy(value) for key, value in vars(self).items()}
         self.history = [*self.history, state][-10:]
-        self.back = self.bounced = False
+        self.back, self.bounced, self.extra = False, False, 0
         if self.live is None:
             # Only a dart that bounced off: the same player throws again.
             return
@@ -123,8 +126,6 @@ class AtTheBull:
 class Way:
     """What was before a visit at the bull, for the way back."""
 
-    session: Counter[str]
-    highest: int
     days: Counter[Any]
     darts: list[Dart]
     person: tuple[str, int, Counter[str]] | None = None
@@ -188,6 +189,7 @@ class Bulls(Evening):
         """Everything that shows, while nobody has begun."""
         assert self.table is not None
         self.table.up, self.aside = off.up, len(self.visit)
+        self.check_session()
         shown = self.says("sensor", "practice_remaining").attributes["bull_off"]
         if shown is None:
             self.differ("bull-off", off.shown(), None)
@@ -197,6 +199,14 @@ class Bulls(Evening):
         found = (shown["player"], shown["rethrow"], shown["by_distance"])
         if found != (off.up + 1, off.again, self.by_distance):
             self.differ("bull-off", (off.up + 1, off.again, self.by_distance), found)
+        # The first dart of the visit counts, and the cards show every one after it as one
+        # that doesn't.
+        numbers = [dart["dart"] for dart in self.coordinator.data["throws"]]
+        found = (shown["dart"], shown["extra"], numbers)
+        counts = 1 if off.live else None
+        wanted = (counts, off.extra, list(range(1, (counts or 0) + off.extra + 1)))
+        if found != wanted:
+            self.differ("the dart that counts", wanted, found)
         for seat in self.table.seats:
             # A profile begins with the first leg that ends, and shows it only then.
             if seat.name:
@@ -210,14 +220,14 @@ class Bulls(Evening):
     def book_at_the_bull(
         self, seat: int, visit: list[Landed], days: Counter[Any] | None = None
     ) -> None:
-        """The darts of a visit count for the session and for whoever threw them, and one
-        of them for the start. `days` is the day before the dart that ended it."""
+        """The dart counts for whoever threw it and for the start, but the visit is none
+        of the session. `days` is the day before the dart that ended it."""
         assert self.table is not None
         darts = [landed.dart for landed in visit]
         name = self.table.seats[seat].name
         self.ways = [
             *self.ways,
-            Way(Counter(self.session), self.highest, days or Counter(self.days), darts),
+            Way(days or Counter(self.days), darts),
         ][-10:]
         if name:
             person = self.ledger.person(name)
@@ -226,7 +236,6 @@ class Bulls(Evening):
             person.thrown += 1
             person.hits[darts[0].bed] += 1
         self.undo = [*self.undo, None][-10:]
-        self.count(darts)
         diary = self.ledger.diary
         diary.last_at = dt_util.utcnow()
         diary.began = diary.began or diary.last_at
@@ -294,7 +303,9 @@ class Bulls(Evening):
             self.at_bull(off)
         elif chance < 0.2 and off.follower is None and len(self.board) < 3:
             self.note("one more, for nobody")
-            self.land(bed_of(rng.choice(BEDS)))
+            more = bed_of(rng.choice(BEDS))
+            self.land(more)
+            assert not off.dart(more.bed, None)
             await self.settle()
             self.at_bull(off)
         chance = rng.random()
@@ -329,7 +340,7 @@ class Bulls(Evening):
             assert await self.call("undo_visit"), self.log[-5:]
             off.undo()
             way = self.ways.pop()
-            self.session, self.highest, self.days = way.session, way.highest, way.days
+            self.days = way.days
             darts = way.darts
             if way.person:
                 name, thrown, hits = way.person

@@ -61,7 +61,6 @@ from .scoring import (
     MODES,
     STRAIGHT,
     UNWINNABLE_START,
-    points,
     unwinnable_rules,
 )
 from .tournament import (
@@ -1129,7 +1128,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             if not answer:
                 return None
             games = coordinator.games
-            score = points(games.training.visit(), games.bull_mode)
+            score = games.visit_counted()["score"]
             return await undone(hass, games.practice, score)
 
         return await answered(call, "undone", act)

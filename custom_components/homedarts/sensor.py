@@ -337,7 +337,13 @@ def _last_throw_score(data: dict[str, Any]) -> int | None:
 
 
 def _local_visit_score(data: dict[str, Any]) -> int:
-    return sum(dart["score"] for dart in _darts(data))
+    """The points of the visit: in a bull-off, those of the one dart that counts."""
+    bull_off = (data.get("practice") or {}).get("bull_off")
+    return sum(
+        dart["score"]
+        for dart in _darts(data)
+        if not bull_off or dart.get("dart") == bull_off["dart"]
+    )
 
 
 def _local_status(data: dict[str, Any]) -> str | None:

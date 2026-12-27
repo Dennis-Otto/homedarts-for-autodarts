@@ -8,6 +8,7 @@ import { avatarHtml, finite, named } from "./entities.js";
 import {
   botHunts,
   botOf,
+  bullOffExtra,
   bullOffLeaders,
   bustText,
   CHECKOUT_DRILLS,
@@ -295,15 +296,20 @@ function bullOffPlayers(bullOff, ui) {
   const leaders = bullOffLeaders(bullOff);
   const thrown = bullOff.throws.filter((item) => item.hit).length;
   const leader = thrown > 1 && leaders.length === 1 ? leaders[0] : null;
+  // Each player has one dart. Whoever has thrown another one reads why it counts for nobody.
+  const extra = bullOffExtra(bullOff);
+  const rule = note(ui.t(extra ?? "bull_off_one"), "rule");
   return bullOff.throws.map((item) => ({
     name: playerName(ui, item, match),
     html: nameHtml(ui, item, match),
     nickname: item.nickname,
     value: item.hit ? ui.label(item.hit) : "–",
     state: item.player === bullOff.player ? "active" : item.player === leader ? "winner" : "",
-    note: "",
+    note: item.player === bullOff.player ? rule : "",
     details: [
       item.distance === null ? "" : `${ui.format(item.distance, 1)}\u00a0mm`,
+      // Which dart that is, once there is more than one.
+      item.player === bullOff.player && extra ? `${ui.t("dart")} ${bullOff.dart}` : "",
       item.player === leader ? ui.t("bull_off_leads") : "",
     ],
   }));
@@ -367,9 +373,10 @@ function playerTiles(players, ui = {}) {
   const names = players.map((player) => [player.name, player.badge].filter(Boolean).join(" "));
   const long = players.length > 2 && longest(names, 0) > LONG_NAME ? " long-names" : "";
   const chars = longest(players.map((player) => player.value), SCORE_CHARACTERS);
+  const wide = chars > SCORE_CHARACTERS ? " long-values" : "";
   const letters = longest(names, NAME_LETTERS) + MARK_LETTERS;
   return (
-    `<div class="players n${Math.max(players.length, 1)}${teams}${long}${nicks ? ` ${nickRoom(nicks)}` : ""}" style="--chars:${chars};--letters:${letters}${nicks ? `;--nick:${nicks.toFixed(1)}` : ""}">` +
+    `<div class="players n${Math.max(players.length, 1)}${teams}${long}${wide}${nicks ? ` ${nickRoom(nicks)}` : ""}" style="--chars:${chars};--letters:${letters}${nicks ? `;--nick:${nicks.toFixed(1)}` : ""}">` +
     `${tiles.join("")}</div>`
   );
 }
@@ -938,11 +945,12 @@ export function livePanel(view, ui) {
   if (view.mode === "bulloff") {
     const { bullOff } = view;
     const up = { ...bullOff.throws.find((item) => item.player === bullOff.player), player: bullOff.player, name: bullOff.name };
+    const extra = bullOffExtra(bullOff);
     return {
       title: t("bull_off"),
       meta: `${playerName(ui, up, true)} ${t("score_turn")}`,
       big: "Bull",
-      route: bullOff.rethrow ? note(t("bull_off_rethrow"), "rethrow") : note(t("bull_off_hint")),
+      route: extra ? note(t(extra)) : bullOff.rethrow ? note(t("bull_off_rethrow"), "rethrow") : note(t("bull_off_hint")),
       rows: playerRows(bullOffPlayers(bullOff, ui), ui),
     };
   }

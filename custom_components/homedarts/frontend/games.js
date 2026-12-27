@@ -402,15 +402,23 @@ export function worthSign({ value, unit }) {
 const GREAT = new Map([["points", [100, 140, 180]], ["marks", [5, 7, 9]]]);
 export const greatOf = (worth) => (GREAT.get(worth?.unit) ?? []).filter((least) => worth.value >= least).length;
 
-// The darts on the board that counted nothing in a Cricket game: on a number nobody
-// needs any more, or none of the game. The game's darts are the last ones of the visit.
+// The darts on the board that counted nothing: in the bull-off, all but the one that counts, and in
+// a Cricket game those on a number nobody needs any more, or none of the game. The game's darts are
+// the last ones of the visit.
 export function deadDarts(view, darts) {
+  if (view?.mode === "bulloff") {
+    const { dart } = view.bullOff;
+    return darts.map((item) => dart !== null && Number.isInteger(item?.dart) && item.dart !== dart);
+  }
   if (view?.mode !== "cricket") return darts.map(() => false);
   const { counted, visit } = view.cricket;
   const offset = darts.length - counted.length;
   const known = counted.length === visit.length;
   return darts.map((_, index) => known && index >= offset && counted[index - offset] === null);
 }
+
+// And why such a dart counted nothing, as the key of a text.
+export const deadWhy = (view) => (view.mode === "bulloff" && bullOffExtra(view.bullOff)) || "cricket_dead";
 
 // Beds to aim at in Cricket: the treble of the next open number, or the whole
 // bull, whose beds both mark; in Wild Mouse also every double or triple.
@@ -527,6 +535,11 @@ export function bullOffView(state) {
     name: named(bullOff.name),
     rethrow: bullOff.rethrow === true,
     byDistance: bullOff.by_distance === true,
+    // The dart of the visit that counts, by its number, how many of the same player bounced off
+    // before it, and how many came after it. An integration of an earlier version says none of it.
+    dart: Number.isInteger(bullOff.dart) ? bullOff.dart : null,
+    bounced: finite(bullOff.bounced) ?? 0,
+    extra: finite(bullOff.extra) ?? 0,
     throws: (Array.isArray(bullOff.throws) ? bullOff.throws : [])
       .filter((item) => item && Number.isInteger(item.player))
       .map((item) => ({
@@ -538,6 +551,27 @@ export function bullOffView(state) {
         distance: finite(item.distance),
       })),
   };
+}
+
+// Why a further dart of the player in the bull-off counts for nobody, as the key of a text; none
+// where there is no such dart.
+export const bullOffExtra = ({ bounced, extra }) => (extra > 0 ? (bounced > 0 ? "bull_off_stayed" : "bull_off_first") : null);
+
+// What the one dart of the player at the bull says: how far from the middle it is or, where nobody
+// measured it, its bed. Its points say nothing there.
+export function bullOffDart({ player, throws }, ui) {
+  const { hit = null, distance = null } = throws.find((item) => item.player === player) ?? {};
+  if (hit && distance === null) return { title: ui.t("dart"), value: ui.label(hit), unit: "" };
+  return { title: ui.t("distance"), value: hit ? ui.format(distance, 1) : null, unit: hit ? "mm" : "" };
+}
+
+// The bed that an undo brings back to the board before the first dart of a match that began with a
+// bull-off: the one of whoever threw last, without the bot. The board lists no visit there. Null
+// where the match began without one, as the next of a tournament.
+export function bullOffLast({ moments, bot } = {}) {
+  const ends = (Array.isArray(moments) ? moments : []).filter((fact) => ["visit", "bull_off_won"].includes(fact?.type));
+  if (ends.pop()?.type !== "bull_off_won") return null;
+  return ends.filter(({ type, seat }) => type === "visit" && seat !== bot?.player).pop()?.beds?.slice(-1)[0] ?? null;
 }
 
 // The bullseye beats the outer bull, which beats every other bed, and a dart beside

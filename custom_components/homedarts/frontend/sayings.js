@@ -56,6 +56,9 @@ export const ASKING = ["wait", "wait_more", "slow", "host_next", "host_bye", "ho
 // that throw.
 export const OPENING = ["host_welcome", "host_match", "host_between"];
 
+// What he says to all further darts of a visit, and not to the newest one alone.
+export const STAYING = ["one_dart"];
+
 // After so many milliseconds, nobody knows any more what a saying is about.
 const TOLD_LATE = 15_000;
 // The time by the clock of Home Assistant, as far as its newest state tells: a tablet that slept or

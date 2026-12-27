@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { loadCards } from "./dom.mjs";
 import { changed, label, made, MOMENTS, plan, PLAN_RESULT, recorded, ROOM, state, STATES, t, thrown } from "./skins.mjs";
-import { gameView, KNOWN_GAMES, livePanel, scoreboardHtml } from "../../custom_components/homedarts/frontend/homedarts-card.js";
+import { gameView, KNOWN_GAMES, scoreboardHtml } from "../../custom_components/homedarts/frontend/homedarts-card.js";
 import { eventsOf } from "../../custom_components/homedarts/frontend/skins/state.js";
 
 await loadCards();
@@ -68,13 +68,14 @@ test("a person is the same player wherever the state names them", () => {
 test("a visit says of itself what the integration tells of it", () => {
   let visits = 0;
   const sequences = Object.values(MOMENTS).flat().map((practice) => made({ practice })?.state);
-  for (const { game, visit } of [...ALL.map(({ state }) => state), ...sequences].filter(Boolean)) {
+  for (const { game, visit, darts } of [...ALL.map(({ state }) => state), ...sequences].filter(Boolean)) {
     const told = visit.events.find((event) => event.type === "visit");
     if (!told || game.over) continue;
     visits += 1;
     const values = ["points", "scored", "marks", "bust"];
-    // The darts of a visit entered as its score aren't in the states here.
-    const known = told.beds.includes(null) ? values.slice(1) : values;
+    // The darts of a visit entered as its score aren't in the states here, and a further dart in
+    // the bull-off is on the board without being part of the visit that was told.
+    const known = told.beds.includes(null) || darts.length > told.beds.length ? values.slice(1) : values;
     assert.deepEqual(pick(visit, ...known), pick(told, ...known), `${game.name} ${game.kind}`);
   }
   assert.ok(visits > 15, `${visits} visits`);
@@ -96,7 +97,6 @@ test("the note says what the card says to the player at the board", () => {
     tile.innerHTML = scoreboardHtml({ ...view, summary: null }, ui).main;
     const lines = tile.querySelectorAll(".player.active .route-line, .n1 .route-line, .single .route-line, th.aim");
     const words = [...lines].flatMap((line) => [...line.querySelectorAll(".bed, .leave, .note")].map((item) => item.textContent));
-    if (game.mode === "bull_off") words.push(livePanel({ ...view, summary: null }, ui).big);
     // A training game has its target as the big number, unless that is a score to finish.
     if (!words.length && game.mode === "training" && game.target !== undefined) words.push(tile.querySelector(".big").textContent);
     // A number that is taken comes with what to do about it, for which a tile has its line below.
@@ -376,7 +376,7 @@ test("the training games: the target or the score to check out, and how it goes"
 
 test("the bull-off has no score, and says who leads", () => {
   const { game, match, visit, darts } = state("501", "bull-off, the second dart measured");
-  assert.deepEqual(pick(game, "mode", "kind", "name", "again", "note"), ["bull_off", "bull_off", "Bull-off", false, "Bull"]);
+  assert.deepEqual(pick(game, "mode", "kind", "name", "again", "note"), ["bull_off", "bull_off", "Bull-off", false, "One dart at the bull"]);
   assert.deepEqual(game.sides.map((side) => side.score), [null, null]);
   assert.deepEqual(game.throws.map((item) => [item.player.name, item.bed, item.distance, item.leads]), [
     ["Alex", "S20", null, false],
@@ -384,6 +384,21 @@ test("the bull-off has no score, and says who leads", () => {
   ]);
   assert.deepEqual([game.aim, match.starter, visit.scored, darts[0].bed], [["BULL", "25"], null, null, "25"]);
   assert.equal(state("501", "bull-off, thrown again after a tie").game.again, true);
+});
+
+test("the bull-off says which dart counts, and every further one counts for nobody", () => {
+  const seen = (about) => {
+    const { game, darts, visit } = state("501", about);
+    // Only the dart that counts has points in the visit.
+    assert.equal(visit.points, darts.find((dart) => !dart.dead)?.points ?? 0);
+    return [game.dart, darts.map(({ bed, dead }) => [bed, dead]), pick(game, "note", "noteKind", "shortNote")];
+  };
+  assert.deepEqual(seen("bull-off, the second dart measured"), [1, [["25", false]], ["One dart at the bull", "aim", "Bull"]]);
+  const why = ["The first dart counts", "info", "The first dart counts"];
+  assert.deepEqual(seen("bull-off, a further dart of the last player"), [1, [["25", false], ["BULL", true]], why]);
+  const stayed = ["The first dart that stays in counts", "info", "The first dart that stays in counts"];
+  assert.deepEqual(seen("bull-off, a further dart after one that bounced off"), [2, [["MISS", true], ["25", false], ["BULL", true]], stayed]);
+  assert.deepEqual(seen("bull-off, thrown again after a tie"), [null, [], ["One dart at the bull", "aim", "Bull"]]);
 });
 
 test("the darts are those of the game, with the place where the board saw them", () => {

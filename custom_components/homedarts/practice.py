@@ -1797,7 +1797,8 @@ class PracticeGame:
         # Every double hit counts, in a game or not and whatever the dart was aimed
         # at; the bot's darts count for nobody.
         if not self.bot_up:
-            self.double_hits.record(self._thrown())
+            counted = (self.bull_dart or 0) + 1 if self.bulling else VISIT_DARTS
+            self.double_hits.record(self._thrown()[:counted])
         played = self.drill is not None or (self.mode.playing and not self.over)
         # The last one of Killer wins with the darts of those who left.
         ends = bool(self._thrown()) or self.last_one or (empty and self.passes())
@@ -2084,6 +2085,12 @@ class PracticeGame:
     # -- bull-off ----------------------------------------------------------------
 
     @property
+    def bull_from(self) -> int | None:
+        """From which dart of the visit on, by its index, they are thrown at the bull:
+        those before were in the board already. None outside a bull-off."""
+        return self._skip if self.bulling else None
+
+    @property
     def bull_dart(self) -> int | None:
         """Which dart of the visit counts in the bull-off, by its index: the first one
         that stayed in the board. One that bounced off is thrown again, as the WDF wants
@@ -2107,6 +2114,14 @@ class PracticeGame:
         if bulling is None or self.bull_dart is None:
             return None
         return None if bulling.follower == self.bot_seat else bulling.follower
+
+    @property
+    def bull_extra(self) -> int:
+        """How many darts lie beside the one that counts in the bull-off and count for
+        nobody, as they are no dart of the next player: the bot throws after the takeout,
+        and after the last player nobody does."""
+        counted = self.bull_dart if self.bulling else None
+        return 0 if counted is None else len(self._thrown()) - counted - 1
 
     def _up_at_the_bull(self) -> None:
         """Whoever throws at the bull is the player at the board, for everything that
@@ -2137,7 +2152,8 @@ class PracticeGame:
         bulling = self.bulling
         if bulling is None:
             return None
-        thrown, counted = self._thrown(), self.bull_dart or 0
+        thrown, counts = self._thrown(), self.bull_dart
+        counted = counts or 0
         live: dict[str, Any] = {"distance": None, "hit": None}
         if thrown:
             dart = thrown[counted]
@@ -2151,6 +2167,12 @@ class PracticeGame:
             **self._guest(bulling.thrower),
             "rethrow": bulling.rethrow,
             "by_distance": self.bull_off_distance,
+            # The dart of the visit that counts, as the cards number them, how many of the
+            # same player bounced off before it, and how many came after it and count for
+            # nobody.
+            "dart": None if counts is None else self._skip + counts + 1,
+            "bounced": len(thrown) if counts is None else counts,
+            "extra": self.bull_extra,
             "throws": [
                 {
                     "player": index + 1,

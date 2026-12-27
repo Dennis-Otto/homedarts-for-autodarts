@@ -257,12 +257,13 @@ def no_tricks():
 @pytest.fixture(autouse=True)
 def no_sayings():
     """Nor does the caller have anything to say; the tests of the sayings and of the host
-    let him, see test_sayings.py, test_host.py and test_walk_on.py."""
+    let him, see test_sayings.py, test_host.py, test_walk_on.py and test_bull_off.py."""
     module = "custom_components.homedarts"
     with (
         patch(f"{module}.sayings.Sayings.of", lambda self, scene: None),
         patch(f"{module}.facts.Teller.due", lambda self, now, *_: None),
         patch(f"{module}.facts.Teller._host", lambda *args: None),
+        patch(f"{module}.facts.Teller._one_dart", lambda self, now: []),
         patch(f"{module}.host.walk_ons", lambda *args, **more: []),
     ):
         yield

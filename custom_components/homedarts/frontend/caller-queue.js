@@ -13,6 +13,7 @@
  *   require and the bed to aim at, is over with that throw, even in the middle of a word.
  * - A saying only fills a silence: the next dart ends it, and so does any call that comes. What
  *   the host says before a match or a leg belongs to its beginning: it goes with the first throw.
+ *   And what he says to a dart that counts for nobody in the bull-off goes with its visit.
  *
  * Whatever waited for a quarter of a minute is no news any more, as after a tablet slept.
  *
@@ -28,8 +29,16 @@ const throwing = ({ mode, match, leg, player, booked, visit, remaining, target }
 const drawn = ({ match, leg, numbers }) => [match, leg, numbers];
 // The newest dart that somebody threw, or the visit that was entered as its score. The darts that
 // are pulled change nothing: the walk to the board is the time for a saying.
-const landed = ({ match, told }) => [match, Math.max(0, ...(told?.facts ?? []).filter(({ type }) => LANDS.includes(type)).map(({ id }) => id))];
 const LANDS = ["dart", "visit"];
+const newest = (told) => {
+  const darts = (told?.facts ?? []).filter(({ type }) => LANDS.includes(type));
+  const last = Math.max(0, ...darts.map(({ id }) => id));
+  return darts.find(({ id }) => id === last);
+};
+const landed = ({ match, told }) => [match, newest(told)?.id];
+// What the caller says to a further dart in the bull-off lasts until somebody throws in another
+// visit: whoever throws three of them would hear its first words alone.
+const visiting = ({ match, told }) => [match, newest(told)?.visit];
 
 // The calls that only prepare a throw. Whoever throws doesn't wait for the rest of them.
 const ADVICE = ["standing", "opening", "walk", "game_on", "numbers", "require", "setup", "route", "target"];
@@ -92,7 +101,8 @@ export const factsTold = (news, { kind }) => (news ?? []).filter(({ type }) => t
 
 // Whether the game went on since a call, as `place` tells it.
 const moved = ({ state }, now, place) => JSON.stringify(place(state)) !== JSON.stringify(place(now));
-export const passed = (item, now) => passes(item.call.kind) && moved(item, now, PASSING[item.call.kind]);
+export const passed = ({ call, ...item }, now) =>
+  passes(call.kind) && moved(item, now, call.stays ? visiting : PASSING[call.kind]);
 
 // Whether no dart of this visit counts any more.
 const visitEnded = ({ darts, voided, won, winner }) => darts > 2 || Boolean(voided || won || winner);

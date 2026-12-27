@@ -240,6 +240,16 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
     )
     yield one(
         "501",
+        "bull-off, a further dart after one that bounced off",
+        at("501", "S20", on="BOUNCED 25 BULL", before=rules(bull_off=True)),
+    )
+    yield one(
+        "501",
+        "bull-off, a further dart of the last player",
+        at("501", "S20", on="25 BULL", before=rules(bull_off=True)),
+    )
+    yield one(
+        "501",
         "bull-off, thrown again after a tie",
         at("501", "BULL", "BULL", before=rules(bull_off=True, bull_off_distance=True)),
     )

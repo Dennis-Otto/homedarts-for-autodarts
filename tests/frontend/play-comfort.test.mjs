@@ -800,6 +800,31 @@ test("without the keypad, a tap on the last visit beside the darts undoes it", (
   assert.deepEqual(alone._hass.calls.at(-1), ["homedarts", "undo_visit", {}]);
 });
 
+test("after the bull-off, the tile says which dart comes back, and not the last visit of the game before", () => {
+  const recent = { recent_visits: [{ score: 140, segments: ["T20", "T20", "S20"] }] };
+  const before = { "sensor.local_visit_score": { state: "0", attributes: { throws: [], ...recent } } };
+  const at = (seat, ...beds) => ({ type: "visit", seat, beds, points: 20 });
+  const won = { type: "bull_off_won", seat: 1, bed: "BULL", distance: 3 };
+  const said = (attributes, language = "en") => {
+    const start = practice({ undo: true, fresh: true, bot: null, ...attributes });
+    const card = mount("homedarts-scoreboard-card", makeHass({ states: { ...READY, ...before, ...start }, language }));
+    const tile = $(card, '.visit [data-pad="undo"]');
+    return tile ? [text(card, ".visit .sum"), tile.getAttribute("aria-label")] : text(card, ".visit .sum");
+  };
+  const mine = [at(1, "T20", "T20", "S20"), at(1, "BULL"), at(2, "MISS", "S20"), won];
+  assert.deepEqual(said({ moments: mine }), ["Last S20", "Last S20 – Undo last visit"]);
+  assert.deepEqual(said({ moments: mine }, "de")[0], "Zuletzt S20");
+  // The dart of the bot goes along with the one before it.
+  assert.equal(said({ moments: mine, bot: { player: 2 } })[0], "Last Bull");
+  // In the next match of a tournament, the visit that won the one before can still come back.
+  assert.equal(said({ moments: [...mine, at(2, "T20")] })[0], "Last 140");
+  assert.equal(said({ moments: [won] })[0], "Last 140");
+  assert.equal(said({ moments: null })[0], "Last 140");
+  // Nothing comes back, or the match goes on.
+  assert.equal(said({ moments: mine, undo: false }), "Last –");
+  assert.equal(said({ moments: mine, fresh: false })[0], "Last 140");
+});
+
 test("the pad speaks German", () => {
   const { card } = setup(
     { "switch.practice_manual_entry": "on", ...visit(dart(20, 1, { dart: 1 })) },

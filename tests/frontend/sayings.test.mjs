@@ -637,6 +637,51 @@ test("a saying waits until the calls are said, and ends with the next dart", asy
   turns.clear();
 });
 
+test("what the caller says to a further dart in the bull-off, the next one of the same visit doesn't end", async () => {
+  const { said, turns, state, shows } = queue();
+  const further = saying(103, "one_dart", { en: "en_good_01" });
+  const second = [dart(101), dart(102), further];
+  shows(state(second, { darts: 2 }), [{ ...FILLS, stays: true }]);
+  shows(state([...second, dart(104)], { darts: 3 }), []);
+  // Nor do the darts that are pulled, and the bot that is up.
+  shows(state([...second, dart(104)], { player: 2, told: { visit: 2, facts: [...second, dart(104)] } }), []);
+  assert.deepEqual(said, ["saying"]);
+  shows(state([...second, dart(104), { ...dart(105), visit: 2 }], { player: 2, darts: 1 }), []);
+  assert.deepEqual(said, ["saying", "cut"]);
+  turns.clear();
+});
+
+test("a scoreboard says it over the third dart", async () => {
+  const further = (more) => ({ ...saying(103, "one_dart", { en: "en_good_01" }), dart: 2, ...more });
+  for (const [moment, cut] of [
+    ["one_dart", []],
+    ["good", ["cancel"]],
+  ]) {
+    const { card, shows } = await scoreboard();
+    await shows(x01([dart(101), dart(102), further({ moment })]));
+    assert.deepEqual(heard, ["Lovely stuff!"]);
+    await shows(x01([dart(101), dart(102), further({ moment }), dart(104)]));
+    assert.deepEqual(heard, ["Lovely stuff!", ...cut], moment);
+    card.remove();
+    anew();
+  }
+});
+
+test("where every dart is called, he calls none that counts for nobody, and speaks on", async () => {
+  const { card, shows } = await scoreboard({ call_darts: "score" });
+  const further = { ...saying(103, "one_dart", { en: "en_good_01" }), dart: 2 };
+  const thrown = (id, number) => ({ ...dart(id), dart: number });
+  const at = (...moments) => x01(moments, { bull_off: { player: 1, dart: moments.length ? 1 : null, bounced: 0, extra: Math.max(0, moments.length - 1), throws: [] } });
+  await shows(at());
+  await shows(at(thrown(101, 1)));
+  assert.deepEqual([...heard], ["5"]);
+  await ends();
+  await shows(at(thrown(101, 1), thrown(102, 2), further));
+  await shows(at(thrown(101, 1), thrown(102, 2), further, thrown(104, 3)));
+  assert.deepEqual([...heard], ["5", "Lovely stuff!"]);
+  card.remove();
+});
+
 test("a call that comes takes its place", async () => {
   const { said, turns, state, shows } = queue();
   shows(state([LOVELY]), [FILLS]);

@@ -40,7 +40,7 @@ from .progress import Pending, Progress
 from .quality import DetectionQuality
 from .rating import fair_starts, team_averages
 from .records import LEG_RECORDS, PersonalRecords, points_counted
-from .scoring import BULL_25_50, points
+from .scoring import BULL_25_50
 from .tournament import (
     FINISHED,
     MAX_BOARDS,
@@ -51,7 +51,6 @@ from .tournament import (
 from .training import (
     UNDO_VISITS,
     TrainingSession,
-    hit_key,
     segments,
     visit_details,
 )
@@ -165,10 +164,8 @@ class BoardGames:
         self.practice = PracticeGame()
         self.quality = DetectionQuality()
         self.records = PersonalRecords()
-        # The visit whose bests were looked up last, by its fact and darts, and those.
-        self._ahead: tuple[
-            tuple[int, dict[str, Any]], list[tuple[int, dict[str, Any]]]
-        ] = ((0, {}), [])
+        # The visit whose bests were looked up last, by its fact, and those.
+        self._ahead: tuple[int, list[tuple[int, dict[str, Any]]]] = (0, [])
         # What the people at the board want to hear from the caller; no undo takes back
         # what somebody banned, so the games don't store it with the visits.
         self.sayings = self.practice.sayings.settings
@@ -404,6 +401,7 @@ class BoardGames:
         clock.ready, clock.live = state.get("running") is True and waits, source == LIVE
         self.plans.day = now.date()
         self.training.bull_mode = self.bull_mode
+        before = len(self.training.visit())
         observed = self.training.observe(state, now)
         completed = any(kind == "visit_completed" for kind, _ in observed)
         for _ in range(self.training.withdrawn()):
@@ -437,11 +435,12 @@ class BoardGames:
             elif kind == "personal_best":
                 # The visit was booked just before, so its best belongs to it.
                 self.practice.facts.best(attributes, False, now)
-            announced.append((kind, attributes, source))
+            if not attributes.get("bull_off"):
+                announced.append((kind, attributes, source))
             if kind == "visit_completed":
                 if not attributes.get("bot"):
                     self.training.weigh(self.practice.worth(ended=True))
-                self._checkpoint(attributes, reports, records)
+                self._checkpoint(attributes, before, reports, records)
                 self._book_visit(source, now, bot=attributes.get("bot") is True)
         if (positions := _throw_positions(state)) is not None:
             self._positions = positions
@@ -450,6 +449,10 @@ class BoardGames:
         visit = self.training.visit()
         aligned = _aligned(self._positions, len(visit))
         played = self.practice.track(visit, aligned, now=now)
+        if (first := self.practice.bull_from) is not None:
+            # Only now does the game know that a dart opened the next match.
+            self.training.at_the_bull(first)
+            announced[:] = [one for one in announced if one[1] is not thrown]
         self.bull_log.follow(state, self._positions, self.practice, now)
         # The third dart was announced before the game knew it: a bust counts nothing.
         thrown.update(self.practice.visit_result() if thrown else {})
@@ -469,15 +472,14 @@ class BoardGames:
         them with the 180 or the checkout, and not once the next player throws."""
         practice = self.practice
         visit = practice.facts.complete()
-        if visit is None or practice.bot_up:
+        if visit is None or practice.bot_up or practice.bulling:
             return []
-        thrown = visit_details(self.training.visit(), self.bull_mode)
-        thrown["score"] = points_counted(thrown["score"], visit.get("worth"))
-        # Another dart, such as after a correction, makes another fact of the visit, but
-        # one after the dart that counts at the bull only makes the visit a better one.
-        told = visit["id"], thrown
+        # Another dart, such as after a correction, makes another fact of the visit.
+        told = visit["id"]
         if self._ahead[0] == told:
             return self._ahead[1]
+        thrown = visit_details(self.training.visit(), self.bull_mode)
+        thrown["score"] = points_counted(thrown["score"], visit.get("worth"))
         bests = [
             (visit["seat"], best)
             for best in self.records.beaten("visit_completed", thrown)
@@ -495,9 +497,9 @@ class BoardGames:
         """Book the pulled darts in the practice game and the players' progress;
         with empty, the player at the board passes, see PracticeGame.finish_visit."""
         pending = self.progress.before(self.practice)
-        # The bot's darts are nobody's training.
+        # The bot's darts are nobody's training, and those at the bull are none.
         if self.training.active and not bot:
-            self.progress.session_visit(pending.booking)
+            self.progress.session_visit(pending.booking, self.practice.bull_from)
         decided = self.practice.over
         events = self.practice.finish_visit(empty, now=now)
         booked = self._booked(pending, decided)
@@ -545,7 +547,9 @@ class BoardGames:
                 since = started.astimezone(now.tzinfo).date()
                 result.extend(self.progress.improved(since, now.date()))
             # The bot sets no personal bests and throws no darts of the day.
-            if not attributes.get("bot") and kind not in RESULT_EVENTS:
+            # What somebody throws at the bull for the start is no visit.
+            nobodys = attributes.get("bot") or attributes.get("bull_off")
+            if not nobodys and kind not in RESULT_EVENTS:
                 if kind == "visit_completed":
                     # The game still has the visit, and knows which points count.
                     worth = self.practice.worth(ended=True)
@@ -573,17 +577,21 @@ class BoardGames:
         return booked
 
     def _checkpoint(
-        self, visit: dict[str, Any], reports: dict[str, Any], records: dict[str, Any]
+        self,
+        visit: dict[str, Any],
+        darts: int,
+        reports: dict[str, Any],
+        records: dict[str, Any],
     ) -> None:
-        """The game before a player's visit is booked, to undo the visit; the
-        bot's visits are undone together with the visit before them."""
+        """The game before a player's visit of so many darts is booked, to undo the visit;
+        the bot's visits are undone together with the visit before them."""
         aside = self.practice.set_aside
         if visit.get("bot") or (aside and not self._undo):
             # Darts from before the game are no visit of it to take back.
             return
         checkpoint = Checkpoint(
             practice=self.practice.checkpoint(),
-            positions=_aligned(self._positions, visit["darts"]),
+            positions=_aligned(self._positions, darts),
             # The visit, a leg it ends and training games book for these players.
             progress=self.progress.checkpoint(self.practice.names),
             reports=reports,
@@ -1532,13 +1540,21 @@ class BoardGames:
         self.practice.rewind(checkpoint.practice, darts, checkpoint.positions, now)
         self.manual.replay(darts, checkpoint.positions)
         undone = {
-            "darts": len(darts),
-            "score": points(darts, self.bull_mode),
-            "segments": [dart["name"] or hit_key(dart) for dart in darts],
+            **self.visit_counted(),
             "game": self.practice.kind,
             **self.practice.throws(),
         }
         return [("visit_undone", undone, "manual")]
+
+    def visit_counted(self) -> dict[str, Any]:
+        """Score, darts and segments of the visit on the board, as an undo tells them:
+        at the bull, those of the one dart that counts."""
+        darts, first = self.training.played(), self.practice.bull_from
+        if darts or first is None:
+            return visit_details(darts, self.bull_mode)
+        thrown, counted = self.training.visit()[first:], self.practice.bull_dart
+        one = [] if counted is None else [thrown[counted]]
+        return {**visit_details(one, self.bull_mode), "bull_off": True}
 
     # -- the bot -----------------------------------------------------------------
 

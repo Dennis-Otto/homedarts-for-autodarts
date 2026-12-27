@@ -55,7 +55,7 @@ import { CALLER_TIP_CSS, CallerTip } from "./caller-tip.js";
 import { BANDS, BED, bedOf, directed, HUSH, isModest, isOver, MARCH, RESULTS, soundsOfShow, victorySheet, WALK_ON, walkOnSheet } from "./direction.js";
 import { playerName } from "./games.js";
 import { nameSound } from "./joints.js";
-import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingIn, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
+import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingIn, sayingOf, sayingSounds, sayingWords, STAYING, TONES } from "./sayings.js";
 import { sign } from "./signs.js";
 import { callPlace, SILENT_SPEAKER, speakerOf } from "./speaker.js";
 import { victoriesOf } from "./victories.js";
@@ -709,6 +709,7 @@ export class CardCaller {
     if (ASKING.includes(told.moment) && (this.card._pick || this.card._lobby)) return null;
     const kind = OPENING.includes(told.moment) ? "opening" : "saying";
     const nameOf = (seat) => seats.find(({ player }) => player === seat)?.name ?? "";
+    const stays = STAYING.includes(told.moment);
     const who = { name: nameOf(told.seat), other: nameOf(told.other), ...told.places };
     // Whoever wants no teasing walks on with the name alone, and whoever has gone home since doesn't.
     const walks = (this.shows ? (told.walks ?? []) : [])
@@ -721,7 +722,7 @@ export class CardCaller {
         say: teases && teasing === false ? {} : say,
       }))
       .filter(({ player }) => player);
-    return { kind, say: told.say, who, fact: told.id, walks };
+    return { kind, stays, say: told.say, who, fact: told.id, walks };
   }
 
   // A saying in the language that the pack speaks, or the browser's voice, and its sounds where the

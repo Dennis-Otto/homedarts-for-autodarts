@@ -136,7 +136,7 @@ Die Anzeigetafel zeigt immer, was gespielt wird, und der Spieler am Board ist he
 - **X01:** Rest, Legs, Sätze und Average jedes Spielers oder Teams; Checkout-Weg, Überwerfen oder Game shot des Spielers am Board und, wo kein Checkout möglich ist, der [Stellwurf](games.de.md#x01) mit dem Rest, den er stellt
 - **Cricket-Spiele:** Eine große Kreidetafel mit den Marks jedes Spielers oder Teams, den Punkten und den Marks pro Runde; die nächste offene Zahl oben links und [Rahmen](games.de.md#cricket-spiele), wo der Spieler am Board punktet oder besser schließt
 - **Partyspiele:** Runde und Ziel, die Punkte jedes Spielers, bei Killer die Zahl neben dem Namen und die Leben, bei Golf und Baseball eine Scorekarte jedes Lochs oder Innings
-- **Ausbullen:** Das Feld des Darts jedes Spielers und seinen Abstand zur Mitte, den führenden Dart und *Gleichstand – noch einmal werfen*, wenn ein Gleichstand neu wirft
+- **Ausbullen:** Das Feld des Darts jedes Spielers und seinen Abstand zur Mitte, den führenden Dart und *Gleichstand – noch einmal werfen*, wenn ein Gleichstand neu wirft. Jeder Spieler hat einen Dart: Ein weiterer desselben Spielers ist grau, und *Der erste Dart zählt* sagt, warum. Die Kachel neben den Darts sagt statt Punkten den Abstand des Darts, der zählt, oder sein Feld, wo ihn niemand gemessen hat
 - **Trainingsspiele:** Das Ziel in großer Schrift mit Runde, Punkten oder Trefferquote
 
 Niemand muss das Spiel kennen: Unter dem Titel eines Partyspiels, eines Cricket-Spiels oder eines Trainingsspiels sagt eine Zeile, worum es geht, etwa *Wer als Letzter ein Leben hat, gewinnt*. Ein Überwerfen nennt seinen Grund, etwa *Überworfen: Double fehlt*, und Killer sagt, was als Nächstes zu tun ist, etwa *Zieh jetzt deinen Dart*.
@@ -358,7 +358,7 @@ call_route: true
 call_target: true
 ```
 
-- `call_darts: bed`: Jeden Dart, sobald er steckt, in jedem Spiel, mit seinem Feld: „Triple 20“, „Doppel 16“, „5“ für ein Single, „25“, „Bull“ für das Bullseye oder „Fehlwurf“. `call_darts: score` sagt stattdessen seine Punkte, etwa „60“ oder „50“. Ein Dart, den du korrigierst, wird noch einmal angesagt.
+- `call_darts: bed`: Jeden Dart, sobald er steckt, in jedem Spiel, mit seinem Feld: „Triple 20“, „Doppel 16“, „5“ für ein Single, „25“, „Bull“ für das Bullseye oder „Fehlwurf“. `call_darts: score` sagt stattdessen seine Punkte, etwa „60“ oder „50“. Ein Dart, den du korrigierst, wird noch einmal angesagt. Einen, der beim Ausbullen für niemanden zählt, sagt er nicht an.
 - `call_route: true`: In X01, im Checkout-Training, im 121-Checkout und in Catch 40: den Weg eines Checkouts nach dem, was der Spieler braucht, etwa „Triple 19, Doppel 12“, und nach jedem Dart, der für die übrigen Darts einen anderen Checkout lässt, den Rest und das Feld, das als Nächstes kommt: „62: Triple 10“.
 - `call_target: true`: In Around the Clock, im Doppeltraining und im Singles-Training, in Bob's 27, in der JDC Challenge und in den Partyspielen mit einem Ziel, etwa Shanghai, Halve-It, Bermuda, Round the World, Golf und Baseball: das nächste Ziel, etwa „Ziel: Doppel 16“, „Ziel: Beliebiges Double“ oder „Ziel: Bull“, sobald es weitergeht und immer dann, wenn ein Spieler an der Reihe ist. Ein Ziel, das mit dem letzten Dart einer Aufnahme weitergeht, sagt er, wenn die nächste Aufnahme beginnt.
 

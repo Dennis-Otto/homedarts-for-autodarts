@@ -96,6 +96,9 @@ test("game views fill in what a sensor leaves out", () => {
     name: null,
     rethrow: false,
     byDistance: false,
+    dart: null,
+    bounced: 0,
+    extra: 0,
     throws: [],
   });
 });
@@ -336,6 +339,9 @@ test("party games show points, lives and the beds of their target", async () => 
     name: "Sam",
     rethrow: true,
     byDistance: true,
+    dart: null,
+    bounced: 0,
+    extra: 0,
     throws: [
       { player: 1, name: null, bot: false, botName: null, nickname: null, hit: "S20", distance: 11 },
       { player: 2, name: null, bot: false, botName: null, nickname: null, hit: null, distance: null },

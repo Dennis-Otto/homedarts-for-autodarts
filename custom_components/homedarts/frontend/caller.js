@@ -165,6 +165,8 @@ export function callerState(visit, view, previous = null, practice = undefined) 
     darts: keys.length,
     visit: keys.join(" "),
     count: visitCount(current, keys, start),
+    // The dart that counts in the bull-off, by its number.
+    counts: current.bullOff?.dart ?? null,
     mode: current.mode,
     // The numbers of Random and Hidden Cricket, which they draw for every leg.
     kind: game?.kind ?? null,
@@ -342,9 +344,12 @@ export function callerCalls(previous, current, options, news = previous && newsO
     }
   };
   // Every dart as it lands, for players who cannot see the board, before what it decided. Where
-  // visits come together, as after a tablet slept, those before the last one are their scores.
+  // visits come together, as after a tablet slept, those before the last one are their scores. In
+  // the bull-off, a further dart of the same player counts for nobody: the caller says that, and
+  // calls no bed that people would take for one that counts.
   const by = dartCalls(options);
-  const thrown = news?.filter((fact) => fact.type === "dart") ?? [];
+  const dead = (fact) => current.counts !== null && fact.dart > current.counts;
+  const thrown = news?.filter((fact) => fact.type === "dart" && !dead(fact)) ?? [];
   const last = by && thrown.length ? thrown[thrown.length - 1].visit : null;
   if (last !== null) score(news.filter((fact) => fact.visit !== last));
   const darts = news ? thrown.filter((fact) => fact.visit === last).map((fact) => fact.bed) : newDarts(previous, current);

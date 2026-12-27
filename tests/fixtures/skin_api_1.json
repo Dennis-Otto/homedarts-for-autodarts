@@ -501,6 +501,7 @@
  "BullOffGame.kind": "\"bull_off\"",
  "BullOffGame.again": "boolean",
  "BullOffGame.throws": "BullOffThrow[]",
+ "BullOffGame.dart": "number | null",
  "BullOffThrow.player": "Player",
  "BullOffThrow.bed": "Bed | null",
  "BullOffThrow.distance": "number | null",

@@ -1086,7 +1086,10 @@ export interface Dart {
    */
   x: number | null;
   y: number | null;
-  /** It counts nothing: on a number that nobody needs any more, or thrown before the game began. */
+  /**
+   * It counts nothing: on a number that nobody needs any more, thrown before the game began, or in the
+   * bull-off beside the one dart that each player has. Draw it grey, or leave it out.
+   */
   dead: boolean;
 }
 
@@ -1094,7 +1097,7 @@ export interface Dart {
 export interface Visit {
   /** Grows with every visit. The same again when a visit is taken back. */
   id: number;
-  /** What the beds are worth together, whatever the game makes of them. */
+  /** What the beds are worth together, whatever the game makes of them; in the bull-off, that of the one dart that counts. */
   points: number;
   /**
    * What the game counts of it: the points that come off in X01 (0 for a bust), or the points, runs or
@@ -1593,6 +1596,12 @@ export interface BullOffGame extends GameBase {
   again: boolean;
   /** The darts in throwing order; after a tie only of those who throw again. */
   throws: BullOffThrow[];
+  /**
+   * Which dart of the visit counts, from 1, as the `dart` of its event: each player has one, the first
+   * that stays in the board. `null` until there is one. Every other one in `darts` is `dead`, and once
+   * the player has thrown another one after it, `note` says why.
+   */
+  dart: number | null;
 }
 
 export interface BullOffThrow {

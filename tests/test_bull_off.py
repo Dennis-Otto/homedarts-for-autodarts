@@ -8,6 +8,7 @@ position from one state to the next, and once the board took back a dart that no
 thrown: https://github.com/mondeggo/OcheCore/blob/main/docs/discovery.md
 """
 
+import copy
 import json
 import math
 import random
@@ -26,13 +27,17 @@ from custom_components.homedarts.board import (
     measured_mm,
 )
 from custom_components.homedarts.bull_log import BULL_OFFS, STATES
+from custom_components.homedarts.const import LANGUAGES
+from custom_components.homedarts.facts import Teller
 from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.games_coordinator import AutodartsGamesCoordinator
 from custom_components.homedarts.local_api import AutodartsLocalClient, board_state
 from custom_components.homedarts.party import BullOff
+from custom_components.homedarts.progress import PlayerProgress
+from custom_components.homedarts.sayings import HUSHED, OFF, Sayings
 from custom_components.homedarts.training import RESET_AFTER_TAKEOUT
 
-from .local_helpers import NOW, board, dart, setup_local
+from .local_helpers import NOW, board, dart, entity_id, setup_local
 from .test_facts import moments, new, of
 from .test_games import Reports
 
@@ -70,6 +75,17 @@ def thrown(bed: str, distance: float, degrees: float = 0) -> dict:
         "segmentName": name,
         "segmentNumber": number,
     }
+
+
+@pytest.fixture(autouse=True)
+def no_sayings():
+    """The caller says which dart counts, and nothing else."""
+    with (
+        patch.object(Sayings, "of", lambda self, scene: None),
+        patch.object(Teller, "due", lambda self, now, *_: None),
+        patch.object(Teller, "_host", lambda *args: None),
+    ):
+        yield
 
 
 class Match:
@@ -150,6 +166,21 @@ class Match:
             (item["player"], item["hit"], item["distance"])
             for item in bull_off["throws"]
         ]
+
+    @property
+    def counts(self) -> tuple[int | None, int]:
+        """Which dart of the visit counts, and how many after it count for nobody."""
+        bull_off = self.games.practice_snapshot()["bull_off"]
+        return bull_off["dart"], bull_off["extra"]
+
+    @property
+    def bounced(self) -> int:
+        return self.games.practice_snapshot()["bull_off"]["bounced"]
+
+    @property
+    def said(self) -> list[dict]:
+        """What the caller has said to a further dart."""
+        return [one for one in moments(self.games) if one.get("moment") == "one_dart"]
 
     @property
     def up(self) -> int:
@@ -263,6 +294,26 @@ def test_the_next_player_throws_beside_a_dart_that_stays_in_the_board():
     assert [turn.get("thrown") for turn in turns] == [True, True, None]
 
 
+def test_a_badge_that_the_dart_at_the_bull_brings_comes_with_the_turn():
+    """The bull-off is no visit, but whoever throws there has trained that day."""
+    match = Match()
+    match.games.progress.players["alex"] = PlayerProgress(
+        "Alex", streak=2, best_streak=2, last_day=NOW.date() - timedelta(days=1)
+    )
+    match.lands(alex := thrown("S20", 23))
+    heard = len(match.events)
+    match.lands(alex, thrown("S20", 40))
+    told = dict(match.events[heard:])
+    badge, turn = told["achievement_unlocked"], told["turn_changed"]
+    assert (badge["name"], badge["achievement"], badge["threshold"]) == (
+        "Alex",
+        "streak",
+        3,
+    )
+    # Only the turn says that the next player has thrown already.
+    assert (turn["player"], turn["thrown"]) == (2, True) and "thrown" not in badge
+
+
 def test_whatever_lands_after_the_last_player_counts_for_nobody():
     match = Match()
     alex, sam, more = thrown("S20", 23), thrown("25", 9), thrown("BULL", 1)
@@ -348,6 +399,31 @@ async def test_the_board_of_home_assistant_measures_the_same_darts(
     ]
 
 
+async def test_the_points_of_the_visit_at_the_bull_are_those_of_the_one_dart(
+    hass, aioclient_mock
+):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    seen = []
+
+    async def lands(*darts: dict) -> None:
+        event = {"event": "throwDetected", "status": "throw", "throws": list(darts)}
+        shown = board_state({"connected": True, "running": True, **event})
+        coordinator.async_receive("state", shown)
+        await hass.async_block_till_done()
+        score = entity_id(hass, "sensor", "local_visit_score")
+        seen.append(hass.states.get(score).state)
+
+    three = thrown("S20", 35.3), thrown("25", 12), thrown("BULL", 3)
+    await lands(*three)
+    await lands()
+    await coordinator.async_start_game(501, names=["Alex"], bull_off=True, bot_level=60)
+    await lands(BOUNCED)
+    await lands(BOUNCED, three[0])
+    await lands(BOUNCED, *three[:2])
+    assert seen == ["95", "0", "0", "20", "20"]
+
+
 class RandomBullOff:
     """A bull-off as friends throw it, with whatever may happen to a dart, and beside it
     what everybody threw. The darts land in few beds, so that many share one."""
@@ -381,6 +457,7 @@ class RandomBullOff:
             (seat + 1, *self.thrown.get(seat, (None,) * 2)) for seat in self.order
         ]
         assert self.match.throws == expected
+        assert self.match.counts[1] == 0 and not self.match.said
 
     def throws(self, seat: int) -> None:
         bed = self.random.choice(self.BEDS)
@@ -657,6 +734,129 @@ def test_against_the_bot_a_second_dart_counts_for_nobody():
     assert state["states"][-1]["darts"][0]["bot"] is True
 
 
+def test_who_throws_three_darts_at_the_bull_hears_once_which_one_counts():
+    """The first one, also where a later one is closer, and nobody has to guess why."""
+    match = Match("Alex", bot_level=60)
+    assert match.counts == (None, 0)
+    three = thrown("S20", 35.3), thrown("25", 12), thrown("BULL", 3)
+    match.lands(*three[:1])
+    assert match.counts == (1, 0) and not match.said
+    match.lands(*three[:2])
+    assert match.counts == (1, 1)
+    [said] = match.said
+    assert (said["seat"], said["dart"], said["teases"]) == (1, 2, False)
+    assert set(said["say"]) == set(LANGUAGES)
+    match.lands(*three)
+    assert match.counts == (1, 2) and match.said == [said]
+    assert match.throws == [(1, "S20", 35.3), (2, None, None)]
+    # A restart changes nothing of it.
+    match.restarts(*three)
+    assert match.counts == (1, 2) and match.said == [said]
+    # The visit is over, and the bot has a dart of its own.
+    match.pulls(*three)
+    assert match.counts == (None, 0) and match.said == [said]
+    match.games.manual.add(dart("S20"), (0.0, 0.5), "bot")
+    match.follows()
+    assert match.counts == (1, 0) and match.said == [said]
+
+
+def test_a_dart_that_is_taken_back_takes_the_words_with_it():
+    match = Match("Alex", bot_level=60)
+    first, second = thrown("S20", 35.3), thrown("BULL", 3)
+    match.lands(first, second)
+    assert match.said
+    # The board had seen a dart that nobody has thrown.
+    match.lands(first)
+    assert match.counts == (1, 0) and not match.said
+    # Where it is there after all, everybody has heard it, and the screen still says it.
+    match.lands(first, second)
+    assert match.counts == (1, 1) and not match.said
+
+
+def test_the_dart_of_the_next_player_is_no_further_one():
+    match = Match("Alex", "Sam")
+    alex, sam, more = thrown("S20", 35.3), thrown("25", 12), thrown("BULL", 3)
+    match.lands(alex)
+    match.lands(alex, sam)
+    assert match.up == 2 and match.counts == (1, 0) and not match.said
+    # After the last player nobody throws, so whatever comes is theirs.
+    match.lands(alex, sam, more)
+    assert match.counts == (1, 1)
+    assert [said["seat"] for said in match.said] == [2]
+    match.pulls(alex, sam, more)
+    assert match.won == (2, "25", 12.0)
+
+
+def test_a_dart_that_bounced_off_is_not_the_one_that_counts():
+    match = Match("Alex", bot_level=60)
+    match.lands(BOUNCED)
+    assert match.counts == (None, 0) and match.bounced == 1
+    match.lands(BOUNCED, second := thrown("S20", 35.3))
+    assert match.counts == (2, 0) and match.bounced == 1 and not match.said
+    match.lands(BOUNCED, second, thrown("BULL", 3))
+    assert match.counts == (2, 1)
+    assert [said["dart"] for said in match.said] == [3]
+
+
+def test_a_tie_says_it_no_second_time_and_the_next_bull_off_says_something_else():
+    match = Match("Alex", "Sam", bull_off_distance=False)
+    alex, sam, more = thrown("25", 8), thrown("25", 12), thrown("BULL", 3)
+    for _ in range(2):
+        match.lands(alex)
+        match.lands(alex, sam)
+        match.lands(alex, sam, more)
+        match.pulls(alex, sam, more)
+    assert match.throws is not None and len(match.said) == 1
+    heard = [match.said[0]["say"]["en"]]
+    # Each evening has three of them, and every match one until all were said.
+    for _ in range(2):
+        match.games.start_game(501, names=["Alex", "Sam"])
+        match.lands(alex)
+        match.lands(alex, sam)
+        match.lands(alex, sam, more)
+        match.pulls(alex, sam, more)
+        heard.append(match.said[-1]["say"]["en"])
+    assert len(set(heard)) == 3
+
+
+def test_whoever_wants_no_sayings_hears_none_at_the_bull():
+    three = thrown("S20", 35.3), thrown("25", 12), thrown("BULL", 3)
+    # Never, or not on an evening in the mood "Calm": automations hear none either.
+    for quiet in ({"often": OFF}, {"mood": HUSHED}):
+        match = Match("Alex", bot_level=60)
+        settings = match.games.practice.sayings.settings
+        for name, value in quiet.items():
+            setattr(settings, name, value)
+        match.lands(*three[:2])
+        assert match.counts == (1, 1) and not match.said
+    # Somebody switches them off while he speaks: nothing comes in its place.
+    match = Match("Alex", bot_level=60)
+    practice = match.games.practice
+    match.lands(*three[:2])
+    settings = practice.sayings.settings
+    settings.banned |= set(match.said[0]["say"].values())
+    practice.facts.settle(match.now)
+    assert not match.said
+    match.lands(*three)
+    assert not match.said
+
+
+def test_a_game_that_begins_with_darts_in_the_board_counts_from_its_own():
+    """The number is that of the visit, by which the cards know a dart."""
+    match = Match("Alex", bot_level=60)
+    old = thrown("S20", 100)
+    match.games.start_game(501, names=[])
+    match.lands(old)
+    match.games.start_game(501, names=["Alex"], bull_off=True, bot_level=60)
+    match.follows()
+    first, second = thrown("S20", 35.3), thrown("BULL", 3)
+    match.lands(old, first)
+    match.lands(old, first, second)
+    assert match.throws[0] == (1, "S20", 35.3) and match.counts == (2, 1)
+    assert match.bounced == 0
+    assert [said["dart"] for said in match.said] == [3]
+
+
 def test_a_dart_that_bounced_off_is_thrown_again():
     match = Match()
     match.lands(BOUNCED)
@@ -910,6 +1110,177 @@ def test_a_dart_by_hand_is_marked_in_the_diagnostics():
             "manual": True,
         }
     ]
+
+
+# -- a visit at the bull is no visit of the game --------------------------------------
+
+THREE = thrown("25", 12), thrown("T20", 100), thrown("T20", 101)
+VISITS = ("visit_thrown", "visit_completed", "personal_best")
+
+
+def visits(match: Match) -> dict:
+    """Everything on the board that counts the visits, or what they brought."""
+    games = match.games
+    session = games.training.snapshot()
+    del session["started"]
+    return copy.deepcopy(
+        {
+            "session": session,
+            "recent": games.training.recent_visits,
+            "positions": games.progress.session.positions(),
+            "bests": games.records.bests,
+        }
+    )
+
+
+def test_what_is_thrown_at_the_bull_is_no_visit():
+    match = Match()
+    match.lands(thrown("T20", 100))
+    match.pulls(thrown("T20", 100))
+    none = visits(match)
+    assert not none["recent"] and not none["bests"] and not none["positions"]
+    assert none["session"]["darts"] == none["session"]["points"] == 0
+    # Whoever throws last can have all three darts in the board: 145 points.
+    for darts in range(1, 4):
+        match.lands(*THREE[:darts])
+        assert visits(match) == none
+    assert match.throws == [(1, "T20", 100.0), (2, "25", 12.0)]
+    match.pulls(*THREE)
+    assert match.won == (2, "25", 12.0) and visits(match) == none
+    assert match.games.practice.double_hits.stored() == {}
+    assert not of(moments(match.games), "personal_best")
+    assert not {kind for kind, _ in match.events} & set(VISITS)
+    # The darts themselves were thrown: they count for the day, and for the detection.
+    assert match.games.records.darts_today == 4
+    assert match.games.quality.snapshot()["darts"] == 4
+    # The first visit of the match is the first of all.
+    match.lands(*(twenty := [thrown("S20", 40 + at) for at in range(3)]))
+    match.pulls(*twenty)
+    first = visits(match)
+    assert [visit["score"] for visit in first["recent"]] == [60]
+    assert first["session"]["visits"] == 1 and first["session"]["highest_visit"] == 60
+    assert first["bests"]["highest_visit"]["value"] == 60
+    assert [kind for kind, _ in match.events if kind in VISITS] == list(VISITS[:2])
+
+
+def test_a_visit_at_the_bull_that_comes_back_takes_no_other_visit_along():
+    match = Match()
+    match.lands(thrown("S20", 40))
+    match.pulls(thrown("S20", 40))
+    before = visits(match)
+    match.lands(*THREE)
+    match.pulls(*THREE)
+    sixty = [thrown("S20", 40 + at) for at in range(3)]
+    match.lands(*sixty)
+    match.pulls(*sixty)
+    played = visits(match)
+    match.lands(*THREE)
+    match.pulls(*THREE)
+    assert len(visits(match)["recent"]) == 2
+
+    def undone() -> dict:
+        match._play(lambda: match.games.undo_visit(match.now))
+        match.follows()
+        kind, told = match.events[-1]
+        assert kind == "visit_undone"
+        return told
+
+    # The visits of the match go first, the newest one first, and then the one before.
+    assert undone()["score"] == 145
+    match.ends()
+    assert len(visits(match)["recent"]) == 2
+    assert undone()["score"] == 145 and undone()["score"] == 60
+    told = undone()
+    assert told["bull_off"] is True and told["name"] == "Sam"
+    assert (told["darts"], told["score"], told["segments"]) == (1, 25, ["25"])
+    assert visits(match) == before
+    assert match.throws == [(1, "S20", 40.0), (2, "25", 12.0)]
+    # Its dart is put right, and then it ends anew: still nobody counts it.
+    match.games.correct_dart(1, dart("S1"))
+    match.follows()
+    match.ends()
+    assert visits(match) == before and match.throws is None
+    match.lands(*sixty)
+    match.pulls(*sixty)
+    again = visits(match)
+    assert again["session"] == played["session"]
+    assert again["bests"]["highest_visit"]["value"] == 60
+
+
+def test_darts_in_the_board_before_the_match_are_a_visit_without_the_one_at_the_bull():
+    match = Match()
+    match.games.practice.play(0)
+    old = thrown("T20", 100), thrown("T20", 101)
+    match.lands(*old)
+    match.games.start_game(501, names=["Alex", "Sam"], bull_off=True)
+    match.follows()
+    match.lands(*old, bull := thrown("BULL", 3))
+    assert match.games.training.snapshot()["points"] == 120
+    match.pulls(*old, bull)
+    told = [told for kind, told in match.events if kind in VISITS[:2]]
+    assert [(one["darts"], one["score"], one["thrown"]) for one in told] == [
+        (2, 120, False)
+    ]
+    (visit,) = match.games.training.recent_visits
+    assert visit["score"] == 120 and "bull_off" not in visit
+    kept = visits(match)
+    match._play(lambda: match.games.undo_visit(match.now))
+    match.follows()
+    assert match.throws[0][:2] == (1, "BULL")
+    match.ends()
+    again = visits(match)
+    assert again["session"] == kept["session"] and len(again["recent"]) == 1
+
+
+def test_the_first_dart_of_a_rematch_is_no_visit_either():
+    """The game before is over until that dart lands, so nobody knows before."""
+    match = Match(bull_off=False)
+    match.games.practice.players[0].remaining = 40
+    match.lands(finish := thrown("D20", 165))
+    match.pulls(finish)
+    assert match.games.practice.over
+    match.games.practice.bull_off = True
+    before, heard = visits(match), len(match.events)
+    match.lands(*THREE)
+    assert match.games.practice.bulling and visits(match) == before
+    match.pulls(*THREE)
+    assert visits(match) == before
+    assert not {kind for kind, _ in match.events[heard:]} & set(VISITS)
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_a_restart_during_the_bull_off_makes_it_no_visit(known):
+    """Also where an earlier release stored the darts, which counted them."""
+    match = Match()
+    match.lands(THREE[0])
+    if not known:
+        training = match.games.training
+        training._at_bull, training._counting = [False], [True]
+        stored = training.stored_visit
+
+        def earlier():
+            saved = stored()
+            del saved["at_bull"]
+            return saved
+
+        training.stored_visit = earlier
+    match.restarts(THREE[0])
+    match.lands(*THREE)
+    match.pulls(*THREE)
+    none = visits(match)
+    assert not none["recent"] and not none["bests"]
+    assert none["session"]["darts"] == none["session"]["visits"] == 0
+
+
+def test_the_dart_of_the_bot_at_the_bull_is_no_visit():
+    match = Match("Alex", bot_level=60)
+    match.lands(*THREE)
+    match.pulls(*THREE)
+    while match.throws:
+        match._play(lambda: [match.games.bot_step()] and match.games.drain())
+        match.follows()
+    assert not {kind for kind, _ in match.events} & set(VISITS)
+    assert visits(match)["session"]["darts"] == 0
 
 
 def test_a_leg_that_starts_again_in_the_bull_off_leaves_the_player_at_the_board():

@@ -416,6 +416,9 @@ export const TYPES = {
       type: "boolean",
       about: "Whether the closer of two darts in the same bed of the bull wins",
     },
+    dart: { type: "number | null", about: "The dart of the visit that counts, from 1; null until one stays in the board" },
+    bounced: { type: "number", about: "How many of the same player bounced off before it, which is why it isn't their first" },
+    extra: { type: "number", about: "How many the same player has thrown after it, which count for nobody" },
     throws: { type: "BullOffThrow[]", about: "Every player who throws, in the order of throwing" },
   },
   BullOffThrow: {

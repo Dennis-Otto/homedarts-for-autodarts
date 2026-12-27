@@ -75,12 +75,13 @@ function shown({ game, evening, ...rest }, first, matches) {
 }
 
 // JSON with one line for everything that has nothing in it but words, numbers and lists of them. One
-// space for each level is enough for an AI, and leaves room for what a scene gets.
+// space for each level and none after the colon of such a line are enough for an AI, and leave room for
+// what a scene gets.
 function laidOut(value, indent = "") {
   const deep = (item) => item !== null && typeof item === "object" && Object.keys(item).length > 0;
   const items = deep(value) ? Object.values(value) : [];
   if (!items.some((item) => deep(item) && Object.values(item).some(deep)) && JSON.stringify(value).length < 420) {
-    return JSON.stringify(value).replace(/([,:])(?=["[{\d-]|null|true|false)/g, "$1 ");
+    return JSON.stringify(value).replace(/,(?=["[{\d-]|null|true|false)/g, ", ");
   }
   const inner = `${indent} `;
   const list = Array.isArray(value);

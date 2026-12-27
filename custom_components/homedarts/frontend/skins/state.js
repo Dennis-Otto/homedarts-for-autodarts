@@ -215,8 +215,12 @@ const NOTES = {
     // The target of a checkout is a score, which is the big number already.
     return drill.target && drill.remaining === null ? say("aim", card.targetText(ui, drill.target)) : SILENCE;
   },
-  // The line above the scene says that the closest dart starts, or that it was a tie.
-  bulloff: (_, ui) => say("aim", ui.label("BULL")),
+  // The line above the scene says that the closest dart starts, or that it was a tie. A further
+  // dart of the same player counts for nobody, and the note says why.
+  bulloff: (bullOff, ui, card) => {
+    const extra = card.bullOffExtra(bullOff);
+    return extra ? say("info", ui.t(extra)) : say("aim", ui.t("bull_off_one"), ui.label("BULL"));
+  },
 };
 
 // Games -----------------------------------------------------------------------------------
@@ -340,7 +344,7 @@ const GAMES = {
     ...TRAINING[drill.kind](drill),
     best: drill.best,
   }),
-  bulloff: ({ bullOff }) => ({ mode: "bull_off", kind: "bull_off", again: bullOff.rethrow }),
+  bulloff: ({ bullOff }) => ({ mode: "bull_off", kind: "bull_off", again: bullOff.rethrow, dart: bullOff.dart }),
 };
 
 // The beds of the live board, which tell the two singles of a number apart.
@@ -556,7 +560,8 @@ export function skinState(card, input) {
     darts,
     visit: {
       id: visit,
-      points: darts.reduce((sum, dart) => sum + dart.points, 0),
+      // In the bull-off, only the one dart that counts has any.
+      points: darts.reduce((sum, dart) => sum + (view.mode === "bulloff" && dart.dead ? 0 : dart.points), 0),
       scored: over ? null : (scored?.() ?? null),
       marks: view.mode === "cricket" ? (whole(attributes.visit_marks) ?? 0) : null,
       worth: worthOf(view.worth, card, ui),

@@ -373,6 +373,8 @@ def dart(name: str) -> dict:
         return {"number": 25, "multiplier": 1, "name": "25"}
     if name == "MISS":
         return {"number": 0, "multiplier": 0, "name": "M"}
+    if name == "BOUNCED":
+        return {"number": 0, "multiplier": 0, "name": "Miss"}
     return {
         "number": int(name[1:]),
         "multiplier": "SDT".index(name[0]) + 1,

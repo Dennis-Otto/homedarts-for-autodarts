@@ -2086,7 +2086,8 @@ class Evening:
         now = Evening.__new__(Evening)
         now.table = self.table
         now.session, now.highest = Counter(self.session), self.highest
-        now.count(self.total or self.darts)
+        if not (self.table and self.table.at_the_bull):
+            now.count(self.total or self.darts)
         found = self.coordinator.games.training.snapshot()
         for key in (
             "darts",

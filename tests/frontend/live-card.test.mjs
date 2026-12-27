@@ -162,6 +162,23 @@ test("a dart beyond the board is drawn at its edge", () => {
   assert.equal(text(card, ".slot .segment"), "Miss");
 });
 
+test("in the bull-off, a further dart is grey on the board and struck through, with the reason", () => {
+  const at = (attributes) => ({
+    "sensor.local_visit_score": visit([{ ...S5, dart: 1 }, { ...BULL, dart: 2 }]),
+    ...practice("501", { game: 501, bull_off: { player: 1, throws: [{ player: 1, name: "Alex", hit: "S5", distance: 90 }], ...attributes } }),
+  });
+  const seen = (card) => [
+    $$(card, ".darts .dart").map((marker) => marker.getAttribute("class")),
+    $$(card, ".slot").map((slot) => [slot.className.includes("dead"), slot.getAttribute("title") ?? ""]).slice(0, 2),
+    text(card, ".practice-route"),
+  ];
+  const { hass, card } = setup(at({ dart: 1, extra: 1 }));
+  assert.deepEqual(seen(card), [["dart", "dart dead"], [[false, ""], [true, "The first dart counts"]], "The first dart counts"]);
+  // The first one bounced off, so the second one counts.
+  card.hass = update(hass, at({ dart: 2, extra: 0 }));
+  assert.deepEqual(seen(card)[0], ["dart dead", "dart latest"]);
+});
+
 test("without darts the board and slots are empty", () => {
   const { card } = setup({ "sensor.local_visit_score": visit([]) });
   assert.equal(text(card, ".score"), "0");
@@ -909,7 +926,7 @@ test("the bull-off shows who throws and how close each dart landed", () => {
   assert.equal(text(card, ".practice-title"), "Bull-off");
   assert.equal(text(card, ".practice-meta"), "Sam to throw");
   assert.equal(text(card, ".practice-remaining"), "Bull");
-  assert.equal(text(card, ".practice-route"), "Closest to the bull starts");
+  assert.equal(text(card, ".practice-route"), "One dart each, closest to the bull starts");
   assert.deepEqual(scores(card), [
     ["player-score", "Alex", "12.4 mm", "S20"],
     ["player-score active", "Player 2", "", "–"],
@@ -938,6 +955,22 @@ test("the bull-off shows who throws and how close each dart landed", () => {
     ["player-score active", "Kim", "10.2 mm", "25"],
     ["player-score winner", "Alex Winner", "leads", "Bull"],
   ]);
+});
+
+test("in the bull-off, the large number is the distance of the dart that counts", () => {
+  const at = (hit, distance, ...darts) => ({
+    ...practice("501", { game: 501, bull_off: { player: 1, name: "Alex", dart: hit ? 1 : null, throws: [{ player: 1, name: "Alex", hit, distance }] } }),
+    "sensor.local_visit_score": visit(darts),
+  });
+  const { hass, card } = setup(at(null, null));
+  const seen = () => [".visit-label", ".score", ".score-unit", ".progress"].map((part) => text(card, part));
+  assert.deepEqual(seen(), ["Distance", "–", "", ""]);
+  card.hass = update(hass, at("S20", 35.3, dart(20, 1), dart(25, 1)));
+  assert.deepEqual(seen(), ["Distance", "35.3", "mm", ""]);
+  card.hass = update(hass, at("S20", null, dart(20, 1)));
+  assert.deepEqual(seen(), ["Dart", "S20", "", ""]);
+  card.hass = update(hass, { ...practice("501", { game: 501 }), "sensor.local_visit_score": visit([dart(20, 1), dart(25, 1)]) });
+  assert.deepEqual(seen(), ["Current visit", "45", "points", "Dart 2 of 3"]);
 });
 
 test("Shanghai shows the round, the points and the number to hit", () => {

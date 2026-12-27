@@ -199,6 +199,8 @@ MOMENTS = {
     "wait": Moment(3, apart=True),
     "wait_more": Moment(3, apart=True),
     "slow": Moment(3, teases=True, apart=True),
+    # A second dart of the same player in the bull-off, where each has one.
+    "one_dart": Moment(3, apart=True),
 }
 
 # Of a hundred sayings, how many each moment brings: measured with players of tests/test_sayings.py
