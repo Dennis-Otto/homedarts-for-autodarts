@@ -796,7 +796,7 @@ async def test_the_scoreboards_hear_of_every_change(hass, world, freezer):
     choose(world, world.add("kitchen", STOPS), quiet=("22:00", "07:00"))
     assert (told[-1]["chosen"], told[-1]["on"], told[-1]["delay"]) == (True, True, 100)
     # The page "Sound & show" says which ones they are, also of one that is gone.
-    assert told[-1]["names"] == ["kitchen"]
+    assert told[-1]["names"] == ["Kitchen"]
     hass.states.async_remove("media_player.kitchen")
     await hass.async_block_till_done()
     assert (told[-1]["names"], told[-1]["on"]) == (["media_player.kitchen"], False)
