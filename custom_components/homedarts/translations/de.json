@@ -2221,7 +2221,7 @@
         },
         "player": {
           "name": "Spieler",
-          "description": "Der Spielername, in beliebiger Groß- und Kleinschreibung. Für einen Spieler ohne Namen steht die Nummer seines Platzes, zum Beispiel 3."
+          "description": "Der Spielername, in beliebiger Groß- und Kleinschreibung. Für einen Spieler ohne Namen steht seine Nummer auf der Anzeigetafel, zum Beispiel 3."
         }
       }
     },

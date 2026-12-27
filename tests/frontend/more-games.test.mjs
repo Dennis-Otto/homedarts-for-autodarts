@@ -613,7 +613,7 @@ test("the game settings offer the team switch, the Golf and Count-Up options and
     devices: { dev: { id: "dev" } },
     states: {},
   };
-  const games = dashboardStrategy(hass).views.find((view) => view.path === "games");
+  const games = dashboardStrategy(hass, { scoreboard: { caller: false } }).views.find((view) => view.path === "games");
   assert.deepEqual(
     games.sections.map((section) => [section.cards[0].heading, section.cards.at(-1).entities]),
     [

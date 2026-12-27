@@ -2221,7 +2221,7 @@
         },
         "player": {
           "name": "Speler",
-          "description": "De spelersnaam; hoofdletters en kleine letters maken niet uit. Voor een speler zonder naam geldt het nummer van de plaats, zoals 3."
+          "description": "De spelersnaam; hoofdletters en kleine letters maken niet uit. Voor een speler zonder naam geldt het nummer op het scorebord, zoals 3."
         }
       }
     },

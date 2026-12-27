@@ -85,7 +85,7 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui, card }) {
   return seatsOf(view, attributes).map((seat) => {
     const { player } = seat;
     const name = seat.bot === true ? null : text(seat.name);
-    const shown = seat.bot === true ? card.botTitle(ui.t, text(seat.bot_name)) : (name ?? `${ui.t("score_player")} ${player}`);
+    const shown = seat.bot === true ? card.botTitle(ui.t, text(seat.bot_name)) : (name ?? `${ui.t("score_player")} ${whole(seat.place) ?? player}`);
     const score = game?.scores.find((item) => item.player === player);
     const playoff = view.party?.playoff;
     return {
@@ -409,10 +409,12 @@ function dartsOf(throws, events, dead, worths, card, ui) {
 // What the evening has brought so far (evening.py), with whoever plays now among its players. The
 // integration tells a trick for each level on its own, so that whoever wants fewer counts only those.
 function eveningOf(evening, players, ui) {
-  const guests = list(evening?.players).map(({ key, name, bot, guest, player, dart, legs, matches, highest_visit: highest }) => {
+  const guests = list(evening?.players).map(({ key, name, bot, guest, seat: sat, player, dart, legs, matches, highest_visit: highest }) => {
     const seated = players.find(({ seat }) => seat === player) ?? null;
-    // A guest without a name is called as in the game, and has a number once the seat is gone.
-    const unnamed = player === null || player === undefined ? `${ui.t("lobby_guest")} ${guest}` : `${ui.t("score_player")} ${player}`;
+    // A guest without a name is called as in the game, also once it is over, and has a number of the
+    // evening where somebody else is called so now.
+    const place = whole(sat) ?? whole(player);
+    const unnamed = place === null ? `${ui.t("lobby_guest")} ${guest}` : `${ui.t("score_player")} ${place}`;
     // One share for all the bots of the evening, called as the one that plays now.
     const shown = bot === true ? (seated?.name ?? ui.t("bot")) : (text(name) ?? unnamed);
     return {

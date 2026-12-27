@@ -43,7 +43,7 @@ test("the stand-ins wait for Home Assistant's app element, then register without
   );
   assert.deepEqual(
     page.customStrategies.map(({ type, strategyType, name }) => [type, strategyType, name]),
-    [["homedarts", "dashboard", "HomeDarts"]]
+    [["homedarts-dashboard", "dashboard", "HomeDarts"]]
   );
   await settle();
   assert.equal(customElements.get(LOADED), undefined);
@@ -256,6 +256,12 @@ test("the strategy builds the dashboard of homedarts-card.js and keeps its eleme
   const hass = makeHass();
   const element = customElements.get(STRATEGY);
   assert.deepEqual(await element.generate({}, hass), card.dashboardStrategy(hass, {}));
+  // A new dashboard is one of its own.
+  const added = customElements.get(`${STRATEGY}-dashboard`);
+  const ready = makeHass({ states: READY });
+  const [before, after] = await Promise.all([element, added].map((strategy) => strategy.generate({}, ready)));
+  const scoreboard = ({ views }) => views.find((view) => view.path === "scoreboard").cards[0];
+  assert.deepEqual([scoreboard(before).caller, scoreboard(after).caller], [undefined, true]);
   // The card module registers the rest and leaves what came first.
   card.register();
   assert.equal(customElements.get(STRATEGY), element);
@@ -275,13 +281,13 @@ test("registering again adds nothing, and leaves what the page already knows", (
   assert.equal(customElements.get(STRATEGY), known);
   assert.deepEqual(page.customCards, cards);
   assert.equal(page.customStrategies.length, 1);
-  assert.notEqual(strategyElement(HTMLElement), known);
+  assert.notEqual(strategyElement(STRATEGY), known);
 
   const other = new Window({ url: "http://localhost:8123/" });
   const own = class extends other.HTMLElement {};
   other.customElements.define("homedarts-card", own);
   other.customCards = [{ type: "homedarts-card", name: "Mine" }];
-  other.customStrategies = [{ type: "homedarts", name: "Mine" }];
+  other.customStrategies = [{ type: "homedarts-dashboard", name: "Mine" }];
   globalThis.window = other;
   t.after(async () => {
     globalThis.window = page;
@@ -292,7 +298,7 @@ test("registering again adds nothing, and leaves what the page already knows", (
   assert.equal(typeof other.customElements.get("homedarts-training-card"), "function");
   assert.equal(other.customCards.length, CARDS.length);
   assert.equal(other.customCards[0].name, "Mine");
-  assert.deepEqual(other.customStrategies, [{ type: "homedarts", name: "Mine" }]);
+  assert.deepEqual(other.customStrategies, [{ type: "homedarts-dashboard", name: "Mine" }]);
 });
 
 test("the small module brings no other module along on every page", () => {

@@ -268,7 +268,7 @@ def _accepts_gzip(accept_encoding: str) -> bool:
 
 
 def _load() -> tuple[dict[str, tuple[bytes, bytes]], str]:
-    """Read every file of the cards, join those of the card module and compress both.
+    """Read every file of the cards, join those of each module and compress them.
 
     The files go into the digest in the order of their paths, so a change of any of
     them, such as a text of one language, moves both addresses to a new folder.
@@ -280,7 +280,7 @@ def _load() -> tuple[dict[str, tuple[bytes, bytes]], str]:
     }
     digest = hashlib.sha256(b"".join(files[name] for name in sorted(files)))
     served = {
-        STRATEGY: files[STRATEGY],
+        STRATEGY: bundle(files, STRATEGY),
         CARD: bundle(files),
         SKINS: bundle(files, SKINS),
         SHOW: bundle(files, SHOW),

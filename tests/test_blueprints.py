@@ -691,8 +691,11 @@ async def test_blueprints_follow_the_real_board_events(
         if path.stem == "practice_caller":
             kinds.add("visit_completed")
         assert kinds <= payloads.keys(), path.stem
-        # The words for an engine come where it reads those of the screen wrong.
-        available = {"spoken", "named"}.union(*(payloads[kind] for kind in kinds))
+        # The words for an engine come where it reads those of the screen wrong, and the
+        # number of a guest once somebody has left the match.
+        available = {"spoken", "named", "place"}.union(
+            *(payloads[kind] for kind in kinds)
+        )
         assert read_attributes(path) <= available, path.stem
     # The practice caller reads the score to leave and the darts of a setup.
     assert {"leave", "route"} <= setups
@@ -1461,6 +1464,8 @@ async def test_practice_caller_names_unnamed_players_in_its_language(hass):
                 "turn_changed",
                 {**party, "game": 501, "player": 2, "name": None, "remaining": 501},
             ),
+            # Whoever began the match in the fourth seat keeps that number.
+            ("turn_changed", {**party, "player": 3, "place": 4, "name": None}),
         ],
     )
     assert spoken(calls) == [
@@ -1468,6 +1473,7 @@ async def test_practice_caller_names_unnamed_players_in_its_language(hass):
         "Spieler 1 ist dran",
         "Spieler 2 ist dran",
         "Spieler 2 ist dran",
+        "Spieler 4 ist dran",
     ]
     assert calls[0].data["language"] == "de-DE"
 
@@ -3513,9 +3519,11 @@ async def test_light_show_names_unnamed_players_in_its_language(hass):
         [
             ("bust", {"game": 501, "players": 3, "player": 3, "name": None}),
             ("bust", {"game": 501, "players": 1, "player": 1, "name": None}),
+            # Whoever began the match in the fourth seat keeps that number.
+            ("bust", {"game": 501, "players": 3, "player": 3, "place": 4}),
         ],
     )
-    assert [call.data["who"] for call in light] == ["Spieler 3", ""]
+    assert [call.data["who"] for call in light] == ["Spieler 3", "", "Spieler 4"]
 
 
 async def test_practice_caller_names_the_score_to_leave_without_a_checkout(hass):
@@ -3729,6 +3737,22 @@ async def test_score_display_in_every_game(hass, freezer):
     assert all("icon" not in call.data["payload"] for call in publish)
 
 
+async def test_score_display_names_the_player_at_the_board(hass, freezer):
+    publish = async_mock_service(hass, "mqtt", "publish")
+    hass.states.async_set(EVENTS, "unknown")
+    texts = {"score_message": "{{ who }}", "player_label": "Spieler"}
+    await automate(hass, "score_display", {**AWTRIX, **texts})
+    # The second one began the match in the third seat, and keeps that number.
+    for player, more in ((1, {}), (2, {"place": 3}), (2, {"name": "Lea"})):
+        async with waits(hass, IDLE):
+            practice_state(hass, 501, players=2, player=player, **more)
+    assert [text for text, _ in awtrix_screens(publish)] == [
+        "Spieler 1",
+        "Spieler 3",
+        "Lea",
+    ]
+
+
 async def test_score_display_flashes_the_moments(hass, freezer):
     publish = async_mock_service(hass, "mqtt", "publish")
     hass.states.async_set(EVENTS, "unknown")
@@ -3791,6 +3815,7 @@ async def test_score_display_flashes_the_moments(hass, freezer):
     ("winner", "who"),
     [
         ({"player": 2, "name": None}, "Spieler 2"),
+        ({"player": 2, "place": 3, "name": None}, "Spieler 3"),
         ({"player": 2, "name": None, "bot": True}, "Computer"),
         (
             {"player": 1, "name": "Kim", "team": 1, "team_name": "Dennis & Kim"},
@@ -4282,6 +4307,54 @@ def _voice_examples(document: str, action: str) -> list[dict]:
         )
         if example["actions"][0]["action"] == action
     ]
+
+
+@pytest.mark.parametrize(
+    ("document", "aliases", "called", "title", "row"),
+    [
+        (
+            "docs/automations.md",
+            ("Darts - practice caller", "Darts - match summary"),
+            "Game shot, and the leg, Player 4, in 15 darts.",
+            "Player 4 wins",
+            "Player 4: legs 3.",
+        ),
+        (
+            "docs/automations.de.md",
+            ("Darts – Ansage im Übungsspiel", "Darts – Match-Zusammenfassung"),
+            "Game shot, das Leg für Spieler 4 mit 15 Darts.",
+            "Spieler 4 gewinnt",
+            "Spieler 4: Legs 3.",
+        ),
+    ],
+)
+async def test_the_examples_call_a_guest_as_the_scoreboard_does(
+    hass, document, aliases, called, title, row
+):
+    """Player 4 sits in the third seat once somebody has gone home."""
+    text = (ROOT / document).read_text(encoding="utf-8")
+    call, summary = (
+        safe_load(
+            next(
+                block
+                for block in re.findall(r"```yaml\n(.*?)```", text, re.DOTALL)
+                if block.startswith(f"alias: {alias}\n")
+            )
+        )["actions"][0]["data"]
+        for alias in aliases
+    )
+    guest = {"name": None, "player": 3, "place": 4}
+    players = [{"name": "Mara", "player": 1, "legs": 1}, {**guest, "legs": 3}]
+    won = {**guest, "event_type": "leg_won", "darts": 15, "summary": players}
+
+    def said(template: str, **details) -> str:
+        run = {"trigger": {"to_state": {"attributes": {**won, **details}}}}
+        return Template(template, hass).async_render(run, parse_result=False)
+
+    assert said(call["message"]) == called
+    assert "Mara" in said(call["message"], name="Mara")
+    assert said(summary["title"]) == title
+    assert said(summary["message"]).splitlines()[-1].strip().endswith(row)
 
 
 @pytest.mark.parametrize(

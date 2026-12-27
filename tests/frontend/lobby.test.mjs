@@ -869,7 +869,7 @@ test("a game that starts elsewhere shows on the scoreboard, whoever opened the n
   // By voice, by an automation or on another screen: the scores show, not the choice.
   card.hass = next = update(next, leg());
   assert.equal(choosing(card), false);
-  assert.equal(text(card, ".title"), "Practice 501");
+  assert.equal(text(card, ".title"), "501");
   // Opened during the game, for the next one, it stays.
   tap(card, ".lobby-toggle");
   card.hass = update(next, leg({ darts: 3, player: 2 }));

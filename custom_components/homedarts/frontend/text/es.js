@@ -376,6 +376,7 @@ export default {
   "caller_helper": "Canta las puntuaciones, los cierres y los ganadores. El botón Locutor del marcador lo activa y desactiva en cada pantalla.",
   "caller_on": "Locutor activado",
   "caller_hint": "Toca para activar o desactivar el locutor",
+  "caller_tip": "Toca {caller}: dice los puntos y los ganadores.",
   "caller_no_voice": "Sin voz",
   "caller_no_voice_hint": "Este dispositivo no tiene voz propia, como en la app de Home Assistant en Android. Graba una en los ajustes del locutor, una sola vez para todas las pantallas.",
   "caller_robot_hint": "Este dispositivo habla como un robot. Home Assistant puede grabar una voz que suena como una persona, una sola vez para todas las pantallas.",

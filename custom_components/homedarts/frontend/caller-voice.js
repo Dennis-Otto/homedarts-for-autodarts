@@ -18,7 +18,7 @@ import { keepHere, keptHere } from "./page.js";
 export const callerAudio = { unlocked: false, context: null, wanted: null, waits: false, voice: null };
 
 // What this device keeps: whether somebody wants the sound, and that it told of its poor voice.
-const SOUND = "homedarts-sound";
+export const SOUND = "homedarts-sound";
 const ROBOT = "homedarts-robot";
 // Within this time, a browser that lets a page sound without a tap has done so, in milliseconds.
 const SETTLED = 800;

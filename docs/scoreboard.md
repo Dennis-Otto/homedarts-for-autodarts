@@ -29,7 +29,7 @@ An older browser, such as that of an iPad that ends at iPadOS 15 (iPad Air 2, iP
 1. **Create the dashboard.** Go to **Settings → Dashboards → Add dashboard → HomeDarts**. The [automatic dashboard](cards.md#automatic-dashboard) has a *Scoreboard* view that shows the [scoreboard card](cards.md#scoreboard-card) across the whole screen.
 2. **Open the view on the screen.** Sign in as the screen's user and open the dashboard's *Scoreboard* view. Its address ends in `/scoreboard`, with several boards in `/scoreboard-1`, `/scoreboard-2` and so on; bookmark it or put it on the home screen of the tablet.
 3. **Go full screen.** Tap the full-screen button at the top right of the scoreboard, the last one of its top bar: the bars of the browser, Home Assistant's header and its sidebar disappear, and the screen stays on while the scoreboard fills it. The button, Escape or a double tap leaves full screen again. [Full screen](#full-screen) says which browsers keep the screen on, and what helps in the others.
-4. **Switch on what you like.** Select the pencil at the top right of the dashboard, on a phone its menu (⋮) → **Edit dashboard**. In the section *Scoreboard view*, switch on the [caller](#the-caller) and the [keypad](#correct-and-enter-darts), and choose the games of the [new game screen](#choose-the-next-game) and the panels of [idle mode](#between-games-idle-mode); the dashboard stays automatic and gets the views of later releases. For every other option, build a view of your own: a view in panel mode with the scoreboard card and `full_height: true`, or choose **Take control** in that editor's menu, which turns the dashboard into one you edit yourself:
+4. **Switch on what you like.** Select the pencil at the top right of the dashboard, on a phone its menu (⋮) → **Edit dashboard**. The button of the [caller](#the-caller) is there from the start. In the section *Scoreboard view*, switch on the [keypad](#correct-and-enter-darts), and choose the games of the [new game screen](#choose-the-next-game) and the panels of [idle mode](#between-games-idle-mode); the dashboard stays automatic and gets the views of later releases. For every other option, build a view of your own: a view in panel mode with the scoreboard card and `full_height: true`, or choose **Take control** in that editor's menu, which turns the dashboard into one you edit yourself:
 
 ```yaml
 type: custom:homedarts-scoreboard-card
@@ -46,7 +46,7 @@ The [card guide](cards.md#scoreboard-card) lists every option.
 
 The full-screen button at the top right of the scoreboard puts the scoreboard alone on the screen, from edge to edge: without the bars of the browser, without Home Assistant's header and sidebar. The scores take the whole height, as with `full_height`, and the button stays pressed. The button, Escape or a double tap on the scoreboard leaves full screen; a tap on one of its buttons, such as those of the keypad, never counts as half of a double tap.
 
-<img src="images/en/scoreboard-fullscreen.png" alt="The scoreboard in full screen on a landscape tablet, without Home Assistant's header and sidebar: Practice 501, Alex at the board with 301 left after a T20, Sam with 417, and the pressed full-screen button at the top right. Below the title, the hint of a browser that can't keep the screen on at an http:// address, with the link How to keep it on" width="760">
+<img src="images/en/scoreboard-fullscreen.png" alt="The scoreboard in full screen on a landscape tablet, without Home Assistant's header and sidebar: 501, Alex at the board with 301 left after a T20, Sam with 417, and the pressed full-screen button at the top right. Below the title, the hint of a browser that can't keep the screen on at an http:// address, with the link How to keep it on" width="760">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/fullscreen-dark.png">
@@ -106,7 +106,7 @@ The scoreboard adapts to the shape of the screen. With `full_height: true` it is
 
     <img src="images/en/scoreboard-portrait.png" alt="The scoreboard on a portrait tablet: the Cricket chalkboard of Alex and Sam with T19 as the next target and the current visit along the bottom" width="400">
 
-- **Phone:** everything fits one screen, upright or on its side. Where the keypad or the board to tap leaves a tile too little height, the name and the score share one line, so all scores stay in sight; on its side, the keypad takes the right half of the screen, below one row with the title and the buttons. To [correct a dart](#correct-and-enter-darts), the board opens zoomed in, with a loupe under the finger.
+- **Phone:** everything fits one screen, upright or on its side. Where the keypad or the board to tap leaves a tile too little height, the name and the score share one line, so all scores stay in sight; on its side, the keypad takes the right half of the screen, below one row with the title and the buttons, and the new game screen keeps the game being played and the start to one line each, so that the games are in sight at once. To [correct a dart](#correct-and-enter-darts), the board opens zoomed in, with a loupe under the finger.
 - **Touch monitor:** on a 24 or 27 inch touch screen beside the board, every button is large enough for a finger, also with a mouse plugged in, and the board to tap has the loupe and the two-finger zoom of a phone.
 - **Distance:** every tile fills itself: the score is as large as its tile allows, and the name, the checkout route, the legs and the average grow with it, so they read from the oche too. All tiles of a game use the same sizes, and a long name takes two lines instead of making the others small. The bigger the screen, the farther away it reads, so a TV also serves the people watching.
 
@@ -211,10 +211,10 @@ The table ranks by points, two for a win and one for a [draw](games.md#best-of-a
 
 ## The caller
 
-With `caller: true`, the screen at the board calls the game itself, through the speaker of the tablet or the TV. It needs no speakers or text-to-speech in Home Assistant.
+With the caller, the screen at the board calls the game itself, through the speaker of the tablet or the TV. It needs no speakers or text-to-speech in Home Assistant.
 
-1. Switch on `caller` in the card's editor, or for the automatic dashboard in its settings: the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, then *Scoreboard view*.
-2. Browsers play sound only after a tap: tap **Caller** on the scoreboard once. The speaker symbol and the pressed button show that it is on; tap again to mute it.
+1. A dashboard that you add has the button **Caller** on its scoreboard from the start, and before the first game, a line at the top says once what it does, for twenty seconds or until somebody taps. Where the button is missing, as on a dashboard from before or a card of your own, switch on `caller`: in the card's editor, or for the automatic dashboard in its settings, the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, then *Scoreboard view*. To have no button, switch it off there.
+2. Nobody speaks until you tap, as browsers play sound only then: tap **Caller** on the scoreboard once. The speaker symbol and the pressed button show that it is on; tap again to mute it.
 
 The screen remembers it. After the page was loaded again, the sound is back by itself where the browser allows that. Everywhere else, *Tap for sound* stands large over the scoreboard for a moment, and any tap on it brings the sound back. A caller that you muted stays muted, in every tab of the device. A screen without a touch needs a browser that lets a page sound without a tap: in Fully Kiosk Browser with **Autoplay Audio** in its settings, in Chromium with `--autoplay-policy=no-user-gesture-required`.
 
@@ -468,7 +468,7 @@ The TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast) keeps its car
 
 Stream your games: the scoreboard alone, without its card, lies over the picture of your stream in OBS Studio, Streamlabs or any other software with a browser source. It shows the game and its format, every player's score, the checkout route of the player at the board, the darts of the visit, the winner and the confetti of the big moments, and between games nothing at all.
 
-<img src="images/en/scoreboard-overlay.png" alt="The stream overlay along the bottom of the picture of the board: Practice 501 with three legs to win a set, Alex at the board with 84 left and the route T20 D12, Sam with 375, and beside them the visit with T20 and 60 points" width="760">
+<img src="images/en/scoreboard-overlay.png" alt="The stream overlay along the bottom of the picture of the board: 501 with three legs to win a set, Alex at the board with 84 left and the route T20 D12, Sam with 375, and beside them the visit with T20 and 60 points" width="760">
 
 1. **A user for OBS.** In **Settings → People**, add a person with *Allow login*, without administrator rights and with *Can only log in from the local network*, so that OBS can't change your settings.
 2. **The view.** The [automatic dashboard](cards.md#automatic-dashboard) has a *Stream overlay* view that its tabs leave out. Its address is the one of the dashboard with `/overlay` at its end, such as `http://homeassistant.local:8123/dashboard-homedarts/overlay`; with several boards `/overlay-1`, `/overlay-2` and so on.
@@ -486,7 +486,7 @@ In the dashboard's settings, the section *Stream overlay view* chooses the rest:
 - ***Place in the picture* (`overlay_layout`):** `lower_third`, the players side by side along the bottom with the visit beside them; `corner`, a box in the top-left corner with a line for each of up to four players; or `full`, the whole picture, for a scene of its own, with the [match summary](cards.md#match-summary) and the table or the bracket of a [tournament](#tournaments) between matches.
 - ***Key colour* (`overlay_color`):** The colour under a `chroma` overlay, `#00FF00` by default. Take `#FF00FF` when your room is green.
 
-<img src="images/en/scoreboard-overlay-corner.png" alt="The stream overlay in the top-left corner on the key colour, before the chroma key filter of OBS takes the green out: Practice 501, Alex with 84 left and the route T20 D12, Sam with 375, and below them the visit with T20" width="760">
+<img src="images/en/scoreboard-overlay-corner.png" alt="The stream overlay in the top-left corner on the key colour, before the chroma key filter of OBS takes the green out: 501, Alex with 84 left and the route T20 D12, Sam with 375, and below them the visit with T20" width="760">
 
 For a view of your own, put the [scoreboard card](cards.md#scoreboard-card) with `overlay` into a view in panel mode, ideally a subview, but never the first view of a dashboard: leaving the overlay goes back to the first view.
 

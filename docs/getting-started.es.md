@@ -63,8 +63,9 @@ El botón abre **Configuración → Paneles de control**. Allí, selecciona **A�
 1. En la tableta, abre Home Assistant en el navegador o en la [aplicación de Home Assistant](https://companion.home-assistant.io/) e inicia sesión. Un usuario aparte sin derechos de administrador evita que la pantalla cambie tu configuración.
 2. Abre el panel de HomeDarts y su vista *Marcador*.
 3. Toca el botón de pantalla completa arriba a la derecha del marcador: llena la pantalla y la mantiene encendida. Donde el navegador no pueda mantenerla encendida, como en una dirección con `http://`, desactiva el apagado automático de la pantalla de la tableta; consulta [pantalla completa](scoreboard.md#full-screen).
+4. Toca **Locutor** arriba si la pantalla debe decir los puntos y los ganadores. Hasta entonces, no habla.
 
-La [guía del marcador](scoreboard.md#set-up-the-screen) tiene los detalles y las opciones, como el locutor.
+La [guía del marcador](scoreboard.md#set-up-the-screen) tiene los detalles y las opciones.
 
 ## 7. Jugar tu primera partida
 

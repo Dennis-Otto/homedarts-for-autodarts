@@ -379,6 +379,7 @@ export default {
   "caller_helper": "Calls scores, checkouts and winners. The Caller button on the scoreboard turns it on and off on each screen.",
   "caller_on": "Caller on",
   "caller_hint": "Tap to switch the caller on or off",
+  "caller_tip": "Tap {caller}: it calls the scores and the winners.",
   "caller_no_voice": "No voice",
   "caller_no_voice_hint": "This device has no voice of its own, as in the app of Home Assistant on Android. Record one in the settings of the caller, once for all screens.",
   "caller_robot_hint": "This device speaks like a robot. Home Assistant can record a voice that sounds like a person, once for all screens.",

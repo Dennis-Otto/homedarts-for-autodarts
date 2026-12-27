@@ -323,13 +323,14 @@ export function eveningView(practice) {
     legs: finite(legs) ?? 0,
     matches: finite(matches) ?? 0,
     players: players
-      .map(({ key, name, bot, guest, player, legs: won, matches: games, highest_visit: highest }) => ({
+      .map(({ key, name, bot, guest, seat, player, legs: won, matches: games, highest_visit: highest }) => ({
         name: named(name),
         // One line for all the bots of the evening, called as the one that plays now.
         ...botOf({ bot, bot_name: finite(player) === null ? null : plays?.name }),
-        // A guest without a name is called as on the scoreboard, and has a number once the seat is gone.
+        // A guest without a name is called as on the scoreboard, also once the match is over, and has a
+        // number of the evening where somebody else is called so now.
         guest: finite(guest),
-        seat: finite(player),
+        seat: finite(seat) ?? finite(player),
         legs: finite(won) ?? 0,
         matches: finite(games) ?? 0,
         highest: finite(highest),

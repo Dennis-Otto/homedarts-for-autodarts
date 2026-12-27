@@ -95,7 +95,7 @@ Every screenshot of the documentation is in [`docs/images/en`](https://github.co
 
 Playing on stream? The scoreboard is an overlay for OBS Studio, Streamlabs and every other software with a browser source: the score, the checkout route and the darts of the visit along the bottom of your picture, in its top-left corner or across all of it, see-through or on a key colour. It fills the window by itself and shows nothing between games. The highlight photo records each 180 or big checkout as a clip as well, from a few seconds before the dart, ready to cut.
 
-<img src="images/en/scoreboard-overlay.png" alt="The stream overlay along the bottom of the picture of the board: Practice 501, Alex at the board with the route T20 D12, Sam, and beside them the darts of the visit" width="760">
+<img src="images/en/scoreboard-overlay.png" alt="The stream overlay along the bottom of the picture of the board: 501, Alex at the board with the route T20 D12, Sam, and beside them the darts of the visit" width="760">
 
 - [Set up the stream overlay](scoreboard.md#stream-overlay): a user for OBS, the view `…/overlay` of the automatic dashboard and a browser source of 1920 × 1080.
 - [Record clips of your highlights](automations.md#highlight-clips) with the camera of your stream.

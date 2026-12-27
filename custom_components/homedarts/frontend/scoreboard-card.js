@@ -887,6 +887,47 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     min-height: 60px; padding: 0 clamp(20px, 3cqi, 40px); font-size: clamp(17px, 2.3cqi, 26px); font-weight: 800;
     color: #fff; background: var(--ad-accent-fill); border-color: var(--ad-accent-fill);
   }
+  /* A phone that lies down has the height for a few games only: the game on the board and the
+     start take one line each. */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .lobby { row-gap: 8px; }
+    .lobby-games, .lobby-setup { gap: 8px; }
+    .lobby .section-label { margin-bottom: 4px; }
+    .lobby .mode { min-height: 44px; }
+    /* What is played has two lines, and the buttons take two as well where they need them: a
+       tournament has three. */
+    .lobby-now { grid-template-columns: auto minmax(min-content, 1fr) auto; align-items: center; gap: 4px 12px; padding: 2px 2px 2px 14px; }
+    .lobby-now > .section-label { margin: 0; white-space: nowrap; }
+    .now-title { line-height: 1.2; }
+    .now-title > * { display: inline-block; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+    .now-title > .muted { font-size: 12px; }
+    .now-actions { flex-wrap: nowrap; gap: 6px; }
+    .lobby .now-actions > button { padding: 0 8px; font-size: 14px; line-height: 1.15; }
+    .now-opened { grid-column: 1 / -1; padding-block-end: 8px; }
+    .lobby :is(.now-actions, .lobby-actions) > button { min-height: 44px; }
+    .lobby-actions { flex-wrap: nowrap; padding-block: 6px calc(6px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+    .lobby-actions > .lobby-hint { flex: 1 1 0; min-width: 0; font-size: 14px; line-height: 1.2; }
+    .lobby-actions > .lobby-who { flex: 1 1 0; }
+    .lobby-actions:has(> .lobby-hint) > .lobby-who { display: none; }
+    .lobby-actions > .start { flex: 0 0 auto; }
+  }
+  @media (max-height: 500px) and (max-width: 740px) and (orientation: landscape) {
+    .lobby-now { grid-template-columns: minmax(min-content, 1fr) auto; }
+    .lobby-now > .section-label { display: none; }
+  }
+  /* The lowest of them have no height for that line, the choice between a match and a tournament and
+     the name of the first group as well, which X01 says with its numbers: a screen reader has it. */
+  @media (max-height: 350px) and (orientation: landscape) {
+    .lobby:has(> .lobby-now), .lobby-now + .lobby-games { row-gap: 4px; }
+    .lobby-now + .lobby-games > .lobby-mode + .lobby-group > .section-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .lobby-now + .lobby-games > .lobby-mode + .lobby-group .game { min-height: 44px; padding-block: 2px; }
+  }
+  /* With its keyboard open, there is a name to type and no room for a bar above it, and the page
+     scrolls it to below the toolbar of Home Assistant. */
+  @media (max-height: 240px) and (orientation: landscape) {
+    .lobby-actions { position: static; }
+    .lobby-name { scroll-margin-top: var(--header-height, 56px); }
+  }
   /* Idle mode: panels in turn, faded in unless the device asks for less motion. */
   .idle-panel { display: flex; flex-direction: column; gap: clamp(8px, 1.6cqi, 20px); animation: ad-fade .6s ease both; }
   @keyframes ad-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -1288,7 +1329,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .scoreboard.full.with-pad.board-pad > .pad-area { align-self: stretch; }
   .scoreboard.full .pad.on-board {
     flex: 1 1 0; min-height: 0;
-    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(160px, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(min-content, 1fr) auto auto;
     grid-template-areas: "label view" "board board" "hint hint" "extra extra";
   }
   .scoreboard.full .pad.on-board > .pad-head { display: contents; }
@@ -1966,6 +2007,7 @@ export function scoreboardCard(PadCard) {
                 <div class="heading">
                   <div class="title"></div>
                   <div class="muted meta"></div>
+                  ${this._caller.tip.html()}
                 </div>
                 ${this._keypadToggleHtml()}
                 <div class="header-actions">
@@ -2674,8 +2716,8 @@ export function scoreboardCard(PadCard) {
       };
     }
 
-    // The players who may leave the match on the board, one without a name by the number of
-    // the seat: those of a team stay, and so does the last opponent.
+    // The players who may leave the match on the board, one without a name by the number that
+    // the scoreboard calls them: those of a team stay, and so does the last opponent.
     _leavers(view) {
       if (view.mode === "drill") return [];
       const { teams, bot, game, phase, scores } = this._state("practice").attributes;
@@ -2683,9 +2725,9 @@ export function scoreboardCard(PadCard) {
       const killer = game === "killer" && phase !== "choose";
       const players = scores.filter((score) => score.player !== bot?.player && !(killer && score.lives === 0));
       if (killer ? players.length < 2 : scores.length < 3) return [];
-      return players.map(({ name, player }) => ({
-        value: name || String(player),
-        label: name || `${this._t("score_player")} ${player}`,
+      return players.map(({ name, player, place = player }) => ({
+        value: name || String(place),
+        label: name || `${this._t("score_player")} ${place}`,
       }));
     }
 
@@ -3091,6 +3133,8 @@ export function scoreboardCard(PadCard) {
       const result = this._planResult(view, visit);
       this._follow(visit, view, summary, result);
       this._running = gameState(view) === "running";
+      const played = [gameState(view) !== "none", this._tournamentRunning(), this._idle, result].some(Boolean);
+      this._caller.tip.show({ played, darts: visitThrows(visit).length });
       const games = this._lobbyGames();
       this._wear();
       if (!games.length) {

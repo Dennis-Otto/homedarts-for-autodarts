@@ -404,7 +404,7 @@ In detail:
 - **Also for the bot:** A leg or match the bot wins in a team match plays anyway, because its partner at the board wins it, too.
 - **Pause the detection during effects:** The daily goal never pauses it, because it is reached in the middle of a visit, and neither does a new best session average, which comes when a training session ends.
 
-The actions can use `moment` (`game_start`, `maximum`, `high_finish`, `bust`, `leg`, `match`, `personal_best`, `daily_goal`, `bull_off`, `achievement`, `tournament`, `takeout` or `board_clear`), `who` (the player's name, the word for the bot, or "Player 2"; empty at the start of a game), `player`, `score` (of a 180), `checkout` (of a won leg) and `trigger.to_state.attributes` for every detail of the [board event](entities.md#board-events). See [light show with WLED and other lights](#light-show-with-wled-and-other-lights).
+The actions can use `moment` (`game_start`, `maximum`, `high_finish`, `bust`, `leg`, `match`, `personal_best`, `daily_goal`, `bull_off`, `achievement`, `tournament`, `takeout` or `board_clear`), `who` (the player's name, the word for the bot, or "Player 2"; empty at the start of a game), `player` (the [number of the seat](entities.md#board-events)), `score` (of a 180), `checkout` (of a won leg) and `trigger.to_state.attributes` for every detail of the [board event](entities.md#board-events). See [light show with WLED and other lights](#light-show-with-wled-and-other-lights).
 
 ### Walk-on music
 
@@ -458,7 +458,7 @@ In detail:
 
 - **Score:** Empty leaves the display alone during the game; after a moment, the clock comes back at once.
 
-An empty message stays silent. The score can use `remaining`, `checkout` (the route), `leave` and `setup` (where to aim without a checkout), `points`, `target`, `who`, `player`, `players` and `game`; the moments `who`, `team`, `score`, `remaining`, `checkout` (the score checked out), `darts` and `average`.
+An empty message stays silent. The score can use `remaining`, `checkout` (the route), `leave` and `setup` (where to aim without a checkout), `points`, `target`, `who`, `player` (the [number of the seat](entities.md#board-events)), `players` and `game`; the moments `who`, `team`, `score`, `remaining`, `checkout` (the score checked out), `darts` and `average`.
 
 ### Start a game by voice
 
@@ -1154,7 +1154,10 @@ actions:
       message: >-
         {% set event = trigger.to_state.attributes %}
         {# In a team match, the team wins the leg. #}
-        {% set player = event.team_name or event.name or 'Player ' ~ event.player %}
+        {# A player without a name has a place where the scoreboard calls them by
+           another number than the one of their seat. #}
+        {% set number = event.get('place', event.player) %}
+        {% set player = event.team_name or event.name or 'Player ' ~ number %}
         {% if event.event_type == 'leg_won' %}
           Game shot, and the leg, {{ player }}, in {{ event.darts }} darts.
         {% else %}
@@ -1181,10 +1184,12 @@ triggers:
 actions:
   - action: notify.mobile_app_phone
     data:
-      title: "{{ trigger.to_state.attributes.name or 'Player ' ~ trigger.to_state.attributes.player }} wins"
+      title: >-
+        {% set event = trigger.to_state.attributes %}
+        {{ event.name or 'Player ' ~ event.get('place', event.player) }} wins
       message: >-
         {%- for player in trigger.to_state.attributes.summary %}
-        {{ player.name or 'Player ' ~ player.player }}: legs {{ player.legs }}
+        {{ player.name or 'Player ' ~ player.get('place', player.player) }}: legs {{ player.legs }}
         {%- if player.get('average') is not none %}, average {{ player.average }}{% endif %}
         {%- if 'scores_180' in player %}, 180s {{ player.scores_180 }}{% endif %}
         {%- if player.get('checkout_rate') is not none %}, checkout {{ player.checkout_rate }} %{% endif %}

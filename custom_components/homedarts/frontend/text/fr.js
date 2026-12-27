@@ -376,6 +376,7 @@ export default {
   "caller_helper": "Annonce les scores, les finishs et les vainqueurs. Le bouton Annonceur du tableau des scores l'active et le coupe sur chaque écran.",
   "caller_on": "Annonceur activé",
   "caller_hint": "Touchez pour activer ou désactiver l'annonceur",
+  "caller_tip": "Touchez {caller}\u00a0: il annonce les points et les gagnants.",
   "caller_no_voice": "Pas de voix",
   "caller_no_voice_hint": "Cet appareil n'a pas de voix, comme dans l'application Home Assistant sur Android. Enregistrez-en une dans les réglages de l'annonceur, une seule fois pour tous les écrans.",
   "caller_robot_hint": "Cet appareil parle comme un robot. Home Assistant peut enregistrer une voix qui ressemble à une personne, une seule fois pour tous les écrans.",

@@ -53,8 +53,8 @@ const tournament = (attributes = {}) => ({
   },
 });
 
-const setup = (states = {}, { names = ["Alex", "Sam", "Kim"], config = {} } = {}) => {
-  const hass = makeHass({ states: { ...READY, ...BOARD, ...states }, device: { primary_config_entry: "entry-1" } });
+const setup = (states = {}, { names = ["Alex", "Sam", "Kim"], config = {}, language = "en" } = {}) => {
+  const hass = makeHass({ states: { ...READY, ...BOARD, ...states }, device: { primary_config_entry: "entry-1" }, language });
   names.forEach((name, index) => {
     const id = `text.dartboard_practice_player_${index + 1}`;
     hass.entities[id] = { entity_id: id, platform: "homedarts", device_id: DEVICE, translation_key: "practice_player" };
@@ -83,7 +83,7 @@ const type = (card, field, value, key) => {
 test("a player leaves the match on the board, and the others play on", async () => {
   const { hass, card } = setup(practice(["Alex", "", "Kim"]));
   open(card);
-  assert.equal(text(card, ".now-title"), "Practice 501");
+  assert.equal(text(card, ".now-title"), "501");
   assert.equal(text(card, ".lobby-hint"), "A game is being played: the start ends it.");
   tap(card, "now", "leave");
   assert.equal(text(card, ".now-opened p"), "Tap the player. The others play on from where they are.");
@@ -97,6 +97,31 @@ test("a player leaves the match on the board, and the others play on", async () 
   assert.deepEqual(asked(hass), [["withdraw_player", { config_entry_id: "entry-1", player: "2" }]]);
   assert.equal(text(card, ".said"), "2 has left the match.");
   assert.equal($(card, ".lobby"), null);
+});
+
+test("a guest keeps the number that they began the match with, in every place of the scoreboard", async () => {
+  // Player 2 has gone home: Player 4 sits in the third seat.
+  const place = (index) => (index === 2 ? { place: 4 } : {});
+  for (const [language, called] of [
+    ["en", "Player 4"],
+    ["de", "Spieler 4"],
+  ]) {
+    const up = practice(["Mara", "Lea", ""], { player: 3 }, place);
+    const { hass, card } = setup(up, { names: ["Mara", "Lea", ""], language });
+    assert.deepEqual($$(card, ".main .player .name").map((name) => name.textContent.trim()), ["Mara", "Lea", called]);
+    // They leave by it as well.
+    open(card);
+    tap(card, "now", "leave");
+    assert.deepEqual(chips(card, "leave"), ["Mara", "Lea", called]);
+    tap(card, "leave", "4");
+    tap(card, "leave", "4");
+    await settle();
+    assert.deepEqual(asked(hass), [["withdraw_player", { config_entry_id: "entry-1", player: "4" }]]);
+  }
+  const throws = [{ player: 1, name: "Mara", hit: "MISS" }, { player: 2, name: "Lea", hit: "MISS" }, { player: 3, name: null, place: 4 }];
+  const states = { ...READY, ...practice(["Mara", "Lea", ""], { player: 3, bull_off: { player: 3, throws } }, place) };
+  const live = mount("homedarts-card", makeHass({ states }));
+  assert.match(text(live, ".practice-meta"), /^Player 4 /);
 });
 
 test("why a player can't leave shows in the screen", async () => {

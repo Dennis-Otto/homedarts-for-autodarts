@@ -109,7 +109,7 @@ In detail:
 - **`tournament_match_finished`:** `format`, `game`, `matches`, `match` (its number in the order of play), `round`, `stage` (one of the stages of *Tournament*), `group` (`A` to `H`, only in the groups), `players`, `winner`, `loser` (both none for a draw), `draw` (`true` for a [drawn match](games.md#best-of-and-draws)), `legs` and `sets` of both players, `next` (the players of the next match of the board, none after the last one), on several boards `board` (the name of the board that played it); the board that holds a tournament on several boards announces the matches of all its boards.
 - **`tournament_player_withdrawn`:** `format`, `game`, `matches`, `name`, `walkovers` (the matches that go to the opponents with it), `withdrawn` (all players who left, in that order).
 - **`tournament_player_joined`:** `format`, `game`, `matches`, `name`, `returned` (`true` for a player who had left, `false` for one who came late), `players` (everybody in the tournament), `withdrawn` (those who are still gone).
-- **`player_left`:** `game`, `name` (none for a player without one), `player` (the seat until then), `players` (how many play on).
+- **`player_left`:** `game`, `name` (none for a player without one), `player` (the seat until then), `players` (how many play on). The players behind move up a seat. One without a name keeps the number that they are called by, which these events and `scores` have in `place` from then on, where it isn't the `player`: *Player 4* in the third seat has `player: 3` and `place: 4`.
 - **`achievement_unlocked`:** `player` (the seat 1–8 of the player at the board, or none), `name`, `achievement` (for example `maximum`), `tier` (1–4), `tiers` (how many the achievement has) and `threshold` (the value of the tier, for example 10 for ten 180s).
 - **`form_improved`:** `name` (none for whoever plays without one), `skills` (what got better: `scoring`, `numbers`, `doubles` or `checkouts`), `practise_next` (the skill to practise next), `level`, `level_before` and `level_now` as in [*Practise next*](#practise-next), and `call`, such as *Alex gets better: doubles.* Each skill comes at most once in 28 days.
 
@@ -118,6 +118,8 @@ In detail:
 `score` is what the darts of a visit scored on the board. In an X01 game, `scored` is what comes off the score: `0` for a visit that busts and for darts before the opening double. `bust: true` marks a visit that busts, also in [Gotcha](games.md#gotcha), and `won: true` one that wins the leg. The blueprints count a visit by `scored` where it is there, so 140 points that bust are no high score.
 
 `call` is what a caller says at the events that bring it, in the language of Home Assistant, for example *Sam, you require 81*, *No score* or *Treble 20*; empty for a turn that a caller lets pass in silence. `weekly_report` brings its `title` and a `summary` of the week in that language. The [callers and the weekly report](automations.md#calls-in-the-language-of-home-assistant) say them by default.
+
+**The number of a player** is that of the seat, counted from 1 in the order of play: `player`, `starter`, `next_player`, `winners`, `seat`, `by`, `other`, `after` and `bot_player` in the events, the attributes and [what the last visits did](#what-the-last-visits-did). Once somebody has [left the match](games.md#a-player-leaves), it can be another one than on the scoreboard: the players behind move up a seat, and one without a name is still called by the number that they began with. This number is in `place`, beside the empty `name` and only where it isn't the `player`, so a message of your own writes `'Player ' ~ event.get('place', event.player)`. Two go by the number on the scoreboard themselves: the `player` of [`homedarts.withdraw_player`](#take-a-player-out-homedartswithdraw_player) and the `seat` of a guest in the [evening](#the-evening-so-far).
 
 Events of the [bot](#bot)'s seat carry `bot: true`, its first name in `bot_name` and no `name`, from its darts to a leg or match it wins. Events are never replayed after a restart or reconnection. See [automations](automations.md) for examples.
 
@@ -318,10 +320,10 @@ In detail:
 - **Practice target:** In the checkout training, the target is the score to check out; Wild Mouse also shows `D` or `T` for any double or triple. Attributes: `drill`, `name` (who trains, if the player has a name), `finished`, `visit`, `progress` and `targets`, `darts`, `hits`, `hit_rate`, the [personal best](#personal-bests-streak-and-daily-goal) of the game as `best`, and `results` with the last 10 results, which the recorder does not store. Bob's 27 adds `score`; the checkout training and the 121 checkout add `remaining`, `checkout`, `bust`, `won`, `attempt_visit`, `attempt_visits`, `attempts`, `successes` and `rate`; Catch 40 adds `score`, `checkouts` and the same values of the number being checked out; the JDC Challenge adds `part`, `score` and `parts`, the singles training `score`, and 99 at treble 20 `score` and `average`.
 - **Practice checkout rate:** A dart counts at a double when one double could finish the score: 2 to 40 when even, or 50. Only with double out.
 - **Practice players:** Choosing X01, a Cricket or a training game leaves the first four. A change starts a new match.
-- **Practice player *N*:** A name that another player in the game already has, in any case, is refused; a player slot outside the game, beyond *Practice players* or on the bot's seat, gives such a name up. Attribute `seat`: the number of the player, by which the cards seat the name even under an entity ID of your own.
+- **Practice player *N*:** A name that another player in the game already has, in any case, is refused; a player slot outside the game, beyond *Practice players* or on the bot's seat, gives such a name up. Attribute `seat`: the number of the player, by which the cards seat the name even under an entity ID of your own. It counts the seats, also after somebody has [left the match](games.md#a-player-leaves): *Player 4* in the third seat gets a name in *Practice player 3*.
 - **Practice in mode:** A change starts a new match.
 - **Practice out mode:** Before the first dart of a leg a change applies at once; during a leg it applies from the next leg, so the leg in progress keeps its rules.
-- **Practice start score player *N*:** A change of the score that a player of the X01 match on the board starts from starts a new match; every other game goes on. Attribute `seat` (see the names).
+- **Practice start score player *N*:** A change of the score that a player of the X01 match on the board starts from starts a new match; every other game goes on. Attribute `seat` (see the names); it counts the seats as they do.
 - **Practice Round the World order:** A change starts a game of Round the World anew.
 
 ### Attributes of Practice remaining score
@@ -331,7 +333,7 @@ In detail:
 - **The game and its rules:** `game`, `double_out` (the rule of the leg in progress), `double_in`, `in_mode`, `out_mode`, `bull_mode`, `max_rounds`, `players`, `legs_to_win` and `sets_to_win`.
 - **The match:** `match`, a number that goes up with every new match, and `fresh`, which is `true` until its first dart.
 - **The leg:** `leg`, its number in the match, from 1, which also counts a leg that ended in a tie (in a training game, how often it was started), `starter`, the player who threw first in it, `round` (from 1), `darts` and `average`, and `start`, the start score of the player at the board.
-- **The player at the board:** `player`, `name` and `opened` (has opened with double in, or plays without it).
+- **The player at the board:** `player`, `name`, `place` (as with every player below) and `opened` (has opened with double in, or plays without it).
 - **The visit:** `visit_id`, a number that goes up with every visit and comes back when the visit is undone, `visit` (its segments), `checkout`, `setup` (the [setup hint](#setup-hints) where no checkout exists), `bust`, `won`, `worth`, what the visit is worth in the game so far, with each dart in `darts`, as [below](#what-the-last-visits-did), and `undo`, which is `true` while [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) can take the last visit back.
 - **The result:** `winner` (the player who won the match, until the next dart), `draws` (whether the tournament match can end in a draw) and `draw` (it did, until the next dart). `result` says who won the leg from the dart that decides it, and none while the leg goes on: `decides` (`leg`, `set` or `match`, the most that the leg decides), `winners` (the players who won, both partners of a team, nobody in a draw), `draw`, and `final`, which is `false` until the darts are pulled, as a correction can still take it back. The winner isn't always the player at the board: in Killer and in Cut-Throat, a dart can make somebody else win.
 - **What is at stake,** in `stakes`: the most that the next dart can decide for the player at the board or their team, `leg`, `set` or `match`, and none while no single dart can. It counts a dart that wins the leg, such as the double that is left in X01, the last life in Killer or the last number in Cricket for whoever isn't behind on points, and the last dart of a leg's last round. A dart that makes somebody else win is none, and `match` can also be the end of a [match that is drawn](games.md#best-of-and-draws). There is none in a bull-off, once the visit is complete, and in the training games, also for the last dart of a checkout there. `stakes_beds` lists every bed that does it, such as `D20`, or `S20` and `D10` with straight out, and `MISS` where the last dart of the last round wins anywhere.
@@ -342,7 +344,7 @@ In detail:
 - **The darts of the players,** in `darts_worn`, by their seats: `color`, `face` and `hat` of [the dart that each of them wears](tricks.md#your-own-dart), `now` with `hot`, `plaster` or `sleepy`, and `earned` with `cape`.
 - **What the last visits did,** in `moments`: [every dart, visit and leg as a fact](#what-the-last-visits-did).
 - **What the evening has brought,** in `evening`: [who has won what, over all games](#the-evening-so-far).
-- **Every player,** in `scores`: `player`, `name`, `remaining`, `opened`, `start`, `legs` (in the current set, or the deciding set of a finished match), `sets`, `match_legs` (legs of the whole match), the match `average`, in a team match the `team`, and `key`, which stays the same for a player to the end of the match, also when the players behind somebody who left move up or a player gets another name, and `lead`, which says from 0 to 1 how far the player is ahead in the leg: how many good visits the best of the others needs to catch up, where 1 is five of them, or the whole leg where that is shorter ([what a good visit is](how-it-works.md#how-a-game-stands)).
+- **Every player,** in `scores`: `player`, `name`, `remaining`, `opened`, `start`, `legs` (in the current set, or the deciding set of a finished match), `sets`, `match_legs` (legs of the whole match), the match `average`, in a team match the `team`, and `key`, which stays the same for a player to the end of the match, also when the players behind somebody who left move up or a player gets another name, `place` for a player without a name who is [called by another number](#board-events) than the one of the seat, and `lead`, which says from 0 to 1 how far the player is ahead in the leg: how many good visits the best of the others needs to catch up, where 1 is five of them, or the whole leg where that is shorter ([what a good visit is](how-it-works.md#how-a-game-stands)).
 - **Teams,** in `teams` in a [team match](#teams-and-start-scores), otherwise none: `team`, `name` and `players` of both.
 - **The [bot](#bot),** in `bot`: its `player`, the `level` it plays now, and [who it is and what it is doing](#bot), otherwise none. Its entries in `scores`, in the `throws` of the bull-off and in the `players` of the summary carry `bot: true` and its first name in `bot_name`; their `name` stays empty, as it isn't a player.
 - **A bull-off,** in `bull_off`: the `player` at the board, `rethrow`, `by_distance` and `throws` with `player`, `name`, `hit` and `distance`.
@@ -411,14 +413,14 @@ evening:
   leaders: ["1"]
   players:
     - {key: "1", name: Alex, player: 1, legs: 4, matches: 2, highest_visit: 140}
-    - {key: "2", name: null, guest: 1, player: 2, legs: 3, matches: 1, highest_visit: 57}
+    - {key: "2", name: null, guest: 1, seat: 2, player: 2, legs: 3, matches: 1, highest_visit: 57}
   tricks:
     - {trick: breakfast, mood: fail, level: normal, key: "2", times: 2, golden: false, at: 1766523600120}
   moments:
     - {type: visit_140, key: "1", times: 1, value: 140, at: 1766523604310}
 ```
 
-- **`players`** has everybody who took part, with the legs and matches that they have won against somebody, and the highest visit in X01 and in the training *99 at treble 20*. `key` stays the same for the whole evening, in another seat and with another name, so go by it to find a player in the lists below. `player` is the seat in the game being played, or none, and `dart` the [dart](tricks.md#your-own-dart) of the player. A guest without a name has a number in `guest`, and keeps the evening when the seats move, as with a rematch, or when the guest gets a name in the middle of a match or right after it. The bot has `bot: true`.
+- **`players`** has everybody who took part, with the legs and matches that they have won against somebody, and the highest visit in X01 and in the training *99 at treble 20*. `key` stays the same for the whole evening, in another seat and with another name, so go by it to find a player in the lists below. `player` is the seat in the game being played, or none, and `dart` the [dart](tricks.md#your-own-dart) of the player. A guest without a name has a number in `guest`, and in `seat` the number that the scoreboard calls them by, *Player 2*. It stays until the match ends, also once they have left it, and is empty when another guest is called so in a later match. They keep the evening when the seats move, as with a rematch, or when the guest gets a name in the middle of a match or right after it. The bot has `bot: true`.
 - **`leaders`** has the keys of those who have won the most matches, and of those the most legs: several while they are level, and none where all are.
 - **`last`** is the time of the last visit: six hours after it, the evening is over.
 - **`tricks`** has the last 24 [surprises](tricks.md) of each `level`, once for each player, and **`moments`** the last 32 big moments, once for each player: `visit_100`, `visit_140` and `visit_180` for so many points or more, `finish_100` for a finish of 100 or more, `nine_marks` in Cricket, `shanghai`, and `knockout` for whoever puts somebody out in Killer. `times` counts all of the evening, `at` is the time of the last one in milliseconds, and `value` the best of them.
@@ -1404,7 +1406,7 @@ Takes a player who has to go home out of the tournament or the match being playe
 
 | Field | Values | Description |
 | --- | --- | --- |
-| `player` | text | The player name, in any upper and lower case, or for a player of a match without a name the number of the seat, such as `3`; required |
+| `player` | text | The player name, in any upper and lower case, or for a player of a match without a name the number that the scoreboard calls them by, such as `3`; required |
 | `config_entry_id` | HomeDarts entry | Only needed with more than one board |
 
 ```yaml
@@ -1413,11 +1415,13 @@ data:
   player: Sam
 ```
 
+**By number:** once somebody has left, a player without a name keeps the number, but not the seat: *Player 4* in the third seat is `4` here, not `3`. An automation that takes the number from an event or an attribute gives `place`, and `player` only where there is no `place`; see [the number of a player](#board-events).
+
 The action fails with a clear message when nothing is being played, when the player doesn't play in it, when the player has no match left in the tournament, in a team match, and when only one player would be left. **Response:** with `response_variable`, `withdrawn` and a `message`, such as "Sam has left. Alex, you require 341."
 
 ### Join a tournament: `homedarts.join_tournament`
 
-Brings a player into the tournament being played: one who left it comes back, and anybody else joins late, in every format; see [the rules](games.md#a-player-comes-late-or-comes-back). It takes the same fields as [`homedarts.withdraw_player`](#take-a-player-out-homedartswithdraw_player).
+Brings a player into the tournament being played: one who left it comes back, and anybody else joins late, in every format; see [the rules](games.md#a-player-comes-late-or-comes-back). It takes the same fields as [`homedarts.withdraw_player`](#take-a-player-out-homedartswithdraw_player), but always a name.
 
 ```yaml
 action: homedarts.join_tournament

@@ -77,7 +77,7 @@ test("the overlay shows the game on plates of its own, without the card and its 
   assert.deepEqual(stageOf(card), ["chroma", "lower_third", "#00FF00"]);
   assert.equal($(card, ".scoreboard").className, "scoreboard overlay");
   // The game, its format, the scores, the route of the player at the board and the visit.
-  assert.equal(text(card, ".title"), "Practice 501");
+  assert.equal(text(card, ".title"), "501");
   assert.equal(text(card, ".meta"), "2 legs to win a set");
   assert.deepEqual(
     $$(card, ".player .big").map((big) => big.textContent),

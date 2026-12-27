@@ -46,6 +46,7 @@ import {
   utter,
 } from "./caller-voice.js";
 import { passes } from "./caller-queue.js";
+import { CALLER_TIP_CSS, CallerTip } from "./caller-tip.js";
 import { BANDS, BED, bedOf, directed, isModest, isOver, RESULTS, soundsOfShow, victorySheet } from "./direction.js";
 import { Listener } from "./listener.js";
 import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingBook, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
@@ -70,7 +71,7 @@ const HOSTED = /^say_[a-z]+_host_/;
 const TAP_HINT = 12_000;
 const BETTER_VOICE = ["scoreboard.html#a-better-voice", "de/scoreboard.html#eine-bessere-stimme"];
 
-export const CALLER_CSS = `
+export const CALLER_CSS = `${CALLER_TIP_CSS}
   /* After a reload, the browser wants a tap before it lets the page sound: any one will do. This
      one takes it for itself, as what lies below may enter a dart. It lies below the numbers, which
      nobody has to do without, and beside a keypad over the heading, where no key is. */
@@ -126,6 +127,7 @@ export class CardCaller {
     // The saying that the thumb bans, and what hides it.
     this.said = null;
     this.thumb = null;
+    this.tip = new CallerTip(card);
     // Whether the pack has the words of the host, and what Home Assistant knows of this page.
     this.hosts = false;
     this.listener = new Listener();
@@ -219,6 +221,7 @@ export class CardCaller {
       tap: part(".sound-hint"),
       ban: part(".saying-ban"),
     };
+    this.tip.built(root);
     this.parts.ban?.addEventListener("click", () => this.ban());
     this.parts.button?.addEventListener("click", () => this.toggle());
     this.parts.tap.addEventListener("click", () => this.touch());
@@ -240,6 +243,7 @@ export class CardCaller {
     document.removeEventListener("visibilitychange", this.seen);
     clearTimeout(this.tapping);
     if (this.parts) this.parts.tap.hidden = true;
+    this.tip.leave();
     this.offer(null);
     this.quiet();
     this.listen(false);
@@ -290,6 +294,7 @@ export class CardCaller {
       icon.textContent = on ? "🔊" : "🔇";
       label.textContent = this.t(dumb ? "caller_no_voice" : "caller");
     }
+    this.tip.show();
     hint.hidden = !this.hint;
     if (this.hint) this.card._text(words, this.t(this.hint));
     // Once for a page, and not for ever: a screen without a touch would never get rid of it.
@@ -335,6 +340,7 @@ export class CardCaller {
   // Any tap or key on the card gives back the sound that somebody wanted here, without a word:
   // it was meant for something else.
   touch() {
+    this.tip.touch();
     if (this.wants && soundTapped() && this.config.caller) utter(" ", this.lang);
   }
 

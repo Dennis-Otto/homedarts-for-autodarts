@@ -505,9 +505,9 @@ def test_everybody_keeps_a_key_for_the_whole_evening():
     assert won(evening) == {"Alex": (0, 0), "guest 1": (1, 1), "guest 2": (0, 0)}
     names = called(evening)
 
-    def seats() -> dict[str, int | None]:
+    def seats(of: str = "player") -> dict[str, int | None]:
         now = made.snapshot()["evening"]
-        return {names[one["key"]]: one["player"] for one in now["players"]}
+        return {names[one["key"]]: one.get(of) for one in now["players"]}
 
     assert seats() == {"Alex": 1, "guest 1": 2, "guest 2": 3}
     # In the rematch, everybody moves up a seat: Player 2 is Player 1 now.
@@ -518,12 +518,45 @@ def test_everybody_keeps_a_key_for_the_whole_evening():
     visits(made, "S1")
     made.leave(1)
     assert seats() == {"Alex": 2, "guest 1": 1, "guest 2": None}
+    # What the scoreboard called a guest stays theirs, also of the one who left.
+    assert seats("seat") == {"Alex": None, "guest 1": 1, "guest 2": 2}
     # Player 1 has a name now, which is another one later, and is still the same.
     assert made.rename(0, "Kim") and made.rename_player("Kim", "Bea")
     evening = made.snapshot()["evening"]
     assert won(evening) == {"Alex": (0, 0), "Bea": (1, 1), "guest 2": (0, 0)}
     (winner,) = {one["key"] for one in evening["moments"]}
     assert names[winner] == "guest 1" and called(evening)[winner] == "Bea"
+
+
+def test_a_guest_keeps_the_number_until_the_match_ends():
+    made = game("501", "Mara", "", "Lea", "")
+    for _ in range(4):
+        evening = visits(made, "S20")
+    names = {one["key"]: one["name"] or one["seat"] for one in evening["players"]}
+    assert list(names.values()) == ["Mara", 2, "Lea", 4]
+
+    def shown() -> dict[str | int, str | int | None]:
+        now = made.snapshot()["evening"]
+        return {names[one["key"]]: one["name"] or one["seat"] for one in now["players"]}
+
+    # Player 2 goes home: nobody else has another number for it.
+    made.leave(1)
+    assert shown() == {"Mara": "Mara", 2: 2, "Lea": "Lea", 4: 4}
+    stored = json.loads(json.dumps(made.stored()))
+    made = PracticeGame()
+    made.restore(stored)
+    assert shown() == {"Mara": "Mara", 2: 2, "Lea": "Lea", 4: 4}
+    # The next match counts anew: Player 4 sits in the third seat.
+    made.new_match()
+    assert shown() == {"Mara": "Mara", 2: 2, "Lea": "Lea", 4: 3}
+    # In another one, their number is the one that Player 2 had, who is a guest of the
+    # evening from now on, before a dart is thrown and after it.
+    made.leave(0)
+    made.new_match()
+    assert shown() == {"Mara": "Mara", 2: None, "Lea": "Lea", 4: 2}
+    visits(made, "S20", "S20")
+    made.set_players(1)
+    assert shown() == {"Mara": "Mara", 2: None, "Lea": "Lea", 4: 2}
 
 
 def test_a_training_in_the_first_seat_sends_the_guest_to_another():

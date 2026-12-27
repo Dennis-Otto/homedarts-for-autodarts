@@ -366,11 +366,12 @@ test("a recorded pack says every call, also those that darts-caller has no sound
     [{ kind: "setup", leave: 32, players: 2, player: 1, name: "Kim" }, "kim", "leave_yourself", "c_32"],
     // Players without a name, and the bot.
     [{ kind: "require", remaining: 40, players: 2, player: 2, name: null }, "player_2", "yr_40"],
+    [{ kind: "require", remaining: 40, players: 3, player: 2, place: 3, name: null }, "player_3", "yr_40"],
     [{ kind: "require", remaining: 40, players: 2, player: 2, bot: true }, "bot", "yr_40"],
   ]) {
     assert.deepEqual(sounds(call, ...keys), keys, JSON.stringify(call));
     // A pack without the sound of the call leaves it whole to the browser's voice.
-    const own = keys.filter((key) => !["sam", "kim", "bot", "player_2"].includes(key));
+    const own = keys.filter((key) => !["sam", "kim", "bot", "player_2", "player_3"].includes(key));
     assert.equal(sounds(call, ...keys.filter((key) => key !== own[0])), undefined, JSON.stringify(call));
   }
   assert.deepEqual(sounds({ kind: "tournament_won", name: "Kim" }, "wins_tournament"), [{ text: "Kim" }, "wins_tournament"]);

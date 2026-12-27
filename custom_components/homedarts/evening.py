@@ -47,11 +47,13 @@ FOR_POINTS = "treble_20"
 
 
 class Seat(NamedTuple):
-    """Who sits in a seat, counted from 0: the name, None without one, or the bot."""
+    """Who sits in a seat, counted from 0: the name, None without one, or the bot, and
+    the number that the scoreboard calls a guest by, from 1."""
 
     place: int
     name: str | None
     bot: bool = False
+    number: int = 0
 
 
 def key_of(name: str) -> str:
@@ -93,8 +95,11 @@ class Share(Kept):
     name: str = ""
     guest: int = 0
     bot: bool = False
-    # Of a guest: the seat of the first dart, from 1, and the dart as they dressed it.
+    # Of a guest: the seat of the first dart, from 1, by which their dart looks as it does,
+    # the number on the scoreboard, which is theirs until another guest throws under it, and
+    # the dart as they dressed it.
     seat: int = 0
+    number: int = 0
     dart: dict[str, str] = field(default_factory=dict)
     # Whether the player has thrown or won: before, there is only an account below.
     here: bool = False
@@ -391,7 +396,17 @@ class Evening:
         """The share of somebody who takes part."""
         share = self.of(seat)
         share.here, share.name = True, seat.name or ""
+        self.number(seat)
         return share
+
+    def number(self, seat: Seat) -> None:
+        """The guest in this seat goes by the number on the scoreboard, also once they
+        have left; whoever had it in a match before has none any more."""
+        share = self.known(seat)
+        if share and share.guest:
+            for other in self.shares.values():
+                other.number = 0 if other.number == seat.number else other.number
+            share.number = seat.number
 
     def move(self, places: dict[int, int]) -> None:
         """The players sit elsewhere, from these places to others."""
@@ -623,8 +638,12 @@ class Evening:
 
     def snapshot(self, seats: Sequence[Seat]) -> dict[str, Any]:
         """The evening for the cards; `seats` are those of the game being played."""
-        found = [(self.known(seat), seat.place + 1) for seat in seats]
-        places = {share.key: place for share, place in found if share}
+        found = [(share, seat) for seat in seats if (share := self.known(seat))]
+        places = {share.key: seat.place + 1 for share, seat in found}
+        # A guest keeps what the scoreboard called them, also once they have left, unless
+        # another one goes by it in this match.
+        numbers = {share.key: seat.number for share, seat in found if share.guest}
+        taken = {0, *(one.number for one in seats if not (one.name or one.bot))}
         last = max(self.last_at or self.began, self.began) if self.began else None
         return {
             "began": stamp(self.began) if self.began else None,
@@ -639,7 +658,15 @@ class Evening:
                     "legs": share.legs,
                     "matches": share.matches,
                     "highest_visit": share.highest or None,
-                    **({"guest": share.guest} if share.guest else {}),
+                    **(
+                        {
+                            "guest": share.guest,
+                            "seat": numbers.get(share.key)
+                            or (None if share.number in taken else share.number),
+                        }
+                        if share.guest
+                        else {}
+                    ),
                     **({"bot": True} if share.bot else {}),
                 }
                 for share in self.here

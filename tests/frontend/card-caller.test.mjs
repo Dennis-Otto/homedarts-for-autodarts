@@ -172,6 +172,101 @@ test("a browser that wants a tap gets it from any tap on the card, and the card 
   assert.deepEqual([on(button), words()], ["true", []]);
 });
 
+const TIP = "Tap Caller: it calls the scores and the winners.";
+const tip = (card) => ($(card, ".caller-tip").hidden ? null : text(card, ".caller-tip"));
+// A scoreboard before the first game of the page, with the button that nobody has chosen.
+const beforePlay = (states = {}, language = "en") =>
+  mount("homedarts-scoreboard-card", makeHass({ states: { ...READY, ...states }, language }), { caller: true, caller_tip: true });
+const NEW_GAME = { "select.practice_game": { state: "off", attributes: { options: ["off", "501"] } } };
+const onBoard = (...throws) => ({ "sensor.local_visit_score": { state: "20", attributes: { throws } } });
+
+test("a button that nobody has chosen says once what it is for, before anything is played", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  loaded();
+  const card = beforePlay();
+  assert.deepEqual([tip(card), on($(card, ".caller-toggle")), words()], [TIP, "false", []]);
+  // It has the place of the title, which moves nothing.
+  assert.equal($(card, ".caller-tip").parentElement.className, "heading");
+  // A card that comes back shows it again, for as long as anew and no longer.
+  t.mock.timers.tick(19_000);
+  const place = card.parentElement;
+  card.remove();
+  assert.equal(tip(card), null);
+  place.append(card);
+  assert.equal(tip(card), TIP);
+  t.mock.timers.tick(19_999);
+  assert.equal(tip(card), TIP);
+  t.mock.timers.tick(1);
+  assert.equal(tip(card), null);
+  // Once on every screen.
+  assert.equal(tip(beforePlay()), null);
+  assert.equal(window.localStorage.getItem("homedarts-caller-tip"), "yes");
+  // Whoever has tapped the button before knows it, and a card without the tip has none.
+  loaded({ "homedarts-sound": "off" });
+  assert.equal(tip(beforePlay()), null);
+  assert.equal($(scoreboard().card, ".caller-tip"), null);
+  assert.equal($(mount("homedarts-scoreboard-card", makeHass({ states: READY }), { caller_tip: true }), ".caller-tip"), null);
+});
+
+test("the tip goes with any tap and with the first dart, and a game sends it away", () => {
+  // Wherever somebody taps, also on the tip itself.
+  for (const place of [".caller-tip", ".main", ".title"]) {
+    loaded();
+    const card = beforePlay();
+    $(card, place).click();
+    assert.deepEqual([tip(card), words(), window.localStorage.getItem("homedarts-caller-tip")], [null, [], "yes"], place);
+  }
+  // The button does what it says as well.
+  loaded();
+  const tapped = beforePlay();
+  $(tapped, ".caller-toggle").click();
+  assert.deepEqual([tip(tapped), words()], [null, ["Caller on"]]);
+  // A dart that lands before a game.
+  loaded();
+  const thrown = beforePlay(onBoard());
+  thrown.hass = update(thrown._hass, onBoard({ number: 20, multiplier: 1 }));
+  assert.equal(tip(thrown), null);
+  thrown.hass = update(thrown._hass, onBoard());
+  assert.equal(tip(thrown), null);
+  // While something is played, there is none; it waits for the time after.
+  loaded();
+  const { card: playing } = scoreboard({ caller_tip: true });
+  assert.equal(tip(playing), null);
+  loaded();
+  const begins = beforePlay({ "sensor.practice_remaining": "unknown" });
+  begins.hass = update(begins._hass, x01(501));
+  assert.deepEqual([tip(begins), window.localStorage.getItem("homedarts-caller-tip")], [null, null]);
+  begins.hass = makeHass({ states: READY });
+  assert.equal(tip(begins), TIP);
+  loaded();
+  const tournament = { "sensor.tournament": { state: "round_1", attributes: { status: "playing" } }, "button.tournament_stop": "unknown" };
+  assert.equal(tip(beforePlay(tournament)), null);
+});
+
+test("the tip is there on the new game screen, in the language of the page", () => {
+  loaded();
+  const card = beforePlay(NEW_GAME, "de");
+  card._openLobby(false);
+  assert.deepEqual([$(card, ".lobby") !== null, tip(card)], [true, "Tippe auf Caller: Er sagt Punkte und Sieger an."]);
+  $(card, "[data-lobby='game']").click();
+  assert.deepEqual([$(card, ".lobby") !== null, tip(card)], [true, null]);
+});
+
+test("a television without anything to tap with never gets the tip", () => {
+  loaded();
+  window.matchMedia = (query) => ({ matches: query === "(any-pointer: none)" });
+  try {
+    const card = beforePlay();
+    assert.equal(tip(card), null);
+    // Somebody taps all the same.
+    $(card, ".main").click();
+    card.hass = { ...card._hass };
+    assert.equal(tip(card), TIP);
+  } finally {
+    delete window.matchMedia;
+  }
+});
+
 test("a tap on Tap for sound gives back the sound, and does nothing else", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   loaded({ "homedarts-sound": "on" }, { state: "suspended" });

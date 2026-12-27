@@ -46,6 +46,19 @@ ENGLISH = [
         "Player 2, you require 32",
     ),
     (
+        # Player 2 has gone home, and the others keep their numbers.
+        "turn_changed",
+        {
+            "player": 3,
+            "place": 4,
+            "players": 3,
+            "name": None,
+            "remaining": 32,
+            "checkout": "D16",
+        },
+        "Player 4, you require 32",
+    ),
+    (
         "leg_won",
         {"player": 2, "name": "Sam", "players": 2},
         "Game shot, and the leg, Sam!",

@@ -30,6 +30,7 @@ import {
   upScore,
   WILD_TARGETS,
   WORLD_TARGETS,
+  x01Title,
 } from "./games.js";
 import { planMeta, planTitle } from "./plans.js";
 
@@ -888,8 +889,7 @@ export function scoreboardHtml(view, ui) {
   const closer = closerNote(game, t);
   const ends = view.mode === "party" ? endNote(game, t) : "";
   return {
-    title: { cricket: cricketTitle(t, game.kind), party: t(`party_${game.kind}`) }[view.mode] ??
-      `${t("practice")} ${game.game ?? ""}`.trim(),
+    title: { cricket: cricketTitle(t, game.kind), party: t(`party_${game.kind}`) }[view.mode] ?? x01Title(t, game),
     meta: [round, ends && closer, hint ? t(hint) : "", ...(view.mode === "x01" ? x01Rules(game, t) : []), ...matchFormat(game, t)]
       .filter(Boolean)
       .join(" · "),
@@ -976,7 +976,7 @@ export function livePanel(view, ui) {
   const players = x01Tiles(practice, ui);
   const match = players.length > 1;
   return {
-    title: `${t("practice")} ${practice.game ?? ""}`.trim(),
+    title: x01Title(t, practice),
     meta: [
       ...x01Rules(practice, t),
       match ? turn(practice) : players[0].details.filter(Boolean).join(" · "),

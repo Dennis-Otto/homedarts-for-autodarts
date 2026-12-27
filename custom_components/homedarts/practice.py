@@ -1506,6 +1506,7 @@ class PracticeGame:
         return {
             "winner": who.get("team_name") or who["name"],
             "player": self.winner + 1,
+            **self._guest(self.winner),
         }
 
     def _who(self, index: int) -> dict[str, Any]:
@@ -1514,6 +1515,7 @@ class PracticeGame:
             "player": index + 1,
             "name": self._name(index),
             "players": len(self.players),
+            **self._guest(index),
         }
         if index == self.bot_seat:
             who.update(self._bot_mark())
@@ -1586,11 +1588,24 @@ class PracticeGame:
         ]
 
     def _seat(self, index: int) -> dict[str, Any]:
-        """The team of a seat and whether the bot sits there, where that applies."""
+        """The team of a seat, whether the bot sits there and the number of a guest,
+        where that applies."""
         seat: dict[str, Any] = {"team": index % 2 + 1} if self._teamed() else {}
         if index == self.bot_seat:
             seat.update(self._bot_mark())
-        return seat
+        return {**seat, **self._guest(index)}
+
+    def number_of(self, index: int) -> int:
+        """The number that a player without a name is called by, on the scoreboard and by
+        the caller: the seat that they began the match in, also once somebody has left and
+        the seats moved up."""
+        return self._places[index]
+
+    def _guest(self, index: int) -> dict[str, int]:
+        """This number, where it isn't the one of the seat."""
+        number = self.number_of(index)
+        nameless = self._name(index) is None and index != self.bot_seat
+        return {"place": number} if nameless and number != index + 1 else {}
 
     def _won(
         self, winner: int, leg: dict[str, Any], won_match: dict[str, Any]
@@ -1932,12 +1947,14 @@ class PracticeGame:
 
     def seat_of(self, name: str) -> int | None:
         """The seat of a player of the match, in any upper and lower case; a player
-        without a name goes by the number of the seat."""
+        without a name goes by the number that they began with."""
         key = clean_name(name).casefold()
         seats = [seat for seat in range(len(self.players)) if seat != self.bot_seat]
         named = [seat for seat in seats if key and self.names[seat].casefold() == key]
         guests = [
-            seat for seat in seats if not self.names[seat] and key == str(seat + 1)
+            seat
+            for seat in seats
+            if not self.names[seat] and key == str(self.number_of(seat))
         ]
         return next(iter([*named, *guests]), None)
 
@@ -1954,10 +1971,16 @@ class PracticeGame:
         What they have thrown in the leg counts for no statistic, like a leg that
         nobody ends, and their darts on the board count for no visit."""
         players = len(self.players)
-        who = {"game": self.mode.kind, "name": self._name(seat), "player": seat + 1}
+        who = {
+            "game": self.mode.kind,
+            "name": self._name(seat),
+            "player": seat + 1,
+            **self._guest(seat),
+        }
         up = self.up == seat
         gone = (self._name(self.up) or "") if self._thrown() else self._gone
         if self.mode.leave(seat):
+            self.evening.number(self.seated(seat))
             # The name stays in the first seat that nobody plays from now on.
             self.names.insert(players - 1, self.names.pop(seat))
             behind = {other: other - 1 for other in range(seat + 1, players)}
@@ -2069,6 +2092,7 @@ class PracticeGame:
         return {
             "player": bulling.thrower + 1,
             "name": self._name(bulling.thrower),
+            **self._guest(bulling.thrower),
             "rethrow": bulling.rethrow,
             "by_distance": self.bull_off_distance,
             "throws": [
@@ -2248,6 +2272,7 @@ class PracticeGame:
                             "player": index + 1,
                             "name": self._name(index),
                             "points": scored,
+                            **self._seat(index),
                         }
                         for index, scored in enumerate(points)
                     ],
@@ -2301,6 +2326,7 @@ class PracticeGame:
         }
         if index == self.bot_seat:
             entry.update(self._bot_mark())
+        entry.update(self._guest(index))
         entry.update(self.mode.summary_entry(index, player, tally))
         return entry
 
@@ -2419,7 +2445,8 @@ class PracticeGame:
 
     def seated(self, index: int) -> Seat:
         """Who sits in a seat, for the evening."""
-        return Seat(index, self._name(index), index == self.bot_seat)
+        bot = index == self.bot_seat
+        return Seat(index, self._name(index), bot, self.number_of(index))
 
     @property
     def seats_taken(self) -> list[Seat]:
@@ -2448,7 +2475,7 @@ class PracticeGame:
             return True
         playing = self.mode.playing or self.drill is not None
         return playing and any(
-            key_of(one.name) == key if seat.name and one.name else one == seat
+            key_of(one.name) == key if seat.name and one.name else one[:3] == seat[:3]
             for one in self.seats_taken
         )
 
@@ -2585,7 +2612,7 @@ class PracticeGame:
             "teams": self._teams_snapshot(),
             "bot": None if seat is None else self._bot_snapshot(seat),
         }
-        game = self.mode.snapshot(common)
+        game = {**self.mode.snapshot(common), **self._guest(self.current)}
         trained = self.drills[self.drill].done if self.drill else None
         ahead, game["leg_progress"] = standing(game, trained)
         for score, lead in zip(game.get("scores", []), ahead, strict=False):

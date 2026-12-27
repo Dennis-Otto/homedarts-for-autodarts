@@ -317,7 +317,7 @@ How a player goes through a double elimination:
 
 Somebody has to go home before the game is over: open **New game** on the scoreboard, tap **A player has to go home** and then the player, twice. The action [`homedarts.withdraw_player`](entities.md#take-a-player-out-homedartswithdraw_player) and a [sentence to Assist](automations.md#start-a-game-by-voice) do the same.
 
-**In a match** of three or more players, the others play on from where they are, in their order and in the same round. What the player threw in the leg being played counts for no statistic, and the legs before it stay as they were. If the player was up, the next one throws, and darts still in the board count for nobody. In Killer, once the numbers are chosen, the player is out of the game with all lives lost, and the last one with a life wins. A match of two and a team match need all their players: end the game instead. The last visit before the player left can't be undone any more.
+**In a match** of three or more players, the others play on from where they are, in their order and in the same round, and a player without a name keeps their number: when *Player 2* goes home, *Player 4* is still *Player 4*. What the player threw in the leg being played counts for no statistic, and the legs before it stay as they were. If the player was up, the next one throws, and darts still in the board count for nobody. In Killer, once the numbers are chosen, the player is out of the game with all lives lost, and the last one with a life wins. A match of two and a team match need all their players: end the game instead. The last visit before the player left can't be undone any more.
 
 **In a tournament,** the others play on without the player:
 

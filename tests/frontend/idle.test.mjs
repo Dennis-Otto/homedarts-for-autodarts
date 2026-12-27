@@ -369,6 +369,16 @@ test("after a team match both partners of the winning team carry the trophy", (t
   );
 });
 
+test("a guest of the last match keeps the number that they began it with", (t) => {
+  clock(t);
+  const player = (name, legs, more) => ({ name, legs, sets: 0, match_legs: legs, average: null, ...more });
+  const players = [player("Mara", 1), player(null, 0), player(null, 0, { place: 4 })];
+  const match = { ended: "2026-09-26T18:40:00+00:00", game: 501, legs_to_win: 1, sets_to_win: 1, winner: 1, players };
+  const { card } = setup({ "sensor.last_match": { state: match.ended, attributes: { matches: [match] } } }, { idle_panels: ["last_match"] }, { language: "de" });
+  t.mock.timers.tick(180000);
+  assert.deepEqual($$(card, ".result .who").map((name) => name.textContent), ["Mara", "Spieler 2", "Spieler 4"]);
+});
+
 test("the panels read what the sensors leave out, and the clock can follow the browser", () => {
   const ui = {
     t: (key) => key,

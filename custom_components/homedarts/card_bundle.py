@@ -13,7 +13,8 @@ look of somebody else loads, those of show/ another one, for a scoreboard with s
 to show at its big moments, and those of tricks/ a third one, with the pictures of the
 small surprises. They get what they need of the cards as an argument (looks.js
 and showtime.js): an import would bring a second copy of them. The pictures of the games
-are a file alone, homedarts-pictures.js, for the first new game screen of a page.
+are a file alone, homedarts-pictures.js, for the first new game screen of a page. The small
+module of every page, homedarts-strategy.js, is one alone too, which only loses its comments.
 
 A file of the cards keeps to this, which tests/test_card_bundle.py checks:
 

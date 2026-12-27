@@ -374,6 +374,8 @@ def fresh_loads(browser: Browser) -> None:
 # A dashboard of Home Assistant's own cards alone, and what the pickers offer of ours.
 PLAIN_DASHBOARD = "homedarts-plain"
 PLAIN_TEXT = "A dashboard without darts"
+# One that somebody adds in Home Assistant's dialog.
+NEW_DASHBOARD = "homedarts-new"
 SAVE_PLAIN_DASHBOARD = """
 async ([path, content]) => {
   const hass = document.querySelector('home-assistant').hass;
@@ -387,6 +389,19 @@ async ([path, content]) => {
   });
 }
 """
+# As "Add dashboard" of Home Assistant does it: nothing but the type.
+SAVE_NEW_DASHBOARD = """
+async (path) => {
+  const hass = document.querySelector('home-assistant').hass;
+  const dashboards = await hass.callWS({ type: 'lovelace/dashboards/list' });
+  if (!dashboards.some((item) => item.url_path === path)) {
+    await hass.callWS({ type: 'lovelace/dashboards/create', url_path: path, title: 'New', mode: 'storage' });
+  }
+  const [{ type }] = window.customStrategies;
+  const config = { strategy: { type: `custom:${type}` } };
+  await hass.callWS({ type: 'lovelace/config/save', url_path: path, config });
+}
+"""
 REMOVE_PLAIN_DASHBOARD = """
 async (path) => {
   const hass = document.querySelector('home-assistant').hass;
@@ -398,7 +413,7 @@ async (path) => {
 OFFERED = """
 () => ({
   cards: (window.customCards || []).filter((card) => card.type.startsWith('homedarts-')).map((card) => card.name),
-  strategies: (window.customStrategies || []).filter((known) => known.type === 'homedarts').map((known) => known.description),
+  strategies: (window.customStrategies || []).filter((known) => known.type === 'homedarts-dashboard').map((known) => known.description),
   defined: customElements.get('homedarts-scoreboard-card') !== undefined,
 })
 """
@@ -947,7 +962,7 @@ def scoreboard(browser: Browser) -> None:
     )
     game("501")
     state = wait("state.players.length === 2")
-    check(state["title"] == "Practice 501", f"Scoreboard title {state}")
+    check(state["title"] == "501", f"Scoreboard title {state}")
     for count in range(1, 4):
         control({"event": "Throw detected", "throws": [T20] * count})
     state = wait("state.sum === '180'")
@@ -1737,6 +1752,67 @@ def more_games(browser: Browser) -> None:
     page.close()
 
 
+# The new game screen of a phone that lies down while a tournament is played: what the block of
+# the tournament says and whether it says it whole, and the games in sight above the start bar.
+LYING_DOWN = f"""
+() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const now = root.querySelector('.lobby-now').getBoundingClientRect();
+  const bar = root.querySelector('.lobby-actions').getBoundingClientRect();
+  const title = root.querySelector('.now-title');
+  const said = [title, ...title.children].filter((one) => one.getClientRects().length);
+  return {{
+    said: title.innerText.replace(/\\s+/g, ' ').trim(),
+    cut: said.some((one) => one.scrollWidth > one.clientWidth + 1),
+    high: Math.round(now.height),
+    games: [...root.querySelectorAll('.lobby .game')]
+      .map((game) => game.getBoundingClientRect())
+      .filter(({{ top, bottom }}) => top >= now.bottom && bottom <= bar.top + 1).length,
+  }};
+}}
+"""
+# Whether every corner of the field for a name is free, with the keyboard of the phone open.
+NAME_IS_FREE = f"""
+() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const field = root.querySelector('.lobby-name');
+  field.scrollIntoViewIfNeeded();
+  const {{ left, right, top, bottom }} = field.getBoundingClientRect();
+  const corners = [[left + 12, top + 3], [right - 12, top + 3], [left + 12, bottom - 3], [right - 12, bottom - 3]];
+  return corners.every(([x, y]) => root.elementFromPoint(x, y) === field);
+}}
+"""
+
+
+def tournament_lying_down(browser: Browser) -> None:
+    """The new game screen says on a phone that lies down which tournament is played, in one
+    line, and leaves room for the games and for a name."""
+    for locale, title in (
+        ("en-US", "Tournament 1 of 3 matches played"),
+        ("de-DE", "Turnier 1 von 3 Matches gespielt"),
+    ):
+        page = browser.new_page(locale=locale, viewport={"width": 667, "height": 375})
+        page.add_init_script(CAPTURE_ERRORS)
+        page.goto(f"{HA}/homedarts-demo/tournament")
+        card = "homedarts-scoreboard-card"
+        page.locator(f"{card} .lobby-toggle").click(timeout=30000)
+        page.locator(f"{card} .lobby-now").wait_for()
+        for width, height in ((568, 320), (667, 375), (844, 390)):
+            page.set_viewport_size({"width": width, "height": height})
+            now = page.evaluate(LYING_DOWN)
+            where = f"at {width} px in {locale}: {now}"
+            check(now["said"] == title and not now["cut"], f"What is played {where}")
+            check(now["high"] <= 60, f"What is played takes the room {where}")
+            check(now["games"] >= 2, f"No row of games in sight {where}")
+        for width, height in ((568, 130), (640, 170)):
+            page.locator(f"{card} .lobby-name").focus()
+            page.set_viewport_size({"width": width, "height": height})
+            check(page.evaluate(NAME_IS_FREE), f"A name at {width} px in {locale}")
+        errors = page_errors(page, [])
+        check(not errors, f"Console problems: {errors}")
+        page.close()
+
+
 def tournament(browser: Browser) -> None:
     """A round robin started on the new game screen, played, shown and stopped."""
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 800})
@@ -1804,6 +1880,8 @@ def tournament(browser: Browser) -> None:
         ".textContent.startsWith('Tournament · Round 2 · Match 2 of 3')",
         timeout=15000,
     )
+
+    tournament_lying_down(browser)
 
     # Ending the game stops the tournament too.
     page.locator(f"{card} .lobby-toggle").click()
@@ -2348,6 +2426,15 @@ START_BAR = f"""
   }};
 }}
 """
+# How many games of the new game screen are in sight before anybody scrolls.
+GAMES_IN_SIGHT = f"""
+() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const bar = root.querySelector('.lobby-actions').getBoundingClientRect();
+  const places = [...root.querySelectorAll('.lobby .game')].map((game) => game.getBoundingClientRect());
+  return places.filter((place) => place.top >= 0 && place.bottom <= bar.top + 1).length;
+}}
+"""
 # Where on the screen the scoreboard's control of every tap was as it was tapped.
 TAP_PLACE = f"""
 () => {{
@@ -2796,6 +2883,10 @@ def touch_screen(
     page.locator(f"{card} .lobby-toggle").tap()
     page.locator(f"{card} .lobby").wait_for(timeout=15000)
     start_bar("the new game screen during a game", ["who", "close", "start"])
+    if size["height"] < 500:
+        # A phone lying down: the game on the board and the start take a line each.
+        seen = page.evaluate(GAMES_IN_SIGHT)
+        check(seen >= 2, f"{device}: {seen} games in sight during a game")
     end = page.locator(f"{card} [data-lobby='end']")
     end.tap()
     end.tap()
@@ -5000,12 +5091,107 @@ def strategy(browser: Browser) -> None:
     )
     check(
         any("Game and players" in text for text in headings)
-        and any("Next tournament" in text for text in headings),
+        and any("Next tournament" in text for text in headings)
+        and "Caller" not in headings,
         f"Game settings headings {headings}",
     )
+    # A dashboard that somebody adds now has the button of the caller, which says once what it is
+    # for and is silent until somebody taps it. This one was there before and has none.
+    card = "homedarts-scoreboard-card"
+    page.goto(f"{HA}/homedarts-auto/scoreboard")
+    page.locator(f"{card} .main").wait_for(timeout=30000)
+    toggle = page.locator(f"{card} .caller-toggle")
+    check(toggle.count() == 0, "A dashboard from before has a caller")
+    page.evaluate(SAVE_NEW_DASHBOARD, NEW_DASHBOARD)
+    try:
+        page.goto(f"{HA}/{NEW_DASHBOARD}/scoreboard")
+        expect(toggle).to_have_attribute("aria-pressed", "false", timeout=30000)
+        tip = page.locator(f"{card} .caller-tip")
+        expect(tip).to_have_text("Tap Caller: it calls the scores and the winners.")
+        tip.click()
+        expect(tip).to_be_hidden()
+        page.reload()
+        expect(toggle).to_be_visible(timeout=30000)
+        expect(tip).to_be_hidden()
+        caller_tip(browser)
+    finally:
+        page.evaluate(REMOVE_PLAIN_DASHBOARD, NEW_DASHBOARD)
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
     page.close()
+
+
+# The tip of the caller: whether it is inside the card, whole, and over nothing that somebody
+# needs: a button, a name, a score, a key or a field.
+TIP_IN_PLACE = f"""
+() => {{
+  const card = ({SCOREBOARD_CARDS})()[0];
+  const root = card.shadowRoot;
+  const tip = root.querySelector('.caller-tip');
+  const box = tip.getBoundingClientRect();
+  const frame = root.querySelector('ha-card').getBoundingClientRect();
+  const over = (one) => {{
+    const {{ left, right, top, bottom }} = one.getBoundingClientRect();
+    return left < box.right - 1 && right > box.left + 1 && top < box.bottom - 1 && bottom > box.top + 1;
+  }};
+  return {{
+    shown: !tip.hidden && box.height > 0,
+    inside: box.left >= frame.left && box.right <= frame.right && box.top >= frame.top && box.right <= innerWidth,
+    whole: tip.scrollWidth <= tip.clientWidth + 1 && tip.scrollHeight <= tip.clientHeight + 1,
+    covers: [...root.querySelectorAll('button, input, .main, .visit, .pad, .players')]
+      .filter((one) => one.getClientRects().length && over(one)).map((one) => one.className),
+  }};
+}}
+"""
+CALLER_TIP = "homedarts-caller-tip"
+
+
+def caller_tip(browser: Browser) -> None:
+    """The tip of the caller has a place of its own on every phone, before a game and on the
+    new game screen, and goes with a tap; a television never has it."""
+    card = "homedarts-scoreboard-card"
+    for locale, words in (
+        ("en-US", "Tap Caller: it calls the scores and the winners."),
+        ("de-DE", "Tippe auf Caller: Er sagt Punkte und Sieger an."),
+    ):
+        page = browser.new_page(locale=locale, viewport={"width": 320, "height": 568})
+        page.add_init_script(CAPTURE_ERRORS)
+        page.goto(f"{HA}/{NEW_DASHBOARD}/scoreboard")
+        tip = page.locator(f"{card} .caller-tip")
+        # Home Assistant logs the page in with a load of its own.
+        expect(page.locator(f"{card} .caller-toggle")).to_be_visible(timeout=30000)
+        for width, height in ((320, 568), (360, 740), (667, 375)):
+            page.set_viewport_size({"width": width, "height": height})
+            for choosing in (False, True):
+                # A page that knows nothing of the tip, with twenty seconds of its own.
+                page.evaluate("(key) => localStorage.removeItem(key)", CALLER_TIP)
+                page.reload()
+                expect(tip).to_have_text(words, timeout=30000)
+                if choosing:
+                    page.evaluate(f"() => ({SCOREBOARD_CARDS})()[0]._openLobby(false)")
+                    page.locator(f"{card} .lobby").wait_for()
+                found = page.evaluate(TIP_IN_PLACE)
+                fine = {"shown": True, "inside": True, "whole": True, "covers": []}
+                where = f"at {width} px in {locale}, choosing {choosing}"
+                check(found == fine, f"The tip {where}: {found}")
+        page.locator(f"{card} .lobby .section-label").first.click()
+        expect(tip).to_be_hidden()
+        errors = page_errors(page, [])
+        check(not errors, f"Console problems: {errors}")
+        page.close()
+    television = browser.new_page(
+        locale="de-DE", viewport={"width": 1280, "height": 720}
+    )
+    television.add_init_script(
+        "const real = window.matchMedia.bind(window);"
+        "window.matchMedia = (query) =>"
+        " query === '(any-pointer: none)' ? { matches: true } : real(query);"
+    )
+    television.goto(f"{HA}/{NEW_DASHBOARD}/scoreboard")
+    toggle = television.locator(f"{card} .caller-toggle")
+    expect(toggle).to_be_visible(timeout=30000)
+    expect(television.locator(f"{card} .caller-tip")).to_be_hidden()
+    television.close()
 
 
 # What of the editor of a dart nobody can see or reach: its buttons at once, its choices

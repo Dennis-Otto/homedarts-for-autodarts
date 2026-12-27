@@ -193,6 +193,10 @@ test("recent matches show when they ended, the game and the winner in bold", () 
     matches.map((match) => match.querySelector("b")?.textContent),
     ["Player 2 1", "Lea 3", "Sam 2", "Lea 3", undefined]
   );
+  // Whoever began it as the third keeps the number once somebody has left.
+  const [killer] = MATCHES;
+  const { card: left } = setup({ ...profiles(ALEX), ...lastMatch({ matches: [{ ...killer, players: [killer.players[0], { ...killer.players[1], place: 3 }] }] }) });
+  assert.equal(text(left, ".match b"), "Player 3 1");
 });
 
 test("a match of more than half a year ago shows its year instead of its time", () => {
@@ -262,7 +266,12 @@ test("the evening shows who has won what, whoever leads first", () => {
   const said = hass.states["sensor.dartboard_practice_remaining"].attributes;
   card.hass = update(hass, { "sensor.practice_remaining": { state: "441", attributes: { ...said, moments: [] } } });
   assert.equal($(card, ".guests"), drawn);
-  // Whoever has no seat in the game any more goes by a number.
+  // A guest is called as on the scoreboard, also from another seat than the one of the beginning, and
+  // from none, and goes by a number of the evening with an integration that doesn't tell it.
+  card.hass = update(hass, evening([{ ...GUESTS[0], player: 3, seat: 4, legs: 9, matches: 9 }], { leaders: [] }));
+  assert.deepEqual(guests(card), [["Player 4", "9", "9", "57"]]);
+  card.hass = update(hass, evening([{ ...GUESTS[0], player: null, seat: 2, legs: 9, matches: 9 }], { leaders: [] }));
+  assert.deepEqual(guests(card), [["Player 2", "9", "9", "57"]]);
   card.hass = update(hass, evening([{ ...GUESTS[0], player: null, legs: 9, matches: 9 }], { leaders: [] }));
   assert.deepEqual(guests(card), [["Guest 1", "9", "9", "57"]]);
 });

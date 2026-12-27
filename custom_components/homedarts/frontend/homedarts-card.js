@@ -26,10 +26,10 @@ import {
   CARD_TYPE,
   DOUBLES_TYPE,
   LEADERBOARD_TYPE,
+  NEW_STRATEGY_TYPE,
   PLAYERS_TYPE,
   SCOREBOARD_TYPE,
   STATUS_TYPE,
-  STRATEGY_TYPE,
   TRAINING_TYPE,
 } from "./entities.js";
 import { strategyElements } from "./dashboard.js";
@@ -68,6 +68,7 @@ export * from "./caller-queue.js";
 export * from "./crowd.js";
 export * from "./desk.js";
 export * from "./caller-voice.js";
+export * from "./caller-tip.js";
 export * from "./showtime.js";
 export * from "./sayings.js";
 export * from "./listener.js";
@@ -147,9 +148,9 @@ export function register() {
   }
   // Offered in the "Add dashboard" dialog of Home Assistant.
   window.customStrategies = window.customStrategies || [];
-  if (!window.customStrategies.some((known) => known.type === STRATEGY_TYPE)) {
+  if (!window.customStrategies.some((known) => known.type === NEW_STRATEGY_TYPE)) {
     window.customStrategies.push({
-      type: STRATEGY_TYPE,
+      type: NEW_STRATEGY_TYPE,
       strategyType: "dashboard",
       name: "HomeDarts",
       get description() {

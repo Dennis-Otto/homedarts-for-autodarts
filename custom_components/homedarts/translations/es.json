@@ -2221,7 +2221,7 @@
         },
         "player": {
           "name": "Jugador",
-          "description": "El nombre del jugador, sin distinguir entre mayúsculas y minúsculas. Un jugador sin nombre se indica con el número de su puesto, por ejemplo 3."
+          "description": "El nombre del jugador, sin distinguir entre mayúsculas y minúsculas. Un jugador sin nombre se indica con su número en el marcador, por ejemplo 3."
         }
       }
     },

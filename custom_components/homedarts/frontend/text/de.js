@@ -376,6 +376,7 @@ export default {
   "caller_helper": "Sagt Punkte, Checkouts und Sieger an. Die Taste Caller auf der Anzeigetafel schaltet ihn auf jedem Bildschirm ein und aus.",
   "caller_on": "Caller an",
   "caller_hint": "Tippen schaltet den Caller ein oder aus",
+  "caller_tip": "Tippe auf {caller}: Er sagt Punkte und Sieger an.",
   "caller_no_voice": "Keine Stimme",
   "caller_no_voice_hint": "Dieses Gerät hat keine eigene Stimme, wie in der App von Home Assistant auf Android. Nimm in den Einstellungen des Callers eine auf, einmal für alle Bildschirme.",
   "caller_robot_hint": "Dieses Gerät spricht wie ein Roboter. Home Assistant kann eine Stimme aufnehmen, die wie ein Mensch klingt, einmal für alle Bildschirme.",

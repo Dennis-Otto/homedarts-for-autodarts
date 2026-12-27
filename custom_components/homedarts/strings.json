@@ -2221,7 +2221,7 @@
         },
         "player": {
           "name": "Player",
-          "description": "The player name, in any upper and lower case. A player without a name goes by the number of the seat, such as 3."
+          "description": "The player name, in any upper and lower case. A player without a name goes by the number on the scoreboard, such as 3."
         }
       }
     },

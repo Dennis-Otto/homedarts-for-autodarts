@@ -635,4 +635,16 @@ test("the dashboard strategy has an editor with the board and the title", async 
   assert.deepEqual(form.data, { type: "custom:homedarts" });
   loading.hass = withLanguage(hass, "de");
   assert.equal(form.computeLabel({ name: "title" }), "Titel");
+
+  // That of a new dashboard shows the caller that it has from the start, and leaves it off once
+  // somebody switched it off.
+  const added = await customElements.get("ll-strategy-dashboard-homedarts-dashboard").getConfigElement();
+  const type = "custom:homedarts-dashboard";
+  added.setConfig({ type });
+  added.hass = hass;
+  document.body.append(added);
+  const own = added.querySelector("ha-form");
+  assert.deepEqual(own.data, { type, scoreboard: { caller: true } });
+  added.setConfig({ type, scoreboard: { caller: false, keypad: true } });
+  assert.deepEqual(own.data, { type, scoreboard: { caller: false, keypad: true } });
 });

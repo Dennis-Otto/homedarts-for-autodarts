@@ -21,6 +21,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homedarts.card import (
     FRONTEND,
+    STRATEGY,
     _accepts_gzip,
     _load,
     async_add_card_resources,
@@ -227,7 +228,7 @@ SERVED = {
     TRICKS: bundle(FILES, TRICKS),
     PICTURES: bundle(FILES, PICTURES),
     SKINS: bundle(FILES, SKINS),
-    "homedarts-strategy.js": FILES["homedarts-strategy.js"],
+    STRATEGY: bundle(FILES, STRATEGY),
     **SOUNDS,
 }
 # The texts of one language.
@@ -471,7 +472,17 @@ async def test_a_page_that_stays_open_hears_which_cards_there_are(hass, hass_ws_
 
 def test_the_module_of_every_page_stays_small():
     """Every page of every user parses it, so it must not grow into a second card."""
-    assert len(SERVED["homedarts-strategy.js"]) < 20_000
+    assert len(SERVED[STRATEGY]) < 20_000
+
+
+def test_the_module_of_every_page_comes_without_its_comments():
+    lines = [line.strip() for line in SERVED[STRATEGY].decode().splitlines()]
+    comments = [line for line in lines if line.startswith(("//", "/*"))]
+    assert comments == [f"// {STRATEGY}"]
+    # What it says is all there, in its order.
+    source = iter(line.strip() for line in FILES[STRATEGY].decode().splitlines())
+    assert all(line in source for line in lines[1:])
+    assert len(SERVED[STRATEGY]) < 0.85 * len(FILES[STRATEGY])
 
 
 CAST = "https://cast.home-assistant.io"

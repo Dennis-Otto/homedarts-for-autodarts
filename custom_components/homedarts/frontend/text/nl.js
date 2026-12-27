@@ -376,6 +376,7 @@ export default {
   "caller_helper": "Roept scores, uitgooien en winnaars om. De knop Caller op het scorebord zet hem op elk scherm aan en uit.",
   "caller_on": "Caller aan",
   "caller_hint": "Tik om de caller aan of uit te zetten",
+  "caller_tip": "Tik op {caller}: hij roept de scores en de winnaars om.",
   "caller_no_voice": "Geen stem",
   "caller_no_voice_hint": "Dit apparaat heeft geen eigen stem, zoals in de app van Home Assistant op Android. Neem er in de instellingen van de caller een op, één keer voor alle schermen.",
   "caller_robot_hint": "Dit apparaat praat als een robot. Home Assistant kan een stem opnemen die als een mens klinkt, één keer voor alle schermen.",

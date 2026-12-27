@@ -181,13 +181,14 @@ class Caller:
 
     def _who(self, attributes: Mapping[str, Any]) -> str:
         """The player as the callers name them: their name, also that of the bot,
-        their seat in a match without names, or nobody when they play alone."""
+        their number in a match without names, or nobody when they play alone."""
         if attributes.get("bot"):
             return str(attributes.get("bot_name") or self.say["caller_bot"])
         if name := attributes.get("name"):
             return str(name)
         if _number(attributes.get("players")) > 1:
-            number = _number(attributes.get("player")) or 1
+            place = _number(attributes.get("place"))
+            number = place or _number(attributes.get("player")) or 1
             return self.say["voice_player"].format(number=number)
         return ""
 

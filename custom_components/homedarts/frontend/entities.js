@@ -15,6 +15,11 @@ export const DOUBLES_TYPE = "homedarts-doubles-card";
 export const LEADERBOARD_TYPE = "homedarts-leaderboard-card";
 export const STRATEGY_TYPE = "homedarts";
 export const STRATEGY_ELEMENT = `ll-strategy-dashboard-${STRATEGY_TYPE}`;
+// What "Add dashboard" offers: the same dashboard, with the button of the caller from the start.
+// Home Assistant stores nothing but the type of a new dashboard, so this type tells it from one
+// that was there before, which stays as it is.
+export const NEW_STRATEGY_TYPE = "homedarts-dashboard";
+export const NEW_STRATEGY_ELEMENT = `ll-strategy-dashboard-${NEW_STRATEGY_TYPE}`;
 export const STRATEGY_EDITOR_TYPE = "homedarts-strategy-editor";
 
 export const DEFAULTS = {

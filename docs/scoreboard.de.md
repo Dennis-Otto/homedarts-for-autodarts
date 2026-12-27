@@ -29,7 +29,7 @@ Ein älterer Browser, etwa der eines iPads, das bei iPadOS 15 endet (iPad Air 2,
 1. **Dashboard anlegen.** Öffne **Einstellungen → Dashboards → Dashboard hinzufügen → HomeDarts**. Das [automatische Dashboard](cards.de.md#automatisches-dashboard) hat eine Ansicht *Anzeigetafel*, die die [Anzeigetafel-Karte](cards.de.md#anzeigetafel) über den ganzen Bildschirm zeigt.
 2. **Ansicht auf dem Bildschirm öffnen.** Melde dich als Benutzer des Bildschirms an und öffne die Ansicht *Anzeigetafel* des Dashboards. Ihre Adresse endet auf `/scoreboard`, bei mehreren Boards auf `/scoreboard-1`, `/scoreboard-2` und so weiter; lege ein Lesezeichen an oder setze sie auf den Startbildschirm des Tablets.
 3. **Vollbild.** Tippe auf die Vollbild-Taste oben rechts auf der Anzeigetafel, die letzte ihrer oberen Leiste: Die Leisten des Browsers, die Kopfzeile von Home Assistant und seine Seitenleiste verschwinden, und der Bildschirm bleibt an, solange die Anzeigetafel ihn füllt. Die Taste, Escape oder zweimal Tippen beendet das Vollbild wieder. [Vollbild](#vollbild) sagt, welche Browser den Bildschirm anlassen und was in den anderen hilft.
-4. **Einschalten, was dir gefällt.** Wähle oben rechts im Dashboard den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**. Im Abschnitt *Ansicht Anzeigetafel* schaltest du den [Caller](#der-caller) und das [Tastenfeld](#darts-korrigieren-und-eingeben) ein und wählst die Spiele der [Spielauswahl](#das-nächste-spiel-wählen) und die Seiten des [Ruhemodus](#zwischen-den-spielen-ruhemodus); das Dashboard bleibt automatisch und bekommt die Ansichten späterer Versionen. Für jede andere Option baust du eine eigene Ansicht: eine Ansicht im Panel-Modus mit der Anzeigetafel und `full_height: true`, oder du wählst im Menü dieses Editors **Kontrolle übernehmen**, das aus dem Dashboard eines macht, das du selbst bearbeitest:
+4. **Einschalten, was dir gefällt.** Wähle oben rechts im Dashboard den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**. Die Taste des [Callers](#der-caller) ist von Anfang an da. Im Abschnitt *Ansicht Anzeigetafel* schaltest du das [Tastenfeld](#darts-korrigieren-und-eingeben) ein und wählst die Spiele der [Spielauswahl](#das-nächste-spiel-wählen) und die Seiten des [Ruhemodus](#zwischen-den-spielen-ruhemodus); das Dashboard bleibt automatisch und bekommt die Ansichten späterer Versionen. Für jede andere Option baust du eine eigene Ansicht: eine Ansicht im Panel-Modus mit der Anzeigetafel und `full_height: true`, oder du wählst im Menü dieses Editors **Kontrolle übernehmen**, das aus dem Dashboard eines macht, das du selbst bearbeitest:
 
 ```yaml
 type: custom:homedarts-scoreboard-card
@@ -46,7 +46,7 @@ Die [Anleitung zu den Karten](cards.de.md#anzeigetafel) nennt jede Option.
 
 Die Vollbild-Taste oben rechts auf der Anzeigetafel zeigt die Anzeigetafel allein auf dem Bildschirm, von Rand zu Rand: ohne die Leisten des Browsers, ohne Kopfzeile und Seitenleiste von Home Assistant. Die Spielstände nehmen die ganze Höhe ein, wie mit `full_height`, und die Taste bleibt gedrückt. Die Taste, Escape oder zweimal Tippen auf die Anzeigetafel beendet das Vollbild; ein Tipp auf eine ihrer Tasten, etwa die des Tastenfelds, zählt nie als halber Doppeltipp.
 
-<img src="images/de/scoreboard-fullscreen.png" alt="Die Anzeigetafel im Vollbild auf einem Tablet im Querformat, ohne Kopfzeile und Seitenleiste von Home Assistant: Übungsspiel 501, Alex am Board mit 301 Rest nach einer T20, Sam mit 417, und oben rechts die gedrückte Vollbild-Taste. Unter dem Titel der Hinweis eines Browsers, der den Bildschirm unter einer http://-Adresse nicht anlassen kann, mit dem Link So bleibt er an" width="760">
+<img src="images/de/scoreboard-fullscreen.png" alt="Die Anzeigetafel im Vollbild auf einem Tablet im Querformat, ohne Kopfzeile und Seitenleiste von Home Assistant: 501, Alex am Board mit 301 Rest nach einer T20, Sam mit 417, und oben rechts die gedrückte Vollbild-Taste. Unter dem Titel der Hinweis eines Browsers, der den Bildschirm unter einer http://-Adresse nicht anlassen kann, mit dem Link So bleibt er an" width="760">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/de/fullscreen-dark.png">
@@ -106,7 +106,7 @@ Die Anzeigetafel passt sich der Form des Bildschirms an. Mit `full_height: true`
 
     <img src="images/de/scoreboard-portrait.png" alt="Die Anzeigetafel auf einem Tablet im Hochformat: die Cricket-Kreidetafel von Alex und Sam mit T19 als nächstem Ziel und der aktuellen Aufnahme am unteren Rand" width="400">
 
-- **Handy:** Alles passt auf einen Bildschirm, hochkant wie quer. Wo das Tastenfeld oder die Scheibe zum Antippen einer Kachel zu wenig Höhe lässt, teilen sich Name und Punktestand eine Zeile, sodass alle Punktestände sichtbar bleiben; quer nimmt das Tastenfeld die rechte Bildschirmhälfte ein, unter einer Zeile mit Titel und Tasten. Zum [Korrigieren eines Darts](#darts-korrigieren-und-eingeben) öffnet sich die Scheibe vergrößert, mit einer Lupe unter dem Finger.
+- **Handy:** Alles passt auf einen Bildschirm, hochkant wie quer. Wo das Tastenfeld oder die Scheibe zum Antippen einer Kachel zu wenig Höhe lässt, teilen sich Name und Punktestand eine Zeile, sodass alle Punktestände sichtbar bleiben; quer nimmt das Tastenfeld die rechte Bildschirmhälfte ein, unter einer Zeile mit Titel und Tasten, und in der Spielauswahl haben das laufende Spiel und der Start je eine Zeile, sodass du die Spiele sofort siehst. Zum [Korrigieren eines Darts](#darts-korrigieren-und-eingeben) öffnet sich die Scheibe vergrößert, mit einer Lupe unter dem Finger.
 - **Touch-Monitor:** Auf einem 24- oder 27-Zoll-Touchscreen neben dem Board ist jede Taste groß genug für einen Finger, auch mit angeschlossener Maus, und die Scheibe zum Antippen hat die Lupe und den Zwei-Finger-Zoom eines Handys.
 - **Entfernung:** Jede Kachel füllt sich selbst: Der Rest ist so groß, wie seine Kachel es zulässt, und Name, Checkout-Weg, Legs und Average wachsen mit, sodass auch sie von der Abwurflinie aus lesbar sind. Alle Kacheln eines Spiels haben dieselben Größen, und ein langer Name bekommt zwei Zeilen, statt die anderen klein zu machen. Je größer der Bildschirm, desto weiter weg ist er lesbar; ein Fernseher bedient also auch die Zuschauer.
 
@@ -211,10 +211,10 @@ Die Tabelle ordnet nach Punkten, zwei für einen Sieg und einen für ein [Unents
 
 ## Der Caller
 
-Mit `caller: true` sagt der Bildschirm am Board das Spiel selbst an, über den Lautsprecher des Tablets oder Fernsehers. Er braucht keine Lautsprecher und keine Sprachausgabe in Home Assistant.
+Mit dem Caller sagt der Bildschirm am Board das Spiel selbst an, über den Lautsprecher des Tablets oder Fernsehers. Er braucht keine Lautsprecher und keine Sprachausgabe in Home Assistant.
 
-1. Schalte `caller` im Editor der Karte ein, oder beim automatischen Dashboard in seinen Einstellungen: der Stift oben rechts, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, dann *Ansicht Anzeigetafel*.
-2. Browser spielen Ton erst nach einem Tipp ab: Tippe einmal auf **Caller** auf der Anzeigetafel. Lautsprechersymbol und gedrückte Taste zeigen, dass er an ist; ein weiterer Tipp schaltet ihn stumm.
+1. Ein Dashboard, das du anlegst, hat die Taste **Caller** von Anfang an auf seiner Anzeigetafel, und vor dem ersten Spiel sagt oben einmal eine Zeile, was sie tut, zwanzig Sekunden lang oder bis jemand tippt. Wo die Taste fehlt, etwa auf einem Dashboard von früher oder einer eigenen Karte, schalte `caller` ein: im Editor der Karte, oder beim automatischen Dashboard in seinen Einstellungen, der Stift oben rechts, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, dann *Ansicht Anzeigetafel*. Wer keine Taste will, schaltet sie dort aus.
+2. Niemand spricht, bevor du tippst, denn erst dann spielen Browser Ton ab: Tippe einmal auf **Caller** auf der Anzeigetafel. Lautsprechersymbol und gedrückte Taste zeigen, dass er an ist; ein weiterer Tipp schaltet ihn stumm.
 
 Der Bildschirm merkt es sich. Wurde die Seite neu geladen, ist der Ton von selbst wieder da, wo der Browser das erlaubt. Überall sonst steht *Für Ton tippen* einen Moment lang groß über der Anzeigetafel, und jeder Tipp darauf bringt den Ton zurück. Ein Caller, den du stumm geschaltet hast, bleibt stumm, in jedem Tab des Geräts. Ein Bildschirm ohne Touch braucht einen Browser, der eine Seite ohne Tipp klingen lässt: Fully Kiosk Browser mit **Autoplay Audio** in seinen Einstellungen, Chromium mit `--autoplay-policy=no-user-gesture-required`.
 
@@ -468,7 +468,7 @@ Der Fernseher mit [Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-ca
 
 Streame deine Spiele: Die Anzeigetafel allein, ohne ihre Karte, liegt über dem Bild deines Streams in OBS Studio, Streamlabs oder jeder anderen Software mit einer Browserquelle. Sie zeigt das Spiel und sein Format, die Punkte jedes Spielers, den Checkout-Weg des Spielers am Board, die Darts der Aufnahme, den Sieger und das Konfetti der großen Momente, und zwischen den Spielen gar nichts.
 
-<img src="images/de/scoreboard-overlay.png" alt="Das Stream-Overlay am unteren Rand des Bildes vom Board: Übungsspiel 501 mit drei Legs zum Satzgewinn, Alex am Board mit 84 Rest und dem Weg T20 D12, Sam mit 375, und daneben die Aufnahme mit T20 und 60 Punkten" width="760">
+<img src="images/de/scoreboard-overlay.png" alt="Das Stream-Overlay am unteren Rand des Bildes vom Board: 501 mit drei Legs zum Satzgewinn, Alex am Board mit 84 Rest und dem Weg T20 D12, Sam mit 375, und daneben die Aufnahme mit T20 und 60 Punkten" width="760">
 
 1. **Ein Benutzer für OBS.** Lege unter **Einstellungen → Personen** eine Person mit *Anmelden erlauben* an, ohne Administratorrechte und mit *Kann sich nur aus dem lokalen Netzwerk anmelden*, damit OBS deine Einstellungen nicht ändern kann.
 2. **Die Ansicht.** Das [automatische Dashboard](cards.de.md#automatisches-dashboard) hat eine Ansicht *Stream-Overlay*, die bei seinen Tabs nicht steht. Ihre Adresse ist die des Dashboards mit `/overlay` am Ende, etwa `http://homeassistant.local:8123/dashboard-homedarts/overlay`; bei mehreren Boards `/overlay-1`, `/overlay-2` und so weiter.
@@ -486,7 +486,7 @@ In den Einstellungen des Dashboards wählt der Abschnitt *Ansicht Stream-Overlay
 - ***Platz im Bild* (`overlay_layout`):** `lower_third`, die Spieler nebeneinander am unteren Rand mit der Aufnahme daneben; `corner`, ein Kasten in der Ecke oben links mit einer Zeile für jeden von bis zu vier Spielern; oder `full`, das ganze Bild, für eine eigene Szene, mit der [Match-Zusammenfassung](cards.de.md#match-zusammenfassung) und zwischen den Matches der Tabelle oder dem Turnierbaum eines [Turniers](#turniere).
 - ***Keyfarbe* (`overlay_color`):** Die Farbe unter einem `chroma`-Overlay, standardmäßig `#00FF00`. Nimm `#FF00FF`, wenn dein Raum grün ist.
 
-<img src="images/de/scoreboard-overlay-corner.png" alt="Das Stream-Overlay in der Ecke oben links auf der Keyfarbe, bevor der Chroma-Key-Filter von OBS das Grün herausnimmt: Übungsspiel 501, Alex mit 84 Rest und dem Weg T20 D12, Sam mit 375, und darunter die Aufnahme mit T20" width="760">
+<img src="images/de/scoreboard-overlay-corner.png" alt="Das Stream-Overlay in der Ecke oben links auf der Keyfarbe, bevor der Chroma-Key-Filter von OBS das Grün herausnimmt: 501, Alex mit 84 Rest und dem Weg T20 D12, Sam mit 375, und darunter die Aufnahme mit T20" width="760">
 
 Für eine eigene Ansicht setzt du die [Anzeigetafel-Karte](cards.de.md#anzeigetafel) mit `overlay` in eine Ansicht im Panel-Modus, am besten eine Unteransicht, aber nie die erste Ansicht eines Dashboards: Wer das Overlay verlässt, landet wieder in der ersten Ansicht.
 

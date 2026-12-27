@@ -2221,7 +2221,7 @@
         },
         "player": {
           "name": "Joueur",
-          "description": "Le nom du joueur, sans distinction entre majuscules et minuscules. Un joueur sans nom est désigné par le numéro de sa place, par exemple 3."
+          "description": "Le nom du joueur, sans distinction entre majuscules et minuscules. Un joueur sans nom est désigné par son numéro sur le tableau des scores, par exemple 3."
         }
       }
     },
