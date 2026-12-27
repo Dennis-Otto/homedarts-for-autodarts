@@ -11,7 +11,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 
-from custom_components.homedarts import host
+from custom_components.homedarts import host, listeners
 from custom_components.homedarts.const import DOMAIN, LANGUAGES
 from custom_components.homedarts.evening import Seat
 from custom_components.homedarts.sayings import (
@@ -512,6 +512,7 @@ def test_who_said_good_night_is_surprised():
     party = Party()
     party.settings.often = SOMETIMES
     evening = party.game.evening
+    party.match(1)
     evening.good_night = party.now + timedelta(seconds=1)
     party.now += timedelta(minutes=2)
     for seed in range(20):
@@ -519,6 +520,31 @@ def test_who_said_good_night_is_surprised():
     # Not again once they have thrown.
     party.match(1)
     assert "still" not in party.lines()
+
+
+@pytest.mark.parametrize("night", [False, True])
+def test_only_who_was_there_is_welcomed_back(night):
+    """After a break, or after the good night."""
+    party = Party()
+    party.settings.often, evening = SOMETIMES, party.game.evening
+    back = "still" if night else "returned"
+    party.leg(1)
+    if night:
+        evening.good_night = party.now + timedelta(seconds=1)
+    party.now += timedelta(minutes=20)
+    party.game.new_match()
+
+    def plays(*names: str) -> set[str]:
+        """What he says to these players."""
+        party.game.names[: len(names)] = names
+        told = [party.open(float(seed)) for seed in range(40)]
+        return {part for fact in told if fact for part in when(fact)}
+
+    assert plays("Alex", "Sam") >= {back}
+    # Two others, both new, or only one of them, who is greeted then.
+    assert back not in plays("Kim", "Lea")
+    greeted = plays("Alex", "Kim")
+    assert back not in greeted and "new" in greeted
 
 
 def test_what_happened_all_evening_comes_back():
@@ -1313,9 +1339,65 @@ def test_whoever_ends_an_evening_says_so_to_the_board(plays):
     assert made.practice.evening.began is None
 
 
-async def test_a_bot_of_a_board_lets_the_host_finish(hass, aioclient_mock, freezer):
+def device_of(hass, entry) -> dr.DeviceEntry:
+    """The device of the board."""
+    return next(
+        one
+        for one in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+        if (DOMAIN, entry.runtime_data.local.board_id) in one.identifiers
+    )
+
+
+async def test_a_bot_waits_only_while_somebody_hears_the_host(
+    hass, aioclient_mock, hass_ws_client
+):
+    entry = await setup_local(hass, aioclient_mock)
+    board_id = entry.runtime_data.local.board_id
+    client = await hass_ws_client(hass)
+    # Whether they have a caller, sound, somebody who sees it, and more than numbers.
+    everything = {"caller": True, "sound": True, "visible": True}
+
+    async def tell(**page) -> dict:
+        device = {"device_id": device_of(hass, entry).id}
+        await client.send_json_auto_id(
+            {"type": "homedarts/speaker", **device, **everything, **page}
+        )
+        return await client.receive_json()
+
+    assert not listeners.heard(hass, board_id)
+    for missing in (*everything, "sayings"):
+        assert (await tell(**{missing: False}))["success"]
+        assert not listeners.heard(hass, board_id)
+    told = await tell()
+    assert told["success"] and listeners.heard(hass, board_id)
+    assert not listeners.heard(hass, "another")
+    # The page stays open while the board is loaded anew.
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert listeners.heard(hass, board_id)
+    await client.send_json_auto_id(
+        {"type": "unsubscribe_events", "subscription": told["id"]}
+    )
+    assert (await client.receive_json())["success"]
+    assert not listeners.heard(hass, board_id)
+    # A page that is closed without a word is gone as well.
+    assert (await tell())["success"] and listeners.heard(hass, board_id)
+    await client.close()
+    await hass.async_block_till_done()
+    assert not listeners.heard(hass, board_id)
+    client = await hass_ws_client(hass)
+    answer = await tell(device_id="nothing")
+    assert answer["error"]["code"] == "not_found"
+
+
+@pytest.mark.parametrize("hears", [True, False])
+async def test_a_bot_of_a_board_lets_the_host_finish(
+    hass, aioclient_mock, freezer, hears
+):
     entry = await setup_local(hass, aioclient_mock)
     local = entry.runtime_data.local
+    listener = listeners.Listener(caller=hears, sound=True, visible=True, sayings=True)
+    listeners.async_listen(hass, local.board_id, listener)
     local.games.sayings.often = ALWAYS
     await local.async_start_game(101, names=["Alex"], bot_level=40, legs=3)
     practice = local.games.practice
@@ -1340,8 +1422,10 @@ async def test_a_bot_of_a_board_lets_the_host_finish(hass, aioclient_mock, freez
     assert local.data["practice"]["moments"][-1]["moment"] == host.BREAK
     assert practice.bot_delay < waits <= host.WAITS
     await later(practice.bot_delay + 0.1)
-    assert not practice._thrown()
-    await later(waits - practice.bot_delay)
+    # Without a screen that has the caller on, the bot throws as before.
+    assert bool(practice._thrown()) is not hears
+    if hears:
+        await later(waits - practice.bot_delay)
     assert practice._thrown()
     # The next dart comes as fast as ever.
     await later(practice.bot_delay)
@@ -1358,13 +1442,8 @@ async def test_the_host_of_a_board(hass, aioclient_mock, freezer):
     room = local.games.practice.room
     assert room() is None
     area = ar.async_get(hass).async_create("Dartkeller")
-    devices = dr.async_get(hass)
-    [device] = [
-        one
-        for one in dr.async_entries_for_config_entry(devices, entry.entry_id)
-        if (DOMAIN, local.board_id) in one.identifiers
-    ]
-    devices.async_update_device(device.id, area_id=area.id)
+    device = device_of(hass, entry)
+    dr.async_get(hass).async_update_device(device.id, area_id=area.id)
     assert room() == "Dartkeller"
 
     def last() -> dict:

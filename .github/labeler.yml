@@ -117,6 +117,7 @@
           - custom_components/homedarts/card*.py
           - custom_components/homedarts/engines.py
           - custom_components/homedarts/films.py
+          - custom_components/homedarts/listeners.py
           - custom_components/homedarts/moods.py
           - custom_components/homedarts/pack_*.py
           - custom_components/homedarts/spelling.py

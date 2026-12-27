@@ -27,7 +27,7 @@ What is rare goes before what always fits: a comeback before a level match, a re
 
 **A break is not the end of an evening.** He says good night to a long one only after fifteen minutes without a dart, or when somebody ends it by hand, and again after another match. Whoever comes back sooner, after five minutes or more, is welcomed back, at most once an hour. A good night in the first break was the first thing that the review found: the evening went on for two hours after it.
 
-**A bot waits for him, a person doesn't.** A bot throws after two seconds, into every line of the host. So where it begins a leg, the host takes one of at most 75 letters, and the bot waits until that is said, for six seconds at most. A dart of a person ends any line at once.
+**A bot waits for him, a person doesn't.** A bot throws after two seconds, into every line of the host. So where it begins a leg, the host takes one of at most 75 letters, and the bot waits until that is said, for six seconds at most. It does so only while a page has told Home Assistant that somebody sees and hears the caller there: most play without him, and a game of theirs is as fast as before. A dart of a person ends any line at once.
 
 **An evening has a thread.** At its beginning the host asks who stops the winner of the last one, and the match or the good night answers it. The answer is told only where the question was, so nobody hears "the question was" out of nowhere, and the evening itself remembers who was the first to beat the winner, so nobody hears "nobody did" where the host had no time for the answer. A joke works the same way: the first 26 of an evening is explained, later ones build on it, and a win with 26 left pays it off.
 

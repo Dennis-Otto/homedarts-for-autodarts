@@ -31,6 +31,7 @@ from .evening import key_of
 from .films import async_films
 from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import CLIP_RECORDED, signed
+from .listeners import Listener, async_listen
 from .moods import Feeling, Mood
 from .pack_files import Voice
 from .pack_recording import PACK_CHANGED
@@ -88,6 +89,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_darts)
     websocket_api.async_register_command(hass, ws_dress_dart)
     websocket_api.async_register_command(hass, ws_sayings)
+    websocket_api.async_register_command(hass, ws_speaker)
     websocket_api.async_register_command(hass, ws_set_sayings)
 
 
@@ -248,6 +250,35 @@ async def ws_voice_pack(
             "names": mark is not None and mark.speaks_names,
         },
     )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/speaker",
+        vol.Required("device_id"): str,
+        # Whether a scoreboard of this page has a caller, whether the page has sound, whether
+        # somebody sees it, and whether the caller says more than numbers.
+        vol.Required("caller"): bool,
+        vol.Required("sound"): bool,
+        vol.Required("visible"): bool,
+        vol.Optional("sayings", default=True): bool,
+    }
+)
+@callback
+def ws_speaker(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """A page tells whether somebody hears the caller of a board there, for as long as it
+    is open: a bot lets the host finish then, and waits for nobody otherwise."""
+    if (board := _board(hass, msg["device_id"])) is None:
+        _no_board(connection, msg)
+        return
+    connection.subscriptions[msg["id"]] = async_listen(
+        hass,
+        board.board_id,
+        Listener(msg["caller"], msg["sound"], msg["visible"], msg["sayings"]),
+    )
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/voice_pack_changes"})

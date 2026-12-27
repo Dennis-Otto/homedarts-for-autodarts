@@ -42,6 +42,7 @@ import {
   utter,
 } from "./caller-voice.js";
 import { passes } from "./caller-queue.js";
+import { Listener } from "./listener.js";
 import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingBook, sayingOf, sayingSounds, sayingWords, TONES } from "./sayings.js";
 
 // After how many milliseconds the card asks anew for a voice pack that lacked something.
@@ -55,6 +56,8 @@ const CROWD_AHEAD = 500;
 // Of three jokes, one gets a laugh: dry ones die when somebody laughs at each of them.
 const LAUGHS = 1 / 3;
 const THUMB = 10_000;
+// The sounds of what the host says, in any language.
+const HOSTED = /^say_[a-z]+_host_/;
 // How long "Tap for sound" stays large, in milliseconds; the button says it from then on.
 const TAP_HINT = 12_000;
 const BETTER_VOICE = ["scoreboard.html#a-better-voice", "de/scoreboard.html#eine-bessere-stimme"];
@@ -108,6 +111,9 @@ export class CardCaller {
     // The saying that the thumb bans, and what hides it.
     this.said = null;
     this.thumb = null;
+    // Whether the pack has the words of the host, and what Home Assistant knows of this page.
+    this.hosts = false;
+    this.listener = new Listener();
   }
 
   get config() {
@@ -131,6 +137,14 @@ export class CardCaller {
   // Whether nothing can speak here: neither the browser nor a pack.
   get dumb() {
     return callerAudio.voice === false && !this.voice && !this.coming;
+  }
+
+  // Whether somebody hears here what the host says: not in the voice of a pack that lacks his words.
+  get hears() {
+    const { caller, call_sayings: sayings } = this.config;
+    const words = !this.voice || this.hosts;
+    const seen = !this.card.preview && document.visibilityState !== "hidden";
+    return Boolean(caller && sayings) && seen && callerAudio.unlocked && !this.dumb && words;
   }
 
   t = (key) => this.card._t(key);
@@ -194,6 +208,7 @@ export class CardCaller {
     if (this.parts) this.parts.tap.hidden = true;
     this.offer(null);
     this.listen(false);
+    this.listener.hears(null, null);
   }
 
   // Somebody looks at the page again, or for the first time.
@@ -250,6 +265,7 @@ export class CardCaller {
       this.tapping = setTimeout(() => (tap.hidden = true), TAP_HINT);
     }
     if (!waits) tap.hidden = true;
+    this.listener.hears(this.card._hass.connection, this.hears ? this.card._deviceId : null);
   }
 
   // Taps -----------------------------------------------------------------------------------------
@@ -338,6 +354,7 @@ export class CardCaller {
     }
     if (this.pack !== pack) return;
     this.voice = voice;
+    this.hosts = Boolean(voice) && [...voice.sounds.keys()].some((key) => HOSTED.test(key));
     this.lacks = !voice;
     this.coming = null;
     this.ahead();

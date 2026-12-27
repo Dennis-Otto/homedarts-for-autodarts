@@ -124,7 +124,7 @@
   {"id": "en_host_bye_11", "moment": "host_bye", "cheek": "nice", "mood": "calm", "say": "The question was, who stops {name}? Tonight: nobody. Good night.", "when": "evening defended", "crowd": "applause"},
   {"id": "en_host_bye_12", "moment": "host_bye", "cheek": "nice", "mood": "happy", "say": "Tonight belongs to {name}. So here's the next question. Who stops {name}? Good night.", "when": "evening crowned", "crowd": "applause"},
   {"id": "en_host_bye_13", "moment": "host_bye", "cheek": "nice", "mood": "whisper", "say": "Good night, {room}. I'm still here. I'm always here.", "when": "evening room"},
-  {"id": "en_host_bye_14", "moment": "host_bye", "cheek": "nice", "mood": "calm", "say": "The question was who stops {other}. The answer is called {name}. Good night.", "when": "evening beaten", "crowd": "applause"},
+  {"id": "en_host_bye_14", "moment": "host_bye", "cheek": "nice", "mood": "calm", "say": "The question was who stops {other}. The answer: {name}. Good night.", "when": "evening beaten", "crowd": "applause"},
   {"id": "en_host_crowd_01", "moment": "host_crowd", "cheek": "nice", "mood": "teasing", "say": "For those watching. It's harder than it looks.", "when": "three"},
   {"id": "en_host_crowd_02", "moment": "host_crowd", "cheek": "nice", "mood": "teasing", "say": "To the experts on the sofa. You're next.", "when": "three"},
   {"id": "en_host_crowd_03", "moment": "host_crowd", "cheek": "nice", "mood": "calm", "say": "A quick announcement. The wall would like a break.", "when": "gag=miss", "crowd": "laugh"},

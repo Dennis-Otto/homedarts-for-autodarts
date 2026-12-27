@@ -251,7 +251,7 @@ Der Caller hat auch außer den Zahlen etwas zu sagen: Er neckt dich nach drei Da
 
 - **Jeder Abend hat eine Frage.** Am Anfang geht es um den Sieg vom letzten Mal: Wer hält Alex heute auf? Das Match, in dem es gelingt, oder das Ende des Abends gibt die Antwort. Wer zum ersten Mal an deinem Board spielt, wird eigens begrüßt.
 - **Witze wachsen.** Das erste Frühstück eines Abends wird erklärt, das nächste ist bei jemand anderem lustiger, und nach vielen 26ern hat die Küche wieder geöffnet. Wer am Ende damit gewinnt, bekommt auch den letzten Satz dazu.
-- **Ein Bot wartet auf ihn:** Wirft in einem Leg der Bot zuerst, nimmt er einen kurzen Satz, und der Bot lässt ihm dafür bis zu sechs Sekunden Zeit. Wer selbst am Board steht, wartet auf niemanden.
+- **Ein Bot wartet auf ihn:** Wirft in einem Leg der Bot zuerst, nimmt er einen kurzen Satz, und der Bot lässt ihm dafür bis zu sechs Sekunden Zeit, solange eine Anzeige offen ist, auf der man ihn sieht und hört. Wer selbst am Board steht, wartet auf niemanden.
 - **Er kennt den Raum.** Gib dem Board auf der Seite seines Geräts in Home Assistant einen Bereich, etwa *Dartkeller*, und er begrüßt ihn beim Namen. Eine [aufgenommene Stimme](#eine-bessere-stimme) nimmt ihn mit den Namen der Spieler auf.
 
 > „Guten Abend zusammen! Ich bin die Stimme, ihr seid das Programm.“

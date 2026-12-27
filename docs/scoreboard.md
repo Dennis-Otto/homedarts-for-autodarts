@@ -251,7 +251,7 @@ The caller also has something to say besides the numbers: he teases three darts 
 
 - **Every evening has a question.** Whoever won the last one is asked for at the beginning: who stops them tonight? The match that does it, or the end of the evening, gives the answer. Whoever plays at your board for the first time hears a welcome of their own.
 - **Jokes grow.** The first breakfast of an evening is explained, the next one is funnier with somebody else, and after many a 26, the kitchen is open again. Whoever wins with it at last gets the last word on it.
-- **A bot waits for him:** where it throws first in a leg, he takes a short line, and it gives him up to six seconds. Whoever throws at the board waits for nobody.
+- **A bot waits for him:** where it throws first in a leg, he takes a short line, and it gives him up to six seconds, as long as a screen on which somebody sees and hears him is open. Whoever throws at the board waits for nobody.
 - **He knows the room.** Give the board an area in Home Assistant, such as *Darts room*, on the page of its device, and he greets it by its name. A [recorded voice](#a-better-voice) records that name with those of the players.
 
 > "Good evening, everyone! I'm the voice. You're the entertainment."

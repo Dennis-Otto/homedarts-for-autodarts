@@ -34,6 +34,7 @@ from custom_components.homedarts.sayings import (
     OFTEN,
     OTHER,
     PACE,
+    RARELY,
     ROOM,
     SAYINGS,
     SOMETIMES,
@@ -171,6 +172,14 @@ def test_a_voice_pack_records_the_most_useful_first(language):
     first = {re.sub(r"_\d\d(_\d)?$", "", one.key) for one in nice[: len(MOMENTS) + 3]}
     assert first == {f"say_{language}_{moment}" for moment in MOMENTS}
     assert {one.mood for one in everything} <= MOODS
+    # Within a moment, what few evenings hear comes last.
+    order = list(dict.fromkeys(re.sub(r"(_\d\d)_\d$", r"\1", one.key) for one in nice))
+    for moment in ("host_match", "host_between", "host_next", "host_bye"):
+        asks = [
+            BY_ID[key.removeprefix("say_")] for key in order if f"_{moment}_" in key
+        ]
+        rare = [not RARELY.isdisjoint(line.when.split()) for line in asks]
+        assert rare == sorted(rare) and {True, False} == set(rare), moment
 
 
 def test_a_name_is_said_between_recorded_parts():

@@ -212,19 +212,43 @@ IDS = frozenset(EVERY)
 # Who a saying is about, and the room where the board hangs.
 NAME, OTHER, ROOM = "{name}", "{other}", "{room}"
 _PLACES = re.compile(f"{NAME}|{OTHER}|{ROOM}")
+# What is true in few evenings, matches or legs. An engine may stop at the limit of a month,
+# and then the pack lacks what asks for it before anything else.
+RARELY = frozenset(
+    {
+        *("still", "returned", "new", "never", "teams", "room"),
+        *("back", "far", "quick", "slow", "stopped", "near"),
+        *(
+            "beaten",
+            "defended",
+            "gag=twenty_six",
+            "gag=miss",
+            "gag=bust",
+            "gag=doubles",
+        ),
+    }
+)
 # How the moments of the host begin, who speaks to everybody, see host.py.
 HOST = "host_"
 
 
+def _by_use(sayings: Iterable[Saying]) -> list[Saying]:
+    """The sayings of a moment, those behind that few evenings hear."""
+    return sorted(sayings, key=lambda one: not RARELY.isdisjoint(one.when.split()))
+
+
 def recordings(language: str, cheek: str = NICE) -> list[Recording]:
     """What a voice pack records of a language up to a level, the most useful first: one
-    saying for each moment, then the second ones, and so on. A saying with a name in it
-    is made of the parts around the name, which has a sound of its own, as has a room."""
+    saying for each moment, then the second ones, and so on, and in each moment what few
+    evenings hear at last. A saying with a name in it is made of the parts around the
+    name, which has a sound of its own, as has a room."""
     allowed = CHEEK[: CHEEK.index(cheek) + 1]
     ranked = [
         (place, sayings)
         for moments in SAYINGS[language].values()
-        for place, sayings in enumerate(one for one in moments if one.cheek in allowed)
+        for place, sayings in enumerate(
+            one for one in _by_use(moments) if one.cheek in allowed
+        )
     ]
     ranked.sort(key=lambda one: one[0])
     return [

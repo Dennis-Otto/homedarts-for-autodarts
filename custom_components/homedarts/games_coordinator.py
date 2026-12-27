@@ -46,6 +46,7 @@ from .calls import Caller
 from .const import CONF_PLANS, DOMAIN, event_signal
 from .errors import ActionRefused
 from .games import Announcement, BoardGames, Event
+from .listeners import heard
 from .plans import Plan, own_plans, own_stored
 from .positions import Aim
 from .quality import RECALIBRATE_RATE, RECOVERED_RATE
@@ -1062,14 +1063,16 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @callback
     def _schedule_bot(self) -> None:
         """The bot's next dart, or the end of its visit, after its delay, and not before
-        the host has finished at the beginning of a leg; for a player, what the caller
-        says once they take too long."""
+        the host has finished at the beginning of a leg, where somebody hears him; for a
+        player, what the caller says once they take too long."""
         self._schedule_silence()
         if not self.games.practice.bot_up:
             self._cancel_bot()
         elif self._bot_unsub is None:
             practice = self.games.practice
-            delay = max(practice.bot_delay, practice.facts.speaks(dt_util.now()))
+            delay = practice.bot_delay
+            if heard(self.hass, self.board_id):
+                delay = max(delay, practice.facts.speaks(dt_util.now()))
             self._bot_unsub = async_call_later(self.hass, delay, self._bot_step)
 
     @callback

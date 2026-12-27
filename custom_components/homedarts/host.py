@@ -145,10 +145,15 @@ def room(
     )
 
 
-def _returned(evening: Evening, now: datetime) -> dict[str, tuple[int, ...]]:
-    """Whether they come back, after a break or even after the good night."""
+def _returned(
+    seats: Sequence[Seat], evening: Evening, now: datetime
+) -> dict[str, tuple[int, ...]]:
+    """Whether they come back, after a break or even after the good night: each of them has
+    thrown in this evening."""
     last = evening.last_at
-    if last is None or evening.new(now):
+    people = [evening.known(seat) for seat in seats if not seat.bot]
+    here = all(share is not None and share.here for share in people)
+    if last is None or not here or evening.new(now):
         return {}
     if evening.good_night and evening.good_night > last:
         return {"still": ()}
@@ -168,7 +173,7 @@ def opening(
     people = [place for place, seat in enumerate(seats, 1) if not seat.bot]
     names = [seats[place - 1].name for place in people]
     two = (1, 2) if len(seats) == len(people) == 2 else ()
-    true = room(seats, evening, now) | _returned(evening, now)
+    true = room(seats, evening, now) | _returned(seats, evening, now)
     true |= _true(
         {
             "known": all(profiles.seasoned(name) for name in names),
