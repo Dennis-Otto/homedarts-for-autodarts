@@ -674,6 +674,67 @@ def a_backup(**stores) -> dict:
     }
 
 
+@pytest.mark.parametrize("theirs", [None, {"total_darts": 7}, "loud"])
+async def test_a_backup_does_not_make_the_caller_swear(
+    hass, aioclient_mock, hass_storage, media, theirs
+):
+    """The one of before the lock for children was switched on comes back: the lock stays,
+    and so does everything else that somebody wanted to be spared."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    chosen = {
+        "often": "always",
+        "cheek": "unfiltered",
+        "children": False,
+        "spared": ["Alex"],
+        "banned": ["de_low_02"],
+    }
+    if theirs == "loud":
+        theirs = {"total_darts": 7, "sayings": chosen}
+    await entry.runtime_data.local.async_set_sayings(
+        cheek="cheeky",
+        children=True,
+        spared={"Sam": True},
+        banned={"de_low_01": True},
+    )
+    training = {"version": 1, "minor_version": 1, "data": theirs}
+    file = write(media, a_backup(training=training))
+    await call(hass, "restore", file=file, mode="replace")
+    await hass.async_block_till_done()
+    games = entry.runtime_data.local.games
+    loud = theirs is not None and "sayings" in theirs
+    assert games.training.snapshot()["total_darts"] == (7 if theirs else 0)
+    assert games.sayings.stored() == {
+        "often": "always" if loud else "sometimes",
+        "cheek": "cheeky" if loud else "nice",
+        "children": True,
+        "spared": ["Alex", "Sam"] if loud else ["Sam"],
+        "banned": ["de_low_01", "de_low_02"] if loud else ["de_low_01"],
+    }
+
+
+@pytest.mark.expected_errors
+@pytest.mark.parametrize("readable", [True, False])
+async def test_the_lock_for_children_of_a_newer_release_holds(
+    hass, aioclient_mock, hass_storage, media, readable
+):
+    """This release can't load what the board holds, and still knows of the lock."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    key = f"{DOMAIN}.{entry.entry_id}.training"
+    await hass.config_entries.async_unload(entry.entry_id)
+    newer = {"version": 99, "minor_version": 1, "key": key}
+    hass_storage[key] = {**newer, "data": {"sayings": {"children": True}}}
+    file = json.dumps(hass_storage[key]) if readable else "{"
+    real = Path.read_text
+
+    def read(path: Path, **how) -> str:
+        return file if path.name == key else real(path, **how)
+
+    with patch.object(Path, "read_text", read):
+        await call(hass, "restore", file=write(media, a_backup()), mode="replace")
+    await hass.async_block_till_done()
+    assert entry.runtime_data.local.games.sayings.children is readable
+
+
 async def test_a_backup_of_an_older_version_is_migrated(
     hass, aioclient_mock, hass_storage, media
 ):

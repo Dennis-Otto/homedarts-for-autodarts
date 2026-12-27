@@ -383,6 +383,7 @@ moments:
 | `drill_finished` | A training game ended | `completed` (`false` for a lost Bob's 27), `score`, `darts` |
 | `personal_best` | The visit beat a [personal best](#personal-bests-streak-and-daily-goal), a highest visit from 100 points on in a game that counts them. It is told with the dart that sets it, and counts once the darts are pulled | `record`, `value`, `previous`, `previous_name` |
 | `trick` | The visit is [something special](tricks.md), such as three doubles | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` as in the [board event](#board-events), and `dice`, a number from 0 to 1 by which every screen chooses the same version |
+| `saying` | The caller has [something to say](scoreboard.md#more-than-numbers-sayings) besides the numbers; `seat` is whom he says it to, and `dart` is none but for a player who throws at last | `moment` (such as `twenty_six`), `teases`, and `say`, the saying for each language by its identifier |
 
 - **`beds`** has none for a dart of a visit entered as its score, whose beds nobody knows, and no `dart` is told of it.
 - **`scored`** is what the game counts of a visit: what comes off in X01, and what comes on in the party games, less than 0 for a visit that halves the score. There is none in Cricket, Killer and the training games.

@@ -383,6 +383,7 @@ moments:
 | `drill_finished` | Ein Trainingsspiel ist zu Ende | `completed` (`false` bei einem verlorenen Bob's 27), `score`, `darts` |
 | `personal_best` | Die Aufnahme hat eine [Bestleistung](#bestleistungen-serie-und-tagesziel) übertroffen, eine höchste Aufnahme ab 100 Punkten in einem Spiel, das sie zählt. Gemeldet wird sie mit dem Dart, der sie bringt, und sie zählt, sobald die Darts gezogen sind | `record`, `value`, `previous`, `previous_name` |
 | `trick` | Die Aufnahme ist [etwas Besonderes](tricks.de.md), etwa drei Doppel | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` wie im [Board-Ereignis](#board-ereignisse), und `dice`, eine Zahl von 0 bis 1, nach der jeder Bildschirm dieselbe Fassung wählt |
+| `saying` | Der Caller hat außer den Zahlen [etwas zu sagen](scoreboard.de.md#mehr-als-zahlen-sprüche); `seat` ist, wem er es sagt, und `dart` ist leer, außer bei einem Spieler, der endlich wirft | `moment` (etwa `twenty_six`), `teases`, und `say`, der Spruch für jede Sprache mit seiner Kennung |
 
 - **`beds`** ist leer für jeden Dart einer Aufnahme, die als Punktzahl eingegeben wurde: Ihre Felder kennt niemand, und einen `dart` gibt es von ihr nicht.
 - **`scored`** ist, was das Spiel von einer Aufnahme zählt: was in X01 abgeht und was in den Partyspielen dazukommt, weniger als 0 für eine Aufnahme, die die Punkte halbiert. Bei Cricket, Killer und den Trainingsspielen ist es leer.

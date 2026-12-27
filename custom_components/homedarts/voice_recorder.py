@@ -63,6 +63,7 @@ from .pack_recording import (
     packs_folder,
     recording,
 )
+from .sayings import OFF
 from .spelling import spelled
 from .voices import PACK_LENGTH, async_home, valid_pack, voice_folder
 
@@ -495,15 +496,17 @@ def async_follow_players(
     hass: HomeAssistant, entry: AutodartsConfigEntry, local: AutodartsGamesCoordinator
 ) -> None:
     """Keep the packs up to date with a board: when a game begins or ends, after each leg,
-    when a player is renamed or deleted, and once Home Assistant has started, as after an
-    update."""
+    when a player is renamed or deleted, when somebody wants to hear other sayings, and
+    once Home Assistant has started, as after an update."""
     games = local.games
 
     def playing() -> tuple[Any, ...]:
         profiles = games.practice.profiles.players.values()
         legs = [(profile.name, profile.legs_played) for profile in profiles]
         now = [*games.practice.at_the_board(), *games.tournament.entrants()]
-        return legs, now, games.practice.goes_on
+        wanted = games.sayings
+        sayings = wanted.often == OFF, wanted.cheek, wanted.children
+        return legs, now, games.practice.goes_on, sayings
 
     known = playing()
 

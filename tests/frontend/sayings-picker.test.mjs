@@ -1,0 +1,294 @@
+// The sayings of the caller in the settings: how often, how cheeky, who is left out of it, and each
+// of them with a switch and a sample. The board keeps it, so the form gets no value.
+import assert from "node:assert/strict";
+import { beforeEach, test } from "node:test";
+
+import { $, $$, DEVICE, loadCards, makeHass, settle, window } from "./dom.mjs";
+
+const { document } = window;
+const { callerAudio, callerVoice, SAYINGS_FIELD_ELEMENT, silenceCaller, TONES } = await loadCards();
+
+const heard = [];
+beforeEach(() => {
+  silenceCaller();
+  callerVoice.sounds.clear();
+  callerAudio.context = null;
+  window.speechSynthesis = { speak: ({ text, rate }) => heard.push([text, rate]), cancel() {} };
+  heard.length = 0;
+});
+globalThis.SpeechSynthesisUtterance = class {
+  constructor(text) {
+    this.text = text;
+  }
+};
+class FakeAudioContext {
+  currentTime = 0;
+  resume() {}
+  async decodeAudioData(file) {
+    return { file, sampleRate: 1000, length: 1, numberOfChannels: 1, getChannelData: () => [1] };
+  }
+  createGain() {
+    return { gain: {}, connect() {} };
+  }
+  createBufferSource() {
+    const source = { connect() {}, stop() {} };
+    source.start = () => {
+      heard.push(source.buffer.file);
+      setImmediate(() => source.onended?.());
+    };
+    return source;
+  }
+}
+window.AudioContext = FakeAudioContext;
+
+const SAYINGS = [
+  { id: "en_bust_01", moment: "bust", cheek: "nice", mood: "calm", say: "As you were." },
+  { id: "en_bust_02", moment: "bust", cheek: "unfiltered", mood: "annoyed", say: "Damn <it>." },
+  { id: "en_wait_01", moment: "wait", cheek: "cheeky", mood: "whisper", say: "{name}! Phone down." },
+];
+const SETTINGS = { often: "sometimes", cheek: "nice", children: false, spared: ["Kim"], banned: ["en_bust_02"] };
+const GAME = { platform: "homedarts", translation_key: "practice_game" };
+const PROFILES = { entity_id: "sensor.players", platform: "homedarts", translation_key: "player_profiles" };
+
+async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"x\""], refuse = null, pack = null, settings = SETTINGS } = {}) {
+  const asked = [];
+  let kept = structuredClone(settings);
+  const hass = {
+    ...makeHass(),
+    entities: {
+      ...Object.fromEntries(boards.map((id, index) => [`select.${index}`, { ...GAME, entity_id: `select.${index}`, device_id: id }])),
+      ...(players.length ? { [PROFILES.entity_id]: PROFILES } : {}),
+    },
+    devices: { one: { name: "Cellar" }, two: { name: "Board", name_by_user: "Children <b>" } },
+    states: { "sensor.players": { state: "2", attributes: { players: players.map((name) => ({ name })) } } },
+    fetchWithAuth: async (url) => ({ ok: true, arrayBuffer: async () => url }),
+    callWS: async (message) => {
+      asked.push(message);
+      if (refuse && message.type in refuse) throw refuse[message.type];
+      if (message.type === "homedarts/voice_pack") return pack;
+      if (message.type === "homedarts/sayings") return { language: "en", settings: kept, sayings: SAYINGS };
+      const { type, device_id: _, spared = {}, banned = {}, ...rest } = message;
+      kept = { ...kept, ...rest };
+      kept.spared = [...new Set([...kept.spared, ...Object.keys(spared)])].filter((name) => spared[name] !== false);
+      kept.banned = [...new Set([...kept.banned, ...Object.keys(banned)])].filter((id) => banned[id] !== false);
+      return kept;
+    },
+  };
+  const element = document.createElement(SAYINGS_FIELD_ELEMENT);
+  if (context) element.context = context;
+  element.hass = hass;
+  document.body.append(element);
+  await settle();
+  await settle();
+  asked.splice(0, asked.findIndex(({ type }) => type === "homedarts/sayings") + 1);
+  return {
+    element,
+    asked,
+    hass,
+    changes: async (name, value, checked = true) => {
+      const field = $$(element, `[name="${name}"]`).find((one) => name === "board" || one.value === value);
+      if (name === "board") field.value = value;
+      else field.checked = checked;
+      field.dispatchEvent(new window.Event("change", { bubbles: true }));
+      await settle();
+    },
+    picked: (name) => $$(element, `[name="${name}"]`).filter((one) => one.checked).map((one) => one.value),
+  };
+}
+
+test("the settings show what the board keeps, and each change goes to it", async () => {
+  const { element, asked, changes, picked } = await picker();
+  assert.deepEqual([picked("often"), picked("cheek"), picked("spared"), picked("saying")], [["sometimes"], ["nice"], ["Kim"], ["en_bust_01"]]);
+  // Without a choice of boards, as there is one alone.
+  assert.equal($(element, "select"), null);
+  await changes("often", "always");
+  await changes("cheek", "cheeky");
+  await changes("saying", "en_wait_01", false);
+  await changes("saying", "en_wait_01");
+  await changes("spared", "Sam");
+  await changes("spared", "Kim", false);
+  await changes("saying", "en_bust_01", false);
+  assert.deepEqual(
+    asked.map(({ type, device_id: device, ...change }) => (type === "homedarts/set_sayings" && device === DEVICE ? change : type)),
+    [
+      { often: "always" },
+      { cheek: "cheeky" },
+      { banned: { en_wait_01: true } },
+      { banned: { en_wait_01: false } },
+      { spared: { Sam: true } },
+      { spared: { Kim: false } },
+      { banned: { en_bust_01: true } },
+    ]
+  );
+  assert.deepEqual([picked("often"), picked("cheek"), picked("spared"), picked("saying")], [["always"], ["cheeky"], ["Sam"], ["en_wait_01"]]);
+  element.remove();
+});
+
+test("nobody hears swearing by a slip of the finger", async () => {
+  const { element, asked, changes, picked } = await picker();
+  await changes("cheek", "unfiltered");
+  assert.equal(asked.length, 0);
+  assert.match($(element, ".box p").textContent, /^Now it gets rude/);
+  assert.deepEqual(picked("cheek"), ["unfiltered"]);
+  $(element, '[data-sure="no"]').click();
+  await settle();
+  assert.deepEqual([asked.length, $(element, ".box"), picked("cheek")], [0, null, ["nice"]]);
+  await changes("cheek", "unfiltered");
+  $(element, '[data-sure="yes"]').click();
+  await settle();
+  assert.deepEqual([asked[0].cheek, $(element, ".box"), picked("cheek")], ["unfiltered", null, ["unfiltered"]]);
+  // With children, the upper levels are locked, whatever is chosen.
+  await changes("children", "on");
+  assert.equal(asked.at(-1).children, true);
+  assert.deepEqual(picked("cheek"), ["nice"]);
+  assert.deepEqual($$(element, '[name="cheek"]').map((one) => one.disabled), [false, true, true]);
+  element.remove();
+});
+
+test("the list has only what may be said, and counts the rest", async () => {
+  const { element, changes } = await picker();
+  const rows = () => $$(element, "li").map((one) => one.textContent.replace("▶", ""));
+  const more = () => $(element, "details p")?.textContent;
+  const all = () => $(element, "summary").textContent;
+  assert.deepEqual([rows(), more(), all()], [["As you were."], "2 more: Cheeky, No filter", "1 sayings"]);
+  assert.equal($$(element, "[data-sample]").length, 1);
+  await changes("cheek", "cheeky");
+  assert.deepEqual([rows(), more(), all()], [["As you were.", "Alex! Phone down.Cheeky"], "1 more: No filter", "2 sayings"]);
+  // Not before somebody has said yes to it.
+  await changes("cheek", "unfiltered");
+  assert.equal(rows().length, 2);
+  $(element, '[data-sure="yes"]').click();
+  await settle();
+  assert.deepEqual([rows().length, more()], [3, undefined]);
+  await changes("children", "on");
+  assert.deepEqual([rows(), more()], [["As you were."], "2 more: Cheeky, No filter"]);
+  assert.ok(!element.shadowRoot.textContent.includes("Damn"));
+  element.remove();
+});
+
+test("a voice without sayings says so", async () => {
+  const context = { device: DEVICE, pack: "mine" };
+  const pack = (key) => ({ recorded: true, sounds: { [key]: [`/media/v/mine/${key}.mp3`] } });
+  const { element, hass } = await picker({ context, pack: pack("180") });
+  assert.match($(element, ".box").textContent, /^This voice has no sayings yet/);
+  // Another voice is asked again, and one that nobody knows is that of the browser.
+  hass.callWS = async ({ type }) => (type === "homedarts/voice_pack" ? pack("say_en_bust_01") : { language: "en", settings: SETTINGS, sayings: SAYINGS });
+  element.context = { ...context, pack: "other" };
+  await settle();
+  await settle();
+  assert.equal($(element, ".box"), null);
+  element.remove();
+  const { element: gone } = await picker({ context });
+  assert.equal($(gone, ".box"), null);
+  gone.remove();
+});
+
+test("the list stays open, and the focus where it was", async () => {
+  const { element, changes } = await picker({ settings: { ...SETTINGS, cheek: "unfiltered" } });
+  $(element, "details").open = true;
+  const field = $$(element, '[name="saying"]')[0];
+  field.focus();
+  await changes("saying", "en_bust_01", false);
+  assert.equal($(element, "details").open, true);
+  assert.equal(element.shadowRoot.activeElement.value, "en_bust_01");
+  // By its moments, with the level of those that aren't for everybody, and no markup of the words.
+  assert.deepEqual($$(element, "h5").map((one) => one.textContent), ["Bust", "It's their turn, and nobody throws"]);
+  assert.deepEqual($$(element, "li").map((one) => one.textContent.replace("▶", "")), ["As you were.", "Damn <it>.No filter", "Alex! Phone down.Cheeky"]);
+  assert.equal($$(element, "li .off").length, 2);
+  element.remove();
+});
+
+test("a sample is said in the browser's voice, or in that of the card", async () => {
+  const settings = { ...SETTINGS, cheek: "cheeky" };
+  const { element } = await picker({ settings });
+  const plays = async (id) => {
+    $(element, `[data-sample="${id}"]`).click();
+    await settle();
+    await settle();
+    await settle();
+  };
+  await plays("en_wait_01");
+  assert.deepEqual(heard, [['O\'Hara "x"! Phone down.', TONES.whisper.rate]]);
+  element.remove();
+
+  heard.length = 0;
+  const sounds = { say_en_bust_01: ["/media/v/mine/say_en_bust_01.mp3"] };
+  const { element: other, asked } = await picker({ context: { device: DEVICE, pack: "mine" }, pack: { recorded: true, sounds }, players: [], settings });
+  const button = (id) => $(other, `[data-sample="${id}"]`);
+  button("en_bust_01").click();
+  for (let turn = 0; turn < 5; turn += 1) await settle();
+  assert.deepEqual([heard, asked[0].pack], [["/media/v/mine/say_en_bust_01.mp3"], "mine"]);
+  // What the pack lacks is still to be heard here, where somebody wants to know what it is.
+  button("en_wait_01").click();
+  for (let turn = 0; turn < 5; turn += 1) await settle();
+  assert.deepEqual(heard.at(-1), ["Alex! Phone down.", TONES.whisper.rate]);
+  other.remove();
+});
+
+test("a sample that is late says nothing over the next one", async () => {
+  const { element, hass } = await picker({ context: { device: DEVICE, pack: "mine" }, settings: { ...SETTINGS, cheek: "cheeky" } });
+  hass.callWS = () => new Promise((done) => setTimeout(done, 5, null));
+  $(element, '[data-sample="en_bust_01"]').click();
+  $(element, '[data-sample="en_wait_01"]').click();
+  await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual(heard.map(([words]) => words), ['O\'Hara "x"! Phone down.']);
+  // And without Home Assistant, the browser says it.
+  hass.callWS = async () => Promise.reject(new Error("away"));
+  $(element, '[data-sample="en_bust_01"]').click();
+  await settle();
+  await settle();
+  assert.equal(heard.at(-1)[0], "As you were.");
+  element.remove();
+});
+
+test("each board has its own settings", async () => {
+  const { element, asked, changes, hass } = await picker({ boards: ["one", "two", "three"] });
+  assert.deepEqual($$(element, "option").map((one) => one.textContent), ["Cellar", "Children <b>", "three"]);
+  await changes("board", "two");
+  assert.deepEqual(asked, [{ type: "homedarts/sayings", device_id: "two", language: "en" }]);
+  assert.equal($(element, "select").value, "two");
+  // New states of Home Assistant ask nothing.
+  element.hass = { ...hass };
+  element.context = undefined;
+  await settle();
+  assert.equal(asked.length, 1);
+  element.remove();
+  // The card has chosen one already.
+  const { element: other } = await picker({ boards: ["one", "two"], context: { device: "two" } });
+  assert.equal($(other, "select"), null);
+  other.remove();
+});
+
+test("without a board or an answer, it says so", async () => {
+  const { element } = await picker({ boards: [], players: [], settings: { ...SETTINGS, spared: [] } });
+  assert.equal($(element, "p").textContent, "There is no board yet whose caller could say something.");
+  assert.equal($(element, ".part"), null);
+  element.remove();
+  const { element: other } = await picker({ refuse: { "homedarts/sayings": new Error("No <board>") } });
+  assert.equal($(other, ".error").textContent, "No <board>");
+  other.remove();
+  const { element: silent, changes } = await picker({ refuse: { "homedarts/set_sayings": undefined }, players: [], settings: { ...SETTINGS, spared: [] } });
+  assert.equal($$(silent, '[name="spared"]').length, 0);
+  await changes("often", "often");
+  assert.equal($(silent, ".error"), null);
+  silent.remove();
+  // One that is never put into a form asks nothing.
+  const lonely = document.createElement(SAYINGS_FIELD_ELEMENT);
+  lonely.hass = makeHass();
+  assert.equal($(lonely, "fieldset"), null);
+});
+
+test("an error without words leaves the settings as they are", async () => {
+  const { element, changes } = await picker({ refuse: { "homedarts/set_sayings": null } });
+  await changes("often", "often");
+  assert.equal($(element, ".error"), null);
+  element.remove();
+});
+
+test("a click beside the buttons does nothing", async () => {
+  const { element, asked } = await picker();
+  $(element, "legend").click();
+  await settle();
+  assert.equal(asked.length, 0);
+  element.remove();
+});

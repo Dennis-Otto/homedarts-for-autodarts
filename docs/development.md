@@ -41,6 +41,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, the keypad, the idle mode |
 | `caller.js`, `aim-map.js` | What the caller says, in words or in the sounds of a voice pack, and where a player scores the most per dart |
 | `card-caller.js`, `caller-queue.js`, `caller-voice.js`, `crowd.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, and the crowd after a 180 |
+| `sayings.js`, `sayings-picker.js` | What the caller [says besides the numbers](#how-the-caller-finds-something-to-say), and its settings |
 | `editors.js`, `dashboard.js` | The forms of the cards in the visual editor, and the automatic dashboard |
 | `card-base.js` | The base classes of the cards: they build their parts once, draw what changed, keep the focus and correct darts |
 | `<name>-card.js` | One card each |
@@ -97,6 +98,18 @@ A [trick](tricks.md) is a small surprise in a visit that is complete. `tricks.py
 - **A tap belongs to the game.** The layer of a sticker is `through` (`show/stage.js`): a tap anywhere on the card ends it and reaches what it was meant for.
 - **They load with the first trick,** or with the editor of a dart, 33 KB. A page without either asks for nothing.
 - **A new trick** needs a line in `TRICKS` with a case in `tests/test_tricks.py`, a picture, a title in five languages, its name in `Trick` of `docs/skins/homedarts-skin.d.ts`, and a line on the page of the documentation in English and German. `TRICKS=write` with the tests of `tests/test_tricks.py` and `tests/frontend/tricks.test.mjs` writes the list and the pictures of the documentation anew. A secret one stands nowhere but in the code.
+
+### How the caller finds something to say
+
+A [saying](scoreboard.md#more-than-numbers-sayings) is what the caller says besides the numbers. The board decides which one, for whom and when, once for all its screens ([decision](decisions/1097-the-board-decides-what-the-caller-says.md)); the scoreboard says it when nothing more important is to be said.
+
+- **The words are data:** `custom_components/homedarts/sayings/<language>.json`, one saying a line, with its moment, how cheeky it is, its mood and what the crowd does. They are written in each language and not translated, so the translation bot leaves them alone, and an identifier belongs to one language. **It stays with its saying for good:** what somebody banned and what a voice pack recorded go by it. A saying that goes takes its number along.
+- **`when`** is what has to be true besides the moment: a word of `_STATES` in `sayings.py`, such as `company`, or a word of `_VALUES` with a value, such as `times=3-` from the third time on.
+- **`sayings.py` chooses,** without Home Assistant: `Scene` is a complete visit with the game around it, `occasions()` every moment that it is, and `Sayings` keeps the rules. Chance comes from the seed of the tricks, so a correction, an undo or a restart tells the same again, and the fact in the [journal](entities.md#what-the-last-visits-did) names one saying for each language, as each screen speaks its own. It is chosen once for a visit: `Teller.settle()` takes back what somebody no longer wants, and nothing comes in its place.
+- **`clock.py` knows the pace** of each player from the darts that the board reports as they land. `Teller.due()` says when somebody has taken so long that the caller asks, and the coordinator sets a timer for it. Whoever is slow is asked once in an evening, as the call counts for their pace as well.
+- **How often is measured:** `test_an_evening_keeps_the_rules` lets the bot play evenings at every level. After a change of `PACE` or of what a moment is worth, look at the numbers in the documentation again.
+- **On the scoreboard,** a call of the kind `saying` in `caller-queue.js` ends with the next dart and with any other call. `sayings.js` has the words once the first saying comes, and `crowd-*.mp3` are the sounds of the crowd, made by the code of the skin [Big Show](https://github.com/Dennis-Otto/homedarts-big-show) (`tools/sounds`, MIT).
+- **A new saying** needs a line in the file of its language and nothing else; `tests/test_sayings.py` checks that it can be said. Read it aloud: short, one joke, about the throwing and never about the player, for women and men alike, understood when it is only heard, with numbers in words, and with `{name}` only beside a pause. A swear word belongs to `unfiltered`.
 
 ### How a skin reaches the scoreboard
 

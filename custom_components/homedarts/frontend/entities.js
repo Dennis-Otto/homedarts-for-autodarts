@@ -114,6 +114,8 @@ export const SCOREBOARD_DEFAULTS = {
   // The crowd that cheers after a 180, and the frame of a match: who throws first, the number of
   // the leg and the score in legs.
   call_sounds: true,
+  // What the caller says besides the numbers, as the people at the board chose it, see sayings.py.
+  call_sayings: true,
   call_match: true,
   // In percent, beside the volume of the device.
   caller_volume: 100,
