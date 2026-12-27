@@ -738,7 +738,7 @@ class Recorder:
             self.page.evaluate(SEEK, index * step)
             self.shot(hold if hold and index == count - 1 else step, wait=False)
 
-    def save(self, name: str, width: int = 760) -> None:
+    def save(self, name: str, width: int = 760, quality: int = 85) -> None:
         self.shrink()
         if self.hidden:
             raise RuntimeError(
@@ -773,7 +773,7 @@ class Recorder:
             append_images=resized[1:],
             duration=self.durations,
             loop=0,
-            quality=85,
+            quality=quality,
             method=6,
         )
         size = target.stat().st_size // 1024
@@ -5162,7 +5162,9 @@ def first_skin(page: Page, address: str) -> str:
     expect(page.locator("#findings li:not(.note)")).to_have_count(0)
     page.locator(".check").scroll_into_view_if_needed()
     shot(3400)
-    recorder.save("first-skin", width=SETUP_WIDTH)
+    # Its page also loads the index of the search, which grows with every release, and may
+    # load no more than 1,200 KB at once.
+    recorder.save("first-skin", width=SETUP_WIDTH, quality=75)
     element_shot(page, "first-skin-check", page.locator(".check"))
 
     page.evaluate(
