@@ -110,9 +110,11 @@ export function joy(seconds, { count, clap, whistles, seed }) {
   return reverb(track, { wet: 0.26, long: 1.7 });
 }
 
-// Somebody walks on: everybody claps on two and four, a low riff that grows, and a roll before the name.
+// Somebody walks on: everybody claps on two and four, and a low riff that grows. It goes round and round, as nobody
+// knows how much there is to say.
+export const BAR = 4 * BEAT;
 export function march(bars = 4) {
-  const track = new Track(bars * 4 * BEAT);
+  const track = new Track(bars * BAR, { loop: true });
   const riff = [["F2", "F3", 0], ["F2", "F3", 1], ["F2", "F3", 1.5], ["Ab2", "Ab3", 2.5], ["Bb2", "Bb3", 3]];
   for (let bar = 0; bar < bars; bar += 1) {
     const [from, more, bright] = [bar * 4, 0.7 + (0.3 * bar) / bars, 0.7 + bar * 0.12];
@@ -126,9 +128,16 @@ export function march(bars = 4) {
     for (const beat of [1, 3]) track.add(snare({ seed: beat + bar }), (from + beat) * BEAT, 0.7);
     for (let beat = 0; beat < 4; beat += 0.5) track.add(hat(beat % 1 ? 0.6 : 1), swing(from + beat), 0.4, 0.3);
   }
-  track.add(roll(2 * BEAT), (bars * 4 - 2) * BEAT, 0.62, 0.1);
-  claps(track, { seconds: bars * 4 * BEAT, rate: 190, rise: 0.3, seed: 61, gain: 0.62, together: BEAT * 2 });
+  // The hands come together on every second beat, counted from the second one.
+  claps(track, { at: BEAT, seconds: bars * BAR, rate: 100, seed: 61, gain: 0.62, together: BEAT * 2, always: true });
   return reverb(track, { wet: 0.2, long: 1.5 });
+}
+
+// The roll before a name, which gets louder until somebody says it.
+export function drumroll(seconds = 1.2) {
+  const track = new Track(seconds + 0.6);
+  track.add(roll(seconds, { from: 0.3 }), 0, 0.9, 0.1).add(timpani("F2"), 0, 0.35);
+  return fade(reverb(track, { wet: 0.2, long: 1.4 }), seconds);
 }
 
 // The hit after a name, a short one and a long one; `high` for the second one who walks on.

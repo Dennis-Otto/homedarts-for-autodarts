@@ -19,6 +19,7 @@ def event_signal(entry_id: str) -> str:
 
 # The signal that a player was deleted on a board, with the name.
 PLAYER_DELETED: Final = f"{DOMAIN}_player_deleted"
+PLAYER_RENAMED: Final = f"{DOMAIN}_player_renamed"
 
 # Config entry keys
 CONF_BOARD_ID: Final = "board_id"
@@ -102,3 +103,7 @@ CLOUD_SENSORS: Final = (
     "visit_score",
     "darts_thrown",
 )
+
+# The tag of a release on GitHub, such as v1 or kim/1. No part of it starts with a dot, by
+# which it would lead elsewhere.
+RELEASE_TAG = r"(?![\w.+/-]{101})[\w+-][\w.+-]*(?:/[\w+-][\w.+-]*)*"

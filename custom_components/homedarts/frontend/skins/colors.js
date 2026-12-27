@@ -55,17 +55,18 @@ export function readColors(colors, color, hint) {
 }
 
 // What lies around a scene: by the texts of the skin and the ground that they stand on, or by
-// one of them alone, else by the dashboard. `bright` says how bright a color is.
-export function schemeOf({ properties, pattern }, dark, bright) {
+// one of them alone, else by the dashboard. `bright` says how bright a color is. With `onTile`,
+// for what lies on a tile of it instead, where it has one.
+export function schemeOf({ properties, pattern }, dark, bright, onTile = false) {
   const { text, tileText, tile, background } = PROPERTIES;
   const read = (property) => (property in properties ? bright(properties[property]) : null);
-  const words = read(text in properties ? text : tileText);
-  const ground = read(pattern ? tile : background);
+  const words = read(text in properties && !(onTile && tileText in properties) ? text : tileText);
+  const ground = read(pattern || (onTile && tile in properties) ? tile : background);
   if (words === null && ground === null) return dark ? "dark" : "light";
   return (words ?? 0.5) > (ground ?? 0.5) ? "dark" : "light";
 }
 
-export function paint(card, { properties, pattern }, scheme) {
+export function paint(card, { properties, pattern }, scheme, onTile) {
   for (const property of Object.values(PROPERTIES)) {
     if (property in properties) card.style.setProperty(property, properties[property]);
     else card.style.removeProperty(property);
@@ -74,6 +75,8 @@ export function paint(card, { properties, pattern }, scheme) {
   board.classList.toggle("patterned", pattern && PROPERTIES.tile in properties);
   // The pictures of the games take the accent, see GAME_PICTURES_CSS.
   board.classList.toggle("tinted", PROPERTIES.accent in properties);
-  // The fields of a form follow the ground that they stand on.
-  board.style.colorScheme = Object.keys(properties).length ? scheme : "";
+  // The fields of a form follow the ground that they stand on, also those of a page beside the board, which is a tile.
+  const own = Object.keys(properties).length > 0;
+  board.style.colorScheme = own ? scheme : "";
+  card.style.setProperty("--ad-own-scheme", own ? onTile : "");
 }

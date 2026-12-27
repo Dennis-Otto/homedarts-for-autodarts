@@ -4,8 +4,10 @@ media players of its board, in time or not at all, and nothing waits for them.""
 import asyncio
 import re
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
@@ -14,7 +16,12 @@ from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.homedarts import speakers
 from custom_components.homedarts.const import CONF_SPEAKER, DOMAIN
-from custom_components.homedarts.listeners import Listener
+from custom_components.homedarts.listeners import (
+    Listener,
+    async_follow_listeners,
+    shown,
+)
+from custom_components.homedarts.speaker_sounds import sounds_of
 from custom_components.homedarts.speakers import Settings, speakers_of
 
 from .local_helpers import setup_local, until
@@ -27,6 +34,7 @@ from .speaker_helpers import (
     stand_in_ffmpeg,
     tone_file,
 )
+from .test_voices import Engine
 
 PACK = "/media/local/homedarts/voices/show"
 FILMS = "/media/local/homedarts/films"
@@ -247,6 +255,84 @@ async def test_what_is_missing_is_left_out_and_the_rest_is_played(hass, world):
     assert (await play(world, "gone", sounds=[gone]))["why"] == "silent"
     # No engine speaks, so nothing is left of a call of words.
     assert await play(world, "You require 40!") == {"played": False, "why": "silent"}
+
+
+async def test_the_words_never_wait_for_a_sound_behind_them(hass, world, monkeypatch):
+    """A film on a disk that sleeps leaves the call without its sound, which the page
+    hears of. One that is there already comes along, however little time is left."""
+    choose(world, world.add("kitchen", PLAYS))
+    listens(world)
+    film = {"file": f"{FILMS}/180.mp4"}
+    await play(world, "alex", sounds=[film])
+    source = sounds_of(hass)
+    read = source._read
+
+    async def sleeps(where, data=None):
+        if "films" in where:
+            await asyncio.Event().wait()
+        return await read(where, data)
+
+    monkeypatch.setattr(source, "_read", sleeps)
+    films = Path(hass.config.media_dirs["local"]) / "homedarts" / "films"
+    (films / "slow.mp4").write_bytes(tone_file(900))
+    slow = {"file": f"{FILMS}/slow.mp4"}
+    answer = await play(world, "alex", sounds=[slow, film], start_by=900)
+    assert (answer["played"], answer["missing"]) == (True, [0])
+
+
+async def test_a_call_comes_without_a_name_that_takes_too_long(
+    hass, world, monkeypatch
+):
+    """An engine on the internet may need seconds for the name of a guest, and what is
+    recorded of the call is there already."""
+
+    async def thinks(*_):
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(sounds_of(hass), "async_words", thinks)
+    choose(world, world.add("kitchen", PLAYS), engine="tts.cloud")
+    told, _ = listens(world)
+    assert told[-1]["engine"] is True
+    name = {"text": "Ruben", "rest_after": 100}
+    rest = {"file": f"{PACK}/yr_40.wav", "rest_after": 0}
+    answer = await world.board.async_play([name, rest], [], start_by=900, language="en")
+    assert (answer["played"], answer["said"]) == (True, [300, 600])
+    # Without a recording there is nothing to say meanwhile, and the screen may do it.
+    late = await world.board.async_play([name], [], start_by=100, language="en")
+    assert late == {"played": False, "why": "late"}
+
+
+async def test_an_engine_that_hangs_holds_up_one_call_alone(hass, world):
+    """Whoever throws within three seconds would never hear what they require, call after
+    call, and the names come back by themselves."""
+    answers = asyncio.Event()
+
+    async def audio(*_):
+        await answers.wait()
+        return "wav", tone_file(200)
+
+    choose(world, world.add("kitchen", PLAYS), engine="tts.cloud")
+    listens(world)
+    rest = {"file": f"{PACK}/yr_40.wav", "rest_after": 0}
+
+    async def call(name: str) -> tuple[bool, bool]:
+        """Whether a call has its name, and whether it came at once."""
+        began = hass.loop.time()
+        answer = await world.board.async_play(
+            [{"text": name, "rest_after": 100}, rest], [], start_by=1200, language="en"
+        )
+        assert answer["played"]
+        return answer["said"][0] > 300, hass.loop.time() - began < 0.4
+
+    with Engine("wav") as engine:
+        engine.supported_languages = ["en-GB"]
+        engine.module.async_get_media_source_audio = audio
+        hass.states.async_set("tts.cloud", "unknown")
+        assert await call("Ruben") == (False, False)
+        assert await call("Ruben") == await call("Nora") == (False, True)
+        answers.set()
+        await asyncio.sleep(0.2)
+        assert await call("Ruben") == await call("Nora") == (True, True)
 
 
 async def test_a_call_that_comes_too_late_is_none(hass, world, monkeypatch):
@@ -775,6 +861,34 @@ async def test_somebody_hears_the_host_from_a_page_or_from_a_speaker(hass, world
     assert late() is None
 
 
+async def test_who_walks_on_where_somebody_hears_it(hass, world):
+    """From the speakers, those whose name the page that leads can say. The board hears of
+    a change, and of nothing else."""
+    changes = []
+    entry_id = world.entry.entry_id
+
+    @callback
+    def changed() -> None:
+        changes.append(shown(hass, entry_id))
+
+    async_follow_listeners(hass, entry_id, changed)
+    page, other = object(), object()
+    _, leave = listens(world, show=frozenset({1}), page=page)
+    _, away = listens(world, show=frozenset({2}), page=other, words=False)
+    assert changes == [{1}, {1, 2}]
+    world.board.show(other, frozenset({2, 3}))
+    world.board.show(other, frozenset({2, 3}))
+    assert changes[2:] == [{1, 2, 3}]
+    choose(world, world.add("kitchen", STOPS))
+    assert changes[3:] == [{1}]
+    world.board.set(volume=30)
+    # Another page takes the lead, without a voice for the speaker.
+    leave()
+    assert changes[4:] == [{2, 3}]
+    away()
+    assert changes[5:] == [set()]
+
+
 async def test_the_scoreboards_hear_of_every_change(hass, world, freezer):
     await hass.config.async_set_time_zone("UTC")
     freezer.move_to("2026-10-01 21:59:30+00:00")
@@ -786,6 +900,7 @@ async def test_the_scoreboards_hear_of_every_change(hass, world, freezer):
         "on": False,
         "everything": True,
         "words": True,
+        "engine": False,
         "aloud": True,
         "delay": 0,
         "stops": False,

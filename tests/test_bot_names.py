@@ -11,6 +11,7 @@ from custom_components.homedarts.bot_names import (
     REMEMBERED,
     BotName,
     called,
+    every_name,
     names_of,
     plain,
 )
@@ -51,6 +52,8 @@ def test_every_language_has_a_pool_that_a_voice_pack_can_hold(language):
 )
 def test_the_names_are_those_of_the_language(language, pool):
     assert names_of(language) == BOT_NAMES[pool]
+    # What a voice has said once stays, also in another language.
+    assert every_name() >= {*names_of(language), *BOT_NAMES["nl"]}
 
 
 def test_no_name_comes_twice_before_all_had_their_turn():
@@ -225,6 +228,12 @@ def test_a_restart_of_home_assistant_keeps_the_name():
     assert restored.bot_name == practice.bot_name
     assert restored.offer_bot_name([], False) == offered
     assert restored.bot_names.past == practice.bot_names.past
+    # One that has left the pool since then stays with whoever plays it once more.
+    assert "Evie" not in every_name()
+    restored.restore({**kept, "bot_names": {"name": "Evie", "past": ["Anouk"]}})
+    throw(restored, "T20")
+    restored.rematch()
+    assert restored.bot_name == "Evie" and restored.bot_names.heard == ["Anouk", "Evie"]
     # A store of an earlier release, or one that somebody broke.
     for broken in (None, "Nora", {"name": 7, "next": "%%", "past": "Nora"}):
         restored.restore({**kept, "bot_names": broken})

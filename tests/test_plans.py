@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import random
 from datetime import UTC, date, datetime, timedelta
-from types import SimpleNamespace
 
 import pytest
 from homeassistant.exceptions import ServiceValidationError
@@ -39,6 +38,7 @@ from custom_components.homedarts.plans import (
     read_plans,
 )
 from custom_components.homedarts.practice import PracticeGame
+from custom_components.homedarts.profiles import Profile
 from custom_components.homedarts.progress import Progress
 from custom_components.homedarts.records import PersonalRecords
 from custom_components.homedarts.report import WeeklyReport
@@ -968,6 +968,31 @@ def test_the_bests_of_a_plan_go_with_the_name_of_their_player():
     assert games.practice_snapshot()["plan_result"]["player"] is None
 
 
+@pytest.mark.parametrize(
+    ("new_name", "first"),
+    [("Alexa", True), ("ALEX", True), ("Sam", False), ("Kim", True)],
+)
+def test_a_player_with_a_new_name_still_plays_a_game_for_the_first_time(
+    new_name, first
+):
+    """Unless they become somebody who has played it before."""
+    steps = [{"drill": "doubles", "rounds": 2}]
+    games = planned(steps, player="Sam")
+    throw(games, D1)
+    throw(games, S1)
+    for name in ("Alex", "Kim", "Sam"):
+        games.practice.profiles.players[name.casefold()] = Profile(name)
+    games.start_plan(NOW, name="Evening", steps=steps, player="Alex")
+    follow(games, board())
+    throw(games, D1)
+    # Somebody else's new name changes nothing.
+    games.rename_player("Kim" if new_name != "Kim" else "Sam", "Lea", NOW)
+    games.rename_player("Alex", new_name, NOW)
+    throw(games, S1)
+    result = games.practice_snapshot()["plan_result"]
+    assert (result["player"], firsts(result)) == (new_name, [first])
+
+
 def test_what_a_plan_brought_survives_a_restart():
     games = planned(TWO_STEPS)
     throw(games, D1)
@@ -1170,7 +1195,7 @@ def test_a_player_keeps_the_spelling_of_the_profile():
     games = planned([{"drill": "doubles", "darts": 1}], player="Alex")
     throw(games, MISS)
     # Finished games make the profile that spells the name.
-    games.practice.profiles.players["alex"] = SimpleNamespace(name="Alex")
+    games.practice.profiles.players["alex"] = Profile("Alex")
     games.start_plan(NOW, "warm_up", player="alex")
     assert games.practice.names[0] == "Alex"
 

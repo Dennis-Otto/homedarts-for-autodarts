@@ -18,13 +18,15 @@ from custom_components.homedarts.evening import Seat, Share
 from custom_components.homedarts.facts import ORDER
 from custom_components.homedarts.films import film_moment
 from custom_components.homedarts.games import BoardGames
-from custom_components.homedarts.practice import PracticeGame
+from custom_components.homedarts.party_bot import goal
+from custom_components.homedarts.practice import DRILLS, GAME_OPTIONS, PracticeGame
 from custom_components.homedarts.tricks import (
     CHEER,
     COMFORT,
     FAIL,
     FUNNY,
     LEVELS,
+    MISSED_HOLE,
     TRICKS,
     Rolls,
     Seen,
@@ -249,7 +251,9 @@ def test_the_days_have_tricks_of_their_own():
 
     def past_midnight(**later: int) -> bool:
         match.now += timedelta(**later)
-        before = match.game.tricks.before(match.game.serial, Seat(0, "Alex"), match.now)
+        before = match.game.tricks.before(
+            match.game.serial, match.game.leg_number, Seat(0, "Alex"), match.now
+        )
         return before["past_midnight"]
 
     assert past_midnight(minutes=2)
@@ -300,6 +304,19 @@ def test_the_bed_that_a_dart_just_missed():
     assert not near("S20 S20 S20", 501)
 
 
+@pytest.mark.parametrize("in_mode", ["double", "master"])
+@pytest.mark.parametrize("start", [2, 40, 50])
+def test_a_leg_that_a_double_begins_and_ends_goes_on_without_one(start, in_mode):
+    """Any double is one to begin with, so no dart is just beside the one that it was
+    thrown at, wherever it lands."""
+    match = Match(starts=[start, 0, 0, 0], in_mode=in_mode)
+    match.aim("S20@0,158 S5 MISS")
+    assert match.seen.tries == 3 and "wire" not in found(match.seen)
+    match.throw("S20@0,158 S5 MISS")
+    first, _ = match.game.players
+    assert (match.game.up, first.match_darts, first.remaining) == (1, 3, start)
+
+
 @pytest.mark.parametrize(
     ("visits", "case"),
     [
@@ -312,12 +329,63 @@ def test_the_bed_that_a_dart_just_missed():
         (["S5 MISS T20"], {"game": "golf"}),
         (["S15", "S15", "S16", "S16", "S1 S5 S20"], {"game": "halve_it"}),
         ([*KILLERS, "S1 S5 D20"], {"game": "killer"}),
+        # The game asks for the 1, or for the 15 to 20 and the bull: nothing counts.
+        (["S17 S18 S19"], {"game": "round_the_world"}),
+        (["BULL BULL 25"], {"game": "shanghai"}),
+        (["D2 D3 D20"], {"game": "baseball"}),
+        (["D3 D11 D5"], {"game": "cricket"}),
+        (["T20 T19 T18", "S1", "S1 S5 S12"], {"game": "cut_throat"}),
+        # Only the doubles of the two players do something now.
+        ([*KILLERS, "S5 S12 S20"], {"game": "killer"}),
+        # Nothing to halve yet.
+        (["D2 D3 D20"], {"game": "halve_it"}),
+        (["S4 S5 S6"], {"game": "around_the_clock", "players": 1}),
+        (["D2 D3 D4"], {"game": "bobs_27", "players": 1}),
+        (["T3 T5 T7"], {"game": "singles", "players": 1}),
     ],
 )
 def test_what_went_wrong_gets_no_cheer(visits, case):
     visit = seen(*visits, **case)
     assert visit.wrong
+    # The darts would be one to cheer about where they count.
+    fits = {name for name, trick in TRICKS.items() if trick.when(visit)}
+    assert CHEER in {TRICKS[name].mood for name in fits}
     assert CHEER not in {TRICKS[name].mood for name in found(visit)}
+
+
+def test_the_same_darts_are_cheered_where_they_count():
+    """Somebody needed the 16 in Round the World and threw 17, 18 and 19."""
+    on_the_way = [f"S{n} S{n + 1} S{n + 2}" for n in range(1, 16, 3)]
+    alone = {"game": "round_the_world", "players": 1}
+    assert seen(*on_the_way, "S17 S18 S19", **alone).worth == (0, "hits")
+    assert not found(seen(*on_the_way, "S17 S18 S19", **alone))
+    assert "upstairs" in found(seen(*on_the_way, "S16 S17 S18", **alone))
+    # One of them is enough, and a joke about the darts stays.
+    assert "upstairs" in found(seen(*on_the_way, "S16 S18 S19", **alone))
+    assert found(seen(*on_the_way, "S19 S18 S17", **alone)) == ["slide"]
+
+
+@pytest.mark.parametrize("game", GAME_OPTIONS)
+def test_no_game_cheers_for_a_visit_that_brings_nothing(game):
+    """Visits by chance, in every game that there is, training too."""
+    chance = random.Random(27)
+    match = Match(game, 1 if game in DRILLS else 3, legs_to_win=2)
+    beds = [f"{ring}{number}" for ring in "SDT" for number in range(1, 21)]
+    beds += ["25", "BULL", *["MISS"] * 20]
+    nothing = 0
+    for _ in range(150):
+        match.aim(" ".join(chance.sample(beds, 3)))
+        visit = match.seen
+        worth = visit.worth.value
+        if worth == MISSED_HOLE if game == "golf" else worth <= 0:
+            nothing += 1
+            cheers = {name for name in found(visit) if TRICKS[name].mood == CHEER}
+            assert cheers <= {COMFORT, "nine_lives"}, visit
+        match.now += timedelta(seconds=20)
+        match.game.finish_visit(now=match.now)
+        if match.game.over:
+            match.game.new_match()
+    assert nothing
 
 
 def test_points_that_dont_count_are_no_points_to_cheer():
@@ -965,10 +1033,14 @@ def test_the_chance_of_a_visit_is_its_own():
 ANY = {"any_double": "D20", "any_treble": "T20", "any_bull": "BULL", None: "T20"}
 
 
-def bed_for(game: PracticeGame, at: int) -> str:
+def bed_for(game: PracticeGame, at: int, level: int = 50) -> str:
     """The bed that a player throws at in this game."""
     if game.party is None:
         return aim_dart(game.snapshot()).bed
+    if game.kind == "killer":
+        # Not any double counts: whose, a player chooses as the bot does.
+        visit = str(game.visit_id)
+        return goal(game.party, game.current, game._thrown(), level, seed=visit).bed
     aim = game.facts._aimed(at)
     if aim is None or not aim.isdigit():
         return ANY.get(aim) or aim
@@ -988,7 +1060,7 @@ def bot_visits(
     while len(told) < visits:
         darts, places = [], []
         while len(darts) < 3:
-            bed = bed_for(match.game, len(darts))
+            bed = bed_for(match.game, len(darts), level)
             one, place = bot.throw(bed, level, cricket=match.game.cricket is not None)
             darts.append(one)
             places.append(place)
@@ -1031,7 +1103,10 @@ def longest_row(told: list[tuple], level: str) -> int:
 @pytest.mark.parametrize("average", [25, 50, 85])
 @pytest.mark.parametrize(
     "game",
-    ["101", "301", "501", "cricket", "golf", "halve_it", "baseball", "shanghai"],
+    [
+        *("101", "301", "501", "cricket", "killer"),
+        *("golf", "halve_it", "baseball", "shanghai"),
+    ],
 )
 def test_a_surprise_keeps_its_rules_for_everybody_who_sees_it(game, average):
     """Counted for each level as the person sees it who chose it: Party brings one with
@@ -1041,8 +1116,10 @@ def test_a_surprise_keeps_its_rules_for_everybody_who_sees_it(game, average):
     the numbers of more visits."""
     visits = bot_visits(average, 1200, game)
     often = {level: len(visits) / len(shown(visits, level)) for level in LEVELS[1:]}
-    assert 2.4 < often["normal"] < 5.6, often
-    assert 1 < often["party"] < 2.2, often
+    # In Cricket and Killer, many visits bring nothing, and so no cheer.
+    rarest = {"cricket": (5.6, 2.4), "killer": (7.5, 3.2)}.get(game, (5.6, 2.2))
+    assert 2.4 < often["normal"] < rarest[0], often
+    assert 1 < often["party"] < rarest[1], often
     assert max(longest_row(visits, level) for level in LEVELS) <= 2
     # The first of each kind, which Normal always gets; the comfort after two that tease
     # is for those who saw them.

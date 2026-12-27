@@ -2,26 +2,38 @@
 
 Nobody looks into the settings of the caller of an evening, so there is one notice for each
 pack that speaks somewhere, and never two: that ElevenLabs switches the voice off with its
-other default voices, and later that it has, or that its provider refuses the voice, as
-voice_budget.py remembers it. It goes by itself once another voice speaks there, or once the
+other default voices, and later that it has, that whoever shares it takes it back, or that its
+provider refuses the voice, as voice_budget.py remembers it. It goes by itself once another voice speaks there, or once the
 provider takes this one again.
 
 Home Assistant forgets that somebody has ignored a notice as soon as it is deleted. So an
 ignored one stays, unseen, for as long as the voice is gone, wherever it speaks meanwhile and
 whatever it would say next.
+
+The speakers of a board say names and sentences without a recording with the voice in the
+options of ElevenLabs, which nobody chose here. So that voice has a notice of its own, for
+each account of ElevenLabs that a board has chosen for it: before its last day, and once
+ElevenLabs refuses it or the plan of the account lacks it. In between there is none, as nobody knows whether it still speaks.
 """
 
 from __future__ import annotations
 
-from collections.abc import Container
+import re
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
 from homeassistant.components.automation import EVENT_AUTOMATION_RELOADED
+from homeassistant.config_entries import (
+    SIGNAL_CONFIG_ENTRY_CHANGED,
+    ConfigEntry,
+    ConfigEntryChange,
+)
 from homeassistant.const import EVENT_LOVELACE_UPDATED
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_time_interval
@@ -29,12 +41,19 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
-from .elevenlabs import last_day
-from .engines import async_refusal
+from .elevenlabs import (
+    DEFAULTS_END,
+    DEFAULTS_PAGE,
+    async_look_after,
+    day_to_tell,
+    heard,
+)
+from .engines import async_ending, async_refusal
 from .household import VOICE_CHOSEN
+from .moods import ELEVENLABS
 from .pack_files import Recipe, Voice, read_mark
 from .pack_recording import PACK_CHANGED, async_remember_day
-from .pack_use import async_dashboards, boards, speakers
+from .pack_use import async_dashboards, async_on_speakers, boards, speakers
 from .voice_budget import VOICE_NOTED, Refusal
 from .voices import async_home, valid_pack, voice_folder
 
@@ -46,6 +65,14 @@ TEXTS = {
     Refusal.DENIED: "voice_denied",
     Refusal.OVER: "voice_over",
 }
+# That of the voice for the speakers is <this><engine>.
+SPEAKERS = "speaker_voice_ends_"
+SPEAKER_TEXTS = {
+    "leaving": "speaker_voice_leaving",
+    "refused": "speaker_voice_refused",
+}
+# Where Home Assistant has the options of ElevenLabs.
+OPTIONS = f"/config/integrations/integration/{ELEVENLABS}"
 # For whatever nothing tells, such as the day, or ElevenLabs that answers again.
 AGAIN = timedelta(hours=1)
 DOCS = "https://dennis-otto.github.io/homedarts-for-autodarts"
@@ -71,11 +98,16 @@ class Looking:
 @callback
 def async_watch_voices(hass: HomeAssistant) -> None:
     """Keep the notices current: from the start on, and when a voice, a pack, a dashboard or
-    an automation changes, or what a board has for all its screens."""
+    an automation changes, or what a board has for all its screens or its speakers."""
 
     @callback
     def look(*_: Any) -> None:
         _look(hass)
+
+    @callback
+    def options(_: ConfigEntryChange, entry: ConfigEntry) -> None:
+        if entry.domain in {DOMAIN, ELEVENLABS}:
+            _look(hass)
 
     async_at_started(hass, look)
     async_track_time_interval(hass, look, AGAIN, cancel_on_shutdown=True)
@@ -83,6 +115,7 @@ def async_watch_voices(hass: HomeAssistant) -> None:
         hass.bus.async_listen(event, look)
     for signal in (PACK_CHANGED, VOICE_NOTED, VOICE_CHOSEN):
         async_dispatcher_connect(hass, signal, look)
+    async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, options)
 
 
 @callback
@@ -107,37 +140,77 @@ def _look(hass: HomeAssistant) -> None:
 @callback
 def async_forget_notices(hass: HomeAssistant) -> None:
     """With the last board, nobody speaks with any voice."""
-    _delete_others(hass, ())
+    for kind in (NOTICE, SPEAKERS):
+        _delete_others(hass, kind, ())
 
 
 @callback
-def _delete_others(hass: HomeAssistant, stay: Container[str]) -> None:
+def _delete_others(hass: HomeAssistant, kind: str, of: Iterable[str]) -> None:
+    """Delete the notices of a kind but for those of some packs or engines."""
+    stay = {f"{kind}{one}" for one in of}
     for domain, issue_id in list(ir.async_get(hass).issues):
-        ours = domain == DOMAIN and issue_id.startswith(NOTICE)
+        ours = domain == DOMAIN and issue_id.startswith(kind)
         if ours and issue_id not in stay:
             ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 async def _async_tell(hass: HomeAssistant) -> None:
+    await _async_tell_of_packs(hass)
+    await _async_tell_of_speakers(hass)
+
+
+async def _async_tell_of_speakers(hass: HomeAssistant) -> None:
+    """Have the notice of every account of ElevenLabs say what is so right now of the voice
+    in its options, wherever a speaker speaks with it."""
+    wanted = {}
+    for entity in list(er.async_get(hass).entities.values()):
+        if entity.platform != ELEVENLABS or entity.domain != "tts" or entity.disabled:
+            continue
+        engine = entity.entity_id
+        if places := await async_on_speakers(hass, engine):
+            await async_look_after(hass, engine, heard(hass, Voice(engine, "")).voice)
+        ending = await async_ending(hass, engine)
+        if ending and ending.state in SPEAKER_TEXTS:
+            wanted[engine] = ending, places
+    _delete_others(hass, SPEAKERS, wanted)
+    for engine, (ending, places) in wanted.items():
+        text, day, until = SPEAKER_TEXTS[ending.state], {}, ending.until
+        if ending.state == "leaving" and until and until != DEFAULTS_END:
+            # The text about the default voices names their day itself.
+            text, day = "speaker_voice_withdrawn", {"date": _day(hass, until)}
+        _tell(
+            hass,
+            f"{SPEAKERS}{engine}",
+            text,
+            places,
+            voice=_plain(ending.voice),
+            successor=ending.successor or f"[elevenlabs.io]({DEFAULTS_PAGE})",
+            page=DEFAULTS_PAGE,
+            options=OPTIONS,
+            **day,
+        )
+
+
+async def _async_tell_of_packs(hass: HomeAssistant) -> None:
     """Have the notice of every pack say what is so right now."""
     if (voices := await _voices(hass)) is None:
         return
-    wanted = {}
+    wanted: dict[str, str] = {}
+    days: dict[str, dict[str, str]] = {}
     for pack, voice, recipe in voices:
         await async_remember_day(hass, pack, voice, recipe)
         if refusal := await async_refusal(hass, voice, recipe):
             wanted[pack] = TEXTS[refusal]
-        elif last_day(hass, voice, recipe.until):
+        elif until := day_to_tell(hass, voice, recipe.until):
+            # The text about the default voices names their day itself.
             wanted[pack] = "voice_leaving"
-    _delete_others(hass, [f"{NOTICE}{pack}" for pack in wanted])
+            if until != DEFAULTS_END:
+                wanted[pack] = "voice_withdrawn"
+                days[pack] = {"date": _day(hass, until)}
+    _delete_others(hass, NOTICE, wanted)
     for pack, text in wanted.items():
-        issue_id = f"{NOTICE}{pack}"
-        if places := await _async_places(hass, pack):
-            _tell(hass, issue_id, text, pack, places)
-            continue
-        kept = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
-        if kept and not kept.dismissed_version:
-            ir.async_delete_issue(hass, DOMAIN, issue_id)
+        places, day = await _async_places(hass, pack), days.get(pack, {})
+        _tell(hass, f"{NOTICE}{pack}", text, places, voice=pack, **day)
 
 
 async def _voices(hass: HomeAssistant) -> list[tuple[str, Voice, Recipe]] | None:
@@ -177,20 +250,43 @@ async def _async_places(hass: HomeAssistant, pack: str) -> list[str]:
 
 
 @callback
+def _german(hass: HomeAssistant) -> bool:
+    return hass.config.language.partition("-")[0] == "de"
+
+
+def _plain(name: str) -> str:
+    """The name that somebody else gave a voice, without what would be a link, a picture or
+    another form in a notice."""
+    return " ".join(re.sub(r"(?i)[\\`*_~|<>\[\]#/:@]|www\.", " ", name).split())
+
+
+@callback
+def _day(hass: HomeAssistant, day: date) -> str:
+    """A day as a notice writes it."""
+    return f"{day:%d.%m.%Y}" if _german(hass) else day.isoformat()
+
+
+@callback
 def _tell(
-    hass: HomeAssistant, issue_id: str, text: str, pack: str, places: list[str]
+    hass: HomeAssistant, issue_id: str, text: str, places: Sequence[str], **words: str
 ) -> None:
-    german = hass.config.language.partition("-")[0] == "de"
+    """A notice with the places where the voice speaks. Without any, there is none, but for
+    one that somebody has ignored."""
+    if not places:
+        kept = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+        if kept and not kept.dismissed_version:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+        return
     ir.async_create_issue(
         hass,
         DOMAIN,
         issue_id,
         is_fixable=False,
         severity=ir.IssueSeverity.WARNING,
-        learn_more_url=f"{DOCS}/{'de/' if german else ''}{PAGE}",
+        learn_more_url=f"{DOCS}/{'de/' if _german(hass) else ''}{PAGE}",
         translation_key=text,
         translation_placeholders={
-            "voice": pack,
+            **words,
             "places": "\n".join(f"- {place}" for place in places),
         },
     )

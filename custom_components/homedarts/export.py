@@ -207,9 +207,17 @@ def match_rows(journal: TrainingJournal) -> list[dict[str, Any]]:
 
 
 def profile_rows(coordinator: AutodartsGamesCoordinator) -> list[dict[str, Any]]:
-    profiles = coordinator.games.practice.profiles.snapshot()
-    players: list[dict[str, Any]] = profiles["players"]
-    return players
+    """The profiles, with the nickname that each player chose."""
+    profiles = coordinator.games.practice.profiles
+    chosen = {profile.name: profile.nick for profile in profiles.players.values()}
+    return [
+        {
+            **player,
+            "nickname": chosen[player["name"]].get("words"),
+            "nickname_every_evening": chosen[player["name"]].get("fresh", False),
+        }
+        for player in profiles.snapshot()["players"]
+    ]
 
 
 TABLES: dict[str, Callable[[AutodartsGamesCoordinator], list[dict[str, Any]]]] = {

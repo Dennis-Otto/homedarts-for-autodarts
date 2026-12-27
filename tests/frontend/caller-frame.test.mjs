@@ -159,7 +159,10 @@ test("the frame in the sounds of a pack: those of darts-caller, those of HomeDar
   const leads = { kind: "standing", player: 1, name: "Alex", legs: 2, to: 1 };
   assert.deepEqual(sounds(leads, "alex", ...score), ["alex", "leg_leads", "2", "leg_to", "1"]);
   assert.deepEqual(sounds({ ...leads, to: 0 }, "alex", ...score), ["alex", "leg_leads", "2", "leg_to", "leg_zero"]);
-  assert.equal(sounds(leads, ...score), null);
+  // One sound for all of it goes before its parts.
+  assert.deepEqual(sounds(leads, "alex", "leads_2_1", ...score), ["alex", "leads_2_1"]);
+  assert.deepEqual(sounds({ ...leads, to: 0 }, "alex", "leads_2_1", ...score), ["alex", "leg_leads", "2", "leg_to", "leg_zero"]);
+  assert.equal(sounds(leads, "leads_2_1", ...score), null);
   assert.equal(sounds(leads, "alex"), null);
   assert.deepEqual(sounds({ kind: "standing", legs: 2, to: 2 }, "legs_level_2"), ["legs_level_2"]);
   assert.equal(sounds({ kind: "standing", legs: 2, to: 2 }, "2"), null);

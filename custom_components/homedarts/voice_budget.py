@@ -79,12 +79,14 @@ class Why(Enum):
     GROWS = "grows"
     # Whole sentences with the names of an evening, see voice_takes.py.
     SHOW = "show"
+    # Proposals for a voice of one's own, see elevenlabs_make.py.
+    MADE = "made"
     # What the caller says right now on the speakers of a board, where no recording has it.
     LIVE = "live"
 
 
-# What may be said without a limit. A recording in the settings always needs one, and so does
-# whatever a pack gets by itself.
+# What may be said without a limit. A recording in the settings always needs one, and so do a
+# voice of one's own and whatever a pack gets by itself.
 _WITHOUT = {
     **dict.fromkeys((Why.SAMPLE, Why.NAME, Why.LIVE), STANDARD),
     Why.ACTION: math.inf,
@@ -163,7 +165,8 @@ class VoiceRefusedError(HomeAssistantError):
 class Allowance:
     """What somebody allows an engine in a month, and what it has said. A `limit` of 0
     allows nothing, and None is that of nobody. `names` are those of new players and `grows`
-    is what a pack lacks, each without a tap. `spent` counts until the month turns, `until`,
+    is what a pack lacks, each without a tap: None is that nobody has answered this yet, as the
+    limit came with a voice of one's own. `spent` counts until the month turns, `until`,
     in seconds, which is 0 before the first sentence; `told` is whether the account said so.
     `before` was said in the month before by a clock that nobody could confirm: it counts
     again in a month of the account that ends before `upto`. `late` was said around the turn
@@ -176,7 +179,7 @@ class Allowance:
 
     limit: int | None = None
     names: bool = False
-    grows: bool = False
+    grows: bool | None = None
     spent: float = 0
     until: float = 0
     told: bool = False
@@ -536,7 +539,7 @@ def _read(kept: Any) -> Allowance:
     """An allowance of the storage. What nobody can count with allows nothing."""
     later = dict.fromkeys(("before", "upto", "late", "shown", "dawn"), 0)
     kept = later | dict(kept if isinstance(kept, Mapping) else {})
-    limit, show = kept.get("limit"), kept.get("show")
+    limit, show, grows = (kept.get(key) for key in ("limit", "show", "grows"))
     numbers = [counted(kept.get(key)) for key in ("spent", "until", *later)]
     if None in numbers:
         return Allowance(limit=0)
@@ -544,7 +547,7 @@ def _read(kept: Any) -> Allowance:
     return Allowance(
         limit if isinstance(limit, int) and limit >= 0 else None,
         kept.get("names") is True,
-        kept.get("grows") is True,
+        grows if isinstance(grows, bool) else None,
         spent,
         until,
         kept.get("told") is True,

@@ -46,7 +46,7 @@ from .local_coordinator import AutodartsLocalCoordinator
 from .online import SENSOR_KEY as ONLINE_SENSOR_KEY
 from .online import OnlineBridge
 from .runtime import AutodartsConfigEntry
-from .scoring import BULL_25_50, score
+from .scoring import BULL_25_50, average, score
 from .topics import Topic
 from .tournament import STATES as TOURNAMENT_STATES
 from .training import COUNTERS, DART_FLAGS
@@ -337,7 +337,13 @@ def _last_throw_score(data: dict[str, Any]) -> int | None:
 
 
 def _local_visit_score(data: dict[str, Any]) -> int:
-    return sum(dart["score"] for dart in _darts(data))
+    """The points of the visit: in a bull-off, those of the one dart that counts."""
+    bull_off = (data.get("practice") or {}).get("bull_off")
+    return sum(
+        dart["score"]
+        for dart in _darts(data)
+        if not bull_off or dart.get("dart") == bull_off["dart"]
+    )
 
 
 def _local_status(data: dict[str, Any]) -> str | None:
@@ -696,9 +702,7 @@ class AutodartsTrainingSensor(AutodartsStoredEntity, SensorEntity):
         if self._key == "started":
             return dt_util.parse_datetime(session["started"])
         if self._key == "average":
-            # Points per three darts, as darts players compare their level.
-            darts = session["darts"]
-            return round(session["points"] / darts * 3, 2) if darts else None
+            return average(session["points"], session["darts"])
         return int(session[self._key])
 
 
@@ -716,10 +720,9 @@ class AutodartsTrainingDartsSensor(AutodartsTrainingSensor):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         session = self._session()
-        darts = session["darts"]
         attributes: dict[str, Any] = {
             "hits": session["hits"],
-            "average": round(session["points"] / darts * 3, 2) if darts else None,
+            "average": average(session["points"], session["darts"]),
             "highest_visit": session["highest_visit"],
             "scores_180": session["scores_180"],
         }

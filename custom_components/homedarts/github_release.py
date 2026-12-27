@@ -14,6 +14,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from http import HTTPStatus
 from typing import IO
+from urllib.parse import unquote
 
 import aiohttp
 from homeassistant.core import HomeAssistant
@@ -21,7 +22,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from yarl import URL
 
-from .const import DOMAIN
+from .const import DOMAIN, RELEASE_TAG
 
 HOST = "github.com"
 # The servers of GitHub's files, such as release-assets.githubusercontent.com.
@@ -30,8 +31,16 @@ _FILES = ".githubusercontent.com"
 _ADDRESS = re.compile(
     r"(?:https?://)?(?:www\.)?(?:github\.com/)?"
     r"(?P<owner>[A-Za-z0-9][A-Za-z0-9-]{0,38})/(?P<repo>[\w.-]{1,100}?)(?:\.git)?"
-    r"(?:/releases(?:/latest|/tag/(?P<tag>[\w.+-]{1,100}))?)?/?",
+    rf"(?:/releases(?:/latest|/tag/(?P<tag>{RELEASE_TAG}))?)?/?",
     re.ASCII,
+)
+# Where a file of a release is, to which the latest one leads.
+_FILE = re.compile(
+    rf"/[^/]+/[^/]+/releases/download/(?P<tag>{RELEASE_TAG})/[^/]+", re.ASCII
+)
+# A tag or a version that counts, such as kim-1, v1.10 or a date.
+_COUNTS = re.compile(
+    r"(?P<name>.*?)(?P<numbers>(?:\d{1,9}[.-]){0,5}(?P<last>\d{1,9}))", re.ASCII
 )
 # The latest release leads to its own address, and that one to the server of the file; a
 # repository with a new name takes one more.
@@ -51,6 +60,19 @@ _CHUNK = 65_536
 _LOGGER = logging.getLogger(__name__)
 
 
+def is_before(one: str | None, other: str | None) -> bool | None:
+    """Whether a tag or a version comes before another one, such as kim-2 before kim-10;
+    None where nothing tells it, as with kim-1 and sam-2."""
+    first, second = (_COUNTS.fullmatch(text or "") for text in (one, other))
+    if not first or not second or first["name"].lower() != second["name"].lower():
+        return None
+    low, high = (
+        [int(number) for number in re.split("[.-]", found["numbers"])]
+        for found in (first, second)
+    )
+    return low < high
+
+
 @dataclass(frozen=True)
 class Release:
     """A release of a repository, the latest one without a tag."""
@@ -62,7 +84,8 @@ class Release:
     @classmethod
     def of(cls, address: str) -> Release:
         """The release that somebody has typed or pasted."""
-        found = _ADDRESS.fullmatch(address.strip())
+        # The page of the release kim/1 is that of kim%2F1 as well.
+        found = _ADDRESS.fullmatch(unquote(address.strip()))
         if found is None or found["repo"] in (".", ".."):
             raise _error("voice_shared_address")
         return cls(found["owner"], found["repo"], found["tag"])
@@ -80,6 +103,16 @@ class Release:
     def newest(self) -> Release:
         """The latest release of the repository, whichever this one is."""
         return replace(self, tag=None)
+
+    @property
+    def next(self) -> Release | None:
+        """The release after this one, by the number at the end of its tag."""
+        counts = _COUNTS.fullmatch(self.tag or "")
+        if counts is None:
+            return None
+        # What counts 01, 02 stays as long.
+        before, last = (self.tag or "")[: counts.start("last")], counts["last"]
+        return replace(self, tag=f"{before}{int(last) + 1:0{len(last)}}")
 
     @property
     def page(self) -> str:
@@ -112,9 +145,11 @@ def _ours(url: URL) -> bool:
 @asynccontextmanager
 async def _asked(
     hass: HomeAssistant, url: URL
-) -> AsyncIterator[aiohttp.ClientResponse]:
-    """The answer of GitHub for a file. Each redirect is looked at before it is followed:
-    none leads into the network of the home, or anywhere else."""
+) -> AsyncIterator[tuple[aiohttp.ClientResponse, str | None]]:
+    """The answer of GitHub for a file, and the tag of the release that it is of, None where
+    GitHub hasn't told it. Each redirect is looked at before it is followed: none leads into
+    the network of the home, or anywhere else."""
+    tag = None
     session = async_create_clientsession(
         hass,
         auto_cleanup=False,
@@ -126,6 +161,8 @@ async def _asked(
         for _ in range(_REDIRECTS + 1):
             if not _ours(url):
                 raise _error("voice_shared_elsewhere", host=url.host or "?")
+            if url.host == HOST and (file := _FILE.fullmatch(url.path)):
+                tag = file["tag"]
             async with session.get(
                 url,
                 allow_redirects=False,
@@ -133,7 +170,7 @@ async def _asked(
                 headers={"Accept-Encoding": "identity"},
             ) as answer:
                 if answer.status not in _MOVED:
-                    yield answer
+                    yield answer, tag
                     return
                 url = url.join(URL(answer.headers.get("Location", "")))
         raise _error("voice_shared_elsewhere", host=url.host or "?")
@@ -144,14 +181,17 @@ async def _asked(
 
 async def async_load(
     hass: HomeAssistant, release: Release, name: str, most: int, into: IO[bytes]
-) -> None:
-    """Load a file of a release, up to a size."""
+) -> Release:
+    """Load a file of a release, up to a size, and return the release that it is of: that of
+    the latest one has a tag of its own, by which it is found again once it isn't the latest
+    any more."""
     size = 0
     try:
-        async with _asked(hass, release.url(name)) as answer:
+        async with _asked(hass, release.url(name)) as (answer, tag):
             if answer.status == HTTPStatus.NOT_FOUND:
                 raise _error("voice_shared_missing", source=release.source, file=name)
-            if answer.status == HTTPStatus.TOO_MANY_REQUESTS:
+            # GitHub says either to whoever asks too much.
+            if answer.status in (HTTPStatus.FORBIDDEN, HTTPStatus.TOO_MANY_REQUESTS):
                 raise _error("voice_shared_wait")
             if answer.status != HTTPStatus.OK:
                 raise _error("voice_shared_status", status=str(answer.status))
@@ -160,13 +200,14 @@ async def async_load(
                 if size > most:
                     raise _error("voice_shared_large", file=name)
                 await hass.async_add_executor_job(into.write, part)
+            return replace(release, tag=tag or release.tag)
     except TimeoutError as err:
-        raise _unreachable("no answer in time") from err
+        raise unreachable("no answer in time") from err
     except (aiohttp.ClientError, ValueError) as err:
-        raise _unreachable(str(err)) from err
+        raise unreachable(str(err)) from err
 
 
-def _unreachable(error: str) -> HomeAssistantError:
+def unreachable(error: str) -> HomeAssistantError:
     """What people read of it is in their language, and the reason is in the log."""
     _LOGGER.warning("Home Assistant can't reach GitHub: %s", error)
     return HomeAssistantError(

@@ -94,7 +94,7 @@ export const botShown = (choice, t) => `${botTitle(t, choice.bot_name)}, ${botNa
 
 // The die that rolls another name. It is off until the first name is there, and gone without one.
 const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
-const die = (pips) =>
+export const dieHtml = (pips = 5) =>
   '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="4" width="32" height="32" rx="8" fill="#fff" stroke="#1d2433" stroke-width="2.5"/>' +
   `${PIPS[pips].map((place) => `<circle cx="${12 + ((place - 1) % 3) * 8}" cy="${12 + Math.trunc((place - 1) / 3) * 8}" r="3" fill="#1d2433"/>`).join("")}</svg>`;
 
@@ -106,7 +106,7 @@ export function botRowHtml(choice, { button, text, t }) {
     `${botPicture(choice)}<span class="who">${name} <span class="bot-is">${text(...botWords(choice))}</span></span>` +
     (choice.bot_name === null
       ? ""
-      : button("roll", undefined, die(choice.bot_pips ?? 5), ` class="bot-die" aria-label="${roll}" title="${roll}"${choice.bot_name ? "" : " disabled"}`))
+      : button("roll", undefined, dieHtml(choice.bot_pips), ` class="roll-die bot-die" aria-label="${roll}" title="${roll}"${choice.bot_name ? "" : " disabled"}`))
   );
 }
 
@@ -115,13 +115,13 @@ export const rolled = (pips = 5, chance = Math.random()) => 1 + ((pips + Math.tr
 
 // The die rolls, and the new name drops into its place; both keep their size, so nothing around
 // them moves. A browser that shows no movement, or shall show none, has the new name at once.
-export function rollDie(row) {
+export function rollDie(die, name) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  row.querySelector(".bot-die svg")?.animate?.(
+  die?.querySelector("svg").animate?.(
     [{ transform: "rotate(-420deg) scale(.7)" }, { transform: "rotate(25deg) scale(1.15)", offset: 0.75 }, { transform: "none" }],
     { duration: 600, easing: "cubic-bezier(.2,.7,.3,1)" }
   );
-  row.querySelector(".bot-name")?.animate?.(
+  name?.animate?.(
     [{ opacity: 0, transform: "translateY(-.5em)" }, { opacity: 0, transform: "translateY(-.5em)", offset: 0.4 }, { opacity: 1, transform: "none" }],
     { duration: 600 }
   );

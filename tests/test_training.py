@@ -2,6 +2,7 @@
 
 import pytest
 
+from custom_components.homedarts.journal import average
 from custom_components.homedarts.training import COUNTERS, TrainingSession
 
 from .local_helpers import BULL, MISS, NOW, OUTER_BULL, S20, T20, board
@@ -477,6 +478,20 @@ def test_darts_on_the_board_stay_with_the_ended_session():
     assert session.end("manual", now=NOW)[1]["darts"] == 0
     assert len(session.history) == 1
     assert session.end("manual", now=NOW) is None
+
+
+def test_a_session_has_the_same_average_everywhere():
+    """One point with 40 darts is 0.075 per three darts, which rounds down or up by the
+    order of the sum: the calendar and the sensors take the same one."""
+    session = TrainingSession(NOW)
+    session.observe(board(), now=NOW)
+    for darts in (*[(MISS, MISS, MISS)] * 13, (S1,)):
+        session.observe(board(*darts), now=NOW)
+        session.observe(board(), now=NOW)
+    session.end("manual", now=NOW)
+    ended = session.history[0]
+    assert (ended["darts"], ended["points"]) == (40, 1)
+    assert ended["average"] == average(ended) == 0.07
 
 
 def test_new_session_ends_the_running_one_and_history_keeps_twenty():

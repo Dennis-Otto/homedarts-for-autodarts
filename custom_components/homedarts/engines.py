@@ -9,9 +9,11 @@ import asyncio
 import logging
 import math
 from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass, field
+from datetime import date
 from functools import partial
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
 import aiohttp
 import httpx
@@ -19,20 +21,27 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_integration
+from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
 from .elevenlabs import (
+    DEFAULTS_END,
     OddClientError,
     Said,
+    added,
     async_account,
     async_perform,
     async_rate,
+    called,
     causes,
     client_of,
     cost_of,
     explained,
+    has_spoken,
+    heard,
     is_over,
     last_day,
+    needs_plan,
     price_of,
     switched_off,
 )
@@ -78,6 +87,23 @@ _ACTORS = {GEMINI, ELEVENLABS}
 _NOT_US = {HTTPStatus.UNAUTHORIZED, HTTPStatus.PAYMENT_REQUIRED, HTTPStatus.FORBIDDEN}
 # What somebody asks for who hears what comes of it.
 _TAPS = {Why.TAP, Why.SAMPLE}
+# How long a voice that its provider has refused says no words on the speakers, in seconds.
+# Nobody taps there to ask once more, such as after a change of the plan, and each question
+# counts in the month.
+_RESTS = 3600
+
+
+@dataclass
+class _Rest:
+    """When a voice was last asked in vain, and what lets one question follow the other."""
+
+    asked: float = -math.inf
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+
+_RESTING: HassKey[dict[tuple[str, str | None], _Rest]] = HassKey(
+    f"{DOMAIN}_resting_voices"
+)
 # Says one sentence.
 Speak = Callable[[], Awaitable[Said]]
 
@@ -178,13 +204,45 @@ def lacks_voices(hass: HomeAssistant) -> bool:
     }
     return bool(entities) and not any(
         {
-            voice.voice_id
-            for language in entity.supported_languages
-            for voice in entity.async_get_supported_voices(language) or []
+            *added(hass, engine),
+            *(
+                voice.voice_id
+                for language in entity.supported_languages
+                for voice in entity.async_get_supported_voices(language) or []
+            ),
         }
         - switched_off(hass, engine)
         for engine, entity in entities.items()
     )
+
+
+class Ending(NamedTuple):
+    """What becomes of the voice of an engine where nobody names any: it is still there
+    until its last day, its last day is over, or its provider refuses it, as `state` says.
+    With what it is called, and what its provider suggests in its place."""
+
+    state: Literal["leaving", "over", "refused"]
+    voice: str
+    successor: str | None
+    until: date | None
+
+
+async def async_ending(hass: HomeAssistant, engine: str) -> Ending | None:
+    """The end of the voice with which an engine says words for a speaker, None for one that
+    goes on. HomeDarts asks for it until its provider refuses it, also after its last day."""
+    voice = heard(hass, Voice(engine, ""))
+    if voice.voice is None:
+        return None
+    until = last_day(hass, voice, None)
+    refusal = (await books(hass).async_of(engine)).refusal(voice, None)
+    if refusal or needs_plan(hass, engine, voice.voice):
+        # Without the plan for it, nobody even asks.
+        state: Literal["leaving", "over", "refused"] = "refused"
+    elif until is None:
+        return None
+    else:
+        state = "over" if is_over(until) else "leaving"
+    return Ending(state, *called(hass, engine, voice.voice), until)
 
 
 async def async_refusal(
@@ -193,9 +251,20 @@ async def async_refusal(
     """Why nobody asks for anything in the voice of a pack without a tap, None for one that
     speaks."""
     allowed = await books(hass).async_of(voice.engine)
-    if refusal := allowed.refusal(voice, recipe.model):
+    if refusal := allowed.refusal(heard(hass, voice), recipe.model):
         return refusal
-    return Refusal.OVER if is_over(last_day(hass, voice, recipe.until)) else None
+    return _ended(hass, voice, recipe)
+
+
+@callback
+def _ended(hass: HomeAssistant, voice: Voice, recipe: Recipe) -> Refusal | None:
+    """Whether the last day of a voice is over, or its account has gone back to a plan
+    without it. A default voice may still answer after its last day, in another voice, while
+    one that its owner has taken back is gone."""
+    day = last_day(hass, voice, recipe.until)
+    if is_over(day):
+        return Refusal.OVER if day == DEFAULTS_END else Refusal.GONE
+    return Refusal.DENIED if needs_plan(hass, voice.engine, voice.voice) else None
 
 
 async def async_purse(
@@ -207,15 +276,31 @@ async def async_purse(
     engine = voice.engine
     if not await async_may_cost(hass, engine):
         return None
+    if platform_of(hass, engine) == ELEVENLABS:
+        return elevenlabs_purse(hass, engine, voice, model, cap)
+    return Purse(hass, engine, None, cap)
+
+
+def elevenlabs_purse(
+    hass: HomeAssistant,
+    engine: str,
+    voice: Voice | None = None,
+    model: str | None = None,
+    cap: float = math.inf,
+) -> Purse:
+    """What pays at ElevenLabs. Without a voice that speaks and a model, such as for
+    proposals for a new one, a character is a credit."""
 
     async def look() -> Terms:
-        account, rate = await asyncio.gather(
-            async_account(hass, engine), async_rate(hass, engine, voice.voice)
-        )
+        if voice is None:
+            account, rate = await async_account(hass, engine), 1.0
+        else:
+            account, rate = await asyncio.gather(
+                async_account(hass, engine), async_rate(hass, engine, voice.voice)
+            )
         return Terms(price_of(account, model) * rate, account.resets, account.left)
 
-    tells = platform_of(hass, engine) == ELEVENLABS
-    return Purse(hass, engine, look if tells else None, cap)
+    return Purse(hass, engine, look, cap)
 
 
 async def async_say(
@@ -230,14 +315,55 @@ async def async_say(
     """The type of a sentence, such as .mp3, and its sound, in one of the ways of a recipe.
     Whatever HomeDarts has an engine say comes through here, and what may cost through its
     purse: it counts before the engine hears a word. What the provider makes of the voice is
-    remembered: one that it refuses is asked for again only with a tap. So is one whose last
-    day is over, as whatever comes then may be in another voice."""
-    if why not in _TAPS and is_over(last_day(hass, voice, recipe.until)):
-        raise VoiceRefusedError(Refusal.OVER)
-    speak = speaker(hass, voice, recipe, way, text)
+    remembered, of the one in the options of its integration where nobody names any: one that
+    it refuses is asked for again only with a tap, and for the words of a speaker an hour
+    later. So is one whose last day is over, as whatever comes then may be in another voice,
+    and one that the plan of the account no longer has. The last day isn't that of one that
+    nobody names: only its provider ends it, so no speaker falls silent by the calendar."""
+    if why not in _TAPS and (ended := _ended(hass, voice, recipe)):
+        raise VoiceRefusedError(ended)
     if purse is None:
+        speak = speaker(hass, voice, recipe, way, text)
         return (await _async_say(voice.engine, speak))[:2]
-    receipt = await purse.async_pay(way.tagged(text), why)
+    if why is Why.LIVE:
+        await _async_ask_again(hass, purse, voice, recipe)
+    return await _async_paid(hass, purse, voice, recipe, way, text, why)
+
+
+async def _async_ask_again(
+    hass: HomeAssistant, purse: Purse, voice: Voice, recipe: Recipe
+) -> None:
+    """Refuse the words of a speaker in a voice that its provider refuses. Once an hour, one
+    character asks whether it speaks again, however many words come at the same moment: they
+    wait for that answer."""
+    spoken = heard(hass, voice)
+    rest = _rest(hass, spoken)
+    async with rest.lock:
+        allowed = await books(hass).async_of(spoken.engine)
+        if (refusal := allowed.refusal(spoken, recipe.model)) is None:
+            return
+        if hass.loop.time() < rest.asked + _RESTS:
+            raise VoiceRefusedError(refusal)
+        # Before the question: it counts also where nothing comes of it.
+        rest.asked = hass.loop.time()
+        await _async_paid(hass, purse, voice, recipe, Way(), "1", Why.LIVE)
+
+
+async def _async_paid(
+    hass: HomeAssistant,
+    purse: Purse,
+    voice: Voice,
+    recipe: Recipe,
+    way: Way,
+    text: str,
+    why: Why,
+) -> tuple[str, bytes]:
+    """The same as `async_say` for what may cost. What a sentence costs in a voice of which
+    nobody tells anything is a guess, and a high one. One that is refused said nothing in any
+    voice, so without a word of its provider it counts with its characters at most."""
+    speak = speaker(hass, voice, recipe, way, text)
+    spoken, words = heard(hass, voice), way.tagged(text)
+    receipt = await purse.async_pay(words, why)
     cost = None
     try:
         said = await _async_say(voice.engine, speak)
@@ -245,12 +371,22 @@ async def async_say(
     except HomeAssistantError as err:
         cost = cost_of(err)
         if isinstance(err, VoiceRefusedError):
-            await books(hass).async_note(voice, recipe.model, err.refusal)
+            if cost is None:
+                cost = min(receipt.characters, len(words))
+            await books(hass).async_note(spoken, recipe.model, err.refusal)
+            _rest(hass, spoken).asked = hass.loop.time()
         raise
     finally:
         await purse.async_settle(receipt, cost)
-    await books(hass).async_note(voice, recipe.model, None)
+    await books(hass).async_note(spoken, recipe.model, None)
+    has_spoken(hass, voice.engine, voice.voice)
     return said[:2]
+
+
+@callback
+def _rest(hass: HomeAssistant, spoken: Voice) -> _Rest:
+    one = spoken.engine, spoken.voice
+    return hass.data.setdefault(_RESTING, {}).setdefault(one, _Rest())
 
 
 def speaker(

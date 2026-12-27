@@ -136,7 +136,7 @@ The scoreboard always shows what is being played, and the player at the board is
 - **X01:** Every player's or team's remaining score, legs, sets and average; the checkout route, a bust or the game shot of the player at the board, and where no checkout exists the [setup](games.md#x01) with the score it leaves
 - **Cricket games:** A large chalkboard with the marks of every player or team, the points and the marks per round; the next open number in the top-left corner, and [frames](games.md#cricket-games) where the player at the board scores or had better close
 - **Party games:** The round and the target, every player's points, in Killer their number beside the name and their lives, in Golf and Baseball a scorecard of every hole or inning
-- **Bull-off:** The bed of every player's dart and its distance from the center, the dart that leads, and *Tie – throw again* when a tie throws again
+- **Bull-off:** The bed of every player's dart and its distance from the center, the dart that leads, and *Tie – throw again* when a tie throws again. Each player has one dart: a further one of the same player is grey, and *The first dart counts* says why. The tile beside the darts says the distance of the dart that counts instead of points, or its bed where nobody measured it
 - **Training games:** The target in large type with the round, the points or the hit rate
 
 Nobody has to know the game: below the title of a party game, a Cricket game or a training game, one line says what it is about, such as *The last player with a life wins*. A bust says why, such as *Bust: no final double*, and Killer says what to do next, such as *Now pull your dart*.
@@ -201,7 +201,7 @@ For a [tournament](games.md#tournaments) of three to 32 players, the screen at t
 
 **Tournament** on the new game screen sets up the players, the game, the format and the rules:
 
-<img src="images/en/tournament-lobby.png" alt="The new game screen in tournament mode: X01 and the Cricket games, six players with their start scores, knockout with the match for third place, and the start button" width="560">
+<img src="images/en/tournament-lobby.png" alt="The new game screen in tournament mode: X01 and the Cricket games, six players, knockout with the match for third place, and the start button" width="560">
 
 Between two matches, the next match waits with its countdown above the table of a round robin:
 
@@ -212,6 +212,8 @@ The table ranks by points, two for a win and one for a [draw](games.md#best-of-a
 ## Sound and show
 
 **Sound & show** at the top right of the scoreboard opens one page for everything that you hear and see: louder or quieter, a calm evening, another voice, another look. Nobody has to open the settings of Home Assistant for it, and nothing is more than three taps away. On a phone, the button is the picture of a speaker with a star.
+
+<img src="images/en/sound-and-show.png" alt="The page Sound and show on a phone. This screen: the caller, off, with the volume at 100%. Tonight: the moods As usual, Party, Calm and With children. How it should always be: Voice, Sayings, Effects, Look, Calls and Speakers, and below them the switch Everybody may change this" width="380">
 
 From top to bottom, the page goes from what holds for a moment to what holds for good:
 
@@ -249,7 +251,7 @@ The screen remembers it. After the page was loaded again, the sound is back by i
 
 It calls only what counts, in the language of the screen's user: English, German, Dutch, French or Spanish.
 
-- **X01:** the points of a visit, "No score" for a bust or a visit before the opening double, "you require 81" whenever the remaining score can be finished, "leave yourself 32" when only a setup is possible, the game shot of a leg and the match, and after the call of a 180 a crowd that cheers. A film or a skin with a sound of its own for the 180 takes its place. The bot is called *Bot*.
+- **X01:** the points of a visit, "No score" for a bust or a visit before the opening double, "you require 81" whenever the remaining score can be finished, "leave yourself 32" when only a setup is possible, the game shot of a leg and the match, and after the call of a 180 a crowd that cheers. A film or a skin with a sound of its own for the 180 takes its place. The bot is called by its first name, such as "Nora" for *Nora (Bot)*.
 - **The match around it:** who throws first, "Alex to throw first. Game on!", or alone just "Game on!", in a match of several legs which one was won, "Game shot, and the second leg, Alex!", or that it was the set, and between two players the score in legs before the next one, "Alex leads 2 to 1." `call_match: false` leaves it out.
 - **Cricket games:** the marks of a visit, such as "5 marks"; in [Random Cricket](games.md#random-cricket) the numbers of every leg as it begins, such as "Numbers 18, 14, 11, 7, 5, 2 and the bull", and in [Hidden Cricket](games.md#hidden-cricket) a number as soon as a dart shows it, such as "17 is in". **Shanghai**, **Halve-It** and **Bermuda:** the points on the target; **Count-Up** and **Round the World:** the points of the visit; **Gotcha:** the points of the visit, or "No score" for a visit that went too far; **Baseball:** the runs.
 - **Checkout training, 121 checkout and Catch 40:** what the next attempt requires.
@@ -265,7 +267,7 @@ A screen that was away, on another view or without its connection to Home Assist
 
 Two scoreboards of one board in a view, such as a large one and a smaller one beside it, call each call once: one tap on **Caller** switches the caller on for both, and what one of them called the other leaves out. A call that only one of them makes, because the other has that kind of call switched off, is called by that one. A dart or a route that the two word differently, such as a dart by its bed on one and by its score on the other, is called once, in the words of one of them.
 
-`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds`, [`call_sayings`](#more-than-numbers-sayings) and [`call_show`](#the-end-of-a-match-silence-and-victory) switch each kind of call on or off, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
+`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_sounds`, [`call_sayings`](#more-than-numbers-sayings) and [`call_show`](#before-a-match-everybody-walks-on) switch each kind of call on or off, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
 
 ### More than numbers: sayings
 
@@ -278,14 +280,22 @@ The caller also has something to say besides the numbers: he teases three darts 
 - **He is fair.** Nobody is teased twice without a kind word in between, nobody hears more than two in a row while others play, whoever leads gets a share, and after several weak visits comes something kind. No saying comes twice in an evening while others of its kind are left.
 - **The crowd plays along:** it groans, claps or goes "shh", and laughs at a joke now and then. `call_sounds: false` leaves it out, together with the cheers for a 180.
 
-**He hosts the evening, too.** He welcomes everybody to the first game and says who plays whom, and what is special about it: a rematch, somebody who keeps winning, or two who have never met at your board. Between two legs he knows where the match stands, and whoever comes back from far behind is welcomed back. Once a match is over and nobody begins another one, he asks for it after a while. A break is not the end: whoever plays on after one is welcomed back, and only after a quarter of an hour without a dart does a long evening end with a good night, or as soon as you tap *New evening* on the players card. Each of these lines comes once in an evening, and towards the end of a match he is as tense as you are: he says less, and more quietly.
+**He hosts the evening, too.** He welcomes everybody to the first game and says who plays whom, and what is special about it: a rematch, somebody who keeps winning, or two who have never met at your board. Between two legs he knows where the match stands, and whoever comes back from far behind is welcomed back. Once a match is over and nobody begins another one, he asks for it after a while. A break is not the end: whoever plays on after one is welcomed back, and only after a quarter of an hour without a dart does a long evening end with a [prize giving](#the-prize-giving) and a good night, or as soon as you tap *New evening* on the players card. Each of these lines comes once in an evening, and towards the end of a match he is as tense as you are: he says less, and more quietly.
 
-- **Every evening has a question.** Whoever won the last one is asked for at the beginning: who stops them tonight? The match that does it, or the end of the evening, gives the answer. Whoever plays at your board for the first time hears a welcome of their own.
+- **Every evening has a question.** Whoever won the last one is asked for at the beginning: who stops them tonight? Until somebody does, he comes back to it, and the match that does it, or the end of the evening, gives the answer. Whoever has lost to the same player again and again and wins at last hears that, too, and whoever plays at your board for the first time hears a welcome of their own.
 - **Jokes grow.** The first breakfast of an evening is explained, the next one is funnier with somebody else, and after many a 26, the kitchen is open again. Whoever wins with it at last gets the last word on it.
 - **A bot waits for him:** where it throws first in a leg, he takes a short line, and it gives him up to six seconds, as long as a screen on which somebody sees and hears him is open. Whoever throws at the board waits for nobody.
-- **He knows the room.** Give the board an area in Home Assistant, such as *Darts room*, on the page of its device, and he greets it by its name. A [recorded voice](#a-better-voice) records that name with those of the players.
+- **He knows the room.** Give the board an area in Home Assistant, such as *Darts room*, on the page of its device, and he greets it by its name. A [recorded voice](#a-better-voice) records that name with those of the players. Under [Names and words](#names-and-words), ✕ beside the room makes him leave it out.
 
 > "Good evening, everyone! I'm the voice. You're the entertainment."
+
+#### The prize giving
+
+After at least three matches in at least 45 minutes, he calls you all to the front, from the last place to the first. **Nobody goes home without a prize, and each one has a reason that is true:** the highest visit of the day, the most breakfasts, the most darts in the wall, the comeback that nobody expected, or the one dart that was missing. Then he crowns whoever won, says what he has counted, and good night. It comes when you tap *New evening* on the players card within half an hour of the last dart, or by itself after a quarter of an hour without one. It happens once in an evening, and a game that somebody begins ends it at once. He calls only players with a name, and at least two; whoever hears only nice things hears them here as well. Where a guest or the bot did better than all of you, there is no prize for that, and nobody gets a prize for what went wrong twice in a row, or right after hearing about a lost match.
+
+**A tournament has its own,** right after its last match, with third, second and first place. A tournament on several boards has one for everybody, at the board where it ends. It also comes when somebody has to go home before the last match, or in the middle of the final, and that decides the tournament. Whoever has left gets their place on the podium and a friendly line, but isn't called to the front. The final is announced as one, and in a break of a minute or more he sends you to get a drink and, in a break of at least three minutes, calls you back one minute before it ends. [*Tournament pause*](entities.md#tournaments) sets how long the break is.
+
+> "The prize for interior design: Sam. That wall will never be the same."
 
 What he says is about the throwing, never about you. How much of it you want to hear is in the settings of the caller, under **Sayings**. The board keeps it for all its screens:
 
@@ -303,6 +313,21 @@ What he says is about the throwing, never about you. How much of it you want to 
 
 `call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices. When HomeDarts records it, the sayings that your settings allow are part of it; if you make the caller cheekier later, the new ones come by themselves once nobody plays, or with a tap where the voice may cost something, and the number of characters stands beside it. If you make him tamer or switch the sayings off, those that are recorded stay, so nobody waits or pays for them again. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
 
+### Before a match: everybody walks on
+
+The first match of an evening begins as on television. Once the host has said who plays, he calls one after the other to the board:
+
+> *A march, and everybody claps.* "I have been saving my voice for this name all day." *A roll of the drum.* "RUUUUBEN!" *The band hits it, the crowd goes wild.*
+
+- **A line of their own,** about what is true: who won the last evening, who leads tonight, who has thrown a 180 here before, who hasn't been here for a while, and who is new. With three players, two of them get one, and with four, one does; chance decides who, and the others walk on to their name alone. The bot is announced as the machine that it is. No line comes twice in an evening, and *How cheeky* holds here as well.
+- **Then the name.** An [ElevenLabs voice](#elevenlabs) draws it out like a hall announcer, once somebody has allowed it something for the evening. Any other recorded voice calls the name as it always does, and a voice without the name leaves the player out. A guest without a name is "Player 3", as on the scoreboard.
+- **And the [nickname](tricks.md#nicknames), for whoever has one:** "RUUUUBEN! The Kettle!" The voice of the browser says it, and a recorded voice where it may say [sentences with your names](#sentences-with-your-names-in-one-go); otherwise the name stands alone. The bot has none.
+- **Once in an evening,** for two to four players. When somebody new plays later, they alone walk on, and after them the caller only names whoever is there already. So at a party where the winner stays on, the band plays once for everybody.
+- **In a [tournament](#tournaments)** everybody is called once as well, before their first match. When several boards begin at the same moment, only one of them has the march, as two would be nothing but noise; at the others, the names come with the hit of the band alone, without nicknames. The final gets another walk-on, once the host has announced it.
+- **Too long today?** Throw. The first dart ends it at once, and the game counts it like any other. A bot that begins waits until everybody has walked on, but only while somebody hears it, from a screen with the caller on or from a [speaker](speakers.md).
+
+It takes about half a minute. It belongs to the sayings: whoever has chosen *Never*, or switched off `call_sayings` or `call_show`, begins with "Game on!". So does a board whose host speaks from the [speakers in the room](#speakers-in-the-room).
+
 ### The end of a match: silence and victory
 
 The closer a match comes to its end, the less the caller says, and whoever wins it gets a show, as on television:
@@ -313,9 +338,9 @@ The closer a match comes to its end, the less the caller says, and whoever wins 
 - **How much of a victory** depends on the evening. The first match that somebody wins tonight, a final and a comeback get all of it, 17 seconds, and so does a match that goes to its deciding leg, once four victories have had less. The others get about 8 seconds, and from the fourth such match in a row between the same players about 4. The band has three pieces and never plays the same one twice in a row.
 - **A leg on the way there** gets applause. Nobody cheers for the bot, and whoever plays alone has no audience.
 
-It works with the voice of the browser and with every voice pack, in every game. A film or a skin with a sound of its own takes the place of the victory. Whoever wants to hear [every dart, the route or the target](#for-blind-and-low-vision-players) keeps the whole words and has no music under the game, so that nothing comes late. An old tablet with little memory, a television that gets the scoreboard by Cast and a browser that saves data leave out the music under the game.
+It works with the voice of the browser and with every voice pack, in every game. A film or a skin with a sound of its own takes the place of the victory. While a skin plays music of its own, that of HomeDarts stays out, the ticking, the march and the band alike, as two at once would be nothing but noise. Whoever wants to hear [every dart, the route or the target](#for-blind-and-low-vision-players) keeps the whole words and has no music under the game and no march at the walk-on, so that nothing comes late. An old tablet with little memory, a television that gets the scoreboard by Cast and a browser that saves data leave out the music under the game.
 
-**Only the calls, please?** Switch off *The end of a match as a show* in the caller options of the card's editor, or for the automatic dashboard in its settings, *Scoreboard view*: `call_show: false`. Without the results, `call_results: false`, there is no show either. All of it is as loud as the caller, by `caller_volume`, and ends when you mute him or edit the dashboard. The sayings and the crowd after a 180 have switches of their own, `call_sayings` and `call_sounds`.
+**Only the calls, please?** Switch off *The match as a show* in the caller options of the card's editor, or for the automatic dashboard in its settings, *Scoreboard view*: `call_show: false`. Without the results, `call_results: false`, there is no show either. All of it is as loud as the caller, by `caller_volume`, and ends when you mute him or edit the dashboard. The sayings and the crowd after a 180 have switches of their own, `call_sayings` and `call_sounds`.
 
 No recording of a band or a crowd is in it: HomeDarts makes every sound itself, by formulas. How tense a match is, from 0 to 4, is in the attribute [`tension`](entities.md) of the practice game, so that a light can follow it.
 
@@ -335,7 +360,7 @@ call_route: true
 call_target: true
 ```
 
-- `call_darts: bed`: Every dart as it lands, in every game, by its bed: "Treble 20", "Double 16", "5" for a single, "25", "Bull" for the bullseye or "Miss". `call_darts: score` says its points instead, such as "60" or "50". A dart you correct is called again.
+- `call_darts: bed`: Every dart as it lands, in every game, by its bed: "Treble 20", "Double 16", "5" for a single, "25", "Bull" for the bullseye or "Miss". `call_darts: score` says its points instead, such as "60" or "50". A dart you correct is called again, and in the bull-off a dart that counts for nobody isn't called.
 - `call_route: true`: In X01, the checkout training, 121 checkout and Catch 40: the route of a checkout after what the player requires, such as "Treble 19, Double 12", and after each dart that leaves another finish for the darts left, the score that is left and the bed that comes next: "62: Treble 10".
 - `call_target: true`: In Around the Clock, the doubles and singles training, Bob's 27, the JDC Challenge and the party games with a target, such as Shanghai, Halve-It, Bermuda, Round the World, Golf and Baseball: the next target, such as "Target: Double 16", "Target: Any double" or "Target: Bull", as soon as it moves on and whenever a player's turn comes. A target that moves on with the last dart of a visit is said when the next visit begins.
 
@@ -355,6 +380,8 @@ The bot's turns get the darts, but no route and no target. With a [voice pack](#
 
 ### A better voice
 
+You don't want to pay anything? [A free voice for your caller](free-voice.md) shows you two ways, step by step.
+
 The browser's voice sounds different on every device, and like a robot on many, such as a small PC with Linux; the app of Home Assistant on Android has none at all. Home Assistant can say every call once with a voice that sounds like a person, and the caller plays these recordings on every screen from then on:
 
 1. Open the settings of the caller: on the [automatic dashboard](cards.md#automatic-dashboard), the pencil at the top right, then **Scoreboard view**; for a card of your own, its editor, then **Caller options**.
@@ -365,6 +392,8 @@ The browser's voice sounds different on every device, and like a robot on many, 
 
 - **No engine yet?** The settings show the two ways to one: [Piper](https://www.home-assistant.io/integrations/piper/) is free and speaks at home, [Home Assistant Cloud](https://www.nabucasa.com/) is a subscription with the most natural voices.
 - **The names of your players** belong to the recording, so "Alex, you require 40" is one voice. A new player is recorded as the first game begins, and the first call with the name waits a moment for it; a call that comes before the sound is there leaves the name out. A renamed one is recorded anew, and the name of a deleted one goes. Names are personal: only the engine that you chose for this voice ever gets them, and the settings say whether it speaks at home or on the internet. The sample of an engine on the internet has an invented name.
+- **A name sounds like what stands beside it.** A voice with [moods](#moods-and-party) says every name in up to seven tones: calm in "Alex, you require 40", loud in "Game shot, and the leg, Alex!", whispered before the last dart, and each as the sentence goes on after the name or ends with it. That is about 60 characters more for a player, once. A new voice says every name once, then the scores and calls, and only then the other tones, those of whoever plays first. A voice that you recorded before gets only what it lacks: a voice at home by itself, any other as you have allowed it or with a tap, and the settings say how many characters that is.
+- **The bot has a name of its own in every match,** such as *Elias (Bot)*, and the caller says "Elias". That name is recorded as the match begins, as the name of a new player is, and under the same rule: a voice at home does it by itself, any other as far as you have allowed it for the names of new players. A name that is there comes back in a later match and counts nothing. Your guests come first: the bot gets no new name once a limit has only room for theirs, and as long as you have set no limit, it gets its name in one tone only, about 5 characters. All forty names count about 2,700 characters in a voice of ElevenLabs with moods, and 3,500 in **Party**; whoever wants them all at once taps **Record names of the bot** beside the voice, or ticks them before recording a new one. While a name is missing, the caller leaves it out, as in "Game shot, and the match", or says "the bot" where nobody would know who leads.
 - **When a recording breaks off,** as when the engine ends or Home Assistant starts anew, what is there stays and speaks. A voice at home gets the rest by itself while nobody plays, and one that [grows within a limit](#elevenlabs) as well, any other with a tap on **Record … new calls**.
 - **Files of your own stay.** Put your own `180.mp3` into a recorded voice, and no recording, no update and no other choice ever replaces it. The settings say how many there are. A recording from before version 2.21 didn't keep what it had recorded itself: what it replaces lies in the hidden folder `.before` of the voice, in case something of yours is among it.
 - **Who may record:** administrators. Everybody else chooses among the voices that are there and listens to them.
@@ -399,18 +428,18 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 
 | What he says | Characters |
 | --- | --- |
-| **Plain**, only what a referee says | 4,400 |
-| **Lively**, without sayings | 6,600 |
-| with the nice sayings | 19,000 |
-| with the cheeky ones as well | 23,500 |
-| with no filter | 26,500 |
-| **Party** instead of **Lively**, on top | 1,400 |
+| **Plain**, only what a referee says | 4,600 |
+| **Lively**, without sayings | 6,800 |
+| with the nice sayings | 25,000 |
+| with the cheeky ones as well | 30,500 |
+| with no filter | 34,500 |
+| **Party** instead of **Lively**, on top | 1,600 |
 
-So a free account has the names, all scores and the first of the sayings in the first month, and the rest in the months after. The settings count it exactly before you record, for your language and your choice. Not every voice of ElevenLabs works with a free account, though:
+So the characters of a free account last for the names, all scores and the first of the sayings in the first month, and for the rest in the months after. The settings count it exactly before you record, for your language and your choice. Not every voice of ElevenLabs works with a free account, though:
 
 | Voices | With a free account |
 | --- | --- |
-| Your own, which *Voice Design* makes from a description | Yes, [three of them](https://elevenlabs.io/docs/overview/administration/billing) |
+| Your own, which *Voice Design* makes from a description | [Three of them](https://elevenlabs.io/docs/overview/administration/billing). They should speak here as well, but nobody has tried it yet: you know [once you have listened to one](free-voice.md#does-it-really-work-for-free) |
 | The *default voices* that ElevenLabs gave to every account | Only in an account from [before March 2026](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices), and only [until December 31, 2026](https://elevenlabs.io/docs/overview/capabilities/voices): then ElevenLabs switches them off, with a paid plan as well |
 | The *Voice Library* | No, [they need a paid plan](https://elevenlabs.io/docs/overview/capabilities/voices) |
 | A clone of a real voice | No, [from the plan *Starter* on](https://elevenlabs.io/docs/overview/administration/billing) |
@@ -424,11 +453,32 @@ So a free account has the names, all scores and the first of the sayings in the 
 - **The limit is a promise.** Every sentence counts before ElevenLabs hears it, also a sample and also one that fails, and what no longer fits is never asked for. The limit holds for ElevenLabs as a whole: for all its voices together, for names, samples, new calls, words for the [speakers](speakers.md) and automations. Its month is that of your account, where ElevenLabs tells it. What is said in the minutes around the turn of the month counts in both, so neither costs more than you allow.
 - **Nothing beyond your account.** Recordings also stop at what your account has left, even where your limit is higher and even where your account goes on after that and charges extra. HomeDarts asks ElevenLabs before each recording, and once a minute while it runs, so credits that you buy count a few minutes later. A key without the permission for *User* can't answer that; then your limit alone counts, and the settings say so.
 - **When the limit or your credits are used up,** what is there stays and speaks, and that is most of a game: the names come first, then the scores and the calls of the great moments, then the sayings, with what you hear most in front. If you said yes, the rest follows by itself, next month or once your account has credits again. If you said no, it waits for a tap.
-- **Changed your mind?** **Limit** beside the voice has all of it: the limit, the monthly recording and the names of new players. It holds from the next sentence on, also while a recording goes on, and with 0, nothing is said any more. **Stop** ends a recording, and what is there stays.
-- **Without a limit,** nothing is recorded in the settings. Samples, the names of new players and words for the [speakers](speakers.md) together then count at most 500 characters a month. Whoever removes ElevenLabs from Home Assistant and adds it again starts without a limit.
+- **Changed your mind?** **Limit** beside the voice has all of it: the limit, the monthly recording and the names of new players and of the bot. It holds from the next sentence on, also while a recording goes on, and with 0, nothing is said any more. **Stop** ends a recording, and what is there stays.
+- **Without a limit,** nothing is recorded in the settings. Samples, the names of new players and of the bot and words for the [speakers](speakers.md) together then count at most 500 characters a month. Whoever removes ElevenLabs from Home Assistant and adds it again starts without a limit.
 - **A recorded voice goes on speaking without the account.** Its sounds are for your home alone; what you can share is [its recipe](#share-a-voice).
-- **A voice that ElevenLabs switches off** stands last in the list, with its last day, and a voice that you recorded with one says so as well, also in the [repairs](troubleshooting.md#repairs) of Home Assistant. Whatever is recorded by then goes on speaking. After that day, HomeDarts asks for nothing more with it by itself: ElevenLabs may answer with another voice, which would then say a name in your pack. A tap still records what is missing.
+- **A voice that ElevenLabs switches off** stands last in the list, with its last day, and a voice that you recorded with one says so as well, also in the [repairs](troubleshooting.md#repairs) of Home Assistant. Whatever is recorded by then goes on speaking. After that day, HomeDarts asks for nothing more with it by itself: ElevenLabs may answer with another voice, which would then say a name in your pack. A tap still records what is missing. A voice that nobody named, but that stands in the options of ElevenLabs in Home Assistant, is different: HomeDarts [goes on asking for it](speakers.md#voice-volume-and-quiet-hours) until ElevenLabs refuses it.
 - **A voice is gone,** or ElevenLabs no longer lets your account use it? The caller goes on with everything that is recorded. HomeDarts notices it once, says so below the voice and, where the voice speaks, in the [repairs](troubleshooting.md#repairs) of Home Assistant, and asks for nothing more by itself, so nothing counts in vain. New names and sentences need another voice then: record one, and the old one stays. **Try again** asks once more, for a single character, such as after you have changed your plan.
+
+#### A new voice, right in the settings
+
+Once ElevenLabs is connected, **Record a better voice** has **A new voice for your caller** as well. There are two ways, and with both you hear the voice before you take it.
+
+**Choose from the library** (with a paid plan): People share their voices there. HomeDarts shows those that suit a show first, in the language of your caller. You can also search for a name or a word. Listening and taking cost nothing, and the voice takes none of your places. Characters only count once you record it.
+
+- **How long it stays** is written at every voice. Whoever shares it can take it back, and many promise a time for that, such as 90 days or two years. If somebody takes yours back, the settings and the [repairs](troubleshooting.md#repairs) of Home Assistant say so in time, with the last day.
+- **Some voices aren't in the list:** those for which ElevenLabs counts more characters than usual, and those whose every text it checks first. You can add one of them yourself at elevenlabs.io.
+- **Does your voice go on December 31, 2026,** because it is one of the *default voices*? Then the voice that ElevenLabs names as its successor stands beside it. Listen to it, and take it with a tap.
+
+**Invent a voice of your own:** Describe whom you have in mind, or tap one of the ideas, such as the showmaster. ElevenLabs makes three proposals of it. What they count together stands on the button before, and it comes off your limit. Taking one of them counts nothing, but needs one of your places for own voices. Please don't imitate real people.
+
+**Your key needs more permissions for it:** *Voices* for writing as well, and *Voice Generation* on top to invent one. If something is missing, the settings say so, and a link leads to [your keys](https://elevenlabs.io/app/developers/api-keys).
+
+#### Back to the free plan
+
+What is recorded stays and goes on speaking, for good and without the internet. But not every voice can record anything new afterwards:
+
+- **A voice from the library** learns nothing more without a paid plan. So record what is still missing before, and enter everybody who may play one day under **Names and words**. After the change, the settings say so, and HomeDarts asks for nothing in vain.
+- **A voice of your own invention** is the better choice for it: a free account has three places for them too. But ElevenLabs hasn't firmly promised that it still says something new from here then.
 
 Any other voice on the internet that may cost something, such as one of OpenAI, asks for a limit in the same way. Each provider has its own.
 
@@ -437,7 +487,9 @@ Any other voice on the internet that may cost something, such as one of OpenAI, 
 Whoever plays gets a sound for their name as their first game begins. **Names and words**, below the voices, takes names before anybody plays, for people who will come sooner or later and for nicknames:
 
 - **Type them in,** with commas or one per line, or tap a person of Home Assistant or a player who is there already. Every voice that you recorded learns them at once, and every one that you record later knows them from the start. They stay although nobody has a profile with them, until you remove them.
-- **A name sounds wrong?** Write beside it what it sounds like, such as *Shiv awn* for Siobhan, and tap ▶ to hear it in the voice that you chose. Only the voices get this spelling: the scoreboard writes the name as it is.
+- **A name sounds wrong?** Write beside it what it sounds like, such as *Shiv awn* for Siobhan, and tap ▶ to hear it in the voice that you chose. Only the voices get this spelling: the scoreboard writes the name as it is. The same goes for a nickname.
+- **They play here:** below the names that you typed in stand the players of your boards, whose names come by themselves. ✕ deletes the player there, with the statistics, badges and records, as in the menu of the [players card](cards.md#players-card): it asks first, and with several boards it says on which. A board that isn't loaded right now, such as one that was off as Home Assistant started or that you disabled there, keeps the player and brings the name back with it: the question names it. A player of the tournament that is being played stays until it is over. Whoever only plays along as a guest has nothing to delete, and goes from the list with the game.
+- **The room** of the board stands there as well, by the name of its area, since the caller greets it. With ✕, he leaves it out and no voice records its name; **Greet it again** brings it back.
 - **Names are personal.** The list stays in Home Assistant, and a name goes only to the engines that you chose for your voices. Where a voice may cost something, all of it counts: each new name, each new spelling and each ▶. What stands in square or angle brackets is no stage direction for a voice: it gets a name without them. With a player whom you delete, the name and its spelling go from this list as well.
 
 The caller needn't speak the language of the dashboard: **Language of the caller**, under **Record a better voice**, has voices of every language of HomeDarts, so a German home can have an English caller. A call that such a voice lacks is said by the browser's voice, in the language of the dashboard.
@@ -450,9 +502,22 @@ A recorded voice has a sound for every name and for the words around it, so it c
 
 - **It never holds you up.** The scoreboard asks for the sentence while the calls before it are still being said, and waits three seconds for it at most, else you hear the recorded parts, as before. The next dart ends either of them.
 - **A voice at home does it by itself.** One that may cost something only does it once you say yes: tick **Say sentences with your names in one go** under **Limit** beside the voice, and say how many characters one evening may have, 2,000 to begin with. They count to the limit of the month, which holds as well. An evening ends at six in the morning.
-- **No sentence is paid twice.** Each is kept in the folder `homedarts/takes` of the media folder and is there at once the next time. It goes after 30 days in which nobody has heard it, and with the profile of a player whose name is in it; one with the name of a guest who never finished a leg stays for this evening. It never becomes part of the voice pack, so a pack that you share has nothing of your evenings in it.
+- **No sentence is paid twice.** Each is kept in the folder `homedarts/takes` of the media folder and is there at once the next time. It goes after 30 days in which nobody has heard it, and with the profile of a player whose name is in it, also with the nickname behind it; one with the name of a guest who never finished a leg stays for this evening. It never becomes part of the voice pack, so a pack that you share has nothing of your evenings in it.
 - **Is the engine off or slow?** After three sentences in a row that didn't come in time, nobody waits for it any more, and the recorded parts speak at once. Every ten minutes, it says one sentence to show whether it is quicker by now. What came too late is kept for the next time.
 - **Is the media folder full?** Then no engine is asked, as nobody should pay for what can't be kept, and the line of the voice in the settings says so.
+
+### Your own voice
+
+Whoever wants to shout the 180 themselves does: **Say it yourself**, beside a voice that HomeDarts recorded, takes a call or a name with the microphone of your phone.
+
+<img src="images/en/own-voice.png" alt="Say it yourself in the settings of the caller: the call One hundred and eighty is chosen, a hint asks for five seconds of quiet, and below it is the button Record" width="480">
+
+- **Choose the call, record, listen and keep it.** What the room does around your words is cut off: the silence, the hum of a fridge, the tap on **Done**. Voices and music in the background stay in it, so ask for five seconds of quiet first. However softly you speak, your call is as loud as the others, also on [speakers](speakers.md). Where the room is loud next to your voice, a soft ending may be missing: the settings say so, and you decide once you have listened. It takes the place of the engine's, and nothing that is recorded later says it over. **Keep as another take** puts a second one beside the first, and the caller changes between them.
+- **Remove your recording** gives the call back to the voice, which says it itself again. Where the voice may cost something, that waits for a tap on the button beside the voice.
+- **It needs https.** Browsers give the microphone only to a secure address, such as that of Home Assistant Cloud; the settings say so where they can't have it. In the app, the phone has to allow it as well: on an iPhone under **Settings › Apps › Home Assistant**, on Android in the permissions of the app.
+- **It comes along into another voice.** Whoever turns to another recorded voice, or records a new one, is asked **Take your own recordings along?** Both voices have them then, and the engine says none of it.
+- **A name goes along with its player.** It stays when you rename them, which is just right for a nickname. For a new name, the dialog of the [players card](cards.md#players-card) says so and takes the new one with the microphone right there. Once a player is gone, because you deleted the profile or removed their board, nobody hears the name any more: it lies in the hidden folder `.before/own names` of the voice and is there again with the next player of that name. The bot, which may be called the same, never gets your voice. The card says that before it deletes a player, or merges one into another. To delete the name for good, use **Remove your recording** while the player is still there, or delete that folder.
+- **It stays at home.** Your recording goes to Home Assistant and nowhere else. It is a file of the voice, so whoever gets the folder from you hears you.
 
 ### Voice packs
 
@@ -475,16 +540,16 @@ A recorded voice is a voice pack, and so are the packs of others. A voice pack g
 | The match | `matchshot`, then the winner's name |
 | Who throws first | The player's name, `first_to_throw`, then `matchon` for a match, where the pack has it, or `gameon` |
 | What a player requires | `yr_40`, or `you_require` and then `c_40` or `40`; in a match, the player's name first |
-| A player's name | A file named like the player in lower case, such as `alex.mp3`; without one, the browser's voice says the name, and a voice that you recorded in the settings leaves it out |
+| A player's name | A file named like the player in lower case, such as `alex.mp3`; without one, the browser's voice says the name, and a voice that you recorded in the settings leaves it out. In other tones, if you like: `alex_calm_on`, `alex_warm_on`, `alex_whisper_on` and `alex_loud_on` where the sentence goes on after the name, `alex_calm_end` and `alex_loud_end` where it ends with it. The nearest one that is there is played |
 | [Every dart](#for-blind-and-low-vision-players) | By its bed `t20`, `d16`, `s5` or `5`, `bull` for the 25 and `bullseye`, by its points `1` to `60`, and `outside` for a miss |
 | The route of a checkout | The files of its beds; with the score, `c_62` or `62` first, and that alone where the way out is the number itself, such as single 8 with 8 left |
 | The next target | `bs_target_is`, then the target: `20` or `s20`, `d16`, `t20`, `bs_any_double` for any double, `bull` for the bull and `bullseye` for the bullseye alone |
 | Only in packs that HomeDarts records: Cricket and Baseball | `marks_1` to `marks_9`, `runs_1` to `runs_9`; a number that Hidden Cricket shows `shown_17`; the numbers of Random Cricket `numbers`, `s20`, `s15` and so on, `and_the_bull` |
-| Only there: legs, matches and tournaments | `gameshot_set` for a set; the score in legs with a name, `leg_leads`, `2`, `leg_to` and `1` or `leg_zero`, or `legs_level_2`; `draw`, `leg_tied`, `limit_leg` and `limit_match` for the round limit, `next_match`, a name, `against` and a name, a name and `wins_tournament` |
+| Only there: legs, matches and tournaments | `gameshot_set` for a set; the score in legs with a name and `leads_2_1`, or `leg_leads`, `2`, `leg_to` and `1` or `leg_zero`, or `legs_level_2` without a name; `draw`, `leg_tied`, `limit_leg` and `limit_match` for the round limit, `next_match`, a name, `against` and a name, a name and `wins_tournament` |
 | Only there: a [saying](#more-than-numbers-sayings) | `say_` and its identifier, such as `say_en_bust_01`; with the name of a player in it, the parts around the name, `say_en_wait_01_1` |
-| Only there: everything else | `leave_yourself` and a score, `bs_any_triple`, `player_1` to `player_4` for players without a name, `bot`, `caller_on` |
+| Only there: everything else | `leave_yourself` and a score, `bs_any_triple`, `player_1` to `player_4` for players without a name, `the_bot` and `the_bot_calm_on` for a bot whose name is missing, `caller_on` |
 
-The files are `.mp3`, `.wav`, `.ogg` or `.flac`, also in folders of the pack. A call with several files, such as `gameshot.mp3` and `gameshot+2.mp3`, plays one of them at random, as in darts-caller. Every call the pack has no file for, such as the marks of a Cricket visit with a pack of darts-caller, is said by the browser's voice, as is a call whose file does not load in time. Only who throws first and the score in legs are left out where the pack has no files for them. The files of one call follow each other like the words of a sentence, without the silence at their ends, and the sounds that HomeDarts recorded are all played equally loud. Calls never talk over each other. The screen loads the files from Home Assistant with its own login, and only those Home Assistant lists for the pack: those of this game while nobody speaks, so that no call waits for the Wi-Fi.
+The files are `.mp3`, `.wav`, `.ogg` or `.flac`, also in folders of the pack. A call with several files, such as `gameshot.mp3` and `gameshot+2.mp3`, plays one of them at random, as in darts-caller. Every call the pack has no file for, such as the marks of a Cricket visit with a pack of darts-caller, is said by the browser's voice, as is a call whose file does not load in time. Only who throws first and the score in legs are left out where the pack has no files for them. The files of one call follow each other like the words of a sentence, without the silence and the breath at their ends and with a short pause where there would be a comma. The sounds that HomeDarts recorded are all played equally loud. Calls never talk over each other. The screen loads the files from Home Assistant with its own login, and only those Home Assistant lists for the pack: those of this game while nobody speaks, so that no call waits for the Wi-Fi.
 
 ### Voices from others
 
@@ -498,7 +563,7 @@ People share voices for the caller on GitHub, and administrators load one with a
 - **A voice with sounds that an engine has spoken** gets in only where everybody may use that voice, such as a free one of Piper. HomeDarts refuses the others, as nobody may pass them on.
 - **A voice without sounds** comes as a recipe: the engine, the voice and how it calls. **Record this voice** opens [your own recording](#a-better-voice) with all of that chosen. ElevenLabs then counts it to your account, within [your limit](#elevenlabs), and wants a paid plan for a voice from its library. The page says so before, and it says when ElevenLabs no longer has the voice, as far as HomeDarts knows that without asking.
 - **The names of your players:** Where Home Assistant has the same voice, **Add the names of your players** records them into it, and nothing else. Every sound that came with the voice stays as it is, and only a call that has no sound at all comes later by itself, as long as the engine is one at home that costs nothing. Without this tap, no name goes anywhere, and the caller leaves the names out. An engine on the internet, or one that may cost, asks first and says how many characters it is about, and says nothing more without another tap.
-- **A newer version:** Behind **More**, **Look for a newer version** asks GitHub. Your own files and the names of your players stay. A call that was recorded here stays until the new version has one of its own. Where somebody else shares the voice now, or under another licence, you read that before you load it, and another engine or another speaker by the same name is a new voice beside yours. HomeDarts never looks by itself.
+- **A newer version:** Behind **More**, **Look for a newer version** asks GitHub: ten times at most, for the same voice alone, and never for an earlier version. Your own files and the names of your players stay. A call that was recorded here stays until the new version has one of its own. Where somebody else shares the voice now, or under another licence, you read that before you load it, and another engine or another speaker by the same name is a new voice beside yours. HomeDarts never looks by itself.
 - **What GitHub learns:** the address of your internet connection, as from everybody who opens the page. HomeDarts sends no login, no name and nothing about your games.
 - **Home Assistant has no way to the internet?** Open the page with another device, take `voice.zip` from its latest release and unpack it into a folder of its own in `homedarts/voices`, as [below voice packs](#voice-packs).
 
@@ -508,7 +573,7 @@ Behind **More** beside a voice stands **Share this voice**. It makes a file with
 
 | Where the voice comes from | What goes with it |
 | --- | --- |
-| A free voice of Piper: *thorsten_emotional*, *cori*, *ljspeech*, *davefx*, *siwis* and *mls* | The sounds, with the licence and the people behind the voice |
+| A free voice of Piper: *thorsten_emotional*, *cori*, *ljspeech*, *davefx*, *siwis*, *pim* and *ronnie* | The sounds, with the licence and the people behind the voice |
 | The other voices of Piper, those of Home Assistant Cloud, Google Gemini and Google Translate, and at ElevenLabs those that stand in its public library | The recipe alone. The terms of these services or of the voice don't allow you to pass the sounds on, and everybody can record the same voice with their own engine. For one from the library of ElevenLabs, they need a [paid plan](#elevenlabs) there |
 | A voice that somebody has made of a person, and every other one of which HomeDarts can't tell that everybody has it | Nothing. Its name or its number at the service alone may say who it is |
 | A *default voice* of ElevenLabs, which every account once had | Nothing: ElevenLabs [switches them off](#elevenlabs), and then nobody could record it |
@@ -522,7 +587,7 @@ The names of your players, files of your own in a recorded voice, keys and the t
 4. In this repository, choose **Releases**, **Create a new release**, give it a tag such as `1`, drop the files of step 2 into it, and publish it.
 5. Try it: paste the address of the repository under **Voices from others**.
 
-A newer version is a new release with the files of a new download. Everybody has it after **Look for a newer version**.
+A newer version is a new release with the files of a new download, whose tag has the next number, such as `2`. Everybody has it after **Look for a newer version**. Several voices fit into one repository: count each on its own, such as `kim-1` and `sam-1`, and `kim-2` for the next version of the first. HomeDarts then never takes one for the other.
 
 **Never share the voice of somebody who hasn't agreed,** and none of a film, a TV show or a known caller. A voice belongs to the person who speaks it.
 

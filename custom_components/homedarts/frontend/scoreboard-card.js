@@ -13,10 +13,12 @@ import {
   language,
   pageHass,
   pageText,
+  refusalWords,
 } from "./texts.js";
 import { GOLD, label, STATUS_COLORS } from "./board.js";
 import {
   bySeat,
+  cleanName,
   dartKey,
   dartPoints,
   detectionRunning,
@@ -45,11 +47,14 @@ import {
   overlayOf,
   withFocus,
 } from "./page.js";
-import { BASE_CSS, EDIT_ICON, OWN_COLOURS_CSS, PAD_CSS, UNDO_CUE } from "./styles.js";
+import { BASE_CSS, DIALOG_CSS, EDIT_ICON, OWN_COLOURS_CSS, PAD_CSS, UNDO_CUE } from "./styles.js";
 import { recentVisits } from "./training.js";
 import {
+  bullOffDart,
+  bullOffLast,
   dartWorths,
   deadDarts,
+  deadWhy,
   gameName,
   gameState,
   gameView,
@@ -81,6 +86,7 @@ import {
 } from "./tournament.js";
 import { askBotName, botShown, lineupKey, rollDie, rolled } from "./bot-picker.js";
 import { optionSaid } from "./lobby-options.js";
+import { askNicknames, closeNickname, NICK_CSS, openNickname, quoted, sameSeats, seatsKey } from "./nicknames.js";
 import {
   lastChoice,
   lobbyAverages,
@@ -244,7 +250,7 @@ const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns
     .players:is(.n3, .n4, .n5, .n6, .n7, .n8) > .player:nth-child(n) { grid-column: auto / span 2; }
     .players:is(.n3, .n5, .n7) > .player:last-child { grid-column: 2 / span 2; }`;
 
-const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${GAME_PICTURES_CSS}${SOUND_BUTTON_CSS}
+const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${GAME_PICTURES_CSS}${SOUND_BUTTON_CSS}
   /* Big moments: a glow around the scoreboard and confetti from its middle, over everything
      and in nobody's way, gone after two seconds and a half. */
   .celebrate {
@@ -371,14 +377,26 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     .scoreboard:has(.lobby) > header:not(.keypad-switch) > .heading { min-width: 7em; }
     .scoreboard:has(.lobby) > header:not(.keypad-switch) > .header-actions { column-gap: 6px; }
   }
-  /* On a phone, the button for full screen stays in the title's row as well, at the height of its
-     first line: so the game, the sound and the status have the row below for themselves. */
+  /* On a phone, the button for full screen stays in the title's row as well, so that the game, the
+     sound and the status have the row below for themselves. The row is as high as the button: one
+     that hung out of it would be cut off by the edge of the card or lie below the bar of Home
+     Assistant, and so would the ring of its focus. The title stands beside its middle, and breaks
+     even a single long word, as the name of a board can be one, before it lies on the buttons. */
   @container (max-width: 430px) {
     .scoreboard:not(.only) > header:not(.keypad-switch) { position: relative; }
-    .scoreboard:not(.only) > header:not(.keypad-switch) > .heading { flex: 1 0 100%; box-sizing: border-box; padding-inline-end: 52px; }
+    .scoreboard:not(.only) > header:not(.keypad-switch) > .heading {
+      flex: 1 0 100%; box-sizing: border-box; min-height: 44px; align-content: center; padding-inline-end: 52px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .scoreboard:not(.only) > header:not(.keypad-switch, :has(.sound-open, .fullscreen-toggle:not([hidden]))) > .heading { min-height: 0; padding-inline-end: 0; }
     .scoreboard:not(.only) > header:not(.keypad-switch) > .header-actions { column-gap: 6px; }
     .scoreboard:not(.only) > header:not(.keypad-switch) .fullscreen-toggle {
-      position: absolute; inset-block-start: 9px; inset-inline-end: 0; transform: translateY(-50%);
+      position: absolute; inset-block-start: 0; inset-inline-end: 0; width: 44px; height: 44px;
+    }
+    /* The band below says in big letters what the status says: a screen reader still has it here, and
+       the head is a row shorter. */
+    .scoreboard:not(.only):has(> .waits:not([hidden])) > header .pill {
+      position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
     }
   }
   .scoreboard .meta { font-size: clamp(12px, 1.7cqi, 28px); }
@@ -411,14 +429,14 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   }
   /* The keyboard scrolls the scores too; its ring stays inside what scrolls. */
   .scoreboard.full .main:focus-visible { outline-offset: -2px; border-radius: 20px; }
-  .players { display: grid; gap: clamp(8px, 1.6cqi, 24px); }
+  .players { --gap: clamp(8px, 1.6cqi, 24px); display: grid; gap: var(--gap); }
   .players.n1 { grid-template-columns: minmax(0, 1fr); }
   .players.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .players.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .players.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   /* A party of five to eight in two rows as even as they can be, a shorter one in the
      middle, on tiles with less room around the score, so that all of them fit a screen. */
-  .players:is(.n5, .n6, .n7, .n8) { gap: clamp(6px, 1.2cqi, 16px); }
+  .players:is(.n5, .n6, .n7, .n8) { --gap: clamp(6px, 1.2cqi, 16px); }
   .players:is(.n5, .n6) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .players:is(.n7, .n8) { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .players:is(.n5, .n6, .n7, .n8) > .player { grid-column-end: span 2; }
@@ -476,22 +494,33 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     text-align: center; color: var(--ad-text); overflow-wrap: anywhere; hyphens: auto;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
   }
-  .player.active .name::before { content: "▶ "; content: "▶ " / ""; color: var(--ad-accent-text); }
+  .player.active .name::before { content: "▶\uFE0E "; content: "▶\uFE0E " / ""; color: var(--ad-accent-text); }
   .big {
     font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
     color: var(--ad-text);
   }
   /* Sized by width and height, so a landscape screen shows everything at once. */
-  .n1 .big, .single .big { font-size: clamp(80px, min(24cqi, 32vh), 320px); }
+  :is(.players, .single) .big { font-size: var(--size); }
+  .n1, .single { --size: clamp(80px, min(24cqi, 32vh), 320px); }
   .single .big.long { font-size: clamp(48px, min(11cqi, 20vh), 150px); letter-spacing: -0.02em; }
-  .n2 .big { font-size: clamp(64px, min(15cqi, 26vh), 240px); }
-  .n3 .big { font-size: clamp(48px, min(10cqi, 22vh), 170px); }
-  .n4 .big { font-size: clamp(44px, min(8cqi, 20vh), 140px); }
-  :is(.n5, .n6, .n7, .n8) .big { font-size: clamp(36px, min(7cqi, 13vh), 120px); }
+  .n2 { --size: clamp(64px, min(15cqi, 26vh), 240px); --columns: 2; }
+  .n3 { --size: clamp(48px, min(10cqi, 22vh), 170px); --columns: 3; }
+  .n4 { --size: clamp(44px, min(8cqi, 20vh), 140px); --columns: 4; }
+  :is(.n5, .n6, .n7, .n8) { --size: clamp(36px, min(7cqi, 13vh), 120px); --columns: 4; }
   @container (max-width: 640px) {
     ${PAIRS}
-    .n3 .big, .n4 .big { font-size: clamp(44px, min(15cqi, 14vh), 120px); }
-    :is(.n5, .n6, .n7, .n8) .big { font-size: clamp(32px, min(12cqi, 9vh), 96px); }
+    .n3, .n4 { --size: clamp(44px, min(15cqi, 14vh), 120px); --columns: 2; }
+    :is(.n5, .n6, .n7, .n8) { --size: clamp(32px, min(12cqi, 9vh), 96px); --columns: 2; }
+  }
+  /* A score of four digits or a word, such as that of a dart beside the board, is as wide as
+     its tile at most, and in the overlay of a stream as those digits. Its line stays as high as
+     that of a number, so nothing moves. */
+  .scoreboard:not(.full) .players.long-values .big:not(.lives) {
+    font-size: calc(var(--size) * 3 / (var(--chars) - 1)); line-height: var(--size);
+  }
+  .scoreboard:not(.full, .overlay) .players.long-values .big:not(.lives) {
+    --tile: calc((100cqi - 2 * var(--ad-pad) + var(--gap)) / var(--columns) - var(--gap) - 28px);
+    font-size: min(var(--size), var(--tile) * 1.65 / var(--chars));
   }
   /* The route, a note and the details keep their lines while empty, so a tile stays as
      high from the first dart to the game shot. A tile too narrow for a route with what it
@@ -775,8 +804,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     .lobby-player:not(.moving) .handle { display: inline-block; }
   }
   @container (max-width: 285px) { .lobby-row .avatar { display: none; } }
-  .lobby-start { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-block: 2px; font-size: 18px; font-variant-numeric: tabular-nums; }
+  /* The nickname, and the start score beside it where there is room. */
+  .lobby-below { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+  .lobby-start { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; padding-block: 2px; font-size: 18px; font-variant-numeric: tabular-nums; }
   .lobby-start .lobby-from { margin-inline-end: 8px; font-size: 14px; }
+  @container (max-width: 420px) { .nick ~ .lobby-start .lobby-from { display: none; } }
   .lobby-start b { min-width: 3.2ch; text-align: center; font-size: .85em; color: var(--ad-muted-text); }
   .lobby-start.own b { color: var(--ad-accent-text); }
   .lobby-player .lobby-start button { min-width: 40px; }
@@ -786,9 +818,6 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .bot-picture :is(.line, .way) { fill: none; stroke-width: 3; stroke-linecap: round; }
   .bot-picture .way { stroke-width: 4.5; }
   .bot-is { display: block; font-size: .8em; font-weight: 400; color: var(--ad-muted-text); }
-  /* The die beside its name rolls another one. */
-  .lobby .bot-die { display: inline-grid; place-items: center; border: 0; background: none; touch-action: manipulation; }
-  .bot-die svg { width: 34px; height: 34px; }
   .bot-picker { display: grid; gap: 8px; margin-top: 16px; }
   .bot-picker .section-label { margin-bottom: 0; }
   /* The last ones share what is left of their row. */
@@ -1201,7 +1230,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .scoreboard.full .player .route { font-size: clamp(13px, min(14cqi, 12cqh), 104px); }
   .scoreboard.full .player .route-line { column-gap: min(.4em, 3cqi); min-height: 1.6em; font-size: 1em; }
   .scoreboard.full .player .route-line > * { font-size: min(.85em, 10cqi); }
-  .scoreboard.full .player .route-line > .hunt { font-size: min(.75em, 8cqi); }
+  .scoreboard.full .player .route-line > :is(.hunt, .rule) { font-size: min(.75em, 8cqi); }
   .scoreboard.full .player .route-line > .bed { font-size: min(1em, 14cqi); }
   .scoreboard.full .player .route-line:has(> .bed:nth-child(3)) > .bed { font-size: min(1em, 10.2cqi - 1.4px); }
   .scoreboard.full .player .route-line > .setup { font-size: min(1em, 11.6cqi); }
@@ -1217,6 +1246,17 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .scoreboard.full .players.long-names .name { font-size: clamp(14px, min(10cqi, 9cqh), 60px); min-height: 2.3em; }
   .scoreboard.full .players.long-names .big { font-size: clamp(22px, min(144cqi / var(--chars, 3), 49cqh, 100cqh - 74px), 460px); }
   .scoreboard.full .players.long-names .big.lives { font-size: clamp(18px, min(90cqi / var(--chars, 3), 42cqh, 100cqh - 74px), 260px); }
+  /* The nicknames have a line of their own below the names, as wide as the tile. On a full screen, the points
+     make room for it where the tile shows it (--nicked), and lose a tenth of their size at most. */
+  .players.nicks .name { align-self: stretch; }
+  .scoreboard.full .players.nicks .name { align-self: auto; justify-self: stretch; }
+  .players.nicks .name { -webkit-line-clamp: 3; line-clamp: 3; }
+  .players.nicks .name.badged { -webkit-line-clamp: 4; line-clamp: 4; }
+  .scoreboard.full .players.nicks.long-names .name { min-height: calc(2.3em + .7em * var(--nicked, 0)); }
+  .scoreboard.full .players.nicks .big { font-size: clamp(22px, min(144cqi / var(--chars, 3), 57cqh - 5.5cqh * var(--nicked, 0), 100cqh - 58px - 14px * var(--nicked, 0)), 460px); }
+  .scoreboard.full .players.nicks .big.lives { font-size: clamp(18px, min(90cqi / var(--chars, 3), 50cqh - 5cqh * var(--nicked, 0), 100cqh - 58px - 14px * var(--nicked, 0)), 260px); }
+  .scoreboard.full .players.nicks.long-names .big { font-size: clamp(22px, min(144cqi / var(--chars, 3), 49cqh - 4.8cqh * var(--nicked, 0), 100cqh - 74px - 14px * var(--nicked, 0)), 460px); }
+  .scoreboard.full .players.nicks.long-names .big.lives { font-size: clamp(18px, min(90cqi / var(--chars, 3), 42cqh - 4cqh * var(--nicked, 0), 100cqh - 74px - 14px * var(--nicked, 0)), 260px); }
   /* A party in two and more rows has no more to say of a player than the score. */
   .scoreboard.full :is(.n5, .n6, .n7, .n8) .player .name { font-size: clamp(14px, min(10cqi, 13cqh), 60px); }
   .scoreboard.full :is(.n5, .n6, .n7, .n8).long-names .big { font-size: clamp(22px, min(144cqi / var(--chars, 3), 42cqh, 100cqh - 74px), 460px); }
@@ -1230,11 +1270,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
       font-size: clamp(12px, min(112cqi / var(--letters, 12), 36cqh), 28px); min-height: 0; justify-self: start; text-align: left;
     }
     .scoreboard.full :is(.players, .players.long-names, .players.teams) .player :is(.big, .big.lives) {
-      font-size: clamp(18px, min(24cqi, 72cqh), 64px);
+      font-size: clamp(18px, min(24cqi, 96cqi / var(--chars, 3), 72cqh), 64px);
     }
     .scoreboard.full .player :is(.route, .members, .details) { display: none; }
     /* The name of the bot needs the room more than how strong it is. */
-    .scoreboard.full .player .badge.bot { display: none; }
+    .scoreboard.full .player :is(.badge.bot, .nick-line) { display: none; }
     /* Why the visit counts nothing, and that the leg is won, take the place of the name until
        the darts are pulled: the tile is marked, and nothing moves. */
     .scoreboard.full .player .sheet > .name { grid-area: 1 / 1; }
@@ -1493,6 +1533,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   /* A Cricket chalkboard with little room: rows as high as the room allows. */
   @container (max-height: 260px) {
     .scoreboard.full .cricket :is(th, td), .scoreboard.full .cricket.many :is(th, td) { padding-block: 0; line-height: 1.05; }
+    .scoreboard.full .cricket .nick-line { display: none; }
     .scoreboard.full .cricket td { font-size: clamp(11px, min(4.4cqi, 8cqh), 60px); }
     .scoreboard.full .cricket tbody th { font-size: clamp(11px, min(3cqi, 7cqh), 42px); }
     .scoreboard.full .cricket thead th { font-size: clamp(11px, min(2.6cqi, 6.5cqh), 34px); }
@@ -1585,12 +1626,12 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   }
   .stage .overlay .player.winner { border-color: ${GOLD}; background: color-mix(in srgb, ${GOLD} 16%, var(--ad-plate)); }
   .stage .overlay .player .name { font-size: 3.2cqh; }
-  .stage .overlay .big { font-size: 12cqh; }
+  .stage .overlay .big { --size: 12cqh; }
   .stage .overlay .route { font-size: 2.8cqh; }
   .stage .overlay .details, .stage .overlay .members { font-size: 2.2cqh; }
   .stage .overlay :is(.n5, .n6, .n7, .n8) > .player .name { font-size: 2.4cqh; }
-  .stage .overlay :is(.n5, .n6, .n7, .n8) .big { font-size: 7cqh; }
-  .stage .overlay .single .big { font-size: 12cqh; }
+  .stage .overlay :is(.n5, .n6, .n7, .n8) .big { --size: 7cqh; }
+  .stage .overlay .single .big { --size: 12cqh; }
   .stage .overlay .single .big.long { font-size: 7cqh; }
   .stage .overlay .single .label { font-size: 2.2cqh; }
   .stage .overlay .facts-box { font-size: 2.4cqh; }
@@ -1631,6 +1672,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .stage[data-layout="lower_third"] .overlay .players {
     grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 30cqw); justify-content: start;
   }
+  /* So many beside each other leave a word or 1001 no more room than a number. */
+  .stage[data-layout="lower_third"] .overlay :is(.n7, .n8).long-values .big:not(.lives) { font-size: calc(var(--size) * 3 / var(--chars)); }
   .stage[data-layout="lower_third"] .overlay .main > .cricket { width: 56cqw; }
   .stage[data-layout="lower_third"] .overlay > .visit { width: 14cqw; grid-template-columns: minmax(0, 1fr); gap: .8cqh; }
   .stage[data-layout="lower_third"] .overlay > .visit > :is(.dart, .sum) {
@@ -1647,7 +1690,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .stage[data-layout="corner"] .overlay .player .name {
     grid-area: name; justify-self: start; text-align: left; font-size: 2.6cqh;
   }
-  .stage[data-layout="corner"] .overlay .player .big { grid-area: big; font-size: 7cqh; }
+  .stage[data-layout="corner"] .overlay .player .big { grid-area: big; --size: 7cqh; }
   .stage[data-layout="corner"] .overlay .player .route { grid-area: route; font-size: 2.2cqh; }
   .stage[data-layout="corner"] .overlay .player .route .route-line { justify-content: flex-start; }
   .stage[data-layout="corner"] .overlay .player .details { grid-area: details; text-align: left; font-size: 1.8cqh; }
@@ -1665,11 +1708,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .stage[data-layout="full"] .overlay .outcome { justify-content: center; }
   .stage[data-layout="full"] .overlay .banner { font-size: 4.6cqh; }
   .stage[data-layout="full"] .overlay .player .name { font-size: 4.4cqh; }
-  .stage[data-layout="full"] .overlay :is(.n1, .single) .big { font-size: 30cqh; }
-  .stage[data-layout="full"] .overlay .n2 .big { font-size: 22cqh; }
-  .stage[data-layout="full"] .overlay .n3 .big { font-size: 17cqh; }
-  .stage[data-layout="full"] .overlay .n4 .big { font-size: 13cqh; }
-  .stage[data-layout="full"] .overlay :is(.n5, .n6, .n7, .n8) .big { font-size: 9cqh; }
+  .stage[data-layout="full"] .overlay :is(.n1, .single) .big { --size: 30cqh; }
+  .stage[data-layout="full"] .overlay .n2 .big { --size: 22cqh; }
+  .stage[data-layout="full"] .overlay .n3 .big { --size: 17cqh; }
+  .stage[data-layout="full"] .overlay .n4 .big { --size: 13cqh; }
+  .stage[data-layout="full"] .overlay :is(.n5, .n6, .n7, .n8) .big { --size: 9cqh; }
   .stage[data-layout="full"] .overlay .route { font-size: 3.8cqh; }
   .stage[data-layout="full"] .overlay :is(.details, .members) { font-size: 2.8cqh; }
   .stage[data-layout="full"] .overlay .dart .segment { font-size: 5cqh; }
@@ -1689,10 +1732,9 @@ const TABS_SHOW = 1000;
 const signHtml = (worth, words) =>
   `<span class="words">${words}</span><span class="sign" role="img" aria-label="${words}" data-sign="${worthSign(worth)}"></span>`;
 
-// What a visit is worth in the tile beside the darts: the number large and what it counts small,
-// both as large as the tile has room for them.
-function worthHtml(worth, t) {
-  const [before, number, after] = worthParts(worth, t);
+// What the tile beside the darts says of the visit: the number large and what it counts small, both
+// as large as the tile has room for them.
+function tileHtml([before, number, after]) {
   const unit = (words) => (words ? `<span class="unit">${escapeHtml(words)}</span>` : "");
   const letters = [before, after].reduce((sum, words) => sum + (words ? words.length + 1 : 0), 0);
   // A number of points is a number and no more; what has words, or is one, such as Killer, is fitted.
@@ -2429,7 +2471,54 @@ export function scoreboardCard(PadCard) {
       this._came();
       if (!another || !name) return;
       this._say(botShown(next, (key) => this._t(key)));
-      rollDie(this._el.main);
+      rollDie(this._el.main.querySelector(".bot-die"), this._el.main.querySelector(".lobby-player .bot-name"));
+    }
+
+    // The nicknames of the players in the new game, asked again when somebody comes, goes or moves. Whoever comes
+    // without one the integration knows gets one with that.
+    async _askNicks() {
+      const choice = this._lobby;
+      const key = seatsKey(choice);
+      if (choice.tournament || !choice.players.length || choice.nicked === key) return;
+      choice.nicked = key;
+      await this._nicknames().catch(() => null);
+    }
+
+    // Asks for them, after a `change` if there is one. The answer counts as long as the same players are there.
+    async _nicknames(change = {}) {
+      const { players, nicks: had } = this._lobby;
+      const nicks = await askNicknames(this, players, { had, ...change });
+      if (this._lobby && sameSeats({ players, nicks: had }, this._lobby)) {
+        this._lobby.nicks = nicks;
+        this._lobby.nicked = seatsKey(this._lobby);
+        this._update();
+      }
+      return nicks;
+    }
+
+    // What a player wants to be called: another one by the die, or the words of the dialog.
+    async _callPlayer(index, wanted) {
+      const nicks = await this._nicknames({ seat: index + 1, ...wanted });
+      return nicks[index];
+    }
+    _atSeat(index) {
+      return this._lobby.players[index] || `${this._t("score_player")} ${index + 1}`;
+    }
+    async _rollNick(index) {
+      const { nicks } = this._lobby;
+      const pips = rolled(nicks[index].pips);
+      const nick = await this._callPlayer(index, { roll: true }).catch(() => null);
+      // The player may have gone, or have another place by now.
+      if (!nick || this._lobby?.nicks?.[index] !== nick) return;
+      nick.pips = pips;
+      this._update();
+      this._say(`${this._atSeat(index)} ${quoted(nick.nickname, (key) => this._t(key))}`);
+      const row = this._el.main.querySelectorAll(".lobby-player")[index];
+      rollDie(row.querySelector(".roll-die"), row.querySelector(".nick"));
+    }
+    _openNick(index) {
+      const { players, nicks } = this._lobby;
+      openNickname(this, { shown: this._atSeat(index), nick: nicks[index], guest: !players[index], change: (wanted) => this._callPlayer(index, wanted), closed: () => this._lobby && this._lobbyFocus(`nick:${index}`) });
     }
 
     // The editor of a dart. The integration keeps the choice of whoever it knows; that of a new name, and of a guest
@@ -2476,6 +2565,11 @@ export function scoreboardCard(PadCard) {
       if (!choice) return;
       if (action === "dress") {
         this._dress(Number(value));
+        return;
+      }
+      if (action === "nick" || action === "nick-roll") {
+        if (action === "nick") this._openNick(Number(value));
+        else this._rollNick(Number(value));
         return;
       }
       // A change answers the refusal of the last start.
@@ -2559,8 +2653,7 @@ export function scoreboardCard(PadCard) {
       if (action === "best_of") return `${this._t("tournament_best_of")} ${choice.best_of || this._t("tournament_best_of_off")}`;
       if (TABLE_POINTS.includes(action)) return `${this._t(`tournament_${action}`)} ${choice[action]}`;
       if (action === "lower" || action === "raise") {
-        const name = choice.players[index] || `${this._t("score_player")} ${index + 1}`;
-        return `${name} ${playedStarts(choice)[index] || choice.game}`;
+        return `${this._atSeat(index)} ${playedStarts(choice)[index] || choice.game}`;
       }
       const t = (key) => this._t(key);
       if (LINEUP_DRAWS.includes(action)) return [teamsText(choice, { t }), whoBegins(choice, { t })].filter(Boolean).join(". ");
@@ -2657,6 +2750,14 @@ export function scoreboardCard(PadCard) {
       }));
     }
 
+    // Nobody has one where the board doesn't answer, such as to somebody who may not start a game.
+    async _pageNicknames(players, roll) {
+      const names = players.map((name) => cleanName(name ?? ""));
+      if (!names.length) return [];
+      const nicks = await askNicknames(this, names, roll === null ? {} : { seat: roll + 1, roll: true }).catch(() => null);
+      return names.map((_, index) => nicks?.[index]?.nickname ?? null);
+    }
+
     // A page starts what the board offers, and ends a game that is being played only where it says so.
     _pageMayStart({ game, replace = false } = {}) {
       const offered = this._pageGames().some(({ id }) => id === String(game));
@@ -2697,20 +2798,8 @@ export function scoreboardCard(PadCard) {
       return this._hass.callService("homedarts", service, data, undefined, false);
     }
 
-    // Why the integration refused an action, in the language of the user as Home Assistant's
-    // toast says it, or the message of the answer.
     async _refusal(failure) {
-      const { translation_domain: domain, translation_key: key, translation_placeholders: values } = failure ?? {};
-      let text = "";
-      if (domain && key && typeof this._hass.loadBackendTranslation === "function") {
-        try {
-          const localize = await this._hass.loadBackendTranslation("exceptions", domain);
-          text = localize(`component.${domain}.exceptions.${key}.message`, values);
-        } catch {
-          // The message of the answer says it in English.
-        }
-      }
-      return text || failure?.message || this._t("lobby_start_failed");
+      return (await refusalWords(this._hass, failure)) || this._t("lobby_start_failed");
     }
 
     // Detection is stopped on a board that is online.
@@ -2835,22 +2924,27 @@ export function scoreboardCard(PadCard) {
       const t = (key) => this._t(key);
       // Before the first dart of a match, the last visit belongs to the game before.
       const fresh = gameState(view) === "running" && view.fresh;
-      const last = fresh && !undo ? undefined : recentVisits(visit?.attributes?.recent_visits, 1)[0];
+      const start = fresh && undo ? bullOffLast(this._state("practice")?.attributes) : null;
+      const last = (fresh && !undo) || start ? undefined : recentVisits(visit?.attributes?.recent_visits, 1)[0];
       const current = view.mode !== "idle" && darts.length > 0;
       const points = current ? (usable(visit) ? Number(visit.state) : null) : (last?.score ?? null);
       // The game says what the visit is worth; between games, it is worth its points.
       const worth = worthView(current ? view.worth : last?.worth) ?? (points === null ? null : { value: points, unit: "points" });
-      const name = current ? "visit_short" : "last_short";
+      // At the bull, no points count: it says how far from the middle the one dart is.
+      const bull = view.mode === "bulloff" ? bullOffDart(view.bullOff, this._ui()) : null;
+      const bed = start && ["", this._ui().label(start), ""];
+      const said = bull ? bull.value && ["", bull.value, bull.unit] : (bed ?? (worth && worthParts(worth, t)));
+      const name = bull ? bull.title : t(current ? "visit_short" : "last_short");
       const style = current ? "sum" : "sum last";
       // The space keeps the word and the score apart for screen readers and voice control.
-      const value = worth ? worthHtml(worth, t) : `<span class="value">–</span>`;
-      const content = (key) => `<span class="muted">${escapeHtml(t(key))}</span> ${value}`;
+      const value = said ? tileHtml(said) : `<span class="value">–</span>`;
+      const content = (words) => `<span class="muted">${escapeHtml(words)}</span> ${value}`;
       if (!undo) return `<div class="${style}">${content(name)}</div>`;
       const confirm = this._confirm === "undo";
-      const shown = confirm ? "undo_short" : name;
+      const shown = confirm ? t("undo_short") : name;
       // The name begins with what the tile says, by which voice control finds it.
-      const score = worth ? worthParts(worth, t).filter(Boolean).join(" ") : "–";
-      const spoken = `${t(shown)} ${score} – ${t(confirm ? "confirm" : current ? "undo_before" : "undo_visit")}`;
+      const score = said ? said.filter(Boolean).join(" ") : "–";
+      const spoken = `${shown} ${score} – ${t(confirm ? "confirm" : current ? "undo_before" : "undo_visit")}`;
       return (
         `<button type="button" class="${style} tappable${confirm ? " confirm" : ""}" data-pad="undo" data-focus="undo:"` +
         ` aria-label="${escapeHtml(spoken)}">${content(shown)}${UNDO_CUE}</button>`
@@ -3330,9 +3424,12 @@ export function scoreboardCard(PadCard) {
       if (lobby) {
         this._askDarts();
         this._askBot();
+        this._askNicks();
+      } else {
+        // A game that starts elsewhere needs the scoreboard.
+        closeDresser(this);
+        closeNickname(this);
       }
-      // A game that starts elsewhere needs the scoreboard.
-      else closeDresser(this);
       // The big button of the board without a game opens the new game screen; the header needs none.
       el.lobby.hidden = !games.length || lobby || data.opens === true;
       // The hints of the new game screen are read out when they change; what is typed stays.
@@ -3416,7 +3513,7 @@ export function scoreboardCard(PadCard) {
       const tappable = c.corrections && !this.preview && !away;
       el.visit.hidden = away;
       const undo = Boolean(c.corrections && !this.preview && !away && this._undoable());
-      // A dart that counted nothing in a Cricket game is struck through.
+      // A dart that counted nothing in a Cricket game or in the bull-off is struck through.
       const dead = deadDarts(view, darts);
       // What a dart counts in the game: marks in Cricket, strokes in Golf, not its points.
       const worths = dartWorths(view, darts);
@@ -3434,7 +3531,7 @@ export function scoreboardCard(PadCard) {
         const shown = worth && worth.unit !== "points" ? signHtml(worth, escapeHtml(points)) : points;
         // The space keeps the bed and the points apart for screen readers.
         const content = `<span class="segment">${escapeHtml(bed)}</span> <span class="points">${shown}</span>`;
-        const nothing = dead[index] ? t("cricket_dead") : "";
+        const nothing = dead[index] ? t(deadWhy(view)) : "";
         const title = nothing ? ` title="${escapeHtml(nothing)}"` : "";
         // The label names the dart and what a tap does: "T20 60 – Correct dart 1".
         const spoken = [`${bed} ${points}`, nothing, fill(t("correct_title"), { dart: dart.dart })];

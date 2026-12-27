@@ -11,12 +11,18 @@
  *
  * Before each word, everything behind it gets quiet, and not once it is heard: the first syllable would be
  * lost. After the last word it comes back.
+ *
+ * Two bands at once are nothing but noise: while a skin has music of its own, that of the desk stays out.
  */
 
-// How much is left of what sounds behind the caller. It takes so many milliseconds to get quiet before he
-// speaks, waits so many after him, as after a call that was cut off the next one begins, and needs so many to
-// come back.
-export const BEHIND = 0.2;
+// How much is left of what sounds behind the caller: more than 20 dB below him, as the guidelines for the web ask
+// for (WCAG 1.4.7). Measured as well, with 24 sentences as the small speaker of a tablet plays them, without
+// anything below 300 Hz, in a room that isn't silent: a program that writes down speech understands about as many
+// over the march and over the crowd as without them. Over the band it understands fewer, so that has a `behind` of its
+// own, see direction.js.
+export const BEHIND = 0.14;
+// It takes so many milliseconds to get quiet before he speaks, waits so many after him, as after a call that was
+// cut off the next one begins, and needs so many to come back.
 export const ROOM = 320;
 const HOLD = 200;
 const BACK = 580;
@@ -35,20 +41,28 @@ const FADES = 600;
 const LIMIT = { threshold: -6, knee: 0, ratio: 12 };
 const MAKES_UP = 10 ** ((-0.6 * LIMIT.threshold * (1 - 1 / LIMIT.ratio)) / 20);
 
+// Whether a sound of somebody else is heard: a loop may run in silence until its moment comes.
+const isHeard = ({ ended, loud = 1 }) => !ended && loud > 0;
+
 const wait = (time) => new Promise((done) => setTimeout(done, time));
 
 export class Desk {
-  // `context()` is the audio of the page, null as long as it has none, and `load(file)` brings a sound,
-  // decoded, or fails.
-  constructor({ context, load }) {
+  // `context()` is the audio of the page, null as long as it has none, `load(file)` brings a sound, decoded, or
+  // fails, `music(file)` says whether one of a sheet is music, as every bed is, and `audible()` whether anybody hears
+  // what the page plays.
+  constructor({ context, load, music = () => false, audible = () => true }) {
     this.context = context;
+    this.audible = audible;
     this.load = load;
+    this.music = music;
     this.out = null;
     // What sounds now or in a moment, the bed among it, and what ends the bed in the end.
     this.sounding = new Set();
     this.lies = null;
     this.lying = null;
     this.rests = null;
+    // The music of somebody else on the page.
+    this.others = new Set();
     // Whoever clears the desk begins a new round: what waits for its moment is gone.
     this.round = 0;
     // Until when somebody speaks, on the clock of the audio, and what sounds behind him is quiet.
@@ -59,6 +73,27 @@ export class Desk {
 
   get now() {
     return this.context()?.currentTime ?? 0;
+  }
+
+  // How much is left behind him of what sounds now.
+  get behind() {
+    return Math.min(BEHIND, ...[...this.sounding].map(({ behind }) => behind));
+  }
+
+  // Whether somebody else on the page has music now. One that waits for the first tap, or for somebody who switched the
+  // sound off, is no music to anybody.
+  get taken() {
+    return this.audible() && [...this.others].some(isHeard);
+  }
+
+  // Somebody else has this music from now on, until it has `ended`: that of the desk goes, within so many seconds, and
+  // also what of it is still on its way. One that begins in silence is told once more when it gets `loud`.
+  makeWay(sound, seconds = 1) {
+    for (const one of this.others) if (one.ended) this.others.delete(one);
+    this.others.add(sound);
+    if (!isHeard(sound)) return;
+    this.lift(seconds);
+    for (const one of [...this.sounding]) if (one.music) one.stop(seconds);
   }
 
   // Everything goes through one hand, and through a limiter: a crowd, a drum and a voice at once are more than
@@ -96,6 +131,8 @@ export class Desk {
   // returns the promise of its end: false where nobody wants to hear the rest.
   async play({ voice, voice_at: begins = 0, sounds }, say, volume = 1) {
     const { round } = this;
+    // All of it comes at once, also what is for later.
+    for (const { file } of sounds) if (this.context()) this.load(file).catch(() => null);
     const start = (after) => {
       const due = round === this.round ? sounds.filter((one) => (one.after ?? 0) === after) : [];
       for (const one of due) this.begin(one, volume);
@@ -110,14 +147,16 @@ export class Desk {
   }
 
   // A sound of a sheet, or the bed with `loop`, the seconds in which it goes round. Returns what plays, or null.
-  async begin({ file, volume: share = 1, at = 0, loop = null, rises = 0, lasts = null }, volume) {
+  async begin({ file, volume: share = 1, at = 0, loop = null, rises = 0, lasts = null, behind = BEHIND }, volume) {
     const { round } = this;
     this.loud(volume);
     const context = this.context();
     const asked = Date.now();
-    const buffer = context && (await this.load(file).catch(() => null));
+    const music = Boolean(loop) || this.music(file);
+    const out = () => round !== this.round || (music && this.taken);
+    const buffer = context && !out() ? await this.load(file).catch(() => null) : null;
     const late = Date.now() - asked - at;
-    if (!buffer || late > OVERDUE || round !== this.round || context.state !== "running") return null;
+    if (!buffer || late > OVERDUE || out() || context.state !== "running") return null;
     const [source, gain] = [context.createBufferSource(), context.createGain()];
     source.buffer = buffer;
     source.connect(gain);
@@ -125,7 +164,7 @@ export class Desk {
     const when = context.currentTime + Math.max(0, -late) / 1000;
     gain.gain.value = rises ? 0 : share;
     if (rises) gain.gain.setTargetAtTime(share, when, rises / 3);
-    const sound = { source, gain, stop: (seconds) => this.end(sound, seconds) };
+    const sound = { source, gain, behind, music, stop: (seconds) => this.end(sound, seconds) };
     if (loop) {
       // The file has a little more of it at both ends, see tools/sounds/make.mjs.
       const from = (buffer.duration - loop) / 2;
@@ -142,6 +181,8 @@ export class Desk {
       if (this.lies === sound) this.lies = null;
     };
     this.sounding.add(sound);
+    // He speaks already.
+    if (behind < BEHIND && this.until > this.now) this.turn(this.behind, ROOM);
     return sound;
   }
 
@@ -186,14 +227,21 @@ export class Desk {
   room() {
     const waits = this.sounding.size > 0 && this.until <= this.now;
     this.until = Infinity;
-    this.turn(BEHIND, ROOM);
+    this.turn(this.behind, ROOM);
     return waits ? wait(ROOM) : null;
   }
 
   // He is through, and unless he goes on, it comes back.
-  back() {
-    this.until = this.now + HOLD / 1000;
-    this.turn(1, BACK, HOLD);
+  back(hold = HOLD, time = BACK) {
+    this.until = this.now + hold / 1000;
+    this.turn(1, time, hold);
+  }
+
+  // He has said the word that everybody waited for: what lay behind it breaks off, and whatever comes now has
+  // the whole room.
+  hit() {
+    this.lift();
+    this.back(0, SNAP * 1000);
   }
 
   // Nothing of it any more, also of what was to come; what is heard fades within so many seconds.

@@ -22,6 +22,7 @@ from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.pack_recording import _cheek
 from custom_components.homedarts.sayings import (
     ALWAYS,
+    BEHIND,
     CHEEK,
     CHEEKY,
     CHILDREN,
@@ -34,10 +35,9 @@ from custom_components.homedarts.sayings import (
     NICE,
     OFF,
     OFTEN,
-    OTHER,
     PACE,
+    PLACES,
     RARELY,
-    ROOM,
     SAYINGS,
     SOMETIMES,
     UNFILTERED,
@@ -52,7 +52,7 @@ from custom_components.homedarts.sayings import (
 from .local_helpers import NOW, S20, board, setup_local
 from .test_games import Reports
 from .test_manual_board import setup_manual
-from .test_tricks import Match, bed_for
+from .test_tricks import Match, bed_for, found
 
 MOODS = {
     "calm",
@@ -113,11 +113,10 @@ def test_the_words_of_a_language_can_be_said(language):
         hosted = saying.moment.startswith(HOST)
         # In about five seconds between two visits, and in ten where nobody can throw.
         assert 3 <= len(saying.say) <= (125 if hosted else 75), saying
-        # Only the host asks for somebody, and names both who play, and the room.
+        # Only the host asks for somebody, and names both who play, the room or a number.
         assert saying.say.count(NAME) <= 1 + hosted
-        assert saying.say.count(OTHER) + saying.say.count(ROOM) <= int(hosted), saying
-        words = saying.say.replace(NAME, "").replace(OTHER, "").replace(ROOM, "")
-        assert "{" not in words, saying
+        assert len(PLACES.findall(saying.say.replace(NAME, ""))) <= int(hosted), saying
+        assert "{" not in PLACES.sub("", saying.say), saying
         assert saying.say == saying.say.strip() and "  " not in saying.say
         if language == "fr":
             assert not re.search(r"\S[;?!]| [:;?!]|\w:", saying.say), saying
@@ -136,8 +135,11 @@ def test_no_identifier_is_given_twice():
 def test_every_moment_has_something_nice(language):
     for moment, some in SAYINGS[language].items():
         nice = [saying for saying in some if saying.cheek == NICE]
-        # Who plays, and whether anybody looks on, is never nothing.
-        asks = moment in ("first", "host_welcome", "host_match", "host_crowd")
+        # Who plays, whether anybody looks on, and where the ceremony is, is never nothing.
+        asks = moment in (
+            *("first", "host_welcome", "host_match", "host_crowd"),
+            *("host_break", "host_ceremony"),
+        )
         assert asks or any(not saying.when for saying in nice), moment
     # The evening begins alone or not.
     for moment in ("first", "host_welcome"):
@@ -216,9 +218,10 @@ def test_a_name_is_said_between_recorded_parts():
     )
     assert parts[f"say_{front.id}_1"] == "Letzter Aufruf:"
     assert f"say_{front.id}_2" not in parts
-    # The host names whoever plays against somebody as well, or alone.
+    # The host names whoever plays against somebody as well, or alone. Words that lead to a
+    # name end with a comma, so that the voice goes on.
     both, other = "say_de_host_match_01", "say_de_host_between_06"
-    assert (parts[f"{both}_1"], parts[f"{both}_2"][:3]) == ("gegen", "Ich")
+    assert (parts[f"{both}_1"], parts[f"{both}_2"][:3]) == ("gegen,", "Ich")
     assert parts[f"{other}_1"].startswith("jetzt")
 
 
@@ -327,6 +330,15 @@ def test_who_was_far_ahead_hears_that_the_others_come():
 def test_whoever_overtakes_hears_of_the_way_back():
     evening = quietly(Evening(), *FAR, "MISS MISS MISS", "T20 T20 S12", LOW)
     assert heard(evening.after("T19 S15 S5")) == ("comeback", 2)
+
+
+def test_three_darts_beside_the_board_are_no_way_back():
+    """Alex led by far and leaves, so Sam is in front, but not by these darts."""
+    for visit, moment in (("MISS MISS MISS", "miss"), ("T20 S1 MISS", "comeback")):
+        evening = quietly(Evening(players=3), "T20 T20 T20", FORTY, LOW)
+        quietly(evening, "T20 T20 T20")
+        evening.game.leave(0)
+        assert heard(evening.after(visit)) == (moment, 1)
 
 
 def test_a_bot_that_was_caught_hears_nothing():
@@ -530,15 +542,209 @@ def test_late_in_the_evening(hours, late):
 # -- what a saying asks for ----------------------------------------------------------------------
 
 
-def words(evening: Evening, moment: str, *visits: str) -> set[str]:
-    """Everything that could be said to this visit in German, whatever chance says."""
+def words(
+    evening: Evening, moment: str, *visits: str, language: str = "de"
+) -> set[str]:
+    """Everything that could be said to this visit in a language, in German mostly,
+    whatever chance says."""
     found = set()
     for seed in range(60):
         evening.game.tricks.seed = float(seed)
         told = evening.after(*visits)
         assert told is not None and told["moment"] == moment, told
-        found.add(BY_ID[told["say"]["de"]].say)
+        found.add(BY_ID[told["say"][language]].say)
     return found
+
+
+@pytest.mark.parametrize(
+    ("game", "before"),
+    [
+        ("101", ["S20 S20 S1", LOW]),
+        ("gotcha", ["T20 T20 T20", TON, "T20 S1", FORTY]),
+    ],
+)
+def test_only_too_many_points_were_too_many(game, before):
+    """Whoever has all the points, and only lacks the double, was not greedy."""
+    evening = Evening(game, legs_to_win=2)
+    quietly(evening, *before)
+    evening.settings.cheek = CHEEKY
+    greedy = {
+        "Zu viel getroffen. Das Problem hätte ich gern.",
+        "Da war aber jemand gierig.",
+    }
+    assert greedy.isdisjoint(words(evening, "bust", "T20"))
+    assert greedy <= words(evening, "bust", "S20 T20")
+
+
+def test_one_dart_is_enough_only_where_a_double_ends_the_leg():
+    """In Killer, whoever takes the last life has thrown at the doubles all the time."""
+    one = "Ein Dart. Mehr hat es nicht gebraucht."
+    evening = quietly(Evening("101", legs_to_win=2), "T20 S1", LOW)
+    assert one in words(evening, "leg", "D20")
+    evening = Evening("killer", legs_to_win=2)
+    party = evening.game.mode.party
+    party.numbers, party.lives = [20, 19], [3, 1]
+    party.killers = [True, True]
+    assert one not in words(evening, "leg", "D19")
+    # Where the leg ends with any dart, the board only suggests a double.
+    straight = Evening("101", legs_to_win=2, out_mode="straight")
+    assert one not in words(quietly(straight, "T20 S1", LOW), "leg", "D20")
+
+
+def test_a_first_leg_is_the_first_one_of_the_match():
+    first = "Eins hast du. Der Hunger kommt beim Essen."
+    evening = quietly(Evening("101", legs_to_win=3), "T20 S1 MISS", LOW)
+    assert first in words(evening, "leg", "D20")
+    evening = quietly(evening, "D20", LOW, "T20 S1 MISS", LOW)
+    assert first not in words(evening, "leg", "D20")
+
+
+def test_who_says_you_again_knows_everybody():
+    evening = Evening()
+    evening.settings.cheek = CHEEKY
+    evening.game.evening.clear()
+    assert "Ach, ihr schon wieder." not in words(evening, "first", FORTY)
+    for name in ("Alex", "Sam"):
+        profile = evening.game.profiles._profile(name, evening.now)
+        assert "Ach, ihr schon wieder." not in words(evening, "first", FORTY)
+        profile.matches_played = 1
+    assert "Ach, ihr schon wieder." in words(evening, "first", FORTY)
+
+
+def test_the_last_game_was_the_last_one_before():
+    """Late at night, he says what he said earlier, once there was an earlier one."""
+
+    def late(matches: int, language: str) -> set[str]:
+        evening = quietly(Evening(), FORTY, FORTY)
+        evening.now = evening.now.replace(hour=23)
+        evening.game.evening.last_at = evening.now
+        evening.game.evening.matches = matches
+        return words(evening, "late", "S20 S15 S7", language=language)
+
+    before = "Nur noch ein Spiel. Das hieß es vorhin auch schon."
+    assert before not in late(0, "de")
+    assert before in late(1, "de")
+    three = "One more game. We said that three games ago."
+    assert three not in late(2, "en")
+    assert three in late(3, "en")
+
+
+def test_only_a_clear_defeat_was_a_thrashing():
+    def lost(left: int, legs: int = 0) -> set[str]:
+        evening = Evening("301", legs_to_win=1)
+        evening.settings.cheek = UNFILTERED
+        winner, loser = evening.game.players
+        winner.remaining, loser.remaining, loser.match_legs = 40, left, legs
+        return words(evening, "lost", "D20", language="es")
+
+    thrashed = "Te han dado una paliza de cojones."
+    with patch("custom_components.homedarts.sayings._results", lambda _: [("lost", 2)]):
+        assert thrashed in lost(101)
+        assert thrashed not in lost(100)
+        assert thrashed not in lost(101, legs=1)
+
+
+def test_darts_that_count_for_nothing_are_not_asleep():
+    """Three treble 20 bust, or come before the double that begins the leg: nobody falls
+    asleep there."""
+
+    def late(visit: str, start: int = 0, **settings: str) -> bool:
+        evening = Evening(**settings)
+        evening.settings.cheek, evening.now = UNFILTERED, NOW.replace(hour=23)
+        evening.throw(FORTY, FORTY)
+        evening.game.players[0].remaining = start or 461
+        only = patch(
+            "custom_components.homedarts.sayings._visit", lambda _: [("late", 1)]
+        )
+        with only:
+            lines = words(evening, "late", visit)
+        return "Deine Darts schlafen schon im Flug ein." in lines
+
+    assert late("S1 S1 S1")
+    assert not late("T20 T20 T20", 170)
+    assert not late("T20 T20 S1", in_mode="double")
+    assert late("S1 S1 S1", in_mode="double")
+
+
+def test_a_visit_that_is_passed_is_no_throw():
+    """Nobody makes fun of darts that nobody has thrown."""
+    evening = quietly(Evening(), FORTY, FORTY)
+    evening.throw("-", "-", "-", "-")
+    assert evening.facts() == []
+
+
+def test_a_new_leg_begins_with_nobody_behind():
+    """Sam loses the first leg by far. His first visit of the next one puts him in front,
+    and no comeback was needed for that."""
+    evening = quietly(Evening("301", legs_to_win=3), "T20 T20 T20", LOW, "T20 T15 D8")
+    assert evening.game.tricks.story(evening.game.serial, 2).worst >= 100
+    assert (evening.game.players[0].legs, evening.game.current) == (1, 1)
+    told = evening.after("T20 S20 S20")
+    assert told is not None and told["moment"] != "comeback"
+    assert "comeback" not in found(evening.seen)
+
+
+def test_the_last_dart_of_a_short_visit_was_at_a_double_too():
+    """Sam goes too far at a double, which ends his visit with its first dart."""
+    one = "Ein Dart. Mehr hat es nicht gebraucht."
+    evening = quietly(Evening("101", legs_to_win=2), "T20 S1", LOW)
+    assert one in words(evening, "leg", "D20")
+    evening = quietly(Evening("101", legs_to_win=2), "T20 S1", LOW, "T20", LOW)
+    assert one not in words(evening, "leg", "D20")
+
+
+def test_a_leg_that_starts_again_has_no_story_yet():
+    """It keeps its number. Alex was far behind in it, and missed a double."""
+    evening = Evening("501")
+    alex, sam = evening.game.players
+    alex.remaining, sam.remaining = 240, 120
+    quietly(evening, LOW, LOW)
+    alex.remaining = 40
+    quietly(evening, "S20 MISS MISS", LOW)
+    tricks, sayings = evening.game.tricks, evening.game.sayings
+    serial, leg = evening.game.serial, evening.game.leg_number
+    assert tricks.story(serial, 1).leg == sayings.tale(serial, 1, leg).leg == leg
+    assert sayings.tale(serial, 1, leg).doubles > 0
+    evening.game.new_leg()
+    assert evening.game.leg_number == leg
+    assert sayings.tale(serial, 1, leg).doubles == 0
+    # A little behind, and then ahead: no comeback, and nobody's lead melts.
+    sam.remaining = 480
+    told = evening.after("T20 S1 MISS")
+    assert told is None or told["moment"] not in ("comeback", "melts"), told
+    assert evening.seen.own.worst == 0 and not evening.seen.own.chased
+
+
+def test_a_lead_melts_only_where_it_was_theirs():
+    """Of three, the one in front now need not be the one who was far ahead. The first
+    player is far behind the second one, and then close to whoever leads."""
+    for leads in (2, 3):
+        evening = Evening("501", 3)
+        players = evening.game.players
+        for player, left in zip(players, (300, 161, 250), strict=True):
+            player.remaining = left
+        quietly(evening, LOW, LOW, LOW)
+        story = evening.game.tricks.story(evening.game.serial, 1)
+        assert story.worst >= BEHIND > story.chased["3"], story
+        players[leads - 1].remaining = 120
+        players[4 - leads].remaining = 300
+        players[0].remaining = 220
+        told = evening.after("S20 S20 S20")
+        found = told and (told["moment"], told["seat"])
+        assert (found == ("melts", 2)) is (leads == 2), found
+
+
+def test_whoever_moves_up_is_still_chased():
+    """The lead belongs to the player, also where somebody before them goes home."""
+    evening = Evening("501", 3)
+    for player, left in zip(evening.game.players, (300, 250, 161), strict=True):
+        player.remaining = left
+    quietly(evening, LOW, LOW, LOW)
+    tricks, serial = evening.game.tricks, evening.game.serial
+    before = tricks.story(serial, 1).chased
+    assert before["3"] >= BEHIND > before["2"]
+    evening.game.leave(1)
+    assert tricks.story(serial, 1).chased == {"2": before["3"]}
 
 
 def test_a_saying_comes_only_where_it_is_true():

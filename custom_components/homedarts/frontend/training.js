@@ -150,7 +150,8 @@ export const HISTORY_NARROW = 10;
 // The visits of the session after rows of the board events entity, as the recorder
 // or the history stream deliver them, on top of the visits known so far: a session
 // start empties the list, a completed visit joins it, and an undone visit leaves it
-// again (its darts come back as a new visit). The bot's visits count for nobody.
+// again (its darts come back as a new visit). The bot's visits count for nobody, and
+// what somebody threw at the bull for the start was none that could leave.
 export function visitsFromHistory(rows, since = 0, known = []) {
   let visits = [...known];
   for (const row of Array.isArray(rows) ? rows : []) {
@@ -165,7 +166,7 @@ export function visitsFromHistory(rows, since = 0, known = []) {
       continue;
     }
     if (type === "visit_undone") {
-      visits = visits.slice(0, -1);
+      if (attributes.bull_off !== true) visits = visits.slice(0, -1);
       continue;
     }
     if (type !== "visit_completed" || attributes.bot === true) continue;

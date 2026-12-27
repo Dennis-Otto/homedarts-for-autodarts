@@ -21,7 +21,7 @@ And for the word *Bot*: a badge beside the name, a sign in front of it, or a par
 
 ## Decision
 
-Option 3. `bot_names.py` holds the pool: forty names each in German, English, Spanish, French and Dutch, of seven letters at most, easy to say and none of them a call of the caller. A voice pack can record all of them, so names may join the pool at its end, and none leaves it.
+Option 3. `bot_names.py` holds the pool: forty names each in German, English, Spanish, French and Dutch, of seven letters at most, easy to say and none of them a call of the caller. A voice pack can record all of them, so names may join the pool at its end, and none leaves it once a voice may have recorded it. Before the first one could, two left: the free voices at home say *Evie* as "Evvy" and *Anouk* as "AA-nowk".
 
 - **On a screen it is *Nora (Bot)*,** put together at one place, `botTitle` of the cards. Where a name has no room, it is cut before the bracket, never in it.
 - **For the ear it is *Nora*.** The caller of the scoreboard, the voice assistant and the sayings get the name without the bracket. The events say "Bot" in their `call`, as before, and have the words with the name in `named`: every name makes new sentences, some three times as many characters over twenty matches, and nobody pays for that who hasn't asked for it. So the practice caller has a switch, which is off.
@@ -31,5 +31,6 @@ Option 3. `bot_names.py` holds the pool: forty names each in German, English, Sp
 ## Consequences
 
 - The name is drawn by the integration, not by a card, so that every screen shows the same one. The die on the new game screen asks for it with a websocket command.
-- A voice pack without the names says *Bot* where a call needs somebody, such as whose turn it is, and leaves the name out where it doesn't, as in "Game shot, and the match".
+- A recorded voice gets the name of the bot that plays as it gets that of a new player: as the match begins, under the same yes and within the same limit. So nobody pays for forty names of which they hear five, and a name that is there is never paid for twice, as no name of the pool leaves a pack. Guests come first: the bot gets a name only while the limit has room for two, and without a limit, where all voices share 500 characters a month, only in one tone. Eight matches would have used them up otherwise. All forty at once come only with a tap, or a tick before a new voice is recorded, each with its number of characters. A voice that costs nothing says all of them by itself, between the calls and the sayings.
+- A voice pack without the name says *the bot* where a call needs somebody, such as who leads, and leaves the name out where it doesn't, as in "Game shot, and the match". It never says *Bot* alone while the screen shows *Nora (Bot)*: that sounded like a mistake. The sound for it is new, `the_bot`; a pack that has only the old `bot` leaves the name out everywhere.
 - Another language of the cards needs its own forty names.

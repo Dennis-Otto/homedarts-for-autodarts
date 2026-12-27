@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { $, $$, READY, loadCards, makeHass, mount, settle, text, update, Utterance, window } from "./dom.mjs";
+import { $, $$, READY, loadCards, makeHass, mount, settle, signed, text, update, Utterance, window } from "./dom.mjs";
 
 await loadCards();
 
@@ -171,7 +171,7 @@ test("Cricket, party games, the bull-off and training games get their own boards
     game({ bull_off: { player: 1, throws: [{ player: 1, name: "Alex", hit: "BULL", distance: 8.6 }] } })
   );
   assert.equal(text(card, ".title"), "Bull-off");
-  assert.equal(text(card, ".meta"), "Closest to the bull starts");
+  assert.equal(text(card, ".meta"), "One dart each, closest to the bull starts");
   assert.equal(text(card, ".main .big"), "Bull");
   assert.equal(text(card, ".main .details"), "8.6 mm");
   assert.equal($(card, ".banner").hidden, true);
@@ -284,7 +284,7 @@ test("party games on the scoreboard show lives, targets and the winner", () => {
     [
       "player active",
       "big lives",
-      "♥♥♥",
+      "♥\uFE0E♥\uFE0E♥\uFE0E",
       "Killer – hit the others' doubles",
       "Legs 1 · Sets 0 · Killer",
     ],
@@ -450,15 +450,15 @@ test("a tap switches the caller on, even without Web Audio, and a second tap mut
   const { hass, card } = setup(x01(501), { caller: true });
   const button = $(card, ".caller-toggle");
   // The label stays; the pressed state and the speaker tell whether the caller is on.
-  const state = () => [button.getAttribute("aria-pressed"), button.textContent, button.title];
-  assert.deepEqual(state(), ["false", "🔇Caller", "Tap to switch the caller on or off"]);
-  assert.equal(button.querySelector(".caller-icon").getAttribute("aria-hidden"), "true");
+  const state = () => [button.getAttribute("aria-pressed"), signed(button), button.title];
+  assert.deepEqual(state(), ["false", "muted Caller", "Tap to switch the caller on or off"]);
+  assert.equal(button.querySelector(".caller-icon > svg").getAttribute("aria-hidden"), "true");
   card.hass = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
   assert.deepEqual(spoken, []);
 
   tap(card);
   assert.deepEqual(spoken.splice(0), [["Caller on", "en"]]);
-  assert.deepEqual(state(), ["true", "🔊Caller", "Tap to switch the caller on or off"]);
+  assert.deepEqual(state(), ["true", "speaker Caller", "Tap to switch the caller on or off"]);
   card.hass = update(hass, visit());
   card.hass = update(hass, { ...visit(T20, T20, T20), ...x01(321, ["T20", "T20", "T20"]) });
   // Without an audio context there is no crowd.
@@ -467,7 +467,7 @@ test("a tap switches the caller on, even without Web Audio, and a second tap mut
 
   tap(card);
   assert.deepEqual(spoken.splice(0), [["cancel"]]);
-  assert.deepEqual(state(), ["false", "🔇Caller", "Tap to switch the caller on or off"]);
+  assert.deepEqual(state(), ["false", "muted Caller", "Tap to switch the caller on or off"]);
 });
 
 test("the caller unlocks the prefixed audio context of Safari", async () => {
@@ -807,7 +807,7 @@ test("without speech synthesis the caller stays silent", (t) => {
   const { hass, card } = setup({}, { caller: true });
   tap(card);
   card.hass = update(hass, visit(dart(20, 1), dart(20, 1), dart(20, 1)));
-  assert.equal($(card, ".caller-toggle").textContent, "🔇No voice");
+  assert.equal(signed($(card, ".caller-toggle")), "muted No voice");
   window.speechSynthesis = speech;
   card.hass = update(hass, visit(dart(20, 1), dart(20, 1), dart(19, 1)));
   delete window.speechSynthesis;
@@ -894,7 +894,7 @@ test("the tiles know how much text they have to fit, so that all of them read al
   // Three characters at least: a score that falls below 100 keeps its size. The names take
   // four letters more, for the mark of the player at the board and a picture.
   assert.deepEqual(sizes(setup(match(["Alex", 501], ["Sam", 40])).card), ["players n2", "3", "12"]);
-  assert.deepEqual(sizes(setup(match(["Alex", 1001], ["Maximilian", 40])).card), ["players n2", "4", "14"]);
+  assert.deepEqual(sizes(setup(match(["Alex", 1001], ["Maximilian", 40])).card), ["players n2 long-values", "4", "14"]);
   // A long name takes two lines where three and more share the width, and so do all of them.
   const long = ["Maximilian-Alexander", 40];
   assert.deepEqual(sizes(setup(match(long, ["Sam", 40])).card), ["players n2", "3", "24"]);
@@ -910,6 +910,54 @@ test("a party stands in rows as even as they can be", () => {
   assert.match(style, /\.players\.n5 > \.player:nth-child\(4\), \.players\.n7 > \.player:nth-child\(5\) \{ grid-column-start: 2; \}/);
   // Two beside each other on a phone and a portrait tablet, an odd last one in the middle.
   assert.equal(style.match(/\.players:is\(\.n3, \.n5, \.n7\) > \.player:last-child \{ grid-column: 2 \/ span 2; \}/g).length, 2);
+});
+
+test("in the bull-off, a further dart of the same player is struck through, and the tile says why", () => {
+  const throws = [{ player: 1, name: "Alex", hit: "S20", distance: 35.3 }, { player: 2, name: "Bot", bot: true }];
+  const beds = [{ ...dart(20, 1), dart: 1 }, { ...dart(25, 1), dart: 2 }];
+  const at = (count, extra, counts = 1) =>
+    ({
+      ...game({ remaining: 501, bull_off: { player: 1, by_distance: true, dart: count ? counts : null, extra, throws } }),
+      ...visit(...beds.slice(0, count)),
+    });
+  const seen = ({ card }) => [
+    text(card, ".main .player.active .note"),
+    text(card, ".main .player.active .details"),
+    $$(card, ".visit .dart.dead").map((dart) => dart.querySelector(".segment").textContent),
+  ];
+  const before = setup(at(0, 0));
+  assert.deepEqual(seen(before), ["One dart at the bull", "35.3 mm", []]);
+  before.card.hass = update(before.hass, at(1, 0));
+  assert.deepEqual(seen(before), ["One dart at the bull", "35.3 mm", []]);
+  before.card.hass = update(before.hass, at(2, 1));
+  assert.deepEqual(seen(before), ["The first dart counts", "35.3 mm · Dart 1", ["25"]]);
+  const [dead] = $$(before.card, ".visit .dart.dead");
+  assert.equal(dead.getAttribute("title"), "The first dart counts");
+  // The first one bounced off, so the second one counts.
+  before.card.hass = update(before.hass, at(2, 0, 2));
+  assert.deepEqual(seen(before), ["One dart at the bull", "35.3 mm", ["S20"]]);
+});
+
+test("in the bull-off, the tile beside the darts says how far from the bull the dart is, not its points", () => {
+  const at = (sam, darts, undo) => ({
+    ...game({ remaining: 501, undo, bull_off: { player: 2, dart: sam.hit ? 1 : null, throws: [{ player: 1, hit: "S5", distance: 60.5 }, { player: 2, ...sam }] } }),
+    ...visit(...darts),
+  });
+  const three = [dart(20, 1), dart(25, 1), dart(25, 2)].map((item, index) => ({ ...item, dart: index + 1 }));
+  const { hass, card } = setup(at({}, [], false));
+  const tile = () => [text(card, ".visit .sum .muted"), text(card, ".visit .sum .value")];
+  assert.deepEqual(tile(), ["Distance", "–"]);
+  card.hass = update(hass, at({ hit: "S20", distance: 35.3 }, three, false));
+  assert.deepEqual(tile(), ["Distance", "35.3 mm"]);
+  // Entered by hand, nobody measured it.
+  card.hass = update(hass, at({ hit: "S20" }, three.slice(0, 1), false));
+  assert.deepEqual(tile(), ["Dart", "S20"]);
+  // With a visit to take back, the name of the button begins with what the tile says.
+  const label = () => $(card, ".visit button.sum").getAttribute("aria-label");
+  card.hass = update(hass, at({ hit: "S20", distance: 35.3 }, three, true));
+  assert.equal(label(), "Distance 35.3 mm – Undo the visit before it, too");
+  card.hass = update(hass, at({}, [], true));
+  assert.equal(label(), "Distance – – Undo last visit");
 });
 
 test("a bull-off dart that missed the board reads as a miss", () => {

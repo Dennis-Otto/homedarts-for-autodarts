@@ -31,6 +31,10 @@ What is rare goes before what always fits: a comeback before a level match, a re
 
 **An evening has a thread.** At its beginning the host asks who stops the winner of the last one, and the match or the good night answers it. The answer is told only where the question was, so nobody hears "the question was" out of nowhere, and the evening itself remembers who was the first to beat the winner, so nobody hears "nobody did" where the host had no time for the answer. A joke works the same way: the first 26 of an evening is explained, later ones build on it, and a win with 26 left pays it off.
 
+**It ends with prizes that are true as well.** Everybody who can be called by a name gets one, from the last to the first, for what this player did more of than anybody else today, or for being there. Who has heard "I still need you today" is told why. Two prizes for the same thing, a prize drawn by lot and a list of numbers were left out: the first two aren't true, and nobody listens to the third. "More than anybody" includes the guests and the bot, whom he can't call: a prize that one of them would win isn't given, as "the highest visit of the day" for the second best is no truth. Prizes for what went wrong were on the same beginner nearly every evening, so nobody gets one twice in a row. The host works each step out when it is due and keeps no list of names.
+
+**A tournament has one ceremony, wherever its boards hang.** It is at the board of the last match, for everybody who played at any of them, as mild as the mildest of them, and the other boards have no winner of their own to crown that evening. Two ceremonies at once, each with another winner, were what the review heard.
+
 **One number says how tense a match is,** `tension` from 0 to 4, by what the next dart can decide and how close the leg is to its end. The host needs it to say less when it counts, and so does a light, so the scoreboard entity has it.
 
 **How long a line may be goes by its moment:** about five seconds between two visits, ten while nobody can throw.

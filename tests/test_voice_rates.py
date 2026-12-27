@@ -210,6 +210,30 @@ async def test_words_for_the_speakers_count_what_the_chosen_voice_costs(
     assert "voice" not in (engine.asked[0]["options"] or {})
 
 
+async def test_another_voice_in_the_options_says_every_word_anew(
+    hass,
+    tmp_path,
+    client,  # noqa: F811
+    engine,  # noqa: F811
+):
+    """Also a name that the voice before it has said, and that one has what it said."""
+    stand_in_ffmpeg(hass, tmp_path)
+
+    async def audio(hass, source: str) -> tuple[str, bytes]:
+        return "wav", tone_file({"b1": 50, "c1": 90}[client.entry.options["voice"]])
+
+    engine.module.async_get_media_source_audio = audio
+    keeps(client, told("b1"), told("c1"))
+    await books(hass).async_allow(ELEVEN, limit=100)
+    lengths = []
+    for voice in ("b1", "c1", "b1", "c1"):
+        chooses(hass, client, voice)
+        kim = await sounds_of(hass).async_words("Kim", "de", ELEVEN, None)
+        lengths.append(len(kim))
+    assert lengths[0] < lengths[1] and lengths[:2] == lengths[2:]
+    assert await spent(hass) == 2 * len("Kim")
+
+
 @pytest.mark.parametrize(("kept", "answer", "times"), CHOSEN)
 async def test_the_action_counts_what_the_chosen_voice_costs(
     hass,

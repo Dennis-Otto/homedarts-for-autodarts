@@ -363,9 +363,10 @@ async def test_the_bot_throws_its_dart_of_the_bull_off(hass, aioclient_mock, fre
     assert coordinator.games.practice.bot_up
     await pass_time(hass, freezer, 1)
     await pass_time(hass, freezer, 1)
-    # One dart, then the bull-off goes on or is decided.
+    # One dart, then the bull-off goes on or is decided: it is no visit.
     assert len(bot_darts(events)) == 1
-    assert dict(events)["visit_completed"]["bot"] is True
+    assert kinds(events)[-1] == "turn_changed"
+    assert "visit_completed" not in kinds(events)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

@@ -22,6 +22,7 @@ from .party import PARTY_GAMES
 from .plans import plan_name
 from .practice import PARTY_PLAYERS
 from .profiles import renamed_seats
+from .scoring import average as three_darts
 
 JOURNAL_DAYS = 365
 # At most this many sessions and as many matches, the newest.
@@ -207,8 +208,7 @@ def match_entry(saved: object) -> dict[str, Any] | None:
 
 def average(entry: dict[str, Any]) -> float | None:
     """The 3-dart average of a session."""
-    darts: int = entry["darts"]
-    return round(entry["points"] * 3 / darts, 2) if darts else None
+    return three_darts(entry["points"], entry["darts"])
 
 
 def duration_minutes(entry: dict[str, Any]) -> float:

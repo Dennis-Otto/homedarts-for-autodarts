@@ -166,7 +166,12 @@ const TRAINING_CSS = `${BASE_CSS}${DIALOG_CSS}
   /* A long name takes a second line on a phone instead of losing its end. */
   .tile .name { font-size: 11px; line-height: 1.25; color: var(--ad-muted-text); overflow-wrap: break-word; hyphens: auto; }
   .tile.hot .value { color: var(--ad-gold-text); }
-  @container (max-width: 380px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* Beside the board they have half of the card, where a full rate such as "100,0 %" needs more room than a fourth. */
+  @container (max-width: 760px) { .body:not(.single) .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @container (max-width: 560px) { .body:not(.single) .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @container (max-width: 380px) {
+    .tiles, .body:not(.single) .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   .side > .details { align-self: flex-end; margin-top: -10px; }
   .bests dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 18px; margin: 8px 0 0; }
   .bests dl > div { display: flex; justify-content: space-between; gap: 10px; min-width: 0; }

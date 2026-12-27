@@ -1,5 +1,7 @@
 """Personal bests, darts today, the streak and the daily goal in Home Assistant."""
 
+from itertools import batched
+
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import (
@@ -12,6 +14,8 @@ from custom_components.homedarts.diagnostics import (
 )
 
 from .local_helpers import (
+    MISS,
+    OUTER_BULL,
     T20,
     board,
     entity_id,
@@ -21,7 +25,7 @@ from .local_helpers import (
     setup_local,
     state,
 )
-from .test_practice_setup import set_number, throw
+from .test_practice_setup import select_game, set_number, throw
 
 
 async def test_darts_today_the_daily_goal_and_a_personal_best(
@@ -84,6 +88,49 @@ async def test_darts_today_the_daily_goal_and_a_personal_best(
     await hass.async_block_till_done()
     streak = hass.states.get(entity_id(hass, "sensor", "training_streak"))
     assert streak.state == "0" and streak.attributes["best_streak"] == 1
+
+
+async def test_a_training_game_sets_its_best_once_its_darts_are_pulled(
+    hass, aioclient_mock
+):
+    """The board reads a bull, which ends the game, and takes it back: the game goes on,
+    and its number of darts is no best."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    records = coordinator.games.records
+    events = record(hass, coordinator)
+    await select_game(hass, "around_the_clock")
+    clock = [(f"S{number}", number, 1) for number in range(1, 21)]
+    # A miss at first, so 22 darts.
+    for darts in batched([MISS, *clock, OUTER_BULL], 3, strict=False):
+        await throw(hass, coordinator, *darts)
+    assert records.bests["around_the_clock"]["value"] == 22
+
+    *visits, last = batched([*clock, OUTER_BULL], 3, strict=True)
+    for darts in visits:
+        await throw(hass, coordinator, *darts)
+    coordinator.async_receive("state", board(*last))
+    await hass.async_block_till_done()
+    assert "drill_finished" in [kind for kind, _ in events]
+    assert records.bests["around_the_clock"]["value"] == 22
+    coordinator.async_receive("state", board(*last[:2], MISS))
+    coordinator.async_receive("state", board())
+    await hass.async_block_till_done()
+    assert records.bests["around_the_clock"]["value"] == 22
+
+    # With the bull, it ends after 22 darts once more, which is no better.
+    await throw(hass, coordinator, OUTER_BULL)
+    assert records.bests["around_the_clock"]["value"] == 22
+    for darts in batched([*clock, OUTER_BULL], 3, strict=True):
+        await throw(hass, coordinator, *darts)
+    assert records.bests["around_the_clock"]["value"] == 21
+    told = [details for kind, details in events if kind == "personal_best"]
+    clocks = [one for one in told if one["record"] == "around_the_clock"]
+    assert [(one["previous"], one["value"]) for one in clocks] == [(22, 21)]
+
+    # An undone visit takes the best back, as it does with a leg.
+    await hass.services.async_call("homedarts", "undo_visit", {}, blocking=True)
+    assert records.bests["around_the_clock"]["value"] == 22
 
 
 async def test_personal_bests_survive_a_restart(hass, aioclient_mock, hass_storage):

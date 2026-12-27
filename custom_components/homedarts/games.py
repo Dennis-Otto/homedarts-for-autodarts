@@ -22,9 +22,11 @@ from typing import Any, Protocol
 
 from .bot import BOT_DARTS, MIN_LEVEL, Bot
 from .bull_log import BullOffLog
+from .ceremony import Tour
 from .coach import WEAK_SPOT, WEAKEST
 from .errors import ActionRefused
 from .evening import Seat, key_of
+from .guard import only_talks
 from .household import Household
 from .lifecycle import GameLifecycle
 from .local_api import number
@@ -34,11 +36,11 @@ from .moments import parse_moment, stamp
 from .plans import PlanRunner
 from .practice import MAX_PLAYERS, TEAM_PLAYERS, PracticeGame
 from .profiles import clean_name, valid_name
-from .progress import Progress
+from .progress import Pending, Progress
 from .quality import DetectionQuality
 from .rating import fair_starts, team_averages
 from .records import LEG_RECORDS, PersonalRecords, points_counted
-from .scoring import BULL_25_50, points
+from .scoring import BULL_25_50
 from .tournament import (
     FINISHED,
     MAX_BOARDS,
@@ -49,7 +51,6 @@ from .tournament import (
 from .training import (
     UNDO_VISITS,
     TrainingSession,
-    hit_key,
     segments,
     visit_details,
 )
@@ -68,7 +69,7 @@ DART_EVENTS = ("dart_detected", "dart_corrected")
 LIVE = "websocket"
 # Results announced with the dart that decides them, which a correction can
 # take back; statistics take them from the booking instead.
-RESULT_EVENTS = ("leg_won", "match_won", "match_drawn")
+RESULT_EVENTS = ("leg_won", "match_won", "match_drawn", "drill_finished")
 # How many visits the bot throws at once at most when a player throws while it is up:
 # its dart of the bull-off or the visit that ends a leg, and then the first visit of the
 # match or the leg, when it starts that as well, also that of the next set; and in Killer
@@ -163,16 +164,15 @@ class BoardGames:
         self.practice = PracticeGame()
         self.quality = DetectionQuality()
         self.records = PersonalRecords()
-        # The visit whose bests were looked up last, by its fact and darts, and those.
-        self._ahead: tuple[
-            tuple[int, dict[str, Any]], list[tuple[int, dict[str, Any]]]
-        ] = ((0, {}), [])
+        # The visit whose bests were looked up last, by its fact, and those.
+        self._ahead: tuple[int, list[tuple[int, dict[str, Any]]]] = (0, [])
         # What the people at the board want to hear from the caller; no undo takes back
         # what somebody banned, so the games don't store it with the visits.
         self.sayings = self.practice.sayings.settings
         self.household = Household(self.sayings, self._last_darts)
         self.progress = Progress()
         self.tournament = TournamentDirector()
+        self.practice.sayings.company = lambda: self._seat()[0].entrants()
         # The training plan on the board, which plays training games in a row.
         self.plans = PlanRunner(now.date(), self.records, self.progress)
         # The start and the end of the games, for game_started and game_ended.
@@ -194,6 +194,7 @@ class BoardGames:
         self.practice.rival.rng = self.bot.rng
         # The names are drawn by chance of their own, so they move no dart.
         self.practice.bot_names.rng = copy.copy(self.bot.rng)
+        self.practice.nicknames.rng = copy.copy(self.bot.rng)
         self._reports = reports
         # Raised with every change of the training or the games, which the
         # coordinator then saves; the entities' data carries it.
@@ -349,10 +350,24 @@ class BoardGames:
                 self._pass_the_bull(data, state, source, now)
             landed = self.manual.apply(self.manual.next_dart(state))
             self._track(data, landed, source, now)
+        if self._pulls_at_the_bull(state):
+            self.manual.end_visit()
         effective = self.manual.apply(state)
         self._track(data, effective, source, now)
         data["throws"] = self._visit_throws(effective)
         return self.drain()
+
+    def _pulls_at_the_bull(self, state: dict[str, Any]) -> bool:
+        """Whether the darts beside one that a player entered by hand at the bull are
+        pulled: everybody has thrown, and the next dart would be the first of the
+        match."""
+        practice = self.practice
+        return (
+            practice.bulling is not None
+            and practice.bull_dart is not None
+            and not practice.bot_up
+            and self.manual.pulled_beside(state)
+        )
 
     def _pass_the_bull(
         self, data: dict[str, Any], state: dict[str, Any], source: str, now: datetime
@@ -386,6 +401,7 @@ class BoardGames:
         clock.ready, clock.live = state.get("running") is True and waits, source == LIVE
         self.plans.day = now.date()
         self.training.bull_mode = self.bull_mode
+        before = len(self.training.visit())
         observed = self.training.observe(state, now)
         completed = any(kind == "visit_completed" for kind, _ in observed)
         for _ in range(self.training.withdrawn()):
@@ -419,11 +435,12 @@ class BoardGames:
             elif kind == "personal_best":
                 # The visit was booked just before, so its best belongs to it.
                 self.practice.facts.best(attributes, False, now)
-            announced.append((kind, attributes, source))
+            if not attributes.get("bull_off"):
+                announced.append((kind, attributes, source))
             if kind == "visit_completed":
                 if not attributes.get("bot"):
                     self.training.weigh(self.practice.worth(ended=True))
-                self._checkpoint(attributes, reports, records)
+                self._checkpoint(attributes, before, reports, records)
                 self._book_visit(source, now, bot=attributes.get("bot") is True)
         if (positions := _throw_positions(state)) is not None:
             self._positions = positions
@@ -432,6 +449,10 @@ class BoardGames:
         visit = self.training.visit()
         aligned = _aligned(self._positions, len(visit))
         played = self.practice.track(visit, aligned, now=now)
+        if (first := self.practice.bull_from) is not None:
+            # Only now does the game know that a dart opened the next match.
+            self.training.at_the_bull(first)
+            announced[:] = [one for one in announced if one[1] is not thrown]
         self.bull_log.follow(state, self._positions, self.practice, now)
         # The third dart was announced before the game knew it: a bust counts nothing.
         thrown.update(self.practice.visit_result() if thrown else {})
@@ -451,15 +472,14 @@ class BoardGames:
         them with the 180 or the checkout, and not once the next player throws."""
         practice = self.practice
         visit = practice.facts.complete()
-        if visit is None or practice.bot_up:
+        if visit is None or practice.bot_up or practice.bulling:
             return []
-        thrown = visit_details(self.training.visit(), self.bull_mode)
-        thrown["score"] = points_counted(thrown["score"], visit.get("worth"))
-        # Another dart, such as after a correction, makes another fact of the visit, but
-        # one after the dart that counts at the bull only makes the visit a better one.
-        told = visit["id"], thrown
+        # Another dart, such as after a correction, makes another fact of the visit.
+        told = visit["id"]
         if self._ahead[0] == told:
             return self._ahead[1]
+        thrown = visit_details(self.training.visit(), self.bull_mode)
+        thrown["score"] = points_counted(thrown["score"], visit.get("worth"))
         bests = [
             (visit["seat"], best)
             for best in self.records.beaten("visit_completed", thrown)
@@ -477,12 +497,12 @@ class BoardGames:
         """Book the pulled darts in the practice game and the players' progress;
         with empty, the player at the board passes, see PracticeGame.finish_visit."""
         pending = self.progress.before(self.practice)
-        # The bot's darts are nobody's training.
+        # The bot's darts are nobody's training, and those at the bull are none.
         if self.training.active and not bot:
-            self.progress.session_visit(pending.booking)
+            self.progress.session_visit(pending.booking, self.practice.bull_from)
         decided = self.practice.over
         events = self.practice.finish_visit(empty, now=now)
-        booked = self._booked(pending.legs_total, decided)
+        booked = self._booked(pending, decided)
         events += self.progress.after(pending, self.practice, now)
         # The step of a training plan may be over, once its game booked the visit.
         events += self._plan_moved(self.plans.booked(self.practice, pending, now), now)
@@ -512,8 +532,9 @@ class BoardGames:
         """The events, each followed by the personal bests or daily goal it brings.
 
         Legs and matches count for the records and the weekly report once the
-        practice game booked them, see _booked: a correction can take back the
-        leg_won and match_won announced with a winning dart.
+        practice game booked them, see _booked, and so do training games for the
+        records: a correction can take back the leg_won, match_won and drill_finished
+        announced with the last dart.
         """
         result: list[Event] = []
         for kind, attributes in events:
@@ -526,7 +547,9 @@ class BoardGames:
                 since = started.astimezone(now.tzinfo).date()
                 result.extend(self.progress.improved(since, now.date()))
             # The bot sets no personal bests and throws no darts of the day.
-            if not attributes.get("bot") and kind not in RESULT_EVENTS:
+            # What somebody throws at the bull for the start is no visit.
+            nobodys = attributes.get("bot") or attributes.get("bull_off")
+            if not nobodys and kind not in RESULT_EVENTS:
                 if kind == "visit_completed":
                     # The game still has the visit, and knows which points count.
                     worth = self.practice.worth(ended=True)
@@ -539,11 +562,14 @@ class BoardGames:
         self._reports.observe(result, now, booked)
         return result
 
-    def _booked(self, legs_total: int, decided: bool) -> list[Event]:
-        """The leg and the match that booking a visit ended, if any."""
+    def _booked(self, pending: Pending, decided: bool) -> list[Event]:
+        """The leg, the match and the training game that booking a visit ended, if any."""
         practice = self.practice
         booked: list[Event] = []
-        if practice.legs_total > legs_total and practice.legs:
+        results = practice.drills[pending.drill].results if pending.drill else []
+        if results and results[0] is not pending.result:
+            booked.append(("drill_finished", results[0]))
+        if practice.legs_total > pending.legs_total and practice.legs:
             booked.append(("leg_won", practice.legs[0]))
         if practice.over and not decided:
             kind = "match_drawn" if practice.tied else "match_won"
@@ -551,17 +577,21 @@ class BoardGames:
         return booked
 
     def _checkpoint(
-        self, visit: dict[str, Any], reports: dict[str, Any], records: dict[str, Any]
+        self,
+        visit: dict[str, Any],
+        darts: int,
+        reports: dict[str, Any],
+        records: dict[str, Any],
     ) -> None:
-        """The game before a player's visit is booked, to undo the visit; the
-        bot's visits are undone together with the visit before them."""
+        """The game before a player's visit of so many darts is booked, to undo the visit;
+        the bot's visits are undone together with the visit before them."""
         aside = self.practice.set_aside
         if visit.get("bot") or (aside and not self._undo):
             # Darts from before the game are no visit of it to take back.
             return
         checkpoint = Checkpoint(
             practice=self.practice.checkpoint(),
-            positions=_aligned(self._positions, visit["darts"]),
+            positions=_aligned(self._positions, darts),
             # The visit, a leg it ends and training games book for these players.
             progress=self.progress.checkpoint(self.practice.names),
             reports=reports,
@@ -601,13 +631,18 @@ class BoardGames:
         ]
 
     def silence(self, now: datetime) -> datetime | None:
-        """When the caller asks for the player at the board next, or for another game,
-        see Teller.due. Neither a tournament nor a training plan needs that: they go on by
-        themselves."""
-        director, _ = self._seat()
-        if self.practice.over and (director.running or self.plans.plan is not None):
+        """When the caller asks for the player at the board next, or the host has
+        something to say after a match, see Teller.due. A training plan needs neither: it
+        goes on by itself."""
+        if self.practice.over and self.plans.plan is not None:
             return None
-        return self.practice.facts.due(now)
+        return self.practice.facts.due(now, self._tour())
+
+    @only_talks(Tour)
+    def _tour(self) -> Tour:
+        """What the host has to know of the tournament that the board plays."""
+        director, board = self._seat()
+        return director.tour(board)
 
     def new_evening(self, now: datetime) -> None:
         """Begins the evening of the board anew. The host says good night to the one that
@@ -620,7 +655,7 @@ class BoardGames:
     def break_silence(self, now: datetime) -> bool:
         """The caller asks for them, if it is still time; whether there is news."""
         due = self.silence(now)
-        if due is None or due > now or not self.practice.facts.call(now):
+        if due is None or due > now or not self.practice.facts.call(now, self._tour()):
             return False
         self.revision += 1
         return True
@@ -746,13 +781,17 @@ class BoardGames:
         events = self.life.follow(
             self.practice, stamp(now), tournament=plays, darts=darts, idle=idle
         )
-        # The match of a tournament is announced as such.
-        begins = any(
-            kind == "game_started" and not details["resumed"] and not plays
+        if any(
+            kind == "game_started" and not details["resumed"]
             for kind, details in events
-        )
-        if begins:
-            self.practice.facts.open(now)
+        ):
+            facts = self.practice.facts
+            if plays:
+                # The board announces it as such, and the host has the final.
+                final = director.final(board)
+                facts.walk_on(now, director.hall, board, final=final)
+            else:
+                facts.open(now)
         return [*(self._recorded(replaced, now) if replaced else []), *events]
 
     def follow_game(self, now: datetime) -> list[Announcement]:
@@ -865,12 +904,47 @@ class BoardGames:
             # A player's visit decided the match, never the bot's or a pass.
             self._undo[-1].tournament = before
             self._undo[-1].standing = director.standing()
+            if not director.running:
+                (self.host or self)._crown(self)
             self.fixtures += 1
         elif director.due(utc, board) and self.board_free():
             # The last visit was thrown in the pause and belongs to no match.
             self._next_match(utc, board)
             self.fixtures += 1
         return events
+
+    @property
+    def _boards(self) -> list[BoardGames]:
+        """The boards of the tournament that this one holds, as far as they are loaded."""
+        return [self, *self.guests.values()]
+
+    def _crown(self, games: BoardGames, now: datetime | None = None) -> None:
+        """The tournament that this board holds is over: the host crowns the winner at one of
+        its boards, for everybody on each of them. See Teller.crown for `now`."""
+        tournament = self.tournament.tournament
+        assert tournament is not None
+        games.practice.facts.crown(
+            [name for name in tournament.podium() if name],
+            [other.practice for other in self._boards if other is not games],
+            self.tournament.withdrawn(tournament),
+            now,
+        )
+
+    def _ends_at(self) -> BoardGames:
+        """The board where a tournament that nobody plays to its end is over: the one of
+        its last match, unless another game is on it and one of the others is free."""
+        tournament = self.tournament.tournament
+        assert tournament is not None
+        last = tournament.last_played()
+        number = None if last is None else tournament.matches[last].board
+        key = tournament.seats[number].key if number else None
+
+        def busy(games: BoardGames) -> tuple[bool, bool]:
+            practice = games.practice
+            plays = practice.mode.playing and not practice.over
+            return plays, games is not self.guests.get(key or "", self)
+
+        return min(self._boards, key=busy)
 
     def _next_match(self, now: datetime, board: str | None) -> None:
         """The next match of the tournament starts at the board. A wrong result of
@@ -962,21 +1036,34 @@ class BoardGames:
     ) -> tuple[list[Event], list[BoardGames]]:
         """A player leaves the tournament this board holds, see
         TournamentDirector.withdraw: the events it brings, and the other boards
-        where a match of the player ended. Nobody won it, so its game stops."""
+        where a match of the player ended. Nobody won it, so its game stops. Where the
+        tournament is over with it, its ceremony comes all the same, unless nobody has
+        thrown a dart in it."""
         director = self.tournament
         events, freed = director.withdraw(name, now.astimezone(UTC))
         self.fixtures += 1
-        others = []
+        for board in self._boards:
+            board.practice.evening.leaves(name)
+        others: list[BoardGames] = []
+        begun = director.begun
         for key in freed:
             games = self if key is None else self.guests.get(key)
             if games is None:
                 # A board that is not loaded stops its game once it is back, see
                 # TournamentDirector.attach.
                 continue
+            begun = begun or not games.practice.fresh
             director.clear(games.practice, key)
             if games is not self:
                 games.moved()
                 others.append(games)
+        evenings = [board.practice.evening for board in self._boards]
+        if not (director.running or all(one.new(now) for one in evenings)) and begun:
+            ends = self._ends_at()
+            self._crown(ends, now)
+            if ends is not self and ends not in others:
+                ends.moved()
+                others.append(ends)
         if not director.running and not self.several_boards:
             director.release(self.practice)
         return events, others
@@ -985,6 +1072,8 @@ class BoardGames:
         """A player comes back into the tournament this board holds, or joins it
         late, see TournamentDirector.admit."""
         events = self.tournament.admit(name, now.astimezone(UTC), self.practice)
+        for games in self._boards:
+            games.practice.evening.leaves(name, gone=False)
         self.fixtures += 1
         return events
 
@@ -1099,6 +1188,12 @@ class BoardGames:
         if self.practice.set_rule(rule, value) and rule != "out_mode":
             self.practice.new_match()
 
+    def knows(self, name: str) -> bool:
+        """Whether delete_player has something to forget: a profile, or the share of the
+        evening of somebody who has finished no leg yet."""
+        profiles, evening = self.practice.profiles, self.practice.evening
+        return clean_name(name).casefold() in profiles.players or evening.knows(name)
+
     def delete_player(self, name: str) -> bool:
         """Forget a player profile, and the name in the records, the player
         slots, the evening and the next tournament; False when nothing knows
@@ -1144,8 +1239,8 @@ class BoardGames:
             )
         merged = profiles.rename(old, spelled) is True
         self.tournament.rename(old, spelled)
-        self.progress.rename(old, spelled, profiles, now)
         self.plans.rename(old, spelled)
+        self.progress.rename(old, spelled, profiles, now)
         self.records.rename(old, spelled)
         self._reports.rename(old, spelled)
         self.practice.bot_makes_room()
@@ -1220,6 +1315,7 @@ class BoardGames:
         if names:
             for index in range(len(practice.names)):
                 practice.set_name(index, names[index] if index < len(names) else "")
+            practice.nicknames.start([clean_name(name) or None for name in names])
         if fair_start and isinstance(game, int):
             start_scores = self._fair_starts(
                 game,
@@ -1282,6 +1378,9 @@ class BoardGames:
         if not practice.leaves_enough(seat):
             raise ActionRefused("last_two_players", name=name.strip())
         events = practice.leave(seat)
+        if practice.match_started is None:
+            # Those who stay may still walk on.
+            practice.facts.open(now)
         self._undo.clear()
         self.revision += 1
         self.life.lineup_changed(practice)
@@ -1441,13 +1540,21 @@ class BoardGames:
         self.practice.rewind(checkpoint.practice, darts, checkpoint.positions, now)
         self.manual.replay(darts, checkpoint.positions)
         undone = {
-            "darts": len(darts),
-            "score": points(darts, self.bull_mode),
-            "segments": [dart["name"] or hit_key(dart) for dart in darts],
+            **self.visit_counted(),
             "game": self.practice.kind,
             **self.practice.throws(),
         }
         return [("visit_undone", undone, "manual")]
+
+    def visit_counted(self) -> dict[str, Any]:
+        """Score, darts and segments of the visit on the board, as an undo tells them:
+        at the bull, those of the one dart that counts."""
+        darts, first = self.training.played(), self.practice.bull_from
+        if darts or first is None:
+            return visit_details(darts, self.bull_mode)
+        thrown, counted = self.training.visit()[first:], self.practice.bull_dart
+        one = [] if counted is None else [thrown[counted]]
+        return {**visit_details(one, self.bull_mode), "bull_off": True}
 
     # -- the bot -----------------------------------------------------------------
 

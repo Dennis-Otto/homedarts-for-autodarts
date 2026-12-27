@@ -96,6 +96,9 @@ test("game views fill in what a sensor leaves out", () => {
     name: null,
     rethrow: false,
     byDistance: false,
+    dart: null,
+    bounced: 0,
+    extra: 0,
     throws: [],
   });
 });
@@ -122,8 +125,8 @@ test("a match brings every player's score", () => {
   assert.equal(view.name, null);
   assert.equal(view.legsToWin, 3);
   assert.deepEqual(view.scores, [
-    { player: 1, name: "Dennis", remaining: 121, start: null, opened: true, team: null, bot: false, botName: null, legs: 1, sets: 0, average: 90 },
-    { player: 2, name: null, remaining: 281, start: null, opened: true, team: null, bot: false, botName: null, legs: 0, sets: 0, average: null },
+    { player: 1, name: "Dennis", remaining: 121, start: null, opened: true, team: null, bot: false, botName: null, nickname: null, legs: 1, sets: 0, average: 90 },
+    { player: 2, name: null, remaining: 281, start: null, opened: true, team: null, bot: false, botName: null, nickname: null, legs: 0, sets: 0, average: null },
   ]);
 });
 
@@ -336,9 +339,12 @@ test("party games show points, lives and the beds of their target", async () => 
     name: "Sam",
     rethrow: true,
     byDistance: true,
+    dart: null,
+    bounced: 0,
+    extra: 0,
     throws: [
-      { player: 1, name: null, bot: false, botName: null, hit: "S20", distance: 11 },
-      { player: 2, name: null, bot: false, botName: null, hit: null, distance: null },
+      { player: 1, name: null, bot: false, botName: null, nickname: null, hit: "S20", distance: 11 },
+      { player: 2, name: null, bot: false, botName: null, nickname: null, hit: null, distance: null },
     ],
   });
 });

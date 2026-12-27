@@ -3,10 +3,10 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-import { $, loadCards, makeHass, mount, READY, settle, text, update, window } from "./dom.mjs";
+import { $, loadCards, makeHass, mount, READY, settle, signed, text, update, window } from "./dom.mjs";
 
 const { document } = window;
-const { bestVoice, callerAudio, callerTurns, callerVoice, loadAhead, makeCrowd, nextSound, playSounds, readyCrowd, restoreSound, robotVoice, silenceCaller, SILENT_SPEAKER, switchSound, utter } =
+const { bestVoice, callerAudio, callerTurns, callerVoice, loadAhead, nextSound, playSounds, restoreSound, robotVoice, silenceCaller, SILENT_SPEAKER, switchSound, utter } =
   await loadCards();
 
 // A browser with a voice: what it is told to say, until somebody ends it.
@@ -84,7 +84,9 @@ function loaded(kept = {}, { state = "running", voices, speaks = true, sounds = 
   silenceCaller();
   heard.length = 0;
   Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
-  Object.assign(callerVoice, { crowd: null, sounded: 0 });
+  callerVoice.sounded = 0;
+  callerVoice.show.clear();
+  callerVoice.roar = null;
   callerVoice.ahead.clear();
   callerVoice.files.clear();
   callerVoice.sounds.clear();
@@ -122,7 +124,7 @@ function scoreboard(config = {}, wiring = {}) {
       card.hass = update(card._hass, states);
       await settle();
     },
-    says: () => text(card, ".caller-toggle"),
+    says: () => signed($(card, ".caller-toggle")),
     hint: (part) => ($(card, part).hidden ? null : text(card, part)),
   };
 }
@@ -387,10 +389,10 @@ test("a card without a caller asks for the sound once its show has some", async 
 test("where nothing can speak, the button says so and the card what to do", async () => {
   loaded({}, { speaks: false });
   const { card, button, tap, says, hint, shows } = scoreboard();
-  assert.equal(says(), "🔇Caller");
+  assert.equal(says(), "muted Caller");
   tap();
   await settle();
-  assert.deepEqual([says(), on(button)], ["🔇No voice", "false"]);
+  assert.deepEqual([says(), on(button)], ["muted No voice", "false"]);
   assert.match(hint(".voice-hint"), /^This device has no voice of its own, as in the app of Home Assistant on Android\..* Record a better voice×$/);
   assert.match($(card, ".voice-hint a").href, /scoreboard.html#a-better-voice$/);
   assert.match(button.title, /^This device has no voice/);
@@ -398,17 +400,17 @@ test("where nothing can speak, the button says so and the card what to do", asyn
   await shows(T180);
   assert.equal(callerTurns.speaking, null);
   $(card, ".voice-hint button").click();
-  assert.deepEqual([hint(".voice-hint"), says()], [null, "🔇No voice"]);
+  assert.deepEqual([hint(".voice-hint"), says()], [null, "muted No voice"]);
   // The sounds of the show are on, so the next tap switches off.
   tap();
   await settle();
-  assert.deepEqual([callerAudio.unlocked, says(), hint(".voice-hint")], [false, "🔇Caller", null]);
+  assert.deepEqual([callerAudio.unlocked, says(), hint(".voice-hint")], [false, "muted Caller", null]);
 
   // After a reload the button says it, and nobody is asked again.
   loaded({ "homedarts-sound": "on" }, { speaks: false });
   const again = scoreboard();
   await settle();
-  assert.deepEqual([again.says(), again.hint(".voice-hint")], ["🔇No voice", null]);
+  assert.deepEqual([again.says(), again.hint(".voice-hint")], ["muted No voice", null]);
 });
 
 test("a voice pack speaks also where the browser has no voice", async () => {
@@ -418,17 +420,17 @@ test("a voice pack speaks also where the browser has no voice", async () => {
   const { tap, says, hint } = scoreboard({ caller_voice: "russ-bray" }, pack);
   tap();
   await settle();
-  assert.deepEqual([says(), hint(".voice-hint")], ["🔊Caller", null]);
+  assert.deepEqual([says(), hint(".voice-hint")], ["speaker Caller", null]);
   answer({ sounds: { 180: ["/media/180.mp3"] } });
   await settle();
-  assert.deepEqual([says(), hint(".voice-hint")], ["🔊Caller", null]);
+  assert.deepEqual([says(), hint(".voice-hint")], ["speaker Caller", null]);
   tap();
   tap();
   await settle();
   // The pack is gone meanwhile.
   answer({ sounds: {} });
   await settle();
-  assert.deepEqual([says(), hint(".voice-hint") !== null], ["🔇No voice", true]);
+  assert.deepEqual([says(), hint(".voice-hint") !== null], ["muted No voice", true]);
 });
 
 test("the voices of a browser may come late, and one that speaks has a voice", async (t) => {
@@ -443,19 +445,19 @@ test("the voices of a browser may come late, and one that speaks has a voice", a
   const { tap, says } = scoreboard();
   tap();
   await wait(500);
-  assert.equal(says(), "🔊Caller");
+  assert.equal(says(), "speaker Caller");
   window.speechSynthesis.voices = [ANNA];
   await wait(500);
-  assert.deepEqual([says(), callerAudio.voice], ["🔊Caller", true]);
+  assert.deepEqual([says(), callerAudio.voice], ["speaker Caller", true]);
 
   loaded({}, { voices: [] });
   const none = scoreboard();
   none.tap();
   await wait(3500);
-  assert.equal(none.says(), "🔇No voice");
+  assert.equal(none.says(), "muted No voice");
   // It lists none and speaks all the same.
   window.speechSynthesis.last.onstart();
-  assert.equal(none.says(), "🔊Caller");
+  assert.equal(none.says(), "speaker Caller");
   window.speechSynthesis.last.onstart();
   assert.equal(none.hint(".voice-hint"), null);
 
@@ -467,11 +469,11 @@ test("the voices of a browser may come late, and one that speaks has a voice", a
   const late = scoreboard();
   late.tap();
   await wait(3500);
-  assert.deepEqual([late.says(), listeners.length, listeners[0][0]], ["🔇No voice", 1, "voiceschanged"]);
+  assert.deepEqual([late.says(), listeners.length, listeners[0][0]], ["muted No voice", 1, "voiceschanged"]);
   assert.notEqual(late.hint(".voice-hint"), null);
   speech.voices = [ANNA];
   listeners[0][1]();
-  assert.deepEqual([late.says(), late.hint(".voice-hint")], ["🔊Caller", null]);
+  assert.deepEqual([late.says(), late.hint(".voice-hint")], ["speaker Caller", null]);
 });
 
 test("a device that speaks like a robot is told of a better voice, once", async () => {
@@ -480,7 +482,7 @@ test("a device that speaks like a robot is told of a better voice, once", async 
   const { card, tap, says, hint } = scoreboard();
   tap();
   await settle();
-  assert.equal(says(), "🔊Caller");
+  assert.equal(says(), "speaker Caller");
   assert.match(hint(".voice-hint"), /^This device speaks like a robot/);
   $(card, ".voice-hint button").click();
   tap();
@@ -567,7 +569,7 @@ test("a browser that never tells the end of its words doesn't stop the caller", 
 
 test("the crowd cheers after the call of a 180 and goes on behind the next one", async () => {
   const { card, shows, tap } = scoreboard({ caller_volume: 50 });
-  callerVoice.crowd = Promise.resolve({ duration: 3 });
+  callerVoice.roar = Promise.resolve({ duration: 3 });
   tap();
   await ends();
   await shows(T180);
@@ -579,7 +581,7 @@ test("the crowd cheers after the call of a 180 and goes on behind the next one",
   const { gain } = started[0].gain;
   assert.deepEqual([gain.value, gain.levels], [0.45, []]);
   await shows(x01(40, [], { player: 2, name: "Sam", checkout: "D20" }));
-  assert.deepEqual([words(), gain.levels.map((level) => Math.round(level * 100))], [["Sam, you require 40"], [9]]);
+  assert.deepEqual([words(), gain.levels.map((level) => Math.round(level * 100))], [["Sam, you require 40"], [6]]);
   // It ends with the sound of the page, and one that is over changes nothing.
   const { cheering } = callerVoice;
   tap();
@@ -592,11 +594,29 @@ test("the crowd cheers after the call of a 180 and goes on behind the next one",
   card.remove();
 });
 
+test("a crowd that doesn't arrive holds up no call", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { card, shows, tap } = scoreboard();
+  callerVoice.roar = new Promise(() => {});
+  tap();
+  await ends();
+  await shows(T180);
+  await ends();
+  await shows(x01(40, [], { player: 2, name: "Sam", checkout: "D20" }));
+  t.mock.timers.tick(999);
+  await settle();
+  assert.deepEqual(words(), ["Caller on", "180"]);
+  t.mock.timers.tick(1);
+  await settle();
+  assert.deepEqual([words(), callerAudio.context.started.length], [["Sam, you require 40"], 0]);
+  card.remove();
+});
+
 test("no crowd where a film or a skin has a sound of its own, where nobody wants it, or without an engine for it", async () => {
   const after = async (config, before = () => {}) => {
     loaded();
     const { card, shows, tap } = scoreboard(config);
-    callerVoice.crowd = Promise.resolve({ duration: 3 });
+    callerVoice.roar = Promise.resolve({ duration: 3 });
     tap();
     await ends();
     await shows(T180);
@@ -610,11 +630,11 @@ test("no crowd where a film or a skin has a sound of its own, where nobody wants
   assert.equal((await after({})).length, 1);
   assert.equal((await after({ call_sounds: false })).length, 0);
   assert.equal((await after({}, (card) => card._showtime.sound())).length, 0);
-  assert.equal((await after({}, () => (callerVoice.crowd = Promise.resolve(null)))).length, 0);
+  assert.equal((await after({}, () => (callerVoice.roar = Promise.resolve(null)))).length, 0);
   assert.equal((await after({}, () => (callerAudio.unlocked = false))).length, 0);
   // One that begins while the crowd cheers makes it stop.
   const { card, shows, tap } = scoreboard();
-  callerVoice.crowd = Promise.resolve({ duration: 3 });
+  callerVoice.roar = Promise.resolve({ duration: 3 });
   tap();
   await ends();
   await shows(T180);
@@ -689,7 +709,7 @@ test("the sounds of the game come while nobody speaks, and a call takes them fro
 });
 
 // A pack that Home Assistant records, with the names of the players: `adds` a sound, and says so.
-const recordedAtHome = (keys) => {
+const recordedAtHome = (keys, more) => {
   const sounds = [...keys];
   let tell;
   const home = {
@@ -697,7 +717,7 @@ const recordedAtHome = (keys) => {
     listens: 0,
     callWS: async ({ type }) => {
       if (type !== "homedarts/voice_pack") throw { code: "unknown_command" };
-      return { sounds: Object.fromEntries(sounds.map((key) => [key, [`/media/${key}.mp3`]])), recorded: true, names: true };
+      return { sounds: Object.fromEntries(sounds.map((key) => [key, [`/media/${key}.mp3`]])), recorded: true, names: true, learns: true, ...more };
     },
     connection: {
       subscribeMessage: async (callback, { type }) => {
@@ -739,6 +759,11 @@ test("the first call with a new name waits for its sound, which Home Assistant t
   assert.deepEqual(await played(), ["alex", "first_to_throw", "gameon"]);
   card._caller.say({ kind: "require", name: "Sam", player: 2, players: 2, remaining: 40 });
   assert.deepEqual([await played(), words()], [["sam", "you_require", "40"], [" "]]);
+  // The bot of a match is as new as a guest.
+  card._caller.say({ kind: "require", name: "Nora", bot: true, player: 2, players: 2, remaining: 40 });
+  assert.deepEqual(await played(), []);
+  home.adds("nora");
+  assert.deepEqual([await played(), words()], [["nora", "you_require", "40"], []]);
   // A card that leaves the page listens no more, and asks for what is new once it is back.
   assert.equal(home.listens, 1);
   card.remove();
@@ -777,6 +802,20 @@ test("a name without a sound is left out of the calls of a pack, and no other vo
   await turns();
   assert.deepEqual(words(), ["Robin, you require 40"]);
   card.remove();
+});
+
+test("no call waits for a name that a pack learns only with a tap", async () => {
+  const home = recordedAtHome(["caller_on", "you_require", "40"], { learns: false });
+  const { card, tap } = scoreboard({ caller_voice: "home" }, home);
+  tap();
+  assert.deepEqual(await played(), ["caller_on"]);
+  for (const name of ["Alex", "Kim"]) {
+    card._caller.say({ kind: "require", name, player: 1, players: 2, remaining: 40 });
+    assert.deepEqual(await played(), ["you_require", "40"]);
+  }
+  assert.deepEqual(words(), [" "]);
+  card.remove();
+  await turns();
 });
 
 test("alone, nobody waits for a name, and an integration that tells of no sounds is no reason to be silent", async () => {
@@ -1021,7 +1060,7 @@ test("a card that Home Assistant hasn't given its states yet doesn't mind the so
 test("the crowd gets quiet behind the sounds of a pack as well", async () => {
   const home = inHome(["180", "yr_40", "sam", "caller_on"]);
   const { shows, tap } = scoreboard({ caller_voice: "home" }, home);
-  callerVoice.crowd = Promise.resolve({ file: "/media/crowd.mp3" });
+  callerVoice.roar = Promise.resolve({ file: "/media/crowd.mp3" });
   const turns = async () => {
     for (let turn = 0; turn < 20; turn += 1) await settle();
     return started.splice(0);
@@ -1047,44 +1086,6 @@ test("a call that is cut off fades out, and doesn't click", async () => {
   callerAudio.context.currentTime = 3;
   tap();
   assert.deepEqual([source.gain.gain.levels, source.stopped], [[0], 3.12]);
-});
-
-test("the crowd is made of sixty voices, a roar, hands and a whistle, by the engine of the browser", async () => {
-  const made = {};
-  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {} });
-  const node = (kind) => {
-    made[kind] = (made[kind] ?? 0) + 1;
-    return {
-      ...{ gain: param(), frequency: param(), detune: param(), Q: param(), pan: param(), threshold: param(), ratio: param(), playbackRate: param() },
-      ...{ connect() {}, start() {}, stop() {}, setPeriodicWave: (wave) => assert.ok(wave.every((part) => part.every(Number.isFinite))) },
-    };
-  };
-  const kinds = ["Oscillator", "Gain", "BiquadFilter", "StereoPanner", "Convolver", "DynamicsCompressor", "BufferSource"];
-  class Offline {
-    constructor(channels, length, sampleRate) {
-      Object.assign(this, { channels, length, sampleRate, destination: {} });
-      for (const kind of kinds) this[`create${kind}`] = () => node(kind);
-    }
-
-    createPeriodicWave = (...parts) => parts;
-
-    createBuffer(channels, length) {
-      const sides = Array.from({ length: channels }, () => new Float32Array(length));
-      return { getChannelData: (side) => sides[side] };
-    }
-
-    startRendering = async () => ({ duration: this.length / this.sampleRate });
-  }
-  window.OfflineAudioContext = Offline;
-  assert.deepEqual(await makeCrowd(), { duration: 3.8 });
-  assert.equal(made.Oscillator, 60 + 12 + 2);
-  assert.equal(made.BufferSource, 70 + 1);
-  window.OfflineAudioContext = class extends Offline {
-    startRendering = () => Promise.reject(new Error("Out of memory"));
-  };
-  assert.equal(await readyCrowd(), null);
-  delete window.OfflineAudioContext;
-  assert.equal(await makeCrowd(), null);
 });
 
 test("a dart ends what the player had to know before it, in every voice, also with nothing new to say", async () => {
@@ -1140,7 +1141,7 @@ test("a call that is shortened ends with the sound that is heard", async () => {
     callerTurns.shorten();
     await settle();
     assert.deepEqual(context.started.map(({ stopped }) => stopped === undefined), [true, last > 0, last > 1]);
-    assert.deepEqual([over, callerVoice.rest.toFixed(2)], [false, (0.1 + 1.12 * last + 1.35).toFixed(2)]);
+    assert.deepEqual([over, callerVoice.rest.toFixed(2)], [false, (0.1 + 1.1 * last + 1.35).toFixed(2)]);
     context.started[last].onended();
     await playing;
     assert.equal(over, true);
@@ -1176,7 +1177,8 @@ test("Home Assistant hears of a page only while somebody hears the caller there"
   await shows(x01(501, [], BEGINS));
   await shows(x01(501, [], BEGINS));
   assert.deepEqual([connection.open.size, connection.heard], [1, 1]);
-  assert.equal([...connection.open][0].device_id, card._deviceId);
+  const [page] = connection.open;
+  assert.deepEqual([page.device_id, page.show], [card._deviceId, [1, 2]]);
   // Nobody looks at the page, or he says only numbers.
   Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
   document.dispatchEvent(new window.Event("visibilitychange"));

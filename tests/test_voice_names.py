@@ -5,12 +5,16 @@ import json
 from unittest.mock import patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntryDisabler
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homedarts import voice_names, voices
 from custom_components.homedarts.pack_files import MARK
 from custom_components.homedarts.voice_names import KnownName, cleaned
 
-from .local_helpers import setup_local
+from .local_helpers import local_entry_data, setup_local
 from .test_pack_recording import SOUNDS, few  # noqa: F401
 from .test_voice_recorder import (
     ALLOWS,
@@ -219,6 +223,146 @@ async def test_a_deleted_player_leaves_no_name_behind(
     assert kept() == ["Kim"]
 
 
+async def test_a_name_that_is_only_typed_in_goes_with_its_player_at_once(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+):
+    """Also where nothing else has changed at the board: the list of names has."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    await keep(hass, client, "Toni")
+    assert "toni" in names_of(board.folder / PACK)
+    played(board.local, "Toni")
+    await board.local.async_delete_player("Toni")
+    await spoken(hass)
+    assert "toni" not in names_of(board.folder / PACK)
+
+
+async def test_each_player_is_told_with_the_boards_that_can_delete_them(
+    hass,
+    hass_ws_client,
+    aioclient_mock,
+    board,  # noqa: F811
+):
+    client = await hass_ws_client(hass)
+
+    async def told() -> dict:
+        return (await ask(client, "voice_names"))["result"]
+
+    here = {"config_entry_id": board.entry.entry_id, "board": None}
+    answer = await told()
+    assert answer["players"] == ["Alex", "J. R."]
+    # The only board needs no name.
+    assert answer["deletes"] == {"Alex": [here], "J. R.": [here]}
+    # A guest is known while they play, and nothing is there to delete before the first leg.
+    await board.local.async_start_game(301, names=["Alex", "Robin"])
+    assert (await told())["deletes"]["Robin"] == []
+    other = await setup_local(hass, aioclient_mock)
+    played(other.runtime_data.local, "alex", "Kim")
+    name = board.local.board_name()
+    there = {"config_entry_id": other.entry_id, "board": name}
+    answer = await told()
+    # Two boards write a name in two ways: the one that plays now counts.
+    assert answer["players"] == ["Alex", "J. R.", "Kim", "Robin"]
+    assert answer["deletes"]["Alex"] == [{**here, "board": name}, there]
+    assert answer["deletes"]["Kim"] == [there]
+    # Whoever is typed in ahead of time stands there alone.
+    await keep(hass, client, "Alex")
+    assert (await told())["players"] == ["J. R.", "Kim", "Robin"]
+
+
+async def test_a_board_that_is_not_loaded_is_told_by_name(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+):
+    """Its players come back with it, so whoever deletes one hears of it, and on which board
+    the player goes."""
+    client = await hass_ws_client(hass)
+
+    async def told() -> dict:
+        return (await ask(client, "voice_names"))["result"]
+
+    def another(title: str, board_id: str, **more) -> MockConfigEntry:
+        data = local_entry_data(board_id)
+        entry = MockConfigEntry(
+            domain="homedarts", version=2, title=title, data=data, **more
+        )
+        entry.add_to_hass(hass)
+        return entry
+
+    # A board that somebody has told Home Assistant to ignore was never here.
+    another("Garage", "board-3", source="ignore")
+    assert (await told())["away"] == []
+    # One that has never started has no device yet, and one that has, the name of that.
+    another("Loft", "board-4")
+    attic = another("Mock Title", "board-5", disabled_by=ConfigEntryDisabler.USER)
+    devices = dr.async_get(hass)
+    device = devices.async_get_or_create(
+        config_entry_id=attic.entry_id,
+        identifiers={("homedarts", "board-5")},
+        name="Autodarts Board",
+    )
+    name = board.local.board_name()
+    here = {"config_entry_id": board.entry.entry_id, "board": name}
+    answer = await told()
+    assert answer["away"] == ["Autodarts Board", "Loft"]
+    assert answer["deletes"] == {"Alex": [here], "J. R.": [here]}
+    devices.async_update_device(device.id, name_by_user="Attic")
+    assert (await told())["away"] == ["Attic", "Loft"]
+
+
+async def test_the_host_leaves_a_room_out_and_greets_it_again(
+    hass,
+    hass_ws_client,
+    hass_storage,
+    board,  # noqa: F811
+    engine,  # noqa: F811
+):
+    """Its name is in no line and in no voice then, also after a restart, and no player with
+    the name of the room loses theirs."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    pack = board.folder / PACK
+    assert (await ask(client, "voice_names"))["result"]["rooms"] == []
+    area = ar.async_get(hass).async_create("Dartkeller")
+    [device] = dr.async_entries_for_config_entry(
+        dr.async_get(hass), board.entry.entry_id
+    )
+    dr.async_get(hass).async_update_device(device.id, area_id=area.id)
+    await keep(hass, client)
+    assert "dartkeller" in names_of(pack)
+
+    async def greet(greeted: bool) -> dict:
+        answer = await ask(client, "greet_room", room="Dartkeller", greeted=greeted)
+        await spoken(hass)
+        return answer["result"]
+
+    room = board.local.games.practice.room
+    told = await greet(False)
+    assert told["rooms"] == [{"name": "Dartkeller", "greeted": False}]
+    assert told["players"] == ["Alex", "J. R."] and told["learns"] is False
+    assert room() is None and board.local.area() == "Dartkeller"
+    assert "dartkeller" not in names_of(pack)
+    # Other changes of the list keep it, and so does a restart.
+    await keep(hass, client, "Toni")
+    kept = hass_storage[voice_names.STORAGE_KEY]["data"]
+    assert kept["rooms_left_out"] == ["dartkeller"]
+    await voice_names.async_load_names(hass)
+    assert room() is None
+    told = await greet(True)
+    assert told["rooms"] == [{"name": "Dartkeller", "greeted": True}]
+    assert told["learns"] is True and room() == "Dartkeller"
+    assert "dartkeller" in names_of(pack)
+    # Without a room to leave out, the list looks as an earlier release wrote it.
+    assert hass_storage[voice_names.STORAGE_KEY]["data"].keys() == {"names"}
+    # Somebody whose name is that of the room.
+    played(board.local, "Dartkeller")
+    told = (await ask(client, "voice_names"))["result"]
+    assert told["players"] == ["Alex", "Dartkeller", "J. R."]
+
+
 async def test_the_settings_say_learn_only_where_a_voice_learns(
     hass,
     hass_ws_client,
@@ -293,7 +437,11 @@ async def test_only_administrators_see_and_change_the_names(
     board,  # noqa: F811
 ):
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    for kind, more in (("voice_names", {}), ("save_voice_names", {"names": []})):
+    for kind, more in (
+        ("voice_names", {}),
+        ("save_voice_names", {"names": []}),
+        ("greet_room", {"room": "Dartkeller", "greeted": False}),
+    ):
         answer = await ask(client, kind, **more)
         assert answer["error"]["code"] == "unauthorized"
 

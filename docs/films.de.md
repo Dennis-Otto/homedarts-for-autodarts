@@ -104,7 +104,7 @@ Ein Fernseher mit Chromecast zeigt die Filme über [Home Assistant Cast](scorebo
 
 ## Herzschlag vor dem letzten Dart
 
-Ist *Herzschlag vor einem Dart, der gewinnen kann* eingeschaltet, schlägt der Rand der Anzeigetafel wie ein Herz, solange der nächste Dart das Leg, den Satz oder das Match gewinnen kann, beim Match am stärksten. Mit eingeschaltetem Ton ist er auch zu hören. Er ist aus, bis du ihn einschaltest.
+Ist *Herzschlag vor einem Dart, der gewinnen kann* eingeschaltet, schlägt der Rand der Anzeigetafel wie ein Herz, solange der nächste Dart das Leg, den Satz oder das Match gewinnen kann, beim Match am stärksten. Mit eingeschaltetem Ton ist er auch zu hören: weich und tief am Fernseher und am Computer, heller auf dem Handy und dem Tablet, deren kleine Lautsprecher nichts so Tiefes wie ein Herz spielen. Er ist aus, bis du ihn einschaltest.
 
 ## Eine Wiederholung von der Kamera
 

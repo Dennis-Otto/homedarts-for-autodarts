@@ -4,6 +4,8 @@
  * words of it, in the language that this screen or its voice pack speaks.
  */
 
+import { nameSound, pauseOf, SENTENCE } from "./joints.js";
+
 // The words of a language by the identifiers of the sayings, once for all scoreboards of the page.
 // They come with the first saying: a caller who has nothing to say needs none.
 const books = new Map();
@@ -49,10 +51,13 @@ export function forgetBooks() {
 
 // Those that ask for somebody at the board, or for another game: not while the screen shows that
 // somebody is busy with it.
-export const ASKING = ["wait", "wait_more", "slow", "host_next", "host_bye"];
+export const ASKING = ["wait", "wait_more", "slow", "host_next", "host_bye", "host_break", "host_ceremony"];
 // What the host says before the first throw of a match or of a leg: before "Game on!", and gone with
 // that throw.
 export const OPENING = ["host_welcome", "host_match", "host_between"];
+
+// What he says to all further darts of a visit, and not to the newest one alone.
+export const STAYING = ["one_dart"];
 
 // After so many milliseconds, nobody knows any more what a saying is about.
 const TOLD_LATE = 15_000;
@@ -72,24 +77,37 @@ export function sayingOf(news, states) {
   return over || serverTime(states) - told.id > TOLD_LATE ? null : told;
 }
 
-const NAMES = /\{(name|other|room)\}/;
+const PLACES = /\{(\w+)\}/;
 const LETTER = /\p{L}/u;
+// What stands before the first letter of some words, and after the last one.
+const FIRST = /^[^\p{L}\p{N}]*/u;
+const LAST = /[^\p{L}\p{N}]*$/u;
 
-// The sounds of a saying in a voice pack: one, or the parts around the names of the players, each of
-// which has a sound of its own, as has the room. As sayings.py names them. `who` are the names, by
-// their places.
-export function sayingSounds({ id, say }, who) {
-  const parts = say.split(NAMES);
-  if (parts.length < 2) return [`say_${id}`];
+// The sounds of a saying in a voice pack, each with the pause after it: one, or the parts around the
+// names of the players, each of which has sounds of its own, as have the room and a number. As
+// sayings.py names them. `who` is what stands in the places, and `has` tells what the pack has: a
+// name comes in the tone of the saying, and goes on where its sentence does, see joints.js.
+export function sayingSounds({ id, say, mood }, who, has) {
+  const parts = say.split(PLACES);
+  if (parts.length < 2) return [{ sound: `say_${id}` }];
+  // Every second part is a place. The marks between two sounds belong to the first of them.
+  const found = [];
+  const marked = (marks) => found.length && (found[found.length - 1].marks += marks);
   let spoken = 0;
-  // Every second part is a place.
-  return parts.flatMap((part, index) => {
-    if (index % 2) return [who[part]?.toLowerCase()];
-    return LETTER.test(part) ? [`say_${id}_${(spoken += 1)}`] : [];
+  parts.forEach((part, index) => {
+    if (index % 2) found.push({ name: who[part] ?? "", marks: "" });
+    else if (LETTER.test(part)) {
+      marked(FIRST.exec(part)[0]);
+      found.push({ sound: `say_${id}_${(spoken += 1)}`, marks: LAST.exec(part)[0] });
+    } else marked(part);
   });
+  const last = found.length - 1;
+  const said = found.map(({ name, sound, marks }, index) => sound ?? nameSound(name, mood, index < last && pauseOf(marks) !== SENTENCE, has));
+  const whispered = said.some((key) => key?.endsWith("_whisper_on"));
+  return said.map((sound, index) => (index < last ? { sound, pause: pauseOf(found[index].marks, whispered) } : { sound }));
 }
 
-export const sayingWords = ({ say }, who) => say.replace(new RegExp(NAMES, "g"), (_, place) => who[place] ?? "…");
+export const sayingWords = ({ say }, who) => say.replace(new RegExp(PLACES, "g"), (_, place) => who[place] ?? "…");
 
 // How the browser's own voice says it: it knows no moods, only how fast, how high and how loud.
 export const TONES = {

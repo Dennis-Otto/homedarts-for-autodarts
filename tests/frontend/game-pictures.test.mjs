@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
+import { setParts } from "../../custom_components/homedarts/frontend/page.js";
 import { $, $$, makeHass, mount, READY, settle, update } from "./dom.mjs";
 import { ISSUES, look } from "./skins-browser.mjs";
 import { drawPictures, GAME_PICTURES_CSS, gamePicture } from "../../custom_components/homedarts/frontend/game-pictures.js";
@@ -71,6 +72,73 @@ test("the place of a picture is there before the pictures are", async () => {
   const load = mock.fn();
   drawPictures(root, load);
   assert.deepEqual([root.querySelectorAll(".game-picture:empty").length, load.mock.callCount()], [0, 0]);
+});
+
+test("a tap on the new game screen leaves the parts alone that it doesn't change", async () => {
+  const card = choosing({}, ["off", ...KNOWN_GAMES]);
+  await settle();
+  const all = () => $$(card, ".lobby, .lobby *");
+  // How many elements a tap builds or moves, which an old tablet gives their styles and places anew.
+  const anew = (selector) => {
+    const before = new Set(all());
+    const buttons = new Set($$(card, ".game"));
+    $(card, selector).click();
+    const games = $$(card, ".game");
+    assert.equal(games.length, KNOWN_GAMES.length);
+    return [games.filter((game) => !buttons.has(game)).length, all().filter((one) => !before.has(one)).length];
+  };
+  const inGroup = (group) => $$(card, `.lobby-group.${group} .game`).length;
+  // Whoever adds a player, opens the options or chooses how the game begins has the same games before them. With the
+  // second player, a part comes that wasn't there.
+  for (const selector of ['[data-lobby="guest"]', '[data-lobby="guest"]', '[data-lobby="more"]', '[data-lobby="in_mode"][data-value="double"]']) {
+    const [games, elements] = anew(selector);
+    assert.equal(games, 0, selector);
+    assert.ok(elements < 60, `${selector}: ${elements}`);
+  }
+  // Another game: its group, and that of the one before.
+  assert.equal(anew('.game[data-value="killer"]')[0], inGroup("x01") + inGroup("party"));
+  assert.equal(anew('.game[data-value="golf"]')[0], inGroup("party"));
+  assert.deepEqual($$(card, '.game[aria-pressed="true"]').map((game) => game.dataset.value), ["golf"]);
+  assert.equal($$(card, ".lobby-rules").length, 1);
+  assert.deepEqual($$(card, ".game-picture").filter((one) => !one.innerHTML), []);
+});
+
+test("a part that is the same stays in its place, whatever comes and goes around it", () => {
+  const room = document.createElement("div");
+  const show = (html) => {
+    const next = document.createElement("div");
+    next.innerHTML = html;
+    const before = new Set(room.querySelectorAll("*"));
+    setParts(room, next);
+    assert.equal(room.innerHTML, html);
+    return [...room.querySelectorAll("*")].filter((one) => !before.has(one)).map((one) => one.id);
+  };
+  const frame = (id, ...inside) => `<div id="${id}">${inside.join("")}</div>`;
+  const [a, b, c, d] = ["a", "b", "c", "d"].map((id) => `<p id="${id}" data-part="${id}">${id}</p>`);
+  assert.deepEqual(show(frame("all", a, b, c)), ["all", "a", "b", "c"]);
+  assert.deepEqual(show(frame("all", a, b, c)), []);
+  assert.deepEqual(show(frame("all", a, c)), []);
+  assert.deepEqual(show(frame("all", d, a, b, c)), ["d", "b"]);
+  assert.deepEqual(show(frame("all", a, b.replace("b<", "B<"), c, d)), ["b", "d"]);
+  // One in another order comes anew.
+  assert.deepEqual(show(frame("all", c, a)), ["a"]);
+  // A frame in a frame, for which the same holds, and one that is another.
+  assert.deepEqual(show(frame("all", c, frame("in", a, b), d)), ["in", "a", "b", "d"]);
+  assert.deepEqual(show(frame("all", c, frame("in", b), d)), []);
+  assert.deepEqual(show(frame("all", frame("in", b, a), d)), ["a"]);
+  assert.deepEqual(show(frame("all", frame("on", b, a), d)), ["on", "b", "a"]);
+  // What is no part and has none stays as well as long as all of it is the same.
+  const line = (words) => `<p id="line">${words}</p>`;
+  assert.deepEqual(show(frame("all", line("one"), d)), ["line"]);
+  assert.deepEqual(show(frame("all", line("one"), a)), ["a"]);
+  assert.deepEqual(show(frame("all", line("two"), a)), ["line"]);
+  // Another screen, and none at all.
+  assert.deepEqual(show(frame("other", d)), ["other", "d"]);
+  assert.deepEqual(show(line("one")), ["line"]);
+  assert.deepEqual(show(line("one")), ["line"]);
+  assert.deepEqual(show(""), []);
+  assert.deepEqual(show(a), ["a"]);
+  assert.deepEqual(show(""), []);
 });
 
 test("every game has a picture of its own, made of the colors of the board alone", () => {

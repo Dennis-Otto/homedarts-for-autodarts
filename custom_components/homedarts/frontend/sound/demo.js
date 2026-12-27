@@ -6,6 +6,7 @@
 const seat = (player, name, remaining, average) => ({
   player,
   name,
+  nickname: null,
   remaining,
   opened: true,
   start: 501,

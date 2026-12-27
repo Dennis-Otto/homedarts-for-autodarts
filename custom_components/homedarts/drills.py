@@ -374,7 +374,8 @@ class TargetDrill(Drill):
 
     def _announce(self) -> list[tuple[str, dict[str, Any]]]:
         index, darts = self._progress()
-        if index < len(TARGETS) or self._announced:
+        # Once it is over, the darts are pulled and the board is empty: that is no other end.
+        if index < len(TARGETS) or self._announced or self.finished:
             return []
         self._announced = True
         hits = self.hits + index - self.index

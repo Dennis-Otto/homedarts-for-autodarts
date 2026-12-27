@@ -17,7 +17,7 @@ import logging
 import math
 import re
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager, suppress
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 from functools import partial
@@ -36,20 +36,26 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util import language as language_util
 from homeassistant.util.hass_dict import HassKey
 
+from .bot_names import every_name, names_of
 from .calls import phrases, speaks
-from .const import DOMAIN, PLAYER_DELETED
+from .const import DOMAIN, PLAYER_DELETED, PLAYER_RENAMED
 from .elevenlabs import (
-    DEFAULTS_END,
     Account,
+    added,
     announcers,
     async_account,
     async_ask_voices,
+    day_to_tell,
+    heard,
+    is_borrowed,
     known_price,
-    last_day,
     leaving,
+    needs_plan,
     rate_of,
     switched_off,
 )
+from .elevenlabs_library import async_has_library, successor
+from .elevenlabs_make import async_makes
 from .engines import (
     async_at_home,
     async_may_cost,
@@ -64,6 +70,13 @@ from .engines import (
 )
 from .moments import parse_moment
 from .moods import ELEVENLABS, Feeling, Mood, felt, pointed, ways
+from .own_sounds import (
+    async_bring_own,
+    async_drop_own,
+    async_put_own,
+    async_rename_own,
+)
+from .own_takes import has_away
 from .pack_calls import Call
 from .pack_files import (
     AUDIO_TYPES,
@@ -75,13 +88,16 @@ from .pack_files import (
     pack_sounds,
     read_mark,
     recorded_files,
+    whose,
 )
+from .pack_names import Names
 from .pack_recording import (
-    Names,
+    Stay,
     alone,
     async_ask_voice,
     async_calls,
     async_complete_voice_pack,
+    async_forget,
     async_names,
     async_record_pack,
     async_remember_day,
@@ -96,7 +112,7 @@ from .pack_recording import (
     recording,
 )
 from .sayings import OFF
-from .spelling import plain, spelled
+from .spelling import plain, spelled, well_said
 from .voice_budget import (
     DAWN,
     NoRoomError,
@@ -105,7 +121,7 @@ from .voice_budget import (
     Why,
     books,
 )
-from .voice_names import async_forget_name, known_names, spoken_as
+from .voice_names import OWN_NAMES, async_forget_name, known_names, spoken_as
 from .voice_package import added_files
 from .voice_takes import takes
 from .voices import async_home, async_mark, shortened, valid_pack, voice_folder
@@ -129,6 +145,9 @@ FAILED_FOR = timedelta(hours=12)
 # much of it is kept: the same words again cost nothing, on whatever screen.
 SAMPLES: HassKey[Samples] = HassKey(f"{DOMAIN}_voice_samples")
 MANY_SAMPLES = 60
+# What a new name costs at most, in all its tones. The bot leaves as much of a limit to a guest
+# who comes after it.
+ONE_NAME = 125
 # After so long without a dart, nobody plays a game any more that still stands there.
 LEFT_STANDING = timedelta(minutes=10)
 
@@ -161,18 +180,21 @@ class Samples:
 class Keeping:
     """The one task that keeps the packs up to date, however often the players change
     while it waits for an engine, whether they did since it looked, and when a game last
-    began or ended; whether it stepped aside for somebody who tapped, and the pack that it
-    leaves alone, as somebody is about to delete it."""
+    began or ended; whether it stepped aside for somebody who tapped, how many wait to
+    change something in a pack, and the pack that it leaves alone, as somebody is about to
+    delete it. And who was renamed since, from which name to which."""
 
     running: bool = False
     changed: bool = False
     touched: datetime | None = None
     aside: bool = False
+    waits: int = 0
     # Who has been at a board this evening, by the key of the name, and on which day it
     # began.
     tonight: dict[str, str] = field(default_factory=dict)
     day: date | None = None
     leaves: str | None = None
+    renamed: list[tuple[str, str]] = field(default_factory=list)
 
 
 @callback
@@ -194,21 +216,96 @@ def _boards(hass: HomeAssistant) -> Iterator[BoardGames | None]:
 def players(hass: HomeAssistant) -> tuple[list[str], list[str] | None]:
     """Whose names a pack says, on any board: those who have finished a leg, whoever
     takes part in a game or a tournament right now, and those that somebody has typed in
-    ahead of time. And whose names stay in a pack besides: everybody with a profile and
-    whoever was there this evening, or None, all of them, while a board is away, whose
-    players nobody knows. The host greets the room as well, see host.py."""
-    names = [one.name for one in known_names(hass) if one.ahead]
-    stay = list(hass.data.setdefault(KEEPING, Keeping()).tonight.values())
+    ahead of time; whoever plays now comes first, and then who played last. And whose names
+    stay in a pack besides: everybody with a profile and whoever was there this evening, or
+    None, all of them, while a board is away, whose players nobody knows. The host greets the
+    room as well, see host.py."""
     boards = list(_boards(hass))
-    for games in filter(None, boards):
-        profiles = games.practice.profiles.players.values()
-        names += [profile.name for profile in profiles if profile.legs_played]
-        names += [*games.practice.at_the_board(), *games.tournament.entrants()]
-        stay += [profile.name for profile in profiles]
-        if room := games.practice.room():
-            names.append(room)
-            stay.append(room)
-    return names, None if None in boards else stay
+    here = list(filter(None, boards))
+    rooms = [room for games in here if (room := games.practice.room())]
+    known = [
+        profile
+        for games in here
+        for profile in games.practice.profiles.players.values()
+    ]
+    names = [name for games in here for name in games.practice.at_the_board()]
+    names += [name for games in here for name in games.tournament.entrants()]
+    names += [
+        profile.name
+        for profile in sorted(
+            known, key=lambda one: one.last_played or "", reverse=True
+        )
+        if profile.legs_played
+    ]
+    names += [*rooms, *(one.name for one in known_names(hass) if one.ahead)]
+    if None in boards:
+        return names, None
+    tonight = hass.data.setdefault(KEEPING, Keeping()).tonight.values()
+    return names, [*tonight, *(profile.name for profile in known), *rooms]
+
+
+@callback
+def _bots(hass: HomeAssistant) -> list[str]:
+    """The names of the bots that play right now, one at each board at most."""
+    boards = filter(None, _boards(hass))
+    return [name for games in boards if (name := games.practice.bot_name)]
+
+
+@callback
+def everybody_here(hass: HomeAssistant) -> list[str]:
+    """Whose names a pack says: the players, and the bot that plays with them right now,
+    which has another first name in every match."""
+    return [*players(hass)[0], *_bots(hass)]
+
+
+@callback
+def _playing(hass: HomeAssistant) -> set[str]:
+    """Who is in a game right now, the bot among them, by the keys of their names."""
+    here = [games.practice.at_the_board() for games in filter(None, _boards(hass))]
+    names = [*(name for board in here for name in board), *_bots(hass)]
+    return {name.strip().lower() for name in names}
+
+
+@callback
+def _whose(
+    hass: HomeAssistant, mark: Mark | None, bots: bool
+) -> tuple[list[str], list[str]]:
+    """Whose names a pack says, and those that the bot may have one day: with `bots` all of
+    them in the language of this home, else those that have more tones than one in this pack
+    or were about to get them, so that it gets whatever they lack."""
+    names = (mark and mark.names) or {}
+    there = {owner for key in names if (owner := whose(key)) != key}
+    more = [one for one in _pool(hass) if bots or one.lower() in there]
+    return everybody_here(hass), more
+
+
+@callback
+def _pool(hass: HomeAssistant) -> tuple[str, ...]:
+    return names_of(hass.config.language)
+
+
+@callback
+def _stays(hass: HomeAssistant) -> Stay | None:
+    """Whose names stay in a pack: with those of players also the ones that the bot had or
+    may have, which come round again. None, all of them, while a board is away."""
+    names, there = players(hass)
+    if there is None:
+        return None
+    people = [*names, *there]
+    had = [games.practice.bot_names.heard for games in filter(None, _boards(hass))]
+    bots = [name for names in had for name in names]
+    return Stay([*people, *every_name(), *bots], people)
+
+
+async def _async_make_room(hass: HomeAssistant, packs: Packs) -> None:
+    """No bot is called like somebody who has said their own name for a voice, nor like
+    anybody else who is there, who may do so: one that is takes another name."""
+    names, there = players(hass)
+    said = {one for *_, mark in packs if mark for one in mark.people}
+    people = {one.strip().lower() for one in (*names, *(there or ()))}
+    hass.data[OWN_NAMES] = frozenset(said | people)
+    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+        await entry.runtime_data.local.async_bot_makes_room()
 
 
 @callback
@@ -235,6 +332,39 @@ def _forget(hass: HomeAssistant, name: str) -> None:
     _, stay = players(hass)
     if stay is not None and key not in {one.strip().lower() for one in stay}:
         hass.async_create_task(async_forget_name(hass, name))
+        # Nothing at the board tells that the list of names has changed.
+        keep_up(hass)
+
+
+@callback
+def _rename(hass: HomeAssistant, old: str, new: str) -> None:
+    """A player was renamed: what somebody has said themselves of the name goes along."""
+    keeping = hass.data.setdefault(KEEPING, Keeping())
+    keeping.tonight.pop(old.strip().lower(), None)
+    keeping.renamed.append((old, new))
+    keep_up(hass)
+
+
+async def _take_names_along(hass: HomeAssistant) -> None:
+    """Rename what somebody has said themselves of players who were renamed, in every
+    voice. One that is put away meanwhile, as the player of the old name is gone, comes along
+    all the same."""
+    keeping = hass.data.setdefault(KEEPING, Keeping())
+    found, home = voice_folder(hass), await async_home(hass)
+    while found and keeping.renamed and not _steps_aside(hass):
+        old, new = keeping.renamed.pop(0)
+        names, stay = players(hass)
+        key = old.strip().lower()
+        stays = stay is None or key in {
+            name.strip().lower() for name in [*names, *stay]
+        }
+        for pack, _, mark in await hass.async_add_executor_job(_packs, found[1], home):
+            if mark is None:
+                continue
+            try:
+                await async_rename_own(hass, pack, old, new, stays)
+            except HomeAssistantError as err:
+                _LOGGER.debug("The voice pack %s keeps a name: %s", pack, err)
 
 
 @callback
@@ -243,7 +373,10 @@ def _quiet(hass: HomeAssistant) -> bool:
     that somebody left standing, as before an update, is no reason to wait for ever."""
     touched = hass.data.setdefault(KEEPING, Keeping()).touched
     entries = hass.config_entries.async_entries(DOMAIN, include_ignore=False)
-    # Also a board that is just being set up again.
+    # A board that is just being set up again doesn't say yet whether somebody plays there.
+    # It asks for what is missing once it is there.
+    if any(entry.state is ConfigEntryState.SETUP_IN_PROGRESS for entry in entries):
+        return False
     known = [getattr(entry, "runtime_data", None) for entry in entries]
     played = [
         at
@@ -277,39 +410,54 @@ async def async_voice_packs(
 ) -> list[dict[str, Any]]:
     """The packs to choose from: the number of their sounds, and of a pack that the
     integration recorded how many calls it lacks or says with other words than today, and
-    names where it has any, how many files are somebody's own, whatever they are, and how
-    many sounds a recording has put aside. Its size is what it takes on the disk, None for a
+    names where it has any, how many names of the bot it could learn with a tap, how many
+    files are somebody's own, whatever they are, and how many sounds a recording has put
+    aside. Its size is what it takes on the disk, None for a
     link to a pack elsewhere. What a voice costs is for the administrators, who may change it:
     what is said of it, and in characters what the pack lacks."""
     found = voice_folder(hass)
     if found is None:
         return []
-    everybody = players(hass)[0]
     home = await async_home(hass)
-    packs = []
+    packs: list[dict[str, Any]] = []
+    speaking = set()
     for pack, sounds, mark in await hass.async_add_executor_job(_packs, found[1], home):
         missing: list[Call] = []
         own, aside, budget, refused = 0, 0, None, False
-        refusal, until = None, None
+        refusal, until, following, borrowed = None, None, None, False
+        bots = None
         # Of one whose voice nobody knows any more, whatever its recipe has.
         ours = (
             {*(mark.recipe.sounds or ()), *(mark.names or {}).values()} if mark else ()
         )
         if mark and (voice := mark.voice):
+            speaking.add(voice.voice)
             files = recorded_files(sounds)
             state = await async_state(hass, found[1] / pack, voice, mark, files)
             missing, ours = state.lacking, state.ours
+            names_lacking = partial(async_names, hass, found[1] / pack, voice, mark)
             if mark.speaks_names:
-                names = await async_names(hass, voice, mark, everybody, sounds)
-                missing = [*names.calls(mark.recipe.feeling), *missing]
+                free = not await async_may_cost(hass, voice.engine)
+                here, more = _whose(hass, mark, free)
+                names = await names_lacking([*here, *more], sounds)
+                missing = [*names.calls, *missing]
             budget = await _budget(hass, voice.engine) if admin else None
             if admin and mark.speaks_names and (budget is None or budget["show"]):
                 refused = await takes(hass).async_refused()
             if budget:
                 refusal = await async_refusal(hass, voice, mark.recipe)
-                until = last_day(hass, voice, mark.recipe.until)
+                # Where nobody names a voice, it is about the one that is heard.
+                spoken = heard(hass, voice).voice
+                borrowed = is_borrowed(hass, voice.engine, spoken)
+                until = day_to_tell(hass, voice, mark.recipe.until)
+                if until:
+                    following = successor(hass, voice.engine, spoken)
                 each = known_price(hass, voice, mark.recipe.model)
                 budget["missing"] = math.ceil(price(mark.recipe, missing) * each)
+                if mark.speaks_names and refusal is None:
+                    names = await names_lacking(_pool(hass), sounds)
+                    count = math.ceil(price(mark.recipe, names.calls) * each)
+                    bots = {"names": len(names.players), "characters": count}
         if mark:
             own, aside = await hass.async_add_executor_job(
                 others_files, found[1] / pack, ours
@@ -325,6 +473,10 @@ async def async_voice_packs(
                 "missing": len(missing),
                 # The files that somebody has put into a recorded pack, which stay.
                 "own": own,
+                # What somebody has spoken themselves, by the key of the sound.
+                "mine": sorted(mark.mine) if mark else [],
+                # And which of it are the names of players.
+                "people": sorted(mark.people) if mark else [],
                 "aside": aside,
                 "budget": budget,
                 # Whether the folder of the whole sentences takes no files.
@@ -333,23 +485,33 @@ async def async_voice_packs(
                 # provider switches off.
                 "voice_refused": refusal,
                 "until": until.isoformat() if until else None,
+                # The names of the bot that wait for a tap, as somebody pays for them.
+                "bots": bots,
+                # The voice that its provider names for it then.
+                "successor": following,
+                # Whether it is one of the library, which speaks only with a paid plan.
+                "borrowed": borrowed,
             }
         )
+    for one in packs:
+        # Whoever has recorded that one already needs no word about it.
+        if one["successor"] and one["successor"]["own"] in speaking:
+            one["successor"] = None
     return packs
 
 
 async def async_price_again(hass: HomeAssistant, pack: str) -> int | None:
-    """What it would cost to record a pack once more, in characters, with the names of the
-    players where it has any; None for one that costs nothing, or that nobody can record."""
+    """What it would cost to record a pack once more, in characters, with the names that it
+    says where it has any; None for one that costs nothing, or that nobody can record."""
     mark = await async_mark(hass, pack)
     if mark is None or (voice := mark.voice) is None:
         return None
     if not await async_may_cost(hass, voice.engine):
         return None
-    everybody = players(hass)[0] if mark.speaks_names else ()
-    names = Names.of(everybody, spoken_as(hass))
+    here, more = _whose(hass, mark, False) if mark.speaks_names else ([], [])
+    names = Names.of(here, spoken_as(hass), mark.recipe, bots=more)
     calls = await async_calls(hass, voice, mark.recipe)
-    said = price(mark.recipe, [*names.calls(mark.recipe.feeling), *calls])
+    said = price(mark.recipe, [*names.calls, *calls])
     return math.ceil(said * known_price(hass, voice, mark.recipe.model))
 
 
@@ -371,24 +533,31 @@ async def _budget(hass: HomeAssistant, engine: str) -> dict[str, Any] | None:
 
 async def _characters(
     hass: HomeAssistant, voice: Voice, model: str | None, there: There | None = None
-) -> dict[str, int]:
+) -> dict[str, dict[str, int]]:
     """What a pack is worth in characters, by its feeling, the names of the players
     included: a complete one, or of the one that is `there` already what it lacks or says
-    otherwise."""
-    everybody = players(hass)[0]
-    found = {}
+    otherwise. And what the other names of the bot are worth besides."""
+    here, learnt = _whose(hass, there[2] if there else None, False)
+    everybody = [*here, *learnt]
+    known = {name.strip().lower() for name in everybody}
+    more = [name for name in _pool(hass) if name.lower() not in known]
+    found: dict[str, dict[str, int]] = {"characters": {}, "bots": {}}
     for feeling in Feeling:
         recipe = new_recipe(hass, voice, feeling, model=model)
         if there is None:
-            names = Names.of(everybody, spoken_as(hass))
+            names = Names.of(everybody, spoken_as(hass), recipe)
+            bots = Names.of(more, spoken_as(hass), recipe)
             calls = await async_calls(hass, voice, recipe)
         else:
             folder, sounds, mark = there
             files = recorded_files(sounds)
-            names = await async_names(hass, voice, mark, everybody, sounds, recipe)
+            lacking = partial(async_names, hass, folder, voice, mark)
+            names = await lacking(everybody, sounds, recipe)
+            bots = await lacking(more, sounds, recipe)
             state = await async_state(hass, folder, voice, mark, files, recipe)
             calls = state.lacking
-        found[feeling.value] = price(recipe, [*names.calls(feeling), *calls])
+        found["characters"][feeling.value] = price(recipe, [*names.calls, *calls])
+        found["bots"][feeling.value] = price(recipe, bots.calls)
     return found
 
 
@@ -413,7 +582,7 @@ async def _recorded(
         if there and (voice := there[2].voice):
             model = there[2].recipe.model
             left = await _characters(hass, voice, model, there)
-            one["recorded"] = {"model": model, "characters": left}
+            one["recorded"] = {"model": model, **left}
 
 
 def _voices(
@@ -433,7 +602,8 @@ def _voices(
         # voice may speak several.
         known = entity.async_get_supported_voices(spoken) or []
         named: dict[str | None, str | None]
-        named = {voice.voice_id: voice.name for voice in known} or {None: None}
+        named = {voice.voice_id: voice.name for voice in known}
+        named = {**added(hass, engine), **named} or {None: None}
         ids = {voice.voice_id for voice in known}
         for voice, name in named.items():
             moods = moods_of(ways(platform, voice, options, ids, model))
@@ -442,11 +612,15 @@ def _voices(
     return list(voices.values())
 
 
+# What an engine that costs nothing counts: nobody has to know it.
+_FREE = {"characters": None, "bots": None}
+
+
 async def _engine(
     hass: HomeAssistant, engine: str, name: str, language: str
 ) -> dict[str, Any] | None:
     """An engine with what the settings say of it, None for one without a voice of the
-    language."""
+    language, unless somebody can get one there."""
     account: Account | None = None
     if platform_of(hass, engine) == ELEVENLABS:
         await async_ask_voices(hass, engine)
@@ -457,16 +631,24 @@ async def _engine(
         # An account without any voice has none to choose from, see lacks_voices.
         gone = {None, *switched_off(hass, engine)}
         voices = [voice for voice in voices if voice["voice"] not in gone]
-    if not voices:
+    makes = await async_makes(hass, engine, language) if account else None
+    library = account is not None and await async_has_library(hass, engine)
+    if not voices and not makes and not library:
         return None
     names = {voice["voice"]: voice["name"] or "" for voice in voices}
     suited = announcers(hass, engine, names) if account else set()
-    leaves = leaving(hass, engine) if account else set()
+    leaves = leaving(hass, engine) if account else {}
     for voice in voices:
         voice["announcer"] = voice["voice"] in suited
         voice["rate"] = rate_of(hass, engine, voice["voice"])
-        voice["until"] = DEFAULTS_END.isoformat() if voice["voice"] in leaves else None
-    first = Voice(engine, voices[0]["language"], voices[0]["voice"])
+        day = leaves.get(voice["voice"])
+        voice["until"] = day.isoformat() if day else None
+        voice["successor"] = successor(hass, engine, voice["voice"]) if day else None
+        # One of the library, for which the account would need a paid plan again.
+        voice["needs_plan"] = bool(account) and needs_plan(hass, engine, voice["voice"])
+    first = Voice(engine, language, None)
+    if voices:
+        first = Voice(engine, voices[0]["language"], voices[0]["voice"])
     if costs := await async_may_cost(hass, engine):
         await _recorded(hass, engine, name, voices)
     return {
@@ -475,13 +657,20 @@ async def _engine(
         "platform": platform_of(hass, engine),
         "at_home": await async_at_home(hass, engine),
         "costs": costs,
-        "characters": await _characters(hass, first, model) if costs else None,
+        **(await _characters(hass, first, model) if costs else _FREE),
         "account": account.told() if account else None,
         "budget": await _budget(hass, engine),
-        # Those for announcers first, then those with moods, and last those that go.
+        # What it takes to invent a voice, None where nobody can.
+        "makes": makes,
+        # Whether somebody can choose one of the library, by the client: the plan is another
+        # question.
+        "library": library,
+        # Those for announcers first, then those with moods, then those that go, and last those
+        # that wait for another plan.
         "voices": sorted(
             voices,
             key=lambda one: (
+                one["needs_plan"],
                 one["until"] is not None,
                 not one["announcer"],
                 not one["moods"],
@@ -529,6 +718,7 @@ async def async_voice_samples(
         words, way = spelled(plain(text), language), recipe.way(heard)
         if known is None:
             words = pointed(words, heard)
+        words = well_said(words, voice.voice)
         if purse is None:
             return await async_say(hass, None, voice, recipe, way, words, Why.SAMPLE)
         asked = json.dumps([asdict(voice), recipe.model, way.kept(), words])
@@ -563,6 +753,15 @@ async def async_pack_samples(
     return await async_voice_samples(hass, mark.voice, say, feeling, known=mark.recipe)
 
 
+async def async_learns_names(hass: HomeAssistant, mark: Mark | None) -> bool:
+    """Whether a pack says a new name by itself, so that a call may wait a moment for it: not
+    where the limit has no room for one any more, as every match would begin with a wait for
+    nothing."""
+    if mark is None or mark.voice is None or not mark.speaks_names:
+        return False
+    return (await _by_itself(hass, mark, mark.voice)).bots
+
+
 async def async_learns(hass: HomeAssistant) -> bool:
     """Whether a voice is about to say a name that somebody has just typed in, or says one
     in a new way: one that may cost only where somebody has said yes to it."""
@@ -570,13 +769,13 @@ async def async_learns(hass: HomeAssistant) -> bool:
     if found is None:
         return False
     home, everybody = await async_home(hass), players(hass)[0]
-    for _, sounds, mark in await hass.async_add_executor_job(_packs, found[1], home):
+    for pack, sounds, mark in await hass.async_add_executor_job(_packs, found[1], home):
         if mark is None or mark.voice is None or not mark.speaks_names:
             continue
-        there = engine_entity(hass, mark.voice.engine)
-        if there and (await _by_itself(hass, mark, mark.voice))[0]:
-            names = await async_names(hass, mark.voice, mark, everybody, sounds)
-            if names.files:
+        there, folder = engine_entity(hass, mark.voice.engine), found[1] / pack
+        if there and (await _by_itself(hass, mark, mark.voice)).names:
+            names = await async_names(hass, folder, mark.voice, mark, everybody, sounds)
+            if names.new.says:
                 return True
     return False
 
@@ -674,12 +873,16 @@ async def async_record_voice(
     feeling: Feeling = Feeling.LIVELY,
     model: str | None = None,
     allows: dict[str, Any] | None = None,
+    along: str | None = None,
+    bots: bool = False,
 ) -> str:
     """Record a pack with a voice and the names of the players, in the background,
-    and return its folder; `language` is that of the user, for a failure. A pack of the
+    and return its folder; `language` is that of the user, for a failure. Where nobody pays
+    for them, or somebody wants the `bots`, it says every name of the bot. A pack of the
     same voice gets everything anew, as long as nobody pays for it, else what is new. An
     engine that may cost needs a limit, now or from before; what somebody `allows` it from
-    now on holds for everything that it says."""
+    now on holds for everything that it says. What somebody has said themselves in a pack
+    comes `along` from there, and the engine says none of it."""
     refuse_busy(hass)
     costs = await async_may_cost(hass, voice.engine)
     if costs and allows:
@@ -693,38 +896,63 @@ async def async_record_voice(
         raise failed(name, err) from err
     recipe = new_recipe(hass, voice, feeling, name, model)
     purse = await async_purse(hass, voice, recipe.model)
+    theirs = await async_mark(hass, along) if along else None
+    names, more = _whose(hass, await async_mark(hass, pack), bots or not costs)
     # Another tap may have come first meanwhile.
     refuse_busy(hass)
     last = hass.data[LAST] = Recording(pack)
-    work = async_record_pack(
-        hass,
-        pack,
-        voice,
-        recipe,
-        players(hass)[0],
-        anew=not costs,
-        purse=purse,
-        go_on=lambda: not last.stopped,
-        step=_step(hass, last),
-    )
-    _start(hass, last, work, voice.engine, language)
+
+    async def work() -> None:
+        try:
+            await async_record_pack(
+                hass,
+                pack,
+                voice,
+                recipe,
+                names,
+                playing=_playing(hass),
+                bots=more,
+                anew=not costs,
+                purse=purse,
+                go_on=lambda: not last.stopped,
+                step=_step(hass, last),
+                spared=theirs.mine if theirs else (),
+            )
+        except HomeAssistantError:
+            # What it has said until then goes on, unless that is nothing at all.
+            if along and theirs:
+                with suppress(HomeAssistantError):
+                    await async_bring_own(hass, along, pack)
+            raise
+        if along and theirs:
+            await async_bring_own(hass, along, pack)
+
+    _start(hass, last, work(), voice.engine, language)
     return last.pack
 
 
 async def async_complete_voice(
-    hass: HomeAssistant, pack: str, language: str, calls: bool = True
+    hass: HomeAssistant,
+    pack: str,
+    language: str,
+    calls: bool = True,
+    bots: bool = False,
 ) -> None:
     """Record what a pack of the integration lacks: the calls that came with a later
     release, unless only the names are wanted, and the names of the players in a pack that
-    has names. Of a voice that its provider has refused, it is asked first whether it still
-    does: nobody forgets that before it speaks."""
+    has names; or nothing but the names of the `bots`, all of them. Of a voice that its
+    provider has refused, it is asked first whether it still does: nobody forgets that before
+    it speaks."""
     refuse_busy(hass)
     voice, recipe = await async_voice_of(hass, pack)
     await require_limit(hass, voice.engine)
     # Another tap may have come first meanwhile.
     refuse_busy(hass)
     last = hass.data[LAST] = Recording(pack)
-    names, stay = players(hass)
+    free = not await async_may_cost(hass, voice.engine)
+    mark = await async_mark(hass, pack)
+    names, more = ([], list(_pool(hass))) if bots else _whose(hass, mark, free)
+    stay = None if bots else _stays(hass)
 
     async def work() -> None:
         if await async_refusal(hass, voice, recipe):
@@ -733,7 +961,9 @@ async def async_complete_voice(
             hass,
             pack,
             names,
-            calls=calls,
+            playing=_playing(hass),
+            bots=more,
+            calls=calls and not bots,
             stay=stay,
             go_on=lambda: not last.stopped,
             step=_step(hass, last),
@@ -750,6 +980,41 @@ async def async_set_budget(hass: HomeAssistant, pack: str, **allows: Any) -> Non
     # Whoever says yes is heard at once, also after a failure.
     hass.data.get(FAILED, {}).pop(voice.engine, None)
     keep_up(hass)
+
+
+@contextmanager
+def _going_first(hass: HomeAssistant) -> Iterator[None]:
+    """Whoever changes something in a pack goes before what the packs get by
+    themselves."""
+    refuse_busy(hass)
+    keeping = hass.data.setdefault(KEEPING, Keeping())
+    keeping.waits += 1
+    try:
+        yield
+    finally:
+        keeping.waits -= 1
+        _come_back(hass)
+
+
+async def async_own_sound(
+    hass: HomeAssistant, pack: str, key: str, audio: bytes, name: str | None, more: bool
+) -> None:
+    """Keep a call, or the name of a player, that somebody has spoken themselves."""
+    with _going_first(hass):
+        await async_put_own(hass, pack, key, audio, name=name, more=more)
+
+
+async def async_no_own_sound(hass: HomeAssistant, pack: str, key: str) -> None:
+    """Let the engine say a call again that somebody has spoken themselves."""
+    with _going_first(hass):
+        await async_drop_own(hass, pack, key)
+    keep_up(hass)
+
+
+async def async_bring_own_sounds(hass: HomeAssistant, source: str, pack: str) -> None:
+    """Bring what somebody has spoken themselves in one voice along into another one."""
+    with _going_first(hass):
+        await async_bring_own(hass, source, pack)
 
 
 @callback
@@ -808,10 +1073,7 @@ def _start(
         finally:
             last.state = state
             _tell(hass)
-            keeping = hass.data.setdefault(KEEPING, Keeping())
-            if keeping.aside:
-                keeping.aside = False
-                keep_up(hass)
+            _come_back(hass)
 
     _tell(hass)
     hass.async_create_background_task(run(), f"{DOMAIN} voice pack")
@@ -831,63 +1093,94 @@ async def async_reason(
     return text.format(**values)
 
 
-async def _by_itself(
-    hass: HomeAssistant, mark: Mark, voice: Voice
-) -> tuple[bool, bool]:
-    """Whether an engine says new names without a tap, and the calls that a pack lacks: one
-    that may cost only where somebody has said yes to it, within its limit, not right after
-    it has failed, and never with a voice that it refuses or that is switched off, nor for a
-    pack that came from elsewhere: nobody here has chosen what is in that one."""
+@dataclass(frozen=True)
+class ByItself:
+    """What an engine says without a tap: the names of new players, those of the bots that
+    play, these only in their `plain` tone, and the calls that a pack lacks."""
+
+    names: bool = False
+    bots: bool = False
+    plain: bool = False
+    calls: bool = False
+
+
+async def _by_itself(hass: HomeAssistant, mark: Mark, voice: Voice) -> ByItself:
+    """What a pack gets without a tap: from an engine that may cost only what somebody has
+    said yes to, within its limit, not right after it has failed, and never with a voice that
+    it refuses or that is switched off, nor for a pack that came from elsewhere: nobody here
+    has chosen what is in that one. People come first: the bot gets its name only while there
+    is room for that of a guest as well, and in one tone as long as nobody has set a limit, as
+    a few names in all their tones would use up what there is without one."""
     engine = voice.engine
     if not await async_may_cost(hass, engine):
-        return True, True
+        return ByItself(names=True, bots=True, calls=True)
     if mark.adopted:
-        return False, False
+        return ByItself()
     failed_at = hass.data.setdefault(FAILED, {}).get(engine)
     if failed_at and dt_util.utcnow() - failed_at < FAILED_FOR:
-        return False, False
+        return ByItself()
     if await async_refusal(hass, voice, mark.recipe):
-        return False, False
+        return ByItself()
     allowed = await books(hass).async_of(engine)
-    return allowed.room(Why.NAME) > 0, allowed.room(Why.GROWS) > 0
+    room = allowed.room(Why.NAME)
+    each = ONE_NAME * known_price(hass, voice, mark.recipe.model)
+    return ByItself(
+        names=room > 0,
+        bots=room >= 2 * each,
+        plain=allowed.limit is None,
+        calls=allowed.room(Why.GROWS) > 0,
+    )
 
 
 async def async_keep_packs(hass: HomeAssistant) -> None:
     """Record the names of new players in the packs that have names, and remove those
-    of players who are gone. While nobody plays, the calls that such a pack lacks come as
+    of players who are gone. The bot that sits down with them is new in every match, so its
+    name comes in the same way. While nobody plays, the calls that such a pack lacks come as
     well, until a game begins: somebody chose its engine here for whatever it says. An
     engine that may cost gets both only where somebody has said yes to it, and within its
-    limit. What fails, as while the engine is off, is tried again when the players change,
-    at an engine that may cost only half a day later. All of it steps aside for a recording
-    that somebody asks for."""
+    limit; only one that costs nothing learns all names of the bot ahead. What fails, as
+    while the engine is off, is tried again when the players change, at an engine that may
+    cost only half a day later. All of it steps aside for a recording that somebody asks
+    for."""
     found = voice_folder(hass)
     if found is None:
         return
     home = await async_home(hass)
-    keeping = hass.data.setdefault(KEEPING, Keeping())
     failures = hass.data.setdefault(FAILED, {})
-    for pack, _, mark in await hass.async_add_executor_job(_packs, found[1], home):
-        if mark is None or mark.voice is None:
+    packs = await hass.async_add_executor_job(_packs, found[1], home)
+    await _async_make_room(hass, packs)
+    for pack, _, mark in packs:
+        if mark is None:
             continue
-        await async_remember_day(hass, pack, mark.voice, mark.recipe)
-        if not mark.speaks_names:
+        if mark.voice is not None:
+            await async_remember_day(hass, pack, mark.voice, mark.recipe)
+        stay = _stays(hass)
+        if mark.voice is None or not mark.speaks_names:
+            folder = found[1] / pack
+            away = await hass.async_add_executor_job(has_away, folder)
+            if (mark.people or away) and not _steps_aside(hass):
+                await async_forget(hass, pack, stay)
             continue
-        names, stay = players(hass)
         engine = mark.voice.engine
-        speaks, grows = await _by_itself(hass, mark, mark.voice)
-        calls = _quiet(hass) and grows
-        if _tapped(hass):
-            keeping.aside = True
+        may = await _by_itself(hass, mark, mark.voice)
+        calls = _quiet(hass) and may.calls
+        ahead = calls and not await async_may_cost(hass, engine)
+        _, more = _whose(hass, mark, ahead)
+        names = everybody_here(hass) if may.bots else players(hass)[0]
+        if _steps_aside(hass):
             return
         try:
             await async_complete_voice_pack(
                 hass,
                 pack,
                 names,
+                playing=_playing(hass),
+                bots=more,
+                plainly={name.lower() for name in _bots(hass)} if may.plain else (),
                 calls=calls,
                 stay=stay,
                 by_itself=True,
-                say_names=speaks,
+                say_names=may.names,
                 go_on=partial(_goes_on, hass, pack, calls),
             )
         except NoRoomError as err:
@@ -905,14 +1198,32 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
 
 @callback
 def _goes_on(hass: HomeAssistant, pack: str, calls: bool) -> bool:
-    """Whether what a pack gets by itself may go on after a sound."""
+    """Whether what a pack gets by itself may go on after a sound: a tap comes first, what no
+    game needs yet waits for a game, and once the players change, all of it begins anew with
+    those of now, as nobody pays for the name of somebody who has left."""
     keeping = hass.data.setdefault(KEEPING, Keeping())
-    if _tapped(hass):
-        keeping.aside = True
-        return False
-    if keeping.leaves == pack:
+    if _steps_aside(hass) or keeping.leaves == pack or keeping.changed:
         return False
     return not calls or _quiet(hass)
+
+
+@callback
+def _steps_aside(hass: HomeAssistant) -> bool:
+    """Whether somebody is at the packs for whom what they get by themselves has to wait."""
+    keeping = hass.data.setdefault(KEEPING, Keeping())
+    if not (_tapped(hass) or keeping.waits):
+        return False
+    keeping.aside = True
+    return True
+
+
+@callback
+def _come_back(hass: HomeAssistant) -> None:
+    """Go on with what stepped aside."""
+    keeping = hass.data.setdefault(KEEPING, Keeping())
+    if keeping.aside:
+        keeping.aside = False
+        keep_up(hass)
 
 
 @callback
@@ -930,6 +1241,7 @@ def keep_up(hass: HomeAssistant) -> None:
             while keeping.changed:
                 keeping.changed = False
                 _remember(hass)
+                await _take_names_along(hass)
                 await async_keep_packs(hass)
                 names, stay = players(hass)
                 everybody = {name.strip().lower() for name in [*names, *(stay or ())]}
@@ -953,7 +1265,7 @@ def async_follow_players(
         profiles = games.practice.profiles.players.values()
         legs = [(profile.name, profile.legs_played) for profile in profiles]
         now = [*games.practice.at_the_board(), *games.tournament.entrants()]
-        now.append(games.practice.room() or "")
+        now += [games.practice.room() or "", games.practice.bot_name or ""]
         wanted = games.sayings
         sayings = wanted.often == OFF, wanted.cheek, wanted.children
         return legs, now, games.practice.goes_on, sayings
@@ -974,6 +1286,9 @@ def async_follow_players(
 
     entry.async_on_unload(
         async_dispatcher_connect(hass, PLAYER_DELETED, partial(_forget, hass))
+    )
+    entry.async_on_unload(
+        async_dispatcher_connect(hass, PLAYER_RENAMED, partial(_rename, hass))
     )
     entry.async_on_unload(local.async_add_listener(follow))
     entry.async_on_unload(async_at_started(hass, started))

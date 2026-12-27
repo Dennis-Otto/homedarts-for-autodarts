@@ -22,6 +22,7 @@ Everything about HomeDarts for Autodarts, the Home Assistant integration for Aut
 
 - [Games and rules](games.md): every game at a glance, four ways to start one, matches, the match summary, teams, handicaps, the bull-off, tournaments and the rules of X01, the Cricket games, the party games and the training games
 - [Scoreboard at the board](scoreboard.md): a tablet or TV next to the board: setup, landscape and portrait, the new game screen, tournaments, the caller and idle mode
+- [A free voice for your caller](free-voice.md): step by step to Piper at home, or to a showmaster of your own invention from ElevenLabs, which should work with a free account, though nobody has tried it yet
 - [The sound on your speakers](speakers.md): the caller, the crowd and the films from a HomePod, a Sonos or a Chromecast, and how late each of them is
 - [Films for the big moments](films.md): your own clips for the 180, the game shot or the match on the scoreboard, step by step
 - [Party fun](tricks.md): small surprises for everybody, such as three doubles, 26 once more or the best visit so far, and how often they come

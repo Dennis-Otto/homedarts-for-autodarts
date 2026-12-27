@@ -21,6 +21,7 @@ from custom_components.homedarts import elevenlabs, voice_recorder
 from custom_components.homedarts.elevenlabs import OutOfCreditsError, explained
 from custom_components.homedarts.moods import EXPRESSIVE, Mood, ways
 from custom_components.homedarts.pack_files import MARK, read_recipe
+from custom_components.homedarts.pack_names import TONES
 from custom_components.homedarts.sayings import OFF, OFTEN
 from custom_components.homedarts.voice_budget import books
 
@@ -47,6 +48,8 @@ VOICE = {
     "model": "eleven_v4",
 }
 PACK = "Brian de"
+# The names of the two players, in each tone of this voice.
+NAMES = 2 * len(TONES)
 
 
 def allows(limit: int, *, grows: bool = False, names: bool = True) -> dict:
@@ -248,6 +251,10 @@ async def test_the_settings_show_what_the_account_has(hass, hass_ws_client, clie
         "limit": 100_000,
         "resets": 1_800_000_000,
         "extends": False,
+        "voices": None,
+        "places": None,
+        # The key doesn't have to tell the plan.
+        "paid": None,
     }
     assert (eleven["costs"], eleven["budget"]["limit"]) == (True, None)
     # The one for announcers first, by its labels, and every mood in each.
@@ -332,7 +339,7 @@ async def test_each_call_has_settings_of_its_own(
     end = await record(hass, socket, voice=VOICE, budget=allows(20_000))
     pack = board.folder / PACK
     assert (end["pack"], end["state"]) == (PACK, "done")
-    assert len(words(pack)) == len(told) + 2
+    assert len(words(pack)) == len(told) + NAMES
     asked = {one["text"]: one for one in client.asked}
     great = asked["[shouts] Einhunderrrt... aaachtzig!"]
     assert great == {
@@ -420,7 +427,7 @@ async def test_a_pack_grows_within_the_limit_of_each_month(
     assert sum(map(len, client.texts)) <= 700
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
     assert listed["budget"]["limit"] == 700 and 650 < listed["budget"]["spent"] <= 700
-    assert listed["missing"] == len(told) + 2 - len(said)
+    assert listed["missing"] == len(told) + NAMES - len(said)
     # Nothing more this month, not even with a tap.
     before = len(client.asked)
     await voice_recorder.async_keep_packs(hass)
@@ -437,14 +444,14 @@ async def test_a_pack_grows_within_the_limit_of_each_month(
     assert len(more) > len(said) and sum(map(len, client.texts[before:])) <= 700
     # More is allowed, and it goes on from there: nothing is said twice.
     end = await record(hass, socket, voice=VOICE, budget=allows(50_000))
-    assert end["state"] == "done" and len(client.texts) == len(told) + 2
+    assert end["state"] == "done" and len(client.texts) == len(told) + NAMES
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
     assert (listed["missing"], listed["budget"]["limit"]) == (0, 50_000)
     # A new player costs what the name costs.
     played(board.local, "Kim")
     await board.local.async_set_daily_goal(300)
     await spoken(hass)
-    assert client.texts[-1] == "Kim" and names_of(pack)["kim"] == "kim"
+    assert client.texts[-len(TONES)] == "Kim" and names_of(pack)["kim"] == "kim"
 
 
 async def test_a_cheaper_model_reaches_further(
@@ -464,7 +471,7 @@ async def test_a_cheaper_model_reaches_further(
     # The better model says everything anew.
     client.asked.clear()
     await record(hass, socket, voice=VOICE, budget=allows(90_000))
-    assert len(client.texts) == len(told) + 2
+    assert len(client.texts) == len(told) + NAMES
     assert recipe_of(board.folder / PACK)["model"] == "eleven_v4"
 
 
@@ -495,7 +502,7 @@ async def test_without_credits_what_is_there_stays(
     assert len(client.asked) == asked + 1
     freezer.tick(13 * 3600)
     await voice_recorder.async_keep_packs(hass)
-    assert len(words(pack)) == len(told) + 2
+    assert len(words(pack)) == len(told) + NAMES
 
 
 async def test_nobody_pays_twice_for_what_the_caller_was_told_to_leave_out(
@@ -564,7 +571,7 @@ async def test_a_client_that_doesnt_tell_the_cost_still_acts(
     client.text_to_speech = SimpleNamespace(convert=client.text_to_speech.convert)
     socket = await hass_ws_client(hass)
     end = await record(hass, socket, voice=VOICE, budget=allows(20_000))
-    assert end["state"] == "done" and len(client.asked) == len(told) + 2
+    assert end["state"] == "done" and len(client.asked) == len(told) + NAMES
 
 
 async def test_a_client_that_goes_away_midway_costs_nothing_twice(
@@ -589,7 +596,7 @@ async def test_a_client_that_goes_away_midway_costs_nothing_twice(
     socket = await hass_ws_client(hass)
     end = await record(hass, socket, voice=VOICE, budget=allows(50_000))
     assert end["state"] == "done" and len(client.asked) == 11
-    assert len(engine.rendered) == len(told) + 2 - 11
+    assert len(engine.rendered) == len(told) + NAMES - 11
 
 
 def test_the_errors_of_elevenlabs_in_its_words():
@@ -648,14 +655,14 @@ async def test_a_pack_that_shall_not_grow_waits_for_a_tap(
     played(board.local, "Kim")
     await board.local.async_set_daily_goal(300)
     await spoken(hass)
-    assert client.texts == ["Kim"]
+    assert len(client.texts) == len(TONES) and "Kim" in client.texts
     await record(hass, socket, pack=PACK)
-    assert len(client.asked) == 2
+    assert len(client.asked) == len(TONES) + 1
     await record(hass, socket, voice=VOICE, budget=allows(20_000, names=False))
     played(board.local, "Lee")
     await board.local.async_set_daily_goal(400)
     await spoken(hass)
-    assert len(client.asked) == 2
+    assert len(client.asked) == len(TONES) + 1
 
 
 @pytest.mark.usefixtures("told")

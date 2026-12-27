@@ -10,7 +10,7 @@ import { MOMENTS } from "./skins.mjs";
 import { livingHelpers } from "../../custom_components/homedarts/frontend/skins/helpers.js";
 import { wholeScreen } from "../../custom_components/homedarts/frontend/show/stage.js";
 
-const { callerAudio } = await loadCards();
+const { callerAudio, desk } = await loadCards();
 const { register } = look;
 const said = [];
 for (const kind of ["info", "warn"]) mock.method(console, kind, (words) => said.push(words));
@@ -420,6 +420,144 @@ test("the full show waits until the skin has what it needs, and then everything 
   assert.equal(scene(), "<i>full</i>");
 });
 
+// A skin with a world in 3D, which counts how many of them there are and how many were made.
+const worldly = () => {
+  const count = { worlds: 0, made: 0 };
+  const said = {
+    from: "http://ha/test.js",
+    sounds: { cheer: "cheer.mp3" },
+    prepare: async () => {
+      count.worlds += 1;
+      count.made += 1;
+      return () => (count.worlds -= 1);
+    },
+    scenes: { game: (_, ui) => ui.html`<i>${ui.effects}</i>` },
+  };
+  return { count, said, id: register(said) };
+};
+const wear = (page, skin) => {
+  page.card.setConfig({ ...page.card._ownConfig, skin });
+  return settled();
+};
+
+test("what the full show got goes back once no scoreboard has worn the skin for a minute, and comes again with it", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  files.set("cheer.mp3", "a cheer");
+  const decoded = [];
+  context.decodeAudioData = async (data) => (decoded.push(data.byteLength), { duration: 1 });
+  const { count, said: world, id } = worldly();
+  const ready = async (page) => {
+    page.give({ "binary_sensor.hand_detected": "on" });
+    await rest();
+    page.give({ "binary_sensor.hand_detected": "off" });
+    return $(page.card, ".main > .scene").shadowRoot.querySelector(".room").innerHTML;
+  };
+  const [page, other] = [await play(id), await play(id)];
+  assert.equal(await ready(page), "<i>full</i>");
+  assert.deepEqual([count.worlds, decoded.length], [1, 1]);
+  // As long as another scoreboard of the page has it, it stays.
+  await wear(page, "midnight");
+  t.mock.timers.tick(120_000);
+  assert.equal(count.worlds, 1);
+  // Whoever tries the skins comes back to it within the minute, and it is still there.
+  await wear(other, "midnight");
+  t.mock.timers.tick(59_000);
+  await wear(page, id);
+  t.mock.timers.tick(120_000);
+  assert.deepEqual(count, { worlds: 1, made: 1 });
+  await wear(page, "midnight");
+  t.mock.timers.tick(60_000);
+  assert.equal(count.worlds, 0);
+  // The next one who chooses it gets all of it once more, its sounds too.
+  await wear(page, id);
+  assert.equal(await ready(page), "<i>full</i>");
+  assert.deepEqual([count, decoded.length], [{ worlds: 1, made: 2 }, 2]);
+  // A newer version of the skin takes its place at once.
+  register({ ...world, id, version: "1.1" });
+  assert.equal(count.worlds, 0);
+  page.card.remove();
+  t.mock.timers.tick(600_000);
+});
+
+test("whoever looks at another view of the dashboard finds the full show again for ten minutes", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const { count, id } = worldly();
+  const { body } = document;
+  const [page, other] = [await play(id), await play(id)];
+  await rest();
+  // A look at the lights, twice: each time, the ten minutes begin anew.
+  other.card.remove();
+  for (const minutes of [9, 9]) {
+    page.card.remove();
+    t.mock.timers.tick(minutes * 60_000);
+    body.append(page.card);
+    page.give({ "binary_sensor.hand_detected": "on" });
+    await rest();
+  }
+  assert.deepEqual(count, { worlds: 1, made: 1 });
+  // The one on the other view has it still, so it stays for that one, and not only for a minute.
+  body.append(other.card);
+  other.give({ "binary_sensor.hand_detected": "on" });
+  other.card.remove();
+  t.mock.timers.tick(60_000);
+  await wear(page, "midnight");
+  t.mock.timers.tick(8.9 * 60_000);
+  assert.equal(count.worlds, 1);
+  t.mock.timers.tick(6_000);
+  assert.equal(count.worlds, 0);
+  // Who came back and chose another one has it no more: the minute counts.
+  await wear(page, id);
+  await rest();
+  page.card.remove();
+  body.append(page.card);
+  page.give({ "binary_sensor.hand_detected": "off" });
+  await wear(page, "midnight");
+  assert.deepEqual(count, { worlds: 1, made: 2 });
+  t.mock.timers.tick(60_000);
+  assert.equal(count.worlds, 0);
+});
+
+test("a skin that a newer one replaced while it got ready gives everything back at once", async () => {
+  const ready = [];
+  const given = [];
+  const version = (name) => ({ version: name, prepare: () => new Promise((resolve) => ready.push(() => resolve(() => given.push(name)))), scenes: { game: (_, ui) => ui.html`<i>${ui.effects}</i>` } });
+  const id = register(version("1.0"));
+  const page = await play(id);
+  await rest();
+  register({ ...version("1.1"), id });
+  page.give({ "binary_sensor.hand_detected": "on" });
+  await rest();
+  for (const done of ready) done();
+  await settled();
+  frame();
+  assert.deepEqual([ready.length, given], [2, ["1.0"]]);
+  assert.equal($(page.card, ".main > .scene").shadowRoot.querySelector(".room").innerHTML, "<i>full</i>");
+  // One that has nothing to give back is only gone.
+  register({ id, version: "1.2", prepare: () => new Promise((resolve) => ready.push(resolve)), scenes: {} });
+  page.give({ "binary_sensor.hand_detected": "off" });
+  await rest();
+  register({ id, version: "1.3", scenes: {} });
+  ready[2]();
+  await settled();
+  assert.deepEqual(given, ["1.0", "1.1"]);
+});
+
+test("a skin that somebody left before it was ready goes back as well, and one that fails to doesn't stop the page", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  for (const [fault, says] of [[new Error("no context"), /failed to give back what prepare\(\) got \(no context\)/], ["lost", /\(lost\)/]]) {
+    let ready;
+    const page = await play(register({ prepare: () => new Promise((resolve) => (ready = resolve)), scenes: { game: (_, ui) => ui.html`<i></i>` } }));
+    await rest();
+    page.card.remove();
+    ready(() => {
+      throw fault;
+    });
+    await settled();
+    t.mock.timers.tick(600_000);
+    assert.match(said.join(), says);
+  }
+});
+
 test("without a graphics card, a skin stays light, and nothing large comes", async (t) => {
   const prepared = [];
   const skin = () => register({ prepare: () => prepared.push(1), scenes: { game: (_, ui) => ui.html`<i>${ui.effects}</i>` } });
@@ -773,6 +911,51 @@ test("a scene asks for its murmur with every update, also before the show is the
   const quiet = await play(page.card._config.skin, { config: { moments_sound: false } });
   await settled();
   assert.equal(crowds().length, 1);
+  quiet.card.remove();
+});
+
+test("what goes round and round in a scene is music, and that of HomeDarts leaves it the room until it ends", async () => {
+  files.set("crowd.wav", "a crowd");
+  files.set("click.wav", "a click");
+  let ask;
+  const night = { mount: (_, __, ui) => ({ update: () => (ask = ui) }) };
+  const skin = { from: "http://ha/test.js", sounds: { crowd: "crowd.wav", click: "click.wav" }, scenes: { game: () => night } };
+  const page = await play(register(skin));
+  await settled();
+  ask.play("click");
+  assert.equal(desk.taken, false, "a click is no music");
+  const crowd = ask.play("crowd", { loop: true });
+  assert.equal(desk.taken, true);
+  crowd.stop();
+  assert.equal(desk.taken, false);
+  // It ends with the scene, as when somebody takes another skin.
+  ask.play("crowd", { loop: true });
+  assert.equal(desk.taken, true);
+  page.card.remove();
+  assert.equal(desk.taken, false);
+  // What only murmurs is no music, and a tune that plays once is, where the skin says so.
+  const third = await play(page.card._config.skin);
+  await settled();
+  ask.play("crowd", { loop: true, music: false });
+  assert.equal(desk.taken, false);
+  const tune = ask.play("click", { music: true });
+  assert.equal(desk.taken, true);
+  tune.volume(0);
+  assert.equal(desk.taken, false, "it is silent for now");
+  const { lift } = desk;
+  let leaves = 0;
+  desk.lift = () => (leaves += 1);
+  tune.volume(0.5, 1);
+  desk.lift = lift;
+  assert.deepEqual([desk.taken, leaves], [true, 1], "what HomeDarts plays meanwhile leaves");
+  tune.stop();
+  assert.equal(desk.taken, false);
+  third.card.remove();
+  // One that nobody hears takes nobody's place.
+  const quiet = await play(page.card._config.skin, { config: { moments_sound: false } });
+  await settled();
+  ask.play("crowd", { loop: true });
+  assert.equal(desk.taken, false);
   quiet.card.remove();
 });
 

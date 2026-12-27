@@ -11,7 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from yarl import URL
 
 from custom_components.homedarts import github_release
-from custom_components.homedarts.github_release import Release, async_load
+from custom_components.homedarts.github_release import Release, async_load, is_before
 
 LATEST = "https://github.com/kim/voice/releases/latest/download/voice.json"
 TAGGED = "https://github.com/kim/voice/releases/download/v1/voice.json"
@@ -32,6 +32,9 @@ VOICE = Release("kim", "voice")
             "https://github.com/kim/voice.de/releases/tag/v1.0",
             Release("kim", "voice.de", "v1.0"),
         ),
+        # GitHub shows the page of a tag with a slash either way.
+        ("kim/voice/releases/tag/kim/1", Release("kim", "voice", "kim/1")),
+        ("kim/voice/releases/tag/kim%2F1/", Release("kim", "voice", "kim/1")),
     ],
 )
 def test_an_address_as_people_copy_it(address, release):
@@ -54,13 +57,46 @@ def test_an_address_as_people_copy_it(address, release):
         ),
         *("https://kim@github.com/kim/voice", "https://github.com:8443/kim/voice"),
         *("kim/voice?x", "kim/voice#x", "kim/voice/releases/tag/../..", "k im/voice"),
-        *("file:///etc/passwd", "kim/voice/releases/tag/a%2Fb", "kím/voice"),
+        *("file:///etc/passwd", "kim/voice/releases/tag/a%252Fb", "kím/voice"),
+        # No tag leads to the repository of somebody else.
+        "kim/voice/releases/tag/a/../../../../../sam/voice/releases/tag/1",
+        "kim/voice/releases/tag/%2e%2e%2f%2e%2e%2f1",
+        *("kim/voice/releases/tag/a//b", f"kim/voice/releases/tag/{'a' * 101}"),
     ],
 )
 def test_an_address_that_leads_elsewhere(address):
     with pytest.raises(HomeAssistantError) as error:
         Release.of(address)
     assert error.value.translation_key == "voice_shared_address"
+
+
+@pytest.mark.parametrize(
+    ("tag", "after"),
+    [
+        *(("1", "2"), ("v9", "v10"), ("kim-1", "kim-2"), ("v1.0", "v1.1")),
+        *(("kim/1", "kim/2"), ("kim-09", "kim-10"), ("kim-01", "kim-02")),
+        *(("kim", None), ("1-kim", None), (None, None)),
+    ],
+)
+def test_the_release_after_one_has_the_next_number(tag, after):
+    release = Release("kim", "voice", tag)
+    assert release.next == (Release("kim", "voice", after) if after else None)
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "before"),
+    [
+        *(("kim-2", "kim-3", True), ("kim-10", "kim-9", False)),
+        *(("Kim-2", "kim-3", True), ("kim-2", "kim-2", False)),
+        *(("v1.9", "v1.10", True), ("v2.0", "v1.10", False), ("1", "1.1", True)),
+        *(("2026-09-30", "2026-12-27", True), ("2027-01-01", "2026-12-27", False)),
+        # Nothing tells it of two voices, nor without a number.
+        *(("kim-1", "sam-2", None), ("kim", "kim-2", None), (None, "1", None)),
+        ("", "", None),
+    ],
+)
+def test_which_of_two_versions_was_there_first(first, second, before):
+    assert is_before(first, second) is before
 
 
 async def load(hass, release: Release = VOICE, most: int = 100) -> bytes:
@@ -85,6 +121,25 @@ async def test_the_latest_release_leads_to_a_server_of_github(hass, aioclient_mo
     assert await load(hass, Release("kim", "voice", "v1")) == b"new"
     for _, _, _, headers in aioclient_mock.mock_calls:
         assert headers == {"Accept-Encoding": "identity"}
+
+
+@pytest.mark.parametrize(
+    ("tag", "known"),
+    [
+        *(("v1", "v1"), ("kim/1", "kim/1"), ("kim%2F1", "kim/1")),
+        # HomeDarts couldn't find these once more, so it stays with the latest release.
+        *(("kim@1", None), ("a" * 101, None)),
+    ],
+)
+async def test_the_latest_release_has_a_tag_of_its_own(
+    hass, aioclient_mock, tag, known
+):
+    page = "https://github.com/kim/voice/releases/download"
+    moved(aioclient_mock, LATEST, f"{page}/{tag}/voice.json")
+    aioclient_mock.get(URL(f"{page}/{tag}/voice.json"), content=b"voice")
+    found = await async_load(hass, VOICE, "voice.json", 100, io.BytesIO())
+    assert found == Release("kim", "voice", known)
+    assert Release.of(found.page) == found
 
 
 @pytest.mark.parametrize(
@@ -121,7 +176,7 @@ async def test_it_does_not_run_in_circles(hass, aioclient_mock):
     ("answer", "key", "says"),
     [
         ({"status": 404}, "voice_shared_missing", "kim/voice"),
-        ({"status": 429}, "voice_shared_wait", ""),
+        *(({"status": code}, "voice_shared_wait", "") for code in (403, 429)),
         ({"status": 503}, "voice_shared_status", "503"),
         ({"exc": TimeoutError()}, "voice_shared_unreachable", "no answer in time"),
         (

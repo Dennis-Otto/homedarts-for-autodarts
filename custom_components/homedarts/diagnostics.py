@@ -34,6 +34,7 @@ TO_REDACT = {
     "name",
     "team_name",
     "previous_name",
+    "nickname",
     # Goes by the names of the players.
     "evening",
     "granboard",

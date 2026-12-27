@@ -349,6 +349,7 @@ Every guide is on the [documentation website](https://dennis-otto.github.io/home
 
 - [Games and rules](https://dennis-otto.github.io/homedarts-for-autodarts/games.html): how to start a game, matches, teams, handicaps, the bull-off, the match summary, tournaments and the rules of every game
 - [Scoreboard at the board](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html): a tablet or TV at the board, the new game screen, tournaments, the caller and idle mode
+- [A free voice for your caller](https://dennis-otto.github.io/homedarts-for-autodarts/free-voice.html): step by step to Piper at home, or to a showmaster of your own invention from ElevenLabs, which should work with a free account, though nobody has tried it yet
 - [The sound on your speakers](https://dennis-otto.github.io/homedarts-for-autodarts/speakers.html): the caller, the crowd and the films from a HomePod, a Sonos or a Chromecast, and how late each of them is
 - [Films for the big moments](https://dennis-otto.github.io/homedarts-for-autodarts/films.html): your own clips for the 180, the game shot or the match on the scoreboard, step by step
 - [Party fun](https://dennis-otto.github.io/homedarts-for-autodarts/tricks.html): small surprises for everybody, such as three doubles, 26 once more or the best visit so far, and how often they come

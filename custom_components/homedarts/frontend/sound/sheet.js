@@ -35,7 +35,7 @@ export class SoundSheet {
     this.host.className = "sound-host";
     const root = this.host.attachShadow({ mode: "open" });
     root.innerHTML =
-      `<style>${tools.styles(SHEET_CSS)}</style><dialog aria-labelledby="sound-title"><div class="bar"></div><div class="page"></div><div class="own"></div></dialog>` +
+      `<style>${tools.styles(tools.pageColours + SHEET_CSS)}</style><dialog aria-labelledby="sound-title"><div class="bar"></div><div class="page"></div><div class="own"></div></dialog>` +
       `<div class="shield" data-do="back" hidden><button type="button" class="trying"></button></div>`;
     this.dialog = root.querySelector("dialog");
     this.dialog.addEventListener("scroll", () => (this.top = this.dialog.scrollTop));

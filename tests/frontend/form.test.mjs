@@ -69,8 +69,8 @@ test("the card says which skills get better and what comes next", () => {
     "All in all, better: from 34 to 38. Better: Scoring. Worse: Hitting a number. About the same: Doubles."
   );
   assert.deepEqual(rows(card), [
-    "Scoring53.9 per visit↗ before: 47.2Like an average of 4545",
-    "Hitting a number54.6% hit↘ before: 60.0%Like an average of 3838",
+    "Scoring53.9 per visit↗\uFE0E before: 47.2Like an average of 4545",
+    "Hitting a number54.6% hit↘\uFE0E before: 60.0%Like an average of 3838",
     "Doubles6.1% hit→ before: 7.9%Like an average of 2727",
     "Checkouts25.0% made6 more finishes–",
   ]);

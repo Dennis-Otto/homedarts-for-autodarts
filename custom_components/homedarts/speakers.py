@@ -53,6 +53,7 @@ from homeassistant.const import (
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_change,
@@ -62,8 +63,8 @@ from homeassistant.util.hass_dict import HassKey
 
 from .borrowed import Borrowed, Shelf, later
 from .const import CONF_SPEAKER, DOMAIN
-from .listeners import HEARD, Listener
-from .mixing import Behind, Mix, Voice, beeps, mixed, silence, wav
+from .listeners import CHANGED, HEARD, Listener
+from .mixing import BEHIND, Behind, Mix, Voice, beeps, mixed, silence, wav
 from .speaker_sounds import SoundError, UnknownSound, sounds_of
 
 _LOGGER = logging.getLogger(__name__)
@@ -106,6 +107,9 @@ _YIELD = {"esphome", "sonos", "squeezebox"}
 _LEAD = 300
 # The pause between two plays of different boards, in milliseconds.
 _APART = 300
+# So many seconds before a play has to begin, it stops waiting for a sound behind the
+# words: they come in any case.
+_WITHOUT = 0.4
 # How long an address holds, and how long a speaker is left alone that failed, in seconds.
 HOLDS = 120
 RESTS = 60
@@ -422,6 +426,8 @@ class BoardSpeaker:
         self.entry = entry
         self.listeners: list[Listener] = []
         self._unsub: list[CALLBACK_TYPE] = []
+        # What the board knows of who hears the host.
+        self._known: tuple[float | None, frozenset[int]] = (None, frozenset())
         # How often something was taken back: what was asked for before doesn't begin.
         self._hushed = 0
 
@@ -453,8 +459,25 @@ class BoardSpeaker:
                 self.tell()
             else:
                 self._unfollow()
+                self._heard_anew()
 
         return leave
+
+    @callback
+    def show(self, page: object, seats: frozenset[int]) -> None:
+        """Who can walk on before a match on a page."""
+        for one in self.listeners:
+            if one.page is page:
+                one.show = seats
+        self._heard_anew()
+
+    @callback
+    def _heard_anew(self) -> None:
+        """Tells the board where somebody else hears the host now."""
+        now = (self.heard, self.shown)
+        if now != self._known:
+            self._known = now
+            async_dispatcher_send(self.hass, CHANGED.format(self.entry.entry_id))
 
     @callback
     def _follow(self) -> None:
@@ -511,6 +534,7 @@ class BoardSpeaker:
             if now != listener.told:
                 listener.told = now
                 listener.tell(now)
+        self._heard_anew()
 
     @property
     def told(self) -> dict[str, Any]:
@@ -526,7 +550,10 @@ class BoardSpeaker:
             "muted": bool(settings.speakers) and settings.muted,
             "on": bool(here) and not settings.muted and not rests,
             "everything": settings.everything,
+            # A voice for words, which the one of the page that leads is as well, and one
+            # for those that a recorded voice lacks.
             "words": settings.engine is not None,
+            "engine": settings.engine is not None,
             "delay": max(map(self.delay, here), default=0),
             "stops": bool(here) and all(player.stops for player in here),
             "yields": bool(here) and all(player.yields for player in here),
@@ -534,16 +561,34 @@ class BoardSpeaker:
 
     @property
     def heard(self) -> float | None:
-        """How many seconds late somebody hears the host, None where nobody does: from the
-        speakers, as long as they aren't too slow for him, and otherwise from a page that
-        somebody sees, see callPlace() of speaker.js."""
+        """How many seconds late somebody hears the host, None where nobody does."""
+        if not self._hosts:
+            return None
+        told = self.told
+        return told["delay"] / 1000 if self._speaks(told, self.leader) else 0
+
+    @property
+    def shown(self) -> frozenset[int]:
+        """Who walks on before a match where somebody hears the host, by the seats."""
+        return frozenset().union(*(one.show for one in self._hosts))
+
+    @property
+    def _hosts(self) -> list[Listener]:
+        """The pages whose host somebody hears: the one that leads from the speakers, as
+        long as they aren't too slow for him, and otherwise each that somebody sees, see
+        callPlace() of speaker.js."""
         told, leader = self.told, self.leader
         if told["muted"]:
-            return None
-        spoken = leader is not None and (told["words"] or leader.words)
-        if leader and told["on"] and spoken and told["delay"] <= _USUAL:
-            return told["delay"] / 1000 if leader.sayings else None
-        return 0 if any(one.hears for one in self.listeners) else None
+            return []
+        if leader and self._speaks(told, leader):
+            return [leader] if leader.sayings else []
+        return [one for one in self.listeners if one.hears]
+
+    @staticmethod
+    def _speaks(told: dict[str, Any], leader: Listener | None) -> bool:
+        """Whether the host speaks from the speakers."""
+        words = leader is not None and (told["words"] or leader.words)
+        return bool(told["on"] and words and told["delay"] <= _USUAL)
 
     @callback
     def set(self, **changes: Any) -> None:
@@ -577,9 +622,12 @@ class BoardSpeaker:
         media folder or one that a page `brought`, and begins `at` a millisecond or so many
         `after` a part of the voice, counted from 1; one that `lasts` has faded out by
         then. Both have a `volume` of up to 1. A part that can't be had is left out. So is
-        a sound, which the answer names by its place under `missing`; one of a page that is
-        gone from memory raises UnknownSound instead: the page brings it again."""
+        a sound, also one that is late, which the answer names by its place under
+        `missing`; one of a page that is gone from memory raises UnknownSound instead:
+        the page brings it again."""
         until = self.hass.loop.time() + start_by / 1000
+        # A sound that is there already is one also where there is hardly any time left.
+        without = until - min(_WITHOUT, start_by / 2000)
         hushed = self._hushed
         if not self.told["on"]:
             return {"played": False, "why": "off"}
@@ -587,7 +635,9 @@ class BoardSpeaker:
             return {"played": False, "why": "busy"}
         try:
             async with asyncio.timeout_at(until):
-                said, behind = await self._gathered(voice, sounds, language, pack, even)
+                said, behind = await self._gathered(
+                    voice, sounds, language, pack, even, without
+                )
         except TimeoutError:
             return {"played": False, "why": "late"}
         if not any(part.samples for part in said) and not any(behind):
@@ -609,33 +659,41 @@ class BoardSpeaker:
         language: str,
         pack: str | None,
         even: bool,
+        without: float,
     ) -> tuple[list[Voice], list[Behind | None]]:
         source = sounds_of(self.hass)
         engine = self.settings.engine
 
+        # A name that the engine still has to say is no reason to say nothing at all.
+        recorded = any("file" in asked for asked in voice)
+
         async def part(asked: dict[str, Any]) -> Voice:
+            by = without if recorded and "file" not in asked else None
             try:
-                samples = await (
-                    source.async_file(asked["file"], even=even)
-                    if "file" in asked
-                    else source.async_words(asked["text"], language, engine, pack)
-                )
-            except HomeAssistantError as err:
-                _LOGGER.debug("A part of a call is missing: %s", err)
+                async with asyncio.timeout_at(by):
+                    samples = await (
+                        source.async_file(asked["file"], even=even)
+                        if "file" in asked
+                        else source.async_words(asked["text"], language, engine, pack)
+                    )
+            except (HomeAssistantError, TimeoutError) as err:
+                _LOGGER.debug("A part of a call is missing: %s", err or "it is late")
                 return Voice(silence(0))
-            return Voice(samples, asked.get("rest_after", 0), asked.get("volume", 1))
+            rest, volume = asked.get("rest_after", 0), asked.get("volume", 1)
+            return Voice(samples, rest, volume, even or "text" in asked)
 
         async def sound(asked: dict[str, Any]) -> Behind | None:
             try:
-                samples = await (
-                    source.async_brought(asked["brought"])
-                    if "brought" in asked
-                    else source.async_file(asked["file"])
-                )
+                async with asyncio.timeout_at(without):
+                    samples = await (
+                        source.async_brought(asked["brought"])
+                        if "brought" in asked
+                        else source.async_file(asked["file"])
+                    )
             except UnknownSound:
                 raise
-            except SoundError as err:
-                _LOGGER.debug("A sound is missing: %s", err)
+            except (SoundError, TimeoutError) as err:
+                _LOGGER.debug("A sound is missing: %s", err or "it is late")
                 return None
             after = asked.get("after")
             return Behind(
@@ -644,11 +702,12 @@ class BoardSpeaker:
                 asked.get("at", 0),
                 after if after and after <= len(voice) else None,
                 asked.get("lasts"),
+                asked.get("behind", BEHIND),
             )
 
-        said = await asyncio.gather(*map(part, voice))
-        behind = await asyncio.gather(*map(sound, sounds))
-        return said, behind
+        return await asyncio.gather(
+            asyncio.gather(*map(part, voice)), asyncio.gather(*map(sound, sounds))
+        )
 
     async def _begin(
         self,
@@ -773,6 +832,10 @@ class Speakers:
         board = self.boards.get(entry_id)
         return board.heard if board else None
 
+    def shown(self, entry_id: str) -> frozenset[int]:
+        board = self.boards.get(entry_id)
+        return board.shown if board else frozenset()
+
     @callback
     def player(self, entity_id: str) -> Player:
         if entity_id not in self._players:
@@ -820,7 +883,7 @@ class Speakers:
 def speakers_of(hass: HomeAssistant) -> Speakers:
     if _SPEAKERS not in hass.data:
         speakers = hass.data[_SPEAKERS] = Speakers(hass)
-        hass.data[HEARD] = speakers.heard
+        hass.data[HEARD] = speakers
     return hass.data[_SPEAKERS]
 
 

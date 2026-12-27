@@ -6,8 +6,10 @@ from array import array
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+from urllib.parse import unquote
 
 import pytest
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 
 from custom_components.homedarts import engines, speaker_sounds
@@ -19,7 +21,12 @@ from custom_components.homedarts.speaker_sounds import (
     UnknownSound,
     sounds_of,
 )
-from custom_components.homedarts.voice_budget import PausedError, books
+from custom_components.homedarts.voice_budget import (
+    PausedError,
+    Refusal,
+    VoiceRefusedError,
+    books,
+)
 
 from .speaker_helpers import stand_in_ffmpeg, tone_file
 from .test_voices import Engine
@@ -274,6 +281,147 @@ async def test_without_a_limit_a_few_words_are_all(hass, media, engine):
     assert await spent(hass) == 300
 
 
+class Clock:
+    """The clock of the loop, which a test sets ahead."""
+
+    def __init__(self, hass, monkeypatch) -> None:
+        self.ahead, real = 0, hass.loop.time
+        monkeypatch.setattr(hass.loop, "time", lambda: real() + self.ahead)
+
+
+def out_of_reach() -> HomeAssistantError:
+    """What an engine says without the internet."""
+    err = HomeAssistantError("Nobody answers")
+    err.__cause__ = ConnectionError("no route")
+    return err
+
+
+async def test_an_engine_that_hangs_holds_up_one_call_and_is_back_by_itself(
+    hass, media, engine, monkeypatch
+):
+    """An answer that never comes holds up whoever asks first, and nobody after that,
+    however many names there are, until the engine speaks again."""
+    sounds, clock, answers = sounds_of(hass), Clock(hass, monkeypatch), asyncio.Event()
+
+    async def audio(hass, source):
+        engine.rendered.append(unquote(source).split("message=")[1])
+        await answers.wait()
+        return "wav", tone_file(250)
+
+    engine.module.async_get_media_source_audio = audio
+
+    async def says(name: str) -> bool | None:
+        """Whether somebody hears a name, None for one that takes too long."""
+        try:
+            async with asyncio.timeout(0.2):
+                return bool(await sounds.async_words(name, "de", "tts.cloud", None))
+        except TimeoutError:
+            return None
+        except SoundError:
+            return False
+
+    assert await says("Alex") is None
+    # Nobody waits for the same name, nor for another one, or asks for it meanwhile.
+    assert [await says(name) for name in ("Alex", "Robin", "Alex")] == [False] * 3
+    assert engine.rendered == ["Alex"]
+    # The engine gives up. One question follows the other, and nobody waits for it.
+    monkeypatch.setattr(engines, "PATIENCE", 0.01)
+    clock.ahead += 61
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert await says("Robin") is False
+    assert engine.rendered == ["Alex"]
+    clock.ahead += 11
+    assert await says("Robin") is False
+    await asyncio.sleep(0.05)
+    assert engine.rendered == ["Alex", "Robin"]
+    assert await spent(hass) == 9
+    # It speaks again: what it was asked for is there for the next call, and a new name is
+    # waited for as before.
+    answers.set()
+    clock.ahead += 21
+    assert await says("Alex") is False
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert [await says(name) for name in ("Alex", "Robin", "Kim")] == [True] * 3
+    assert engine.rendered == ["Alex", "Robin", "Alex", "Robin", "Kim"]
+
+
+async def test_an_engine_that_is_out_of_reach_is_asked_ever_less_often(
+    hass, media, engine, monkeypatch
+):
+    """Every question counts in the month: an evening without internet leaves enough for
+    the next one."""
+    sounds, clock = sounds_of(hass), Clock(hass, monkeypatch)
+    speaks = engine.module.async_get_media_source_audio
+
+    async def fails(hass, source):
+        engine.rendered.append(source)
+        raise out_of_reach()
+
+    async def evening(chosen: str) -> int:
+        """How often four names are asked for in three hours, one every 20 seconds."""
+        engine.rendered.clear()
+        for turn in range(540):
+            clock.ahead += 20
+            name = ("Alex", "Robin", "Kim", "Toni")[turn % 4]
+            with pytest.raises(HomeAssistantError):
+                await sounds.async_words(name, "de", chosen, None)
+        return len(engine.rendered)
+
+    engine.module.async_get_media_source_audio = fails
+    assert await evening("tts.cloud") < 45
+    assert await spent(hass) < 200
+    # Five minutes after it is back at the latest, so are the names, and the next fault
+    # begins with a short rest.
+    engine.module.async_get_media_source_audio = speaks
+    clock.ahead += 301
+    assert await sounds.async_words("Alex", "de", "tts.cloud", None)
+    engine.module.async_get_media_source_audio = fails
+    with pytest.raises(HomeAssistantError, match="Nobody answers"):
+        await sounds.async_words("Robin", "de", "tts.cloud", None)
+    engine.module.async_get_media_source_audio = speaks
+    clock.ahead += 11
+    assert await sounds.async_words("Robin", "de", "tts.cloud", None)
+    # One at home costs nothing, so nobody waits long for it to come back.
+    engine.module.async_get_media_source_audio = fails
+    with patch.object(engines, "async_at_home", return_value=True):
+        assert await evening("tts.piper") == 540
+
+
+async def test_words_that_an_engine_refuses_leave_it_the_others(hass, media, engine):
+    sounds = sounds_of(hass)
+    speaks = engine.module.async_get_media_source_audio
+
+    async def picky(hass, source):
+        if "Rude" in source:
+            engine.rendered.append(source)
+            raise HomeAssistantError("I don't say that")
+        return await speaks(hass, source)
+
+    engine.module.async_get_media_source_audio = picky
+    for _ in range(5):
+        with pytest.raises(HomeAssistantError):
+            await sounds.async_words("Rude", "de", "tts.cloud", None)
+        assert await sounds.async_words("Robin", "de", "tts.cloud", None)
+    # Each of the two was asked for once, and counted once.
+    assert (len(engine.rendered), await spent(hass)) == (2, 9)
+
+
+async def test_a_voice_that_its_provider_has_again_speaks_at_once(hass, media, engine):
+    """Its rest is another one, which ends with the first sound that somebody hears."""
+    sounds = sounds_of(hass)
+    speaks = engine.module.async_get_media_source_audio
+
+    async def refuses(hass, source):
+        raise VoiceRefusedError(Refusal.GONE)
+
+    engine.module.async_get_media_source_audio = refuses
+    with pytest.raises(VoiceRefusedError):
+        await sounds.async_words("Robin", "de", "tts.cloud", None)
+    engine.module.async_get_media_source_audio = speaks
+    await books(hass).async_note(Voice("tts.cloud", "de-DE"), None, None)
+    assert await sounds.async_words("Robin", "de", "tts.cloud", None)
+
+
 async def test_what_somebody_paid_for_is_kept_longest(hass, media, engine):
     sounds = sounds_of(hass)
     with patch.object(speaker_sounds, "_MOST", RATE):
@@ -306,7 +454,9 @@ async def test_a_pack_that_was_recorded_at_home_says_words_in_its_own_voice(
 ):
     """One of a service that costs says none by itself: somebody has to choose it."""
     hass.states.async_set("tts.own", "unknown")
-    mark = SimpleNamespace(voice=Voice("tts.own", "de-DE", "thorsten"))
+    # A voice of its own spelling, whatever it is asked for.
+    ours = "en_US-ljspeech-high"
+    mark = SimpleNamespace(voice=Voice("tts.own", "en-GB", ours))
 
     async def marked(hass, pack):
         return mark if pack == "show" else None
@@ -318,7 +468,10 @@ async def test_a_pack_that_was_recorded_at_home_says_words_in_its_own_voice(
         patch.object(speaker_sounds, "async_mark", marked),
         patch.object(speaker_sounds, "async_at_home", home),
     ):
-        await sounds_of(hass).async_words("Hallo", "de", "tts.piper", "show")
-    assert engine.asked[0]["engine"] == speaks
+        await sounds_of(hass).async_words("40", "en", "tts.piper", "show")
+    [asked] = engine.asked
+    assert asked["engine"] == speaks
+    [said] = engine.rendered
+    assert unquote(said).endswith("message=40!" if at_home else "message=40")
     if at_home:
-        assert engine.asked[0]["options"] == {"voice": "thorsten"}
+        assert asked["options"] == {"voice": ours}

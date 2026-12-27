@@ -207,6 +207,7 @@ export class Pages {
       picture: (game) => pictureHtml(game),
       people: () => host._pagePeople(),
       arrange: (draw, lineup) => host._pageLineup(draw, lineup),
+      nicknames: (players = [], { roll } = {}) => host._pageNicknames(players, Number.isInteger(roll) && this.tapped(open) ? roll : null),
       lastGame: () => host._pageLast(),
     };
     const play = (name, options) => look.play(skin, open.sounds, name, options);
@@ -220,6 +221,7 @@ export class Pages {
       event.stopPropagation();
       this.close();
     });
+    place.addEventListener("click", () => (open.tap = true), { capture: true });
     // A tap on what has `data-close` closes the page, after what the page itself does with it.
     place.addEventListener("click", (event) => {
       if (this.open === open && event.composedPath().some((one) => one.matches?.("[data-close]"))) this.close();
@@ -301,6 +303,14 @@ export class Pages {
       return !taken.some((one) => one.left < own.right && own.left < one.right && one.top < own.bottom && own.top < one.bottom);
     });
     if (!free) put(CORNERS[0]);
+  }
+
+  // Whether somebody has just tapped in the page, while it is open: what a page may do for a tap alone, it does once
+  // for each. The browser says as well, where it can, whether the click came from somebody a moment ago.
+  tapped(open) {
+    const tapped = this.open === open && open.tap === true && (navigator.userActivation?.isActive ?? true);
+    open.tap = false;
+    return tapped;
   }
 
   // The game that a page starts, which the page makes room for. One that the board refuses opens

@@ -6,6 +6,7 @@ share."""
 import asyncio
 import itertools
 import json
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from copy import deepcopy
@@ -372,6 +373,8 @@ def dart(name: str) -> dict:
         return {"number": 25, "multiplier": 1, "name": "25"}
     if name == "MISS":
         return {"number": 0, "multiplier": 0, "name": "M"}
+    if name == "BOUNCED":
+        return {"number": 0, "multiplier": 0, "name": "Miss"}
     return {
         "number": int(name[1:]),
         "multiplier": "SDT".index(name[0]) + 1,
@@ -457,7 +460,11 @@ def fire(hass, event_type: str, **attributes) -> None:
 
 async def until(condition: Callable[[], object], seconds: float = 5) -> None:
     """Wait for something that the code under test does and has no event for, which
-    it should not get only for a test."""
+    it should not get only for a test. A millisecond between two looks leaves the threads
+    that write files their turn: a loop that never rests takes it from them, and most of
+    the time of the tests that record voices went into looking. A thread waits for it, as
+    the clock of the loop stands still where a test has frozen the time."""
+    loop = asyncio.get_running_loop()
     async with asyncio.timeout(seconds):
-        while not condition():  # noqa: ASYNC110
-            await asyncio.sleep(0)
+        while not condition():
+            await loop.run_in_executor(None, time.sleep, 0.001)

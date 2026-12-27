@@ -15,9 +15,13 @@ from .const import LANGUAGES
 from .moods import Feeling, Mood, felt, pointed
 from .practice import MAX_LEGS, MAX_PLAYERS
 from .sayings import UNFILTERED, recordings
-from .spelling import spelled
+from .spelling import spelled, well_said
 from .takes import DRAWN, LEG, TAKEN_LEGS, TAKES
 
+# The bot where a pack lacks its first name: as a word of its own, and in the middle of a
+# sentence, as the names of players have it, see pack_names.py.
+THE_BOT = "the_bot"
+_BOT_GOES_ON = f"{THE_BOT}_calm_on"
 # The calls that darts-caller has no sound for, and the message with their words.
 MORE_CALLS = {
     "draw": "voice_pack_draw",
@@ -31,7 +35,7 @@ MORE_CALLS = {
     "against": "voice_pack_against",
     "wins_tournament": "voice_pack_wins",
     "caller_on": "voice_pack_on",
-    "bot": "voice_pack_bot",
+    THE_BOT: "voice_pack_bot",
     "gameshot_set": "voice_pack_set",
     "leg_leads": "voice_pack_leads",
     "leg_to": "voice_pack_to",
@@ -41,6 +45,9 @@ MORE_CALLS = {
 # The legs of a match that have a number in "Game shot, and the second leg", as many as the
 # languages have words for, see voice_pack_ordinals; whatever comes after them is a leg.
 NUMBERED_LEGS = 11
+# Up to so many legs, the score is one sound: put together from single words, each of them is
+# drawn out, and the numbers are harder to hear.
+LEADS = 4
 # What three darts can't score, and what nobody can check out: said once in a blue moon.
 NEVER_SCORED = frozenset({163, 166, 169, 172, 173, 175, 176, 178, 179})
 NEVER_OUT = frozenset({159, 162, 163, 165, 166, 168, 169})
@@ -65,10 +72,9 @@ _MOODS = {
     "limit_match": Mood.HAPPY,
     "wins_tournament": Mood.SHOUT,
     "caller_on": Mood.HAPPY,
+    THE_BOT: Mood.SHOUT,
     "bullseye": Mood.HAPPY,
 }
-# The names of the players, as in "Game shot, and the leg, Alex!".
-NAME_MOOD = Mood.HAPPY
 
 
 @dataclass(frozen=True)
@@ -124,6 +130,9 @@ def pack_words(say: dict[str, str]) -> dict[str, str]:
     # Nobody is level after more legs than those that win a match, less one.
     for legs in range(2, MAX_LEGS):
         words[f"legs_level_{legs}"] = say["voice_pack_level"].format(legs=legs)
+    for legs in range(1, LEADS + 1):
+        for others in range(legs):
+            words[f"leads_{legs}_{others}"] = lead(say, legs, others)
     words["you_require"] = say["voice_pack_require"]
     words.update(
         {
@@ -151,7 +160,14 @@ def pack_words(say: dict[str, str]) -> dict[str, str]:
     for seat in range(1, MAX_PLAYERS + 1):
         words[f"player_{seat}"] = say["voice_player"].format(number=seat)
     words.update({key: say[text] for key, text in MORE_CALLS.items()})
+    words[_BOT_GOES_ON] = f"{words[THE_BOT]},"
     return words
+
+
+def lead(say: dict[str, str], legs: int, others: int) -> str:
+    """What follows the name of whoever leads."""
+    to = say["voice_pack_zero"] if others == 0 else others
+    return f"{say['voice_pack_leads']} {legs} {say['voice_pack_to']} {to}."
 
 
 def _leg(number: int) -> str:
@@ -236,11 +252,12 @@ def pack_calls(
     *,
     acts: bool = False,
     cheek: str | None = None,
+    voice: str | None = None,
 ) -> list[Call]:
     """Everything that a pack says, the most useful first: `say` are the messages of the
     integration in the `language` of the voice, `acts` is whether its engine makes
     something of drawn words, and `cheek` is how far its sayings go, None without any. The
-    words are spelled for the engine."""
+    words are spelled for the engine, and for the `voice` that it speaks with."""
     calls = _first_takes(say, language)
     if feeling is not Feeling.SOBER:
         useful, never = len(_by_worth()), len(calls) - len(_never())
@@ -253,17 +270,18 @@ def pack_calls(
         # The numbers of the loud scores once more, for what is left.
         lefts = _numbers(range(LOUD_SCORES, HIGHEST_OUT + 1))
         calls += [Call(f"c_{left}", left) for left in lefts]
-    return [_for_engine(call, language, feeling, acts) for call in calls]
+    return [_for_engine(call, language, voice, feeling, acts) for call in calls]
 
 
-def _for_engine(call: Call, language: str, feeling: Feeling, acts: bool) -> Call:
+def _for_engine(
+    call: Call, language: str, voice: str | None, feeling: Feeling, acts: bool
+) -> Call:
     """A call as its engine gets it: in the mood of the pack, with its punctuation, and
-    spelled as the language of the voice reads it."""
+    spelled as the language of the voice, and the voice itself, read it."""
     mood = felt(call.mood, feeling)
     text = call.drawn if acts and call.drawn and mood is not Mood.CALM else call.text
-    return replace(
-        call, text=pointed(spelled(text, language), mood), mood=mood, drawn=""
-    )
+    words = well_said(pointed(spelled(text, language), mood), voice)
+    return replace(call, text=words, mood=mood, drawn="")
 
 
 # The files of all calls of a recorded pack, whatever its language.

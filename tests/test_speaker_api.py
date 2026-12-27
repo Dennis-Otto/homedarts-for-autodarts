@@ -6,10 +6,12 @@ from unittest.mock import patch
 import pytest
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homedarts import speaker_api, speakers
+from custom_components.homedarts.pack_files import Mark, Voice
 from custom_components.homedarts.speakers import speakers_of
-from custom_components.homedarts.voice_budget import STANDARD
+from custom_components.homedarts.voice_budget import STANDARD, Refusal, books
 
 from .local_helpers import setup_local, until
 from .speaker_helpers import (
@@ -21,6 +23,9 @@ from .speaker_helpers import (
     stand_in_ffmpeg,
     tone_file,
 )
+from .test_elevenlabs import ELEVEN, seconds  # noqa: F401
+from .test_voice_gone import AFTER, BEFORE, ROGER
+from .test_voices import Engine
 
 SEES = {"caller": True, "words": True, "sound": True, "visible": True}
 
@@ -80,6 +85,7 @@ async def guest(hass, world, hass_ws_client, hass_read_only_access_token) -> Pag
 
 COMMANDS = {
     "speaker": SEES,
+    "speaker_show": {"show": [1]},
     "speaker_play": {"start_by": 1000},
     "speaker_hush": {},
     "speaker_mute": {"muted": True},
@@ -98,7 +104,7 @@ async def test_every_question_needs_a_board(page, command):
 
 @pytest.mark.expected_errors
 @pytest.mark.parametrize(
-    "command", sorted({*COMMANDS} - {"speaker", "speaker_settings"})
+    "command", sorted({*COMMANDS} - {"speaker", "speaker_show", "speaker_settings"})
 )
 async def test_whoever_only_looks_on_changes_nothing(guest, command):
     answer = await guest.ask(command, **COMMANDS[command])
@@ -119,6 +125,20 @@ async def test_a_scoreboard_hears_of_the_speaker_until_it_leaves(hass, world, pa
     )
     assert (await page.client.receive_json())["success"]
     assert board.listeners == []
+
+
+async def test_a_page_keeps_its_line_when_others_walk_on(hass, world, page, guest):
+    """Whoever only looks on tells it as well, and each page for itself."""
+    board = speakers_of(hass).board(world.entry)
+    for one in (page, guest):
+        assert (await one.ask("speaker", **SEES, show=[1, 2]))["success"]
+        assert (await one.client.receive_json())["type"] == "event"
+    assert board.shown == {1, 2}
+    leads = board.leader
+    assert await page.result("speaker_show", show=[3]) is None
+    assert (board.shown, board.leader) == ({1, 2, 3}, leads)
+    assert await guest.result("speaker_show", show=[]) is None
+    assert board.shown == {3}
 
 
 async def test_a_guest_hears_of_it_and_never_leads(hass, world, guest):
@@ -286,9 +306,86 @@ async def test_the_settings_name_the_voices_and_what_would_speak_twice(
     # And how much a voice that costs may say in a month, also where nobody has set that.
     limits = [None, STANDARD, 0]
     assert result["engines"] == [
-        {**engine, "limit": limit}
+        {**engine, "limit": limit, "ends": None}
         for (engine, _), limit in zip(budgets, limits, strict=True)
     ]
+
+
+async def test_the_settings_say_whether_the_voice_knows_names(
+    hass, world, page, tmp_path
+):
+    """One that somebody downloaded says "you require 40" to nobody by name, and the
+    caller on the speaker has no other voice for it than one that somebody chose."""
+
+    async def names(kind="speaker_settings", **asked) -> bool | None:
+        return (await page.result(kind, language="en", **asked))["names"]
+
+    folder = tmp_path / "media" / "homedarts" / "voices" / "show"
+    folder.mkdir(parents=True)
+    # Without a pack, or with one that is gone, there is no voice at all.
+    assert await names() is await names(pack="show") is None
+    (folder / "180.wav").write_bytes(tone_file(100))
+    with patch.object(speaker_api, "players", lambda hass: (["Alex", "Sam"], None)):
+        assert await names(pack="show") is False
+        # Somebody has put a name there.
+        (folder / "sam.wav").write_bytes(tone_file(100))
+        assert await names(pack="show") is True
+        (folder / "sam.wav").unlink()
+        # Or one in some tone, which the page takes as well.
+        (folder / "alex_loud_end.wav").write_bytes(tone_file(100))
+        assert await names(pack="show") is True
+        (folder / "alex_loud_end.wav").unlink()
+        with Engine("wav") as piper:
+            piper.supported_languages = ["en-GB"]
+            hass.states.async_set("tts.piper", "unknown")
+            asked = {"pack": "show", "engine": "tts.piper"}
+            assert await names("set_speaker", **asked) is True
+            assert await names("set_speaker", **asked | {"engine": None}) is False
+            # A voice that HomeDarts records gets them.
+            mark = Mark(Voice("tts.piper", "en-GB"), {}, "home")
+            with patch.object(speaker_api, "async_mark", return_value=mark):
+                assert await names(pack="show") is True
+
+
+async def test_the_settings_tell_what_becomes_of_the_voice_for_words(
+    hass, page, freezer
+):
+    """That of the options of ElevenLabs, as nobody names one for a speaker."""
+    entry = MockConfigEntry(domain="elevenlabs", options={"voice": ROGER})
+    entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        *("tts", "elevenlabs", "1"),
+        suggested_object_id="elevenlabs",
+        config_entry=entry,
+    )
+    engine = {"engine": ELEVEN, "name": "ElevenLabs", "at_home": False, "costs": True}
+
+    async def engines(hass, language):
+        return [{**engine, "budget": {"limit": 900}}]
+
+    async def ends() -> dict | None:
+        with patch.object(speaker_api, "async_voice_engines", engines):
+            [told] = (await page.result("speaker_settings", language="de"))["engines"]
+        return told["ends"]
+
+    freezer.move_to(BEFORE)
+    leaves = {
+        "state": "leaving",
+        "voice": "Roger",
+        "successor": "Darian - Warm Grounded Storyteller",
+        "until": "2026-12-31",
+    }
+    assert await ends() == leaves
+    freezer.move_to(AFTER)
+    assert await ends() == leaves | {"state": "over"}
+    await books(hass).async_note(Voice(ELEVEN, "de", ROGER), None, Refusal.GONE)
+    assert await ends() == leaves | {"state": "refused"}
+    # Another one goes on, until ElevenLabs refuses it, such as without a paid plan.
+    hass.config_entries.async_update_entry(entry, options={"voice": "x9"})
+    assert await ends() is None
+    await books(hass).async_note(Voice(ELEVEN, "de", "x9"), None, Refusal.DENIED)
+    refused = {"state": "refused", "voice": "x9", "successor": None, "until": None}
+    assert await ends() == refused
 
 
 async def test_the_test_of_a_speaker_tells_when_it_beeps(hass, world, page):

@@ -236,6 +236,26 @@ def test_a_full_bracket_takes_a_late_player_by_a_round_before_it():
     }
 
 
+def test_a_bye_that_is_used_up_keeps_nobody_out():
+    """Sam and Kim play a semi-final already, thanks to their byes. Robin takes the one
+    that is left, and Toni still finds two who haven't begun."""
+    host, guest = boards()
+    alex, sam, kim, max_, lea = PLAYERS[:5]
+    start(host, guest, players=PLAYERS[:5], format=KNOCKOUT)
+    playing = [[max_, lea], [sam, kim]]
+    assert [names(host), names(guest)] == playing
+    join(host, "Robin")
+    assert bracket(host)["quarter_final"][0] == [alex, "Robin"]
+    join(host, "Toni")
+    assert ["Robin", "Toni"] in bracket(host)["round_of_16"]
+    assert bracket(host)["quarter_final"][0] == [alex, None]
+    assert [names(host), names(guest)] == playing
+    for board_games in (host, guest):
+        checkout(board_games)
+    next_match(host)
+    assert names(host) == ["Robin", "Toni"]
+
+
 def test_a_late_player_joins_a_group_until_the_knockout_begins():
     host = alone(players=PLAYERS[:6], format=GROUPS_KNOCKOUT, groups=2, advance=1)
     checkout(host)

@@ -75,11 +75,12 @@ def test_no_picture_jumps_because_the_darts_are_pulled(kind, seed):
             assert sum(1 for lead in leads if lead) <= 1
         leg = made.leg_number
         made.finish_visit(now=NOW)
+        booked = stands(made)
         if made.leg_number != leg:
-            assert not any(stands(made)[0]) and stands(made)[1] == 0
-        elif progress < NEARLY and stands(made)[1] < 1:
+            assert not any(booked[0]) and booked[1] == 0
+        elif progress < NEARLY and booked[1] < 1:
             # Bob's 27 can be lost with any visit.
-            assert stands(made) == (leads, pytest.approx(progress, abs=0.002)), beds
+            assert booked == (leads, pytest.approx(progress, abs=0.002)), beds
 
 
 def test_nobody_leads_and_nothing_goes_on_without_a_game():

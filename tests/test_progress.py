@@ -37,7 +37,7 @@ def play(game: PracticeGame, progress: Progress, *names: str, positions=None, no
     for count in range(1, len(visit) + 1):
         game.track(visit[:count], positions[:count] if positions else None, now=NOW)
     pending = progress.before(game)
-    progress.session_visit(pending.booking)
+    progress.session_visit(pending.booking, game.bull_from)
     game.finish_visit(now=NOW)
     events = progress.after(pending, game, now)
     game.track([], now=NOW)
@@ -365,8 +365,8 @@ def test_the_bull_off_aims_at_the_bull():
     alex = progress.players["alex"]
     assert alex.counters["darts"] == 1 and alex.hits == {"S20": 1}
     assert list(alex.log.darts) == [(0.1, 0.1, "BULL")]
-    # The session logs both darts; only the first had an aim.
-    assert [aim for _, _, aim in progress.session.darts] == ["BULL", None]
+    # It is no visit of the session.
+    assert not progress.session.darts
 
 
 def test_the_opponents_legs_count_in_their_week():

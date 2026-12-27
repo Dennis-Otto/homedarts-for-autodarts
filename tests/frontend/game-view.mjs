@@ -32,6 +32,7 @@ const ROUNDS = [
 const seat = {
   player: { type: "number", about: "The number of the seat, from 1; players throw in this order" },
   name: { type: "string | null", about: "The name of the player; null for the bot and for a player without one" },
+  nickname: { type: "string | null", about: "What the caller calls after the name, for the show; null for the bot and for whoever has none" },
 };
 const result = {
   legs: { type: "number", about: "The legs won in the set being played" },
@@ -415,12 +416,15 @@ export const TYPES = {
       type: "boolean",
       about: "Whether the closer of two darts in the same bed of the bull wins",
     },
+    dart: { type: "number | null", about: "The dart of the visit that counts, from 1; null until one stays in the board" },
+    bounced: { type: "number", about: "How many of the same player bounced off before it, which is why it isn't their first" },
+    extra: { type: "number", about: "How many the same player has thrown after it, which count for nobody" },
     throws: { type: "BullOffThrow[]", about: "Every player who throws, in the order of throwing" },
   },
   BullOffThrow: {
     ...seat,
-    bot: { ...bot, unseen: "The bot throws at the bull as a player does" },
-    botName: { ...botName, unseen: "The bot throws at the bull as a player does" },
+    bot,
+    botName,
     hit: { type: "string | null", about: "The bed of the dart; null before it is thrown" },
     distance: {
       type: "number | null",

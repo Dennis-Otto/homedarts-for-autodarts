@@ -189,11 +189,11 @@ test("trends show every active player's weeks with arrows", () => {
   );
   const tiles = $$(card, ".trend").map((tile) => [tile.dataset.metric, tile.querySelector(".trend-value").textContent]);
   assert.deepEqual(tiles, [
-    ["average", "53.6 ↗"],
-    ["first_9", "55.0 ↗"],
-    ["checkout_rate", "27.8% ↗"],
-    ["doubles_rate", "27.8% ↗"],
-    ["darts", "210 ↗"],
+    ["average", "53.6 ↗\uFE0E"],
+    ["first_9", "55.0 ↗\uFE0E"],
+    ["checkout_rate", "27.8% ↗\uFE0E"],
+    ["doubles_rate", "27.8% ↗\uFE0E"],
+    ["darts", "210 ↗\uFE0E"],
   ]);
   assert.ok($(card, ".trend .spark polyline"));
   // Out-of-range weeks fall back to the limits.

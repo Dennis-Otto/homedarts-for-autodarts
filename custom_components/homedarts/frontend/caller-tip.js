@@ -32,12 +32,12 @@ export const CALLER_TIP_CSS = `
   @container (max-width: 700px) {
     .scoreboard > header > .heading:has(> .caller-tip:not([hidden])) { grid-template-columns: none; column-gap: 0; }
     .heading:has(> .caller-tip:not([hidden])) > :is(.title, .meta) { visibility: hidden; }
-    .caller-tip { grid-column: auto; left: 0; width: auto; font-size: 13px; }
+    .caller-tip { grid-column: auto; inset-inline: 0; width: auto; font-size: 13px; }
   }
   @container (max-width: 430px) {
-    .scoreboard:not(.only) > header:not(.keypad-switch) .caller-tip { right: 52px; }
+    .scoreboard:not(.only) > header:not(.keypad-switch) .caller-tip { inset-inline-end: 52px; }
     /* Beside the button for full screen stands the one of the page "Sound & show". */
-    .scoreboard:not(.only) > header:not(.keypad-switch):has(.sound-open) .caller-tip { right: 104px; padding-inline: .5em; }
+    .scoreboard:not(.only) > header:not(.keypad-switch):has(.sound-open) .caller-tip { inset-inline-end: 104px; padding-inline: .5em; }
   }
 `;
 

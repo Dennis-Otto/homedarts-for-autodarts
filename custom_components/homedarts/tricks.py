@@ -31,8 +31,8 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from functools import cached_property
 from itertools import combinations
@@ -46,11 +46,13 @@ from .board import (
     SECTORS,
 )
 from .darts import AWAKE
+from .doubles import ANY_DOUBLE, aimed_at
 from .evening import Evening, Kept, Seat, Share, only_numbers
+from .guard import nothing, only_talks
 from .scoring import BULL, VISIT_DARTS
 
 if TYPE_CHECKING:
-    from .facts import Fact
+    from .facts import Fact, Worth
 
 # How a trick is meant: a cheer, a wink at darts that went wrong, or just for fun. Who
 # doesn't want to be teased gets no fail.
@@ -80,8 +82,6 @@ GREAT = 140
 BOGEYS = (159, 162, 163, 165, 166, 168, 169)
 # The doubles that most players like best, and the way down from them.
 FAVOURITES = (8, 16, 32, 40)
-# What a dart is thrown at that ends a leg: a double, or the bullseye.
-DOUBLES = ("D", "BULL")
 # A code of the far right in German-speaking countries: nobody drinks to it, and no
 # picture says it twice.
 UNSAID = 88
@@ -129,6 +129,9 @@ class Story(Kept):
     leg: int = 0
     behind: int = 0
     worst: int = 0
+    # X01, for each of the others by the number of their seat: by how many points they
+    # were ahead at most as one of these visits began.
+    chased: dict[str, int] = field(default_factory=dict)
     # Killer: visits in a row that began with the last life, and who took the last one.
     last_life: int = 0
     grudge: int = 0
@@ -144,7 +147,7 @@ class Story(Kept):
     @classmethod
     def restored(cls, saved: object) -> Self:
         made = super().restored(saved)
-        for counts in (made.had, made.told, made.dice):
+        for counts in (made.chased, made.had, made.told, made.dice):
             only_numbers(counts)
         return made
 
@@ -196,11 +199,14 @@ class Seen:
     beds: list[str | None]
     places: list[tuple[float, float] | None]
     aims: list[str | None]
-    # The points on the board, and what the game made of them, see facts.Count.
+    # The points of each dart and of all of them, and what the game made of these, see
+    # facts.Count.
+    each: list[int]
     points: int
     scored: int | None
     marks: int | None
     bust: bool
+    worth: Worth | None
     # The bot threw it.
     bot: bool = False
     effects: tuple[Fact, ...] = ()
@@ -215,9 +221,14 @@ class Seen:
     # By how much the player's side is ahead of the best of the others now; None where
     # points don't say that.
     ahead: int | None = None
-    # The lives of Killer before the visit, and the points that Gotcha counts to.
+    # X01: by how many points each of the others, by the seat from 1, was ahead of the
+    # player as the visit began.
+    leads: Mapping[int, int] = field(default_factory=dict)
+    # The lives of Killer before the visit, and the points that Gotcha counts to and that
+    # the player lacked before it.
     lives: int | None = None
     goal: int | None = None
+    lacked: int | None = None
     # The darts of the player in the match before the visit.
     darts: int = 0
     # What the match and the evening brought the player before, and the points of the
@@ -305,11 +316,13 @@ class Seen:
 
     @cached_property
     def wrong(self) -> bool:
-        """What the darts hit went wrong in the game: nothing to cheer about."""
+        """What the darts hit went wrong in the game, or brought nothing there: nothing
+        to cheer about, however well they were thrown. A cheer would say that they
+        counted. In Golf, a visit is worth its strokes, and a missed hole the most."""
+        worth = 0 if self.worth is None else self.worth.value
         return (
             self.bust
-            or (self.sums and not self.scored)
-            or (self.kind == "golf" and self.scored == MISSED_HOLE)
+            or (worth == MISSED_HOLE if self.kind == "golf" else worth <= 0)
             or bool(self.effect("score_halved"))
             or self.lost_own_life
         )
@@ -390,27 +403,41 @@ class Seen:
 
     @cached_property
     def tries(self) -> int:
-        """How many darts were thrown at a double, also of a visit with fewer than
-        three."""
-        return sum((aimed or "").startswith(DOUBLES) for aimed in self.aims)
+        """How many darts were thrown at a double that ends the leg, also of a visit with
+        fewer than three."""
+        return len(self._last_darts)
+
+    @cached_property
+    def _last_darts(self) -> list[int]:
+        """The darts that a double or the bullseye would have ended the leg with. One that
+        only leaves such a double is none of them, as the bullseye is with 132 left."""
+        found, left = [], (self.lacked if self.start is None else self.start) or 0
+        for at, aimed in enumerate(self.aims):
+            if at and aimed != ANY_DOUBLE:
+                # Until a double begins the leg, no dart counts.
+                left -= self.each[at - 1]
+            if (double := aimed_at(left)) and aimed in (double, ANY_DOUBLE):
+                found.append(at)
+        return found
 
     @cached_property
     def at_doubles(self) -> list[int]:
-        """The darts that a double or the bullseye would have ended the leg with."""
-        if self.start is None or not self.known:
-            return []
-        return [
-            at
-            for at, aimed in enumerate(self.aims)
-            if (aimed or "").startswith(DOUBLES)
-        ]
+        """These of a visit of X01 with three darts that everybody knows."""
+        return self._last_darts if self.start is not None and self.known else []
+
+    @property
+    def off_doubles(self) -> int:
+        """The darts at one that missed in X01, also in a visit that another dart ended."""
+        return 0 if self.start is None else max(0, self.tries - self.won)
 
     @cached_property
     def wire(self) -> bool:
-        """A dart just beside the double that it was thrown at."""
+        """A dart just beside the double that it was thrown at; before a double begins
+        the leg, any of them does."""
         darts = list(zip(self.places, self.known, self.aims, strict=False))
         return any(
             place is not None
+            and aimed != ANY_DOUBLE
             and bed != aimed
             and _beside(place, str(aimed)) * RADIUS_MM <= WIRE_MM
             for place, bed, aimed in (darts[at] for at in self.at_doubles)
@@ -684,6 +711,8 @@ TRICKS: dict[str, Trick] = {
 
 # The one that comes because it went wrong: neither a cheer nor teasing.
 COMFORT = "cheer_up"
+# These cheer about something else than what the darts of the visit brought.
+ANYWAY = (COMFORT, "nine_lives")
 # The one that everybody at a board waits for: the first of an evening gives way to no
 # other one that is as rare.
 CLASSIC = "breakfast"
@@ -703,7 +732,7 @@ def found(seen: Seen) -> list[str]:
     names = [
         name
         for name, trick in TRICKS.items()
-        if trick.when(seen) and (trick.mood not in unfit or name == COMFORT)
+        if trick.when(seen) and (trick.mood not in unfit or name in ANYWAY)
     ]
     return sorted(names, key=lambda name: -TRICKS[name].rarity)
 
@@ -732,18 +761,23 @@ class Tricks:
         thrown = random.Random(f"{self.seed}.{visit}")
         return Rolls(*(thrown.random() for _ in Rolls._fields))
 
+    @only_talks(Story)
     def story(self, match: int, seat: int) -> Story:
         """What the match brought the player of this seat."""
         known = match == self.match and seat <= len(self.stories)
         return self.stories[seat - 1] if known else Story()
 
-    def before(self, match: int, seat: Seat, now: datetime) -> dict[str, Any]:
+    def before(self, match: int, leg: int, seat: Seat, now: datetime) -> dict[str, Any]:
         """What a visit has to know of those before it, for Seen."""
         going = match == self.match
+        own = self.story(match, seat.place + 1)
+        if own.leg != leg:
+            # Nobody is behind any more once another leg begins.
+            own = replace(own, behind=0, worst=0, chased={})
         last_at = self.evening.last_at
         last = last_at.astimezone(now.tzinfo) if last_at else now
         return {
-            "own": self.story(match, seat.place + 1),
+            "own": own,
             "evening": self.evening.share(seat, now),
             "together": self.evening.everybody(now),
             "rival": self.last_points
@@ -752,6 +786,7 @@ class Tricks:
             "past_midnight": going and now.hour < MORNING and last.date() < now.date(),
         }
 
+    @only_talks(nothing)
     def of(self, seen: Seen) -> dict[str, Any] | None:
         """The trick that a visit brings, as its fact tells it, or None."""
         rolls = self.rolls(seen.visit)
@@ -859,6 +894,7 @@ class Tricks:
 
     # -- the visits that are booked ------------------------------------------------
 
+    @only_talks(nothing)
     def book(
         self,
         seen: Seen,
@@ -922,12 +958,13 @@ class Tricks:
         for kind in seen.kinds:
             own.had[kind] = 1
         ahead = seen.ahead
-        if ahead is None or ahead >= 0 or seen.won:
-            own.behind = own.worst = 0
-        elif own.leg != seen.leg:
-            own.behind, own.worst = 1, -ahead
-        else:
+        ends = ahead is None or ahead >= 0 or seen.won
+        if ends or own.leg != seen.leg:
+            own.behind, own.worst, own.chased = 0, 0, {}
+        if ahead is not None and not ends:
             own.behind, own.worst = own.behind + 1, max(own.worst, -ahead)
+            for seat, lead in seen.leads.items():
+                own.chased[str(seat)] = max(own.chased.get(str(seat), 0), lead)
         own.leg = seen.leg
         own.last_life = own.last_life + 1 if seen.lives == 1 else 0
         for lost in seen.effect("life_lost"):
@@ -936,15 +973,28 @@ class Tricks:
                 if own.grudge == lost["seat"]:
                     own.grudge = 0
 
+    @only_talks(nothing)
+    def leg_again(self, leg: int) -> None:
+        """A leg starts again under its number: nobody was behind in it yet."""
+        for own in self.stories:
+            own.leg = 0 if own.leg == leg else own.leg
+
+    @only_talks(nothing)
     def leave(self, seat: int) -> None:
         """A player left the match: those behind move up."""
         del self.stories[seat - 1 : seat]
         self.last_seat = 0
         for own in self.stories:
             own.grudge = 0 if own.grudge == seat else own.grudge - (own.grudge > seat)
+            own.chased = {
+                str(int(other) - (int(other) > seat)): lead
+                for other, lead in own.chased.items()
+                if int(other) != seat
+            }
 
     # -- stored data -----------------------------------------------------------------
 
+    @only_talks(dict)
     def stored(self) -> dict[str, Any]:
         return {
             "seed": self.seed,
@@ -954,6 +1004,7 @@ class Tricks:
             "last_points": self.last_points,
         }
 
+    @only_talks(nothing)
     def restore(self, saved: object) -> None:
         """As stored; before there were tricks, nothing was."""
         data = saved if isinstance(saved, dict) else {}

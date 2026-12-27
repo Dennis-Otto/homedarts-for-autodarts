@@ -1,0 +1,58 @@
+"""Whatever the caller claims is true: whole evenings of a few who know each other, and
+every saying of them, in every language, against the diary of the referee.
+
+They win, lose and draw, play again, rest, go home and come back, are renamed, play the bot
+or as guests, and what goes wrong on an evening goes wrong here. What each line claims is in
+tests/claims.py. `CLAIMS=100 pytest tests/test_claims.py --timeout=900` plays a hundred of
+these evenings, to hunt for a claim that nobody has doubted yet.
+"""
+
+import os
+import random
+
+import pytest
+
+from .claims import HOST, LINES, MOMENTS, STATES, UNCHECKED, VALUES, WALKS
+from .evenings import Evening
+from .local_helpers import board, setup_local
+
+SEEDS = range(1, 1 + int(os.environ.get("CLAIMS", "8")))
+
+
+@pytest.fixture(autouse=True)
+def no_tricks():
+    """Here, the small surprises come as well: they must not disturb a game."""
+
+
+@pytest.fixture(autouse=True)
+def no_sayings():
+    """Here, he speaks."""
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+async def test_whatever_the_caller_claims_is_true(
+    hass, aioclient_mock, hass_storage, freezer, media, seed
+):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    rng = random.Random(f"claims {seed}")
+    evening = Evening(
+        hass, aioclient_mock, entry, freezer, rng, generation=rng.choice((1, 2))
+    )
+    evening.backups = True
+    await evening.listen_to_the_host(3, visits=60)
+    assert evening.claims.total() > 2
+
+
+def test_every_word_says_what_it_claims():
+    """A new moment, or a new word of `when`, needs its line in tests/claims.py."""
+    for line in LINES.values():
+        if line["moment"] == "host_break":
+            continue
+        if line["moment"] == "host_walkon":
+            assert {*line.get("when", "").split()} <= WALKS.keys(), line
+            continue
+        hosts = line["moment"].startswith("host_")
+        assert hosts or line["moment"] in {*MOMENTS, *UNCHECKED}, line
+        for word in line.get("when", "").split():
+            name, _, value = word.partition("=")
+            assert name in (VALUES if value else HOST if hosts else STATES), line

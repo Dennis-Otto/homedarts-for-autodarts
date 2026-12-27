@@ -11,6 +11,9 @@
  * which any other call and the next dart cut off, where the speaker can be stopped. One that Home
  * Assistant is still saying in one go doesn't hold up the others, and comes by itself after them.
  *
+ * Whoever walks on before a match does so in a play of their own, as all of them would be too long for one: it
+ * ends with the crowd, and the next one waits for that. The march stays away, as all music that goes round.
+ *
  * The victory in a match is one play as well, with the blow, the crowd and the band, see direction.js.
  * The music under the end of a match never goes to a speaker: it would come seconds late, break off
  * after the dart that it has to be silent for, and each call would end it.
@@ -19,9 +22,10 @@
  * nothing else for long: once that takes too much, it begins at once, with its sound here.
  */
 
-import { factsTold, fills, fresh, passed, passes, untrue } from "./caller-queue.js";
-import { callerAudio, callerVoice, COMMA, CROWD, FULL_STOP, readyCrowd } from "./caller-voice.js";
-import { isOver } from "./direction.js";
+import { factsTold, fills, fresh, isOpening, passed, passes, queue, untrue } from "./caller-queue.js";
+import { callerAudio, callerVoice, CROWD, FULL_STOP, inTime, ROAR } from "./caller-voice.js";
+import { CHEERS, isOver } from "./direction.js";
+import { COMMA } from "./joints.js";
 
 // Up to this delay a call keeps up with the darts, and up to the second one it is heard before the
 // next player has thrown, in milliseconds.
@@ -36,12 +40,15 @@ const PATIENCE = { fast: 800, usual: 3000, lasting: 8000 };
 const FILM = { busy: 1500, all: 4000, answer: 400 };
 // What comes within so many milliseconds is one play: a film begins a moment after its call.
 const GATHER = 60;
-// The pauses within a call and after it, in milliseconds.
-const PAUSES = { part: COMMA * 1000, call: FULL_STOP * 1000 };
+// The pause after a call, in milliseconds.
+const AFTER_CALL = FULL_STOP * 1000;
 // How long a page that doesn't lead waits besides the delay of the speaker, for the way there.
 const ON_THE_WAY = 150;
 // The rest of a sound that isn't worth being stopped, in milliseconds.
 const REMNANT = 500;
+// So long before a play has to begin, it stops waiting for a sound that this page brings, in milliseconds:
+// the words come in any case.
+const WITHOUT = 400;
 // When a page asks again that Home Assistant had no answer for, such as while it starts: at first
 // and at the latest, in milliseconds.
 const ASKS = { first: 2000, last: 60_000 };
@@ -50,6 +57,8 @@ const ASKS = { first: 2000, last: 60_000 };
 const TOO_LATE = ["late", "busy"];
 
 const lasts = ({ kind }) => LASTING.includes(kind);
+// Whether somebody walks on, unlike whoever is there already and is only named.
+const enters = ({ call }) => call.kind === "walk" && !call.walk.here;
 // What is over with the next dart of the same visit.
 const quick = ({ kind }, darts) => kind === "dart" || (kind !== "saying" && passes(kind) && darts > 0);
 
@@ -126,7 +135,8 @@ export class SpeakerTurns {
     const ended = ({ call: { victory } }) => victory !== undefined && (victory !== state.match || !isOver(state));
     if (this.fading?.ends > Date.now() && this.fading.items.some(ended)) this.fade();
     if (calls.length) this.make();
-    for (const call of calls) this.waiting.push({ state, call, cue, facts: factsTold(news, call), at: Date.now() });
+    if (calls.some(({ kind }) => kind === "opening")) this.reopen();
+    for (const call of calls) queue(this.waiting, { state, call, cue, facts: factsTold(news, call), at: Date.now() });
     if (calls.length) this.gather();
   }
 
@@ -135,6 +145,15 @@ export class SpeakerTurns {
     this.make();
     this.waiting.push({ state: null, call, cue, facts: [], at: Date.now() });
     this.gather();
+  }
+
+  // A match has one opening, see CallerQueue.reopen. What came with the last one in one play is said again.
+  reopen() {
+    this.waiting = this.waiting.filter((item) => !isOpening(item));
+    const { items = [] } = this.playing ?? {};
+    if (!items.some(isOpening)) return;
+    this.waiting.unshift(...items.filter((item) => !isOpening(item)));
+    this.hush();
   }
 
   // Whether somebody still wants to hear a play, or a call of it. It goes with whatever took it back, and a
@@ -157,7 +176,9 @@ export class SpeakerTurns {
   wait(told) {
     const { playing } = this;
     clearTimeout(playing.timer);
-    playing.free = this.host.yields() && playing.items.length ? told + PAUSES.call : playing.ends;
+    // The next one walks on once the crowd has had its time.
+    const rests = playing.items.some(enters) ? CHEERS - this.host.delay() : 0;
+    playing.free = this.host.yields() && playing.items.length ? told + Math.max(AFTER_CALL, rests) : playing.ends;
     playing.timer = setTimeout(() => {
       this.playing = null;
       this.fading = playing;
@@ -195,6 +216,9 @@ export class SpeakerTurns {
   async send() {
     if (this.playing || this.gathering) return;
     const items = this.waiting.splice(0).filter(fresh);
+    // Whoever walks on begins a play.
+    const next = items.findIndex((item, index) => index > 0 && enters(item));
+    if (next > 0) this.waiting = items.splice(next);
     const sounds = this.sounds.splice(0);
     if (!items.length && !sounds.length) return;
     const never = Infinity;
@@ -228,8 +252,8 @@ export class SpeakerTurns {
     const begins = Date.now() + answer.delay;
     const { told = never, spoken, length } = answer;
     Object.assign(playing, { heard: begins, told: begins + told, spoken: begins + spoken, ends: begins + length });
-    // What comes by itself lets the crowd be heard, and is no older for that.
-    for (const item of comes) item.at = playing.ends;
+    // What comes by itself lets the crowd be heard, and is no older for that, nor is what waits for a walk-on.
+    for (const item of playing.items.some(isOpening) ? this.waiting : comes) item.at = playing.ends;
     if (comes.length) this.wait(playing.ends);
     else this.wait(this.waiting.length ? Math.min(playing.told, playing.spoken) : playing.spoken);
   }
@@ -288,31 +312,6 @@ export class SpeakerTurns {
   }
 }
 
-// A sound that the page made, as a file: one channel of 16 bits.
-export function wavOf(buffer) {
-  const { sampleRate: rate, length, numberOfChannels: count } = buffer;
-  const channels = Array.from({ length: count }, (_, index) => buffer.getChannelData(index));
-  const file = new DataView(new ArrayBuffer(44 + length * 2));
-  const words = (at, text) => [...text].forEach((letter, index) => file.setUint8(at + index, letter.charCodeAt(0)));
-  words(0, "RIFF");
-  file.setUint32(4, 36 + length * 2, true);
-  words(8, "WAVEfmt ");
-  file.setUint32(16, 16, true);
-  file.setUint16(20, 1, true);
-  file.setUint16(22, 1, true);
-  file.setUint32(24, rate, true);
-  file.setUint32(28, rate * 2, true);
-  file.setUint16(32, 2, true);
-  file.setUint16(34, 16, true);
-  words(36, "data");
-  file.setUint32(40, length * 2, true);
-  for (let index = 0; index < length; index += 1) {
-    const value = channels.reduce((sum, data) => sum + data[index], 0) / count;
-    file.setInt16(44 + index * 2, Math.max(-1, Math.min(1, value)) * 32767, true);
-  }
-  return file.buffer;
-}
-
 export const SILENT_SPEAKER = Object.freeze({
   chosen: false,
   names: [],
@@ -321,6 +320,7 @@ export const SILENT_SPEAKER = Object.freeze({
   on: false,
   everything: false,
   words: false,
+  engine: false,
   aloud: false,
   delay: 0,
   stops: false,
@@ -328,8 +328,7 @@ export const SILENT_SPEAKER = Object.freeze({
   leads: false,
 });
 const UNKNOWN = "unknown_sound";
-const crowdSound = async () => wavOf(await readyCrowd());
-const ROAR = { sounds: [{ sound: crowdSound, volume: CROWD }] };
+const CHEERED = { sounds: [{ file: ROAR, volume: CROWD }] };
 // What the scoreboards of a page can, each for itself.
 const CAN = ["caller", "words", "sayings"];
 
@@ -346,8 +345,8 @@ export function sheetOf(cues) {
     all.starts.push(length);
     if (length) all.voice[length - 1].rest_after += waits;
     else all.voice_at = waits;
-    const rests = (index) => (index < voice.length - 1 ? PAUSES.part : PAUSES.call);
-    all.voice.push(...voice.map((part, index) => ({ rest_after: rests(index), ...part })));
+    const rests = (index, pause) => (index < voice.length - 1 ? Math.round(pause * 1000) : AFTER_CALL);
+    all.voice.push(...voice.map(({ pause = COMMA, ...part }, index) => ({ rest_after: rests(index, pause), ...part })));
     if (voice.length) all.about = about;
     if (sounding) all.sounds = sounds.map(({ after = 0, ...sound }) => (after + length ? { ...sound, after: after + length } : sound));
   }
@@ -366,6 +365,8 @@ class PageSpeaker {
     this.stopping = null;
     this.again = null;
     this.connection = null;
+    // Who can walk on here, as Home Assistant knows it.
+    this.showing = "";
     // The names of the sounds that this page has brought, by what makes them.
     this.brought = new WeakMap();
     // The moments whose sound is on its way, as another card of the page may show them, too.
@@ -396,6 +397,11 @@ class PageSpeaker {
     return this.asked !== null && this.told === SILENT_SPEAKER;
   }
 
+  // Who can walk on here before a match, by the seats, on any scoreboard of the page.
+  get walkers() {
+    return [...new Set([...this.cards.values()].flatMap(({ show = [] }) => show))].sort((one, other) => one - other);
+  }
+
   // A scoreboard comes, or something about it changed. All of them share one line to Home Assistant,
   // which hears what they can do together.
   come(card, hass, can) {
@@ -418,7 +424,10 @@ class PageSpeaker {
     const visible = document.visibilityState !== "hidden";
     const message = { type: "homedarts/speaker", device_id: this.board, ...can, sound, visible };
     const asked = JSON.stringify(message);
-    if (this.asked === asked) return;
+    if (this.asked === asked) {
+      this.tellWalkers();
+      return;
+    }
     this.asked = asked;
     clearTimeout(this.again);
     const hears = (told) => {
@@ -429,7 +438,11 @@ class PageSpeaker {
       else if (!told.leads) this.turns.clear();
       for (const one of [...this.cards.keys()]) one.heard(muted);
     };
-    const line = this.stop().then(() => this.connection.subscribeMessage(hears, message, { resubscribe: false }));
+    const line = this.stop().then(() => {
+      const show = this.walkers;
+      this.showing = show.join();
+      return this.connection.subscribeMessage(hears, { ...message, show }, { resubscribe: false });
+    });
     this.stopping = line.catch(() => {
       // Home Assistant may still be starting. An integration of before the speakers never answers.
       if (this.asked === asked) {
@@ -440,6 +453,15 @@ class PageSpeaker {
       }
       return null;
     });
+  }
+
+  // Somebody else can walk on now, as others play. The line stays as it is for that: no other page takes the
+  // lead, and a bot goes on waiting.
+  tellWalkers() {
+    const show = this.walkers;
+    if (this.showing === show.join()) return;
+    this.showing = show.join();
+    this.ask({ type: "homedarts/speaker_show", show }).catch(() => {});
   }
 
   // Home Assistant is there again, and knows nothing of the line of before, whose number may be that
@@ -474,14 +496,15 @@ class PageSpeaker {
 
   async play(items, sounds, until, counts = () => true) {
     const calls = items.map(({ call }) => call);
-    const cues = await Promise.all(items.map(({ call, cue }, index) => (call.kind === "fanfare" ? ROAR : cue(call, calls.slice(0, index)))));
+    const cues = await Promise.all(items.map(({ call, cue }, index) => (call.kind === "fanfare" ? CHEERED : cue(call, calls.slice(0, index)))));
     const later = items.filter((_, index) => cues[index].later);
     const { voice, voice_at, sounds: behind, about, starts } = sheetOf(cues);
     const saying = items.findIndex((item) => fills(item) && !later.includes(item));
     // The sound of a film takes the place of the crowd and the band, as on the screen.
     const wanted = sounds.length ? sounds.map(({ sound }) => ({ sound })) : behind;
     const send = async () => {
-      const heard = await Promise.all(wanted.map(({ sound, ...how }) => this.source(sound ?? how).then((from) => from && { ...how, ...from })));
+      const found = ({ sound, ...how }) => inTime(this.source(sound ?? how), until - WITHOUT - Date.now()).then((from) => from && { ...how, ...from });
+      const heard = await Promise.all(wanted.map((one) => found(one).catch(() => null)));
       const there = heard.filter(Boolean);
       // An engine took its time for a sentence, and meanwhile somebody threw.
       if (!counts()) return { played: false, why: "late" };
@@ -525,11 +548,6 @@ class PageSpeaker {
     } catch {
       return null;
     }
-  }
-
-  // The crowd is there before the first 180 is.
-  ready() {
-    if (this.told.leads && this.told.on && this.told.everything) this.source(crowdSound);
   }
 
   // Somebody has heard enough of what it says.

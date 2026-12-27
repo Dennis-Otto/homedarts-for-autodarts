@@ -61,8 +61,10 @@ from .brackets import (
     shifted,
     snake,
 )
+from .ceremony import Tour
 from .cricket import CRICKET_GAMES, marks_per_round
 from .errors import ActionRefused
+from .host import Hall
 from .moments import parse_moment
 from .practice import (
     GAMES,
@@ -167,6 +169,9 @@ NAMED_STAGES = (
     GRAND_FINAL,
     GRAND_FINAL_RESET,
 )
+# The matches in which the tournament is won. The second one of a double elimination, right
+# after its grand final, is opened by nobody: everybody is still there.
+FINALS = (KNOCKOUT_STAGES[0], GRAND_FINAL)
 # The states of the tournament sensor: the stage being played.
 STATES = [
     "no_tournament",
@@ -756,15 +761,13 @@ class Tournament:
 
     def _late_seeds(self) -> list[int]:
         """The seeds that a player who comes late can take: those of the byes, from
-        the opponent with the lowest seed on. A full bracket gets twice the places, in
-        which everybody has a bye but the opponent of the newcomer: the matches after
-        that round are those of the bracket before."""
+        the opponent with the lowest seed on. Where none of them is free any more, the
+        bracket gets twice the places, in which everybody has a bye but the opponent of
+        the newcomer: the matches after that round are those of the bracket before."""
         count = len(self.players)
         if self.format not in (KNOCKOUT, DOUBLE_KNOCKOUT):
             return [count]
-        size = bracket_size(max(self.seeds) + 1)
-        if count == size:
-            size *= 2
+        size = min(2 * bracket_size(max(self.seeds) + 1), bracket_size(self.most))
         return [seed for seed in range(size) if seed not in self.seeds]
 
     def _drawn_anew(self, saved: dict[str, Any], at: str) -> Tournament | None:
@@ -1430,6 +1433,8 @@ class TournamentDirector:
         self.tournament: Tournament | None = None
         # The practice settings from before the tournament being played.
         self.saved: dict[str, Any] | None = None
+        # Who has walked on in it. After a restart, everybody may once more.
+        self.hall = Hall()
 
     @property
     def waiting(self) -> bool:
@@ -1615,6 +1620,7 @@ class TournamentDirector:
             best_of=self.setup.best_of,
             points=self.setup.points,
         )
+        self.hall = Hall()
         # The settings to go back to: those before an earlier tournament, if
         # the practice game has not gone back to them yet.
         self.saved = practice.resume or practice.settings()
@@ -1983,7 +1989,7 @@ class TournamentDirector:
                     "name": name,
                     "walkovers": sum(match.walkover for match in tournament.matches)
                     - before,
-                    "withdrawn": self._withdrawn(tournament),
+                    "withdrawn": self.withdrawn(tournament),
                 },
             )
         ]
@@ -2034,7 +2040,7 @@ class TournamentDirector:
                     "name": name,
                     "returned": player is not None,
                     "players": list(self.tournament.players),
-                    "withdrawn": self._withdrawn(self.tournament),
+                    "withdrawn": self.withdrawn(self.tournament),
                 },
             )
         ]
@@ -2052,8 +2058,14 @@ class TournamentDirector:
         else:
             practice.hold = True
 
+    @property
+    def begun(self) -> bool:
+        """Whether a match of the tournament was played to its end."""
+        matches = self.tournament.matches if self.tournament else []
+        return any(match.played and not match.walkover for match in matches)
+
     @staticmethod
-    def _withdrawn(tournament: Tournament) -> list[str]:
+    def withdrawn(tournament: Tournament) -> list[str]:
         """The names of the players who left, in that order."""
         return [tournament.players[item.player] for item in tournament.withdrawals]
 
@@ -2092,6 +2104,22 @@ class TournamentDirector:
     def due_at(self, board: str | None = None) -> datetime | None:
         """When the next match of a board is due; None without a pause."""
         return self._due_at(self._seat(board))
+
+    def final(self, board: str | None = None) -> bool:
+        """Whether the match that a board plays, or plays next, is the final."""
+        tournament = self.tournament
+        if tournament is None or tournament.status == FINISHED:
+            return False
+        return tournament.matches[self._shown(self._seat(board))].stage in FINALS
+
+    def tour(self, board: str | None) -> Tour:
+        """What the host has to know once a match of a board is over, while a tournament
+        goes on."""
+        tournament = self.tournament
+        if tournament is None or tournament.status == FINISHED:
+            return Tour()
+        pause, until = self.setup.pause, self.due_at(board)
+        return Tour(runs=True, until=until, pause=pause, final=self.final(board))
 
     def due(self, now: datetime, board: str | None = None) -> bool:
         return (at := self.due_at(board)) is not None and at <= now
@@ -2231,7 +2259,7 @@ class TournamentDirector:
             "third_place": tournament.third_place,
             "seed": tournament.seed,
             "players": list(tournament.players),
-            "withdrawn": self._withdrawn(tournament),
+            "withdrawn": self.withdrawn(tournament),
             # Who may still have a match to play, and so can leave.
             "active_players": [
                 name

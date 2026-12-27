@@ -12,9 +12,9 @@ const { joy, tight, TICK } = await import("../../tools/sounds/band.mjs");
 const { convolve, dice, loudness, note, RATE, Track } = await import("../../tools/sounds/dsp.mjs");
 const { cheer } = await import("../../tools/sounds/crowd.mjs");
 const { brass } = await import("../../tools/sounds/music.mjs");
-const { COMING, made, makeAll, pack, samples, SEAM, shipped, SOUNDS, sources, VOICE } = await import("../../tools/sounds/make.mjs");
+const { made, makeAll, pack, samples, SEAM, shipped, SOUNDS, sources, VOICE } = await import("../../tools/sounds/make.mjs");
 const { loadCards } = await import("./dom.mjs");
-const { BANDS } = await loadCards();
+const { BAND_BEHIND, BANDS, BEHIND, soundsOfShow, victorySheet, WALK_ON } = await loadCards();
 
 const { sources: madeOf, files } = JSON.parse(readFileSync(new URL("../../tools/sounds/made.json", import.meta.url), "utf-8"));
 const FRONTEND = new URL("../../custom_components/homedarts/frontend/", import.meta.url);
@@ -31,8 +31,11 @@ test("the sounds that ship are those that the code makes", () => {
   assert.deepEqual(there, Object.keys(SOUNDS).map((name) => `desk-${name}.mp3`).sort());
   assert.deepEqual(Object.keys(files).sort(), Object.keys(SOUNDS).sort());
   for (const [name, { sha256 }] of Object.entries(files)) assert.equal(shipped(name).sha256, sha256, name);
-  // All of them together come while somebody throws, also over a slow Wi-Fi.
-  assert.ok(Object.keys(SOUNDS).reduce((sum, name) => sum + shipped(name).bytes, 0) < 700_000);
+  // What a leg or the beginning of a match needs comes while somebody throws, also over a slow Wi-Fi.
+  const size = (names) => names.reduce((sum, name) => sum + shipped(name.replace(/^desk-|\.mp3$/g, "")).bytes, 0);
+  const show = { closes: true, progress: 1, tension: 1 };
+  for (const piece of BANDS.keys()) assert.ok(size(soundsOfShow(show, piece)) < 400_000);
+  assert.ok(size(WALK_ON) < 250_000);
 });
 
 test("a loop has a little of itself at both ends, and goes round without a seam", () => {
@@ -70,6 +73,25 @@ test("the band is no louder than the voice before it, also with the crowd behind
   }
 });
 
+test("the hit and the crowd for whoever walks on are no louder than their name", () => {
+  const crowd = made(SOUNDS["cheer-big"]);
+  for (const name of ["button", "button-high"]) {
+    const both = made(SOUNDS[name]);
+    for (const side of ["left", "right"]) both[side] = both[side].map((value, n) => value + (crowd[side][n] ?? 0));
+    assert.ok(loudness(both) <= VOICE + 0.5, `${name}: ${loudness(both)}`);
+  }
+});
+
+test("whatever lies behind a word is more than 20 dB below it, and the band more than 25", () => {
+  const below = (name, share) => VOICE - SOUNDS[name].level - 20 * Math.log10(share);
+  for (const name of ["march", "tight", "cheer", "cheer-big"]) assert.ok(below(name, BEHIND) > 20, `${name}: ${below(name, BEHIND)}`);
+  for (const name of ["triumph", "shuffle", "anthem"]) assert.ok(below(name, BAND_BEHIND) > 25, `${name}: ${below(name, BAND_BEHIND)}`);
+  for (const piece of BANDS.keys()) {
+    const band = victorySheet([{}], true, { size: "whole", piece }).sounds.find(({ file }) => file === BANDS[piece].file);
+    assert.equal(band.behind, BAND_BEHIND);
+  }
+});
+
 test("the desk ends a piece early where one of its parts rings out, and not in the middle of a note", () => {
   for (const { file, short, middle } of BANDS) {
     const track = SOUNDS[file.replace(/^desk-|\.mp3$/g, "")].make();
@@ -87,9 +109,9 @@ test("the desk ends a piece early where one of its parts rings out, and not in t
 });
 
 test("the band plays its pieces, each from its beginning to its end", () => {
-  const played = Object.values({ ...SOUNDS, ...COMING }).map(({ make }) => make());
+  const played = Object.values(SOUNDS).map(({ make }) => make());
   played.forEach(sounds);
-  assert.deepEqual(played.map(({ seconds }) => Math.round(seconds)), [2, 9, 11, 13, 13, 13, 7, 4, 4, 4]);
+  assert.deepEqual(played.map(({ seconds }) => Math.round(seconds)), [2, 9, 11, 13, 13, 13, 7, 2, 4, 4, 4, 4]);
 });
 
 test("the same code makes the same sound every time", () => {
@@ -148,5 +170,5 @@ test("whoever makes one of them writes down what it was made of", () => {
   const { SOUND_RATE: _, ...env } = process.env;
   const { status, stderr } = spawnSync(process.execPath, [fileURLToPath(new URL("../../tools/sounds/make.mjs", import.meta.url)), "bomm"], { env, encoding: "utf-8" });
   assert.equal(status, 1);
-  assert.match(stderr, /No sound is called bomm. There are boom, cheer, tight, triumph, shuffle, anthem./);
+  assert.match(stderr, /No sound is called bomm. There are boom, cheer, tight, triumph, shuffle, anthem, march, roll, button, button-high, cheer-big, cheer-180./);
 });

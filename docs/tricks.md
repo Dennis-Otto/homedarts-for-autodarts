@@ -12,7 +12,7 @@ Most people never throw a 180. But everybody throws 26, hits three doubles by ac
 
 You need to do nothing for it: it works in every game, on phone, tablet and TV, for a beginner as often as for a strong player.
 
-**On this page:** [What you see](#what-you-see) · [How often](#how-often) · [Teasing](#teasing) · [Your own dart](#your-own-dart) · [The tricks](#the-tricks) · [There are more](#there-are-more) · [Your own film](#your-own-film) · [The light joins in](#the-light-joins-in) · [How often, measured](#how-often-measured)
+**On this page:** [What you see](#what-you-see) · [How often](#how-often) · [Teasing](#teasing) · [Your own dart](#your-own-dart) · [Nicknames](#nicknames) · [The tricks](#the-tricks) · [There are more](#there-are-more) · [Your own film](#your-own-film) · [The light joins in](#the-light-joins-in) · [How often, measured](#how-often-measured)
 
 ## What you see
 
@@ -62,7 +62,7 @@ Some tricks wink at darts that went wrong. The joke is on the darts, the wall an
 - **Hardly ever two in a row** with *Normal* and *Rare*: only where the second one comes for the first time in the evening.
 - **More cheers than teasing:** with *Normal* and *Rare*, whoever was teased is cheered before the next one that teases, over the whole evening.
 - **A party is less careful:** with *Party*, a visit that is only good for teasing teases. Where something kind fits as well, that comes first after a tease. Alone at the board, two in five surprises of a beginner tease; whoever minds that takes *Normal*, or switches the teasing off.
-- **No cheer for what went wrong:** three doubles in a bust are no reason to celebrate, and neither is a halved score.
+- **No cheer for what went wrong:** three doubles in a bust are no reason to celebrate, and neither is a halved score. The same goes for darts that bring nothing in the game, however well they were thrown: three bulls while you need a 5 get no cheer, as it would sound as if they had counted. A joke may still come.
 - **After three weak visits in a row** comes something kind, and nothing teases until it goes better.
 - **Don't want any?** Switch off *Also tease about darts that went wrong* (`teasing: false`), for children for example. Everything else stays, but a visit that would have teased then stays without a surprise, now and then also where something kind fits as well.
 
@@ -81,6 +81,20 @@ Every player has a little dart, the hero of these pictures: when you throw somet
 On a phone, the dart stays in sight while you scroll through the choices:
 
 <img src="images/en/dress-dart-phone.png" alt="The editor of a dart on a phone: the dart at the top, the choices below it" width="300">
+
+## Nicknames
+
+Whoever walks on needs a nickname. On the [new game screen](cards.md#new-game-screen) it stands below the name: a tap opens it, for one of your own, and the die beside it rolls another one, as often as you like.
+
+- **It is for the show.** The scoreboard has it small below the name while up to four play, in Cricket up to two, and where the longest one fits beside large points: it is never cut short. Statistics, personal bests and the history keep the name.
+- **The caller calls it over the whole room** as everybody [walks on](scoreboard.md#before-a-match-everybody-walks-on): "Alex! The Kettle!" He does it only as cheekily as everybody in the room wants to hear him.
+- **A guest gets one by itself,** and takes it along to another seat. The next evening brings another.
+- **With a profile, you choose:** nothing stands there until you type one or roll the die. *A new one every evening* is a surprise each time. It holds on every board of your home, also on one that gets to know you later, moves with a new name of the profile, and goes with it. Whoever wants none gets none on the others either.
+- **Some of them know you:** whoever often throws 26, loves one double or wins in the last leg may find that in a roll. Others begin with the letter of the name, and many are pure nonsense.
+- **How cheeky,** the [settings of the caller](scoreboard.md#more-than-numbers-sayings) say: *Nice*, *Cheeky* or *No filter*. While children are playing, and for whoever hears only nice sayings, there are only nice ones, and a cheekier one from another evening doesn't show. None is about looks, origin, religion, gender or health.
+- **What somebody types** counts as cheeky as the caller may be at that moment, so it doesn't show while children are playing either, unless it was typed with only nice ones. HomeDarts doesn't check typed words any further.
+
+They are made at home from lists that each language wrote for itself, and no service on the internet is asked. Only where the caller has a voice of a provider on the internet, that voice gets the nickname to say, as it does the name. In the menu of a profile on the [players card](cards.md#players-card), administrators change a nickname as well.
 
 ## The tricks
 
@@ -201,12 +215,12 @@ What they were, for *Normal* and *Party*; *Chin up!* is the comfort:
 | 50, in a club | 39 % and 32 % | 45 % and 55 % | 15 % and 12 % | 0 % |
 | 85, a strong player | 50 % and 45 % | 43 % and 50 % | 7 % and 4 % | 0 % |
 
-The other games bring about as many. With *Normal*, one in how many visits:
+The other games bring about as many, only Killer and Cricket fewer for a beginner, whose darts often bring nothing there. With *Normal*, one in how many visits:
 
 | Average of the player | 101 | Cricket | Killer | Golf | Halve-It | Baseball | Shanghai |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25, a beginner | 3.5 | 4.1 | 4.2 | 3.9 | 3.5 | 3.6 | 3.5 |
-| 50, in a club | 3.1 | 3.6 | 3.9 | 3.3 | 3.0 | 3.2 | 3.3 |
-| 85, a strong player | 3.4 | 3.4 | 5.0 | 3.1 | 2.7 | 2.8 | 3.0 |
+| 25, a beginner | 3.6 | 4.5 | 5.9 | 3.9 | 3.5 | 3.8 | 3.7 |
+| 50, in a club | 3.2 | 3.6 | 4.6 | 3.3 | 3.0 | 3.2 | 3.4 |
+| 85, a strong player | 3.3 | 3.4 | 4.1 | 3.0 | 2.6 | 2.8 | 2.9 |
 
 In each of them, everybody is cheered more often than teased with *Normal*, a beginner as well.

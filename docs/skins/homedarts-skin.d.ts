@@ -112,6 +112,10 @@ export interface SkinParts {
    * page, after the first drawing of a game, when the browser has nothing else to do. Until its promise is
    * kept, `ui.effects` is `light`; then everything is drawn anew. It isn't called where the show stays
    * light, and is called again after a minute if it failed. Take breaks: a dart that lands meanwhile waits.
+   *
+   * It may give a function that gives everything back, such as a WebGL context: the card calls it a minute after
+   * the last scoreboard of the page has got another skin, or ten minutes after it left the page, and `prepare` again
+   * once somebody comes back to this one.
    * @preview
    */
   prepare(ui: Ui): unknown;
@@ -120,7 +124,7 @@ export interface SkinParts {
    * its sound track. A function makes one: it gives the bytes of a file that browsers can play, such as a WAV,
    * each time that it sounds. The card gets the files together with `prepare`. Play them with `sound` or `ui.play`.
    * A file of up to 64 KB is decoded ahead of time, once the user has switched the sound on, so that a hit comes with its
-   * picture also on a slow tablet.
+   * picture also on a slow tablet. Of the others, the last 20 seconds that sounded stay decoded.
    * @preview
    */
   sounds: { readonly [name: string]: string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>) };
@@ -466,9 +470,17 @@ export interface LivingUi extends Ui {
    * sound with `loop` that still plays doesn't start again, so `update` can ask for it each time; any other one begins
    * anew, such as the hit of a dart right behind the last one. It ends with the scene or the moment, or with `stop()`. `volume` makes it louder or quieter within some seconds, 0.3 if you don't say it.
    * Loops of the same length run in step with each other, whenever each of them is asked for, such as the bass, the
-   * drums and the melody of one piece of music.
+   * drums and the melody of one piece of music. As long as one of them is heard in a scene, HomeDarts keeps its
+   * own music out: the ticking at the end of a match, the march and the band.
    */
   play(sound: string, options?: { loop?: boolean; volume?: number }): { stop(): void; volume(value: number, seconds?: number): void };
+  /**
+   * Says besides whether the sound is music, which HomeDarts takes for granted of one with `loop` and of no other. A
+   * crowd or the rain says `music: false`, and HomeDarts' own music stays in; a tune that plays once and should have
+   * the room to itself, such as one for the walk-on, says `music: true`. In
+   * a moment, it changes nothing, and an older HomeDarts takes no notice of it.
+   */
+  play(sound: string, options: { loop?: boolean; volume?: number; music?: boolean }): { stop(): void; volume(value: number, seconds?: number): void };
   /**
    * Calls `callback` once after so many milliseconds, such as for the next blink of something that is still
    * otherwise. The clock stands still while nobody sees the page, and ends with the scene or the moment, or with
@@ -564,6 +576,14 @@ export interface PageUi extends LivingUi {
    * they are. Give the `starts` as well where somebody has a start score of their own, and take both to `start`.
    */
   arrange(draw: "shuffle" | "partners" | "even" | null, lineup: { players?: string[]; bot?: number | "adaptive"; starts?: number[] }): Lineup;
+  /**
+   * The nicknames of the players of a new game, in the order of `players`, for a page that shows who plays: `null` for
+   * whoever has none. A guest, `""` as in `GameStart`, gets one by itself, for the seat. With `roll`, one of them gets
+   * another one: 0 is the first of `players`. It takes the place of one that somebody typed, so it is for a tap: a
+   * page rolls once for each click in it, while it is open, and otherwise gets the nicknames as they are. The game
+   * that `start` begins shows the same ones.
+   */
+  nicknames(players: string[], options?: { roll?: number }): Promise<(string | null)[]>;
   /**
    * What the new game screen would begin with: the last game with its players and its rules, for `start`, as it is or
    * with another `game`. `null` where nobody may start one.
@@ -827,6 +847,8 @@ export interface Side extends Standing {
 }
 
 export interface Player extends Standing {
+  /** The nickname for the show, such as `Lightning Lisa`, in the language of the game, up to 32 characters; `null` without one and for the bot. It never replaces `name`. */
+  nickname: string | null;
   /** The place in the order of throwing, from 1. It can change when somebody goes home, `key` doesn't. */
   seat: number;
   /** Whether somebody gave the name. `false` for a guest without one and for the bot. */
@@ -1068,7 +1090,10 @@ export interface Dart {
    */
   x: number | null;
   y: number | null;
-  /** It counts nothing: on a number that nobody needs any more, or thrown before the game began. */
+  /**
+   * It counts nothing: on a number that nobody needs any more, thrown before the game began, or in the
+   * bull-off beside the one dart that each player has. Draw it grey, or leave it out.
+   */
   dead: boolean;
 }
 
@@ -1076,12 +1101,14 @@ export interface Dart {
 export interface Visit {
   /** Grows with every visit. The same again when a visit is taken back. */
   id: number;
-  /** What the beds are worth together, whatever the game makes of them. */
+  /** What the beds are worth together, whatever the game makes of them; in the bull-off, that of the one dart that counts. */
   points: number;
   /**
    * What the game counts of it: the points that come off in X01 (0 for a bust), or the points, runs or
-   * strokes that come on; below 0 for a visit that halves the score. `null` where a visit has no such
-   * number: in Cricket (see `marks`), Killer, the bull-off and the training games, and once the match is over.
+   * strokes that come on; below 0 for a visit that halves the score. In a `playoff` of Killer, Round the
+   * World and Gotcha, the points of its beds, which decide there. `null` where a visit has no such number: in
+   * Cricket (see `marks`), Killer before a `playoff`, the bull-off and the training games, and once the match
+   * is over.
    */
   scored: number | null;
   /** The marks in Cricket; `null` elsewhere. */
@@ -1575,6 +1602,12 @@ export interface BullOffGame extends GameBase {
   again: boolean;
   /** The darts in throwing order; after a tie only of those who throw again. */
   throws: BullOffThrow[];
+  /**
+   * Which dart of the visit counts, from 1, as the `dart` of its event: each player has one, the first
+   * that stays in the board. `null` until there is one. Every other one in `darts` is `dead`, and once
+   * the player has thrown another one after it, `note` says why.
+   */
+  dart: number | null;
 }
 
 export interface BullOffThrow {

@@ -5,6 +5,7 @@ Runs in the Playwright container on the demo's Compose network (see browser.sh).
 
 from __future__ import annotations
 
+import array
 import asyncio
 import base64
 import json
@@ -16,6 +17,7 @@ import time
 import tomllib
 import urllib.parse
 import urllib.request
+import wave
 import zipfile
 from collections.abc import Callable
 from contextlib import suppress
@@ -25,6 +27,7 @@ from typing import Any, cast
 from pages import (
     ADD_SPEAKER,
     ADD_VOICE,
+    ANIMATIONS,
     CARDS_DRAWN,
     FRAMES,
     MAKE_FILM,
@@ -98,18 +101,24 @@ SCOREBOARD_STATE = f"""
 () => {{
   const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
   const text = (selector) => root.querySelector(selector)?.textContent ?? null;
+  // A guest has another nickname in every run.
+  const named = (element) => {{
+    const copy = element.cloneNode(true);
+    copy.querySelector('.nick-line')?.remove();
+    return copy.textContent;
+  }};
   return {{
     title: text('.title'),
     banner: root.querySelector('.banner').hidden ? null : text('.banner'),
     players: [...root.querySelectorAll('.player')].map((el) => [
-      el.querySelector('.name').textContent,
+      named(el.querySelector('.name')),
       el.querySelector('.big').textContent,
       el.classList.contains('active'),
     ]),
     route: [...root.querySelectorAll('.main .bed')].map((el) => el.textContent),
     big: text('.single .big'),
     cricket: [...root.querySelectorAll('.cricket tr')].map((row) =>
-      [...row.children].map((cell) => cell.textContent)
+      [...row.children].map(named)
     ),
     darts: [...root.querySelectorAll('.visit .segment')].map((el) => el.textContent),
     scorecard: [...root.querySelectorAll('.scorecard tbody tr')].map((row) =>
@@ -1353,7 +1362,9 @@ def play_comfort(browser: Browser) -> None:
     against = {"players": ["Alex"], "bot_level": 120, "bot_name": "Nora"}
     page.evaluate(CALL_ACTION, ["start_game", {"game": "301", **against}])
     card.locator(".pad").wait_for(timeout=15000)
+    # Somebody without a profile has another nickname in every run.
     names = card.locator(".player .name").all_text_contents()
+    names = [name.split("“")[0].strip() for name in names]
     expected = ["Alex", "Nora (Bot) Level 120"]
     check(names == expected, f"Players against the bot {names}")
     title = card.locator(".pad .section-label").text_content()
@@ -1563,6 +1574,19 @@ def lobby(browser: Browser) -> None:
         players.all_text_contents() == ["Alex", "Sam"],
         f"Players {players.all_text_contents()}",
     )
+    # Alex gets a nickname: one by the die, and then one of his own, which the scoreboard
+    # shows below his name.
+    nick = page.locator(f"{card} .lobby-player .nick").first
+    nick.wait_for(timeout=15000)
+    check(nick.text_content() == "+ Nickname", f"Alex is {nick.text_content()!r}")
+    page.locator(f"{card} .lobby-player .roll-die").first.click()
+    page.locator(f"{card} .lobby-player .nick:not(.none)").wait_for(timeout=15000)
+    nick.click()
+    dialog = page.locator(f"{card} .nick-dialog")
+    dialog.locator("input[type='text']").fill("The Kettle")
+    dialog.locator("[type='submit']").click()
+    dialog.wait_for(state="detached", timeout=15000)
+    check(nick.text_content() == "“The Kettle”", f"Alex is {nick.text_content()!r}")
     pictures = page.locator(f"{card} .lobby-player .avatar").count()
     check(pictures == 2, f"{pictures} pictures of linked players")
     page.locator(f"{card} .lobby .start").click()
@@ -1575,6 +1599,11 @@ def lobby(browser: Browser) -> None:
     check(state["cricket"][0][1:] == ["Alex", "Sam"], f"Scoreboard {state}")
     heads = page.locator(f"{card} .cricket thead .avatar").count()
     check(heads == 2, f"{heads} pictures on the chalkboard")
+    lines = page.locator(f"{card} .cricket thead .nick-line").all_text_contents()
+    check(
+        [line.strip() for line in lines] == ["“The Kettle”", ""],
+        f"The nicknames on the chalkboard are {lines}",
+    )
     legs = page.evaluate(STATE_OF, "practice_legs")
     check(legs in ("2", "2.0"), f"Legs to win a set {legs!r}")
 
@@ -1588,6 +1617,10 @@ def lobby(browser: Browser) -> None:
         f"() => !({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector(\"[data-lobby='end']\")",
         timeout=15000,
     )
+    # Without a nickname again, as it stays with his profile.
+    nick.click()
+    dialog.locator("[data-nick='none']").click()
+    page.locator(f"{card} .lobby-player .nick.none").first.wait_for(timeout=15000)
     page.locator(f"{card} [data-lobby='close']").click()
     page.locator(f"{card} .lobby-cta").wait_for(timeout=15000)
 
@@ -3545,6 +3578,181 @@ PHONE_HEAD = f"""() => {{
 }}"""
 
 
+# A skin with a plain ground and one with a pattern, whose title has a tile of its own.
+HEAD_SKINS = ("homedarts-chalk.js", "homedarts-midnight.js")
+# Phones from the smallest to the largest, with the view that has a bar above it.
+HEAD_PHONES = ((320, 568), (360, 740), (402, 874), (430, 932))
+# What of the head of the scoreboard is cut off, out of its place or on top of something else:
+# the card ends where its edge is, and at the top the bar of Home Assistant lies over it. A
+# button has the ring of its focus around it, four pixels wide.
+HEAD_PROBLEMS = f"""
+() => {{
+  const [bar] = ({find("hui-root")})().map((root) => root.shadowRoot.querySelector('.header').getBoundingClientRect());
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const frame = root.querySelector('ha-card').getBoundingClientRect();
+  const head = root.querySelector('.scoreboard > header');
+  const room = head.getBoundingClientRect();
+  const problems = [];
+  const parts = [...head.querySelectorAll('button, .pill, .title, .meta')]
+    .filter((part) => part.getClientRects().length && getComputedStyle(part).clipPath !== 'inset(50%)')
+    .map((part) => {{
+      const words = document.createRange();
+      words.selectNodeContents(part);
+      const button = part.matches('button');
+      return {{ name: part.className, button, box: (part.matches('.title, .meta') ? words : part).getBoundingClientRect() }};
+    }})
+    .filter(({{ box }}) => box.width > 0);
+  for (const {{ name, button, box }} of parts) {{
+    const ring = button ? 4 : 0;
+    const top = Math.max(frame.top, bar.bottom);
+    if (box.top - ring < top - 0.5) problems.push(`${{name}} is cut off by ${{Math.round(top - box.top + ring)}} px`);
+    if (box.left - ring < frame.left - 0.5 || box.right + ring > frame.right + 0.5) problems.push(`${{name}} runs out of the card`);
+    if (button && (box.top < room.top - 0.5 || box.bottom > room.bottom + 0.5)) problems.push(`${{name}} hangs out of the head`);
+  }}
+  parts.forEach((one, index) => {{
+    for (const two of parts.slice(index + 1)) {{
+      const wide = Math.min(one.box.right, two.box.right) - Math.max(one.box.left, two.box.left);
+      const high = Math.min(one.box.bottom, two.box.bottom) - Math.max(one.box.top, two.box.top);
+      if (wide > 0.5 && high > 0.5) problems.push(`${{one.name}} lies on ${{two.name}}`);
+    }}
+  }});
+  return problems;
+}}
+"""
+
+
+def head_fits(page: Page, state: str) -> None:
+    """The head of the scoreboard is whole in this state on every phone, with the text from the
+    left to the right and the other way round."""
+    for width, height in HEAD_PHONES:
+        page.set_viewport_size({"width": width, "height": height})
+        for direction in ("rtl", "ltr"):
+            page.evaluate("(dir) => { document.documentElement.dir = dir; }", direction)
+            problems = page.evaluate(HEAD_PROBLEMS)
+            where = f"{state} at {width} px, {direction}"
+            check(not problems, f"The head of the scoreboard {where}: {problems}")
+
+
+def head_on_a_phone(browser: Browser) -> None:
+    """Nothing in the head of the scoreboard is cut off on a phone, neither by the edge of the
+    card nor by the bar of Home Assistant, whatever is played and whatever the board looks like;
+    and while a band says that the detection stands still, the status doesn't say it as well."""
+    context = browser.new_context(
+        locale="de-DE",
+        viewport={"width": 402, "height": 874},
+        device_scale_factor=3,
+        is_mobile=True,
+        has_touch=True,
+    )
+    page = context.new_page()
+    page.add_init_script(CAPTURE_ERRORS)
+    page.add_init_script(phone_style(59, 34))
+    page.route(
+        "**/local/*",
+        lambda route: route.fulfill(
+            path=SKINS
+            / urllib.parse.urlsplit(route.request.url).path.rpartition("/")[2]
+        ),
+    )
+    page.goto(f"{HA}/homedarts-auto/scoreboard")
+    card = f"({SCOREBOARD_CARDS})()[0]"
+    root = f"{card}.shadowRoot"
+    page.wait_for_function(f"() => {card}?.shadowRoot?.querySelector('.main')")
+    page.evaluate(
+        "async (skins) => { for (const skin of skins) await import(`/local/${skin}`); }",
+        list(HEAD_SKINS),
+    )
+    page.evaluate(
+        f"() => {card}.setConfig({{ ...{card}._ownConfig, caller: true, caller_tip: false }})"
+    )
+
+    def whole(state: str, shown: str, again: str = "() => {}") -> None:
+        """The head of every look while the card shows this; `again` brings back what a new
+        look has closed."""
+        for look in ("chalk", "midnight", "standard"):
+            page.evaluate(WEAR, look)
+            page.evaluate(again)
+            page.wait_for_function(f"() => {root}.querySelector({shown!r})")
+            head_fits(page, f"{state} with the look {look}")
+
+    def play(game: str, **more: object) -> None:
+        page.evaluate(
+            CALL_ACTION, ["start_game", {"game": game, "players": ["Alex"], **more}]
+        )
+
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    pulled([page])
+    whole("between games", ".lobby-cta")
+    # The title is the name of the board then, which may be a single long word.
+    page.evaluate(
+        f"() => {card}.setConfig({{ ...{card}._ownConfig, title: 'Wohnzimmerdartscheibe' }})"
+    )
+    whole("with a long name of the board", ".lobby-cta")
+    page.evaluate(f"() => {card}.setConfig({{ ...{card}._ownConfig, title: '' }})")
+    whole("on the new game screen", ".lobby", f"() => {card}._openLobby(false)")
+    page.evaluate(f"() => {root}.querySelector('[data-lobby=\"close\"]').click()")
+    play("killer", players=["Alex", "Sam"])
+    whole("in a party game", ".lobby-toggle:not([hidden])")
+
+    # The detection stands still: the band says so, and the head is a row shorter.
+    play("301", players=["Alex", "Sam"])
+    page.wait_for_function(
+        f"() => {root}.querySelector('.title').textContent === '301'"
+    )
+    whole("in a game", ".lobby-toggle:not([hidden])")
+    page.evaluate(CALL_SERVICE, ["switch", "turn_off", "detection"])
+    page.wait_for_function(f"() => {card}._waits?.cause === 'detection'")
+    band = ".waits:not([hidden])"
+    at_once = f"() => {{ const card = {card}; card._waits.since = 0; card._update(); }}"
+    whole("with the detection off", band, at_once)
+    said = page.evaluate(
+        f"""() => {{
+          const root = {root};
+          const pill = root.querySelector('.pill');
+          return {{
+            band: root.querySelector('.waits b').textContent,
+            pill: pill.textContent,
+            seen: pill.getBoundingClientRect().width > 1,
+          }};
+        }}"""
+    )
+    check(
+        said
+        == {"band": "Erkennung gestoppt", "pill": "Erkennung gestoppt", "seen": False},
+        f"Beside the band, the status says {said}",
+    )
+    page.evaluate(CALL_SERVICE, ["switch", "turn_on", "detection"])
+    page.wait_for_function(f"() => {root}.querySelector('.waits').hidden")
+    pulled([page])
+
+    # A leg that is won, and the keypad beside its game.
+    play("101")
+    for count in range(1, 4):
+        control({"event": "Throw detected", "throws": CHECKOUT_101[:count]})
+    whole("after a leg", ".note.won")
+    pulled([page])
+    page.evaluate(
+        CALL_ACTION,
+        ["start_tournament", {"game": "101", "players": ["Alex", "Sam", "Kim"]}],
+    )
+    whole("in a tournament", ".lobby-toggle:not([hidden])")
+    page.evaluate(CALL_ACTION, ["stop_tournament", {}])
+    page.evaluate(CALL_SERVICE, ["switch", "turn_on", "practice_manual_entry"])
+    page.evaluate(f"() => {card}.setConfig({{ ...{card}._ownConfig, keypad: true }})")
+    play("501")
+    whole("with the keypad", ".pad")
+    page.evaluate(CALL_SERVICE, ["switch", "turn_off", "practice_manual_entry"])
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    pulled([page])
+    errors = page_errors(page, [])
+    check(not errors, f"Console problems: {errors}")
+    context.close()
+
+
 def phone_languages(phones: list[Screen]) -> None:
     """The scoreboard during a game on the phones in the other languages: its buttons
     and status take a width of their own in each."""
@@ -3607,6 +3815,34 @@ def waits_for_the_takeout(screens: list[Screen]) -> None:
     )
     after = pages[0].evaluate(SCOREBOARD_STATE)["players"]
     check(after == scores, f"The restart changed the scores {scores} to {after}")
+
+
+# The triple rate of the training cards when every dart was a triple, in each language: the
+# longest figure of their tiles, which the darts of a run show only by chance.
+FULL_RATE = f"""() => ({TRAINING_CARDS})().flatMap((card) => {{
+  const value = card.shadowRoot.querySelector('[data-tile="triple_rate"] .value');
+  if (!value?.getClientRects().length) return [];
+  const before = value.textContent;
+  const text = document.createRange();
+  const wide = ['de', 'en', 'es', 'fr', 'nl'].flatMap((language) => {{
+    value.textContent = card._percent.call({{ _hass: {{ language, locale: {{ language }} }} }}, 100, 1);
+    text.selectNodeContents(value);
+    const [room, needs] = [value.parentElement, text].map((box) => box.getBoundingClientRect().width);
+    return needs > room ? [`${{value.textContent}} takes ${{Math.round(needs)}} px of a tile of ${{Math.round(room)}} px`] : [];
+  }});
+  value.textContent = before;
+  return wide;
+}})"""
+
+
+def full_rate(screens: list[Screen], view: str) -> None:
+    """A triple rate of a hundred percent stays in its tile, on every screen and in every
+    language."""
+    for screen in screens:
+        screen.problems.extend(
+            f"{screen.name} · {view}: {problem}"
+            for problem in screen.page.evaluate(FULL_RATE)
+        )
 
 
 # The head of the scoreboard on a phone on its side: whether the title and the buttons are in one
@@ -3739,6 +3975,7 @@ def screen_views(screens: list[Screen]) -> None:
     for view in views:
         show(pages, f"{HA}/{view}")
         look(screens, view.replace("/", "-"))
+        full_rate(screens, view.replace("/", "-"))
 
     # The views show the scoreboard between games; during one, the new game button
     # and the caller stand beside the status.
@@ -4313,6 +4550,11 @@ EVERY_CALL = f"""() => {{
   const [card] = ({SCOREBOARD_CARDS})();
   card.setConfig({{ ...card._ownConfig, caller: true, call_darts: 'bed', call_route: true }});
 }}"""
+# Without the calls for whoever goes by the words alone, who gets no music below them.
+SHOW_CALLS = f"""() => {{
+  const [card] = ({SCOREBOARD_CARDS})();
+  card.setConfig({{ ...card._ownConfig, call_darts: 'off', call_route: false }});
+}}"""
 CALLER = f"({SCOREBOARD_CARDS})()[0].shadowRoot"
 # The keys of the pad that lie below "Tap for sound", and how many keys there are.
 KEYS_BELOW_HINT = f"""() => {{
@@ -4357,9 +4599,14 @@ SAYING = f"""async (before) => {{
 
 def sayings(browser: Browser) -> None:
     """The caller says something besides the numbers, once the score is said; the next dart ends
-    it, and the thumb beside his button bans it for good. He is the host of the evening, too."""
+    it, and the thumb beside his button bans it for good. He is the host of the evening, too, and
+    calls everybody to the board, with a band."""
     page, problems = open_view(
-        browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=STAND_IN_VOICE
+        browser,
+        "scoreboard",
+        SCOREBOARD_CARDS,
+        ".caller-toggle",
+        script=STAND_IN_VOICE + SOUNDS_HEARD,
     )
     # Whoever was teased in a game of another step would hear nothing now.
     page.evaluate(CALL_ACTION, ["new_evening", {}])
@@ -4418,10 +4665,11 @@ def sayings(browser: Browser) -> None:
     check(saying is not None, "The caller has nothing to say to the next one")
     words = saying["say"]
     page.wait_for_function(said, arg=words, timeout=15000)
-    # Another evening: the host welcomes everybody, and then the game begins.
+    # Another evening: the host welcomes everybody, they walk on, and then the game begins.
+    page.evaluate(SHOW_CALLS)
     page.evaluate(CALL_ACTION, ["new_evening", {}])
     page.wait_for_function("() => !speechSynthesis.speaking")
-    page.evaluate("() => { __spoken.length = 0; }")
+    page.evaluate("() => { __spoken.length = 0; __heard.length = 0; }")
     page.evaluate(
         CALL_ACTION, ["start_game", {"game": "301", "players": ["Alex", "Sam"]}]
     )
@@ -4429,11 +4677,15 @@ def sayings(browser: Browser) -> None:
     welcome = page.evaluate(SAYING, saying["fact"])
     check(welcome and welcome["moment"] == "host_welcome", f"He says {welcome}")
     page.wait_for_function(
-        "() => __spoken.some(({ text }) => /game on/i.test(text))", timeout=20000
+        "() => __spoken.some(({ text }) => /game on/i.test(text))", timeout=40000
     )
     heard = page.evaluate("() => __spoken.map(({ text }) => text)")
     begins = next(place for place, one in enumerate(heard) if "ame on" in one)
-    check(heard.index(welcome["say"]) < begins, f"The host said {heard}")
+    order = [heard.index(one) for one in (welcome["say"], "Alex!", "Sam!")]
+    check([*order, begins] == sorted([*order, begins]), f"The host said {heard}")
+    band = page.evaluate(SHOW, ["march", "roll", "cheer-big"])
+    played = [one["name"] for one in page.evaluate(HEARD, band)]
+    check(played == ["march", "roll", "cheer-big"] * 2, f"The band played {played}")
     page.evaluate(
         SET_SAYINGS, {"often": "off", "banned": {settings["banned"][0]: False}}
     )
@@ -4460,15 +4712,15 @@ SOUNDS_HEARD = """
   };
 })();
 """
-# The sounds of the show and how long each lasts, as this browser decodes them. The band has three
-# pieces, all of them as long as this one.
-SHOW = """async () => {
+# These sounds of the show and how long each lasts, as this browser decodes them. The band has
+# three pieces for whoever wins, all of them as long as the first one.
+SHOW = """async (names) => {
   const context = new OfflineAudioContext(1, 1, new AudioContext().sampleRate);
   const seconds = async (name) => {
     const answer = await fetch(`/homedarts/desk-${name}.mp3`);
     return [name, (await context.decodeAudioData(await answer.arrayBuffer())).duration];
   };
-  return Object.fromEntries(await Promise.all(['tight', 'boom', 'cheer', 'triumph'].map(seconds)));
+  return Object.fromEntries(await Promise.all(names.map(seconds)));
 }"""
 # What of the show was heard so far, by the names of the sounds.
 HEARD = """(show) => Object.entries(show).flatMap(([name, seconds]) =>
@@ -4493,7 +4745,7 @@ def end_of_a_match(browser: Browser) -> None:
       card.setConfig({{ ...card._ownConfig, ...options }});
     }}"""
     page.evaluate(configure, {"caller": True})
-    show = page.evaluate(SHOW)
+    show = page.evaluate(SHOW, ["tight", "boom", "cheer", "triumph"])
     check(10 < show["tight"] < 13 and show["boom"] < 4, f"The show lasts {show}")
     names = {"game": "101", "players": ["Alex", "Sam"], "legs": 1}
     page.evaluate(CALL_ACTION, ["start_game", names])
@@ -4590,7 +4842,16 @@ SECONDS_OF = """async (part) => {
   const { hass } = document.querySelector('home-assistant');
   const context = new OfflineAudioContext(1, 1, new AudioContext().sampleRate);
   const urls = [...new Set(__sounds)].filter((url) => url.includes(part));
-  const seconds = async (url) => (await context.decodeAudioData(await (await hass.fetchWithAuth(url.replace(location.origin, ""))).arrayBuffer())).duration;
+  // What can't be decoded says what came in its place.
+  const seconds = async (url) => {
+    const answer = await hass.fetchWithAuth(url.replace(location.origin, ""));
+    const sound = await answer.arrayBuffer();
+    const { byteLength: size } = sound;
+    return context.decodeAudioData(sound).then(
+      ({ duration }) => duration,
+      (error) => Promise.reject(new Error(`${url}: ${answer.status}, ${size} bytes, ${error}`))
+    );
+  };
   return Promise.all(urls.map(seconds));
 }"""
 
@@ -4606,7 +4867,8 @@ NAMELESS = f"""async () => {{
 
 def sayings_of_a_voice(browser: Browser, pack: str, entry: str) -> None:
     """A recorded voice has the sayings, too: the browser really plays them. One with the
-    names of the players is said as a whole by its engine, whose `entry` goes afterwards."""
+    names of the players is said as a whole by its engine, whose `entry` goes afterwards, and so
+    are the names of those who walk on."""
     page, problems = open_view(
         browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=PLAYED_SOUNDS
     )
@@ -4656,13 +4918,16 @@ def sayings_of_a_voice(browser: Browser, pack: str, entry: str) -> None:
         CALL_ACTION, ["start_game", {"game": "301", "players": ["Alex", "Sam"]}]
     )
     page.wait_for_function(
-        "() => __sounds.some((url) => url.includes('/homedarts/takes/'))", timeout=20000
+        "() => new Set(__sounds.filter((url) => url.includes('/homedarts/takes/'))).size > 2",
+        timeout=40000,
     )
-    (lasts,) = page.evaluate(SECONDS_OF, "/homedarts/takes/")
+    lasts = page.evaluate(SECONDS_OF, "/homedarts/takes/")
+    check(len(lasts) == 3, f"The takes last {lasts}")
     page.wait_for_function(
-        "(lasts) => __played.some((played) => Math.abs(played - lasts) < 0.01)",
+        """(lasts) => lasts.every((one) => __played.some((played) => Math.abs(played - one) < 0.01))""",
         arg=lasts,
-        timeout=15000,
+        # The host says who plays, and then both walk on, each for about six seconds.
+        timeout=40000,
     )
     page.evaluate(REMOVE_VOICE, entry)
     page.evaluate(
@@ -4700,7 +4965,11 @@ def caller(browser: Browser) -> None:
     )
     # The label stays "Caller"; the pressed state tells that it is on.
     text = page.evaluate(f"() => {toggle}.textContent")
-    check(text == "🔊Caller", f"Caller after the tap: {text}")
+    drawn = page.evaluate(f"() => {toggle}.querySelector('svg').dataset.sign")
+    check(
+        (text, drawn) == ("Caller", "speaker"),
+        f"Caller after the tap: {text}, {drawn}",
+    )
     page.wait_for_function("() => __spoken.length && !speechSynthesis.speaking")
     # Three darts, one right after the other, that win the leg, and the board is clear.
     darts = ["T20", "S9", "D16"]
@@ -4777,7 +5046,8 @@ def caller(browser: Browser) -> None:
     )
     button = page.locator("homedarts-scoreboard-card .caller-toggle")
     button.click()
-    expect(button).to_have_text("🔇No voice")
+    expect(button).to_have_text("No voice")
+    expect(button.locator("svg")).to_have_attribute("data-sign", "muted")
     better = page.locator("homedarts-scoreboard-card .voice-hint a")
     expect(better).to_have_text("Record a better voice")
     errors = page_errors(page, problems)
@@ -4980,7 +5250,7 @@ def big_moments(browser: Browser) -> None:
     row = panel.locator("[data-play]")
     row.wait_for(timeout=15000)
     text = " ".join(row.inner_text().split())
-    check(text == "▶ 180 points 180.webm", f"The film in the list: {text}")
+    check(text == "180 points 180.webm", f"The film in the list: {text}")
     try:
         # A tap in the list shows it as its moment will.
         layer = card.locator(".show-layer.over-screen video")
@@ -5168,6 +5438,78 @@ SMALL_OR_WIDE = """
 """
 
 
+# A dark skin and a light one, the latter with a pattern below its tiles.
+SHADED_SKINS = """
+() => {
+  const made = { version: '1.0', api: 1, issues: 'https://example.com', settings: [
+    { id: 'led', type: 'select', label: 'LEDs', values: [{ value: 'green', label: 'Green' }], default: 'green' },
+    { id: 'words', type: 'text', label: 'Greeting', default: 'Hello' },
+  ] };
+  (window.homedartsSkins ??= []).push(
+    { ...made, id: 'night', name: 'Night', colors: { background: '#101820', text: '#ffffff', muted: '#b8c4ce', accent: '#ffcc00' } },
+    { ...made, id: 'paper', name: 'Paper', colors: { background: 'linear-gradient(#000, #fff)', text: '#ffffff', tile: '#fff8e7', tileText: '#2b1d0e', accent: '#b3261e' } },
+  );
+}
+"""
+# The texts below an element, also in the shadow roots, that somebody can hardly read: those with
+# a contrast of less than 4.5 to what they lie on, and the pictures of buttons with less than 3.
+# axe-core leaves out what lies on a gradient, here each of its colors counts.
+HARD_TO_READ = """
+(root) => {
+  const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  const read = (color) => {
+    pen.clearRect(0, 0, 1, 1);
+    pen.fillStyle = color;
+    pen.fillRect(0, 0, 1, 1);
+    const [red, green, blue, alpha] = pen.getImageData(0, 0, 1, 1).data;
+    return [red, green, blue, alpha / 255];
+  };
+  const over = ([red, green, blue, alpha], below) => [red, green, blue].map((one, index) => one * alpha + below[index] * (1 - alpha));
+  // The layers of an element, the lowest first, each with the colors that it can have at a place.
+  const layers = ({ backgroundColor, backgroundImage }) => [
+    [read(backgroundColor)],
+    ...(backgroundImage.match(/gradient\\((?:[^()]|\\([^()]*\\))*\\)/g) ?? []).reverse().map((layer) => layer.match(/(?:rgba?|color|oklab|oklch)\\([^()]*\\)/g).map(read)),
+  ];
+  const grounds = (one) => {
+    if (!one) return [[255, 255, 255]];
+    const own = layers(getComputedStyle(one));
+    const solid = own.some((layer) => layer.every(([, , , alpha]) => alpha === 1));
+    const below = solid ? [[0, 0, 0]] : grounds(one.assignedSlot ?? one.parentElement ?? one.getRootNode().host);
+    return own.reduce((under, layer) => layer.flatMap((color) => under.map((lower) => over(color, lower))), below);
+  };
+  const light = (color) => {
+    const [red, green, blue] = color.map((one) => (one / 255 <= 0.04045 ? one / 255 / 12.92 : ((one / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const contrast = (one, other) => {
+    const [more, less] = [light(one), light(other)].sort((first, second) => second - first);
+    return (more + 0.05) / (less + 0.05);
+  };
+  const found = [];
+  const measure = (one, words, least, ink = 'color') => {
+    if (!one.checkVisibility({ visibilityProperty: true }) || one.closest(':disabled, .visually-hidden')) return;
+    const color = read(getComputedStyle(one)[ink]);
+    const worst = Math.min(...grounds(one).map((ground) => contrast(over(color, ground), ground)));
+    if (worst < least) found.push(`${words.trim().slice(0, 40)} (${worst.toFixed(1)})`);
+  };
+  const walk = (node) => {
+    const { localName, parentElement } = node;
+    if (node.nodeType === Node.TEXT_NODE) {
+      // An emoji has colors of its own.
+      if (/[^\\s\\p{Extended_Pictographic}\\uFE0F]/u.test(node.data)) measure(parentElement, node.data, 4.5, parentElement instanceof SVGElement ? 'fill' : 'color');
+      return;
+    }
+    if (['style', 'option'].includes(localName)) return;
+    if (localName === 'select' || node.type === 'text') measure(node, node.value, 4.5);
+    if (localName === 'svg' && node.outerHTML.includes('currentColor')) measure(node, 'a picture', 3);
+    for (const one of [...(node.shadowRoot?.childNodes ?? []), ...node.childNodes]) walk(one);
+  };
+  walk(root);
+  return found;
+}
+"""
+
+
 # What the button that ends the trial of a look lies on: words and buttons of the scoreboard.
 COVERED = """
 (host) => {
@@ -5320,6 +5662,116 @@ def leaves_the_hand(page: Page, host: Locator) -> None:
     page.wait_for_function(f"() => {card}._household.options.skin_neon.glow === 90")
     holds("glow", 90)
     expect(slider).to_have_value("90")
+
+
+def skins_in_every_theme(browser: Browser) -> None:
+    """The colors of a skin hold for the whole scoreboard and for the page "Sound & show" beside
+    it: a dark one stays readable in a light theme, and a light one in a dark theme."""
+    page = browser.new_page(
+        locale="en-US", viewport={"width": 390, "height": 844}, color_scheme="light"
+    )
+    page.add_init_script(CAPTURE_ERRORS)
+    card = page.locator("homedarts-scoreboard-card")
+    page.goto(f"{HA}/homedarts-auto/scoreboard")
+    card.locator(".scoreboard").wait_for(timeout=30000)
+    # The page of the speakers has most to show with one, and with a voice for it. Home
+    # Assistant builds an automatic dashboard anew after new entities, so it opens again.
+    entries = [page.evaluate(add) for add in (ADD_VOICE, ADD_SPEAKER)]
+    page.reload()
+    card.locator(".scoreboard").wait_for(timeout=30000)
+    page.evaluate(SHADED_SKINS)
+    host = card.locator(".sound-host")
+    kitchen = host.get_by_label("Kitchen speaker", exact=False).first
+    pulled([page])
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "501"}]
+    )
+    expect_state([page], {"practice_game": "501"})
+    thrown([page], [T20])
+    expect(card.locator("[data-dart='1']")).to_contain_text("T20", timeout=15000)
+
+    hard: list[str] = []
+
+    def reads(place: Locator, name: str) -> None:
+        # What fades in is there once nothing moves any more. The websocket goes on, as the
+        # speaker tells what it plays, so settle() would wait in vain.
+        page.evaluate(FRAMES)
+        still = f"() => ({ANIMATIONS})('cards').length === 0"
+        wait_for([page], still, what="every animation at its end")
+        hard.extend(f"{name}: {words}" for words in place.evaluate(HARD_TO_READ))
+
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        page.wait_for_function(
+            "(dark) => document.querySelector('home-assistant').hass.themes.darkMode === dark",
+            arg=scheme == "dark",
+        )
+        for skin in ("standard", "night", "paper"):
+            page.evaluate(WEAR, skin)
+            name = f"{skin} in a {scheme} theme"
+            page.wait_for_function(
+                f"(worn) => Boolean(({SCOREBOARD_CARDS})()[0].style"
+                ".getPropertyValue('--ad-own-text')) === worn",
+                arg=skin != "standard",
+            )
+            board = card.locator("ha-card")
+            reads(board, f"A game, {name}")
+            card.locator("[data-dart='1']").click()
+            card.locator(".pad").wait_for()
+            reads(board, f"Correcting a dart, {name}")
+            card.locator("[data-pad='cancel']").click()
+            card.locator(".lobby-toggle").click()
+            card.locator(".lobby").wait_for()
+            reads(board, f"A new game, {name}")
+            card.locator("[data-lobby='close']").click()
+            card.locator(".sound-open").click()
+            for part in (
+                "home",
+                "voice",
+                "sayings",
+                "calls",
+                "look",
+                "effects",
+                "speakers",
+            ):
+                if part != "home":
+                    host.locator(f"[data-key='open {part}']").click()
+                    expect(host.locator("[data-key='back']")).to_be_visible()
+                if part in ("voice", "sayings", "speakers"):
+                    host.locator(".own label").first.wait_for()
+                if part == "speakers":
+                    kitchen.check()
+                    host.locator("select[name=engine]").wait_for()
+                reads(host, f"Sound & show, {part}, {name}")
+                if ARTIFACTS:
+                    page.screenshot(
+                        path=str(Path(ARTIFACTS) / f"skin-{skin}-{scheme}-{part}.png")
+                    )
+                if part == "voice":
+                    host.locator("[data-act='toggle']").click()
+                    host.locator("[data-act='ask']").first.click()
+                    host.locator("button.danger").wait_for()
+                    reads(host, f"Deleting a player, {name}")
+                    host.locator("[data-act='toggle']").click()
+                if part != "home":
+                    host.locator("[data-key='back']").click()
+            host.locator("[data-do='close']").click()
+            expect(host).to_have_count(0)
+    card.locator(".sound-open").click()
+    host.locator("[data-key='open speakers']").click()
+    kitchen.uncheck()
+    expect(host.locator("select[name=engine]")).to_have_count(0)
+    for entry in entries:
+        page.evaluate(REMOVE_VOICE, entry)
+    pulled([page])
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    listed = "\n  ".join(hard)
+    check(hard == [], f"{len(hard)} texts are hard to read (contrast):\n  {listed}")
+    errors = page_errors(page, [])
+    check(not errors, f"Console problems: {errors}")
+    page.close()
 
 
 def sound_and_show(browser: Browser) -> None:
@@ -6033,7 +6485,7 @@ DRAWS_WITH_ANSWER = f"""() => {{
 }}"""
 
 
-def better_voice(browser: Browser) -> None:
+def better_voice(browser: Browser, playwright: Playwright) -> None:
     """The settings of the automatic dashboard record a voice with one tap: the engine is a
     stand-in whose sentences are tones between silences, loud and soft in turn. The pack is
     chosen, has the names of the players, and a call of it sounds like one sentence."""
@@ -6052,7 +6504,7 @@ def better_voice(browser: Browser) -> None:
     page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
     voice = open_voices(page)
     # Those at home come first; Home Assistant has Google Translate from the start.
-    engine = voice.locator(".engine").first
+    engine = voice.locator(".engine", has=page.locator("select[data-index]")).first
     check(
         "nothing leaves your home" in engine.inner_text(), "Where it speaks is missing"
     )
@@ -6096,6 +6548,7 @@ def better_voice(browser: Browser) -> None:
     # Every call, and the names of the players of the demo.
     check(measured["sounds"] > 500, f"The pack has {measured['sounds']} sounds")
     names_ahead(page, voice, pack)
+    own_voice(playwright, page, voice, pack)
     grows(page, voice)
     # The stand-in has voices of which nobody knows whose they are.
     voice.locator(".voice", has_text=pack).locator("[data-do=_toggleMore]").click()
@@ -6120,6 +6573,103 @@ async ([pack, name]) => {
 """
 
 
+# The files of a call in a pack.
+FILES_OF_CALL = """
+async ([pack, call]) => {
+  const { hass } = document.querySelector('home-assistant');
+  const { sounds } = await hass.callWS({ type: 'homedarts/voice_pack', pack });
+  return (sounds[call] ?? []).map((url) => url.split('?')[0].split('.').at(-1));
+}
+"""
+# A microphone that hears a file again and again, which nobody has to allow, and Home Assistant
+# at the one address that browsers trust without https. Its own beep is as short as a tap on the
+# screen, which is none of the words of a recording.
+TRUSTED = "http://localhost:8123"
+WORDS = Path("/tmp/words.wav")
+MICROPHONE = (
+    "--use-fake-device-for-media-stream",
+    "--use-fake-ui-for-media-stream",
+    f"--use-file-for-fake-audio-capture={WORDS}",
+    "--host-resolver-rules=MAP localhost homeassistant",
+)
+# On an address that a browser trusts, the page of Home Assistant may load once more as soon as
+# its service worker is there, and the settings are closed then. Here it never is.
+NO_SERVICE_WORKER = """
+if (window.ServiceWorkerContainer) {
+  ServiceWorkerContainer.prototype.register = () => new Promise(() => {});
+}
+"""
+
+
+def write_words(rate: int = 48000) -> None:
+    """Something like a word of half a second in a second and a half: a tone that falls and has
+    overtones, as a browser holds down an even one, such as that of a fan."""
+    samples = array.array("h", bytes(2 * rate * 3 // 2))
+    turn = 0.0
+    for at in range(rate // 2):
+        said = at / (rate // 2)
+        turn += 2 * math.pi * (260 - 120 * said) / rate
+        tone = sum(math.sin(turn * overtone) / overtone for overtone in range(1, 9))
+        samples[rate // 2 + at] = round(9000 * math.sin(math.pi * said) * tone)
+    with wave.open(str(WORDS), "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(rate)
+        file.writeframes(samples.tobytes())
+
+
+def own_voice(playwright: Playwright, page: Page, voice: Locator, pack: str) -> None:
+    """Without https, the settings say what the microphone needs. With it, a call that
+    somebody speaks takes the place of all takes of the engine."""
+    voice.locator('[data-do=_mic][data-act="open"]').click()
+    expect(voice.locator(".box")).to_contain_text("begins with https")
+    voice.locator('[data-do=_mic][data-act="open"]').click()
+    check(len(page.evaluate(FILES_OF_CALL, [pack, "180"])) > 1, "A 180 has one take")
+    write_words()
+    speaking = playwright.chromium.launch(args=MICROPHONE)
+    try:
+        phone = speaking.new_page(locale="en-US")
+        phone.add_init_script(CAPTURE_ERRORS)
+        phone.add_init_script(NO_SERVICE_WORKER)
+        phone.goto(f"{TRUSTED}/homedarts-auto/live")
+        phone.wait_for_function(
+            f"() => ({CARDS})().some((card) => card.shadowRoot?.querySelector('svg'))",
+            timeout=30000,
+        )
+        phone.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
+        settings = open_voices(phone)
+        settings.locator('[data-do=_mic][data-act="open"]').click()
+        settings.locator("[data-act=start]").click()
+        # The microphone is open once this button is there, and hears a word in every second and
+        # a half.
+        done = settings.locator("[data-act=stop]")
+        done.wait_for()
+        phone.wait_for_timeout(2500)
+        done.click()
+        settings.locator("[data-act=keep]").click()
+        expect(settings.locator(".mic [role=status]")).to_contain_text("Kept.")
+        check(settings.locator(".error").count() == 0, "The microphone shows an error")
+        files = phone.evaluate(FILES_OF_CALL, [pack, "180"])
+        check(files == ["wav"], f"The own call is {files}")
+        errors = page_errors(phone, [])
+        check(not errors, f"Console problems: {errors}")
+    except (Exception, asyncio.CancelledError):
+        keep_screenshots(speaking, "own voice")
+        raise
+    finally:
+        speaking.close()
+
+
+# Whether the field of a name begins at the same place without the last button of its row.
+LEFT_WITHOUT_THE_LAST = """
+(field) => {
+  const left = field.getBoundingClientRect().left;
+  field.parentElement.lastElementChild.remove();
+  return field.getBoundingClientRect().left === left;
+}
+"""
+
+
 def names_ahead(page: Page, voice: Locator, pack: str) -> None:
     """A name that somebody types in is there in the recorded voice before anybody plays,
     and somebody spells it for the voices."""
@@ -6128,6 +6678,9 @@ def names_ahead(page: Page, voice: Locator, pack: str) -> None:
     voice.locator("[data-act=typed]").click()
     expect(voice.locator("p[role=status]")).to_contain_text("Saved.")
     spoken = voice.locator('input[data-name="Siobhan"]')
+    # Whoever only plays along right now has no button at the end: the field stays there.
+    stays = spoken.evaluate(LEFT_WITHOUT_THE_LAST)
+    check(stays, "Without the last button, the field of a name begins elsewhere")
     spoken.fill("Shiv awn")
     spoken.press("Tab")
     voice.locator('[data-act=listen][data-name="Siobhan"]').click()
@@ -6135,6 +6688,35 @@ def names_ahead(page: Page, voice: Locator, pack: str) -> None:
     check(voice.locator(".error").count() == 0, "The names show an error")
     voice.locator('[data-act=drop][data-name="Toni"]').click()
     expect(voice.locator('input[data-name="Toni"]')).to_have_count(0)
+    voice.locator("[data-act=toggle]").click()
+    player_goes(page, voice)
+
+
+def player_goes(page: Page, voice: Locator) -> None:
+    """A player stands in a group of their own and goes with everything, after a question
+    in place that the keyboard gets out of without leaving the settings."""
+    start = {"game": "101", "players": ["Robin"]}
+    page.evaluate(CALL_ACTION, ["start_game", start])
+    expect_state([page], {"practice_game": "101"})
+    for count in range(1, 4):
+        thrown([page], CHECKOUT_101[:count])
+    # The leg counts, and Robin has a profile, once the darts are pulled.
+    pulled([page])
+    voice.locator("[data-act=toggle]").click()
+    expect(voice.locator("h4")).to_have_text(["Typed in by you", "They play here"])
+    cross = voice.locator('[data-act=ask][data-name="Robin"]')
+    cross.click()
+    question = voice.get_by_role("group", name="Delete Robin?")
+    expect(question).to_contain_text("The statistics, badges and progress of Robin")
+    expect(question.get_by_role("button", name="Cancel")).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(question).to_have_count(0)
+    expect(cross).to_be_focused()
+    cross.click()
+    question.get_by_role("button", name="Delete").click()
+    expect(voice.locator("p[role=status]")).to_have_text("Robin is deleted.")
+    expect(voice.locator('input[data-name="Robin"]')).to_have_count(0)
+    check(voice.locator(".error").count() == 0, "The names show an error")
     voice.locator("[data-act=toggle]").click()
 
 
@@ -6153,6 +6735,7 @@ def grows(page: Page, voice: Locator) -> None:
     voices = eleven.locator("select[data-index] option")
     expect(voices.first).to_have_text("Announcer: Brian - Deep, Resonant (en)")
     expect(eleven).to_contain_text("8,200 of 10,000 left")
+    new_voices(voice, eleven)
     eleven.locator("[data-mood=whisper]").click()
     eleven.locator("select[data-model]").select_option(index=1)
     limit = eleven.locator("[data-allow=limit]")
@@ -6178,9 +6761,47 @@ def grows(page: Page, voice: Locator) -> None:
     page.evaluate(REMOVE_VOICE, entry)
 
 
+IS_WHOLE = "(field) => field.scrollHeight <= field.clientHeight + 1"
+
+
+def new_voices(voice: Locator, eleven: Locator) -> None:
+    """Somebody invents a voice, whose price stands on the button, and takes another one from
+    the library: each of them is there and chosen right away."""
+    proposals = eleven.locator(".proposal")
+    chosen = eleven.locator("select[data-index] option:checked")
+    eleven.locator("[data-way=make]").click()
+    # Whoever pays for a description sees all of it, however long it is.
+    words = eleven.locator("textarea")
+    words.fill("A deep voice with a smile, as from television. " * 12)
+    check(words.evaluate(IS_WHOLE), "The description is cut off")
+    eleven.locator("[data-idea=host]").click()
+    check(words.evaluate(IS_WHOLE), "The idea is cut off")
+    eleven.locator("[data-allow=limit]").first.fill("2000")
+    ask = eleven.locator("[data-do=_askThree]")
+    price = re.search(r"\d+", ask.inner_text())
+    check(price is not None, f"The button names no price: {ask.inner_text()}")
+    ask.click()
+    expect(proposals).to_have_count(3)
+    proposals.last.locator("[data-do=_hearProposal]").click()
+    eleven.locator("[data-fills=called]").fill("Max")
+    proposals.last.locator("[data-do=_takeProposal]").click()
+    expect(eleven).to_contain_text("Max is there and chosen already")
+    expect(chosen).to_have_text("Max (en)")
+    # The one for a show stands first, and the other one behind "All".
+    eleven.locator("[data-way=library]").click()
+    expect(proposals).to_have_count(1)
+    eleven.locator("[name=kind][value=all]").check()
+    expect(proposals).to_have_count(2)
+    expect(proposals.first).to_contain_text("at least 2 years")
+    proposals.first.locator("[data-do=_takeShared]").click()
+    expect(eleven).to_contain_text("Vera - Evening Show Host is there and chosen")
+    expect(chosen).to_contain_text("Vera - Evening Show Host (en)")
+    check(voice.locator(".error").count() == 0, "A new voice shows an error")
+
+
 def is_shared(voice: Locator, row: Locator) -> None:
     """Whoever shares a voice downloads a file with what a release on GitHub needs: of one
-    that everybody has at ElevenLabs, its recipe."""
+    from the library of ElevenLabs, its recipe."""
     row.locator("[data-do=_toggleMore]").click()
     voice.locator("[data-do=_share]").click()
     voice.locator("[data-fills=name]").fill("Kim")
@@ -6606,6 +7227,7 @@ def manual_board(browser: Browser) -> None:
               return [main.scrollHeight - main.clientHeight, main.clientHeight];
             }}"""
         )
+        head_fits(phone, "of a board without Autodarts")
         phone.close()
         check(
             room[0] <= 1 and room[1] >= 96,
@@ -6890,6 +7512,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("big moments", 1, lambda: big_moments(browser)),
         Step("party fun", 1, lambda: party_fun(browser)),
         Step("sound and show", 1, lambda: sound_and_show(browser)),
+        Step("skins in every theme", 1, lambda: skins_in_every_theme(browser)),
         Step("training plan", 1, lambda: training_plan(browser)),
         Step("new game screen", 1, lambda: lobby(browser)),
         Step(
@@ -6905,6 +7528,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         # 41 s at most in CI.
         Step("new cards on an open page", 3, lambda: new_cards(browser)),
         Step("the scoreboard comes back", 3, lambda: comes_back(browser)),
+        Step("the head on a phone", 3, lambda: head_on_a_phone(browser)),
         Step("every screen size", 3, lambda: screens(browser), budget=150),
         Step("accessibility", 4, lambda: accessibility(browser)),
         # 126 s at most in CI.
@@ -6947,7 +7571,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
         Step("a theme of the dashboard", 1, lambda: dashboard_theme(browser)),
-        Step("better voice", 1, lambda: better_voice(browser), budget=270),
+        Step("better voice", 1, lambda: better_voice(browser, playwright), budget=270),
         Step("light theme", 1, lambda: light_theme(browser)),
         Step("languages", 1, lambda: languages(browser)),
         Step("a hung step", 3, lambda: hung_step(browser), budget=20, drill=True),

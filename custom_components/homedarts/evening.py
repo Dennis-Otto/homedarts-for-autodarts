@@ -15,18 +15,20 @@ board overnight nor a hand that the board takes for a dart end an evening.
 Everybody has a share of it, with a key that stays the same whatever the player is
 called and wherever they sit. A player is found by the name, in any upper and lower
 case, and a guest without one by the seat, which moves along when the players do. The
-bot has its legs and matches, so that it is true who leads, and nothing else.
+bot has its legs and matches, so that it is true who leads, and what a prize is given for,
+so that nobody gets one for what the bot has done better; nothing else.
 """
 
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, NamedTuple, Self
 
 from .darts import valid
+from .guard import nothing, only_talks
 from .moments import parse_moment, stamp
 from .profiles import clean_name
 
@@ -44,16 +46,20 @@ FINISH = 100
 NINE_MARKS = 9
 # The training game that is played for the points of its visits, as X01 is.
 FOR_POINTS = "treble_20"
+# The prizes for the most points at once; all others count.
+HIGHEST = ("visit", "finish")
 
 
 class Seat(NamedTuple):
     """Who sits in a seat, counted from 0: the name, None without one, or the bot, and
-    the number that the scoreboard calls a guest by, from 1."""
+    the number that the scoreboard calls a guest by, from 1. The nickname is there only
+    where the voices ask for it, see seats_called in practice.py."""
 
     place: int
     name: str | None
     bot: bool = False
     number: int = 0
+    nick: str | None = None
 
 
 def key_of(name: str) -> str:
@@ -101,8 +107,10 @@ class Share(Kept):
     seat: int = 0
     number: int = 0
     dart: dict[str, str] = field(default_factory=dict)
-    # Whether the player has thrown or won: before, there is only an account below.
+    # Whether the player has thrown or won: before, there is only an account below. And
+    # whether they have gone home since.
     here: bool = False
+    gone: bool = False
     # Legs and matches won against somebody, and the most points of a visit.
     legs: int = 0
     matches: int = 0
@@ -124,12 +132,15 @@ class Share(Kept):
     mocked: bool = False
     # The usual seconds to the first dart and between two, see clock.py.
     pace: dict[str, float] = field(default_factory=dict)
+    # What a prize is given for, by its name, see ceremony.py: how often, how many darts, or
+    # the most points.
+    did: dict[str, int] = field(default_factory=dict)
 
     @classmethod
     def restored(cls, saved: object) -> Self:
         made = super().restored(saved)
         kept = (made.form, made.came, made.account, made.quiet, made.teased)
-        for counts in (*kept, made.moments, made.pace):
+        for counts in (*kept, made.moments, made.pace, made.did):
             only_numbers(counts)
         for names in (made.last, made.kind):
             names.update({key: str(name) for key, name in names.items()})
@@ -140,10 +151,17 @@ class Share(Kept):
         """One more of a moment of the sayings."""
         self.moments[moment] = self.moments.get(moment, 0) + 1
 
+    def does(self, prizes: Mapping[str, int]) -> None:
+        """What a visit, or everything of somebody who is the same, adds to the prizes."""
+        for prize, much in prizes.items():
+            before = self.did.get(prize, 0)
+            most = prize in HIGHEST
+            self.did[prize] = max(before, much) if most else before + much
+
     def join(self, other: Share) -> None:
         """Takes over what another share of the same player has; the form, the accounts
         of the tricks and the pace are those of the other one, who threw last."""
-        self.here = self.here or other.here
+        self.here, self.gone = self.here or other.here, other.gone
         self.legs += other.legs
         self.matches += other.matches
         self.highest = max(self.highest, other.highest)
@@ -156,6 +174,7 @@ class Share(Kept):
         self.teased = other.teased
         self.last, self.kind = other.last, other.kind
         self.mocked, self.pace = other.mocked, other.pace or self.pace
+        self.does(other.did)
 
 
 type Entries = tuple[dict[str, Any], ...]
@@ -200,6 +219,28 @@ def _entries(saved: object, *names: str) -> Entries:
     )
 
 
+def _nothing_yet() -> dict[str, Any]:
+    """What the cards get of an evening that has brought nothing."""
+    return {
+        "began": None,
+        "last": None,
+        "legs": 0,
+        "matches": 0,
+        "players": [],
+        "leaders": [],
+        "tricks": [],
+        "moments": [],
+    }
+
+
+def _names(saved: object) -> list[str]:
+    return [
+        one
+        for one in (saved if isinstance(saved, list) else [])
+        if one and isinstance(one, str)
+    ]
+
+
 def _count(value: object) -> int:
     return value if type(value) is int and value >= 0 else 0
 
@@ -211,6 +252,10 @@ type Dresses = tuple[
     dict[int, str],
     dict[int, tuple[dict[str, str], datetime]],
 ]
+
+
+# When the evening began, and what its last prize giving was.
+type Given = tuple[datetime | None, list[str] | None, list[str]]
 
 
 class Evening:
@@ -244,11 +289,15 @@ class Evening:
         self.waited = 0
         self.hears = ""
         self.in_a_row = 0
-        # Who played the last match that somebody won, by their keys, who won it, and how
+        # Who played the last match, by their keys, who won it, nobody for a draw, and how
         # many in a row against the same ones.
         self.rivals: list[str] = []
         self.won_by = ""
         self.streak = 0
+        # How many in a row somebody else had won before the last match, which ended that,
+        # and whom the host has told that he still needs them today, by the key.
+        self.broken = 0
+        self.promised = ""
         # The matches of two that each has won against the other one, by both keys as in
         # "2>1".
         self.duels: dict[str, int] = {}
@@ -256,6 +305,11 @@ class Evening:
         # to win against them in this one, by the key.
         self.champion = ""
         self.stopped_by = ""
+        # Who was on the podium of its last prize giving, by the names; nobody where it was
+        # that of the evening itself, and None as long as there was none. And who got a prize
+        # for what went wrong at the last one, which can be that of an evening before.
+        self.honoured: list[str] | None = None
+        self.roasted: list[str] = []
         # When the host said good night, and when he welcomed them back after a break.
         self.good_night: datetime | None = None
         self.welcomed: datetime | None = None
@@ -298,6 +352,7 @@ class Evening:
         self.rivals, self.won_by, self.streak = [], "", 0
         self.duels, self.stopped_by = {}, ""
         self.good_night = self.welcomed = None
+        self.broken, self.promised, self.honoured = 0, "", None
         self.left_out, self.doubt = visit, None
 
     def takes(self, at: datetime, darts: int, whole: bool) -> bool:
@@ -338,12 +393,14 @@ class Evening:
         """Who won the evening before the one of a dart at this time."""
         return self.best() if self.began and self.over(at) else self.champion
 
-    def won(self, shares: Iterable[Share], winner: Share) -> None:
-        """A match was won, against these."""
+    def won(self, shares: Iterable[Share], winner: Share | None) -> None:
+        """A match among these was won, or was a draw with None."""
         rivals = sorted(share.key for share in shares)
-        again = (rivals, winner.key) == (self.rivals, self.won_by)
-        self.streak = self.streak + 1 if again else 1
-        self.rivals, self.won_by = rivals, winner.key
+        same, won_by = rivals == self.rivals, winner.key if winner else ""
+        again = same and won_by == self.won_by
+        self.broken = self.streak if winner and same and not again else 0
+        self.streak = 0 if winner is None else self.streak + 1 if again else 1
+        self.rivals, self.won_by = rivals, won_by
 
     def duel(self, share: Share, other: Share) -> int:
         """How often the first has won against the second this evening, just the two."""
@@ -395,7 +452,7 @@ class Evening:
     def _here(self, seat: Seat) -> Share:
         """The share of somebody who takes part."""
         share = self.of(seat)
-        share.here, share.name = True, seat.name or ""
+        share.here, share.gone, share.name = True, False, seat.name or ""
         self.number(seat)
         return share
 
@@ -407,6 +464,19 @@ class Evening:
             for other in self.shares.values():
                 other.number = 0 if other.number == seat.number else other.number
             share.number = seat.number
+
+    @only_talks(nothing)
+    def leaves(self, name: str, gone: bool = True) -> None:
+        """A player goes home, or is back."""
+        if share := self._find(name):
+            share.gone = gone
+
+    def away(self, left: Iterable[str] = ()) -> set[str]:
+        """Who has gone home, by the keys of their names: also of these, who left, everybody
+        who hasn't thrown this evening."""
+        known = {key_of(share.name): share for share in self.here if share.name}
+        gone = {key for key, share in known.items() if share.gone}
+        return gone | ({key_of(name) for name in left} - known.keys())
 
     def move(self, places: dict[int, int]) -> None:
         """The players sit elsewhere, from these places to others."""
@@ -462,6 +532,7 @@ class Evening:
     def forget(self, name: str) -> None:
         """The share of a player who is deleted, whose name nothing keeps."""
         share = self._find(name)
+        self._call_again(name, "")
         if key_of(name) == key_of(self.champion):
             self.champion = ""
         if share is None:
@@ -474,7 +545,7 @@ class Evening:
 
     def _moved(self, key: str, to: str = "") -> None:
         """A share is gone, or now that of somebody else, who then has its wins, unless
-        they played against each other."""
+        they played against each other, and what the host has promised."""
         duels, self.duels = self.duels, {}
         for pair, times in duels.items():
             two = [to if one == key else one for one in pair.split(">")]
@@ -483,6 +554,8 @@ class Evening:
                 self.duels[kept] = self.duels.get(kept, 0) + times
         if self.stopped_by == key:
             self.stopped_by = to
+        if self.promised == key:
+            self.promised = to
         if key not in self.rivals:
             return
         if not to or to in self.rivals:
@@ -495,7 +568,49 @@ class Evening:
         """The evening of a player goes on under a new name."""
         if key_of(name) == key_of(self.champion):
             self.champion = new_name
+        self._call_again(name, new_name)
         self._call(self._find(name), new_name)
+
+    def _call_again(self, name: str, new_name: str) -> None:
+        """Another name at the prize givings, or none."""
+        for names in (self.honoured or [], self.roasted):
+            found = [new_name if key_of(one) == key_of(name) else one for one in names]
+            names[:] = [one for one in found if one]
+
+    def given(self) -> Given:
+        """What the last prize giving was, to know it still after an undo."""
+        return self.began, self.honoured, self.roasted
+
+    def give_again(self, given: Given) -> None:
+        """After an undo: what the host has said in this evening, everybody has heard."""
+        began, honoured, roasted = given
+        if began == self.began:
+            self.honoured, self.roasted = honoured, roasted
+
+    def with_others(self, others: Iterable[Evening], at: datetime) -> Evening:
+        """The evening with what those of other boards have brought everybody by then, as
+        after a tournament on all of them."""
+        whole = copy.copy(self)
+        ours = {} if self.over(at) else self.shares
+        whole.shares = {key: copy.deepcopy(one) for key, one in ours.items()}
+        for other in others:
+            if other.over(at):
+                continue
+            for share in other.shares.values():
+                same = None if share.bot else whole._find(share.name)
+                if same is None:
+                    # A guest of each board is somebody else.
+                    whole.players += 1
+                    same = Share(key=str(whole.players), name=share.name, bot=share.bot)
+                    whole.shares[same.key] = same
+                    same.gone = share.gone
+                mocked, gone = same.mocked or share.mocked, same.gone and share.gone
+                same.join(share)
+                # Whoever left and threw again at one of the boards is there.
+                same.mocked, same.gone = mocked, gone
+                if share.key == other.promised and not whole.promised:
+                    whole.promised = same.key
+        return whole
 
     def name(self, place: int, name: str) -> None:
         """The guest in this seat has a name now, and stays the same person."""
@@ -589,6 +704,7 @@ class Evening:
         if len(shares) == 2 and len(winners) == 1:
             [won], [lost] = winners, [one for one in shares if one not in winners]
             self.duels[f"{won.key}>{lost.key}"] = self.duel(won, lost) + 1
+        self.won(shares, shares[fact["seat"] - 1] if winners else None)
         champion = self._find(self.champion)
         if winners and champion in shares and champion not in winners:
             self.stopped_by = self.stopped_by or winners[0].key
@@ -636,6 +752,7 @@ class Evening:
         top = [key for key, has in won.items() if has == best]
         return top if any(best) and len(top) < len(won) else []
 
+    @only_talks(_nothing_yet)
     def snapshot(self, seats: Sequence[Seat]) -> dict[str, Any]:
         """The evening for the cards; `seats` are those of the game being played."""
         found = [(share, seat) for seat in seats if (share := self.known(seat))]
@@ -678,6 +795,7 @@ class Evening:
 
     # -- stored data -----------------------------------------------------------------
 
+    @only_talks(dict)
     def stored(self) -> dict[str, Any]:
         """What the store keeps. The tricks and the moments never change, so a copy of
         the lists is enough."""
@@ -706,14 +824,25 @@ class Evening:
             "stopped_by": self.stopped_by,
             "good_night": stamp(self.good_night) if self.good_night else None,
             "welcomed": stamp(self.welcomed) if self.welcomed else None,
+            "promised": self.promised,
+            "honoured": None if self.honoured is None else [*self.honoured],
+            "roasted": [*self.roasted],
             "left_out": self.left_out,
             "doubt": stamp(self.doubt) if self.doubt else None,
         }
 
     def restore(self, saved: object) -> None:
-        """As stored; before there was one, nothing was."""
-        data = saved if isinstance(saved, dict) else {}
+        """As stored; before there was one, nothing was, and after one that is damaged,
+        another evening begins."""
         self.clear()
+        if not self._restored(saved if isinstance(saved, dict) else {}):
+            # Nobody has won what is damaged.
+            self.began = None
+            self.clear()
+
+    @only_talks(bool)
+    def _restored(self, data: dict[str, Any]) -> bool:
+        """Whether everything is as stored."""
         self.began, self.last_at = _moment(data, "began"), _moment(data, "last_at")
         self.legs, self.matches = _count(data.get("legs")), _count(data.get("matches"))
         shares = data.get("shares")
@@ -760,12 +889,17 @@ class Evening:
         self.stopped_by = stopped_by if stopped_by in self.shares else ""
         self.good_night = _moment(data, "good_night")
         self.welcomed = _moment(data, "welcomed")
+        self.promised = str(data.get("promised") or "")
+        honoured = data.get("honoured")
+        self.honoured = _names(honoured) if isinstance(honoured, list) else None
+        self.roasted = _names(data.get("roasted"))
         rivals = data.get("rivals")
         if isinstance(rivals, list) and len(rivals) == 3:
             keys, winner, streak = rivals
             if (
                 isinstance(keys, list)
-                and winner in keys
+                # Nobody has won a draw.
+                and winner in ("", *keys)
                 # Others may have thrown that evening as well.
                 and all(isinstance(key, str) and key in self.shares for key in keys)
             ):
@@ -773,6 +907,7 @@ class Evening:
         left_out = data.get("left_out")
         self.left_out = left_out if type(left_out) is int else None
         self.doubt = _moment(data, "doubt")
+        return True
 
     def adopt(self, saved: object) -> None:
         """The evening as the tricks kept it themselves, up to version 2.15: by the

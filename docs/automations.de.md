@@ -1390,7 +1390,7 @@ Die Darts des [Bots](entities.de.md#bot) lösen die üblichen Ereignisse mit `bo
 
 - Celebrate a visit score und die Light show lassen den Bot aus; mit *Also for the bot* nehmen sie ihn mit.
 - Der Highlight-Foto-Blueprint macht kein Foto von den Darts des Bots, die nicht im Board stecken.
-- Der Übungs-Caller sagt „Bot“; mit *Call the bot by its name* sagt er Nora. Die Anzeigetafel sagt Nora und, wenn ein [Voice-Pack](#voice-packs-der-caller) keinen Sound für seinen Namen hat, `bot`, wo eine Ansage jemanden braucht: Ein Game Shot kommt ohne ihn aus. Die Punkteanzeige zeigt *Nora (Bot)* wie die Anzeigetafel, auch in deinen eigenen Texten, außer du setzt ein *Word for the bot*.
+- Der Übungs-Caller sagt „Bot“; mit *Call the bot by its name* sagt er Nora. Die Anzeigetafel sagt Nora und, wenn ein [Voice-Pack](#voice-packs-der-caller) keinen Sound für seinen Namen hat, `the_bot_calm_on`, wo eine Ansage jemanden braucht: Ein Game Shot kommt ohne ihn aus. Die Punkteanzeige zeigt *Nora (Bot)* wie die Anzeigetafel, auch in deinen eigenen Texten, außer du setzt ein *Word for the bot*.
 
 Eine Automation aus einem Blueprint nimmt keine eigenen Bedingungen, solange du nicht die Kontrolle über sie übernimmst; nutze dort diese Einstellungen. Um in einer eigenen Automation nur deine eigenen Aufnahmen zu feiern, ergänze eine Bedingung:
 

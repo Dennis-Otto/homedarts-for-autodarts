@@ -17,12 +17,12 @@ import math
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from .darts import by_name, shown, valid
 from .doubles import DoubleStats
-from .moments import stamp
+from .moments import parse_moment, stamp
 from .rating import DIGITS, RECENT_LEGS, START_RATING, rating_changes
 
 # The X01 start scores; a leg from another start sets no fewest darts.
@@ -31,11 +31,22 @@ GAMES = (101, 301, 501, 701, 901, 1001)
 # number of a profile is a count that a merge adds up.
 BESTS = ("highest_visit", "highest_checkout", "best_mpr")
 
+# What somebody is known for: the most points of a visit, a finish from more points than
+# this, so many matches without a win, so many that nobody counts them, and how long
+# somebody was away.
+MAXIMUM, HIGH_FINISH = 180, 100
+SEVERAL, MANY = 5, 30
+AWAY = timedelta(days=30)
+
 # The matches of the history, with the numbers of their summaries: enough for a
 # few evenings or a tournament of eight in groups, and few enough that the list
 # without the summaries fits the attributes of the last match sensor.
 MATCH_HISTORY = 50
+# A visit of 5, 20 and 1.
+BREAKFAST = 26
 NAME_LENGTH = 20
+# As much of a nickname as fits below a name on a phone, and into one breath.
+NICK_LENGTH = 32
 # Characters no player name contains: Home Assistant would render curly
 # brackets, percent and number signs as a template where a name goes into a
 # file name or a message, and control characters break both.
@@ -73,6 +84,24 @@ def clean_name(name: str) -> str:
     contains, at most 20 characters long, and trimmed, also where the cut
     leaves a space at the end: a clean name stays as it is."""
     return NAME_EXCLUDED.sub("", name).strip()[:NAME_LENGTH].rstrip()
+
+
+def clean_nick(words: str) -> str:
+    """A nickname as the games keep it: without the characters that no name contains, in
+    one line, and no longer than there is room for."""
+    return " ".join(NAME_EXCLUDED.sub(" ", words).split())[:NICK_LENGTH].rstrip()
+
+
+def valid_nick(saved: object) -> dict[str, Any]:
+    """What a profile keeps of a nickname, see nicknames.py: its words and how far they go,
+    or that every evening brings a fresh one; empty for anything else."""
+    data = saved if isinstance(saved, dict) else {}
+    if data.get("fresh") is True:
+        return {"fresh": True}
+    words, cheek = data.get("words"), data.get("cheek")
+    if not isinstance(words, str) or not (words := clean_nick(words)):
+        return {}
+    return {"words": words, "cheek": cheek if isinstance(cheek, str) else ""}
 
 
 def _key(name: str) -> str:
@@ -158,6 +187,10 @@ class Profile:
     person: str | None = None
     # The dart as the player dressed it, see darts.py; empty where the name decides.
     dart: dict[str, str] = field(default_factory=dict)
+    # The nickname that the player chose, see valid_nick; empty without one.
+    nick: dict[str, Any] = field(default_factory=dict)
+    # Visits of 26 points in X01, which a nickname can tell of.
+    breakfasts: int = 0
     # The strength of the player, and the matches that moved it.
     rating: float = START_RATING
     rated_matches: int = 0
@@ -212,6 +245,7 @@ class Profile:
         self.last_played = max(self.last_played or "", other.last_played or "") or None
         self.person = self.person or other.person
         self.dart = self.dart or other.dart
+        self.nick = self.nick or other.nick
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -267,6 +301,7 @@ class Profile:
             profile.last_played = saved["last_played"]
         profile.person = _person(saved.get("person"))
         profile.dart = valid(saved.get("dart")) or {}
+        profile.nick = valid_nick(saved.get("nick"))
         rating = saved.get("rating")
         if (
             isinstance(rating, int | float)
@@ -329,6 +364,7 @@ class Profiles:
         """The score of an X01 visit: nothing for a bust or before double in."""
         if profile := self._profile(name, now):
             profile.highest_visit = max(profile.highest_visit, points)
+            profile.breakfasts += points == BREAKFAST
 
     def doubles(
         self, name: str | None, attempts: list[tuple[str, bool]], now: datetime
@@ -504,18 +540,40 @@ class Profiles:
         """Whether nobody with this name has ever thrown a dart of a game here."""
         return _key(name or "") not in self.players
 
+    def known_for(self, name: str | None, now: datetime) -> set[str]:
+        """What is worth telling about somebody who walks to the board: a `maximum`, a high
+        finish, a first win that is still missing, how often they were here, and that it was
+        long ago."""
+        profile = self.players.get(_key(name or ""))
+        if profile is None:
+            return set()
+        last = parse_moment(profile.last_played)
+        true = {
+            "maximum": profile.highest_visit == MAXIMUM,
+            "finisher": profile.highest_checkout > HIGH_FINISH,
+            "winless": profile.matches_played >= SEVERAL and not profile.matches_won,
+            "regular": profile.matches_played >= MANY,
+            "away": last is not None and now - last > AWAY,
+        }
+        return {what for what, holds in true.items() if holds}
+
     def strangers(self, first: str | None, second: str | None) -> bool:
-        """Whether two players who have both played matches never had one together."""
+        """Whether two players who have both played matches surely never had one together.
+        Two who both lost one, or drew it, have it only in the history, which forgets: it
+        has to know every match of one of them."""
         both = {_key(first or ""), _key(second or "")}
-        return (
-            self.seasoned(first)
-            and self.seasoned(second)
-            and not any(both == set(pair.split("\x00")) for pair in self.head_to_head)
-            and not any(
-                both <= {_key(entry.get("name") or "") for entry in match["players"]}
-                for match in self.matches
-            )
-        )
+        if not (self.seasoned(first) and self.seasoned(second)) or any(
+            both == set(pair.split("\x00")) for pair in self.head_to_head
+        ):
+            return False
+        known = dict.fromkeys(both, 0)
+        for match in self.matches:
+            names = {_key(entry.get("name") or "") for entry in match["players"]}
+            if both <= names:
+                return False
+            for key in both & names:
+                known[key] += 1
+        return any(self.players[key].matches_played <= known[key] for key in both)
 
     def delete(self, name: str) -> bool:
         """Forget a player and their head-to-head records; matches stay."""
@@ -612,11 +670,25 @@ class Profiles:
         if dart and not (profile and profile.dart):
             self.dress(name, dart)
 
+    def call(self, name: str, nick: dict[str, Any]) -> None:
+        """The nickname that a player chose for good, nothing for none, as with a dart."""
+        if nick:
+            made = Profile(name=clean_name(name))
+            self.players.setdefault(_key(name), made).nick = nick
+        elif profile := self.players.get(_key(name)):
+            profile.nick = {}
+
+    def hand_nick(self, name: str, nick: dict[str, Any]) -> None:
+        """The nickname of somebody who has this name now, unless the player has one."""
+        profile = self.players.get(_key(name))
+        if nick and not (profile and profile.nick):
+            self.call(name, nick)
+
     def only_dressed(self, name: str) -> bool:
-        """Whether a profile holds nothing but a dart."""
+        """Whether a profile holds nothing but a dart and a nickname."""
         profile = self.players.get(_key(name))
         return profile is not None and profile == Profile(
-            name=profile.name, dart=profile.dart
+            name=profile.name, dart=profile.dart, nick=profile.nick
         )
 
     def unlink(self, name: str) -> bool:

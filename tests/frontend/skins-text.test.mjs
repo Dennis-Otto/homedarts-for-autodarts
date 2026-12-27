@@ -49,8 +49,9 @@ If you write a skin for somebody:
 `;
 
 // A state as a scene gets it, each player once: wherever else the same player stands, their place.
-// The evening, the board and the room stand with the first game alone where they are the same.
-function shown({ game, evening, ...rest }, first) {
+// The evening, the board and the room stand with the first game alone where they are the same, and
+// `matches` says of a match which game has had the same one.
+function shown({ game, evening, ...rest }, first, matches) {
   const at = (key, value) => {
     const place = game.players.indexOf(value);
     if (place >= 0 && !(key === "" || /^\d+$/.test(key))) return `= game.players[${place}]`;
@@ -66,18 +67,23 @@ function shown({ game, evening, ...rest }, first) {
     return value;
   };
   const own = Object.entries(rest).filter(([key, value]) => !["board", "room"].includes(key) || !first || JSON.stringify(value) !== JSON.stringify(first[key]));
-  return laidOut(JSON.parse(JSON.stringify({ ...Object.fromEntries(own), game, ...(first ? {} : { evening }) }, at)));
+  const state = JSON.parse(JSON.stringify({ ...Object.fromEntries(own), game, ...(first ? {} : { evening }) }, at));
+  const match = JSON.stringify(state.match);
+  if (state.match && matches.has(match)) state.match = `= the match of ${matches.get(match)}`;
+  else matches.set(match, game.kind);
+  return laidOut(state);
 }
 
-// JSON with one line for everything that has nothing in it but words, numbers and lists of them,
-// such as a player: the indent of twenty lines would say nothing.
+// JSON with one line for everything that has nothing in it but words, numbers and lists of them. One
+// space for each level and none after the colon of such a line are enough for an AI, and leave room for
+// what a scene gets.
 function laidOut(value, indent = "") {
   const deep = (item) => item !== null && typeof item === "object" && Object.keys(item).length > 0;
   const items = deep(value) ? Object.values(value) : [];
   if (!items.some((item) => deep(item) && Object.values(item).some(deep)) && JSON.stringify(value).length < 420) {
-    return JSON.stringify(value).replace(/([,:])(?=["[{\d-]|null|true|false)/g, "$1 ");
+    return JSON.stringify(value).replace(/,(?=["[{\d-]|null|true|false)/g, ", ");
   }
-  const inner = `${indent}  `;
+  const inner = `${indent} `;
   const list = Array.isArray(value);
   const lines = Object.entries(value).map(([key, item]) => `${inner}${list ? "" : `"${key}": `}${laidOut(item, inner)}`);
   return `${list ? "[" : "{"}\n${lines.join(",\n")}\n${indent}${list ? "]" : "}"}`;
@@ -98,8 +104,9 @@ function text() {
     const state = made(item)?.state;
     if (state && weight(kinds.get(state.game.kind)?.state) < weight(state)) kinds.set(state.game.kind, { ...item, state });
   }
+  const matches = new Map();
   const games = [...kinds.values()].map(
-    ({ moment, state }, place, all) => `### ${state.game.kind} (${state.game.name}): ${moment}\n\n${shown(state, place ? all[0].state : null)}\n`
+    ({ moment, state }, place, all) => `### ${state.game.kind} (${state.game.name}): ${moment}\n\n${shown(state, place ? all[0].state : null, matches)}\n`
   );
   const [before, after] = MOMENTS["a killer knocks a killer out"].map((practice) => made({ practice }));
   const change = changeOf(before.state, after.state, { told: after.told, seen: 0, settings: false, still: false });
@@ -114,7 +121,7 @@ function text() {
     "# An example that draws every game: homedarts-chalk.js",
     read("skins/homedarts-chalk.js"),
     "# The state of every game",
-    'Each player stands once, in game.players. "= game.players[0]" means: the same object. The evening, and the board and the room where they are the same, stand with the first game alone.',
+    'Each player stands once, in game.players. "= game.players[0]" means: the same object, and "= the match of x01": the same as there, with the players of this game. The evening, and the board and the room where they are the same, stand with the first game alone.',
     ...games,
     "# What a training plan brought, for scenes.planResult",
     laidOut(JSON.parse(JSON.stringify(plan(PLAN_RESULT)))),

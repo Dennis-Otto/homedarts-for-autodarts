@@ -122,6 +122,8 @@ export const BASE_CSS = `
     font: inherit; font-size: clamp(12px, 1.5cqi, 18px); font-weight: 600; color: var(--ad-muted-text);
     border: 1px solid var(--ad-line, rgba(127,127,127,.4)); background: var(--ad-own-tile, none);
   }
+  /* As large as the picture on the button beside it, in a button that stays as high as its words. */
+  .caller-icon { display: inline-flex; margin-block: -.2em; font-size: 1.4em; }
   :is(.caller-toggle, .keypad-toggle)[aria-pressed="true"] {
     color: #fff; background: var(--ad-accent-fill); border: 1px solid var(--ad-accent-fill);
   }
@@ -293,7 +295,7 @@ export const BASE_CSS = `
 // accent of the card's settings.
 const OWN_SECONDARY = "var(--ad-own-secondary, var(--ad-own-text, var(--secondary-text-color)))";
 const OWN_TILES =
-  ":is(.pill, .caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .page-button, .awake-hint, .voice-hint, .banner, .dart, .sum, .pad button, .pad .segmented)";
+  ":is(.pill, .caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .page-button, .sound-open, .awake-hint, .voice-hint, .banner, .dart, .sum, .pad button, .pad .segmented)";
 // The colours of the text on a part that is such a tile.
 export const tileWords = (selector) => `
   ${selector} {
@@ -324,6 +326,36 @@ export const OWN_COLOURS_CSS = `
   .scoreboard:not(.overlay) .pill {
     color: var(--ad-own-words, color-mix(in srgb, var(--ad-status) 45%, var(--ad-text, #212121)));
   }
+`;
+
+// Building block, the own colours of a page beside the scoreboard: "Sound & show" lies in a shadow
+// root of its own, so it is one tile more, on the background of a skin that has no tile. Its text
+// and the fields on it go by --ad-ground, on which it reads whatever the theme is.
+export const PAGE_COLOURS_CSS = `
+  :host {
+    --ad-accent: var(--ad-own-accent, var(--ad-card-accent));
+    /* The edges of its buttons: a skin that names no line has one of its words, not that of the theme. */
+    --ad-words-line: color-mix(in srgb, var(--ad-own-words) 30%, transparent);
+    --ad-line: var(--ad-own-line, var(--ad-words-line, var(--divider-color)));
+    --ad-own-fill: color-mix(in srgb, var(--ad-own-accent) 50%, #000);
+    --ad-ground: var(--ad-own-tile, var(--ad-own-background, var(--card-background-color, #fff)));
+    color-scheme: var(--ad-own-scheme, inherit);
+  }
+  /* Without color-mix(), a mix is one of its two colours: this one would be transparent, also without a skin. */
+  @supports not (color: color-mix(in srgb, red, blue)) { :host { --ad-words-line: var(--ad-own-words); } }
+  ${tileWords(":host")}
+  /* The fields of the editors know the names of the theme alone. */
+  .own {
+    --primary-text-color: var(--ad-text); --secondary-text-color: var(--ad-secondary); --divider-color: var(--ad-line);
+    --card-background-color: var(--ad-ground); --error-color: var(--ad-error-text);
+    --primary-color: var(--ad-accent); --text-primary-color: #fff;
+  }
+  /* The picture of the standard look stays in the colours that this Home Assistant has. */
+  .drawn {
+    --ad-text: var(--primary-text-color); --ad-secondary: var(--secondary-text-color); --ad-line: var(--divider-color);
+    --ad-accent: var(--ad-card-accent);${mixedColours()}
+  }
+  ${plainOf(".drawn")}
 `;
 
 // Building block, balanced grid: tiles in as many columns as fit, in rows as even as they
@@ -480,7 +512,7 @@ export const DIALOG_CSS = `
      editor of the training plans. */
   .manage-dialog {
     width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 20px; border-radius: 16px;
-    border: 1px solid var(--divider-color, rgba(127,127,127,.3)); color: var(--primary-text-color);
+    border: 1px solid var(--ad-line, rgba(127,127,127,.3)); color: var(--ad-text);
     --ad-card-fill: var(--card-background-color, var(--ha-card-background, #fff));
     background: linear-gradient(var(--ad-card-fill), var(--ad-card-fill)), var(--primary-background-color, #fff);
   }
@@ -490,8 +522,8 @@ export const DIALOG_CSS = `
   .manage-field { display: grid; gap: 6px; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
   .manage-field :is(input, select) {
     min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 12px; font: inherit;
-    font-size: max(16px, 1em); font-weight: 400; color: var(--primary-text-color); background: none;
-    border: 2px solid var(--divider-color, rgba(127,127,127,.3));
+    font-size: max(16px, 1em); font-weight: 400; color: var(--ad-text); background: none;
+    border: 2px solid var(--ad-line, rgba(127,127,127,.3));
   }
   .manage-field :is(input, select):focus-visible { outline: 2px solid var(--ad-accent); outline-offset: 2px; }
   .manage-error { color: var(--ad-error-text); }

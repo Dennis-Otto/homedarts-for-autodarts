@@ -211,7 +211,8 @@ def test_nothing_is_worth_anything_outside_a_game():
     assert pull(games) is None
     bulls = new("501", bull_off=True)
     assert throw(bulls, "BULL") is None
-    assert pull(bulls) is None
+    play(bulls, takeout(), board())
+    assert not bulls.training.recent_visits
     # Darts from before the game are none of its darts.
     games = new("cricket")
     throw(games, "T20")

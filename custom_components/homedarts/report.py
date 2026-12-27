@@ -22,6 +22,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .journal import TrainingJournal
+from .scoring import average
 
 if TYPE_CHECKING:
     from .games_coordinator import AutodartsGamesCoordinator
@@ -117,10 +118,6 @@ def report_week(moment: datetime, weekday: int, at: time) -> tuple[datetime, dat
     if _at(day, at) > dt_util.as_utc(moment):
         day -= timedelta(days=7)
     return _at(day, at), _at(day + timedelta(days=7), at)
-
-
-def _average(points: int, darts: int) -> float | None:
-    return round(points * 3 / darts, 2) if darts else None
 
 
 def _restored_best(saved: object) -> dict[str, Any] | None:
@@ -220,7 +217,7 @@ class WeeklyReport:
                     (now - self.last_dart).total_seconds()
                 )
             self.last_dart = dt_util.as_utc(now)
-        elif kind == "visit_completed":
+        elif kind == "visit_completed" and not value("bull_off"):
             darts, score = _count(value("darts")), _count(value("score"))
             if darts:
                 count["visits"] += 1
@@ -283,7 +280,7 @@ class WeeklyReport:
     def snapshot(self, streak: int) -> dict[str, Any]:
         """The week so far, compared with the last week's report."""
         count = self.counts
-        average = _average(count["points"], count["visit_darts"])
+        mean = average(count["points"], count["visit_darts"])
         previous = (self.last or {}).get("average")
         at_double = count["darts_at_double"]
         return {
@@ -293,9 +290,9 @@ class WeeklyReport:
             "visits": count["visits"],
             "sessions": count["sessions"],
             "training_minutes": round(count["training_seconds"] / 60),
-            "average": average,
-            "average_change": round(average - previous, 2)
-            if average is not None and previous is not None
+            "average": mean,
+            "average_change": round(mean - previous, 2)
+            if mean is not None and previous is not None
             else None,
             "highest_visit": self.highest_visit or None,
             "scores_180": count["scores_180"],
@@ -615,7 +612,10 @@ class BoardReports:
 
     async def _async_report(self, _now: datetime) -> None:
         now = dt_util.now()
-        streak: int = self._coordinator.games.records.snapshot(now.date())["streak"]
+        # The streak when the week ended, also where Home Assistant starts days later.
+        ended = dt_util.as_local(self.report.ends) if self.report.ends else now
+        records = self._coordinator.games.records
+        streak: int = records.snapshot(min(ended, now).date())["streak"]
         report = self.report.rollover(now, streak)
         # Before the save: a board that unloads meanwhile stops the next report, too.
         self._schedule()

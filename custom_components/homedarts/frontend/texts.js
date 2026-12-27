@@ -237,4 +237,20 @@ export function formatClock(hass, moment) {
 // The documentation website, in English and in German under de/.
 const DOCUMENTATION = "https://dennis-otto.github.io/homedarts-for-autodarts";
 
+// Why the integration refused an action, in the language of the user as Home Assistant's own
+// message says it, else in the English words of the answer.
+export async function refusalWords(hass, failure) {
+  const { translation_domain: domain, translation_key: key, translation_placeholders: values } = failure ?? {};
+  let text = "";
+  if (domain && key && typeof hass.loadBackendTranslation === "function") {
+    try {
+      const localize = await hass.loadBackendTranslation("exceptions", domain);
+      text = localize(`component.${domain}.exceptions.${key}.message`, values);
+    } catch {
+      // The message of the answer says it in English.
+    }
+  }
+  return text || failure?.message || "";
+}
+
 export const documentation = ([en, de]) => `${DOCUMENTATION}/${pageLanguage() === "de" ? de : en}`;

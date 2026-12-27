@@ -371,6 +371,11 @@ test("every dart is called as it lands, by its bed or its points, before what it
   assert.deepEqual(callerCalls(off, bull, bed), [{ kind: "dart", key: "25", by: "bed" }]);
   const three = callerState(visit(dart(25, 1), dart(25, 2), dart(0, 0)), bullOff, bull);
   assert.deepEqual(calls(bull, three, bed), ["dart", "dart"]);
+  // A further dart of the same player counts for nobody, and so nobody calls it.
+  const facts = [1, 2, 3].map((number) => ({ type: "dart", visit: 1, dart: number, bed: `S${number}` }));
+  const counted = (number) => callerState(visit(dart(1, 1), dart(2, 1), dart(3, 1)), { mode: "bulloff", bullOff: { dart: number } }, off);
+  const called = (number) => callerCalls(off, counted(number), bed, facts).map(({ key }) => key);
+  assert.deepEqual([called(1), called(2), called(null)], [["S1"], ["S1", "S2"], ["S1", "S2", "S3"]]);
   // A player alone whose takeout the card missed: fewer darts after the board booked the
   // visit are the next visit's, also where it starts on the same bed.
   const booked = (time, ...darts) => ({ state: "0", attributes: { throws: darts, recent_visits: [{ time }] } });

@@ -685,18 +685,22 @@ class X01Mode(MatchMode):
             "left": left,
             "double_out": match.double_out,
             "ahead": None if alone else self._to_beat() - left,
+            "leads": {
+                seat + 1: start - match.players[seat].remaining
+                for seat in self._others()
+            },
         }
+
+    def _others(self) -> list[int]:
+        """The seats that don't play on the side of the player at the board."""
+        side = self.match._side(self.match.current)
+        return [seat for seat in range(len(self.match.players)) if seat not in side]
 
     def _to_beat(self) -> int:
         """The lowest score of the others, which wins once the rounds are over; alone,
         every score does."""
         match = self.match
-        side = match._side(match.current)
-        others = [
-            player.remaining
-            for index, player in enumerate(match.players)
-            if index not in side
-        ]
+        others = [match.players[seat].remaining for seat in self._others()]
         return min(others, default=match.players[match.current].remaining + 1)
 
     def _lowest(self, remaining: int, opening: str) -> int:
@@ -1763,6 +1767,9 @@ class PartyMode(MatchMode):
             "ahead": points - max(others) if party.kind in SUMS and others else None,
             "lives": party.lives[current] if isinstance(party, Killer) else None,
             "goal": party.goal,
+            "lacked": party.left(party.points[current])
+            if isinstance(party, Gotcha)
+            else None,
         }
 
     def wins(self, dart: dict[str, Any]) -> bool:

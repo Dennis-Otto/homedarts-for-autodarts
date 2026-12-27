@@ -28,8 +28,7 @@ def throw(drill, *names: str) -> list[tuple[str, dict]]:
     for count in range(1, len(names) + 1):
         events += drill.track([dart(name) for name in names[:count]])
     events += drill.finish_visit(now=NOW)
-    drill.track([])
-    return events
+    return [*events, *drill.track([])]
 
 
 def hits_in_order(doubles: bool) -> list[str]:
@@ -70,7 +69,7 @@ def test_around_the_clock_ends_on_the_25_where_both_bull_beds_count():
     drill = TargetDrill("around_the_clock")
     drill.index = len(TARGETS) - 1
     assert drill.snapshot()["target"] == "25"
-    assert throw(drill, "BULL")[0][0] == "drill_finished"
+    assert [kind for kind, _ in throw(drill, "BULL")] == ["drill_finished"]
 
 
 def test_doubles_training_needs_the_double_ring_and_the_bullseye():
@@ -80,7 +79,7 @@ def test_doubles_training_needs_the_double_ring_and_the_bullseye():
     drill.index = len(TARGETS) - 1
     assert drill.snapshot()["target"] == "BULL"
     assert throw(drill, "25") == []
-    assert throw(drill, "BULL")[0][0] == "drill_finished"
+    assert [kind for kind, _ in throw(drill, "BULL")] == ["drill_finished"]
 
 
 def test_the_checkout_training_picks_every_score_three_darts_finish():

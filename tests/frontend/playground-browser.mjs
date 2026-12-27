@@ -111,7 +111,9 @@ const { getComputedStyle } = window;
 window.getComputedStyle = (element) => {
   const real = getComputedStyle.call(window, element);
   const given = { ...PLAIN, ...styles.get(element.className) };
-  return new Proxy(real, { get: (_, key) => given[key] ?? (typeof real[key] === "function" ? real[key].bind(real) : real[key]) });
+  // Not a proxy of the real style: a proxy looks up in what it stands for whether it may answer
+  // so, and happy-dom works out all styles of the page for each such look.
+  return new Proxy({}, { get: (_, key) => given[key] ?? (typeof real[key] === "function" ? real[key].bind(real) : real[key]) });
 };
 
 // What moves in a scene.

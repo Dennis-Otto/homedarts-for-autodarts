@@ -57,6 +57,7 @@
           - custom_components/homedarts/drills.py
           - custom_components/homedarts/facts.py
           - custom_components/homedarts/form.py
+          - custom_components/homedarts/guard.py
           - custom_components/homedarts/games.py
           - custom_components/homedarts/games_coordinator.py
           - custom_components/homedarts/lifecycle.py
@@ -64,6 +65,8 @@
           - custom_components/homedarts/manual_coordinator.py
           - custom_components/homedarts/modes.py
           - custom_components/homedarts/moments.py
+          - custom_components/homedarts/nicknames.py
+          - custom_components/homedarts/nicknames/*.json
           - custom_components/homedarts/party.py
           - custom_components/homedarts/party_bot.py
           - custom_components/homedarts/plans.py
@@ -110,6 +113,7 @@
           - custom_components/homedarts/evening.py
           - custom_components/homedarts/clock.py
           - custom_components/homedarts/host.py
+          - custom_components/homedarts/ceremony.py
           - custom_components/homedarts/sayings.py
           - custom_components/homedarts/sayings/*.json
           - custom_components/homedarts/standing.py
@@ -127,7 +131,7 @@
           - custom_components/homedarts/card*.py
           - custom_components/homedarts/clean_sounds.py
           - custom_components/homedarts/deleted_packs.py
-          - custom_components/homedarts/elevenlabs.py
+          - custom_components/homedarts/elevenlabs*.py
           - custom_components/homedarts/engines.py
           - custom_components/homedarts/films.py
           - custom_components/homedarts/github_release.py
@@ -140,6 +144,8 @@
           - custom_components/homedarts/speaker*.py
           - custom_components/homedarts/spelling.py
           - custom_components/homedarts/takes.py
+          - custom_components/homedarts/own_sounds.py
+          - custom_components/homedarts/own_takes.py
           - custom_components/homedarts/voice_names.py
           - custom_components/homedarts/voice_package.py
           - custom_components/homedarts/voice_recorder.py

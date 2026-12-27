@@ -3,6 +3,7 @@
 import pytest
 import voluptuous as vol
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.homedarts.const import DOMAIN
@@ -189,7 +190,9 @@ def test_the_player_at_the_board_is_the_thrower():
     practice.play(501)
     # The bull-off starts with the first player, then the second.
     assert practice.thrower == "Dennis"
-    practice.bulling.index = 1
+    now = dt_util.utcnow()
+    practice.track([{"name": "S20", "number": 20, "multiplier": 1}], now=now)
+    practice.finish_visit(now=now)
     assert practice.thrower == "Lea"
     practice.bulling = None
     practice.current = 1

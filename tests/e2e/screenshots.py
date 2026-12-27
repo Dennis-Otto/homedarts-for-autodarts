@@ -19,7 +19,7 @@ import sys
 import tempfile
 import threading
 import urllib.request
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -60,6 +60,8 @@ BOARD = "http://board-mock:3180"
 LANGUAGE = os.environ.get("DEMO_LANGUAGE", "en")
 OUTPUT = Path(os.environ.get("OUTPUT", "/repo/docs/images")) / LANGUAGE
 LOCALE = {"en": "en-US", "de": "de-DE"}[LANGUAGE]
+# A life in Killer as the cards write it, in the color of the words.
+HEART = "♥\ufe0e"
 # Screenshots of a failed run, never next to the scripts (ignored by Git).
 ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
 # The frozen clock of the demo (compose.frozen.yaml): the moment it stands at, and the
@@ -403,24 +405,147 @@ def saved(path: Path) -> None:
     print(f"saved {path}", flush=True)
 
 
+# What of an element nobody sees, or null where all of it is in sight: beyond the
+# window or the part of a dialog that scrolls, or below something else, such as the
+# toolbar. `missing` is how much higher the window would have to be, in CSS pixels.
+# What takes no pointer, such as the finger of an animation, hides nothing.
+HIDDEN = """
+(element) => {
+  const up = (node) => node.assignedSlot ?? node.parentNode ?? node.host ?? null;
+  const within = (node, other) => {
+    for (; node; node = up(node)) if (node === other) return true;
+    return false;
+  };
+  const box = element.getBoundingClientRect();
+  if (!box.width || !box.height) return { what: 'has no size', missing: 0 };
+  const room = { top: 0, bottom: innerHeight, left: 0, right: innerWidth };
+  for (let node = element; node; node = up(node)) {
+    if (node.nodeType !== Node.ELEMENT_NODE) continue;
+    const style = getComputedStyle(node);
+    if (node !== element && style.display !== 'contents' && style.overflow !== 'visible') {
+      const clip = node.getBoundingClientRect();
+      room.top = Math.max(room.top, clip.top);
+      room.bottom = Math.min(room.bottom, clip.bottom);
+      room.left = Math.max(room.left, clip.left);
+      room.right = Math.min(room.right, clip.right);
+    }
+    if (style.position === 'fixed') break;
+  }
+  const beyond = {
+    above: room.top - box.top, below: box.bottom - room.bottom,
+    left: room.left - box.left, right: box.right - room.right,
+  };
+  const seen = (x, y) => {
+    let hit = document.elementFromPoint(x, y);
+    for (let deeper = hit; deeper; ) {
+      hit = deeper;
+      deeper = hit.shadowRoot?.elementFromPoint(x, y);
+      if (deeper === hit) break;
+    }
+    return hit !== null && (within(hit, element) || within(element, hit));
+  };
+  const [top, bottom] = [Math.max(box.top, room.top), Math.min(box.bottom, room.bottom)];
+  const middle = (Math.max(box.left, room.left) + Math.min(box.right, room.right)) / 2;
+  const rows = [];
+  for (let y = top + 1; y < bottom - 1; y += 4) rows.push(y);
+  rows.push(bottom - 1);
+  const covered = rows.filter((y) => !seen(middle, y)).length;
+  const what = Object.entries(beyond)
+    .filter(([, by]) => by > 1)
+    .map(([side, by]) => `${Math.ceil(by)} px ${side} what is seen`);
+  // The line below the toolbar lies over the first row of a card, which hides nothing.
+  if (covered > 1) what.push(`about ${covered * 4} px below something else`);
+  if (!what.length) return null;
+  const missing = Math.max(0, beyond.above) + Math.max(0, beyond.below) + covered * 4;
+  return { what: what.join(', '), missing: Math.ceil(missing) };
+}
+"""
+# So often may the window grow for one picture: each time shows what is still hidden.
+GROWTHS = 10
+
+
+def hidden(element: Locator) -> dict | None:
+    return element.evaluate(HIDDEN)
+
+
+def grow(page: Page, by: int) -> None:
+    size = page.viewport_size
+    page.set_viewport_size({"width": size["width"], "height": size["height"] + by})
+    page.evaluate(FRAMES)
+
+
+def bring_into_sight(page: Page, element: Locator, around: int = 0) -> None:
+    """Scroll an element into sight, in a higher window where it doesn't fit into this one.
+
+    A picture of an element that is taller than the window shows what sticks to an edge
+    of it in the middle: the toolbar over the title, and the bar with the button that
+    starts the game over the games. With `around`, so many pixels of what is around it
+    are in sight as well."""
+    for _ in range(GROWTHS):
+        if not around:
+            element.scroll_into_view_if_needed()
+            if hidden(element) is None:
+                return
+        element.evaluate("(element) => element.scrollIntoView({ block: 'center' })")
+        rest = hidden(element)
+        if rest is None or not rest["missing"]:
+            return
+        grow(page, rest["missing"] + 2 * around)
+
+
+def make_room(page: Page, elements: Sequence[Locator]) -> None:
+    """Let the window grow until all of these are in sight at once, without a scroll."""
+    for _ in range(GROWTHS):
+        rest = [part for element in elements if (part := hidden(element))]
+        if not any(part["missing"] for part in rest):
+            return
+        grow(page, max(part["missing"] for part in rest))
+
+
+def require_whole(name: str, elements: Sequence[Locator]) -> None:
+    """A picture that doesn't show its subject ends the run, by its name."""
+    for element in elements:
+        if rest := hidden(element):
+            raise RuntimeError(
+                f"{name} doesn't show {element} whole: {rest['what']}. Bring it into"
+                " sight before the picture, such as with whole()."
+            )
+
+
+@contextmanager
+def whole(
+    page: Page,
+    name: str,
+    element: Locator,
+    around: int = 0,
+    last: Locator | None = None,
+) -> Iterator[None]:
+    """An element wholly in sight for its picture, or all from it down to the `last`; then
+    the window has its size again."""
+    size = page.viewport_size
+    shows = [element, *([last] if last else [])]
+    # In sight before the page holds still: a scroll lets the toolbar cast a shadow.
+    bring_into_sight(page, element, around)
+    make_room(page, shows)
+    settle(page)
+    require_whole(name, shows)
+    yield
+    if page.viewport_size != size:
+        page.set_viewport_size(size)
+
+
+def element_shot(page: Page, name: str, element: Locator) -> None:
+    """An element alone, such as a card."""
+    path = OUTPUT / f"{name}.png"
+    with whole(page, path.name, element):
+        element.screenshot(path=str(path), animations="allow")
+    saved(path)
+
+
 def card_shot(
     page: Page, name: str, index: int = 0, tag: str = "homedarts-card"
 ) -> None:
-    card = page.locator(tag).nth(index)
-    path = OUTPUT / f"{name}.png"
-    if card.bounding_box()["height"] > page.viewport_size["height"]:
-        # Taller than the screen: the whole page from its top, where the toolbar
-        # neither covers the card nor casts a shadow on it.
-        page.evaluate("() => window.scrollTo(0, 0)")
-        settle(page)
-        clip = card.bounding_box()
-        page.screenshot(path=str(path), clip=clip, full_page=True, animations="allow")
-    else:
-        # In sight before the page holds still: a scroll lets the toolbar cast a shadow.
-        card.scroll_into_view_if_needed()
-        settle(page)
-        card.screenshot(path=str(path), animations="allow")
-    saved(path)
+    element_shot(page, name, page.locator(tag).nth(index))
 
 
 def tall_card_shot(page: Page, name: str, index: int = 0) -> None:
@@ -433,10 +558,17 @@ def tall_card_shot(page: Page, name: str, index: int = 0) -> None:
     page.set_viewport_size(size)
 
 
-def page_shot(page: Page, name: str) -> None:
+def page_shot(page: Page, name: str, *shows: Locator) -> None:
+    """The window, from the top of the page on where the picture is to show something
+    named: the window grows until all of that is in sight."""
+    path = OUTPUT / f"{name}.png"
+    if shows:
+        page.evaluate("() => window.scrollTo(0, 0)")
+        make_room(page, shows)
     settle(page)
-    page.screenshot(path=str(OUTPUT / f"{name}.png"))
-    saved(OUTPUT / f"{name}.png")
+    require_whole(path.name, shows)
+    page.screenshot(path=str(path))
+    saved(path)
 
 
 # Where the surface of a dialog stands in the window, in CSS pixels, with the radius of
@@ -455,8 +587,11 @@ SURFACE = """
 """
 
 
-def dialog_shot(page: Page, dialog: Locator, name: str) -> None:
-    """A dialog of Home Assistant alone, without the page behind it.
+def dialog_shot(
+    page: Page, dialog: Locator, name: str, until: Locator | None = None
+) -> None:
+    """A dialog of Home Assistant alone, without the page behind it; with `until`, from
+    its title down to that part of it, in a window high enough for both.
 
     The page behind a dialog changes with what has nothing to do with the dialog: the
     page of the integration behind the options of the bridge counts its entities, so
@@ -468,14 +603,27 @@ def dialog_shot(page: Page, dialog: Locator, name: str) -> None:
     element takes the whole CSS pixels around it, and with them a strip of the page
     behind at its edges; so the picture of the clip is cut to the box of the dialog."""
     surface = dialog.locator("[part='dialog']")
-    settle(page)
+    size = page.viewport_size
     path = OUTPUT / f"{name}.png"
+    shows = [surface, *([until] if until else [])]
+    make_room(page, shows)
+    settle(page)
+    require_whole(path.name, shows)
     box = surface.evaluate(SURFACE)
     clip = whole_pixels(box)
     page.screenshot(path=str(path), clip=clip)
     cut_to_box(path, box, clip)
     round_corners(path, box["radius"] * box["ratio"])
+    if until:
+        end = until.bounding_box()
+        with Image.open(path) as image:
+            image.load()
+        # With the space that the dialog leaves between two fields.
+        height = round((end["y"] + end["height"] + 12 - box["y"]) * box["ratio"])
+        image.crop((0, 0, image.width, min(height, image.height))).save(path)
     saved(path)
+    if page.viewport_size != size:
+        page.set_viewport_size(size)
 
 
 def whole_pixels(box: dict[str, float]) -> dict[str, int]:
@@ -556,13 +704,28 @@ class Recorder:
         self.element = page.locator(tag).first
         self.frames: list[Image.Image] = []
         self.durations: list[int] = []
+        # The window before it grew for a frame, and what the frames don't show.
+        self.size: dict | None = None
+        self.hidden: list[str] = []
 
     def shot(self, duration: int, wait: bool = True) -> None:
-        self.element.scroll_into_view_if_needed()
+        size = self.page.viewport_size
+        bring_into_sight(self.page, self.element)
+        if self.page.viewport_size != size:
+            self.size = self.size or size
         settle(self.page, wait)
+        if rest := hidden(self.element):
+            self.hidden.append(f"frame {len(self.frames) + 1}: {rest['what']}")
         image = self.element.screenshot(animations="allow")
         self.frames.append(Image.open(io.BytesIO(image)))
         self.durations.append(duration)
+
+    def shrink(self) -> None:
+        """The window as it was before it grew: what comes now may need less of it."""
+        if self.size:
+            self.page.set_viewport_size(self.size)
+            self.page.evaluate(FRAMES)
+            self.size = None
 
     def blink(self, count: int = 1, step: int = 100, hold: int | None = None) -> None:
         """The blinking beds of the live card, frame by frame; the last frame holds."""
@@ -572,6 +735,11 @@ class Recorder:
             self.shot(hold if hold and index == count - 1 else step, wait=False)
 
     def save(self, name: str, width: int = 760) -> None:
+        self.shrink()
+        if self.hidden:
+            raise RuntimeError(
+                f"{name}.webp doesn't show its subject whole: {'; '.join(self.hidden)}"
+            )
         for index, frame in enumerate(self.frames):
             if RAW is not None:
                 raw = io.BytesIO()
@@ -846,7 +1014,7 @@ def scoreboard_animation(page: Page) -> None:
     ready(board)
     recorder = Recorder(board, tag)
     recorder.shot(1400)
-    active = "r.querySelector('.player.active .name')?.textContent === '{name}'"
+    active = "r.querySelector('.player.active .name')?.textContent.startsWith('{name}')"
     visits = [
         ("Alex", ["T20", "T20", "T20"], "Sam"),
         ("Sam", ["T20", "S5", "T20"], "Alex"),
@@ -1011,11 +1179,11 @@ def killer_animation(page: Page) -> None:
         (["S7"], detail.format(0, "7")),
         (["S12"], detail.format(1, "12")),
         (["S3"], detail.format(2, "3")),
-        (["D7", "D12", "D12"], lives.format(1, "♥")),
+        (["D7", "D12", "D12"], lives.format(1, HEART)),
         (["S1"], detail.format(2, "3")),
         (["D3"], detail.format(2, "Killer")),
-        (["D12", "D3", "D3"], lives.format(2, "♥")),
-        (["S5"], lives.format(2, "♥")),
+        (["D12", "D3", "D3"], lives.format(2, HEART)),
+        (["S5"], lives.format(2, HEART)),
     ]
     for names, shown in visits:
         thrown: list[dict] = []
@@ -1068,6 +1236,7 @@ def tap(page: Page, recorder: Recorder, target, hold: int = 800) -> None:
     recorder.shot(450)
     page.evaluate(UNTAP)
     target.click()
+    recorder.shrink()
     page.wait_for_timeout(300)
     recorder.shot(hold)
 
@@ -1099,6 +1268,7 @@ def lobby_animation(page: Page) -> None:
     tap(board, recorder, card.locator("[data-lobby='legs'][data-value='1']"))
     tap(board, recorder, card.locator(".lobby .start"), 300)
     wait_card(board, "!!r.querySelector('.cricket')", SCOREBOARD)
+    recorder.shrink()
     board.wait_for_timeout(800)
     recorder.shot(2800)
     recorder.save("lobby")
@@ -1430,13 +1600,13 @@ def lobby_bot(page: Page) -> None:
     )
     board = tablet(page)
     wait_card(board, "!!r.querySelector('.lobby-cta')", SCOREBOARD, 60000)
-    board.locator(SCOREBOARD).locator(".lobby-cta").click()
+    card = board.locator(SCOREBOARD)
+    card.locator(".lobby-cta").click()
     wait_card(board, "!!r.querySelector('.bot-picker')", SCOREBOARD)
-    board.locator(SCOREBOARD).locator(".bot-picker").evaluate(
-        "(picker) => picker.scrollIntoView({ block: 'center' })"
-    )
     board.wait_for_timeout(1000)
-    page_shot(board, "lobby-bot")
+    page_shot(
+        board, "lobby-bot", card.locator(".lobby-players"), card.locator(".bot-picker")
+    )
     board.close()
     page.evaluate(
         CALL_SERVICE, ["number", "set_value", "practice_bot_level", {"value": 0}]
@@ -1692,17 +1862,17 @@ def lobby_fair(page: Page) -> None:
         page.evaluate(SET_NAME, [index, name])
     players(page, 2)
     board = tablet(page)
-    # So high that the players with their start scores and the option fit together.
-    board.set_viewport_size({"width": 1280, "height": 1100})
     wait_card(board, "!!r.querySelector('.lobby-cta')", SCOREBOARD, 60000)
     card = board.locator(SCOREBOARD)
     card.locator(".lobby-cta").click()
     wait_card(board, "!!r.querySelector('.lobby')", SCOREBOARD)
     card.locator(".more-options").click()
-    card.locator("[data-lobby='toggle'][data-value='fair_start']").click()
+    fair = card.locator("[data-lobby='toggle'][data-value='fair_start']")
+    fair.click()
     wait_card(board, "!!r.querySelector('.lobby-start.own')", SCOREBOARD)
     board.wait_for_timeout(1000)
-    page_shot(board, "lobby-fair")
+    # The players with their start scores, and the option that makes them.
+    page_shot(board, "lobby-fair", card.locator(".lobby-players"), fair)
     board.close()
     players(page, 1)
 
@@ -1725,9 +1895,13 @@ def tournament_lobby(page: Page) -> None:
             card.locator(".lobby-name").fill(name)
             card.locator("[data-lobby='add-name']").click()
     card.locator("[data-lobby='format'][data-value='knockout']").click()
-    card.locator("[data-lobby='toggle'][data-value='third_place']").click()
+    # The board remembers it from the last tournament, where a click would end it.
+    third = card.locator("[data-lobby='toggle'][data-value='third_place']")
+    if third.get_attribute("aria-pressed") != "true":
+        third.click()
+    expect(third).to_have_attribute("aria-pressed", "true")
     board.wait_for_timeout(1000)
-    # Six players and the rules are taller than a tablet; the card shows them all.
+    # Six players and the rules are taller than a tablet; the picture shows them all.
     card_shot(board, "tournament-lobby", tag=SCOREBOARD)
     board.close()
 
@@ -1913,7 +2087,8 @@ def party_scoreboard(page: Page) -> None:
     control({"event": "Throw detected", "throws": [at("D7"), at("D12")]})
     wait_card(
         board,
-        "r.querySelectorAll('.main .player')[1]?.querySelector('.big')?.textContent === '♥♥'",
+        "r.querySelectorAll('.main .player')[1]?.querySelector('.big')?.textContent"
+        f" === '{2 * HEART}'",
         SCOREBOARD,
     )
     board.wait_for_timeout(800)
@@ -2110,7 +2285,9 @@ PARTS = """
   const card = cards[0];
   const parts = selectors.map((selector) => card.shadowRoot.querySelector(selector));
   parts[0].scrollIntoView();
-  window.scrollBy(0, -100);
+  // Below the toolbar, but no further up: near the end of a page, that would hide the
+  // end of the last part.
+  window.scrollBy(0, Math.min(0, parts[0].getBoundingClientRect().top - 100));
   const frame = card.getBoundingClientRect();
   const boxes = parts.map((part) => part.getBoundingClientRect());
   const top = Math.min(...boxes.map((box) => box.top)) - 16;
@@ -2122,10 +2299,22 @@ PARTS = """
 
 def part_shot(page: Page, name: str, tag: str, selectors: list[str]) -> None:
     """A part of a card, such as one of its sections, across the card's width."""
+    path = OUTPUT / f"{name}.png"
+    size = page.viewport_size
     clip = page.evaluate(PARTS, [tag, selectors])
+    for _ in range(GROWTHS):
+        beyond = clip["y"] + clip["height"] - page.viewport_size["height"]
+        if beyond <= 0:
+            break
+        grow(page, math.ceil(beyond))
+        clip = page.evaluate(PARTS, [tag, selectors])
     settle(page)
-    page.screenshot(path=str(OUTPUT / f"{name}.png"), clip=clip)
-    saved(OUTPUT / f"{name}.png")
+    if clip["y"] < 0 or clip["y"] + clip["height"] > page.viewport_size["height"]:
+        raise RuntimeError(f"{path.name} doesn't show {tag} {selectors} whole: {clip}")
+    page.screenshot(path=str(path), clip=clip)
+    saved(path)
+    if page.viewport_size != size:
+        page.set_viewport_size(size)
 
 
 def progress_cards(page: Page) -> None:
@@ -2652,40 +2841,73 @@ def editor(page: Page) -> None:
     page.keyboard.press("Escape")
 
 
-def setting_shot(page: Page, element: Locator, name: str) -> None:
-    """A part of the settings alone, without the edge of the section around it."""
+def setting_shot(
+    page: Page, element: Locator, name: str, last: Locator | None = None
+) -> None:
+    """A part of the settings alone, without the edge of the section around it, or one from
+    an element down to the `last`, below which the picture ends: more would follow there."""
     rest_pointer(page)
-    element.evaluate("(element) => element.scrollIntoView({ block: 'center' })")
-    settle(page)
-    box = element.bounding_box()
     path = OUTPUT / f"{name}.png"
     around = 8
-    clip = whole_pixels(
-        {
-            "x": box["x"] - around,
-            "y": box["y"] - around,
-            "width": box["width"] + 2 * around,
-            "height": box["height"] + 2 * around,
-        }
-    )
-    page.screenshot(path=str(path), clip=clip)
+    with whole(page, path.name, element, around, last):
+        box = element.bounding_box()
+        end, below = (last.bounding_box(), 0) if last else (box, around)
+        clip = whole_pixels(
+            {
+                "x": box["x"] - around,
+                "y": box["y"] - around,
+                "width": box["width"] + 2 * around,
+                "height": end["y"] + end["height"] + below - box["y"] + around,
+            }
+        )
+        page.screenshot(path=str(path), clip=clip)
     saved(path)
+
+
+# So high that the settings of the voice need no scrolling: a picture has no part of what
+# stands above or below the window.
+ALL_OF_THE_VOICE = 2800
+
+
+def settings_of_caller(page: Page, height: int) -> None:
+    """The automatic dashboard on a phone, where most people set up the caller."""
+    page.set_viewport_size({"width": 480, "height": height})
+    page.goto(f"{HA}/homedarts-auto/live")
+    page.wait_for_function(
+        f"() => ({FIND_CARDS})().some((c) => c.shadowRoot.querySelector('.board svg'))",
+        timeout=60000,
+    )
+
+
+def free_voice(page: Page) -> None:
+    """The ways to a voice that costs nothing, as somebody without a better one sees them, and
+    the steps to one of their own. None of it is of the website of ElevenLabs."""
+    size = page.viewport_size
+    settings_of_caller(page, ALL_OF_THE_VOICE)
+    page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
+    ways = open_voices(page).locator(".box").first
+    own = ways.locator(".engine:has([data-do=_showSteps])")
+    setting_shot(page, ways.locator("h3"), "free-voice-ways", own)
+    ways.locator("[data-do=_showSteps]").click()
+    steps = ways.locator(".box")
+    steps.locator("[data-idea=host]").click()
+    setting_shot(page, steps, "free-voice-steps")
+    page.keyboard.press("Escape")
+    page.set_viewport_size(size)
 
 
 def caller_voice(page: Page) -> None:
     """The caller in the settings of the automatic dashboard: his voice, with an engine at
     home that can record a better one, and what he has to say besides the numbers."""
     size = page.viewport_size
-    # As on a phone, where most people set it up.
-    page.set_viewport_size({"width": 480, "height": 1300})
-    page.goto(f"{HA}/homedarts-auto/live")
-    page.wait_for_function(
-        f"() => ({FIND_CARDS})().some((c) => c.shadowRoot.querySelector('.board svg'))",
-        timeout=60000,
-    )
+    settings_of_caller(page, ALL_OF_THE_VOICE)
     entry = page.evaluate(ADD_VOICE)
     page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
-    setting_shot(page, open_voices(page), "caller-voice")
+    voice = open_voices(page)
+    # An engine at home stands first.
+    piper = voice.locator(".engine:has([data-do=_record])").first
+    setting_shot(page, voice.locator("fieldset.feeling").first, "caller-voice", piper)
+    page.set_viewport_size({"width": 480, "height": 1300})
     sayings = page.locator("ha-form-homedarts_sayings")
     sayings.locator("[name=often]").first.wait_for(timeout=15000)
     setting_shot(page, sayings, "caller-sayings")
@@ -2714,12 +2936,7 @@ async ([name, delay]) => {
 def caller_speakers(page: Page) -> None:
     """The speakers of the caller in the same settings, with one that somebody measured."""
     size = page.viewport_size
-    page.set_viewport_size({"width": 480, "height": 1300})
-    page.goto(f"{HA}/homedarts-auto/live")
-    page.wait_for_function(
-        f"() => ({FIND_CARDS})().some((c) => c.shadowRoot.querySelector('.board svg'))",
-        timeout=60000,
-    )
+    settings_of_caller(page, 1300)
     entries = [page.evaluate(add) for add in (ADD_VOICE, ADD_SPEAKER)]
     page.evaluate(SPEAKS_THERE, ["HomePod", 2300])
     page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
@@ -2733,6 +2950,64 @@ def caller_speakers(page: Page) -> None:
         page.evaluate(REMOVE_VOICE, entry)
     page.keyboard.press("Escape")
     page.set_viewport_size(size)
+
+
+# The microphone needs https, which the demo in its containers doesn't have. The page takes
+# itself for a secure one, and nobody taps on the button of the microphone.
+AS_WITH_HTTPS = """
+() => {
+  Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true });
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true, value: { getUserMedia: () => Promise.reject() },
+  });
+}
+"""
+DELETE_VOICES = """
+async () => {
+  const { hass } = document.querySelector('home-assistant');
+  const { packs } = await hass.callWS({ type: 'homedarts/voice_packs' });
+  for (const { pack } of packs) {
+    await hass.callWS({ type: 'homedarts/delete_voice_pack', language: 'en', pack });
+  }
+}
+"""
+
+
+def own_voice(page: Page) -> None:
+    """Say it yourself: a call, and the button that records it with the microphone."""
+    size = page.viewport_size
+    settings_of_caller(page, ALL_OF_THE_VOICE)
+    entry = page.evaluate(ADD_VOICE)
+    page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
+    voice = open_voices(page)
+    voice.locator(".engine [data-do=_record]").first.click()
+    # A voice of a few calls is enough, and what it lacks is not in the picture.
+    voice.locator("progress").wait_for(timeout=15000)
+    voice.locator("[data-do=_stop]").click()
+    voice.locator("progress").wait_for(state="detached", timeout=30000)
+    page.evaluate(AS_WITH_HTTPS)
+    voice.locator("[data-do=_mic][data-act=open]").first.click()
+    own = voice.locator(".box.mic")
+    setting_shot(page, own, "own-voice", own)
+    page.evaluate(DELETE_VOICES)
+    page.evaluate(REMOVE_VOICE, entry)
+    page.keyboard.press("Escape")
+    page.set_viewport_size(size)
+
+
+def sound_and_show(page: Page) -> None:
+    """The page of everything that one hears and sees, as the phone at the board has it."""
+    phone = page.context.new_page()
+    phone.set_viewport_size({"width": 412, "height": 915})
+    phone.goto(f"{HA}/homedarts-auto/scoreboard")
+    phone.locator(f"{SCOREBOARD} .sound-open").click()
+    sheet = phone.locator(f"{SCOREBOARD} .sound-host")
+    sheet.locator("h2").first.wait_for(timeout=15000)
+    rest_pointer(phone)
+    # From the caller of this screen down to who may change all of it.
+    ends = (sheet.locator("section").first, sheet.locator("section").last)
+    page_shot(phone, "sound-and-show", *ends)
+    phone.close()
 
 
 def strategy_editor(page: Page) -> None:
@@ -2843,10 +3118,7 @@ def weekly_report_notification(page: Page) -> None:
     report.get_by_text(title).wait_for(timeout=15000)
     report.wait_for_timeout(1500)
     notification = report.locator("persistent-notification-item").first
-    notification.scroll_into_view_if_needed()
-    settle(report)
-    notification.screenshot(path=str(OUTPUT / "weekly-report-notification.png"))
-    saved(OUTPUT / "weekly-report-notification.png")
+    element_shot(report, "weekly-report-notification", notification)
     report.context.close()
 
 
@@ -3243,6 +3515,24 @@ def bull_off_animation(page: Page) -> None:
     end_match(page)
 
 
+def bull_off_first_dart(page: Page) -> None:
+    """The last player throws on after a dart far from the bull, and hits it: too late."""
+    page.evaluate(CALL_SERVICE, ["switch", "turn_on", "practice_bull_off", {}])
+    board = scoreboard_game(page, ["Alex", "Sam"], "501")
+    shows = "r.querySelector('.player.active .{}')?.textContent.includes('{}')"
+    control({"event": "Throw detected", "throws": [OUTER_BULL]})
+    wait_card(board, shows.format("big", "25"), SCOREBOARD)
+    pull_darts()
+    wait_card(board, shows.format("name", "Sam"), SCOREBOARD)
+    control({"event": "Throw detected", "throws": [at("S3"), BULL]})
+    wait_card(board, shows.format("big", "S3"), SCOREBOARD)
+    card_shot(board, "bull-off-first-dart", tag=SCOREBOARD)
+    pull_darts()
+    board.close()
+    page.evaluate(CALL_SERVICE, ["switch", "turn_off", "practice_bull_off", {}])
+    end_match(page)
+
+
 def bobs_27_animation(page: Page) -> None:
     """Bob's 27 on the scoreboard: every double adds, a visit without one subtracts."""
     board = scoreboard_game(page, ["Alex"], "bobs_27")
@@ -3602,11 +3892,7 @@ def dashboard_trends(page: Page) -> None:
     view.locator("hui-statistics-graph-card").first.wait_for(timeout=60000)
     # The graphs draw a moment after their data arrives.
     view.wait_for_timeout(5000)
-    section = view.locator("hui-section").last
-    section.scroll_into_view_if_needed()
-    settle(view)
-    section.screenshot(path=str(OUTPUT / "dashboard-trends.png"))
-    saved(OUTPUT / "dashboard-trends.png")
+    element_shot(view, "dashboard-trends", view.locator("hui-section").last)
     context.close()
 
 
@@ -4452,8 +4738,11 @@ def cards(browser: Browser) -> None:
             tall_card_shot(page, "card-flat-style", 0)
             editor(page)
             strategy_editor(page)
+            free_voice(page)
             caller_voice(page)
             caller_speakers(page)
+            own_voice(page)
+            sound_and_show(page)
             config_flow(page)
             device_page(page)
             # Before the games, whose legs would end the graphs of the week.
@@ -4580,6 +4869,7 @@ def corrections(browser: Browser) -> None:
     correct_animation(page)
     correct_board_animation(page)
     correct_loupe_animation(page)
+    bull_off_first_dart(page)
     context.close()
 
 
@@ -4882,10 +5172,7 @@ def first_skin(page: Page, address: str) -> str:
     drawn(page)
     page.locator("#run").click()
     page.locator("#findings li").first.wait_for(timeout=120_000)
-    settle(page)
-    path = OUTPUT / "first-skin-check.png"
-    page.locator(".check").screenshot(path=str(path), animations="allow")
-    saved(path)
+    element_shot(page, "first-skin-check", page.locator(".check"))
     return code
 
 
@@ -4960,13 +5247,9 @@ def skin_at_home(browser: Browser, code: str) -> None:
     # The list of the looks has the name as well, and shows it only when it is open.
     look = editor.get_by_text("Neon", exact=True).filter(visible=True)
     expect(look.first).to_be_visible()
-    dialog_shot(page, dialog, "first-skin-look")
-    # As far as the look, the first field of the section.
-    path = OUTPUT / "first-skin-look.png"
-    with Image.open(path) as image:
-        image.load()
-    image.crop((0, 0, image.width, round(image.height * 0.54))).save(path)
-    saved(path)
+    # As far as the look, the first field of the section, with the words below it.
+    field = editor.locator("ha-selector").filter(has=page.get_by_text("Neon")).last
+    dialog_shot(page, dialog, "first-skin-look", until=field)
     page.keyboard.press("Escape")
 
     skin_on_the_board(page)
@@ -5125,6 +5408,8 @@ STARTUP = 160.0
 # the time limit of its step in visual.yml.
 SECTION_BUDGET = 120.0
 BUDGETS = {
+    # With a voice that begins to be recorded for its picture.
+    "cards": 180.0,
     "games": 510.0,
     "more games": 570.0,
     "formats": 270.0,

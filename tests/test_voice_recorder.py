@@ -12,12 +12,20 @@ from unittest.mock import patch
 from zlib import crc32
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from custom_components.homedarts import engines, pack_recording, voice_recorder, voices
+from custom_components.homedarts import (
+    engines,
+    pack_recording,
+    spelling,
+    voice_recorder,
+    voices,
+)
+from custom_components.homedarts.bot_names import BOT_NAMES
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.moods import Feeling, Mood, Way
 from custom_components.homedarts.pack_files import (
@@ -127,16 +135,21 @@ def engine(hass, hass_storage):
 
 @pytest.fixture
 async def board(hass, tmp_path, aioclient_mock, engine):
-    """A board whose players Alex and J. R. have finished a leg, and a media folder."""
+    """A board whose players Alex and J. R. have finished a leg, and a media folder. The
+    bot has no names to choose from here but in test_voice_bots.py."""
     folder = folders(hass, tmp_path)
     entry = await setup_local(hass, aioclient_mock)
     local = entry.runtime_data.local
     played(local, "Alex", "J. R.")
     await local.async_set_daily_goal(100)
-    await spoken(hass)
-    yield SimpleNamespace(entry=entry, local=local, folder=folder)
-    # Whatever is recorded by itself ends while the engine is still the stand-in.
-    await spoken(hass)
+    with (
+        patch.object(voice_recorder, "names_of", return_value=()),
+        patch.object(voice_recorder, "every_name", return_value=set()),
+    ):
+        await spoken(hass)
+        yield SimpleNamespace(entry=entry, local=local, folder=folder)
+        # Whatever is recorded by itself ends while the engine is still the stand-in.
+        await spoken(hass)
 
 
 def played(local, *names: str) -> None:
@@ -213,11 +226,18 @@ async def test_the_settings_show_the_engines_and_their_voices(
         fake.module.get_engine_instance = lambda hass, engine: speakers.get(engine)
         answer = await ask(client, "voice_engines", language="en-GB")
     plain = {"language": "en", "voice": None, "name": None, "moods": []}
-    plain |= {"announcer": False, "rate": 1, "until": None}
-    british = plain | {"language": "en_GB"}
+    stays = {
+        "announcer": False,
+        "rate": 1,
+        "until": None,
+        "successor": None,
+        "needs_plan": False,
+    }
+    plain |= stays
+    british = {"language": "en_GB", "moods": []} | stays
     free = {"costs": False, "characters": None, "account": None, "more": None}
-    free |= {"budget": None}
-    unlimited = {"limit": None, "spent": 0, "grows": False, "names": False, "show": 0}
+    free |= {"budget": None, "makes": None, "library": False, "bots": None}
+    unlimited = {"limit": None, "spent": 0, "grows": None, "names": False, "show": 0}
     characters = answer["result"]["engines"][2]["characters"]
     assert answer["result"]["engines"] == [
         {
@@ -252,6 +272,8 @@ async def test_the_settings_show_the_engines_and_their_voices(
             # So it may also send a bill.
             "costs": True,
             "characters": characters,
+            # Its forty names, each once, as it has no moods.
+            "bots": dict.fromkeys(characters, len("".join(BOT_NAMES["en"]))),
             "budget": unlimited | {"engine": "tts.nobodys"},
         },
     ]
@@ -305,9 +327,10 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     answer = await ask(client, "voice_pack", pack=PACK)
     assert answer["result"]["language"] == "en"
     assert answer["result"]["recorded"] is True
-    assert answer["result"]["sounds"]["j. r."][0].endswith(f"/{odd}.mp3")
+    assert f"/{odd}.mp3?" in answer["result"]["sounds"]["j. r."][0]
     complete = {"missing": 0, "own": 0, "aside": 0, "budget": None, "refused": False}
-    complete |= {"voice_refused": None, "until": None}
+    complete |= {"voice_refused": None, "until": None, "successor": None}
+    complete |= {"borrowed": False, "bots": None, "mine": [], "people": []}
     listed = (await ask(client, "voice_packs"))["result"]
     assert all(one.pop("size") for one in listed["packs"])
     kinds = [one.pop("origin")["kind"] for one in listed["packs"]]
@@ -820,6 +843,25 @@ async def test_an_update_looks_at_the_packs_once_home_assistant_has_started(
     assert engine.rendered == ["Game on!"]
 
 
+async def test_nothing_is_said_while_a_board_in_a_game_is_set_up_again(
+    hass, hass_ws_client, board, engine
+):
+    """As after a change of its options: the engine was asked in the middle of a game."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    await board.local.async_play(501)
+    await spoken(hass)
+    (board.folder / PACK / "gameon.mp3").unlink()
+    engine.rendered.clear()
+    there = board.entry.runtime_data
+    board.entry.mock_state(hass, ConfigEntryState.SETUP_IN_PROGRESS)
+    del board.entry.runtime_data
+    await voice_recorder.async_keep_packs(hass)
+    board.entry.runtime_data = there
+    board.entry.mock_state(hass, ConfigEntryState.LOADED)
+    assert engine.rendered == []
+
+
 async def test_a_name_that_failed_comes_with_the_next_leg(
     hass, hass_ws_client, board, engine
 ):
@@ -971,8 +1013,8 @@ async def test_the_moods_of_a_voice_are_asked_for_and_kept(
     end = await record(hass, client, voice=voice, feeling="party")
     assert end["pack"] == pack.name and recipe_of(pack)["feeling"] == "party"
     assert engine.rendered.index("45!") > 0
-    # A voice at home says everything anew.
-    assert len(engine.rendered) == CALLS_TOLD + 2
+    # A voice at home says everything anew, and both names in each tone that it has.
+    assert len(engine.rendered) == CALLS_TOLD + 2 * 3
     after = (await ask(client, "voice_pack", pack=pack.name))["result"]["sounds"]
     assert before["45"] != after["45"]
     # What came with the pack is asked for as it was, also when our tables change.
@@ -981,6 +1023,27 @@ async def test_the_moods_of_a_voice_are_asked_for_and_kept(
     with patch.object(engines, "ways", return_value={}):
         await record(hass, client, pack=pack.name)
     assert [one["options"]["speaker"] for one in engine.asked] == ["poppy"]
+
+
+async def test_a_voice_gets_its_words_as_it_says_them_well(
+    hass, hass_ws_client, board, engine
+):
+    """In a sample as in the pack, and a pack from before gets the better sounds by
+    itself, and nothing else."""
+    ours = "en_US-ljspeech-high"
+    engine.voices["en_US"] = [ours]
+    voice = {"engine": ENGINE, "language": "en_US", "voice": ours}
+    client = await hass_ws_client(hass)
+    say = [{"text": "40", "mood": "calm"}]
+    await ask(client, "voice_sample", language="en", voice=voice, say=say)
+    assert engine.rendered == ["40!"]
+    engine.rendered.clear()
+    with patch.dict(spelling.VOICES, clear=True):
+        await record(hass, client, voice=voice | {"name": "LJ"})
+    assert "40" in engine.rendered and "40!" not in engine.rendered
+    engine.rendered.clear()
+    await voice_recorder.async_keep_packs(hass)
+    assert set(engine.rendered) == set(spelling.VOICES[ours].values())
 
 
 @pytest.mark.usefixtures("told")

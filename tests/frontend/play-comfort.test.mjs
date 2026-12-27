@@ -800,6 +800,31 @@ test("without the keypad, a tap on the last visit beside the darts undoes it", (
   assert.deepEqual(alone._hass.calls.at(-1), ["homedarts", "undo_visit", {}]);
 });
 
+test("after the bull-off, the tile says which dart comes back, and not the last visit of the game before", () => {
+  const recent = { recent_visits: [{ score: 140, segments: ["T20", "T20", "S20"] }] };
+  const before = { "sensor.local_visit_score": { state: "0", attributes: { throws: [], ...recent } } };
+  const at = (seat, ...beds) => ({ type: "visit", seat, beds, points: 20 });
+  const won = { type: "bull_off_won", seat: 1, bed: "BULL", distance: 3 };
+  const said = (attributes, language = "en") => {
+    const start = practice({ undo: true, fresh: true, bot: null, ...attributes });
+    const card = mount("homedarts-scoreboard-card", makeHass({ states: { ...READY, ...before, ...start }, language }));
+    const tile = $(card, '.visit [data-pad="undo"]');
+    return tile ? [text(card, ".visit .sum"), tile.getAttribute("aria-label")] : text(card, ".visit .sum");
+  };
+  const mine = [at(1, "T20", "T20", "S20"), at(1, "BULL"), at(2, "MISS", "S20"), won];
+  assert.deepEqual(said({ moments: mine }), ["Last S20", "Last S20 – Undo last visit"]);
+  assert.deepEqual(said({ moments: mine }, "de")[0], "Zuletzt S20");
+  // The dart of the bot goes along with the one before it.
+  assert.equal(said({ moments: mine, bot: { player: 2 } })[0], "Last Bull");
+  // In the next match of a tournament, the visit that won the one before can still come back.
+  assert.equal(said({ moments: [...mine, at(2, "T20")] })[0], "Last 140");
+  assert.equal(said({ moments: [won] })[0], "Last 140");
+  assert.equal(said({ moments: null })[0], "Last 140");
+  // Nothing comes back, or the match goes on.
+  assert.equal(said({ moments: mine, undo: false }), "Last –");
+  assert.equal(said({ moments: mine, fresh: false })[0], "Last 140");
+});
+
 test("the pad speaks German", () => {
   const { card } = setup(
     { "switch.practice_manual_entry": "on", ...visit(dart(20, 1, { dart: 1 })) },
@@ -1063,6 +1088,44 @@ test("the button that ends the visit says what comes next, and goes with the end
   assert.equal(said("101", "the match won"), null);
   assert.equal(said("cricket", "a match that ended level"), null);
   assert.equal(said("around_the_clock", "played to its end"), null);
+});
+
+test("the keypad waits for the bot only until the match is over", () => {
+  const states = JSON.parse(readFileSync(new URL("../fixtures/game_states.json", import.meta.url), "utf8"));
+  const find = (game, moment) => structuredClone(states.find((state) => state.game === game && state.moment === moment).practice);
+  const waits = "The bot is throwing; the pad waits for your turn.";
+  for (const tag of ["homedarts-scoreboard-card", "homedarts-card"]) {
+    const shown = (board) => {
+      board.attributes.undo = true;
+      const { hass } = setup({ "sensor.practice_remaining": board, ...visit(), "switch.practice_manual_entry": "on" });
+      const card = mount(tag, hass, { keypad: true });
+      const key = $(card, '[data-pad="bed"][data-value="MISS"]');
+      // The undo is a key of the live card's pad and a tile of the scoreboard.
+      const undo = $$(card, '[data-pad="undo"]').at(-1);
+      const seen = [text(card, ".pad-wait"), key.disabled, undo.disabled, $(card, '[data-pad="next"]')?.textContent ?? null];
+      key.click();
+      return [...seen, actions(hass).map(([service]) => service)];
+    };
+    // Once the bot has won, the keypad is as after a win of a person: nobody is next, the last visit can be undone,
+    // and the next dart begins the next match, which a person does.
+    const free = [undefined, false, false, null, ["throw_dart"]];
+    for (const game of ["501", "cricket", "killer"]) assert.deepEqual(shown(find(game, "the bot has won")), free, `${tag} ${game}`);
+    assert.deepEqual(shown(find("cricket", "the match won")), free, tag);
+    // Nobody won, and the bot threw last.
+    const level = find("cricket", "a match that ended level");
+    level.attributes.scores[1].bot = true;
+    assert.equal(level.attributes.player, 2);
+    assert.deepEqual(shown(level), free, tag);
+    // Its winning dart is still there, a leg before the last one is won, or its dart of the bull-off comes.
+    for (const moment of [
+      "the winning dart of the bot, still in the board",
+      "the bot has won a leg and begins the next one",
+      "bull-off, the dart of the bot is next",
+    ]) {
+      const [says, off, , , sent] = shown(find("501", moment));
+      assert.deepEqual([says, off, sent], [waits, true, []], `${tag} ${moment}`);
+    }
+  }
 });
 
 test("with the visit over, one tap passes the turn, and a double tap only once", (t) => {

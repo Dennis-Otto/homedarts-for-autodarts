@@ -201,6 +201,12 @@ export function mount(type, hass, config = {}) {
 export const $ = (card, selector) => card.shadowRoot.querySelector(selector);
 export const $$ = (card, selector) => [...card.shadowRoot.querySelectorAll(selector)];
 export const text = (card, selector) => $(card, selector)?.textContent.replace(/\s+/g, " ").trim();
+// The words of an element, with the name of each sign that the cards draw in its place.
+export function signed(element) {
+  const copy = element.cloneNode(true);
+  for (const drawn of copy.querySelectorAll("[data-sign]")) drawn.replaceWith(`${drawn.getAttribute("data-sign")} `);
+  return copy.textContent.replace(/\s+/g, " ").trim();
+}
 
 // Entity ids of the more-info dialogs a card asks for.
 export function moreInfo(card) {

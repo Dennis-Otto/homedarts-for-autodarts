@@ -159,7 +159,7 @@ test("the settings name a pack, or the browser's voice", () => {
   // Only addresses of the media folder count.
   assert.deepEqual(
     voicePack({ sounds: { 180: "180.mp3", busted: [1, "/local/busted.mp3", `${BASE}/busted.mp3`], gameshot: [] } }),
-    { sounds: new Map([["busted", [`${BASE}/busted.mp3`]]]), recorded: false, names: false, language: null }
+    { sounds: new Map([["busted", [`${BASE}/busted.mp3`]]]), recorded: false, names: false, learns: false, language: null }
   );
 });
 
@@ -190,8 +190,8 @@ test("a call is the sounds of darts-caller's file names, or nothing the pack can
   // What a player requires: one sound, or you_require and the score.
   const alone = { kind: "require", remaining: 40, players: 1, player: 1, name: null };
   assert.deepEqual(sounds(alone, "yr_40", "you_require", "40"), [{ sound: "yr_40" }]);
-  assert.deepEqual(sounds(alone, "you_require", "c_40", "40"), [{ sound: "you_require" }, { sound: "c_40" }]);
-  assert.deepEqual(sounds(alone, "you_require", "40"), [{ sound: "you_require" }, { sound: "40" }]);
+  assert.deepEqual(sounds(alone, "you_require", "c_40", "40"), [{ sound: "you_require", pause: 0 }, { sound: "c_40" }]);
+  assert.deepEqual(sounds(alone, "you_require", "40"), [{ sound: "you_require", pause: 0 }, { sound: "40" }]);
   assert.equal(sounds(alone, "you_require"), null);
   assert.equal(sounds(alone, "40", "yr_41"), null);
   // In a match, the player at the board first.
@@ -235,7 +235,7 @@ test("a dart, a route and a target are the sounds of their beds, or nothing the 
   assert.equal(sounds(route, "t20"), null);
   // A target is bs_target_is and the target, as in the blind support of darts-caller.
   const target = (aim, ...keys) => sounds({ kind: "target", target: aim }, "bs_target_is", ...keys);
-  assert.deepEqual(target("20", "20", "s20"), [{ sound: "bs_target_is" }, { sound: "20" }]);
+  assert.deepEqual(target("20", "20", "s20"), [{ sound: "bs_target_is", pause: 0 }, { sound: "20" }]);
   assert.deepEqual(
     [
       ["20", "s20"],
@@ -264,7 +264,7 @@ test("a sound is loaded once, again after it failed, and the oldest are let go",
   const { buffer, ...shape } = await loadSound("/media/a.mp3", fetch, context);
   assert.equal(buffer.decoded, "/media/a.mp3");
   // Nothing but silence is played as it is.
-  assert.deepEqual(shape, { from: 0, length: 0.5, gain: 1 });
+  assert.deepEqual(shape, { from: 0, length: 0.5, loud: 0, gain: 1 });
   await loadSound("/media/a.mp3", fetch, context);
   assert.deepEqual(fetched.splice(0), ["/media/a.mp3"]);
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -277,6 +277,29 @@ test("a sound is loaded once, again after it failed, and the oldest are let go",
   await loadSound("/media/a.mp3", fetch, context);
   await loadSound("/media/63.mp3", fetch, context);
   assert.deepEqual(fetched, ["/media/a.mp3"]);
+});
+
+test("long sentences don't pile up: the sounds that stay take twelve megabytes at most", async () => {
+  // The size of a sentence of five seconds, once it is decoded: a tablet has nothing of it but its place.
+  const long = { sampleRate: 48_000, length: 240_000, numberOfChannels: 1, getChannelData: () => [0] };
+  const [fetch, context] = [async (address) => ({ ok: true, arrayBuffer: async () => address }), { decodeAudioData: async () => long }];
+  callerVoice.sounds.clear();
+  for (let index = 0; index < 40; index += 1) await loadSound(`/media/long/${index}.mp3`, fetch, context);
+  assert.deepEqual([...callerVoice.sounds.keys()], Array.from({ length: 12 }, (_, index) => `/media/long/${index + 28}.mp3`));
+  callerVoice.sounds.clear();
+});
+
+test("each sample of a sound is looked at twice at most, however long it is", () => {
+  // Not a clock: how often the page reads it says as much, and never fails by chance.
+  let reads = 0;
+  const data = new Proxy(new Float32Array(24_000).fill(0.4), {
+    get(samples, key) {
+      if (typeof key === "string" && /^\d+$/.test(key)) reads += 1;
+      return Reflect.get(samples, key, samples);
+    },
+  });
+  soundShape({ sampleRate: 24_000, length: data.length, numberOfChannels: 1, getChannelData: () => data });
+  assert.ok(reads <= 2.01 * data.length, `${reads} reads of ${data.length} samples`);
 });
 
 test("without an audio context, the browser's voice calls, also with a pack", async () => {
@@ -367,43 +390,112 @@ test("a recorded pack says every call, also those that darts-caller has no sound
     // Players without a name, and the bot.
     [{ kind: "require", remaining: 40, players: 2, player: 2, name: null }, "player_2", "yr_40"],
     [{ kind: "require", remaining: 40, players: 3, player: 2, place: 3, name: null }, "player_3", "yr_40"],
-    [{ kind: "require", remaining: 40, players: 2, player: 2, bot: true }, "bot", "yr_40"],
   ]) {
     assert.deepEqual(sounds(call, ...keys), keys, JSON.stringify(call));
     // A pack without the sound of the call leaves it whole to the browser's voice.
-    const own = keys.filter((key) => !["sam", "kim", "bot", "player_2", "player_3"].includes(key));
+    const own = keys.filter((key) => !["sam", "kim", "player_2", "player_3"].includes(key));
     assert.equal(sounds(call, ...keys.filter((key) => key !== own[0])), undefined, JSON.stringify(call));
   }
   assert.deepEqual(sounds({ kind: "tournament_won", name: "Kim" }, "wins_tournament"), [{ text: "Kim" }, "wins_tournament"]);
-  // The bot of a pack that lacks its name: "Bot" only where the call needs somebody, and never "Game shot, Bot!".
+  // The bot of a pack that lacks its name: "the bot" where nothing stands without somebody, and "Bot" nowhere.
   const nora = { name: "Nora", bot: true, player: 2, players: 2 };
+  const lacks = { text: "Nora" };
+  const pack = ["bot", "the_bot", "the_bot_calm_on"];
   for (const [call, ...keys] of [
     [{ kind: "match" }, "matchshot"],
     [{ kind: "leg" }, "gameshot"],
     [{ kind: "leg", set: true, seen: true }, "gameshot_set"],
     [{ kind: "limit_leg" }, "limit_leg"],
-    [{ kind: "require", remaining: 40 }, "bot", "yr_40"],
-    [{ kind: "game_on" }, "bot", "first_to_throw", "gameon"],
-    [{ kind: "standing", legs: 2, to: 1 }, "bot", "leg_leads", "2", "leg_to", "1"],
+    [{ kind: "require", remaining: 40 }, lacks, "yr_40"],
+    [{ kind: "game_on" }, "gameon"],
+    [{ kind: "standing", legs: 2, to: 1 }, "the_bot_calm_on", "leg_leads", "2", "leg_to", "1"],
   ]) {
-    assert.deepEqual(sounds({ ...nora, ...call }, "bot", ...keys), keys, call.kind);
-    const named = keys[0] === "bot" ? ["nora", ...keys.slice(1)] : [...keys, "nora"];
-    assert.deepEqual(sounds({ ...nora, ...call }, "bot", "nora", ...keys), named, call.kind);
+    assert.deepEqual(sounds({ ...nora, ...call }, ...pack, ...keys), keys, call.kind);
   }
+  const named = (call, ...keys) => sounds({ ...nora, ...call }, ...pack, "nora", ...keys);
+  assert.deepEqual(named({ kind: "match" }, "matchshot"), ["matchshot", "nora"]);
+  assert.deepEqual(named({ kind: "game_on" }, "first_to_throw", "gameon"), ["nora", "first_to_throw", "gameon"]);
+  assert.deepEqual(named({ kind: "require", remaining: 40 }, "yr_40"), ["nora", "yr_40"]);
+  assert.deepEqual(named({ kind: "standing", legs: 2, to: 1 }, "leg_leads", "2", "leg_to", "1"), ["nora", "leg_leads", "2", "leg_to", "1"]);
+  // Without a sound for either, nobody hears who leads.
+  assert.equal(sounds({ ...nora, kind: "standing", legs: 2, to: 1 }, "leg_leads", "2", "leg_to", "1"), undefined);
   assert.equal(callerText({ kind: "on" }, (key) => key), "caller_on");
 });
 
 test("a sound is played from its first tone to its last, and every recorded one as loud as the others", () => {
   const round = (shape) => Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, Math.round(value * 1000) / 1000]));
   // A hundredth of a second before the tone and four after it stay, for soft consonants.
-  assert.deepEqual(round(soundShape(toned(0.3, 0.5, 0.4, 0.5))), { from: 0.29, length: 0.55, gain: 0.24 });
-  assert.deepEqual(round(soundShape(toned(0.3, 0.5, 0.4, 0.06, 2))), { from: 0.29, length: 0.55, gain: 2 });
+  assert.deepEqual(round(soundShape(toned(0.3, 0.5, 0.4, 0.5))), { from: 0.29, length: 0.55, loud: 0.5, gain: 0.28 });
+  assert.deepEqual(round(soundShape(toned(0.3, 0.5, 0.4, 0.06, 2))), { from: 0.29, length: 0.55, loud: 0.06, gain: 2.333 });
   // Never beyond the file.
-  assert.deepEqual(round(soundShape(toned(0, 0.5, 0))), { from: 0, length: 0.5, gain: 0.24 });
+  assert.deepEqual(round(soundShape(toned(0, 0.5, 0))), { from: 0, length: 0.5, loud: 0.5, gain: 0.28 });
   // A single loud peak limits the gain: louder would distort it.
   const quiet = toned(0, 0.5, 0, 0.02);
   quiet.getChannelData()[100] = 0.7;
   assert.equal(round(soundShape(quiet)).gain, 1.4);
+});
+
+test("a breath before the words and the room after them are no part of a sound", () => {
+  const sound = toned(1.2, 0.5, 1.2);
+  const data = sound.getChannelData();
+  const noise = (from, to, height) => {
+    for (let index = from * 1000; index < to * 1000; index += 1) data[index] = index % 2 ? height : -height;
+  };
+  // Somebody breathes in, long before the first word, and the room answers for a second after it.
+  noise(0.6, 0.9, 0.02);
+  noise(1.7, 2.7, 0.02);
+  const { from, length } = soundShape(sound);
+  assert.ok(from > 1 && from < 1.2, `It begins at ${from} s`);
+  assert.ok(from + length > 1.7 && from + length < 2.1, `It ends at ${from + length} s`);
+  // The consonant right before the first tone stays.
+  noise(1.1, 1.2, 0.02);
+  assert.ok(Math.abs(soundShape(sound).from - 1.05) < 0.05);
+});
+
+test("a soft word stays where a sentence begins and ends, and makes it no louder", () => {
+  const sound = toned(0.6, 0.6, 0.6);
+  const alone = soundShape(sound);
+  const data = sound.getChannelData();
+  // 21 decibels quieter than the loudest word, and a fifth of a second away from it.
+  for (let index = 0; index < 400; index += 1) data[index] = data[data.length - 1 - index] = index % 2 ? 0.045 : -0.045;
+  const { from, length, loud } = soundShape(sound);
+  assert.deepEqual([from, Math.round(length * 1000), loud], [0, 1800, alone.loud]);
+});
+
+test("the sounds of a sentence are as loud as each other, also where one can't be as loud as it should", () => {
+  const played = [];
+  const context = {
+    currentTime: 0,
+    createGain: () => ({ gain: {}, connect() {} }),
+    createBufferSource: () => ({ connect: ({ gain }) => played.push(gain), start() {}, stop() {} }),
+  };
+  const sound = (loud, gain) => ({ buffer: {}, from: 0, length: 1, loud, gain });
+  const play = (...sounds) => {
+    playSounds(sounds, context, true);
+    callerVoice.playing.stop();
+    callerVoice.rest = 0;
+    return played.splice(0).map(({ value }) => Math.round(value * 1000) / 1000);
+  };
+  assert.deepEqual(play(sound(0.07, 2), sound(0.28, 0.5)), [2, 0.5]);
+  // One with a loud peak gets no louder than 0.07, and the other comes down to it.
+  assert.deepEqual(play(sound(0.07, 1), sound(0.28, 0.5)), [1, 0.25]);
+  // Silence has no loudness.
+  assert.deepEqual(play(sound(0, 1), sound(0.28, 0.5)), [1, 0.5]);
+});
+
+test("the pause between two parts is that of the marks between them", async () => {
+  const started = [];
+  const context = {
+    currentTime: 0,
+    createGain: () => ({ gain: {}, connect() {} }),
+    createBufferSource: () => ({ connect() {}, start: (at) => started.push(Math.round(at * 100) / 100), stop() {} }),
+  };
+  callerVoice.rest = 0;
+  const sound = { buffer: {}, from: 0, length: 1, loud: 0, gain: 1 };
+  playSounds([{ ...sound, pause: 0 }, { ...sound, pause: 0.3 }, sound, sound], context, true);
+  assert.deepEqual(started, [0, 1, 2.3, 3.4]);
+  callerVoice.playing.stop();
+  callerVoice.rest = 0;
 });
 
 test("the parts of a call follow each other like the words of a sentence", async () => {
@@ -464,7 +556,7 @@ test("a call that comes too late for a sleeping tablet is over, and not read out
     assert.equal(stopped, 2 * call);
     assert.equal(callerVoice.rest, 0);
   }
-  assert.deepEqual(started, [5, 6.12, 5, 6.12, 5, 6.12]);
+  assert.deepEqual(started, [5, 6.1, 5, 6.1, 5, 6.1]);
 });
 
 test("switched on twice, the caller says so once, and not after a call that came first", async () => {

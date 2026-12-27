@@ -51,7 +51,7 @@ from .export import ExportFolderError, export_folder
 from .highlights import media_folder
 from .moods import Mood, Way, felt, pointed
 from .pack_files import AUDIO_TYPES, Mark, Voice
-from .sayings import EVERY, HOST, NAME, OTHER, ROOM
+from .sayings import EVERY, HOST, PLACES
 from .spelling import plain, spelled
 from .voice_budget import PausedError, VoiceRefusedError, Why, books, counted
 
@@ -86,6 +86,8 @@ class Line:
     text: str
     mood: Mood
     names: tuple[str, ...] = ()
+    # The same for a voice that acts, where that needs other letters.
+    acted: str = ""
     # Whether a bot is named, which is called otherwise the next time.
     bot: bool = False
 
@@ -105,25 +107,67 @@ def line_of(
         told["moment"] in AT_REST or told["moment"].startswith(HOST)
     ):
         return None
-    places = {NAME: told["seat"], OTHER: told.get("other", 1)}
-    if max(places.values()) > len(seats):
+    # Whom the host calls to the front need not play, and a number or the room is nobody.
+    given: Mapping[str, str] = told.get("places", {})
+    asked = PLACES.findall(saying.say)
+    at_board = {"name": told["seat"], "other": told.get("other", 1)}
+    playing = {
+        place: seat
+        for place, seat in at_board.items()
+        if place in asked and place not in given
+    }
+    if max(playing.values(), default=1) > len(seats):
         # Others play by now.
         return None
-    people = {
-        mark: seats[place - 1] for mark, place in places.items() if mark in saying.say
-    }
-    names = {mark: one.name or "" for mark, one in people.items()}
-    if ROOM in saying.say:
-        names[ROOM] = told["places"]["room"]
-    said = {mark: plain(spoken.get(_key(name), name)) for mark, name in names.items()}
+    people = {place: seats[seat - 1] for place, seat in playing.items()}
+    names = {place: one.name or "" for place, one in people.items()}
+    names |= {place: name for place, name in given.items() if place in asked}
+    said = {place: plain(spoken.get(_key(name), name)) for place, name in names.items()}
     if not all(said.values()) or not said:
         return None
-    text = saying.say
-    for mark, name in said.items():
-        text = text.replace(mark, name)
-    whose = tuple(_key(names[mark]) for mark, one in people.items() if not one.bot)
-    bot = len(whose) < len(people)
-    return Line(text, Mood(saying.mood), whose, bot=bot)
+    text = PLACES.sub(lambda place: said[place[1]], saying.say)
+    bots = [place for place, one in people.items() if one.bot]
+    whose = tuple(
+        _key(names[place]) for place in at_board if place in names and place not in bots
+    )
+    return Line(text, Mood(saying.mood), whose, bot=bool(bots))
+
+
+def walk_on_of(
+    told: Mapping[str, Any], walk: int, seats: Sequence[Seat], spoken: Mapping[str, str]
+) -> Line | None:
+    """The name with which somebody walks on, as the board has `told` it, called over the
+    whole room, and the nickname after it where that goes with it; the first name of a bot,
+    which has another one in every match and no nickname."""
+    walks = told.get("walks", ())
+    if walk >= len(walks) or walks[walk]["seat"] > len(seats):
+        return None
+    enters = walks[walk]
+    one = seats[enters["seat"] - 1]
+    if not one.name:
+        return None
+    name = plain(spoken.get(_key(one.name), one.name))
+    if not name:
+        return None
+    called = one.nick if enters.get("nick") else None
+    nick = called and plain(spoken.get(_key(called), called))
+    after = f" {nick}!" if nick else ""
+    whose = () if one.bot else (_key(one.name),)
+    return Line(
+        f"{name}!{after}", Mood.SHOUT, whose, f"{drawn_out(name)}!{after}", bot=one.bot
+    )
+
+
+def drawn_out(name: str) -> str:
+    """A name as a hall announces it, as long as the breath lasts: ALEX with four A. Only
+    the first vowel, and only one that stands alone, as two of them are another sound. A
+    voice that acts reads capitals as loud, every other one may spell them."""
+    return re.sub(
+        r"(?<![AEIOUYÄÖÜ])([AEIOUÄÖÜ])(?![AEIOUYÄÖÜ])",
+        r"\1\1\1\1",
+        name.upper(),
+        count=1,
+    )
 
 
 def _key(name: str) -> str:
@@ -191,13 +235,17 @@ class Takes:
         found = media_folder(self._hass, FOLDER)
         if not (mark.speaks_names and mark.voice and found):
             return None
+        if not mark.mine.keys().isdisjoint(line.names):
+            # Whoever has said a name themselves wants to hear that.
+            return None
         voice, recipe = mark.voice, mark.recipe
         if recipe.feeling is None:
             # Recorded before there were moods, it would sound like somebody else.
             return None
         mood = felt(line.mood, recipe.feeling)
-        words = pointed(spelled(line.text, speaks(voice.language)), mood)
         way = recipe.way(mood)
+        text = line.acted if way.tag and line.acted else line.text
+        words = pointed(spelled(text, speaks(voice.language)), mood)
         asked = [
             asdict(voice),
             recipe.model,
@@ -205,8 +253,8 @@ class Takes:
             way.kept(),
             words,
         ]
-        text = json.dumps(asked, sort_keys=True)
-        key = hashlib.sha256(text.encode()).hexdigest()[:32]
+        what = json.dumps(asked, sort_keys=True)
+        key = hashlib.sha256(what.encode()).hexdigest()[:32]
         source, folder = found
         this = Asked(key, folder, mark, voice, way, words, line.names, line.bot)
         # One that is there waits for no engine that says another one.

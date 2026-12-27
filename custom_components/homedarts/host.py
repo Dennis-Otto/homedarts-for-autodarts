@@ -5,28 +5,33 @@ it, knows where a match stands between two legs, asks for one more game and says
 night. What he says is a saying like all others, see sayings.py: a fact, in the words of
 each language, that a dart ends, and that an undo takes back.
 
+Once in an evening, everybody walks on: a line about the player while the march plays, a
+roll, and then the name. The page stages it, see frontend/walk-on.js.
+
 What a line asks for has to be true, and some of it is about somebody: whoever won the
 last match is {name} then, and the one who lost it {other}. So the board chooses first
 whom the host talks about, once for all languages, and then the words of each. What is
 rare goes before what always fits, and each line comes once in an evening.
 
 A thread runs through the evening: at the beginning the host asks who stops whoever won
-the last one, and the match or the end of the evening answers it. The answer is only told
-where the question was, and the evening itself knows whether somebody has, also where he
-had no time to say so.
+the last one, he comes back to it while it is open, and the match or the end of the
+evening answers it. The answer is only told where the question was, and the evening itself
+knows whether somebody has, also where he had no time to say so.
 
 A break is not the end of an evening. Who comes back after one is welcomed again, and only
-after a long rest, or where somebody ends the evening, he says good night.
+after a long rest, or where somebody ends the evening, he says good night, with a prize for
+everybody before it, see ceremony.py.
 """
 
 from __future__ import annotations
 
 import random
-from collections.abc import Collection, Iterable, Sequence
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
+from .ceremony import JOKES
 from .const import LANGUAGES
 from .evening import Evening, Seat, key_of
 from .profiles import Profiles
@@ -35,48 +40,67 @@ from .sayings import (
     CHEEK,
     EVERY,
     GAGS,
-    NAME,
+    NICE,
+    OFF,
     OFTEN,
-    OTHER,
-    ROOM,
+    PLACES,
     SAYINGS,
     SOMETIMES,
     WINS,
     Saying,
     Sayings,
+    Settings,
     gag,
     is_evening,
 )
 
 WELCOME, MATCH, BREAK = "host_welcome", "host_match", "host_between"
 NEXT, BYE = "host_next", "host_bye"
+WALK_ON = "host_walkon"
+PAUSE, CEREMONY = "host_break", "host_ceremony"
+# With more players than this, everybody else would wait for too long. And so many of those
+# who walk on get a line, by how many they are: about half a minute, and the game is on.
+WALKERS = 4
+LINES = {1: 1, 2: 2, 3: 2, 4: 1}
 # What is said before the first dart of a match, and what once it is over.
 OPENINGS = (WELCOME, MATCH)
-AFTERWARDS = (NEXT, BYE)
+AFTERWARDS = (NEXT, BYE, PAUSE, CEREMONY)
 
 # How surely the host says who plays, something between two legs, and asks for another
 # game. The first match of an evening and what is in SURE are never without a word.
 OPENS = {SOMETIMES: 0.6, OFTEN: 0.95, ALWAYS: 1}
 BREAKS = {SOMETIMES: 0.5, OFTEN: 0.9, ALWAYS: 1}
 ASKS = {SOMETIMES: 0.4, OFTEN: 0.9, ALWAYS: 1}
-SURE = ("still", "returned", "decider", "back", "stopped", "near")
+SURE = (
+    *("still", "returned", "final", "decider", "back"),
+    *("stopped", "turned", "near"),
+)
 # Whoever has just heard something about the dart that won a leg hears nothing more so soon.
 APART = timedelta(seconds=12)
-# After a match: when he asks for another one, and when he says good night. Whoever only
-# gets something to eat is back by then.
-AFTER = ((NEXT, timedelta(seconds=20)), (BYE, timedelta(minutes=15)))
+# So long after a match he asks for another one, or crowns the winner of a tournament, whose
+# last match has had its applause by then, and so long after it he ends a long evening:
+# whoever only gets something to eat is back.
+SOON, END = timedelta(seconds=20), timedelta(minutes=15)
 # Who has thrown nothing for so long comes back, and hears so once in a while.
 REST, BACK_AGAIN = timedelta(minutes=5), timedelta(hours=1)
 # Whoever ends an evening within so long after its last dart is still there.
 THERE = timedelta(minutes=30)
+# How long he speaks: so many letters in a second, after a moment before the first one, and
+# with a breath before the next line, in seconds.
+LETTERS, BEGINS, BREATH = 14, 0.5, 2.5
 # A bot would throw into every line: before the first dart of a leg it waits for a short one,
-# of so many letters, so many seconds at most. The host says so many letters in a second, and
-# begins a moment after the leg.
-SHORT, WAITS, LETTERS, BEGINS = 75, 6.0, 14, 0.5
+# of so many letters, so many seconds at most.
+SHORT, WAITS = 75, 6.0
+# What the band, the name and the crowd need for each player who walks on, in seconds, and
+# what a nickname adds to that; the name with only the hit of the band; and the name alone of
+# somebody who is there already.
+WALKS, NICKED, BRIEF_WALK, NAMED = 6.0, 1.5, 2.5, 1.5
 # Later than so long after it was time for it, nobody wants to hear it any more.
 MISSED = timedelta(seconds=30)
-# So many matches and so much time make an evening that ends with a good night.
+# So many matches and so much time make an evening that ends with a ceremony and a good
+# night, and from so many legs on, he counts them; more than that no voice pack can say.
 FULL, LONG = 3, timedelta(minutes=45)
+MANY_LEGS = range(5, 181)
 # So many matches in a row won by the same player, against the same other one, and so many
 # legs behind that whoever is level again has come a long way.
 STREAK, LOST = 3, 2
@@ -85,17 +109,33 @@ STREAK, LOST = 3, 2
 LONG_LEG, QUICK, SLOW = 301, 75, 30
 # The question of an evening, and its answers.
 QUESTION, ANSWERS = "champion", {"stopped", "defended", "beaten"}
+# These are for whoever has heard the question: its answers, and that it is still open.
+ASKED = {*ANSWERS, "open"}
+BREAKFASTS = "twenty_six"
 
 # What is true so often that it makes a line no better, and what makes it much better: with
 # 100, nothing else is said.
 COMMON = ("company", "alone", "three", "each", "evening", "known", "two")
 SURELY = 100
-RARE = dict.fromkeys(("still", "returned", *ANSWERS), SURELY) | dict.fromkeys(
-    ("champion", "new", "decider", "back", "near", "crowned"), 12
+RARE = dict.fromkeys(("still", "returned", "turned", "final", *ANSWERS), SURELY)
+RARE |= dict.fromkeys(
+    ("champion", "new", "decider", "back", "near", "crowned", "asks"), 12
 )
 SPECIAL = 4
-# Lines about whoever is behind.
-TEASES = ("ahead", "one", "far", "streak")
+# Lines about whoever is behind, and prizes for what went wrong.
+TEASES = (
+    *("ahead", "one", "far", "streak"),
+    *(f"prize={prize}" for prize in JOKES),
+)
+
+
+@dataclass
+class Hall:
+    """A tournament in one room: who has walked on there, at whichever of its boards, and
+    until when somebody does at each of them, as two marches at once are only noise."""
+
+    walked: set[str] = field(default_factory=set)
+    until: dict[str | None, datetime] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -106,10 +146,16 @@ class Stage:
     now: datetime
     # What is true, each with the seats, from 1, of those whom it is about.
     true: dict[str, tuple[int, ...]]
-    # Where the board hangs, if somebody has told Home Assistant.
-    room: str | None = None
+    # What a line can say in its places besides the names: the room where the board hangs,
+    # if somebody has told Home Assistant, or a number.
+    places: dict[str, str]
+    # Those at the board, where the seats are of people who may be elsewhere, or where nobody
+    # plays: then the names go along with what is said.
+    board: Sequence[Seat] | None = None
     # Whether a bot throws next, which waits only for a short line.
     short: bool = False
+    # Who has played this evening and still listens, by the names.
+    others: Sequence[str] = ()
 
     def about(self, saying: Saying) -> tuple[int, ...] | None:
         """Whom a line is about; None where it isn't true, or somebody in it has no
@@ -118,10 +164,14 @@ class Stage:
         if not all(what in self.true for what in asked):
             return None
         about = max((self.true[what] for what in asked), key=len, default=())
+        known = self.places.keys() | self.names(about).keys()
+        return about if known >= set(PLACES.findall(saying.say)) else None
+
+    def names(self, about: tuple[int, ...]) -> dict[str, str]:
+        """The names of those whom a line is about, by their places in it."""
         names = [self.seats[seat - 1].name for seat in about]
-        named = [mark for mark, name in zip((NAME, OTHER), names, strict=False) if name]
-        marks = [mark for mark in (NAME, OTHER) if mark in saying.say]
-        return about if all(mark in named for mark in marks) else None
+        named = zip(("name", "other"), names, strict=False)
+        return {place: name for place, name in named if name}
 
 
 def _true(facts: dict[str, bool]) -> dict[str, tuple[int, ...]]:
@@ -167,13 +217,16 @@ def opening(
     profiles: Profiles,
     now: datetime,
     teams: bool = False,
+    final: bool = False,
 ) -> dict[str, tuple[int, ...]]:
-    """What is true as a match begins."""
+    """What is true as a match begins, which can be the final of a tournament."""
     evening = sayings.evening
     people = [place for place, seat in enumerate(seats, 1) if not seat.bot]
     names = [seats[place - 1].name for place in people]
     two = (1, 2) if len(seats) == len(people) == 2 else ()
-    true = room(seats, evening, now) | _returned(seats, evening, now)
+    # Whoever has a final to play has waited for that, not for a welcome.
+    back = {} if final else _returned(seats, evening, now)
+    true = room(seats, evening, now) | back
     true |= _true(
         {
             "known": all(profiles.seasoned(name) for name in names),
@@ -181,10 +234,14 @@ def opening(
             "each": len(people) > 2 and not teams,
         }
     )
+    if final:
+        true["final"] = two
     champion = _seat_of(evening.last_champion(now), seats)
     if champion and len(people) > 1:
         true["champion"] = (champion, *(one for one in two if one != champion))
-    new = [place for place in people if profiles.unknown(seats[place - 1].name)]
+    new = [
+        place for place in people if _is_new(seats[place - 1], profiles, evening, now)
+    ]
     if len(new) == 1 < len(people) and names[people.index(new[0])]:
         true["new"] = (new[0], *(one for one in two if one != new[0]))
     if len(people) == 1:
@@ -216,11 +273,119 @@ def _seat_of(name: str, seats: Sequence[Seat]) -> int:
 
 
 def _last(seats: Sequence[Seat], evening: Evening) -> dict[str, tuple[int, ...]]:
-    """How the last match of these two went, with whoever won it first."""
+    """How the last match of these two went, with whoever won it first; nothing after a
+    draw."""
+    if not evening.won_by:
+        return {}
     keys = [share.key if (share := evening.known(seat)) else "" for seat in seats]
     winner = keys.index(evening.won_by) + 1
     order = (winner, 3 - winner)
     return {"last": order, **({"streak": order} if evening.streak >= STREAK else {})}
+
+
+def who(seat: Seat) -> str:
+    """Somebody by a key that stays the same in another seat; a guest without a name by the
+    seat."""
+    if seat.bot:
+        return "#bot"
+    return key_of(seat.name) if seat.name else f"#{seat.place}"
+
+
+def walk_ons(
+    sayings: Sayings,
+    profiles: Profiles,
+    seats: Sequence[Seat],
+    visit: int,
+    now: datetime,
+    *,
+    called: Collection[str] = (),
+    again: bool = False,
+    brief: bool = False,
+) -> list[dict[str, Any]]:
+    """How everybody walks on before a match, once in an evening: whoever hasn't yet, and was
+    not `called` elsewhere. Chance decides who of many gets a line, about what is true of
+    them, and the others only the name; with `brief`, everybody does, without the march.
+    Whoever is there already is named after them. Nobody does alone, or with too many
+    others."""
+    evening, settings = sayings.evening, sayings.settings
+    if settings.pace == OFF or not 1 < len(seats) <= WALKERS:
+        return []
+    enters = [
+        seat
+        for seat in seats
+        if again
+        or not (who(seat) in called or WALK_ON in evening.share(seat, now).moments)
+    ]
+    if not enters:
+        return []
+    level = settings.level_of_all(seats, sayings.listening(now))
+    allowed = CHEEK[: CHEEK.index(level) + 1]
+    heard = {*settings.banned, *(() if evening.new(now) else evening.said)}
+    chance = f"{sayings.luck(visit).random()}"
+    lines = 0 if brief else LINES[len(enters)]
+    told = random.Random(chance).sample(enters, lines)
+    walks = []
+    for seat in enters:
+        true = _known_of(seat, seats, evening, profiles, now)
+        say = {}
+        for language in LANGUAGES if seat in told else ():
+            fitting = [
+                saying
+                for saying in SAYINGS[language][WALK_ON]
+                if saying.cheek in allowed
+                and saying.id not in heard
+                and set(saying.when.split()) <= true
+                # What is said of people isn't true of a machine.
+                and seat.bot == ("bot" in saying.when)
+            ]
+            if fitting:
+                luck = random.Random(f"{chance}.{seat.place + 1}")
+                weights = [_weight(saying, level) for saying in fitting]
+                say[language] = luck.choices(fitting, weights)[0].id
+        heard.update(say.values())
+        teases = any(EVERY[saying].cheek != NICE for saying in say.values())
+        walk = {"seat": seat.place + 1, "teases": teases, "say": say}
+        walks.append(walk | ({"brief": True} if brief else {}))
+    here = [seat.place + 1 for seat in seats if seat not in enters]
+    named = [{"seat": seat, "teases": False, "say": {}, "here": True} for seat in here]
+    return [*walks, *named]
+
+
+def _is_new(seat: Seat, profiles: Profiles, evening: Evening, now: datetime) -> bool:
+    """Whether nobody with this name has ever thrown here. Somebody who went home before a
+    leg was over has no statistics, but was there."""
+    here = not evening.over(now) and evening.known(seat) is not None
+    return profiles.unknown(seat.name) and not here
+
+
+def _known_of(
+    seat: Seat,
+    seats: Sequence[Seat],
+    evening: Evening,
+    profiles: Profiles,
+    now: datetime,
+) -> set[str]:
+    """What is true of somebody who walks on."""
+    if seat.bot:
+        return {"bot"}
+    share = evening.share(seat, now)
+    most = max((one.matches for one in evening.shares.values()), default=0)
+    leads = [one for one in evening.shares.values() if one.matches == most]
+    here, last = not evening.new(now), evening.last_at
+    just = here and last is not None and now - last <= THERE
+    true = {
+        "won": just and share.key != "" and evening.won_by == share.key,
+        "front": here and leads == [share] and most >= WINS,
+    }
+    found = {what for what, holds in true.items() if holds}
+    if seat.name is None:
+        # Nobody knows whether this guest was here before.
+        return found
+    if _seat_of(evening.last_champion(now), seats) == seat.place + 1:
+        found.add("champion")
+    if _is_new(seat, profiles, evening, now):
+        found.add("new")
+    return found | profiles.known_for(seat.name, now)
 
 
 def between(
@@ -263,11 +428,72 @@ def asked_for(lines: Iterable[str]) -> set[str]:
     }
 
 
+def _asked_in(lines: Iterable[str]) -> set[str]:
+    """The languages in which the question of the evening is one of these lines. Whoever
+    walks on as the last winner is only told so."""
+    return {
+        line.partition("_")[0]
+        for line in lines
+        if line in EVERY
+        and EVERY[line].moment in OPENINGS
+        and QUESTION in EVERY[line].when.split()
+    }
+
+
 def takes(lines: Iterable[str]) -> float:
-    """For how many seconds a bot waits until this is said, in the language that takes
-    longest."""
-    longest = max(len(EVERY[line].say) for line in lines)
-    return min(WAITS, BEGINS + longest / LETTERS)
+    """For how many seconds the host says this, in the language that takes longest."""
+    return BEGINS + _lasts(lines)
+
+
+def lasts(told: Mapping[str, Any], shows: Collection[int], late: float = 0) -> float:
+    """For how many seconds a bot waits until this is said and everybody of `shows`, the seats
+    whose name somebody hears, has walked on. From a speaker, each of them does so in a sound
+    of their own, which begins so many seconds `late`, see SpeakerTurns in speaker.js."""
+    walks = [walk for walk in told.get("walks", ()) if walk["seat"] in shows]
+    sounds = 1 + sum(not walk.get("here") for walk in walks)
+    said = min(WAITS, takes(told["say"].values()))
+    return said + sum(map(_walks, walks)) + late * sounds
+
+
+def named(told: Mapping[str, Any]) -> list[tuple[int, float]]:
+    """Whose name is called with this, by the seat, and after how many seconds."""
+    at, found = takes(told["say"].values()), []
+    for walk in told.get("walks", ()):
+        at += _walks(walk)
+        found.append((walk["seat"], at))
+    return found
+
+
+def _walks(walk: Mapping[str, Any]) -> float:
+    """For how many seconds somebody walks on."""
+    if walk.get("here") or walk.get("brief"):
+        return NAMED if walk.get("here") else BRIEF_WALK
+    nicked = NICKED if walk.get("nick") else 0
+    return WALKS + nicked + _lasts(walk["say"].values())
+
+
+def _lasts(lines: Iterable[str]) -> float:
+    return max((len(EVERY[line].say) for line in lines), default=0) / LETTERS
+
+
+def question(evening: Evening) -> str:
+    """The name of whoever won the last evening, where the host has asked who stops them
+    and nobody has heard an answer."""
+    open_still = asked_for(evening.said).isdisjoint(ANSWERS)
+    return evening.champion if open_still and _asked_in(evening.said) else ""
+
+
+def unstopped(evening: Evening) -> str:
+    """The same while nobody has, whether or not somebody has heard of it, and while they
+    are there to be stopped."""
+    waits = question(evening)
+    return "" if evening.stopped_by or key_of(waits) in evening.away() else waits
+
+
+def numbers(evening: Evening) -> dict[str, int]:
+    """What the host counts at the end of an evening."""
+    legs = evening.legs if evening.legs in MANY_LEGS else 0
+    return {"legs": legs, "breakfasts": evening.together.moments.get(BREAKFASTS, 0)}
 
 
 def closing(
@@ -276,9 +502,8 @@ def closing(
     """What is true once a match is over, which the player in this seat, from 1, has won,
     or nobody with 0; `near` where the only other one had a dart for it."""
     true = room(seats, evening, now)
-    said = asked_for(evening.said)
-    waits = QUESTION in said and said.isdisjoint(ANSWERS)
     champion = _seat_of(evening.champion, seats)
+    waits = champion if question(evening) else 0
     keys = [share.key if (share := evening.known(seat)) else "" for seat in seats]
     stopped_by = evening.stopped_by
     stopper = keys.index(stopped_by) + 1 if stopped_by in keys else 0
@@ -286,17 +511,24 @@ def closing(
     if winner and len(seats) == 2:
         if near:
             true["near"] = order
-        if waits and stopper == winner and champion == order[1]:
+        if evening.broken >= STREAK:
+            true["turned"] = order
+        if waits == order[1] and stopper == winner:
             # Nobody has done it before.
             true["stopped"] = order
-    if waits and stopper and champion:
-        true["beaten"] = (stopper, champion)
+    if waits and unstopped(evening):
+        true["open"] = (waits,)
+    if waits and stopper:
+        true["beaten"] = (stopper, waits)
     best = _seat_of(evening.best(), seats)
-    if best and waits and not stopped_by and best == champion:
+    if best and best == waits and not stopped_by:
         true["defended"] = (best,)
     elif best and (best != champion or stopped_by):
-        true["crowned"] = (best,)
-    return true
+        # Whoever was crowned at the ceremony is the question of the next evening.
+        true["crowned" if evening.honoured is None else "asks"] = (best,)
+    # Nobody talks about, or to, whoever has gone home.
+    gone = {_seat_of(name, seats) for name in evening.away()}
+    return {what: about for what, about in true.items() if gone.isdisjoint(about)}
 
 
 def _weight(saying: Saying, level: str) -> int:
@@ -316,12 +548,19 @@ type Lines = dict[tuple[int, ...], dict[str, list[Saying]]]
 
 
 def _lines(
-    moment: str, stage: Stage, allowed: Collection[str], heard: Collection[str]
+    moment: str,
+    stage: Stage,
+    allowed: Collection[str],
+    heard: Collection[str],
+    asked: Collection[str] = (),
 ) -> Lines:
-    """What can be said now, by whom it is about, in each language."""
+    """What can be said now, by whom it is about, in each language. The question of the
+    evening is still open, or has its answer, only in the languages that have asked it."""
     lines: Lines = {}
     for language in LANGUAGES:
         for saying in SAYINGS[language][moment]:
+            if language not in asked and not ASKED.isdisjoint(saying.when.split()):
+                continue
             about = stage.about(saying)
             if about is not None and saying.cheek in allowed and saying.id not in heard:
                 lines.setdefault(about, {}).setdefault(language, []).append(saying)
@@ -346,13 +585,19 @@ def _short(lines: Lines) -> Lines:
 
 
 def speak(
-    sayings: Sayings, moment: str, stage: Stage, visit: int
+    sayings: Sayings,
+    moment: str,
+    stage: Stage,
+    visit: int,
+    evening: Evening,
+    settings: Settings,
 ) -> dict[str, Any] | None:
-    """What the host says, as its fact tells it; None where nothing is left."""
-    settings, evening = sayings.settings, sayings.evening
-    level = sayings.level(moment, stage.seats, 1, stage.now)
+    """What the host says of an evening, as its fact tells it, and as everybody who listens
+    wants it; None where nothing is left."""
+    level = settings.level_of_all([*stage.seats, *(stage.board or ())], stage.others)
     allowed = CHEEK[: CHEEK.index(level) + 1]
-    lines = _lines(moment, stage, allowed, {*settings.banned, *evening.said})
+    asked = _asked_in(evening.said)
+    lines = _lines(moment, stage, allowed, {*settings.banned, *evening.said}, asked)
     if not lines and evening.new(stage.now):
         # Another evening: what the last one heard is as new.
         lines = _lines(moment, stage, allowed, settings.banned)
@@ -364,7 +609,9 @@ def speak(
     def weigh(fitting: Iterable[Saying]) -> list[int]:
         return _certain([_weight(saying, level) for saying in fitting])
 
-    luck = random.Random(f"{sayings.luck(visit).random()}.{moment}")
+    # A ceremony has many lines in one visit, each with a chance of its own.
+    said = evening.together.moments.get(moment, 0)
+    luck = random.Random(f"{sayings.luck(visit).random()}.{moment}.{said}")
     # Better about somebody of whom every language has something to say.
     best = _certain(
         [
@@ -379,25 +626,24 @@ def speak(
     chosen = []
     for language in LANGUAGES:
         # A line about nobody is true all the same.
-        places = dict.fromkeys((about, ()))
         fitting = [
             saying
-            for place in places
-            for saying in lines.get(place, {}).get(language, [])
+            for whom in dict.fromkeys((about, ()))
+            for saying in lines.get(whom, {}).get(language, [])
         ]
         if fitting:
             one = luck.choices(fitting, weigh(fitting))[0]
             chosen.append((language, one))
     say = {language: saying.id for language, saying in chosen}
+    called = stage.board is not None
+    known = {**stage.places, **(stage.names(about) if called else {})}
+    asked = {place for _, one in chosen for place in PLACES.findall(one.say)}
+    places = {place: known[place] for place in sorted(asked & known.keys())}
     return {
-        "seat": about[0] if about else 1,
-        **({"other": about[1]} if len(about) > 1 else {}),
+        "seat": about[0] if about and not called else 1,
+        **({"other": about[1]} if len(about) > 1 and not called else {}),
         "moment": moment,
         "teases": not asked_for(say.values()).isdisjoint(TEASES),
-        **(
-            {"places": {"room": stage.room}}
-            if any(ROOM in saying.say for _, saying in chosen)
-            else {}
-        ),
+        **({"places": places} if places else {}),
         "say": say,
     }

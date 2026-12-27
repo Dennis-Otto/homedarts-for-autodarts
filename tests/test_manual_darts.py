@@ -2,6 +2,8 @@
 
 from unittest.mock import patch
 
+import pytest
+
 from custom_components.homedarts.errors import AutodartsConnectionError
 from custom_components.homedarts.manual import ManualDarts, parse_bed
 from custom_components.homedarts.training import TrainingSession, segments
@@ -103,6 +105,34 @@ def test_correcting_back_to_the_boards_reading_drops_the_correction():
     manual.correct(1, parse_bed("S20"))
     assert not manual.fixes
     assert manual.apply(board(T20, S20)) == board(T20, S20)
+
+
+@pytest.mark.parametrize(
+    ("said", "bed"),
+    [
+        ({"name": "Bull", "number": 25, "multiplier": 2}, "BULL"),
+        ({"name": "S25", "number": 25, "multiplier": 1}, "25"),
+        ({"name": "M", "number": 0, "multiplier": 0}, "MISS"),
+        ({"name": "M14", "number": 14, "multiplier": 0}, "MISS"),
+    ],
+    ids=lambda value: value if isinstance(value, str) else value["name"],
+)
+def test_the_boards_own_name_of_a_bed_is_no_other_bed(said, bed):
+    """A tap on the bed that the board has read already corrects nothing, so that the
+    dart keeps its position, also once its visit was taken back."""
+    state = with_coords(T20)
+    state["throws"][0]["segment"] = said
+    manual = ManualDarts()
+    manual.apply(state)
+    manual.correct(0, parse_bed("S5"))
+    manual.correct(0, parse_bed(bed))
+    assert not manual.fixes and manual.apply(state) == state
+    manual.apply(board())
+    manual.replay([dict(said)], [(0.1, 0.2)])
+    manual.apply(board())
+    manual.correct(0, parse_bed(bed))
+    assert manual.extras[0].dart == said
+    assert manual.extras[0].position == (0.1, 0.2)
 
 
 def test_darts_entered_by_hand_can_be_corrected_too():

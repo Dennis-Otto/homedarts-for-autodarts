@@ -31,7 +31,7 @@ BOT_NAMES: dict[str, tuple[str, ...]] = {
     ),
     "en": (
         *("Alex", "Alice", "Amy", "Anna", "Bella", "Ben", "Charlie", "Daisy", "Ella"),
-        *("Emma", "Ethan", "Evie", "Finn", "Freya", "George", "Grace", "Harry"),
+        *("Emma", "Ethan", "Finn", "Freya", "George", "Grace", "Harry", "Hazel"),
         *("Holly", "Isla", "Jack", "Jess", "Leo", "Lily", "Lucy", "Maya", "Megan"),
         *("Mia", "Molly", "Noah", "Nora", "Oliver", "Oscar", "Owen", "Poppy", "Rosie"),
         *("Ruby", "Sam", "Sophie", "Tom", "Zoe"),
@@ -51,10 +51,10 @@ BOT_NAMES: dict[str, tuple[str, ...]] = {
         *("Sacha", "Simon", "Théo", "Tom", "Victor", "Zoé"),
     ),
     "nl": (
-        *("Alex", "Anna", "Anouk", "Bas", "Bram", "Daan", "Eva", "Femke", "Finn"),
-        *("Fleur", "Gijs", "Guus", "Jesse", "Joost", "Julia", "Koen", "Lars", "Lieke"),
-        *("Lotte", "Luuk", "Maud", "Mees", "Milan", "Nina", "Nora", "Olivia"),
-        *("Puck", "Renske", "Ruben", "Sanne", "Sem", "Sofie", "Stijn", "Suze", "Sven"),
+        *("Alex", "Anna", "Bas", "Bram", "Daan", "Eva", "Femke", "Finn", "Fleur"),
+        *("Gijs", "Guus", "Jesse", "Joost", "Julia", "Koen", "Lars", "Lieke", "Lotte"),
+        *("Luuk", "Maud", "Mees", "Milan", "Nina", "Nora", "Olivia", "Puck", "Renske"),
+        *("Roos", "Ruben", "Sanne", "Sem", "Sofie", "Stijn", "Suze", "Sven"),
         *("Tess", "Teun", "Thijs", "Tijn", "Wout"),
     ),
 }
@@ -67,6 +67,11 @@ def names_of(language: str) -> tuple[str, ...]:
     and the English ones in a language without any."""
     main = language.replace("_", "-").partition("-")[0].lower()
     return BOT_NAMES.get(main, BOT_NAMES["en"])
+
+
+def every_name() -> set[str]:
+    """The names of the bot in every language: Home Assistant may speak another one later."""
+    return {name for names in BOT_NAMES.values() for name in names}
 
 
 def plain(name: str) -> str:
@@ -148,6 +153,11 @@ class BotName:
         if name:
             self.past = [one for one in self.past if one != name][-REMEMBERED:]
             self.past.append(name)
+
+    @property
+    def heard(self) -> list[str]:
+        """The names that it had, or has now: somebody may give it the same one again."""
+        return [*self.past, *([self.name] if self.name else [])]
 
     def stored(self) -> dict[str, object]:
         return {"name": self.name, "next": self.next, "past": list(self.past)}

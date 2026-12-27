@@ -290,9 +290,9 @@ def test_only_x01_and_a_bust_of_gotcha_count_other_than_the_board():
     assert result(visit(games, S20, T20, T20), "visit_thrown") == [
         {"score": 140, "scored": 0, "bust": True}
     ]
-    # Nor does the dart of a bull-off score.
+    # The dart of a bull-off is no visit at all.
     games = match("Alex", "Kim", bull_off=True)
-    assert result(visit(games, BULL), "visit_completed") == [{"score": 50}]
+    assert result(visit(games, BULL), "visit_completed") == []
 
 
 def test_an_undone_visit_comes_back_with_the_game_from_before_it():

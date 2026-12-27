@@ -538,14 +538,14 @@ async def test_blueprints_follow_the_real_board_events(
     assert [(call.data["moment"], call.data["who"]) for call in light] == [
         ("bull_off", "Dennis"),
         ("daily_goal", ""),
-        # The 140 that busts is no highest visit, but Lea's 101 is one.
+        # Neither the 140 that busts is a highest visit nor what they throw at the bull:
+        # Lea's 101 is the first one, which the 180 beats.
         ("bust", "Dennis"),
         ("match", "Lea"),
         # Lea's checkout of 101, first leg and first match unlock achievements.
         ("achievement", "Lea"),
         ("achievement", "Lea"),
         ("achievement", "Lea"),
-        ("personal_best", ""),
         ("maximum", ""),
         ("personal_best", ""),
         ("match", "Dennis"),
@@ -566,8 +566,8 @@ async def test_blueprints_follow_the_real_board_events(
         "Checkout 101 by Dennis!",
     ]
     assert [call.data["message"] for call in reports] == [
-        "12 darts, 1 session. 3-dart average 123.0. Best visit 180, 1 × 180. "
-        "Checkout rate 100.0 %. 1 day in a row. 2 new personal bests."
+        "12 darts, 1 session. 3-dart average 126.6. Best visit 180, 1 × 180. "
+        "Checkout rate 100.0 %. 1 day in a row. 1 new personal best."
     ]
     # The gallery names each photo by the time, the player at the board and the score.
     assert [photo_name(call) for call in snapshots] == [

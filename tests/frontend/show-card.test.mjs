@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { $, $$, DEVICE, loadCards, makeHass, mount, READY, text, update, window } from "./dom.mjs";
+import { $, $$, DEVICE, loadCards, makeHass, mount, READY, signed, text, update, window } from "./dom.mjs";
 import { asked, Audio, browser, say, settled } from "./show.mjs";
 import { wholeScreen } from "../../custom_components/homedarts/frontend/show/stage.js";
 import { filmName } from "../../custom_components/homedarts/frontend/show/panel.js";
@@ -563,15 +563,15 @@ test("the panel lists the films with their moments, tries one, and says what is 
   const css = $$(card, "style").map((sheet) => sheet.textContent).join("");
   assert.match(css, /\.films-panel \{[^}]*background: var\(--ad-own-background, linear-gradient\([^;]+, var\(--primary-background-color, #fff\)\);/);
   assert.deepEqual(
-    $$(card, ".films-panel li").map((row) => row.textContent.replace(/\s+/g, " ").trim()),
+    $$(card, ".films-panel li").map(signed),
     [
-      "▶ 180 points180+2.mp4",
-      "▶ 140 points or more · alex140+-alex.mp4",
-      "▶ Checkout 100 or morecheckout_100+.mp4",
-      "▶ Checkout 170checkout_170.mp4",
-      "▶ No score0.gif",
-      "▶ killer_madekiller_made.mp4",
-      "▶ Bustbust.mp4",
+      "play 180 points180+2.mp4",
+      "play 140 points or more · alex140+-alex.mp4",
+      "play Checkout 100 or morecheckout_100+.mp4",
+      "play Checkout 170checkout_170.mp4",
+      "play No score0.gif",
+      "play killer_madekiller_made.mp4",
+      "play Bustbust.mp4",
       "winner.mp4No moment has this name.",
       "movie.mp4Too large for a film: 200 MB at most.",
     ]
@@ -875,7 +875,7 @@ test("the names of files and players stay text in the list of films", async (t) 
   panel.choice.player = hostile;
   await panel.work(() => Promise.reject(new Error(hostile)));
   assert.equal($$(card, ".films-panel li").length, 3);
-  assert.equal($$(card, ".films-panel :is(img, svg)").length, 0);
+  assert.equal($$(card, ".films-panel :is(img, svg:not([data-sign]))").length, 0);
   const names = $$(card, ".films-panel, .films-panel *").flatMap((element) => element.getAttributeNames());
   assert.deepEqual(
     names.filter((name) => name.startsWith("on")),
@@ -903,16 +903,16 @@ test("an administrator deletes a film with a second tap", async (t) => {
   });
   const { card, messages } = page;
   click(card, '.show-toggle[aria-label="Films"]');
-  const remove = () => $$(card, "[data-remove]").map((button) => [button.textContent.trim(), button.getAttribute("aria-label")]);
+  const remove = () => $$(card, "[data-remove]").map((button) => [signed(button), button.getAttribute("aria-label")]);
   assert.deepEqual(remove(), [
-    ["🗑", "Delete 180.mp4"],
-    ["🗑", "Delete bust.mp4"],
+    ["bin", "Delete 180.mp4"],
+    ["bin", "Delete bust.mp4"],
   ]);
   click(card, '[data-remove="bust.mp4"]');
   click(card, '[data-remove="180.mp4"]');
   assert.deepEqual(remove(), [
     ["Confirm?", "Confirm?"],
-    ["🗑", "Delete bust.mp4"],
+    ["bin", "Delete bust.mp4"],
   ]);
   assert.equal(card.shadowRoot.activeElement?.dataset.remove, "180.mp4");
   click(card, '[data-remove="180.mp4"]');

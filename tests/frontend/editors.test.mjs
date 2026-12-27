@@ -238,7 +238,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     caller.schema[0].schema.slice(5).map((field) => [field.name, form.computeLabel(field), field.default]),
     [
       ["call_sayings", "Say something besides the numbers", true],
-      ["call_show", "The end of a match as a show: music under the game, silence before the last darts, a band for whoever wins", true],
+      ["call_show", "The match as a show: everybody walks on, music under the game, silence before the last darts, a band for whoever wins", true],
       ["call_route", "Call the checkout route", false],
       ["call_target", "Call the next target", false],
     ]

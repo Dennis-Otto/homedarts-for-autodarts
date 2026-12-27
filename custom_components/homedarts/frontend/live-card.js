@@ -25,7 +25,7 @@ import { dartPoints, DEFAULTS, detectionRunning, KEYS, usable, visitThrows } fro
 import { newGamePage, openPage } from "./page.js";
 import { BASE_CSS, EDIT_ICON, PAD_CSS, SUMMARY_CSS } from "./styles.js";
 import { recentVisits, visitBucket } from "./training.js";
-import { aimBeds, deadDarts, gameView } from "./games.js";
+import { aimBeds, bullOffDart, deadDarts, deadWhy, gameView } from "./games.js";
 import { planButtons } from "./plans.js";
 import { livePanel } from "./game-panels.js";
 import { botAtBoard, padHtml } from "./keypad.js";
@@ -221,6 +221,8 @@ ${SUMMARY_CSS}
   .hit { fill: var(--ad-highlight); opacity: .88; pointer-events: none; }
   .blink .hit { animation: ad-blink .8s ease-in-out infinite alternate; }
   .dart .pin { fill: #3182ce; stroke: #fff; stroke-width: 2; }
+  .dart.dead { opacity: .75; }
+  .dart.dead .pin { fill: #616161; stroke: #bdbdbd; }
   .dart text { font-size: 11px; font-weight: 700; line-height: 1; fill: #fff; text-anchor: middle; dominant-baseline: central; }
   .dart.latest .halo { fill: none; stroke: var(--ad-highlight); stroke-width: 2; animation: ad-pulse 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes ad-blink { from { opacity: .18; } to { opacity: .95; } }
@@ -365,7 +367,9 @@ export function liveCard(PadCard) {
         title: root.querySelector(".title"),
         pill: root.querySelector(".pill"),
         keypadToggle: root.querySelector(".keypad-toggle"),
+        visitLabel: root.querySelector(".visit-label"),
         score: root.querySelector(".score"),
+        scoreUnit: root.querySelector(".score-unit"),
         progress: root.querySelector(".progress"),
         recent: root.querySelector(".recent"),
         recentList: root.querySelector(".recent-list"),
@@ -438,8 +442,16 @@ export function liveCard(PadCard) {
       const total = usable(visit)
         ? visit.state
         : known.reduce((sum, dart) => sum + dartPoints(dart), 0);
-      el.score.textContent = darts.length || usable(visit) ? total : "–";
-      el.progress.textContent = darts.length ? `${t("dart")} ${darts.length} ${t("of")} 3` : "";
+      // The practice sensor carries one game at a time; a training game comes first.
+      const view = c.show_practice ? gameView((name) => this._state(name)) : { mode: "idle" };
+      const points = { title: t("visit"), value: darts.length || usable(visit) ? total : null, unit: t("points") };
+      const atBull = view.mode === "bulloff";
+      const said = atBull ? bullOffDart(view.bullOff, this._ui()) : points;
+      el.visitLabel.textContent = said.title;
+      el.score.textContent = said.value ?? "–";
+      el.scoreUnit.textContent = said.unit;
+      // At the bull, each player has one dart and not three.
+      el.progress.textContent = darts.length && !atBull ? `${t("dart")} ${darts.length} ${t("of")} 3` : "";
       if (el.recent) {
         const visits = recentVisits(visit?.attributes?.recent_visits);
         el.recent.hidden = !visits.length;
@@ -459,12 +471,10 @@ export function liveCard(PadCard) {
       // also while the board is offline; the bot's darts do not.
       const tappable = c.corrections && !this.preview;
       if (!tappable) this._pick = null;
-      // The practice sensor carries one game at a time; a training game comes first.
-      const view = c.show_practice ? gameView((name) => this._state(name)) : { mode: "idle" };
       const dead = deadDarts(view, darts);
       this._setHtml(
         el.slots,
-        [0, 1, 2].map((index) => this._slotHtml(darts[index], index, darts.length, tappable, dead[index])).join("")
+        [0, 1, 2].map((index) => this._slotHtml(darts[index], index, darts.length, tappable, dead[index] ? this._t(deadWhy(view)) : "")).join("")
       );
       this._updatePad(darts);
       this._updatePractice(view);
@@ -477,8 +487,9 @@ export function liveCard(PadCard) {
     }
 
     // A dart of the visit: its bed and points, and a pencil where a tap corrects it. A dart
-    // that counted nothing in a Cricket game is struck through.
-    _slotHtml(dart, index, count, tappable, dead = false) {
+    // that counted nothing in a Cricket game or in the bull-off is struck through, and `nothing`
+    // says why.
+    _slotHtml(dart, index, count, tappable, nothing = "") {
       const t = (key) => escapeHtml(this._t(key));
       const head = `<span class="index">${t("dart")} ${index + 1}</span>`;
       if (!dart) {
@@ -490,13 +501,12 @@ export function liveCard(PadCard) {
       }
       const correctable = tappable && Number.isInteger(dart.dart) && !dart.bot;
       const picked = correctable && this._pick?.dart === dart.dart;
-      const marks = [dart.total ? "total" : kind(dart), index === count - 1 && "latest", picked && "picked", dead && "dead"];
+      const marks = [dart.total ? "total" : kind(dart), index === count - 1 && "latest", picked && "picked", nothing && "dead"];
       const style = ["slot", ...marks.filter(Boolean)].join(" ");
       const bed = label(this._hass, dart);
       const points = dartPoints(dart);
       // The spaces between the parts keep their words apart for screen readers.
       const content = `${head} <span class="segment">${escapeHtml(bed)}</span> <span class="value">${points} ${t("points")}</span>`;
-      const nothing = dead ? this._t("cricket_dead") : "";
       const title = nothing ? ` title="${escapeHtml(nothing)}"` : "";
       if (!correctable) return `<div class="${style}"${title}>${content}</div>`;
       // The label starts with what the tile shows and then says what a tap does:
@@ -555,6 +565,8 @@ export function liveCard(PadCard) {
     _updateBoard(darts, view) {
       const c = this._config;
       const latest = darts.length - 1;
+      // A further dart in the bull-off is grey, so nobody takes it for the one that counts.
+      const dead = view.mode === "bulloff" ? deadDarts(view, darts) : [];
       const highlighted =
         c.highlight === "none"
           ? []
@@ -592,7 +604,7 @@ export function liveCard(PadCard) {
                 const x = fmt(dart.x * NORM * scale);
                 const y = fmt(-dart.y * NORM * scale);
                 return (
-                  `<g class="dart${index === latest ? " latest" : ""}" transform="translate(${x} ${y})">` +
+                  `<g class="dart${dead[index] ? " dead" : index === latest ? " latest" : ""}" transform="translate(${x} ${y})">` +
                   `<circle class="halo" r="11"/><circle class="pin" r="9.5"/><text>${index + 1}</text></g>`
                 );
               })

@@ -382,15 +382,32 @@ async def test_a_refused_name_brings_the_practice_players_back(hass, aioclient_m
     assert hass.states.get(entity_id(hass, "text", "practice_player_1")).state == "Zoe"
 
 
-async def test_the_bull_off_darts_are_training_darts(hass, aioclient_mock):
-    """Every dart thrown counts for the training session, also in a bull-off:
-    only the game decides what a dart scores."""
+async def test_the_bull_off_is_no_visit_of_the_statistics(hass, aioclient_mock):
+    """Its darts count for the day, for the week and for whoever threw them, and as no
+    visit: with an average of its own, a 180 or a record, one at the bull would say
+    something of nobody's game."""
     entry = await setup_local(hass, aioclient_mock, state=board())
     coordinator = entry.runtime_data.local
     await start(hass, "501", players=["Alex", "Sam"], bull_off=True)
-    receive(coordinator, board(("Bull", 25, 2)), board(), board(T20), board())
+    bull = board(("Bull", 25, 2))
+    three = [board(*[T20] * darts) for darts in range(1, 4)]
+    receive(coordinator, bull, board(), *three, board())
     await hass.async_block_till_done()
-    assert coordinator.games.practice.bulling is None
-    training = coordinator.games.training.snapshot()
-    assert (training["darts"], training["visits"], training["bulls"]) == (2, 2, 1)
-    assert coordinator.games.quality.snapshot()["darts"] == 2
+    games = coordinator.games
+    assert games.practice.bulling is None
+    training = games.training.snapshot()
+    assert not any(training[key] for key in ("darts", "visits", "points", "bulls"))
+    assert not training["scores_180"] and not training["highest_visit"]
+    recent = hass.states.get(entity_id(hass, "sensor", "local_visit_score"))
+    assert recent.attributes["recent_visits"] == []
+    assert "highest_visit" not in games.records.bests
+    report = coordinator.reports.report
+    assert report.highest_visit == 0 and report.counts["darts"] == 4
+    assert not any(
+        report.counts[key] for key in ("visits", "visit_darts", "points", "scores_180")
+    )
+    assert games.quality.snapshot()["darts"] == games.records.darts_today == 4
+    thrown = {
+        name: one.counters["darts"] for name, one in games.progress.players.items()
+    }
+    assert thrown == {"alex": 1, "sam": 1}

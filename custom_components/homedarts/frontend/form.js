@@ -11,7 +11,7 @@ import { SKILLS } from "./games.js";
 export const WEAK_SPOT = "weak_spot";
 // The bars reach up to this 3-dart average at least, so that a level of 30 looks like one.
 const SCALE = 60;
-const ARROWS = { up: "↗", down: "↘", steady: "→" };
+const ARROWS = { up: "↗\uFE0E", down: "↘\uFE0E", steady: "→" };
 
 // The form as Practise next has it, its state being the skill, and homedarts/form in its
 // answer; null for anything else, such as an integration that has none yet.

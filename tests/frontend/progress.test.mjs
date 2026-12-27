@@ -329,7 +329,7 @@ test("trends show a tile for every figure with its arrow", () => {
   const html = trendsHtml([{ name: "Alex <3", metrics: trendView(TREND, 4) }], ui);
   assert.match(html, /<div class="trend-name">Alex &#60;3<\/div>/);
   assert.match(html, /data-metric="average"><span class="trend-label">3-dart avg.<\/span><span class="trend-value">46.2 /);
-  assert.match(html, /<span class="arrow up" role="img" title="rising" aria-label="rising">↗<\/span>/);
+  assert.match(html, /<span class="arrow up" role="img" title="rising" aria-label="rising">↗\uFE0E<\/span>/);
   assert.match(html, /data-metric="checkout_rate">.*?<span class="trend-value">25.0% /);
   assert.match(html, /data-metric="darts">.*?<span class="trend-value">270 /);
   const empty = trendsHtml([{ name: "Kim", metrics: trendView({ weeks: WEEKS }, 4) }], ui);

@@ -24,6 +24,7 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .coach import Form
 from .const import DOMAIN, LANGUAGES
+from .scoring import average as three_darts
 from .spelling import spelled
 
 # How a language writes the decimals of an average or a rate: 54.2 or 54,2.
@@ -341,7 +342,7 @@ class Caller:
         # Rounded as the blueprint rounds the sensor of the 3-dart average,
         # which keeps two decimals: to one of them.
         points = _number(session.get("points"))
-        average = round(round(points / darts * 3, 2), 1) if darts else 0.0
+        average = round(three_darts(points, darts) or 0.0, 1)
         maximums = _number(session.get("scores_180"))
         key = "training_summary_180" if maximums else "training_summary"
         try:

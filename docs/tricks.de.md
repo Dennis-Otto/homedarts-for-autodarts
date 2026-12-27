@@ -12,7 +12,7 @@ Die meisten Menschen werfen nie eine 180. Aber jeder wirft 26, trifft aus Verseh
 
 Du musst nichts dafür tun: Es klappt in jedem Spiel, auf Handy, Tablet und Fernseher, und für Anfänger so oft wie für starke Spieler.
 
-**Auf dieser Seite:** [Was du siehst](#was-du-siehst) · [Wie oft](#wie-oft) · [Necken](#necken) · [Dein eigener Dart](#dein-eigener-dart) · [Die Kunststücke](#die-kunststücke) · [Es gibt noch mehr](#es-gibt-noch-mehr) · [Dein eigener Film](#dein-eigener-film) · [Das Licht macht mit](#das-licht-macht-mit) · [Wie oft, gemessen](#wie-oft-gemessen)
+**Auf dieser Seite:** [Was du siehst](#was-du-siehst) · [Wie oft](#wie-oft) · [Necken](#necken) · [Dein eigener Dart](#dein-eigener-dart) · [Spitznamen](#spitznamen) · [Die Kunststücke](#die-kunststücke) · [Es gibt noch mehr](#es-gibt-noch-mehr) · [Dein eigener Film](#dein-eigener-film) · [Das Licht macht mit](#das-licht-macht-mit) · [Wie oft, gemessen](#wie-oft-gemessen)
 
 ## Was du siehst
 
@@ -62,7 +62,7 @@ Manche Kunststücke zwinkern Darts zu, die danebengehen. Der Witz geht auf die D
 - **Kaum einmal zweimal hintereinander** mit *Normal* und *Selten*: nur wenn das zweite an diesem Abend zum ersten Mal kommt.
 - **Mehr Jubel als Necken:** Wer geneckt wurde, wird mit *Normal* und *Selten* erst bejubelt, bevor wieder etwas neckt, und das den ganzen Abend lang.
 - **Eine Party nimmt es nicht so genau:** Mit *Party* neckt eine Aufnahme, die nur zum Necken taugt. Passt auch etwas Nettes, kommt nach einem Necken zuerst das. Allein am Board necken zwei von fünf Überraschungen eines Anfängers; wen das stört, der nimmt *Normal* oder schaltet das Necken aus.
-- **Kein Jubel für das, was schiefging:** Drei Doppel in einer überworfenen Aufnahme sind kein Grund zum Feiern, eine halbierte Punktzahl auch nicht.
+- **Kein Jubel für das, was schiefging:** Drei Doppel in einer überworfenen Aufnahme sind kein Grund zum Feiern, eine halbierte Punktzahl auch nicht. Dasselbe gilt für Darts, die im Spiel nichts bringen, so gut sie auch geworfen sind: Für drei Bulls, wenn du eine 5 brauchst, gibt es keinen Jubel, denn er klänge, als hätten sie gezählt. Ein Scherz kann trotzdem kommen.
 - **Nach drei schwachen Aufnahmen in Folge** kommt etwas Nettes, und nichts neckt mehr, bis es besser läuft.
 - **Lieber gar nicht?** Schalte *Auch necken, wenn Darts danebengehen* aus (`teasing: false`), zum Beispiel für Kinder. Alles andere bleibt, nur bleibt eine Aufnahme, die geneckt hätte, dann ohne Überraschung, ab und zu auch dort, wo etwas Nettes gepasst hätte.
 
@@ -81,6 +81,20 @@ Jeder Spieler hat einen kleinen Dart, den Helden dieser Bilder: Wirfst du etwas 
 Auf dem Handy bleibt der Dart im Blick, während du durch die Auswahl scrollst:
 
 <img src="images/de/dress-dart-phone.png" alt="Der Editor eines Darts auf einem Handy: oben der Dart, darunter die Auswahl" width="300">
+
+## Spitznamen
+
+Wer einläuft, braucht einen Spitznamen. In der [Spielauswahl](cards.de.md#spielauswahl) steht er unter dem Namen: Ein Tipp öffnet ihn, für einen eigenen, und der Würfel daneben würfelt einen anderen, so oft du magst.
+
+- **Er ist für die Show.** Auf der Anzeigetafel steht er klein unter dem Namen, solange bis zu vier spielen, bei Cricket bis zu zwei, und wo der längste neben großen Punkten Platz hat: Abgeschnitten wird er nie. Statistik, Bestleistungen und Verlauf behalten den Namen.
+- **Der Caller ruft ihn durch den ganzen Raum,** wenn alle [einlaufen](scoreboard.de.md#vor-dem-match-der-einmarsch): „Alex! Der Teekessel!“ Dabei wird er nur so frech, wie es alle im Raum hören wollen.
+- **Ein Gast bekommt von selbst einen** und nimmt ihn auf einen anderen Platz mit. Am nächsten Abend gibt es einen neuen.
+- **Mit Profil wählst du:** Da steht nichts, bis du einen eintippst oder würfelst. *Jeden Abend ein neuer* ist jedes Mal eine Überraschung. Er gilt an jedem Board bei dir zu Hause, auch an einem, das dich erst später kennenlernt, zieht bei einem neuen Namen des Profils mit um und wird mit ihm gelöscht. Wer keinen will, bekommt auch an den anderen keinen.
+- **Manche kennen dich:** Wer oft 26 wirft, ein Doppel liebt oder im letzten Leg gewinnt, findet das vielleicht beim Würfeln wieder. Andere beginnen mit dem Buchstaben des Namens, und viele sind reiner Unsinn.
+- **Wie frech,** sagen die [Einstellungen des Callers](scoreboard.de.md#mehr-als-zahlen-sprüche): *Nett*, *Frech* oder *Ohne Filter*. Solange Kinder mitspielen, und für alle, die nur nette Sprüche hören, gibt es nur nette, und ein frecherer von einem anderen Abend zeigt sich nicht. Keiner spielt auf Aussehen, Herkunft, Religion, Geschlecht oder Gesundheit an.
+- **Was jemand eintippt,** gilt als so frech, wie der Caller in dem Moment sein darf. Solange Kinder mitspielen, zeigt es sich also auch nicht, außer es wurde eingetippt, als nur nette erlaubt waren. Weiter prüft HomeDarts eingetippte Wörter nicht.
+
+Sie entstehen zu Hause aus Listen, die jede Sprache für sich geschrieben hat, und kein Dienst im Internet wird gefragt. Nur wenn der Caller die Stimme eines Anbieters im Internet hat, bekommt diese den Spitznamen zum Sprechen, wie den Namen auch. Im Menü eines Profils auf der [Spielerkarte](cards.de.md#spielerkarte) ändern Administratoren einen Spitznamen ebenfalls.
 
 ## Die Kunststücke
 
@@ -201,12 +215,12 @@ Was es war, mit *Normal* und mit *Party*; *Kopf hoch!* ist der Trost:
 | 50, im Verein | 39 % und 32 % | 45 % und 55 % | 15 % und 12 % | 0 % |
 | 85, ein starker Spieler | 50 % und 45 % | 43 % und 50 % | 7 % und 4 % | 0 % |
 
-Die anderen Spiele bringen etwa so viele. Mit *Normal* eins in so vielen Aufnahmen:
+Die anderen Spiele bringen etwa so viele, nur Killer und Cricket einem Anfänger weniger, dessen Darts dort oft nichts bringen. Mit *Normal* eins in so vielen Aufnahmen:
 
 | Average des Spielers | 101 | Cricket | Killer | Golf | Halve-It | Baseball | Shanghai |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 25, ein Anfänger | 3,5 | 4,1 | 4,2 | 3,9 | 3,5 | 3,6 | 3,5 |
-| 50, im Verein | 3,1 | 3,6 | 3,9 | 3,3 | 3,0 | 3,2 | 3,3 |
-| 85, ein starker Spieler | 3,4 | 3,4 | 5,0 | 3,1 | 2,7 | 2,8 | 3,0 |
+| 25, ein Anfänger | 3,6 | 4,5 | 5,9 | 3,9 | 3,5 | 3,8 | 3,7 |
+| 50, im Verein | 3,2 | 3,6 | 4,6 | 3,3 | 3,0 | 3,2 | 3,4 |
+| 85, ein starker Spieler | 3,3 | 3,4 | 4,1 | 3,0 | 2,6 | 2,8 | 2,9 |
 
 In jedem davon wird mit *Normal* jeder öfter bejubelt als geneckt, auch ein Anfänger.

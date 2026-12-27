@@ -1,0 +1,49 @@
+{
+  "letters": {
+    "A": { "nice": ["The Avalanche", "The Ace up the Sleeve", "The Aftershock"], "cheeky": ["The Accident", "The Afterthought"], "unfiltered": ["The Absolute Arse"] },
+    "B": { "nice": ["The Battering Ram", "The Bonfire", "The Brainwave"], "cheeky": ["The Banana Skin", "The Blunder"], "unfiltered": ["The Bloody Miracle"] },
+    "C": { "nice": ["The Cannonball", "The Comet", "The Comeback"], "cheeky": ["The Coin Toss", "The Calamity"], "unfiltered": ["The Cock-Up"] },
+    "D": { "nice": ["The Drumroll", "The Downpour", "The Double Take"], "cheeky": ["The Dress Rehearsal", "The Damp Squib"], "unfiltered": ["The Dog's Bollocks"] },
+    "E": { "nice": ["The Earthquake", "The Encore", "The Express Lane"], "cheeky": ["The Exit Sign", "The Excuse"] },
+    "F": { "nice": ["The Fireworks", "The Fast Lane", "The Full Moon"], "cheeky": ["The Fluke", "The False Start", "The Flat Tyre"], "unfiltered": ["The Fart in the Wind"] },
+    "G": { "nice": ["The Gale Force", "The Golden Touch", "The Grand Slam"], "cheeky": ["The Gamble", "The Guesswork"] },
+    "H": { "nice": ["The Hailstorm", "The Headliner", "The Home Run"], "cheeky": ["The Hiccup", "The Happy Accident"] },
+    "I": { "nice": ["The Ignition", "The Icebreaker", "The Inspiration"], "cheeky": ["The Innocent Bystander", "The Interval"] },
+    "J": { "nice": ["The Jet Stream", "The Jamboree"], "cheeky": ["The Jumble Sale", "The Jelly Mould"], "unfiltered": ["The Jammy Sod"] },
+    "K": { "nice": ["The Kingfisher", "The Knockout", "The Kick-Off"], "cheeky": ["The Kettle Break", "The Kerfuffle"] },
+    "L": { "nice": ["The Lightning Rod", "The Lighthouse", "The Last Word"], "cheeky": ["The Loose Cannon", "The Lost Luggage"] },
+    "M": { "nice": ["The Meteor", "The Magnet", "The Main Event"], "cheeky": ["The Monday Morning", "The Misprint"], "unfiltered": ["The Monumental Balls-Up"] },
+    "N": { "nice": ["The Nail on the Head", "The Northern Light", "The Night Shift"], "cheeky": ["The Near Miss", "The Nap"] },
+    "O": { "nice": ["The Opening Act", "The Overture", "The Orbit"], "cheeky": ["The Own Goal", "The Oops"] },
+    "P": { "nice": ["The Perfect Storm", "The Pendulum", "The Pinpoint"], "cheeky": ["The Plot Twist", "The Parking Ticket"], "unfiltered": ["The Pain in the Arse"] },
+    "Q": { "nice": ["The Quantum Leap", "The Quicksand"], "cheeky": ["The Question Mark", "The Quiz Night"] },
+    "R": { "nice": ["The Rolling Thunder", "The Rumble", "The Red Carpet"], "cheeky": ["The Rough Draft", "The Rain Check"] },
+    "S": { "nice": ["The Shooting Star", "The Secret Weapon", "The Showstopper"], "cheeky": ["The Slow Puncture", "The Small Print"], "unfiltered": ["The Shitstorm"] },
+    "T": { "nice": ["The Thunderbolt", "The Treble Maker", "The Tidal Wave"], "cheeky": ["The Traffic Cone", "The Tombola"] },
+    "U": { "nice": ["The Unstoppable Force", "The Upper Hand"], "cheeky": ["The Understudy", "The U-Turn"] },
+    "V": { "nice": ["The Volcano", "The Victory Lap", "The Vortex"], "cheeky": ["The Vague Idea", "The Vanishing Act"] },
+    "W": { "nice": ["The Wrecking Ball", "The Wildfire", "The Waterfall"], "cheeky": ["The Wall Inspector", "The Wobble"] },
+    "X": { "nice": ["The X on the Map"], "cheeky": ["The X in the Wrong Box"] },
+    "Y": { "nice": ["The Yeti", "The Yardstick"], "cheeky": ["The Yawn"] },
+    "Z": { "nice": ["The Zenith", "The Zip Line"], "cheeky": ["The Zigzag"] }
+  },
+  "habits": {
+    "breakfast": { "nice": ["Bed and Breakfast", "The Full English"], "cheeky": ["Breakfast in Bed", "Eggs Again"], "unfiltered": ["The Bloody Breakfast"] },
+    "double": { "nice": ["At Home on Double {double}", "Safe as Double {double}"], "cheeky": ["Double {double} or Bust"] },
+    "misses": { "nice": ["The Long Goodbye"], "cheeky": ["So Close, So Far", "The Wire Collector"], "unfiltered": ["Double Bloody Trouble"] },
+    "maximum": { "nice": ["The Ton Eighty", "The Maximum"], "cheeky": ["That One 180"] },
+    "finish": { "nice": ["The Grand Finale", "The Big Finish"], "cheeky": ["The Show-Off"] },
+    "late": { "nice": ["The Last-Minute Winner", "The Slow Burner"], "cheeky": ["Late for Everything"] },
+    "wins": { "nice": ["The Winning Habit", "The Trophy Cabinet"], "cheeky": ["The Party Pooper"], "unfiltered": ["The Bloody Natural"] },
+    "cricket": { "nice": ["The Midnight Chirp", "The Cricket on the Hearth"] },
+    "new": { "nice": ["The Blank Page", "The Dark Horse"], "cheeky": ["The Guinea Pig", "The Free Trial"] },
+    "regular": { "nice": ["The House Special", "The Reserved Seat"], "cheeky": ["Part of the Furniture", "The Lodger"] }
+  },
+  "nonsense": {
+    "nice": ["The Cannonball into Custard", "Full Steam Ahead"],
+    "cheeky": ["The Lost Sock", "The Cold Pizza", "The Flat Battery", "Three Darts, No Idea", "Mostly Luck", "The Wrong Board", "The Last Resort"],
+    "unfiltered": ["Three Darts, No Bloody Idea", "Half-Arsed and Proud", "The Shitshow"]
+  },
+  "what": ["The {how} Teapot", "The {how} Raccoon", "The {how} Potato Salad", "The {how} Deckchair", "The {how} Lampshade", "The {how} Gherkin", "The {how} Biscuit Tin", "The {how} Umbrella", "The {how} Rubber Duck", "The {how} Wheelbarrow", "The {how} Toaster"],
+  "how": ["Singing", "Flying", "Invisible", "Unbeatable", "Slightly Nervous", "Golden", "Top-Secret", "Exploding", "World-Famous", "Dancing", "Well-Rested", "Turbocharged", "Very Polite"]
+}

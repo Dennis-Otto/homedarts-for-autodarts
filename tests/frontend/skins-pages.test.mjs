@@ -278,6 +278,69 @@ test("a page starts a game that the board offers", async () => {
   assert.deepEqual(call[2].players, ["Alex", "Sam"]);
 });
 
+test("a page that shows who plays has their nicknames, and rolls another one", async () => {
+  const { page: party, got } = kept();
+  const asked = [];
+  let answers = true;
+  const callWS = async (message) => {
+    if (message.type !== "homedarts/nicknames") return {};
+    if (!answers) throw new Error("nobody may");
+    asked.push(message);
+    const nicks = ["Lightning Alex", null, message.roll ? "The Lamp" : "The Kettle"];
+    return { players: message.players.map((_, index) => ({ nickname: nicks[index], fresh: false })) };
+  };
+  const { card } = await wear({ party }, NOTHING, {}, { callWS });
+  $(card, ".page-button").click();
+  const { nicknames } = got.ui;
+  const tap = () => page(card).shadowRoot.querySelector(".room").click();
+  assert.deepEqual(await nicknames([" Alex ", "Sam", ""]), ["Lightning Alex", null, "The Kettle"]);
+  tap();
+  assert.deepEqual(await nicknames(["Alex", "Sam", null], { roll: 2 }), ["Lightning Alex", null, "The Lamp"]);
+  const { players, seat, roll } = asked.at(-1);
+  assert.deepEqual([players, seat, roll], [["Alex", "Sam", ""], 3, true]);
+  // Nobody plays, and where the board doesn't answer, nobody has one.
+  const before = asked.length;
+  assert.deepEqual([await nicknames(), await nicknames([])], [[], []]);
+  assert.equal(asked.length, before);
+  answers = false;
+  tap();
+  assert.deepEqual([await nicknames(["Alex", ""]), await nicknames(["Alex"], { roll: 0 })], [[null, null], [null]]);
+});
+
+test("a page rolls a nickname only for a tap in it, once for each, and never once it is closed", async () => {
+  const { page: party, got } = kept();
+  const rolls = [];
+  const callWS = async (message) => {
+    if (message.type !== "homedarts/nicknames") return {};
+    if (message.roll) rolls.push(message.seat);
+    return { players: message.players.map(() => ({ nickname: message.roll ? "The Lamp" : "Queen of the Oche", fresh: false })) };
+  };
+  // A page that asks for another one with every change of the board, which its own answer brings about.
+  const eager = { ...party, mount: (root, state, ui) => ({ ...party.mount(root, state, ui), update: () => got.states.push(roll()) }) };
+  const { card } = await wear({ party: eager }, NOTHING, {}, { callWS });
+  $(card, ".page-button").click();
+  const roll = () => got.ui.nicknames(["Alex"], { roll: 0 });
+  const tap = () => page(card).shadowRoot.querySelector(".room").click();
+  // The tap that opened the page is none in it, and what somebody typed stays.
+  for (const states of [X01, CRICKET, DART, X01]) next(card, states);
+  assert.ok(got.states.length > 3);
+  assert.deepEqual([await roll(), rolls], [["Queen of the Oche"], []]);
+  tap();
+  assert.deepEqual([await roll(), await roll(), rolls], [["The Lamp"], ["Queen of the Oche"], [1]]);
+  // A click that nobody made, as the browser says.
+  const active = (isActive) => Object.defineProperty(navigator, "userActivation", { value: { isActive }, configurable: true });
+  active(false);
+  tap();
+  assert.deepEqual([await roll(), rolls], [["Queen of the Oche"], [1]]);
+  active(true);
+  tap();
+  assert.deepEqual([await roll(), rolls], [["The Lamp"], [1, 1]]);
+  tap();
+  got.ui.close();
+  assert.deepEqual([await roll(), rolls], [["Queen of the Oche"], [1, 1]]);
+  delete navigator.userActivation;
+});
+
 test("a page ends a game that is being played only where it says so", async () => {
   const { page: party, got } = kept();
   const { card, hass } = await wear({ party });

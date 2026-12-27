@@ -4,12 +4,14 @@
  */
 
 import { styles } from "./older-browsers.js";
-import { cssColor, escapeHtml, fill } from "./texts.js";
+import { cssColor, escapeHtml, fill, refusalWords } from "./texts.js";
 import { EXPORT_FORMATS, LOBBY_LIMITS, nameKey, PLAYERS_DEFAULTS, PLAYERS_KEYS } from "./entities.js";
+import { OWN_NAME_ELEMENT, voicesWithName } from "./own-name.js";
 import { withFocus } from "./page.js";
 import { balancedCss, BASE_CSS, cueHtml, DIALOG_CSS, SUMMARY_CSS } from "./styles.js";
 import { spreadHtml } from "./training.js";
 import { askDarts, DART_CSS, keepDart, openDresser } from "./dresser.js";
+import { askNicknames, NICK_CSS, openNickname } from "./nicknames.js";
 import {
   badgesHtml,
   badgesView,
@@ -29,7 +31,7 @@ import {
 // Files of the action homedarts.export, downloaded with the user's login.
 const EXPORT_DOWNLOADS = "/api/homedarts/export/";
 
-const PLAYERS_CSS = `${BASE_CSS}${DIALOG_CSS}${DART_CSS}
+const PLAYERS_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${DART_CSS}
   .profile-name .dress { margin: -10px 2px -10px -8px; }
   .compare .profile-name .dress { margin: -6px 0 0; }
   .players-card { display: flex; flex-direction: column; gap: 16px; padding: 18px; box-sizing: border-box; }
@@ -322,6 +324,7 @@ export function playersCard(CardBase) {
       profiles.addEventListener("click", (event) => {
         const button = event.target.closest("[data-manage], [data-action]");
         if (button?.dataset.manage !== undefined) this._toggleMenu(button.dataset.manage);
+        else if (button?.dataset.action === "nick") this._openNick();
         else if (button) this._openManage(button.dataset.action);
       });
       profiles.addEventListener("keydown", (event) => this._menuKey(event));
@@ -335,6 +338,8 @@ export function playersCard(CardBase) {
       // The keyboard comes back to the menu button of the player, also of a new name once
       // the profiles show it.
       dialog.addEventListener("close", () => {
+        // With it goes a microphone that is still open.
+        dialog.querySelector(OWN_NAME_ELEMENT)?.remove();
         const active = this.shadowRoot.activeElement;
         if (dialog.contains(active)) active.blur();
         this._focusLater = this._returnTo;
@@ -395,6 +400,19 @@ export function playersCard(CardBase) {
       }
     }
 
+    // The nickname of the player of the open menu, as the integration knows it now.
+    async _openNick() {
+      const name = this._menu;
+      this._menu = null;
+      this._update();
+      const ask = async (wanted) => (await askNicknames(this, [name], wanted))[0];
+      const nick = await ask({}).catch(() => null);
+      this._focusLater = name;
+      const closed = () => this._focusMenuButton();
+      if (nick) openNickname(this, { shown: name, nick, change: (wanted) => ask({ seat: 1, ...wanted }), closed });
+      else closed();
+    }
+
     // The dialog of an action of the open menu: what it does, and the new name or the
     // player to merge into.
     _openManage(action) {
@@ -403,21 +421,22 @@ export function playersCard(CardBase) {
       const text = (key, values = {}) => escapeHtml(fill(this._t(key), { name, ...values }));
       this._menu = null;
       this._update();
-      this._managing = { action, name };
+      const asked = (this._managing = { action, name });
       this._returnTo = name;
       const others = playersView(this._state("profiles"), null)
         .players.map((player) => player.name)
         .filter((other) => nameKey(other) !== nameKey(name));
+      const stays = '<p class="manage-own" role="status" hidden></p>';
       const body = {
         rename:
           `<label class="manage-field">${text("rename_label")}<input class="manage-input" type="text"` +
           ` maxlength="${LOBBY_LIMITS.name}" autocomplete="off" required value="${escapeHtml(name)}"></label>` +
-          `<p class="muted manage-hint" aria-live="polite">${text("rename_hint")}</p>`,
+          `<p class="muted manage-hint" aria-live="polite">${text("rename_hint")}</p>${stays}`,
         merge:
           `<label class="manage-field">${text("merge_label")}<select class="manage-input">` +
           others.map((other) => `<option>${escapeHtml(other)}</option>`).join("") +
-          `</select></label><p>${text("merge_hint")}</p>`,
-        delete: `<p>${text("delete_hint")}</p>`,
+          `</select></label><p>${text("merge_hint")}</p>${stays}`,
+        delete: `<p>${text("delete_hint")}</p>${stays}`,
       }[action];
       dialog.querySelector("h2").textContent = fill(this._t(MANAGE_ACTIONS[action].title), { name });
       dialog.querySelector(".manage-body").innerHTML = body;
@@ -425,10 +444,68 @@ export function playersCard(CardBase) {
       confirm.textContent = this._t(MANAGE_ACTIONS[action].button);
       // What cannot be undone is red, as the second tap of a button that asks first.
       confirm.classList.toggle("confirm", action !== "rename");
-      confirm.disabled = false;
+      confirm.disabled = confirm.hidden = false;
+      dialog.querySelector(".manage-cancel").textContent = this._t("manage_cancel");
+      asked.packs = this._voicePacks();
+      this._tellWhatStays(asked);
       dialog.querySelector(".manage-error").hidden = true;
       dialog.showModal();
       (dialog.querySelector(".manage-input") || dialog.querySelector(".manage-cancel")).focus();
+    }
+
+    // The recorded voices, for what somebody has spoken themselves in them.
+    async _voicePacks() {
+      try {
+        return (await this._hass.callWS({ type: "homedarts/voice_packs" })).packs;
+      } catch {
+        // One that knows no such question, or no voices.
+        return [];
+      }
+    }
+
+    // The recording of a real voice doesn't go with the player, and whoever deletes one, or makes
+    // two of them one, has read that before.
+    async _tellWhatStays(asked) {
+      const { action, name } = asked;
+      const confirm = this._el.dialog.querySelector(".manage-confirm");
+      confirm.disabled = action !== "rename";
+      const voices = voicesWithName(await asked.packs, name);
+      if (this._managing !== asked) return;
+      asked.stays = voices.length ? fill(this._t("own_name_stays"), { name, voices: voices.join(", ") }) : "";
+      if (action === "rename") {
+        this._renameHint();
+        return;
+      }
+      this._showWhatStays(true);
+      confirm.disabled = false;
+    }
+
+    // Whether the name goes away, after which its recording is put aside.
+    _showWhatStays(goes) {
+      const stays = this._el.dialog.querySelector(".manage-own");
+      stays.textContent = (goes && this._managing.stays) || "";
+      stays.hidden = !stays.textContent;
+    }
+
+    // A player is called `name` now, and the caller says what somebody has spoken for the `old` one.
+    _tellWhatIsSaid(renamed) {
+      const { dialog } = this._el;
+      const own = document.createElement(OWN_NAME_ELEMENT);
+      dialog.querySelector("h2").textContent = fill(this._t("renamed_title"), renamed);
+      const body = dialog.querySelector(".manage-body");
+      body.innerHTML = "";
+      body.append(own);
+      own.tell(this._hass, renamed);
+      dialog.querySelector(".manage-confirm").hidden = true;
+      const close = dialog.querySelector(".manage-cancel");
+      close.textContent = this._t("lobby_close");
+      close.focus();
+    }
+
+    // The other player who has a name already.
+    _whoHas(typed, name) {
+      const key = nameKey(typed);
+      return playersView(this._state("profiles"), null).players.find((player) => nameKey(player.name) === key && key !== nameKey(name));
     }
 
     // Under the new name, whether it is another player's, whose profile it then joins.
@@ -436,11 +513,9 @@ export function playersCard(CardBase) {
       const { action, name } = this._managing;
       if (action !== "rename") return;
       const hint = this._el.dialog.querySelector(".manage-hint");
-      const typed = nameKey(this._el.dialog.querySelector(".manage-input").value);
-      const other = playersView(this._state("profiles"), null).players.find(
-        (player) => nameKey(player.name) === typed && typed !== nameKey(name)
-      );
+      const other = this._whoHas(this._el.dialog.querySelector(".manage-input").value, name);
       hint.textContent = other ? fill(this._t("rename_merges"), { other: other.name }) : this._t("rename_hint");
+      this._showWhatStays(other);
     }
 
     // The action the dialog asked for; its error stays in the dialog, in the words of the integration.
@@ -455,6 +530,8 @@ export function playersCard(CardBase) {
       const [service, data] =
         action === "delete" ? ["delete_player", { name }] : ["rename_player", { player: name, new_name: value }];
       confirm.disabled = true;
+      // A name goes along with its player, other than into the profile of somebody else.
+      const along = action === "rename" && nameKey(value) !== nameKey(name) && !this._whoHas(value, name);
       try {
         await this._hass.callWS({
           type: "call_service",
@@ -462,13 +539,18 @@ export function playersCard(CardBase) {
           service,
           service_data: { ...data, ...this._entryData() },
         });
+        const packs = along ? await asked.packs : [];
         // Closed and opened again meanwhile, the dialog asks something else.
         if (this._managing !== asked) return;
         this._returnTo = action === "delete" ? null : value;
-        dialog.close();
+        // Where somebody has spoken the new name before, the caller says that.
+        const voices = voicesWithName(packs, name).filter((pack) => !voicesWithName(packs, value).includes(pack));
+        if (voices.length && dialog.open) this._tellWhatIsSaid({ old: name, name: value, voices });
+        else dialog.close();
       } catch (failure) {
+        const words = (await refusalWords(this._hass, failure)) || this._t("manage_failed");
         if (this._managing !== asked) return;
-        error.textContent = failure?.message || this._t("manage_failed");
+        error.textContent = words;
         error.hidden = false;
         confirm.disabled = false;
       }

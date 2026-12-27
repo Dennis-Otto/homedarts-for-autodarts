@@ -91,6 +91,7 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui, card }) {
     return {
       key: text(seat.key) ?? `${attributes.match}.${player}`,
       name: shown,
+      nickname: text(seat.nickname),
       seat: player,
       named: name !== null,
       bot: seat.bot === true ? (whole(attributes.bot?.level) ?? 0) : null,
@@ -214,8 +215,12 @@ const NOTES = {
     // The target of a checkout is a score, which is the big number already.
     return drill.target && drill.remaining === null ? say("aim", card.targetText(ui, drill.target)) : SILENCE;
   },
-  // The line above the scene says that the closest dart starts, or that it was a tie.
-  bulloff: (_, ui) => say("aim", ui.label("BULL")),
+  // The line above the scene says that the closest dart starts, or that it was a tie. A further
+  // dart of the same player counts for nobody, and the note says why.
+  bulloff: (bullOff, ui, card) => {
+    const extra = card.bullOffExtra(bullOff);
+    return extra ? say("info", ui.t(extra)) : say("aim", ui.t("bull_off_one"), ui.label("BULL"));
+  },
 };
 
 // Games -----------------------------------------------------------------------------------
@@ -339,7 +344,7 @@ const GAMES = {
     ...TRAINING[drill.kind](drill),
     best: drill.best,
   }),
-  bulloff: ({ bullOff }) => ({ mode: "bull_off", kind: "bull_off", again: bullOff.rethrow }),
+  bulloff: ({ bullOff }) => ({ mode: "bull_off", kind: "bull_off", again: bullOff.rethrow, dart: bullOff.dart }),
 };
 
 // The beds of the live board, which tell the two singles of a number apart.
@@ -502,7 +507,8 @@ export function skinState(card, input) {
   const darts = dartsOf(throws, events, card.deadDarts(view, throws), card.dartWorths(view, throws), card, ui);
   const more = GAMES[view.mode](view, { ...input, card });
   const bust = Boolean((game ?? drill)?.bust);
-  const scored = { x01: () => game.from - game.remaining, party: () => (game.kind === "killer" ? null : game.scored) }[view.mode];
+  // A visit of Killer scores nothing, except in an extra round, which is about nothing but its points.
+  const scored = { x01: () => game.from - game.remaining, party: () => (game.kind === "killer" && !game.playoff ? null : game.scored) }[view.mode];
   const leaders = bullOff ? card.bullOffLeaders(bullOff) : [];
   const note = over && !drill ? SILENCE : NOTES[view.mode](bullOff ?? drill ?? game, ui, card);
   const state = {
@@ -555,7 +561,8 @@ export function skinState(card, input) {
     darts,
     visit: {
       id: visit,
-      points: darts.reduce((sum, dart) => sum + dart.points, 0),
+      // In the bull-off, only the one dart that counts has any.
+      points: darts.reduce((sum, dart) => sum + (view.mode === "bulloff" && dart.dead ? 0 : dart.points), 0),
       scored: over ? null : (scored?.() ?? null),
       marks: view.mode === "cricket" ? (whole(attributes.visit_marks) ?? 0) : null,
       worth: worthOf(view.worth, card, ui),

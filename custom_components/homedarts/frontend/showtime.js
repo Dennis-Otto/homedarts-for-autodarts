@@ -10,6 +10,7 @@ import { documentation, escapeHtml, fill, learn, translate } from "./texts.js";
 import { GOLD, VISIT_COLORS } from "./board.js";
 import { nameKey, pictureUrl } from "./entities.js";
 import { onCast } from "./page.js";
+import { sign } from "./signs.js";
 import { clearsMoments, factsOf } from "./caller.js";
 import { botTitle, greatOf, worthText } from "./games.js";
 import { callerAudio, callerTurns, callerVoice, desk, switchSound } from "./caller-voice.js";
@@ -23,6 +24,7 @@ const SHOW_TOOLS = {
   GOLD,
   greatOf,
   nameKey,
+  sign,
   styles,
   switchSound,
   VISIT_COLORS,
@@ -322,6 +324,16 @@ export class Showtime {
     callerVoice.cheering?.stop();
     desk.clear();
     callerTurns.make();
+  }
+
+  // The music in the scene of a skin: that of HomeDarts leaves it the room for as long as it is heard.
+  music(sound) {
+    const { volume } = sound;
+    sound.volume = (...wanted) => {
+      volume(...wanted);
+      desk.makeWay(sound);
+    };
+    desk.makeWay(sound);
   }
 
   // Whether the caller has a button, which is the switch of every sound.

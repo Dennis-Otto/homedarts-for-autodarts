@@ -28,6 +28,7 @@ const ELEMENTS = [
   "ll-strategy-dashboard-homedarts-dashboard",
   "homedarts-strategy-editor",
   "ha-form-homedarts_voice",
+  "homedarts-own-name",
   "ha-form-homedarts_sayings",
   "ha-form-homedarts_chosen",
   "ha-form-homedarts_speaker",

@@ -16,6 +16,8 @@ from typing import Any
 from .scoring import BULL, is_double
 
 DOUBLES = (*(f"D{number}" for number in range(1, 21)), "BULL")
+# What a dart is thrown at where any double will do, as before a leg that begins with one.
+ANY_DOUBLE = "any_double"
 # A double needs this many attempts before it changes a checkout route.
 MIN_ATTEMPTS = 10
 

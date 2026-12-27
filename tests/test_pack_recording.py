@@ -208,15 +208,42 @@ async def test_somebodys_own_name_stays_also_when_a_player_comes_and_goes(
     assert names_of(pack).keys() == {"j. r."}
     [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
     assert (listed["own"], listed["missing"]) == (2, 0)
-    # Also without a recording in between.
+    # Also without a recording in between, and in a file that is called otherwise.
     odd = pack / f"{names_of(pack)['j. r.']}.mp3"
     odd.write_bytes(mine)
+    await board.local.async_set_daily_goal(400)
+    await voice_recorder.async_keep_packs(hass)
+    assert odd.read_bytes() == mine
+    await record(hass, client, voice=VOICE)
+    await record(hass, client, pack=PACK)
+    assert odd.read_bytes() == mine
+    # It is still heard as that of the player.
+    sounds = (await ask(client, "voice_pack", pack=PACK))["result"]["sounds"]
+    assert odd.name in sounds["j. r."][0] and "alex" in sounds
     for player in ("Kim", "Alex", "J. R."):
         await board.local.async_delete_player(player)
     await spoken(hass)
     for path in (pack / "kim.mp3", pack / "alex.mp3", odd):
         assert path.read_bytes() == mine
     assert names_of(pack) == {}
+
+
+async def test_somebodys_own_name_of_the_same_size_stays_as_well(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+):
+    """Nobody tells by the size: what is in it does before the engine says the name anew."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    path = board.folder / PACK / "alex.mp3"
+    mine = path.read_bytes()[::-1]
+    path.write_bytes(mine)
+    names = [{"name": "Alex", "spoken": "Alexx"}]
+    assert (await ask(client, "save_voice_names", names=names))["success"]
+    await spoken(hass)
+    assert path.read_bytes() == mine
+    assert names_of(board.folder / PACK).keys() == {"j. r."}
 
 
 async def test_the_action_leaves_the_names_of_the_recording_before_behind(
@@ -439,12 +466,13 @@ async def test_after_a_full_disk_it_goes_on_in_the_same_pack(
     assert [path.name for path in board.folder.iterdir()] == ["Brian en"]
 
 
-def test_a_file_that_cant_be_written_leaves_nothing(tmp_path):
+@pytest.mark.parametrize("fails", ["pathlib.Path.replace", "os.fsync"])
+def test_a_file_that_cant_be_written_leaves_nothing(tmp_path, fails):
     with (
-        patch.object(Path, "replace", side_effect=OSError("full")),
+        patch(fails, side_effect=OSError("full")),
         pytest.raises(OSError, match="full"),
     ):
-        write(tmp_path, "180.mp3", b"ID3")
+        write(tmp_path, "180.mp3", b"ID3", lasting=True)
     assert list(tmp_path.iterdir()) == []
 
 
@@ -514,7 +542,8 @@ async def test_after_a_power_failure_nothing_half_done_counts_as_somebodys_own(
     for path, content in cut.items():
         path.write_bytes(content)
     [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
-    assert (listed["own"], listed["missing"]) == (0, SOUNDS)
+    # The names of both players as well.
+    assert (listed["own"], listed["missing"]) == (0, SOUNDS + 2)
     engine.rendered.clear()
     await record(hass, client, voice=VOICE, feeling="sober")
     said = words(pack)
@@ -523,21 +552,27 @@ async def test_after_a_power_failure_nothing_half_done_counts_as_somebodys_own(
     assert (pack / BEFORE / "45.mp3").read_bytes() == b"ID3 45!"
 
 
-def test_the_recipe_is_there_before_the_words_leave_the_hidden_file(tmp_path):
-    """Else a pack of 2.20 would lose them when the disk is full in between."""
+@pytest.mark.parametrize("fails", [RECIPE, MARK])
+def test_the_recipe_is_there_before_the_words_leave_the_hidden_file(tmp_path, fails):
+    """Else a pack of 2.20 would lose them when the disk is full in between: either both
+    files change, or none does."""
     old = {"engine": "tts.a", "language": "en", "said": {"180": "180"}}
     (tmp_path / MARK).write_text(json.dumps(old), "utf-8")
     mark = read_mark(tmp_path, "here")
-    real = pack_files.write
+    real = pack_files._unfinished
 
-    def full(folder, name, content, **how):
-        if name == RECIPE:
+    def full(folder, name, content, lasting):
+        if name == fails:
             raise OSError("full")
-        real(folder, name, content, **how)
+        return real(folder, name, content, lasting)
 
-    with patch.object(pack_files, "write", full), pytest.raises(OSError, match="full"):
+    with (
+        patch.object(pack_files, "_unfinished", full),
+        pytest.raises(OSError, match="full"),
+    ):
         remember(tmp_path, mark)
     assert read_mark(tmp_path, "here").recipe.sounds == {"180": Sound("180")}
+    assert [path.name for path in tmp_path.iterdir()] == [MARK]
 
 
 # -- a pack from before 2.20 -----------------------------------------------------------
@@ -624,7 +659,8 @@ def fails(engine, error: Exception, times: int = 1000):  # noqa: F811
     audio, asked = engine.audio, []
 
     async def failing(hass, media_id):
-        asked.append(media_id)
+        # A name may have the same words in two moods.
+        asked.append(f"{media_id} {engine.asked[-1]['options']}")
         if len(asked) <= times:
             raise error
         return await audio(hass, media_id)

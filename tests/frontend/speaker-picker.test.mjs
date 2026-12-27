@@ -17,7 +17,7 @@ const PIPER = { engine: "tts.piper", name: "Piper", at_home: true, costs: false,
 const CLOUD = { engine: "tts.cloud", name: "Cloud", at_home: false, costs: true, limit: 1500 };
 const BEEPS = [0, 1000, 2000, 3000];
 
-async function picker(t, { boards = [DEVICE], context, admin = true, settings = {}, players = [HOMEPOD, SONOS], engines = [PIPER, CLOUD], twice = [], refuse = null, beeps = { played: true, beeps: BEEPS } } = {}) {
+async function picker(t, { boards = [DEVICE], context, admin = true, settings = {}, players = [HOMEPOD, SONOS], engines = [PIPER, CLOUD], twice = [], names = () => null, refuse = null, beeps = { played: true, beeps: BEEPS } } = {}) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 9_000_000 });
   const asked = [];
   let kept = { ...SETTINGS, ...settings };
@@ -34,11 +34,11 @@ async function picker(t, { boards = [DEVICE], context, admin = true, settings = 
         return beeps;
       }
       if (message.type === "homedarts/set_speaker") {
-        const { type: _, device_id: __, language: ___, delays = {}, ...change } = message;
+        const { type: _, device_id: __, language: ___, pack: ____, delays = {}, ...change } = message;
         const all = Object.entries({ ...kept.delays, ...delays }).filter(([, delay]) => delay !== null);
         kept = { ...kept, ...change, delays: Object.fromEntries(all) };
       }
-      return { settings: kept, players, engines, twice };
+      return { settings: kept, players, engines: [...engines], twice, names: await names(message, kept) };
     },
   };
   const element = document.createElement(SPEAKER_FIELD_ELEMENT);
@@ -52,7 +52,7 @@ async function picker(t, { boards = [DEVICE], context, admin = true, settings = 
     else field.value = value;
     field.dispatchEvent(new window.Event("change", { bubbles: true }));
     await settle();
-    const { type, device_id: _, language: __, ...change } = asked.at(-1);
+    const { type, device_id: _, language: __, pack: ___, ...change } = asked.at(-1);
     return type === "homedarts/set_speaker" ? change : type;
   };
   const press = async (name) => {
@@ -145,6 +145,37 @@ test("the list says what comes from there, by the slowest speaker", async (t) =>
   assert.deepEqual(await chosen([SONOS.entity_id], { delays: { [SONOS.entity_id]: 4000 } }), ["Too slow to keep up"]);
 });
 
+test("the settings say when the voice knows no names, and who could say them", async (t) => {
+  const NAMELESS = "This voice says no names, so what comes from the speakers leaves them out. Choose a voice for them here, or one under “Voice” that learns the names of your players.";
+  // Home Assistant answers for a voice as it is asked, and the slow one is over by the time it does.
+  let slow;
+  const names = ({ pack = null }, { engine }) => (pack === "slow" ? new Promise((done) => (slow = done)) : pack && (pack === "mine" || engine !== null));
+  const { element, asked, says, changes } = await picker(t, { context: { device: DEVICE, pack: "bought" }, settings: { speakers: [SONOS.entity_id] }, names });
+  assert.deepEqual([asked[0].pack, says(".box"), says(".error")], ["bought", [NAMELESS], []]);
+  await changes("engine", "tts.piper");
+  assert.deepEqual([asked.at(-1).pack, says(".box")], ["bought", []]);
+  await changes("engine", "");
+  assert.deepEqual(says(".box"), [NAMELESS]);
+  // Another voice is another question, but the list stays there meanwhile.
+  element.context = { device: DEVICE, pack: "slow" };
+  await settle();
+  assert.deepEqual([asked.at(-1).pack, says(".voice").length], ["slow", 2]);
+  element.context = { device: DEVICE, pack: "mine" };
+  await settle();
+  slow(false);
+  await settle();
+  assert.deepEqual([asked.at(-1).pack, says(".box")], ["mine", []]);
+  // The form tells the same again with every change of something else.
+  const count = asked.length;
+  element.context = { device: DEVICE, pack: "mine" };
+  await settle();
+  assert.equal(asked.length, count);
+  // The browser's voice says why nothing at all comes from there.
+  element.context = { device: DEVICE, pack: "browser" };
+  await settle();
+  assert.deepEqual([asked.at(-1).pack, says(".box"), says(".error").length], [undefined, [], 1]);
+});
+
 test("the settings warn of what nobody would hear, or would hear twice", async (t) => {
   const { says, element } = await picker(t, {
     settings: { speakers: [SONOS.entity_id], engine: null, volume: 45, quiet: ["22:00", "07:00"] },
@@ -181,6 +212,49 @@ test("a voice that costs says how much of it there is in a month", async (t) => 
   assert.deepEqual(words(), ["Each word counts towards the monthly limit of this provider: 1,500 characters."]);
   await changes("engine", "tts.piper");
   assert.deepEqual(words(), []);
+});
+
+test("a voice that ElevenLabs switches off says so in time, and who chooses another one", async (t) => {
+  const eleven = { engine: "tts.elevenlabs", name: "ElevenLabs", at_home: false, costs: true, limit: null };
+  const leaves = { state: "leaving", voice: "Roger <b>", successor: "Darian - Warm Grounded Storyteller", until: "2026-12-31" };
+  const engines = [PIPER, { ...eleven, ends: leaves }];
+  const { element, asked, changes, says } = await picker(t, { settings: { speakers: [SONOS.entity_id] }, engines });
+  const words = () => says("[role=note] p");
+  const where = "It is chosen in the options of ElevenLabs in Home Assistant. HomeDarts changes nothing there.";
+  assert.deepEqual(words(), []);
+  await changes("engine", eleven.engine);
+  assert.deepEqual(words(), [
+    "What has no recording, such as a new name, comes in the voice Roger <b> here. ElevenLabs switches that one off on December 31, 2026, and then it may be missing or come in another voice. Choose another one before that.",
+    "ElevenLabs suggests Darian - Warm Grounded Storyteller in its place, from its library, which needs a paid plan. With a free account, create a voice of your own there.",
+    where,
+  ]);
+  const link = $(element, "[role=note] a");
+  assert.deepEqual([link.textContent, link.getAttribute("href")], ["Open these options", "/config/integrations/integration/elevenlabs"]);
+  // Whoever comes back from there sees what is so now. A page that goes asks for nothing.
+  const comes = async (hidden, ends) => {
+    const count = asked.length;
+    engines[1] = { ...eleven, ends };
+    t.mock.getter(document, "hidden", () => hidden);
+    document.dispatchEvent(new window.Event("visibilitychange"));
+    await settle();
+    return asked.slice(count).map(({ type }) => type);
+  };
+  assert.deepEqual(await comes(true, null), []);
+  assert.deepEqual(await comes(false, { ...leaves, state: "over", successor: null }), ["homedarts/speaker_settings"]);
+  assert.deepEqual(words(), [
+    "What has no recording, such as a new name, comes in the voice Roger <b> here. ElevenLabs had announced that it would switch that one off on December 31, 2026. HomeDarts still asks for it, but it may be missing or come in another voice. Choose another one.",
+    where,
+  ]);
+  await comes(false, { state: "refused", voice: "x9", successor: null, until: null });
+  assert.deepEqual(words(), ["What has no recording, such as a new name, is missing: ElevenLabs refuses x9, the voice for it. Choose another one.", where]);
+  await comes(false, null);
+  assert.deepEqual(words(), []);
+  // Then there is nothing to wait for, and nobody asks for a page that is gone.
+  assert.deepEqual(await comes(false, leaves), []);
+  await changes("volume", "40");
+  assert.equal(words().length, 3);
+  element.remove();
+  assert.deepEqual(await comes(false, leaves), []);
 });
 
 test("an engine and a speaker that are gone stay where somebody can see it", async (t) => {
@@ -293,8 +367,10 @@ test("whoever is no administrator sees the choice and changes nothing", async (t
 });
 
 test("an error of Home Assistant stands below, in its own words", async (t) => {
-  const { says, element } = await picker(t, { refuse: { message: "No such <board>" } });
+  const { says, element, asked } = await picker(t, { refuse: { message: "No such <board>" } });
   assert.deepEqual(says(".error"), ["No such <board>"]);
+  document.dispatchEvent(new window.Event("visibilitychange"));
+  assert.equal(asked.length, 1);
   element.remove();
   t.mock.timers.reset();
   assert.deepEqual((await picker(t, { refuse: {} })).says(".error"), []);
