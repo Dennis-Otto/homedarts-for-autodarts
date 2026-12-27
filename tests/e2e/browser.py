@@ -3990,6 +3990,12 @@ def sayings_of_a_voice(browser: Browser, pack: str) -> None:
         CALL_ACTION, ["start_game", {"game": "501", "players": ["Alex", "Sam"]}]
     )
     expect_state([page], {"practice_game": "501"})
+    # A visit without a word first: whoever was missed in the game before would hear of it with
+    # their first dart, and the next dart ends that.
+    page.evaluate(SET_SAYINGS, {"often": "off"})
+    thrown([page], [aimed("S20")] * 3)
+    pulled([page])
+    page.evaluate(SET_SAYINGS, {"often": "always"})
     page.locator("homedarts-scoreboard-card .caller-toggle").click()
     before = page.evaluate(NEWEST_FACT)
     darts = [aimed("S20"), aimed("S5"), aimed("S1")]
