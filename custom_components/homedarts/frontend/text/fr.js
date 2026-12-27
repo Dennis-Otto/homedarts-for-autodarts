@@ -525,6 +525,7 @@ export default {
   "voice_delete_own": "Vos fichiers dedans partent aussi\u00a0: {count}",
   "voice_delete_aside": "Et des sons qu'un enregistrement précédent a remplacés, dont certains sont peut-être aussi les vôtres\u00a0: {count}",
   "voice_delete_dashboards": "Sur ces tableaux de bord, la voix du navigateur parle alors\u00a0: {names}",
+  "voice_delete_boards": "Dans « Son et spectacle », elle est choisie pour tous les écrans de ces cibles, où la voix du navigateur parle alors\u00a0: {names}",
   "voice_delete_automations": "Ces automatisations et scripts continuent sans ses sons\u00a0: {names}",
   "voice_delete_records": "Ces automatisations et scripts l'enregistrent à nouveau à leur prochaine exécution\u00a0: {names}",
   "voice_delete_records_cost": "Ces automatisations et scripts l'enregistrent à nouveau à leur prochaine exécution, ce qui coûte environ {characters} caractères\u00a0: {names}",

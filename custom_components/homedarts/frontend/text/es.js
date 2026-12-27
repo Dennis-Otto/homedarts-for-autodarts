@@ -525,6 +525,7 @@ export default {
   "voice_delete_own": "Tus archivos de dentro también se van: {count}",
   "voice_delete_aside": "Y sonidos que una grabación anterior reemplazó, entre los que también puede haber tuyos: {count}",
   "voice_delete_dashboards": "En estos paneles habla entonces la voz del navegador: {names}",
+  "voice_delete_boards": "En «Sonido y espectáculo» está elegida para todas las pantallas de estas dianas, donde habla entonces la voz del navegador: {names}",
   "voice_delete_automations": "Estas automatizaciones y scripts siguen sin sus sonidos: {names}",
   "voice_delete_records": "Estas automatizaciones y scripts la graban de nuevo la próxima vez que se ejecuten: {names}",
   "voice_delete_records_cost": "Estas automatizaciones y scripts la graban de nuevo la próxima vez que se ejecuten, y eso cuesta unos {characters} caracteres: {names}",

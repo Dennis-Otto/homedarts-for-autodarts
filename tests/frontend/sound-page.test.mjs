@@ -402,6 +402,62 @@ test("everything chosen here goes back with two taps", async () => {
   assert.deepEqual(alone.asked, []);
 });
 
+test("a voice that somebody deletes is the browser's from then on, also on this page", async () => {
+  let there = true;
+  const hears = [];
+  const { card, words, tap } = await board({ config: { caller: true, caller_voice: "ben" } });
+  const { callWS } = card._hass;
+  const pack = async (message) => {
+    if (message.type !== "homedarts/voice_pack") return callWS(message);
+    if (!there) throw Object.assign(new Error("no pack"), { code: "not_found" });
+    return { sounds: { 180: ["/media/ben/180.mp3"] } };
+  };
+  const subscribeMessage = async (told, { type }) => (type === "homedarts/voice_pack_changes" && hears.push(told), () => {});
+  card.hass = { ...card._hass, callWS: pack, fetchWithAuth: async () => ({ ok: false, status: 404 }), connection: { subscribeMessage } };
+  const { _caller: caller } = card;
+  caller.pack = undefined;
+  await caller.follow();
+  assert.match(words(), /Voice ben ›/);
+  // Another pack is nothing to this page.
+  hears.forEach((told) => told({ pack: "anna" }));
+  await settle();
+  assert.match(words(), /Voice ben ›/);
+  there = false;
+  hears.forEach((told) => told({ pack: "ben" }));
+  await settle();
+  assert.deepEqual([caller.gone, caller.voice], [true, null]);
+  assert.match(words(), /Voice The browser's voice ›/);
+  // It is back with a tap, and nobody has to choose it again.
+  there = true;
+  hears.forEach((told) => told({ pack: "ben" }));
+  await settle();
+  assert.match(words(), /Voice ben ›/);
+  // Without an answer, nobody knows, and what was there stays.
+  card.hass = { ...card._hass, callWS: async (message) => (message.type === "homedarts/voice_pack" ? Promise.reject(new Error("no Wi-Fi")) : callWS(message)) };
+  hears.forEach((told) => told({ pack: "ben" }));
+  await settle();
+  assert.deepEqual([caller.gone, words().includes("Voice ben ›")], [false, true]);
+  await tap("close");
+});
+
+test("whoever deletes a voice while the caller is off reads here what speaks instead", async () => {
+  const { card, words, tap } = await board({ config: { caller_voice: "ben" } });
+  const { callWS } = card._hass;
+  let answer = { packs: [], deleted: [{ pack: "ben", size: 100, until: "2027-01-26T08:00:00+00:00" }] };
+  card.hass = { ...card._hass, callWS: async (message) => (message.type === "homedarts/voice_packs" ? answer : callWS(message)) };
+  assert.match(words(), /Voice ben ›/);
+  await tap("open voice");
+  await settle();
+  await tap("back");
+  assert.match(words(), /Voice The browser's voice ›/);
+  // It is back, or another one has its name.
+  answer = { packs: [{ pack: "ben", sounds: 180 }], deleted: answer.deleted };
+  await tap("open voice");
+  await settle();
+  await tap("back");
+  assert.match(words(), /Voice ben ›/);
+});
+
 test("the voice and the sayings are the fields of the editors", async () => {
   const { tap, part, asked, card, sheet, words, pick } = await board({ config: { caller: true, caller_voice: "ben" } });
   await tap("open voice");

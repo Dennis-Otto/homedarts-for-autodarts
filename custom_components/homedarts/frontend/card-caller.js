@@ -117,8 +117,9 @@ export class CardCaller {
   constructor(card) {
     this.card = card;
     // The voice pack, null while the browser's voice calls; its name, undefined until it was
-    // asked for; and the answer while it is on its way.
+    // asked for; the answer while it is on its way, and whether Home Assistant has no such pack.
     this.voice = null;
+    this.gone = false;
     this.pack = undefined;
     this.coming = null;
     this.lacks = false;
@@ -410,7 +411,7 @@ export class CardCaller {
     const again = this.lacks && Date.now() - this.asked >= VOICE_AGAIN;
     if (this.pack === pack && !again) return this.coming;
     if (this.pack !== pack) {
-      this.voice = null;
+      Object.assign(this, { voice: null, gone: false });
       this.missed.clear();
     }
     this.pack = pack;
@@ -441,20 +442,23 @@ export class CardCaller {
 
   async load(pack) {
     let voice = null;
+    let gone = false;
     try {
       voice = voicePack(await this.card._hass.callWS({ type: "homedarts/voice_pack", pack }));
     } catch (error) {
       // An unknown pack leaves the calls to the browser's voice. Without an answer, as
       // while the Wi-Fi is away, the sounds from before stay.
-      if (error?.code !== "not_found") voice = this.voice;
+      gone = error?.code === "not_found";
+      if (!gone) voice = this.voice;
     }
     if (this.pack !== pack) return;
-    this.voice = voice;
+    Object.assign(this, { voice, gone });
     this.hosts = Boolean(voice) && [...voice.sounds.keys()].some((key) => HOSTED.test(key));
     this.lacks = !voice;
     this.coming = null;
     this.ahead();
     this.look();
+    this.card._sheet?.follow();
     this.waiting?.();
   }
 

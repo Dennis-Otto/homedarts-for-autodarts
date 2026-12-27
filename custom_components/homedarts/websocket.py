@@ -409,8 +409,8 @@ async def ws_voice_packs(
 async def ws_voice_pack_use(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """The dashboards, automations and scripts that use a voice pack, for whoever is about to
-    delete it."""
+    """The dashboards, boards, automations and scripts that use a voice pack, for whoever is
+    about to delete it."""
     connection.send_result(msg["id"], await async_pack_use(hass, msg["pack"]))
 
 

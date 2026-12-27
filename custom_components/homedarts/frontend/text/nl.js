@@ -525,6 +525,7 @@ export default {
   "voice_delete_own": "Eigen bestanden erin worden ook verwijderd: {count}",
   "voice_delete_aside": "En geluiden die een eerdere opname heeft vervangen, waar ook eigen geluiden tussen kunnen zitten: {count}",
   "voice_delete_dashboards": "Op deze dashboards spreekt dan de stem van de browser: {names}",
+  "voice_delete_boards": "In ‘Geluid & show’ is ze gekozen voor alle schermen van deze borden, waar dan de stem van de browser spreekt: {names}",
   "voice_delete_automations": "Deze automatiseringen en scripts gaan verder zonder haar geluiden: {names}",
   "voice_delete_records": "Deze automatiseringen en scripts nemen haar bij de volgende keer opnieuw op: {names}",
   "voice_delete_records_cost": "Deze automatiseringen en scripts nemen haar bij de volgende keer opnieuw op, en dat kost ongeveer {characters} tekens: {names}",

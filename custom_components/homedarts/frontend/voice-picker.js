@@ -247,6 +247,11 @@ export function voiceElements(Base) {
       return this._hass.user?.is_admin === true;
     }
 
+    // Whether somebody has deleted a pack, and none has taken its place.
+    deleted(pack) {
+      return this._deleted.some((one) => one.pack === pack) && !this._packs.some((one) => one.pack === pack);
+    }
+
     // The packs, and how far a recording is, also one that somebody started before.
     _follow() {
       if (this._following || !this._hass || !this.isConnected) return;
@@ -606,7 +611,7 @@ export function voiceElements(Base) {
         return;
       }
       this._error = "";
-      this._used = await this._ask({ type: "homedarts/voice_pack_use", pack }, { dashboards: [], automations: [], records: [] });
+      this._used = await this._ask({ type: "homedarts/voice_pack_use", pack }, { dashboards: [], boards: [], automations: [], records: [] });
       this._shares = null;
       this._askAbout(pack);
     }
@@ -773,7 +778,7 @@ export function voiceElements(Base) {
     }
 
     _deleteBox({ pack, size, recorded, own, aside, origin, voice_refused: gone, until }) {
-      const { dashboards, again } = this._used;
+      const { dashboards, boards, again } = this._used;
       // Nothing records a voice again that its provider refuses.
       const records = gone ? [] : this._used.records;
       const automations = gone ? [...this._used.automations, ...this._used.records].sort() : this._used.automations;
@@ -786,6 +791,7 @@ export function voiceElements(Base) {
         own && this._t("voice_delete_own", { count: own }),
         aside && this._t("voice_delete_aside", { count: aside }),
         dashboards.length && this._t("voice_delete_dashboards", { names: dashboards.join(", ") }),
+        boards.length && this._t("voice_delete_boards", { names: boards.join(", ") }),
         automations.length && this._t("voice_delete_automations", { names: automations.join(", ") }),
         records.length && this._t(cost ? "voice_delete_records_cost" : "voice_delete_records", { ...cost, names: records.join(", ") }),
         anew,

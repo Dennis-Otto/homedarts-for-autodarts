@@ -623,6 +623,7 @@ class MadeUp:
 async def test_whoever_deletes_a_pack_hears_where_it_is_used(hass, hass_ws_client):
     assert await async_pack_use(hass, "russ-bray") == {
         "dashboards": [],
+        "boards": [],
         "automations": [],
         "records": [],
         "again": None,
@@ -677,6 +678,7 @@ async def test_whoever_deletes_a_pack_hears_where_it_is_used(hass, hass_ws_clien
     used = await ask(client, "voice_pack_use", pack="russ-bray")
     assert used["result"] == {
         "dashboards": ["/lovelace", "Darts"],
+        "boards": [],
         "automations": ["Caller", "shout"],
         "records": [],
         "again": None,
@@ -687,6 +689,23 @@ async def test_whoever_deletes_a_pack_hears_where_it_is_used(hass, hass_ws_clien
         "Caller",
         "script.shout",
     ]
+
+
+async def test_a_board_may_have_a_pack_for_all_its_screens(hass, two_boards):
+    """Somebody chose it on the page "Sound & show", so no dashboard names it."""
+    first, second = (entry.runtime_data.local for entry in two_boards)
+    await first.async_set_household(options={"caller_voice": "russ-bray"})
+    await second.async_set_household(options={"tricks": "rare"})
+    used = await async_pack_use(hass, "russ-bray")
+    assert used["boards"] == [first.board_name()]
+    await second.async_set_household(options={"caller_voice": "russ-bray"})
+    used = await async_pack_use(hass, "russ-bray")
+    assert used["boards"] == sorted([first.board_name(), second.board_name()])
+    assert used["dashboards"] == []
+    # One that isn't loaded shows nothing on its screens either.
+    assert await hass.config_entries.async_unload(two_boards[0].entry_id)
+    used = await async_pack_use(hass, "russ-bray")
+    assert used["boards"] == [second.board_name()]
 
 
 async def test_an_automation_that_records_may_name_its_pack_in_a_template(hass):

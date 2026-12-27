@@ -528,6 +528,7 @@ export default {
   "voice_delete_own": "Files of your own in it go as well: {count}",
   "voice_delete_aside": "And sounds that an earlier recording replaced, some of which may be your own as well: {count}",
   "voice_delete_dashboards": "On these dashboards, the browser's voice speaks then: {names}",
+  "voice_delete_boards": "“Sound & show” has it for all screens of these boards, where the browser's voice speaks then: {names}",
   "voice_delete_automations": "These automations and scripts go on without its sounds: {names}",
   "voice_delete_records": "These automations and scripts record it again with their next run: {names}",
   "voice_delete_records_cost": "These automations and scripts record it again with their next run, which costs about {characters} characters: {names}",

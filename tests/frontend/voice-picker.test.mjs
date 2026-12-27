@@ -98,7 +98,7 @@ const PLAYERS = {
 // The element as the form of Home Assistant shows it, with the answers of the integration.
 async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLOUD], recording = null, components = [], refuse = {}, players = true, sounds = {}, off = false, empty = false, more = {} } = {}) {
   const asked = [];
-  const told = { tell: null, stopped: 0, packs, deleted: undefined, used: { dashboards: [], automations: [], records: [] } };
+  const told = { tell: null, stopped: 0, packs, deleted: undefined, used: { dashboards: [], boards: [], automations: [], records: [] } };
   const answers = {
     "homedarts/voice_packs": () => ({ packs: told.packs, deleted: told.deleted, checked: told.checked }),
     "homedarts/voice_pack_use": () => told.used,
@@ -1173,7 +1173,7 @@ test("whoever deletes a voice hears first what goes with it and where it speaks"
     rows(element).map(([, hint]) => hint.split(". ").at(-1)),
     ["Sounds different on every device, and like a robot on many", "48 MB", "0.1 MB"],
   );
-  told.used = { dashboards: ["Darts", "/lovelace"], automations: ["Caller <b>"], records: [] };
+  told.used = { dashboards: ["Darts", "/lovelace"], boards: ["Cellar", "Garage"], automations: ["Caller <b>"], records: [] };
   assert.equal(button("Delete russ-bray"), undefined);
   await press("More on russ-bray");
   await press("Delete russ-bray");
@@ -1182,6 +1182,7 @@ test("whoever deletes a voice hears first what goes with it and where it speaks"
     "Delete russ-bray, 0.1 MB?",
     "HomeDarts didn't record these files, so it can't make them again.",
     "On these dashboards, the browser's voice speaks then: Darts, /lovelace",
+    "“Sound & show” has it for all screens of these boards, where the browser's voice speaks then: Cellar, Garage",
     "These automations and scripts go on without its sounds: Caller <b>",
     "You can bring it back here for 30 days. After that, it is gone for good.",
   ]);
@@ -1229,7 +1230,7 @@ test("whoever deletes a voice hears what recording it again would cost", async (
     // Nobody pays for a voice at home.
     [{ records: ["Nights", "show"], again: null }, "These automations and scripts record it again with their next run: Nights, show"],
   ]) {
-    told.used = { dashboards: [], automations: [], ...used };
+    told.used = { dashboards: [], boards: [], automations: [], ...used };
     await press("Delete russ-bray");
     assert.deepEqual(lines(element).slice(1, -1), [said]);
     await press("Keep");
@@ -1238,7 +1239,7 @@ test("whoever deletes a voice hears what recording it again would cost", async (
 
 test("whoever deletes a voice that its provider switches off hears that nobody records it again", async () => {
   const voice = { ...SIZED[1], recorded: true, until: "2026-12-31" };
-  const used = { dashboards: [], automations: ["Show"], records: ["Nights"], again: 10996 };
+  const used = { dashboards: [], boards: [], automations: ["Show"], records: ["Nights"], again: 10996 };
   const leaves = await picker({ packs: [voice] });
   leaves.told.used = used;
   await leaves.press("More on russ-bray");

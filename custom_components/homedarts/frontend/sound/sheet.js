@@ -139,7 +139,7 @@ export class SoundSheet {
   playing() {
     const { mood, sayings: { often = "off", cheek = "nice", children } = {} } = this.household;
     // The voice of a browser is none that a speaker has.
-    const voice = this.aloud && !this.tools.voicePackName(this.lasting().caller_voice) ? [] : [this.voiceName()];
+    const voice = this.aloud && !this.recorded ? [] : [this.voiceName()];
     if (mood === "calm" || often === "off" || this.card._config.call_sayings === false) return [...voice, this.t("sound_calls")].join(" · ");
     const kind = children || mood === "children" ? "nice" : cheek;
     return [...voice, this.t(`sayings_${kind}`), this.t(`sayings_${mood === "party" ? "always" : often}`)].join(" · ");
@@ -156,8 +156,17 @@ export class SoundSheet {
     return tools.showConfig({ ...tools.defaults, ...tools.layered(told, { options: pending }, everywhere ? {} : this.here) });
   }
 
+  // The recorded voice that somebody chose, none once Home Assistant has it no more, such as after
+  // it was deleted: the voice of the browser speaks then. A caller that is off hasn't asked for it,
+  // but whoever deletes it here has the page of the voices.
+  get recorded() {
+    const { pack, gone } = this.card._caller;
+    const chosen = this.tools.voicePackName(this.lasting().caller_voice);
+    return (gone && chosen === pack) || this.fields.voice?.deleted(chosen) ? null : chosen;
+  }
+
   voiceName() {
-    const pack = this.tools.voicePackName(this.lasting().caller_voice);
+    const pack = this.recorded;
     return pack ? this.html(spokenBy(pack)) : this.t("voice_browser");
   }
 
@@ -291,8 +300,8 @@ export class SoundSheet {
   // What the page goes by: another choice, another user, and what the speakers do.
   get news() {
     const { admin, household, speaks } = this;
-    const { chosen, names, muted, on } = this.card._caller.told;
-    return JSON.stringify([admin, household, speaks, chosen, names, muted, on]);
+    const { gone, told: { chosen, names, muted, on } } = this.card._caller;
+    return JSON.stringify([admin, household, speaks, gone, chosen, names, muted, on]);
   }
 
   // The card has news, or the speakers of the board: only some of it changes this page.

@@ -47,7 +47,7 @@ from .pack_recording import (
     no_folder,
     packs_folder,
 )
-from .pack_use import async_dashboards, automations
+from .pack_use import async_dashboards, automations, boards
 from .shared_voices import LEFT
 from .voice_recorder import async_price_again, at_rest, keep_up
 from .voices import (
@@ -322,12 +322,14 @@ def async_clean_packs(hass: HomeAssistant) -> None:
 
 
 async def async_pack_use(hass: HomeAssistant, pack: str) -> dict[str, Any]:
-    """The dashboards whose cards speak with a pack, the automations and scripts that name
-    it, apart from those that record it anew with their next run, and what that costs in
-    characters, `again`, where somebody pays for its voice."""
+    """The dashboards whose cards speak with a pack, the boards that have it for all their
+    screens, the automations and scripts that name it, apart from those that record it anew
+    with their next run, and what that costs in characters, `again`, where somebody pays for
+    its voice."""
     named = automations(hass, pack)
     return {
         "dashboards": await async_dashboards(hass, pack),
+        "boards": boards(hass, pack),
         "automations": sorted(name for name, records in named if not records),
         "records": sorted(name for name, records in named if records),
         "again": await async_price_again(hass, pack),

@@ -525,6 +525,7 @@ export default {
   "voice_delete_own": "Eigene Dateien darin werden mitgelöscht: {count}",
   "voice_delete_aside": "Dazu Sounds, die eine frühere Aufnahme ersetzt hat. Auch darunter können eigene sein: {count}",
   "voice_delete_dashboards": "Auf diesen Dashboards spricht dann die Stimme des Browsers: {names}",
+  "voice_delete_boards": "In „Ton & Show“ ist sie für alle Bildschirme dieser Boards gewählt, dort spricht dann die Stimme des Browsers: {names}",
   "voice_delete_automations": "Diese Automationen und Skripte laufen ohne ihre Sounds weiter: {names}",
   "voice_delete_records": "Diese Automationen und Skripte nehmen sie beim nächsten Lauf neu auf: {names}",
   "voice_delete_records_cost": "Diese Automationen und Skripte nehmen sie beim nächsten Lauf neu auf, und das kostet etwa {characters} Zeichen: {names}",
