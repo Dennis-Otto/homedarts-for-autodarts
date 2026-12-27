@@ -22,6 +22,10 @@ Whatever is recorded speaks at your home in both cases, without the internet too
 
 **You only want to throw darts?** Take Piper. **You want a show?** Invent a voice of your own. Whether it speaks here with a free account as well, [you know once you have listened for the first time](#does-it-really-work-for-free).
 
+The settings of the caller show both ways as well, as long as you have no better voice:
+
+<img src="images/en/free-voice-ways.png" alt="The settings of the caller under Record a better voice, headed How to get a voice that costs nothing: Piper, the voice at home, with the button Get Piper, and below it Your own, freely invented, with the button Show me how" width="480">
+
 **On this page:** [Piper](#piper-the-voice-at-home) · [A voice of your own](#a-voice-of-your-own-from-elevenlabs) · [Descriptions to copy](#descriptions-to-copy) · [What you get for free](#what-you-get-for-free) · [Does it really work?](#does-it-really-work-for-free)
 
 ## Piper, the voice at home
@@ -31,13 +35,17 @@ Whatever is recorded speaks at your home in both cases, without the internet too
 3. In HomeDarts, open the settings of the caller and tap **Record a better voice**. Piper is there now.
 4. Choose a voice, tap **Listen** and then **Record this voice**. A few minutes later, your caller speaks with it.
 
+<img src="images/en/caller-voice.png" alt="Piper in the settings of the caller: above it Plain, Lively and Party, below it the voice Semaine with a button to hear each of its moods, Calm, Happy, Annoyed and Tipsy, and the buttons Listen and Record this voice" width="480">
+
 In English, *semaine* stands first. This voice knows four moods, each of them a person of its own. In German, it is *thorsten_emotional* with seven: it cheers, whispers and is offended at times.
 
 Your Home Assistant runs without apps, such as in a container of its own? The [page of Home Assistant about Piper](https://www.home-assistant.io/integrations/piper/) helps then.
 
 ## A voice of your own, from ElevenLabs
 
-You describe whom you have in mind, and ElevenLabs turns it into a voice that nobody else has.
+You describe whom you have in mind, and ElevenLabs turns it into a voice that nobody else has. The settings of the caller lead you through the same five steps, with a button for each page that you need: tap **Show me how** there.
+
+<img src="images/en/free-voice-steps.png" alt="The five steps in the settings of the caller: Account, Voice with six ideas such as Showmaster and Robot and the description to copy, Key, Connect and Record, each with the button that it needs" width="480">
 
 ### 1. Create an account
 

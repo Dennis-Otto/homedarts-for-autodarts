@@ -213,6 +213,8 @@ The table ranks by points, two for a win and one for a [draw](games.md#best-of-a
 
 **Sound & show** at the top right of the scoreboard opens one page for everything that you hear and see: louder or quieter, a calm evening, another voice, another look. Nobody has to open the settings of Home Assistant for it, and nothing is more than three taps away. On a phone, the button is the picture of a speaker with a star.
 
+<img src="images/en/sound-and-show.png" alt="The page Sound and show on a phone. This screen: the caller, off, with the volume at 100%. Tonight: the moods As usual, Party, Calm and With children. How it should always be: Voice, Sayings, Effects, Look, Calls and Speakers, and below them the switch Everybody may change this" width="380">
+
 From top to bottom, the page goes from what holds for a moment to what holds for good:
 
 - **This screen:** the caller on or off, and how loud. It holds for this one device alone. Where the caller speaks from [speakers of your home](speakers.md), the switch is that of everybody, and the page names the speakers; how loud they are stands on their own page.
@@ -507,6 +509,8 @@ A recorded voice has a sound for every name and for the words around it, so it c
 ### Your own voice
 
 Whoever wants to shout the 180 themselves does: **Say it yourself**, beside a voice that HomeDarts recorded, takes a call or a name with the microphone of your phone.
+
+<img src="images/en/own-voice.png" alt="Say it yourself in the settings of the caller: the call One hundred and eighty is chosen, a hint asks for five seconds of quiet, and below it is the button Record" width="480">
 
 - **Choose the call, record, listen and keep it.** What the room does around your words is cut off: the silence, the hum of a fridge, the tap on **Done**. Voices and music in the background stay in it, so ask for five seconds of quiet first. However softly you speak, your call is as loud as the others, also on [speakers](speakers.md). Where the room is loud next to your voice, a soft ending may be missing: the settings say so, and you decide once you have listened. It takes the place of the engine's, and nothing that is recorded later says it over. **Keep as another take** puts a second one beside the first, and the caller changes between them.
 - **Remove your recording** gives the call back to the voice, which says it itself again. Where the voice may cost something, that waits for a tap on the button beside the voice.

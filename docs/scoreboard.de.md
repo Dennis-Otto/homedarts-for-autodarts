@@ -213,6 +213,8 @@ Die Tabelle ordnet nach Punkten, zwei für einen Sieg und einen für ein [Unents
 
 **Ton & Show** oben rechts auf der Anzeigetafel öffnet eine Seite für alles, was ihr hört und seht: lauter oder leiser, ein ruhiger Abend, eine andere Stimme, ein anderes Aussehen. Niemand muss dafür in die Einstellungen von Home Assistant, und nichts ist weiter weg als drei Tipps. Auf dem Handy ist die Taste das Bild eines Lautsprechers mit einem Stern.
 
+<img src="images/de/sound-and-show.png" alt="Die Seite Ton und Show auf einem Handy. Dieser Bildschirm: der Caller, aus, mit der Lautstärke 100 %. Heute Abend: die Stimmungen Wie immer, Party, Ruhig und Mit Kindern. So soll es immer sein: Stimme, Sprüche, Effekte, Aussehen, Ansagen und Lautsprecher, darunter der Schalter Alle dürfen das ändern" width="380">
+
 Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, was immer gilt:
 
 - **Dieser Bildschirm:** der Caller an oder aus, und wie laut. Das gilt nur für dieses eine Gerät. Spricht der Caller aus [Lautsprechern im Raum](speakers.de.md), ist der Schalter der von allen, und die Seite nennt die Lautsprecher; wie laut sie sind, steht auf deren eigener Seite.
@@ -507,6 +509,8 @@ Eine aufgenommene Stimme hat für jeden Namen einen Sound und für die Worte dru
 ### Deine eigene Stimme
 
 Wer die 180 selbst rufen will, tut es: **Selbst einsprechen**, neben einer von HomeDarts aufgenommenen Stimme, nimmt eine Ansage oder einen Namen mit dem Mikrofon deines Handys auf.
+
+<img src="images/de/own-voice.png" alt="Selbst einsprechen in den Einstellungen des Callers: Die Ansage Einhundertachtzig ist gewählt, ein Hinweis bittet um fünf Sekunden Ruhe, und darunter steht der Knopf Aufnehmen" width="480">
 
 - **Wähle die Ansage, nimm sie auf, hör sie dir an und behalte sie.** Was der Raum um deine Worte tut, wird abgeschnitten: die Stille, das Brummen eines Kühlschranks, der Tipp auf **Fertig**. Stimmen und Musik im Hintergrund bleiben darin, bitte also vorher um fünf Sekunden Ruhe. So leise du auch sprichst, deine Ansage ist so laut wie die anderen, auch auf [Lautsprechern](speakers.de.md). Ist der Raum neben deiner Stimme laut, kann ein leises Wortende fehlen: Dann sagen es die Einstellungen, und du entscheidest nach dem Anhören. Deine Ansage ersetzt die der Sprachausgabe, und keine spätere Aufnahme spricht darüber. **Als weitere Fassung behalten** stellt eine zweite neben die erste, und der Caller wechselt zwischen ihnen.
 - **Eigene Aufnahme entfernen** gibt die Ansage der Stimme zurück, die sie wieder selbst sagt. Kann die Stimme etwas kosten, wartet das auf einen Tipp auf die Taste neben der Stimme.

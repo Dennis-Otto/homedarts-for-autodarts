@@ -22,6 +22,10 @@ Was aufgenommen ist, spricht bei beiden bei dir zu Hause, auch ohne Internet.
 
 **Du willst einfach nur Darts werfen?** Nimm Piper. **Du willst eine Show?** Erfinde deine eigene Stimme. Ob sie mit einem kostenlosen Konto auch hier spricht, [weißt du nach dem ersten Anhören](#geht-das-wirklich-kostenlos).
 
+Beide Wege stehen auch in den Einstellungen des Callers, solange du noch keine bessere Stimme hast:
+
+<img src="images/de/free-voice-ways.png" alt="Die Einstellungen des Callers unter Bessere Stimme aufnehmen, überschrieben mit So bekommst du eine Stimme, die nichts kostet: Piper, die Stimme zu Hause, mit dem Knopf Piper holen, und darunter Deine eigene, frei erfunden, mit dem Knopf Zeig mir, wie" width="480">
+
 **Auf dieser Seite:** [Piper](#piper-die-stimme-zu-hause) · [Deine eigene Stimme](#deine-eigene-stimme-von-elevenlabs) · [Beschreibungen zum Kopieren](#beschreibungen-zum-kopieren) · [Was du kostenlos bekommst](#was-du-kostenlos-bekommst) · [Geht das wirklich?](#geht-das-wirklich-kostenlos)
 
 ## Piper, die Stimme zu Hause
@@ -31,13 +35,17 @@ Was aufgenommen ist, spricht bei beiden bei dir zu Hause, auch ohne Internet.
 3. Öffne in HomeDarts die Einstellungen des Callers und tippe auf **Bessere Stimme aufnehmen**. Piper steht jetzt da.
 4. Wähl eine Stimme, tippe auf **Anhören** und dann auf **Diese Stimme aufnehmen**. Nach ein paar Minuten ruft dein Caller mit ihr.
 
+<img src="images/de/caller-voice.png" alt="Piper in den Einstellungen des Callers: darüber Sachlich, Lebendig und Party, darunter die Stimme Thorsten emotional mit einem Knopf zum Anhören für jede ihrer sieben Stimmungen, von Ruhig bis Müde, und die Knöpfe Anhören und Diese Stimme aufnehmen" width="480">
+
 Auf Deutsch steht *thorsten_emotional* ganz vorn. Diese Stimme kennt sieben Stimmungen: Sie jubelt, flüstert und ist auch mal beleidigt. Auf Englisch ist es *semaine* mit vier Stimmungen.
 
 Läuft dein Home Assistant ohne Apps, etwa in einem eigenen Container? Dann hilft die [Seite von Home Assistant über Piper](https://www.home-assistant.io/integrations/piper/).
 
 ## Deine eigene Stimme, von ElevenLabs
 
-Du beschreibst, wen du dir vorstellst, und ElevenLabs macht eine Stimme daraus, die es nur bei dir gibt.
+Du beschreibst, wen du dir vorstellst, und ElevenLabs macht eine Stimme daraus, die es nur bei dir gibt. Durch dieselben fünf Schritte führen dich auch die Einstellungen des Callers, mit einem Knopf für jede Seite, die du brauchst: Tippe dort auf **Zeig mir, wie**.
+
+<img src="images/de/free-voice-steps.png" alt="Die fünf Schritte in den Einstellungen des Callers: Konto, Stimme mit sechs Ideen wie Showmaster und Roboter und der Beschreibung zum Kopieren, Schlüssel, Verbinden und Aufnehmen, jeder mit dem Knopf, den er braucht" width="480">
 
 ### 1. Ein Konto anlegen
 

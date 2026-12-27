@@ -2952,6 +2952,64 @@ def caller_speakers(page: Page) -> None:
     page.set_viewport_size(size)
 
 
+# The microphone needs https, which the demo in its containers doesn't have. The page takes
+# itself for a secure one, and nobody taps on the button of the microphone.
+AS_WITH_HTTPS = """
+() => {
+  Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true });
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true, value: { getUserMedia: () => Promise.reject() },
+  });
+}
+"""
+DELETE_VOICES = """
+async () => {
+  const { hass } = document.querySelector('home-assistant');
+  const { packs } = await hass.callWS({ type: 'homedarts/voice_packs' });
+  for (const { pack } of packs) {
+    await hass.callWS({ type: 'homedarts/delete_voice_pack', language: 'en', pack });
+  }
+}
+"""
+
+
+def own_voice(page: Page) -> None:
+    """Say it yourself: a call, and the button that records it with the microphone."""
+    size = page.viewport_size
+    settings_of_caller(page, ALL_OF_THE_VOICE)
+    entry = page.evaluate(ADD_VOICE)
+    page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
+    voice = open_voices(page)
+    voice.locator(".engine [data-do=_record]").first.click()
+    # A voice of a few calls is enough, and what it lacks is not in the picture.
+    voice.locator("progress").wait_for(timeout=15000)
+    voice.locator("[data-do=_stop]").click()
+    voice.locator("progress").wait_for(state="detached", timeout=30000)
+    page.evaluate(AS_WITH_HTTPS)
+    voice.locator("[data-do=_mic][data-act=open]").first.click()
+    own = voice.locator(".box.mic")
+    setting_shot(page, own, "own-voice", own)
+    page.evaluate(DELETE_VOICES)
+    page.evaluate(REMOVE_VOICE, entry)
+    page.keyboard.press("Escape")
+    page.set_viewport_size(size)
+
+
+def sound_and_show(page: Page) -> None:
+    """The page of everything that one hears and sees, as the phone at the board has it."""
+    phone = page.context.new_page()
+    phone.set_viewport_size({"width": 412, "height": 915})
+    phone.goto(f"{HA}/homedarts-auto/scoreboard")
+    phone.locator(f"{SCOREBOARD} .sound-open").click()
+    sheet = phone.locator(f"{SCOREBOARD} .sound-host")
+    sheet.locator("h2").first.wait_for(timeout=15000)
+    rest_pointer(phone)
+    # From the caller of this screen down to who may change all of it.
+    ends = (sheet.locator("section").first, sheet.locator("section").last)
+    page_shot(phone, "sound-and-show", *ends)
+    phone.close()
+
+
 def strategy_editor(page: Page) -> None:
     """The editor of the generated dashboard: the board and the title."""
     page.goto(f"{HA}/homedarts-auto/live")
@@ -3452,6 +3510,24 @@ def bull_off_animation(page: Page) -> None:
     board.wait_for_timeout(300)
     recorder.shot(2600)
     recorder.save("bull-off")
+    board.close()
+    page.evaluate(CALL_SERVICE, ["switch", "turn_off", "practice_bull_off", {}])
+    end_match(page)
+
+
+def bull_off_first_dart(page: Page) -> None:
+    """The last player throws on after a dart far from the bull, and hits it: too late."""
+    page.evaluate(CALL_SERVICE, ["switch", "turn_on", "practice_bull_off", {}])
+    board = scoreboard_game(page, ["Alex", "Sam"], "501")
+    shows = "r.querySelector('.player.active .{}')?.textContent.includes('{}')"
+    control({"event": "Throw detected", "throws": [OUTER_BULL]})
+    wait_card(board, shows.format("big", "25"), SCOREBOARD)
+    pull_darts()
+    wait_card(board, shows.format("name", "Sam"), SCOREBOARD)
+    control({"event": "Throw detected", "throws": [at("S3"), BULL]})
+    wait_card(board, shows.format("big", "S3"), SCOREBOARD)
+    card_shot(board, "bull-off-first-dart", tag=SCOREBOARD)
+    pull_darts()
     board.close()
     page.evaluate(CALL_SERVICE, ["switch", "turn_off", "practice_bull_off", {}])
     end_match(page)
@@ -4665,6 +4741,8 @@ def cards(browser: Browser) -> None:
             free_voice(page)
             caller_voice(page)
             caller_speakers(page)
+            own_voice(page)
+            sound_and_show(page)
             config_flow(page)
             device_page(page)
             # Before the games, whose legs would end the graphs of the week.
@@ -4791,6 +4869,7 @@ def corrections(browser: Browser) -> None:
     correct_animation(page)
     correct_board_animation(page)
     correct_loupe_animation(page)
+    bull_off_first_dart(page)
     context.close()
 
 
@@ -5329,6 +5408,8 @@ STARTUP = 160.0
 # the time limit of its step in visual.yml.
 SECTION_BUDGET = 120.0
 BUDGETS = {
+    # With a voice that begins to be recorded for its picture.
+    "cards": 180.0,
     "games": 510.0,
     "more games": 570.0,
     "formats": 270.0,
