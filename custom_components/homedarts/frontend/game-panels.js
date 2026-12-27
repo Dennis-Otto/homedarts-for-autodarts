@@ -15,6 +15,7 @@ import {
   cricketTitle,
   hearts,
   highestCheckout,
+  killerStep,
   legWinners,
   over,
   pickedNumber,
@@ -200,10 +201,11 @@ function partyNote(party, ui) {
 }
 
 // The line below the note: the legs and sets, and in Killer what the player at the board does
-// next. A number is one dart, which goes first until it is pulled, and the own double makes a
+// next. A number is one dart, which goes first until the turn passes, and the own double makes a
 // killer. Both together would take a second line, and the tile would grow.
-function matchLine(party, score, active, t) {
-  if (active && pickedNumber(party)) return [t("killer_pull")];
+function matchLine(party, score, active, ui) {
+  const { t } = ui;
+  if (active && (party.taken || pickedNumber(party))) return [killerStep(party, ui)];
   const legs = party.scores.length > 1 ? matchScore(party, score, t).filter(Boolean) : [];
   return legs.length || !active || party.kind !== "killer" || !party.target ? legs : [t("killer_own")];
 }
@@ -236,7 +238,7 @@ function partyPlayers(party, ui) {
       state: party.winner === score.player ? "winner" : active && match ? "active" : out ? "out" : "",
       note: noteOf(score, active),
       details: [
-        ...matchLine(party, score, active, t),
+        ...matchLine(party, score, active, ui),
         killer && score.killer && !out ? t("party_killer") : "",
         killer && out ? t("out") : "",
         score.progress === null ? "" : `${score.progress}/${WORLD_TARGETS}`,
@@ -786,6 +788,10 @@ const HOW_TO_PLAY = {
 function howToPlay(game) {
   // Halve-It halves what a visit beside the target leaves, and Bermuda unless it is played without.
   if (["halve_it", "bermuda"].includes(game.kind)) return game.halves ? "halve_it_hint" : "target_hint";
+  // The last double of a training is the bullseye, which has no ring.
+  if (HOW_TO_PLAY[game.kind] === "doubles_hint" && game.target === "BULL") return "bullseye_hint";
+  // Gotcha with Double or Master Out reaches the target only with such a dart.
+  if (game.kind === "gotcha" && game.outMode !== "straight") return `gotcha_${game.outMode}_hint`;
   return HOW_TO_PLAY[game.kind];
 }
 

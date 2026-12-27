@@ -101,7 +101,7 @@
     },
     "error": {
       "invalid_host": "Voer alleen een IP-adres of hostnaam in, bijvoorbeeld 192.168.1.50.",
-      "cannot_connect_local": "Op dit adres antwoordt geen Board Manager. Staat de bord-pc aan en draait Board Manager? Het adres klopt als je browser het opent met :3180 erachter.",
+      "cannot_connect_local": "Op dit adres antwoordt geen Board Manager. Staat de bord-pc aan en draait Board Manager? Het adres klopt als je browser het opent met de poort erachter, bijvoorbeeld 192.168.1.50:3180.",
       "board_not_configured": "Er is geen bord-ID ingesteld in Board Manager. Rond daar eerst het instellen van het bord af.",
       "no_boards_found": "Er zijn automatisch geen nieuwe borden gevonden. Voer in plaats daarvan het bordadres in.",
       "discovery_failed": "Het zoeken naar borden is momenteel niet beschikbaar. Voer in plaats daarvan het bordadres in.",

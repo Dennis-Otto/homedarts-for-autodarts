@@ -133,6 +133,8 @@ test("the scoreboard's header says the step of the plan", () => {
   const words = { ...ui, format: String, label: String };
   assert.equal(scoreboardHtml(view, words).title, "drill_bobs_27");
   assert.equal(scoreboardHtml(view, words).meta, "doubles_hint");
+  // The last double is the bullseye, which has no ring.
+  assert.equal(scoreboardHtml({ ...view, drill: { ...view.drill, target: "BULL" } }, words).meta, "bullseye_hint");
   const plan = planView({ attributes: { plan: PLAN } });
   const planned = scoreboardHtml({ ...view, plan }, words);
   assert.equal(planned.title, "Step 2 of 4: drill_bobs_27");

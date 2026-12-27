@@ -311,6 +311,20 @@ test("party games on the scoreboard show lives, targets and the winner", () => {
   assert.equal(tiles(card)[0][3], "Throw for your number");
   card.hass = update(hass, killer({ phase: "choose", visit: ["S7"], scores: [{ ...killers[0], killer: false }, killers[1]] }));
   assert.deepEqual(tiles(card)[0].slice(3), ["7 is yours!", "Now pull your dart"]);
+  // Where no board sees the darts pulled, only the button for the next player passes the turn:
+  // without Autodarts, while the board is away and while its detection is off.
+  const chosen = killer({ phase: "choose", visit: ["S7"], scores: [{ ...killers[0], killer: false }, killers[1]] });
+  const taken = killer({ phase: "choose", visit: ["S12"], scores: [{ ...killers[0], killer: false }, killers[1]] });
+  for (const away of [
+    { "sensor.local_status": "manual" },
+    { "sensor.local_status": "offline" },
+    { "switch.detection": "off" },
+  ]) {
+    card.hass = update(hass, { ...chosen, ...away });
+    assert.deepEqual(tiles(card)[0].slice(3), ["7 is yours!", "Now go on to the next player"], JSON.stringify(away));
+    card.hass = update(hass, { ...taken, ...away });
+    assert.deepEqual(tiles(card)[0].slice(3), ["12 is taken", "Go on, then throw again"], JSON.stringify(away));
+  }
   card.hass = update(hass, killer({ needs_players: 2 }));
   assert.equal(tiles(card)[0][3], "Killer needs at least two players");
   card.hass = update(hass, killer({ won: true }));

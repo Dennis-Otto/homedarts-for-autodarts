@@ -99,7 +99,9 @@ test("the note says what the card says to the player at the board", () => {
     if (game.mode === "bull_off") words.push(livePanel({ ...view, summary: null }, ui).big);
     // A training game has its target as the big number, unless that is a score to finish.
     if (!words.length && game.mode === "training" && game.target !== undefined) words.push(tile.querySelector(".big").textContent);
-    assert.equal(game.note, words.join(" "), name);
+    // A number that is taken comes with what to do about it, for which a tile has its line below.
+    const step = tile.querySelector(".player.active .note.taken") ? tile.querySelector(".player.active .details").textContent : "";
+    assert.equal(game.note, [words.join(" "), step].filter(Boolean).join(" · "), name);
     seen.add(game.note.replace(/\d+/g, "1"));
     // It has a kind and a short form, which is never longer.
     assert.equal(game.noteKind === null, game.note === "", name);
@@ -116,7 +118,7 @@ test("a note says what it is about, and most in few letters", () => {
     "Bust: 40 too many": ["bust", "Bust"],
     "Start with a double": ["aim", "Any double"],
     "Killer – hit the others' doubles": ["aim", "Killer"],
-    "7 is taken: throw again": ["aim", "7 is taken"],
+    "7 is taken · Pull your dart, then throw again": ["aim", "7 is taken"],
     "Below zero – the next dart starts again": ["info", "Below zero"],
     "Done in 21 darts": ["info", "21 darts"],
     "": [null, ""],

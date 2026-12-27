@@ -1022,6 +1022,16 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
       font-size: clamp(18px, min(24cqi, 72cqh), 64px);
     }
     .scoreboard.full .player :is(.route, .members, .details) { display: none; }
+    /* Why the visit counts nothing, and that the leg is won, take the place of the name until
+       the darts are pulled: the tile is marked, and nothing moves. */
+    .scoreboard.full .player .sheet > .name { grid-area: 1 / 1; }
+    .scoreboard.full .player .sheet > .big { grid-area: 1 / 2; }
+    .scoreboard.full .player .sheet:has(.note:is(.bust, .won, .taken)) > .name { visibility: hidden; }
+    .scoreboard.full .player .route:has(.note:is(.bust, .won, .taken)) {
+      display: block; grid-area: 1 / 1; align-self: center; font-size: clamp(11px, min(8cqi, 25cqh), 22px); line-height: 1.15; text-align: left;
+    }
+    .scoreboard.full .player .route:has(.note:is(.bust, .won, .taken)) > .route-line { min-height: 0; justify-content: flex-start; }
+    .scoreboard.full .player .route-line > .note:is(.bust, .won, .taken) { font-size: 1em; }
   }
   .scoreboard.full .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi), 420px); }
   .scoreboard.full .single .big.long { font-size: clamp(36px, min(11cqi, 100cqh - 13cqi), 200px); }
@@ -1130,6 +1140,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     .scoreboard.full .pad-head .section-label { flex-basis: 100%; }
     .scoreboard.full :is(.pad, .pad-numbers, .pad-score) { gap: 4px; }
     .scoreboard.full .pad button { min-height: 42px; padding: 0 6px; }
+    .scoreboard.full .pad .multiplier { padding: 0 2px; }
     .scoreboard.full .pad-extra { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.2em, 1fr)); gap: 4px; }
     .scoreboard.full .pad-extra button { line-height: 1.1; }
   }

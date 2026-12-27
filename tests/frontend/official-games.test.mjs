@@ -85,6 +85,9 @@ test("Gotcha shows the points to go and calls a visit that went too far", () => 
     [21, 201]
   );
   const html = board(gotcha);
+  // What the last dart has to be stands with it, once the game asks for more than any.
+  const meta = (outMode) => board(party("gotcha", { scored: 60, visit: ["T20"], scores, out_mode: outMode })).meta;
+  assert.deepEqual(["straight", "double", "master"].map(meta), ["gotcha_hint", "gotcha_double_hint", "gotcha_master_hint"]);
   // The player at the board sees it in the note, the others beside their names.
   assert.match(html.main, /21 to go/);
   assert.match(html.main, /201 to go/);

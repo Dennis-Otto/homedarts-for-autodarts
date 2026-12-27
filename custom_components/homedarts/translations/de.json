@@ -101,7 +101,7 @@
     },
     "error": {
       "invalid_host": "Gib nur eine IP-Adresse oder einen Hostnamen ein, zum Beispiel 192.168.1.50.",
-      "cannot_connect_local": "Unter dieser Adresse antwortet kein Board Manager. Ist der Board-PC an, und läuft der Board Manager? Die Adresse stimmt, wenn dein Browser sie mit :3180 am Ende öffnet.",
+      "cannot_connect_local": "Unter dieser Adresse antwortet kein Board Manager. Ist der Board-PC an, und läuft der Board Manager? Die Adresse stimmt, wenn dein Browser sie mit dem Port am Ende öffnet, zum Beispiel 192.168.1.50:3180.",
       "board_not_configured": "Im Board Manager ist noch keine Board-ID eingerichtet. Schließe dort zuerst die Einrichtung des Boards ab.",
       "no_boards_found": "Es wurden keine neuen Boards automatisch gefunden. Gib stattdessen die Board-Adresse ein.",
       "discovery_failed": "Die Board-Suche ist gerade nicht erreichbar. Gib stattdessen die Board-Adresse ein.",

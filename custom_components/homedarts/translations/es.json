@@ -101,7 +101,7 @@
     },
     "error": {
       "invalid_host": "Introduce solo una dirección IP o un nombre de host, por ejemplo 192.168.1.50.",
-      "cannot_connect_local": "Ningún Board Manager responde en esta dirección. ¿Está encendido el PC de la diana y en marcha Board Manager? La dirección es correcta si tu navegador la abre con :3180 al final.",
+      "cannot_connect_local": "Ningún Board Manager responde en esta dirección. ¿Está encendido el PC de la diana y en marcha Board Manager? La dirección es correcta si tu navegador la abre con el puerto al final, por ejemplo 192.168.1.50:3180.",
       "board_not_configured": "No hay ningún ID de diana configurado en Board Manager. Termina primero allí la configuración de la diana.",
       "no_boards_found": "No se ha encontrado automáticamente ninguna diana nueva. Introduce la dirección de la diana.",
       "discovery_failed": "La búsqueda de dianas no está disponible ahora mismo. Introduce la dirección de la diana.",

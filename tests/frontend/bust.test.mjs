@@ -89,6 +89,13 @@ test("a bust says why the visit counts nothing", () => {
   // Where the darts or the start don't tell it, the score stays, and that is all.
   assert.equal(why(null, ["T20"]), "bust");
   assert.equal(why(40, ["S1"]), "bust");
+  // The darts before the double, or the double or treble, that opens a leg count nothing.
+  const opening = (inMode, visit, opened = false) => bustText({ visitFrom: 101, visit, outMode: "double", inMode, opened }, ui);
+  assert.equal(opening("double", ["S6", "BULL", "BULL"]), "bust_one");
+  assert.equal(opening("double", ["T20", "D20", "T20"]), "bust_one");
+  assert.equal(opening("master", ["S20", "T20", "T20"]), "19 too many");
+  assert.equal(opening("double", ["S6", "BULL", "BULL"], true), "5 too many");
+  assert.equal(opening("double", ["S6", "25", "T20"]), "bust");
   // A training visit starts from what is left after the bust.
   assert.equal(bustText({ remaining: 20, thrown: ["S20"] }, ui), "bust_double");
 });
@@ -102,6 +109,8 @@ test("the dart that wins the match says so, where others play along", () => {
   const scores = [{ player: 1 }, { player: 2 }];
   assert.equal(shotKey({ scores, result: { decides: "match" } }), "game_shot_match");
   assert.equal(shotKey({ scores, result: { decides: "leg" } }), "game_shot");
+  // The last leg of a match with an even number of legs can make it a draw, which nobody wins.
+  assert.equal(shotKey({ scores, result: { decides: "match", draw: true } }), "game_shot");
   assert.equal(shotKey({ scores, result: null }), "game_shot");
   assert.equal(shotKey({ scores: [{ player: 1 }], result: { decides: "match" } }), "game_shot");
 });

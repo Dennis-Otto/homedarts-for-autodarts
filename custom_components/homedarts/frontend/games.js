@@ -136,12 +136,16 @@ export function practiceView(state) {
 export const highestCheckout = (practice) => (practice.outMode === "double" ? 170 : 180);
 
 // Why an X01 visit went bust, the key of its words first: too many points, 1 left that no double
-// finishes, or 0 left without the double, or the double or treble, that has to come last. Null
-// where the darts don't tell, as before the opening double.
-function bustReason({ visitFrom, visit, outMode, bullMode }) {
+// finishes, or 0 left without the double, or the double or treble, that has to come last. With
+// Double or Master In, the darts before the one that opens the leg count nothing. Null where the
+// darts don't tell.
+function bustReason({ visitFrom, visit, outMode, bullMode, inMode, opened }) {
   let left = visitFrom;
   if (left === null) return null;
-  for (const bed of visit) {
+  // A bust takes the opening dart back: the leg is only open where it was before the visit.
+  const opens = inMode === "master" ? /^[DT]|^BULL$/ : /^D|^BULL$/;
+  const from = opened === false ? visit.findIndex((bed) => opens.test(bed)) : 0;
+  for (const bed of from < 0 ? [] : visit.slice(from)) {
     left -= bed === "25" && bullMode === "50_50" ? 50 : keyScore(bed);
     if (left < 0) return { key: "bust_over", points: -left };
     if (outMode === "straight") continue;
@@ -158,9 +162,17 @@ export function bustText(game, ui) {
   return reason ? fill(ui.t(reason.key), { points: reason.points ?? "" }) : ui.t("bust");
 }
 
-// What a dart won that ends the leg: the match, where others play along, or the leg.
+// What a dart won that ends the leg: the match, where others play along and it isn't drawn with
+// this leg, or the leg.
 export const shotKey = (game) =>
-  game.scores.length > 1 && game.result?.decides === "match" ? "game_shot_match" : "game_shot";
+  game.scores.length > 1 && game.result?.decides === "match" && !game.result.draw ? "game_shot_match" : "game_shot";
+
+// The dart on the board picked a number in Killer, or found it taken: how the turn goes on. It
+// takes the pulled dart, or on a dartboard that sees no hand the button for the next player.
+export function killerStep({ taken }, { t, byHand }) {
+  if (taken) return t(byHand ? "killer_again_by_hand" : "killer_again");
+  return t(byHand ? "killer_pull_by_hand" : "killer_pull");
+}
 
 export const DRILLS = [
   "around_the_clock",

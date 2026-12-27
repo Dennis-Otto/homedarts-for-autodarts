@@ -314,7 +314,8 @@ test("Killer says that a number is taken", () => {
       lives: 3,
     }))
   );
-  assert.equal(text(card, ".note.taken"), "20 is taken: throw again");
+  assert.equal(text(card, ".note.taken"), "20 is taken");
+  assert.equal(text(card, ".player.active .details"), "Pull your dart, then throw again");
 });
 
 const clock = (t) => t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: TODAY });

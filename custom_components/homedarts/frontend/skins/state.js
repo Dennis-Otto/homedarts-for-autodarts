@@ -169,7 +169,7 @@ const NOTES = {
     if (game.won) return wonNote(game, ui, card);
     if (phase === "choose" && kind === "killer") {
       const words = (key, number) => ui.fill(ui.t(key), { number });
-      if (taken) return say("aim", words("killer_taken", taken), words("killer_taken_short", taken));
+      if (taken) return say("aim", `${words("killer_taken", taken)} · ${card.killerStep(game, ui)}`, words("killer_taken_short", taken));
       const picked = card.pickedNumber(game);
       return picked ? say("aim", words("killer_yours", picked)) : say("aim", ui.t("killer_choose"), ui.t("killer_choose_short"));
     }

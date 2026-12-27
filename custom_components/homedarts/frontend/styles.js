@@ -411,6 +411,9 @@ export const PAD_CSS = `
     stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
   }
   .pad .segmented.view svg .dots { fill: currentColor; stroke: none; }
+  /* On a phone up to 389 pixels wide, the names of the views stand closer together: beside S, D
+     and T with their words they would take a second row, whose height the scores would lose. */
+  @container (max-width: 389px) { .pad .pad-head .segmented.view button { padding: 0 4px; } }
   /* A pad narrower than S, D, T and the three names of the views, as on a 360 pixel
      phone, shows the views as icons. */
   @container (max-width: 369px) {

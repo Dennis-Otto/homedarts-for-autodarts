@@ -552,7 +552,7 @@ test("a new session and the end of a session need a second tap; a start does not
   assert.deepEqual(hass.calls, [["button", "press", { entity_id: "button.dartboard_reset_training" }]]);
 
   toggle.click();
-  assert.deepEqual([toggle.textContent, toggle.classList.contains("confirm")], ["Confirm?", true]);
+  assert.deepEqual([toggle.textContent, toggle.classList.contains("confirm")], ["Really end the session?", true]);
   toggle.click();
   assert.deepEqual(hass.calls.at(-1), ["switch", "turn_off", { entity_id: "switch.dartboard_training_session" }]);
 
