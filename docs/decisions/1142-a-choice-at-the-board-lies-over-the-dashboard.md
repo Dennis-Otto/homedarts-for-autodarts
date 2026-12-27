@@ -23,7 +23,7 @@ Option 3. The settings of the card come first, then what holds on all screens, w
 
 **A mood is no setting.** It says what the evening should be like, and each screen and the caller make the best of it from what is allowed. So it never switches on what is off, and never brings worse words. It ends by itself with the evening, six quiet hours after the last dart, as nobody remembers to end it.
 
-**Guests change what passes, administrators what stays.** The mood and a single screen are for everybody who may control the board. What holds for good on all screens is for administrators, as before, unless one of them opens it to everybody. *With children* starts with one tap for anybody, and only an administrator ends it early.
+**Everybody at the table chooses, also what stays.** The mood, a single screen and what holds for good on all screens are for everybody who may control the board: the tablet at the board is seldom signed in as an administrator, and a lock there would send people back to the settings that this page spares them. It costs little to be wrong, as the dashboard stays as it is and one button takes everything back. An administrator who minds keeps what holds for good to the administrators, with a switch on the page. What costs money, can't be taken back or sounds in other rooms is for administrators alone: recording and deleting a voice, its limit, and the speakers. *With children* starts with one tap for anybody, and only an administrator ends it early.
 
 **The editors say so.** A setting that seems to do nothing is a fault to whoever changes it, so both editors name what is chosen at the board instead, and take it back.
 

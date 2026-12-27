@@ -17,7 +17,7 @@ const SURPRISE = 5000;
 // A tap on the volume is heard once nobody taps any more.
 const HEARD = 500;
 const FIELDS = { voice: "ha-form-homedarts_voice", sayings: "ha-form-homedarts_sayings", speakers: "ha-form-homedarts_speaker" };
-const NOTHING = { mood: null, options: {}, everybody: false };
+const NOTHING = { mood: null, options: {}, everybody: true };
 
 const all = (names, value) => Object.fromEntries(names.map((name) => [name, value]));
 const runKey = ({ id, version }) => `homedarts-look-${id}-${version}`;

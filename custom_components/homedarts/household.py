@@ -6,9 +6,11 @@
   a card in moods.js. What is off stays off, and nobody hears worse words than they chose.
 - **Options for all screens** lie over those of the dashboards, until somebody takes them
   back. A dashboard keeps its own ones, so nothing is lost.
+- **Everybody who may control the board** chooses both, as taking all of it back is one tap,
+  unless an administrator keeps what holds for good to the administrators. Whoever only
+  looks on chooses nothing.
 - **Children** come first: only an administrator ends that mood early, as with the lock in
-  the settings of the sayings. What holds for good is for administrators alone, unless one
-  of them has let everybody.
+  the settings of the sayings.
 """
 
 from __future__ import annotations
@@ -25,8 +27,9 @@ from .evening import QUIET
 from .moments import parse_moment, stamp
 from .sayings import CHILDREN, MOODS, Settings
 
-# Whether everybody who may control the board may also change what holds for good.
-EVERYBODY = False
+# Whether everybody who may control the board may also change what holds for good, until an
+# administrator says otherwise.
+EVERYBODY = True
 # The news that a board has another voice for all its screens, or none any more.
 VOICE_CHOSEN = f"{DOMAIN}_voice_chosen"
 # What a card says for no mood: everything is as it was set.

@@ -16,7 +16,9 @@ const { registry } = await loadLooks();
 const PRACTICE = "sensor.practice_remaining";
 const { practice: X01 } = STATES.find(({ game }) => game === "501");
 const SAYINGS = { often: "sometimes", cheek: "cheeky", children: false };
-const USUAL = { mood: null, options: {}, everybody: false, sayings: SAYINGS };
+// An administrator keeps what holds for good.
+const LOCKED = { mood: null, options: {}, everybody: false, sayings: SAYINGS };
+const USUAL = { mood: null, options: {}, everybody: true, sayings: SAYINGS };
 
 // Every text is a color here, also for the skins.
 globalThis.CSS = { supports: () => true };
@@ -229,7 +231,7 @@ test("the page knows the speakers of the home: they speak for every screen, and 
 });
 
 test("whoever may change what holds for good still can't choose the speakers of the home", async () => {
-  const { key, words, sheet, part } = await board({ admin: false, household: { ...USUAL, everybody: true }, config: { caller: true }, speaker: { ...CELLAR, on: false } });
+  const { key, words, sheet, part } = await board({ admin: false, config: { caller: true }, speaker: { ...CELLAR, on: false } });
   assert.deepEqual([key("open voice").disabled, key("open speakers").disabled], [false, true]);
   assert.match(words(), /Speakers Cellar &lt;b&gt;, Kitchen 🔒/);
   sheet.open("speakers");
@@ -275,24 +277,28 @@ test("the mood of the evening is one tap, and says what plays with it", async ()
   assert.doesNotMatch(words(), /That didn’t work/);
 });
 
-test("what holds for good is locked for everybody else, until an administrator lets them", async () => {
-  const guest = await board({ admin: false });
+test("everybody chooses for good, unless an administrator keeps that", async () => {
+  const guest = await board({ admin: false, household: LOCKED });
   assert.match(guest.words(), /Voice The browser's voice 🔒 .*🔒 Only an administrator changes these/);
   assert.equal(guest.key("open voice").disabled, true);
   assert.equal(guest.key("everybody"), undefined);
   document.body.innerHTML = "";
 
   const made = await board();
-  assert.equal(made.key("open voice").disabled, false);
+  assert.equal(made.key("everybody").checked, true);
   await made.pick("everybody");
-  assert.deepEqual(made.asked, [{ device_id: DEVICE, everybody: true }]);
+  assert.deepEqual(made.asked, [{ device_id: DEVICE, everybody: false }]);
   document.body.innerHTML = "";
 
-  const friend = await board({ admin: false, household: { ...USUAL, everybody: true } });
+  const friend = await board({ admin: false });
+  assert.doesNotMatch(friend.words().replace(/Speakers.*/, ""), /🔒|Only an administrator/);
+  assert.equal(friend.key("everybody"), undefined);
+  await friend.tap("open look");
+  await friend.tap("back");
   await friend.tap("open effects");
   assert.match(friend.part(".bar").textContent, /Effects/);
   // An administrator changes his mind on another screen.
-  friend.card.hass = update(friend.card._hass, { [PRACTICE]: { state: X01.state, attributes: { ...X01.attributes, household: USUAL } } });
+  friend.card.hass = update(friend.card._hass, { [PRACTICE]: { state: X01.state, attributes: { ...X01.attributes, household: LOCKED } } });
   assert.match(friend.part(".bar").textContent, /Sound & show/);
 });
 
@@ -357,9 +363,16 @@ test("everything chosen here goes back with two taps", async () => {
   assert.deepEqual([screenChoices(DEVICE), card._config.caller_volume, key("reset")], [{}, 100, undefined]);
   document.body.innerHTML = "";
 
-  // A guest takes back what this screen has of its own, and nothing else.
+  // Everybody at the table does so, and where an administrator keeps what holds for good, a guest
+  // takes back what this screen has of its own, and nothing else.
+  const chosen = { options: { tricks: "off" } };
+  const friend = await board({ admin: false, household: { ...USUAL, ...chosen } });
+  await friend.tap("reset");
+  await friend.tap("reset");
+  assert.deepEqual(friend.asked, [{ device_id: DEVICE, options: { tricks: null } }]);
+  document.body.innerHTML = "";
   chooseHere(DEVICE, { caller_volume: 40 });
-  const guest = await board({ admin: false, household: { ...USUAL, options: { tricks: "off" } } });
+  const guest = await board({ admin: false, household: { ...LOCKED, ...chosen } });
   await guest.tap("reset");
   await guest.tap("reset");
   assert.deepEqual([guest.asked, screenChoices(DEVICE), guest.key("reset")], [[], {}, undefined]);
@@ -388,7 +401,7 @@ test("everything chosen here goes back with two taps", async () => {
   document.body.innerHTML = "";
 
   // While children play, whoever can't end that takes back the rest, and then nothing is left to do.
-  const bound = await board({ admin: false, household: { ...USUAL, everybody: true, mood: "children", options: { tricks: "off" } } });
+  const bound = await board({ admin: false, household: { ...USUAL, mood: "children", options: { tricks: "off" } } });
   await bound.tap("reset");
   await bound.tap("reset");
   assert.deepEqual(bound.asked, [{ device_id: DEVICE, options: { tricks: null } }]);
@@ -712,7 +725,7 @@ test("a look shows itself for ten seconds with the game that is on", async () =>
   document.body.innerHTML = "";
 
   // The page of a screen that wears a look already, for somebody who can install no others.
-  const friend = await board({ admin: false, household: { ...USUAL, everybody: true }, config: { skin: "arcade" } });
+  const friend = await board({ admin: false, config: { skin: "arcade" } });
   assert.match(friend.words(), /Look Arcade ›/);
   await friend.tap("open look");
   assert.deepEqual([friend.key("skin arcade").checked, friend.part("a")], [true, null]);
@@ -1187,7 +1200,7 @@ test("a setting that its author broke costs its own row at most", async () => {
 
 test("who may not choose the look may not set it either", async () => {
   const gone = skins(PIXEL);
-  const { sheet, part, key } = await board({ admin: false, config: { skin: "pixel-like" } });
+  const { sheet, part, key } = await board({ admin: false, household: LOCKED, config: { skin: "pixel-like" } });
   assert.equal(key("open look").disabled, true);
   sheet.open("look");
   assert.deepEqual([sheet.page, part(".settings")], ["home", null]);

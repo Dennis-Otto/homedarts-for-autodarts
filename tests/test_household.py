@@ -30,7 +30,7 @@ from .test_games import Reports
 LATER = NOW + timedelta(hours=1)
 # How it is before anybody has chosen.
 SAYINGS = {"often": "sometimes", "cheek": "nice", "children": False}
-PLAIN = {"mood": None, "options": {}, "everybody": False, "sayings": SAYINGS}
+PLAIN = {"mood": None, "options": {}, "everybody": True, "sayings": SAYINGS}
 
 
 def games_at(now=NOW) -> BoardGames:
@@ -131,13 +131,13 @@ def test_the_choices_are_stored_and_what_is_broken_is_left_out():
     games.household.choose(CHILDREN, NOW)
     chosen = {"skin": "big-show", "teasing": False, "skin_big-show": {"crowd": False}}
     games.household.change(chosen)
-    games.household.everybody = True
+    games.household.everybody = False
     again = games_at()
     again.restore(games.stored(), LATER)
     assert again.household.snapshot() == {
         "mood": CHILDREN,
         "options": chosen,
-        "everybody": True,
+        "everybody": False,
         "sayings": SAYINGS,
     }
     assert again.household.ends() == NOW + QUIET
@@ -148,7 +148,7 @@ def test_the_choices_are_stored_and_what_is_broken_is_left_out():
         {"mood": "wild", "chosen": NOW.isoformat()},
         {"mood": PARTY},
         {"mood": PARTY, "chosen": "2026-10-01T20:00:00"},
-        {"options": ["skin"], "everybody": "yes"},
+        {"options": ["skin"], "everybody": True},
         {"options": {"skin": "Big Show!", "call_sounds": 1, "of_a_later_release": 2}},
         {"options": {"skin_Big Show": {"crowd": True}, "skin_pixel": {"Led": "red"}}},
         {"options": {"skin_pixel": "red", "skin_big-show": {"world": ["moon"]}}},
@@ -157,6 +157,10 @@ def test_the_choices_are_stored_and_what_is_broken_is_left_out():
         other.household.restore(broken)
         assert other.household.snapshot() == PLAIN, broken
         assert other.household.ends() is None
+    # Nobody knows any more what an administrator chose: then it is for administrators.
+    other = games_at()
+    other.household.restore({"everybody": "yes"})
+    assert other.household.everybody is False
     # A setting that is broken costs none of the others.
     own = {"led": "red", "beeps": None, "rows": [4], "brightness": 80}
     other = games_at()
@@ -223,8 +227,8 @@ async def test_the_board_ends_the_mood_when_its_evening_is_over(
     await local.async_new_evening()
     assert shown()["mood"] is None
     await local.async_set_household(mood=HUSHED)
-    await local.async_set_household(mood="usual", everybody=True)
-    assert shown() == {**PLAIN, "options": {"tricks": "rare"}, "everybody": True}
+    await local.async_set_household(mood="usual", everybody=False)
+    assert shown() == {**PLAIN, "options": {"tricks": "rare"}, "everybody": False}
     # A board that is gone ends nothing any more.
     await local.async_set_household(mood=HUSHED)
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -257,7 +261,7 @@ async def test_who_may_change_what(
     assert changed["result"] == {
         "mood": CHILDREN,
         "options": {"skin": "pixel", "tricks": "off"},
-        "everybody": False,
+        "everybody": True,
         "sayings": SAYINGS,
     }
     for wrong in (
@@ -278,10 +282,16 @@ async def test_who_may_change_what(
     assert (await ask(mood=PARTY, options=many))["error"]["code"] == "invalid_format"
     assert household.snapshot() == before
 
-    # A tablet on the wall is no administrator.
+    # A tablet on the wall is no administrator, and chooses for good all the same.
     hass_admin_user.groups = [await hass.auth.async_get_group("system-users")]
+    voice = {"caller_voice": "Ben", "skin": "pixel", "tricks": "off"}
+    assert (await ask(options=voice))["result"]["options"] == voice
     assert await refused(mood=PARTY)
     assert await refused(mood="usual")
+    assert await refused(mood=PARTY, options={"skin": None})
+    assert await refused(everybody=False)
+    # An administrator has kept it to the administrators.
+    household.everybody = False
     assert await refused(options={"skin": None})
     assert await refused(options={"skin_pixel": {"led": "red"}})
     assert await refused(everybody=True)
@@ -289,17 +299,26 @@ async def test_who_may_change_what(
     household.usual()
     assert (await ask(mood=PARTY))["result"]["mood"] == PARTY
     assert (await ask(mood="usual"))["result"]["mood"] is None
-    # An administrator has let everybody.
+    # And lets everybody again.
     household.everybody = True
-    assert (await ask(options={"skin": None}))["result"]["options"] == {"tricks": "off"}
+    back = {"skin": None, "caller_voice": None}
+    assert (await ask(options=back))["result"]["options"] == {"tricks": "off"}
     led = {"skin_pixel": {"led": "red"}}
     assert (await ask(options=led))["result"]["options"] == {"tricks": "off", **led}
-    assert await refused(everybody=False)
 
 
-async def test_who_only_looks_on_chooses_no_mood(
-    hass, aioclient_mock, hass_ws_client, hass_read_only_access_token, device_registry
+@pytest.mark.parametrize(
+    "wanted", [{"mood": HUSHED}, {"options": {"skin": "pixel"}}, {"everybody": False}]
+)
+async def test_who_only_looks_on_chooses_nothing(
+    hass,
+    aioclient_mock,
+    hass_ws_client,
+    hass_read_only_access_token,
+    device_registry,
+    wanted,
 ):
+    """Also not what everybody at the table may choose for good."""
     entry = await setup_local(hass, aioclient_mock)
     local = entry.runtime_data.local
     device = device_registry.async_get_device_by_identifier(
@@ -309,8 +328,8 @@ async def test_who_only_looks_on_chooses_no_mood(
     message = {
         "type": "homedarts/set_household",
         "device_id": device.id,
-        "mood": HUSHED,
+        **wanted,
     }
     await client.send_json_auto_id(message)
     assert (await client.receive_json())["error"]["code"] == "unauthorized"
-    assert local.games.household.mood is None
+    assert local.games.household.snapshot() == PLAIN

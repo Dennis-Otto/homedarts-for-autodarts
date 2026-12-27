@@ -970,9 +970,8 @@ async def ws_set_household(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """The mood of the evening and what holds on every screen of a board, see
-    household.py. Everybody who may control the board chooses the mood; only an
-    administrator ends the one with children early, says what holds for good, and lets
-    others say it."""
+    household.py. Everybody who may control the board chooses both; only an administrator
+    ends the mood with children early, and keeps what holds for good to administrators."""
     board = _board(hass, msg["device_id"])
     if board is None:
         no_board(connection, msg)

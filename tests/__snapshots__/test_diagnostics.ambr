@@ -149,7 +149,7 @@
         'fresh': False,
         'game': 501,
         'household': dict({
-          'everybody': False,
+          'everybody': True,
           'mood': None,
           'options': dict({
           }),
@@ -586,7 +586,7 @@
         'fresh': False,
         'game': None,
         'household': dict({
-          'everybody': False,
+          'everybody': True,
           'mood': None,
           'options': dict({
           }),
