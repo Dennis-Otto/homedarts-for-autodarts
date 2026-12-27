@@ -368,11 +368,12 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 | --- | --- |
 | **Sachlich**, nur was ein Schiedsrichter sagt | 4.800 |
 | **Lebendig**, ohne Sprüche | 7.000 |
-| mit den netten Sprüchen | 13.400 |
-| auch mit den frechen | 18.200 |
-| ohne Filter | 20.800 |
+| mit den netten Sprüchen | 20.500 |
+| auch mit den frechen | 27.000 |
+| ohne Filter | 30.000 |
+| **Party** statt **Lebendig**, dazu | 1.400 |
 
-Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und viele Sprüche, und den Rest in den Monaten danach.
+Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und die ersten Sprüche, und den Rest in den Monaten danach. Genau zählen es die Einstellungen, bevor du aufnimmst, für deine Sprache und deine Wahl.
 
 1. Tippe unter **Bessere Stimme aufnehmen** auf **Mit ElevenLabs verbinden**. Das öffnet die Einrichtung der [eigenen Integration von Home Assistant](https://www.home-assistant.io/integrations/elevenlabs), die nach einem API-Schlüssel fragt.
 2. Lege den Schlüssel bei ElevenLabs an, unter *Developers*, *API Keys*, mit den Rechten für *Text to Speech*, *Speech to Text*, *Voices* und *Models*, und für *User*, damit die Einstellungen sagen können, wie viele Zeichen du noch hast. Du kannst dem Schlüssel dort auch ein Limit geben. Er bleibt bei Home Assistant: HomeDarts sieht ihn nie.
