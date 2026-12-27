@@ -30,6 +30,7 @@ const ELEMENTS = [
   "ha-form-homedarts_voice",
   "ha-form-homedarts_sayings",
   "ha-form-homedarts_chosen",
+  "ha-form-homedarts_speaker",
   "homedarts-card",
   "homedarts-training-card",
   "homedarts-status-card",

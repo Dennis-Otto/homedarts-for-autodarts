@@ -132,7 +132,7 @@ The integration compares what a blueprint does, not its comments or its layout: 
 
 - **Dart caller:** calls every visit, in any game on the board, for example during an online match. While a [practice game](entities.md#practice-game) of the integration is played, it stays silent, so that it never talks over the practice caller. Turn off *Stay silent in practice games* if you don't use the practice caller.
 - **Practice caller:** calls what matters in the practice game: requirements, busts, game shots and, if you like, the bull-off.
-- **Caller of the scoreboard card:** the [scoreboard](scoreboard.md#the-caller) calls visits and the practice game in one voice, through the browser of the screen at the board. It needs no speakers in Home Assistant.
+- **Caller of the scoreboard card:** the [scoreboard](scoreboard.md#the-caller) calls visits and the practice game in one voice, through the browser of the screen at the board, or with the crowd and the films through [the speakers of your home](speakers.md). The page of the scoreboard has to be open.
 
 All three speak the language of Home Assistant without any setting, in English, German, Dutch, French and Spanish, and all three can call with a voice pack of recorded sounds, such as one of darts-caller: see [voice packs of the callers](#voice-packs-of-the-callers) and [of the scoreboard](scoreboard.md#voice-packs).
 

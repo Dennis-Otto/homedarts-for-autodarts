@@ -1,0 +1,23 @@
+---
+config:
+  flowchart:
+    wrappingWidth: 400
+---
+flowchart TB
+  accTitle: Wie eine 180 zu deinem Lautsprecher kommt
+  accDescr: Der dritte Dart einer 180 landet. Die Anzeigetafel entscheidet, was gesagt wird und welche Klänge dazugehören, und bittet Home Assistant im Bruchteil einer Sekunde darum. Home Assistant macht daraus einen einzigen Ton, die Worte mit dem Publikum dahinter, und gibt dem Lautsprecher dessen Adresse. Der Lautsprecher holt ihn und ist nach seiner eigenen Verzögerung zu hören, ein HomePod nach gut zwei Sekunden. Der Film auf der Anzeigetafel wartet genauso lange, damit Bild und Ton zusammen kommen. Wirft der nächste Spieler, bevor der Lautsprecher zu hören ist, wird der Ton zurückgenommen oder fällt weg.
+
+  DART["Der dritte Dart einer 180 landet"] --> SAYS["Die Anzeigetafel entscheidet,<br/>was gesagt wird, und bittet darum"]
+  SAYS --> MIX["Home Assistant macht einen Ton daraus:<br/>die Worte, mit dem Publikum dahinter"]
+  MIX --> SPEAKER["Der Lautsprecher holt ihn und ist zu hören,<br/>ein HomePod nach gut zwei Sekunden"]
+  SAYS --> FILM["Der Film wartet so lange,<br/>wie der Lautsprecher braucht"]
+  SPEAKER --> TOGETHER["Bild und Ton kommen zusammen"]
+  FILM --> TOGETHER
+  SPEAKER -. "es wirft schon jemand" .-> LATE["Zu spät fällt weg"]
+
+  classDef bot fill:#526cfe2e,stroke:#526cfe,stroke-width:2px
+  classDef done fill:#16a34a2e,stroke:#16a34a,stroke-width:2px
+  classDef warn fill:#f59e0b2e,stroke:#f59e0b,stroke-width:2px
+  class SAYS,MIX,FILM bot
+  class TOGETHER done
+  class SPEAKER warn

@@ -1133,25 +1133,19 @@ test("a call that is shortened ends with the sound that is heard", async () => {
 
 // -- who hears him ----------------------------------------------------------------------------
 
-// Home Assistant, as far as a page tells it that somebody hears the caller.
+// Home Assistant, as far as a page tells it who hears what the host says, see BoardSpeaker.heard.
 class Line extends window.EventTarget {
-  asked = [];
-  heard = 0;
-  fails = 0;
+  open = new Set();
 
-  async subscribeMessage(told, message, options) {
+  get heard() {
+    return [...this.open].filter(({ caller, sayings, sound, visible }) => caller && sayings && sound && visible).length;
+  }
+
+  async subscribeMessage(told, message) {
     if (message.type !== "homedarts/speaker") return async () => {};
-    // What Home Assistant might tell one day is nothing to this page.
-    assert.equal(told({}), undefined);
-    this.asked.push(message.device_id);
-    assert.deepEqual(options, { resubscribe: false });
-    if (this.fails > 0) {
-      this.fails -= 1;
-      throw { code: "unknown_command" };
-    }
-    this.heard += 1;
+    this.open.add(message);
     return async () => {
-      this.heard -= 1;
+      this.open.delete(message);
       throw { code: "not_found" };
     };
   }
@@ -1160,13 +1154,13 @@ class Line extends window.EventTarget {
 test("Home Assistant hears of a page only while somebody hears the caller there", async () => {
   const connection = new Line();
   const { card, shows, tap } = scoreboard({}, { connection });
-  const device = card._deviceId;
   await settle();
-  assert.deepEqual([connection.asked, connection.heard], [[], 0]);
+  assert.equal(connection.heard, 0);
   tap();
   await shows(x01(501, [], BEGINS));
   await shows(x01(501, [], BEGINS));
-  assert.deepEqual([connection.asked, connection.heard], [[device], 1]);
+  assert.deepEqual([connection.open.size, connection.heard], [1, 1]);
+  assert.equal([...connection.open][0].device_id, card._deviceId);
   // Nobody looks at the page, or he says only numbers.
   Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
   document.dispatchEvent(new window.Event("visibilitychange"));
@@ -1184,12 +1178,12 @@ test("Home Assistant hears of a page only while somebody hears the caller there"
   assert.equal(connection.heard, 1);
   card.remove();
   await settle();
-  assert.equal(connection.heard, 0);
+  assert.equal(connection.open.size, 0);
   for (const config of [{ call_sayings: false }, { caller: false }]) {
     const { card: quiet, tap: asks } = scoreboard(config, { connection: new Line() });
     if (config.caller !== false) asks();
     await settle();
-    assert.deepEqual(quiet._hass.connection.asked, []);
+    assert.equal(quiet._hass.connection.heard, 0);
     quiet.remove();
   }
 });
@@ -1207,39 +1201,4 @@ test("a voice pack without the words of the host is no reason to wait", async ()
     tap();
     card.remove();
   }
-});
-
-test("a page asks again while HomeDarts isn't there yet, and once Home Assistant is back", async (t) => {
-  const connection = new Line();
-  connection.fails = 2;
-  const { card, tap } = scoreboard({}, { connection });
-  await settle();
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const wait = async (milliseconds) => {
-    t.mock.timers.tick(milliseconds);
-    for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
-  };
-  tap();
-  await wait(0);
-  assert.equal(connection.asked.length, 1);
-  await wait(1999);
-  assert.equal(connection.asked.length, 1);
-  await wait(1);
-  assert.equal(connection.asked.length, 2);
-  await wait(4000);
-  assert.deepEqual([connection.asked.length, connection.heard], [3, 1]);
-  await wait(60_000);
-  assert.equal(connection.asked.length, 3);
-  // Everything is forgotten there, and nothing of before is ended any more.
-  connection.heard = 0;
-  connection.dispatchEvent(new window.Event("ready"));
-  connection.dispatchEvent(new window.Event("ready"));
-  await wait(0);
-  assert.deepEqual([connection.asked.length, connection.heard], [5, 1]);
-  card.remove();
-  await wait(0);
-  assert.equal(connection.heard, 0);
-  connection.dispatchEvent(new window.Event("ready"));
-  await wait(60_000);
-  assert.equal(connection.asked.length, 5);
 });

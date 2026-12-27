@@ -116,6 +116,7 @@ async def test_diagnostics_tell_the_options_without_what_the_user_named(
             "button_number": 15,
             "power": "switch.garage_of_samuel",
             "plans": [plan],
+            "speaker": {"speakers": ["media_player.room_of_samuel"]},
             "online_bridge": True,
             "online_bridge_webhook_id": "secret-address",
         },
@@ -126,6 +127,7 @@ async def test_diagnostics_tell_the_options_without_what_the_user_named(
         "power": True,
         "light": False,
         "own_plans": 1,
+        "speakers": 1,
     }
     text = json.dumps(diagnostics)
     for private in ("Alexandra", "samuel", "secret-address"):

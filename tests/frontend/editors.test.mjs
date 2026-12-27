@@ -202,6 +202,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
       "caller_voice",
       "caller_volume",
       "caller_sayings",
+      "caller_speaker",
     ],
     [["lobby"], "lobby_games", "lobby_after"],
     [["idle"], ["idle_after", "idle_interval"], "idle_panels"],
@@ -515,10 +516,11 @@ test("the dashboard strategy has an editor with the board and the title", async 
   );
   assert.equal(scoreboard.schema[2].name, "caller_voice");
   assert.equal(scoreboard.schema[3].name, "caller_volume");
+  assert.equal(scoreboard.schema[4].name, "caller_speaker");
   // The calls for blind and low-vision players, as on the scoreboard card.
-  assert.equal(scoreboard.schema[4].name, "call_darts");
+  assert.equal(scoreboard.schema[5].name, "call_darts");
   assert.deepEqual(
-    scoreboard.schema[5].schema.map((field) => [field.name, field.default]),
+    scoreboard.schema[6].schema.map((field) => [field.name, field.default]),
     [
       ["call_match", true],
       ["call_sayings", true],
@@ -528,16 +530,16 @@ test("the dashboard strategy has an editor with the board and the title", async 
     ]
   );
   // What the caller says besides the numbers is no value of the form: the board keeps it.
-  assert.deepEqual(scoreboard.schema[6].context, { device: "device_id", pack: "caller_voice" });
-  assert.equal(scoreboard.schema[7].name, "lobby_games");
-  assert.equal(scoreboard.schema[8].selector.select.options[0].label, "Tournament");
-  assert.deepEqual(scoreboard.schema[9].selector.select.options.map((option) => option.label), [
+  assert.deepEqual(scoreboard.schema[7].context, { device: "device_id", pack: "caller_voice" });
+  assert.equal(scoreboard.schema[8].name, "lobby_games");
+  assert.equal(scoreboard.schema[9].selector.select.options[0].label, "Tournament");
+  assert.deepEqual(scoreboard.schema[10].selector.select.options.map((option) => option.label), [
     "Films, glow and confetti",
     "Glow and confetti",
     "Nothing",
   ]);
   // How much each kind of moment may show is an object of its own.
-  const rules = scoreboard.schema[10];
+  const rules = scoreboard.schema[11];
   assert.deepEqual([rules.name, rules.flatten, form.computeLabel(rules)], ["moment_rules", undefined, "Which moments"]);
   assert.deepEqual(
     rules.schema.map((field) => [field.name, form.computeLabel(field), field.selector.select.options.map((option) => option.value).join()]),
@@ -549,11 +551,11 @@ test("the dashboard strategy has an editor with the board and the title", async 
   );
   assert.match(form.computeHelper(rules.schema[2]), /^A bust/);
   assert.deepEqual(
-    [scoreboard.schema[11].name, ...scoreboard.schema[11].selector.select.options.map((option) => option.value)],
+    [scoreboard.schema[12].name, ...scoreboard.schema[12].selector.select.options.map((option) => option.value)],
     ["tricks", "party", "normal", "rare", "off"]
   );
   assert.deepEqual(
-    scoreboard.schema[12].schema.map((field) => [field.name, field.default]),
+    scoreboard.schema[13].schema.map((field) => [field.name, field.default]),
     [
       ["teasing", true],
       ["moments_screen", true],

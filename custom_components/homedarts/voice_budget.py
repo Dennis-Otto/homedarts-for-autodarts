@@ -39,8 +39,8 @@ BOOKS: HassKey[Books] = HassKey(f"{DOMAIN}_voice_budget")
 STORAGE_KEY = f"{DOMAIN}.voice_budget"
 # The repair for an automation that records without a limit.
 UNLIMITED = "voice_unlimited"
-# How many characters an engine may say in a month where nobody has set a limit: samples, and
-# the names of new players where somebody said yes to them.
+# How many characters an engine may say in a month where nobody has set a limit: samples,
+# words for the speakers, and the names of new players where somebody said yes to them.
 STANDARD = 500
 # The highest limit that somebody can set.
 MOST = 100_000_000
@@ -72,11 +72,16 @@ class Why(Enum):
     GROWS = "grows"
     # Whole sentences with the names of an evening, see voice_takes.py.
     SHOW = "show"
+    # What the caller says right now on the speakers of a board, where no recording has it.
+    LIVE = "live"
 
 
 # What may be said without a limit. A recording in the settings always needs one, and so does
 # whatever a pack gets by itself.
-_WITHOUT = {Why.SAMPLE: STANDARD, Why.NAME: STANDARD, Why.ACTION: math.inf}
+_WITHOUT = {
+    **dict.fromkeys((Why.SAMPLE, Why.NAME, Why.LIVE), STANDARD),
+    Why.ACTION: math.inf,
+}
 
 
 # Why a recording pauses, and the same where it goes on without a tap.

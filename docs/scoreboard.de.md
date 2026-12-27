@@ -90,7 +90,7 @@ Ein Fernseher mit Chromecast oder ein Google Nest Hub zeigt die Anzeigetafel ohn
 
     `dashboard_path` ist der erste Teil der Adresse des Dashboards nach dem Host, `view_path` der letzte Teil der Adresse der Ansicht.
 
-3. **Spielen wie immer.** Der Fernseher zeigt das Dashboard; Spiele startest du, Darts gibst du ein und das nächste Spiel wählst du am Board, auf einem Handy oder einem Tablet. Der Fernseher lässt das Tastenfeld weg, das dort niemand antippt, sodass die Punkte den ganzen Bildschirm füllen. Der [Caller](#der-caller) startet mit einem Tipp auf den Bildschirm und bleibt auf einem Fernseher deshalb stumm: Der [Übungs-Caller](automations.de.md#practice-caller) sagt das Spiel stattdessen über deine Lautsprecher an.
+3. **Spielen wie immer.** Der Fernseher zeigt das Dashboard; Spiele startest du, Darts gibst du ein und das nächste Spiel wählst du am Board, auf einem Handy oder einem Tablet. Der Fernseher lässt das Tastenfeld weg, das dort niemand antippt, sodass die Punkte den ganzen Bildschirm füllen. Der [Caller](#der-caller) startet mit einem Tipp auf den Bildschirm, deshalb bleibt der Fernseher stumm: Wähle einen [Lautsprecher deines Zuhauses](speakers.de.md), und Caller, Publikum und Filme kommen von dort.
 
 [Wie die Karten auf den Fernseher kommen](cards.de.md#home-assistant-cast), mit den Zeilen für Ressourcen in YAML.
 
@@ -240,7 +240,7 @@ Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, 
 
 ## Der Caller
 
-Mit dem Caller sagt der Bildschirm am Board das Spiel selbst an, über den Lautsprecher des Tablets oder Fernsehers. Er braucht keine Lautsprecher und keine Sprachausgabe in Home Assistant.
+Mit dem Caller sagt der Bildschirm am Board das Spiel selbst an, über den Lautsprecher des Tablets oder Fernsehers. Er braucht keine Lautsprecher und keine Sprachausgabe in Home Assistant, kann sie aber [nutzen](#lautsprecher-im-raum).
 
 1. Ein Dashboard, das du anlegst, hat die Taste **Caller** von Anfang an auf seiner Anzeigetafel, und vor dem ersten Spiel sagt oben einmal eine Zeile, was sie tut, zwanzig Sekunden lang oder bis jemand tippt. Wo die Taste fehlt, etwa auf einem Dashboard von früher oder einer eigenen Karte, schalte `caller` ein: im Editor der Karte, oder beim automatischen Dashboard in seinen Einstellungen, der Stift oben rechts, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, dann *Ansicht Anzeigetafel*. Wer keine Taste will, schaltet sie dort aus.
 2. Niemand spricht, bevor du tippst, denn erst dann spielen Browser Ton ab: Tippe einmal auf **Caller** auf der Anzeigetafel. Lautsprechersymbol und gedrückte Taste zeigen, dass er an ist; ein weiterer Tipp schaltet ihn stumm.
@@ -318,6 +318,10 @@ Das geht mit der Stimme des Browsers und mit jedem Voice-Pack, in jedem Spiel. E
 **Nur die Ansagen, bitte?** Schalte *Das Ende eines Matches als Show* in den Optionen des Callers im Editor der Karte aus, oder beim automatischen Dashboard in seinen Einstellungen, *Ansicht Anzeigetafel*: `call_show: false`. Ohne die Ergebnisse, `call_results: false`, gibt es auch keine Show. Alles ist so laut wie der Caller, nach `caller_volume`, und endet, wenn du ihn stumm schaltest oder das Dashboard bearbeitest. Die Sprüche und das Publikum nach einer 180 haben eigene Schalter, `call_sayings` und `call_sounds`.
 
 Keine Band und kein Publikum wurde dafür aufgenommen: HomeDarts macht jeden Klang selbst, aus Formeln. Wie spannend ein Match ist, von 0 bis 4, steht im Attribut [`tension`](entities.de.md) des Trainingsspiels, damit auch ein Licht dem folgen kann.
+
+### Lautsprecher im Raum
+
+Der Caller, das Publikum, die Filme und die Geräusche eines Skins können auch aus den Lautsprechern kommen, die Home Assistant kennt, etwa einem HomePod, einem Sonos oder einem Chromecast: Wähle sie in denselben Einstellungen unter **Lautsprecher**. Ein Test dort misst, wie spät ein Lautsprecher ist, und was von ihm zu spät käme, bleibt am Bildschirm. [Der Ton aus deinen Lautsprechern](speakers.de.md) zeigt jeden Schritt, und wie spät welche Art von Lautsprecher ist.
 
 ### Für blinde und sehbehinderte Spieler
 
@@ -410,11 +414,11 @@ Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und die er
 4. Setz das Limit: wie viele Zeichen ElevenLabs im Monat höchstens zählen darf. Beantworte, ob fehlende Ansagen jeden Monat von selbst aufgenommen werden, und tippe auf **Diese Stimme aufnehmen**.
 
 - **Bevor etwas verbraucht wird,** sagen die Einstellungen, wie viele Zeichen noch aufzunehmen sind, wie viele davon in den Monat passen und wie viele dein Konto noch hat. Eine Stimme, die zum Teil schon da ist, zählt nur, was ihr fehlt. Das günstigere Modell, *Turbo*, zählt die Hälfte.
-- **Das Limit ist ein Versprechen.** Jeder Satz zählt, bevor ElevenLabs ihn hört, auch eine Hörprobe und auch einer, der misslingt, und was nicht mehr hineinpasst, wird nie angefragt. Das Limit gilt für ElevenLabs als Ganzes: für alle seine Stimmen zusammen, für Namen, Hörproben, neue Ansagen und Automationen. Sein Monat ist der deines Kontos, wo ElevenLabs ihn nennt.
+- **Das Limit ist ein Versprechen.** Jeder Satz zählt, bevor ElevenLabs ihn hört, auch eine Hörprobe und auch einer, der misslingt, und was nicht mehr hineinpasst, wird nie angefragt. Das Limit gilt für ElevenLabs als Ganzes: für alle seine Stimmen zusammen, für Namen, Hörproben, neue Ansagen, Worte für die [Lautsprecher](speakers.de.md) und Automationen. Sein Monat ist der deines Kontos, wo ElevenLabs ihn nennt.
 - **Nie mehr, als dein Konto hat.** Aufgenommen wird auch nur, was dein Konto noch hat, selbst wenn dein Limit höher ist und selbst wenn dein Konto danach weiterläuft und extra kostet. HomeDarts fragt ElevenLabs vor jeder Aufnahme danach und währenddessen jede Minute; gekauftes Guthaben zählt also ein paar Minuten später. Ein Schlüssel ohne das Recht für *User* kann das nicht beantworten; dann zählt nur dein Limit, und die Einstellungen sagen das.
 - **Ist das Limit oder dein Guthaben aufgebraucht,** bleibt, was da ist, und spricht. Das ist das meiste eines Spiels: Zuerst kommen die Namen, dann die Punkte und die Ansagen der großen Momente, dann die Sprüche, die du am häufigsten hörst, vor den seltenen. Hast du ja gesagt, kommt der Rest von selbst, nächsten Monat oder sobald dein Konto wieder Guthaben hat. Hast du nein gesagt, wartet er auf einen Tipp.
 - **Anders überlegt?** **Limit** neben der Stimme hat alles davon: das Limit, das Aufnehmen jeden Monat und die Namen neuer Spieler. Es gilt ab dem nächsten Satz, auch während einer Aufnahme, und mit 0 wird nichts mehr gesagt. **Anhalten** beendet eine Aufnahme, und was da ist, bleibt.
-- **Ohne Limit** wird in den Einstellungen nichts aufgenommen. Hörproben und die Namen neuer Spieler zählen dann zusammen höchstens 500 Zeichen im Monat. Wer ElevenLabs aus Home Assistant entfernt und neu hinzufügt, fängt ohne Limit an.
+- **Ohne Limit** wird in den Einstellungen nichts aufgenommen. Hörproben, die Namen neuer Spieler und Worte für die [Lautsprecher](speakers.de.md) zählen dann zusammen höchstens 500 Zeichen im Monat. Wer ElevenLabs aus Home Assistant entfernt und neu hinzufügt, fängt ohne Limit an.
 - **Eine aufgenommene Stimme spricht auch ohne das Konto weiter.** Ob du es weitergeben darfst, hängt von deinem Abo und von der Stimme ab; frag ElevenLabs, bevor du eine veröffentlichst.
 - **Stimmen aus der Bibliothek** von ElevenLabs brauchen ein bezahltes Abo. Die Stimmen, die jedes Konto hat, reichen für den Anfang.
 

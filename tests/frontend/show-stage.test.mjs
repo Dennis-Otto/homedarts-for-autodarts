@@ -26,7 +26,7 @@ const visit = (points, more = {}) =>
 
 // A stage on a board of its own, with what it would ask of its card. `answers` says what plays
 // by the type of a moment; what a moment of it did is in `log`.
-function stageOf(t, answers = {}, { fills = true, types = false, id = "board", alone } = {}) {
+function stageOf(t, answers = {}, { fills = true, types = false, id = "board", alone, ahead } = {}) {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: Date.UTC(2026, 11, 23) });
   const board = element("scoreboard");
   const main = element("main");
@@ -41,6 +41,7 @@ function stageOf(t, answers = {}, { fills = true, types = false, id = "board", a
     fills: () => fills,
     types: () => types,
     ...(alone && { alone: () => alone }),
+    ...(ahead && { ahead }),
     play: (sound, options) => {
       const played = { sound, options, stop: () => (played.stopped = true) };
       sounds.push(played);
@@ -823,4 +824,61 @@ test("the second screen says in words what the confetti is for", () => {
   assert.deepEqual(shown(fact("match_won", { winners: [1, 2] })), ["Alex & <b>Sam</b>", "Winner"]);
   assert.deepEqual(shown(fact("match_won", { winners: [3] })), ["Winner", ""]);
   assert.deepEqual(shown(fact("player_out", { seat: 2 })), ["<b>Sam</b>", "out"]);
+});
+
+test("a moment whose sound comes from a speaker is seen when it is heard, and not before", async (t) => {
+  const taken = [];
+  const ahead = (heard, key) => {
+    if (!heard) return null;
+    const one = { heard, key, stop: () => (one.stopped = true) };
+    one.begins = new Promise((resolve) => (one.begin = resolve));
+    taken.push(one);
+    return one;
+  };
+  const played = [];
+  const horn = () => "horn";
+  const made = (more) => ({
+    ms: 1000,
+    heard: horn,
+    mount(place) {
+      played.push(place.play(horn), place.play(horn));
+      return {};
+    },
+    ...more,
+  });
+  const { stage, layers, sounds } = stageOf(t, { visit: () => made(), leg_won: () => made(), try: () => made() }, { ahead });
+  const what = visit(180);
+  stage.follow({ facts: [what], clear: false });
+  assert.deepEqual([taken[0].key, taken[0].heard, layers()[0].style.visibility, played.length], [`visit ${what.id}`, horn, "hidden", 0]);
+  // However long the speaker takes, the moment has its whole time from then on.
+  t.mock.timers.tick(3000);
+  taken[0].begin(true);
+  await settled();
+  assert.equal(layers()[0].style.visibility, "");
+  // The first sound is heard already, and only the others come from here.
+  assert.deepEqual([await played[0].heard, played[0].ended, sounds.length], [true, false, 1]);
+  played[0].volume(0.5);
+  played[0].stop();
+  t.mock.timers.tick(999);
+  assert.equal(stage.playing.why, undefined);
+  t.mock.timers.tick(1);
+  assert.equal(taken[0].stopped, true);
+
+  // One that the speaker doesn't play after all is heard here.
+  stage.follow({ facts: [fact("leg_won")], clear: true });
+  taken[1].begin(false);
+  await settled();
+  assert.equal(sounds.length, 3);
+
+  // A dart that lands meanwhile ends it before it is seen.
+  stage.follow({ facts: [visit(180)], clear: true });
+  stage.follow({ facts: [], clear: true });
+  assert.equal(taken[2].stopped, true);
+  taken[2].begin(true);
+  await settled();
+  assert.equal(sounds.length, 3);
+
+  // Whoever tries a film hears it at once.
+  stage.start({ fact: fact("try"), answer: made(), above: true });
+  assert.deepEqual([taken.length, sounds.length], [3, 5]);
 });

@@ -12,6 +12,7 @@ from .local_coordinator import AutodartsLocalCoordinator
 from .manual_coordinator import AutodartsManualCoordinator
 from .practice import OPTIONS, X01_RULES
 from .runtime import AutodartsConfigEntry
+from .speakers import Settings
 
 # Identifiers, addresses, credentials and player names that must never leave a
 # bug report; segment names of darts are redacted with the player names.
@@ -124,6 +125,7 @@ def _options(options: Mapping[str, Any]) -> dict[str, Any]:
         "power": CONF_POWER in options,
         "light": CONF_LIGHT in options,
         "own_plans": len(options.get(CONF_PLANS, [])),
+        "speakers": len(Settings.read(options).speakers),
     }
 
 

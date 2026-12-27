@@ -41,8 +41,10 @@ const known = (answer) => {
 // its sounds, `change(size)` for what changed since, or that only the size did, and `complain(error)`.
 export function momentOf(answer, about) {
   if (answer === null || answer === undefined) return answer;
-  const { html, over, ms, sound, best } = known(answer);
+  const { html, over, ms, sound, best, heard } = known(answer);
   return {
+    // What is heard from its beginning, which a speaker of Home Assistant may take.
+    heard: heard ?? (sound ? about.sound(sound) : null),
     over: PLACES.includes(over) ? over : "card",
     ms: ms ?? (html ? undefined : LIVING),
     best: best === true,
@@ -124,6 +126,7 @@ export function filmOf(film, { file, kept, read, sound: named }) {
     return {
       over: made.over,
       ms: made.ms,
+      heard: made.heard,
       mount(root, state, ui) {
         const place = places.get(ui);
         if (!place) throw new Error("ui.film() is an answer of moment(), and nothing for a scene");

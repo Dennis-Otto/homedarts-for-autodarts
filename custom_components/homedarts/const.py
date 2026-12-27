@@ -37,6 +37,8 @@ CONF_PLANS: Final = "plans"
 # never switches them.
 CONF_POWER: Final = "power"
 CONF_LIGHT: Final = "light"
+# The speakers of Home Assistant that the caller speaks from, in its options as well.
+CONF_SPEAKER: Final = "speaker"
 # The domains each may be chosen from.
 CONTROL_DOMAINS: Final = {
     CONF_POWER: ("switch", "input_boolean"),

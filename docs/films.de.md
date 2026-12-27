@@ -100,7 +100,7 @@ Ein Fernseher neben dem Tablet kann die Bühne sein, während das Tablet die Pun
 
 Sie zeigt nichts als die großen Momente mit ihren Filmen, und wo es für einen Moment keinen Film gibt, sein Konfetti mit großen Worten: *180 · Alex*. Auf einem eigenen Dashboard macht die Option `show_only: true` der Anzeigetafel dasselbe. Für ein ruhiges Tablet daneben wählst du in den [Einstellungen](#einstellungen) *Feiern mit: Nichts*; der Fernseher feiert weiter.
 
-Ein Fernseher mit Chromecast zeigt die Filme über [Home Assistant Cast](scoreboard.de.md#auf-dem-fernseher-mit-home-assistant-cast) ohne ihren Ton, weil dort niemand tippen kann.
+Ein Fernseher mit Chromecast zeigt die Filme über [Home Assistant Cast](scoreboard.de.md#auf-dem-fernseher-mit-home-assistant-cast) ohne ihren Ton, weil dort niemand tippen kann. Mit einem [Lautsprecher deines Zuhauses](speakers.de.md) und eingeschaltetem Caller kommt der Ton aus dem Lautsprecher.
 
 ## Herzschlag vor dem letzten Dart
 

@@ -123,14 +123,17 @@
   - changed-files:
       - any-glob-to-any-file:
           - custom_components/homedarts/frontend/**
+          - custom_components/homedarts/borrowed.py
           - custom_components/homedarts/card*.py
           - custom_components/homedarts/elevenlabs.py
           - custom_components/homedarts/engines.py
           - custom_components/homedarts/films.py
           - custom_components/homedarts/household.py
           - custom_components/homedarts/listeners.py
+          - custom_components/homedarts/mixing.py
           - custom_components/homedarts/moods.py
           - custom_components/homedarts/pack_*.py
+          - custom_components/homedarts/speaker*.py
           - custom_components/homedarts/spelling.py
           - custom_components/homedarts/takes.py
           - custom_components/homedarts/voice_names.py
@@ -140,7 +143,10 @@
           - custom_components/homedarts/voices.py
           - custom_components/homedarts/websocket.py
           - tests/frontend/**
+          - tests/test_borrowed.py
           - tests/test_card*.py
+          - tests/test_mixing.py
+          - tests/test_speaker*.py
           - tools/sounds/**
           - tests/test_household.py
 "area: blueprints":

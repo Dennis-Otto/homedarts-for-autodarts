@@ -477,7 +477,7 @@ Im Einzelnen:
 
 - **`keypad`:** An einer [Dartscheibe ohne Autodarts](without-autodarts.de.md) erscheint es, außer `false` ist gesetzt, und an einer [über Bluetooth](bluetooth.de.md) ist es zuerst ausgeblendet, außer `true` ist gesetzt.
 
-Im Editor stehen die Optionen des Callers, `call_…`, `caller_voice` und `caller_volume`, im eingeklappten Abschnitt *Caller-Optionen*; Spielauswahl, Ruhemodus, Darts korrigieren und eingeben, die großen Momente sowie das Stream-Overlay haben eigene eingeklappte Abschnitte. Die Option `celebrations: false` früherer Versionen bedeutet weiterhin `moments: off`. Ein Overlay lässt Status, Caller, Spielauswahl, Ruhemodus, Tastenfeld und Korrekturen weg, die auf einem Stream niemand antippt, und die Match-Zusammenfassung, solange es nicht das ganze Bild einnimmt.
+Im Editor stehen die Optionen des Callers, `call_…`, `caller_voice` und `caller_volume`, im eingeklappten Abschnitt *Caller-Optionen*, zusammen mit den [Lautsprechern deines Zuhauses](speakers.de.md), die sich das Board für alle seine Karten merkt; Spielauswahl, Ruhemodus, Darts korrigieren und eingeben, die großen Momente sowie das Stream-Overlay haben eigene eingeklappte Abschnitte. Die Option `celebrations: false` früherer Versionen bedeutet weiterhin `moments: off`. Ein Overlay lässt Status, Caller, Spielauswahl, Ruhemodus, Tastenfeld und Korrekturen weg, die auf einem Stream niemand antippt, und die Match-Zusammenfassung, solange es nicht das ganze Bild einnimmt.
 
 ```yaml
 type: custom:homedarts-scoreboard-card

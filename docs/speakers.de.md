@@ -1,0 +1,134 @@
+---
+description: "Caller, Publikum und Filme beim Dart aus den Lautsprechern deines Zuhauses, etwa HomePod, Sonos oder Chromecast, und wie spät jeder zu hören ist."
+---
+
+# Der Ton aus deinen Lautsprechern
+
+[← Dokumentation](README.de.md) · [English](speakers.md)
+
+Die [Anzeigetafel](scoreboard.de.md) klingt aus dem Bildschirm, der sie zeigt. Sie kann auch aus den Lautsprechern klingen, die Home Assistant kennt: aus einem HomePod, einem Sonos, einem Chromecast oder einer Bluetooth-Box neben dem Board. Der Caller, das Publikum nach einer 180, die Filme und die Geräusche eines Skins kommen dann von dort, für jede Anzeigetafel des Boards.
+
+Das hilft, wo der Bildschirm stumm bleibt, etwa ein Fernseher mit [Home Assistant Cast](scoreboard.de.md#auf-dem-fernseher-mit-home-assistant-cast), und wo der Lautsprecher eines Tablets für ein Publikum zu dünn klingt.
+
+Es ist aus, bis du einen Lautsprecher wählst, und vorher ändert sich nichts.
+
+**Auf dieser Seite:** [Einen Lautsprecher wählen](#einen-lautsprecher-wählen) · [Wie spät ist er?](#wie-spät-ist-er) · [Was von dort kommt](#was-von-dort-kommt) · [Welcher Lautsprecher passt](#welcher-lautsprecher-passt) · [Stimme, Lautstärke und Ruhezeit](#stimme-lautstärke-und-ruhezeit) · [Deine Musik](#deine-musik) · [Mehrere Bildschirme, Boards und Lautsprecher](#mehrere-bildschirme-boards-und-lautsprecher) · [Lautsprecher oder Blueprint?](#lautsprecher-oder-blueprint) · [Was ein Lautsprecher bekommt](#was-ein-lautsprecher-bekommt) · [Wenn etwas nicht stimmt](#wenn-etwas-nicht-stimmt)
+
+## Einen Lautsprecher wählen
+
+Du brauchst einen Lautsprecher in Home Assistant, als Mediaplayer unter **Einstellungen → Geräte & Dienste**, und einen Administrator, der ihn wählt. Hören können ihn alle.
+
+1. Öffne die Einstellungen des Callers: beim [automatischen Dashboard](cards.de.md#automatisches-dashboard) mit dem Stift oben rechts, dann **Ansicht Anzeigetafel**; bei einer eigenen Karte in ihrem Editor, dann **Caller-Optionen**. Der Caller selbst muss an sein.
+2. Setze unter **Lautsprecher** den Haken bei einem oder mehreren. Die Wahl gilt sofort, für alle Bildschirme dieses Boards.
+3. Tippe auf **Testen**. Aus dem Lautsprecher kommen vier Pieptöne; tippe bei jedem auf die große Taste. HomeDarts weiß danach, wie spät dieser Lautsprecher ist, und richtet sich danach.
+4. Wähle eine Stimme. Die Stimme des Browsers kommt nicht aus einem Lautsprecher. Deshalb braucht der Caller eine [aufgenommene Stimme](scoreboard.de.md#eine-bessere-stimme) oder, unter *Stimme für alles, was der aufgenommenen fehlt*, eine Sprachausgabe von Home Assistant.
+
+<img src="images/de/caller-speakers.png" alt="Die Lautsprecher in den Einstellungen des Callers: ein HomePod mit der Zeit, nach der er zu hören ist, und einer Taste zum Testen, darunter was von dort kommt, wie laut, die Stimme für alles, was der aufgenommenen fehlt, und die Ruhezeit" width="480">
+
+Eine Seite mit der Anzeigetafel muss irgendwo offen sein, auch als Home Assistant Cast auf dem Fernseher: Sie entscheidet, was gesagt wird. Ohne sie bleiben die Lautsprecher stumm.
+
+**Caller** auf der Anzeigetafel schaltet die Lautsprecher für alle ein und aus, und mit ihnen den Ton des Bildschirms, auf den du tippst.
+
+## Wie spät ist er?
+
+Kein Lautsprecher spielt sofort. Home Assistant sagt ihm, wo der Ton liegt, er holt ihn, füllt seinen Puffer und spielt erst dann. **Ein HomePod braucht zwei Sekunden oder mehr, und keine Einstellung nimmt sie ihm:** Sie gehören zu AirPlay. Keiner dieser Lautsprecher verrät, wann man ihn hört. Deshalb fragt der Test deine Ohren.
+
+| Lautsprecher | Zu hören nach etwa | Woher die Zahl kommt |
+| --- | --- | --- |
+| ESPHome, etwa die Voice Preview Edition | 0,4 bis 1 s | Geschätzt nach ihren kleinen Puffern |
+| MPD | 0,5 bis 1 s | Geschätzt |
+| Sonos | 0,5 bis 1,5 s | Berichte von Nutzern; Sonos nennt keine Zahl |
+| Squeezebox, Squeezelite | 0,5 bis 1,5 s | Geschätzt |
+| VLC auf dem Computer von Home Assistant, auch für Bluetooth | 1,2 bis 1,6 s | Geschätzt: VLC hält eine Sekunde jedes Streams aus dem Netz zurück, und Bluetooth legt bis zu 0,3 s drauf |
+| Google Cast, Nest | 1 bis 3 s | Berichte von Nutzern; einer, der ruhte, braucht am längsten |
+| Music Assistant | Wie der Lautsprecher dahinter, und etwas mehr | Geschätzt |
+| DLNA, die meisten Fernseher | 1 bis 5 s | Geschätzt; bei jedem Gerät anders |
+| HomePod, Apple TV, andere AirPlay-Lautsprecher | 2 bis 3 s | Geschätzt: 1,5 s Puffer und eine neue Verbindung für jeden Ton |
+
+Für HomeDarts hat diese Lautsprecher noch niemand gemessen. Verlass dich deshalb mehr auf deinen eigenen Test als auf diese Tabelle.
+
+HomeDarts selbst brauchte etwa eine Viertelsekunde vom Dart auf der Anzeigetafel bis zum Auftrag an den Lautsprecher, bei einer 180 mit Publikum auf einem schnellen PC, und 0,6 Sekunden, während dieser PC mit anderem beschäftigt war. Ein Raspberry Pi braucht länger; wie viel, hat noch niemand gemessen.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/de/speaker-way-dark.png">
+  <img src="images/de/speaker-way-light.png" alt="Wie eine 180 zu deinem Lautsprecher kommt: Der dritte Dart einer 180 landet. Die Anzeigetafel entscheidet, was gesagt wird und welche Klänge dazugehören, und bittet Home Assistant im Bruchteil einer Sekunde darum. Home Assistant macht daraus einen einzigen Ton, die Worte mit dem Publikum dahinter, und gibt dem Lautsprecher dessen Adresse. Der Lautsprecher holt ihn und ist nach seiner eigenen Verzögerung zu hören, ein HomePod nach gut zwei Sekunden. Der Film auf der Anzeigetafel wartet genauso lange, damit Bild und Ton zusammen kommen. Wirft der nächste Spieler, bevor der Lautsprecher zu hören ist, wird der Ton zurückgenommen oder fällt weg." width="560">
+</picture>
+
+Bis du einen Lautsprecher getestet hast, richtet sich HomeDarts nach einem Wert für seine Art. Teste ihn neu, wenn sich etwas ändert, etwa die Box hinter demselben Bluetooth-Adapter; der Pfeil neben *Testen* vergisst die Messung.
+
+## Was von dort kommt
+
+Eine Ansage hilft nur, solange sie stimmt. Je später ein Lautsprecher zu hören ist, desto weniger kommt deshalb von ihm:
+
+| So spät ist der Lautsprecher | Bis 0,7 s | Bis 3 s | Später |
+| --- | --- | --- | --- |
+| Jeder einzelne Dart und das nächste Feld in einer Aufnahme | Lautsprecher | Bildschirm | Bildschirm |
+| Überworfen | Lautsprecher | Bildschirm, oder der Lautsprecher, wo niemand einen Bildschirm mit Ton vor sich hat | Bildschirm |
+| Die Punkte einer Aufnahme und was jemand braucht | Lautsprecher | Lautsprecher | Bildschirm |
+| Ein [Spruch](scoreboard.de.md#mehr-als-zahlen-sprüche) | Lautsprecher | Lautsprecher | Bildschirm |
+| Publikum, Filme und Geräusche eines Skins | Lautsprecher | Lautsprecher | Bildschirm |
+| Ein Leg und das Match, mit dem Applaus und [dem Sieg](scoreboard.de.md#das-ende-eines-matches-stille-und-sieg), und wer als Nächstes wirft | Lautsprecher | Lautsprecher | Lautsprecher |
+| Die Musik unter dem Ende eines Matches | Bildschirm | Bildschirm | Bildschirm |
+
+*Bildschirm* heißt: eine Anzeigetafel, deren Ton jemand [eingeschaltet](scoreboard.de.md#der-caller) hat. Ohne eine solche fallen diese Ansagen weg. Doppelt gesagt wird nichts.
+
+- **Was zu spät käme, fällt weg.** Sobald der nächste Spieler wirft, hört niemand mehr, was die Aufnahme davor wert war. Ein Lautsprecher, der sich anhalten lässt, verstummt; die anderen sagen zu Ende, was sie begonnen haben. Von mehreren Lautsprechern fängt ein schneller, der noch auf den langsamsten wartet, gar nicht erst an.
+- **Ein Spruch folgt den Punkten im selben Ton,** weil er sonst noch einmal zwei Sekunden später käme. Die nächste Ansage tritt an seine Stelle, auf jedem Lautsprecher außer einem von Music Assistant, das eins nach dem anderen spielt. Der nächste Dart beendet ihn auf einem Lautsprecher, der aufhören kann; auf den anderen spricht der Caller ihn zu Ende. Das 👎 erscheint auf jedem Bildschirm des Boards, auf dem der Caller an ist, sobald der Spruch zu hören ist.
+- **Der Sieg ist ein einziger Ton:** Der Schlag, „Game shot, und das Match!“, das Publikum, der Name und die Band kommen zusammen aus dem Lautsprecher, bis zu 17 Sekunden lang. Das nächste Match tritt an die Stelle der Band, nur nicht bei Music Assistant: Dort spielt sie erst zu Ende. Eine Korrektur des letzten Darts beendet sie auf einem Lautsprecher, der aufhören kann. Ein Film oder ein Skin mit eigenem Ton tritt an seine Stelle, wie am Bildschirm.
+- **Die Stille gehört dazu.** Die Pause vor „Game on!“ und vor der letzten Zahl gibt es auch auf einem Lautsprecher: Er kommt ohnehin später, und HomeDarts ergänzt nur, was noch fehlt.
+- **[Sätze mit euren Namen am Stück](scoreboard.de.md#sätze-mit-euren-namen-am-stück)** kommen auch aus einem Lautsprecher. Eine Ansage wartet nie auf einen. Spricht deine Sprachausgabe ihn noch, kommen erst die Ansage und ihr Publikum, und der Satz folgt von selbst. Einer, vor dem nichts zu sagen ist, wartet auf die Sprachausgabe, höchstens gut zwei Sekunden.
+- **Bilder warten auf den Ton.** Ein Film oder der große Moment eines Skins beginnt um so viel später, wie der Lautsprecher zu spät ist. So kommen beide zusammen. Ist der Lautsprecher noch beschäftigt, wartet der Film höchstens 1,5 Sekunden länger und zusammen höchstens vier. Dann beginnt er sofort, mit seinem Ton aus dem Bildschirm, wo der an ist. Genauso ist es, wenn der Lautsprecher den Ton nicht bekommen kann. Das Spiel hält das nie auf, und der nächste Dart beendet den Film.
+- **Manches bleibt am Bildschirm,** weil es aus einem Lautsprecher im falschen Moment käme: die Treffer und die endlosen Klänge eines Skins, der [Herzschlag](films.de.md#herzschlag-vor-dem-letzten-dart) vor einem Dart, der gewinnen kann, und die Melodien der [Party-Späße](tricks.de.md). Auch die Musik im letzten Drittel eines Matches bleibt dort: Sie muss vor dem Dart abbrechen, der gewinnen kann, und täte das erst Sekunden danach.
+
+Mit *Nur die Ansagen* bekommen die Lautsprecher die Worte, und Publikum, Band, Filme und Skins bleiben am Bildschirm, wo dessen Ton an ist. Publikum und Band setzen dort dann ein, wenn der Lautsprecher so weit ist, und gar nicht bei einem Leg oder Match, das doch keins war, oder wenn jemand den Caller ausgeschaltet hat.
+
+## Welcher Lautsprecher passt
+
+- **Du willst jeden Dart hören:** ein Lautsprecher mit ESPHome oder einer am Kabel des Computers von Home Assistant. Oder du lässt die einzelnen Darts beim Tablet und den Rest beim Lautsprecher.
+- **Du hast einen HomePod:** Er ist gut für die Punkte einer Aufnahme, das Publikum, die Legs und das Match, denn in diesen zwei Sekunden wirft niemand. Lass ein Tablet am Board jeden einzelnen Dart sagen: Tippe dort zweimal auf **Caller**, aus und wieder an. Der zweite Tipp schaltet auch den Ton des Tablets ein.
+- **Du hast eine Bluetooth-Box am Computer von Home Assistant:** Ist sie dort schon ein Mediaplayer, dann wähle den. Wenn nicht, ist es etwas Arbeit: Home Assistant hat noch keine Seite, die eine Bluetooth-Box koppelt. Viele koppeln sie im Terminal mit `bluetoothctl` und spielen über die App **VLC** oder **MPD** aus dem App-Store von Home Assistant; der Weg hängt vom Computer ab, und das [Forum](https://community.home-assistant.io/t/bluetooth-speaker-as-media-player/194673) kennt ihn. Viele Bluetooth-Boxen schlafen nach einigen Minuten Stille ein und verschlucken beim Aufwachen das erste Wort.
+- **Du hast einen Chromecast am Fernseher:** Wähle den Mediaplayer eines *Lautsprechers*, nicht den Chromecast, der die Anzeigetafel zeigt. Ein Chromecast macht nur eine Sache: Ein Ton auf ihm nähme den Platz der Anzeigetafel ein.
+
+## Stimme, Lautstärke und Ruhezeit
+
+- **Stimme:** die [aufgenommene Stimme](scoreboard.de.md#eine-bessere-stimme) oder das [Voice-Pack](scoreboard.de.md#voice-packs), das du darüber gewählt hast. Eine Stimme, die HomeDarts mit einer Sprachausgabe zu Hause aufgenommen hat, fragt dieselbe nach allem, was ihr fehlt, etwa einem neuen Namen. *Stimme für alles, was der aufgenommenen fehlt* nennt eine Sprachausgabe für jedes Wort ohne Aufnahme. Bei einer, die Geld kosten kann, steht es dabei, und HomeDarts nimmt nie von selbst eine. Was sie hier sagt, zählt zu ihrem [Limit im Monat](scoreboard.de.md#elevenlabs), oder zu 500 Zeichen im Monat, wo niemand eins gesetzt hat. Danach sagt der Caller nur noch, was aufgenommen ist.
+- **Wie laut:** so laut, wie der Lautsprecher ist, oder mit einem eigenen Wert für die Ansagen. Sonos, Music Assistant und Squeezebox spielen die Ansagen in dieser Lautstärke und die Musik in ihrer. ESPHome kennt keine Lautstärke für eine einzelne Ansage, deshalb sagt ein Lautsprecher mit ESPHome immer so laut an, wie er selbst eingestellt ist. Jeder andere Lautsprecher wird auf die Lautstärke der Ansagen gestellt und wieder zurück, sobald eine halbe Minute lang niemand etwas gesagt hat, auch wenn Home Assistant dazwischen neu startet.
+- **Deine Hand hat Vorrang.** Drehst du an einem solchen Lautsprecher, während der Caller ihn hat, bleibt er so, wie du ihn gestellt hast, bis eine halbe Minute lang niemand etwas gesagt hat. Ein Lautsprecher, der Home Assistant nicht verrät, wie laut er ist, bleibt so laut, wie er ist, und eine Gruppe, die jemand in Home Assistant angelegt hat, auch.
+- **Ruhezeit:** Dann kommt nichts aus den Lautsprechern, etwa von 22:00 bis 08:00 Uhr. Ein Bildschirm, dessen Ton an ist, sagt weiter an. Schalte ihn auch aus, wenn nebenan jemand schläft.
+
+## Deine Musik
+
+| Lautsprecher | Was mit der Musik passiert, während der Caller spricht |
+| --- | --- |
+| Sonos, Music Assistant, ESPHome, Squeezebox | Sie wird leiser und geht von selbst weiter |
+| Google Cast, MPD, DLNA, mit einem Radiosender oder Dateien aus Home Assistant | Sie hört auf. Sobald eine halbe Minute lang niemand etwas gesagt hat, startet HomeDarts sie wieder, ein Musikstück an seiner Stelle, wo der Lautsprecher das kann. Machst du dazwischen etwas anderes an, bleibt das |
+| Dieselben, mit einer App wie Spotify | Sie hört auf und kommt nicht wieder: Die App spielt sie, und Home Assistant hat keine Adresse, um sie neu zu starten |
+| HomePod, Apple TV, VLC | Sie hört auf und kommt nicht wieder, denn sie verraten Home Assistant nicht, was sie spielen |
+| Eine Gruppe, die jemand in Home Assistant angelegt hat | Wie bei den Lautsprechern darin, aber was aufhört, kommt nicht wieder, auch kein Radiosender: Die Gruppe verrät nicht, was sie spielen. Wähle ihre Lautsprecher lieber einzeln |
+
+Für Musik einen ganzen Abend lang nimm einen aus der ersten Zeile, oder einen Lautsprecher nur für den Caller.
+
+## Mehrere Bildschirme, Boards und Lautsprecher
+
+- **Mehrere Bildschirme eines Boards:** Einer von ihnen führt und sagt, was die Lautsprecher spielen: einer, den jemand sieht, vor einem im Hintergrund, und von diesen einer mit aufgenommener Stimme. Wird er geschlossen, übernimmt der nächste. Alle schweigen zu dem, was aus den Lautsprechern kommt.
+- **Mehrere Lautsprecher:** Der langsamste bestimmt, was von dort kommt. HomeDarts lässt ihn beginnen und die anderen folgen, sodass sie zusammen klingen, so genau, wie du sie gemessen hast. Für sauberen Klang in einem Raum nimm eine Gruppe des Herstellers, etwa ein Stereopaar.
+- **Mehrere Boards an einem Lautsprecher:** Sie sprechen nacheinander. Während die Band des einen Boards spielt, sagt der Bildschirm des anderen seine Ansagen selbst, wenn sein Ton an ist. Ohne einen solchen fällt weg, was zu spät käme.
+
+## Lautsprecher oder Blueprint?
+
+Der [Dart caller und der Practice caller](automations.de.md#welcher-caller) sprechen auch auf Lautsprechern, ohne eine offene Seite und auch bei einem Online-Match. Nimm den Blueprint, wo kein Bildschirm die Anzeigetafel zeigt, und die Lautsprecher der Anzeigetafel für eine Stimme mit Publikum und Filmen. Beide zusammen sagen alles doppelt: Die Einstellungen nennen eine Automation, die auf dem gewählten Lautsprecher schon spricht.
+
+## Was ein Lautsprecher bekommt
+
+Ein Lautsprecher kann sich nicht bei Home Assistant anmelden. Deshalb bekommt jeder Ton eine eigene Adresse mit einem zufälligen Namen aus 22 Zeichen. Sie gilt zwei Minuten, und nichts anderes geht damit auf. Wer in deinem Netz mitliest, könnte diesen einen Ton anhören, etwa „Alex, du brauchst 40“. Nichts verlässt dein Zuhause, außer du wählst eine Sprachausgabe im Internet oder einen Lautsprecher, der in der Cloud seines Herstellers lebt.
+
+## Wenn etwas nicht stimmt
+
+- **Der Lautsprecher bleibt stumm, auch beim Test:** Er muss Home Assistant in deinem Netz erreichen. Unter **Einstellungen → System → Netzwerk** muss die Adresse für das *lokale Netzwerk* eine sein, die der Lautsprecher öffnen kann: Eine einfache `http://`-Adresse mit der Nummer des Computers geht überall, ein Name wie `homeassistant.local` nicht bei jedem Lautsprecher. Das Protokoll von Home Assistant sagt, wenn ein Lautsprecher seinen Ton nie geholt hat.
+- **Der Test geht, aber der Caller sagt nichts:** Ist die Anzeigetafel offen, ist **Caller** gedrückt, und ist gerade Ruhezeit? Ohne aufgenommene Stimme und ohne Sprachausgabe gibt es nur das Publikum; die Einstellungen sagen es in Rot.
+- **Einzelne Darts fehlen:** Der Lautsprecher braucht länger als 0,7 Sekunden. Schalte den Ton eines Tablets am Board ein oder nimm einen schnelleren Lautsprecher.
+- **Das erste Wort fehlt:** Der Lautsprecher hat geschlafen. HomeDarts setzt vor jede Ansage eine kurze Stille, aber manche Bluetooth-Boxen und Chromecasts brauchen länger. Stelle ihn so ein, dass er nicht einschläft, wenn er das kann.
+- **Der Caller sagt nur einen Teil seiner Worte:** Die Sprachausgabe für die anderen hat vielleicht ihr Limit im Monat aufgebraucht. Das Protokoll von Home Assistant sagt es einmal.
+- **Der Lautsprecher setzt eine Minute aus:** Etwas ging schief, deshalb sagt der Bildschirm so lange an, und HomeDarts versucht es nach einer Minute wieder. Den Grund nennt das Protokoll von Home Assistant.
+- **Das Tablet spricht auch:** Sein Ton ist an, deshalb sagt es, was vom Lautsprecher zu spät käme, etwa ein Überwerfen. Soll es still sein, dreh die Lautstärke des Tablets herunter.
+- **Alles kommt doppelt:** Ein Blueprint spricht auch, oder ein Overlay in einem Stream im selben Raum.

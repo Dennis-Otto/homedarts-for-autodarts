@@ -260,6 +260,7 @@ HomeDarts ersetzt die Autodarts-App nicht: Online spielst du weiter dort, und Ho
 
 - [Spiele und Regeln](https://dennis-otto.github.io/homedarts-for-autodarts/de/games.html): alle Spiele im Überblick, vier Wege, eines zu starten, Matches, Teams, Handicaps, das Ausbullen, die Match-Zusammenfassung, Turniere und die Regeln von X01, den Cricket-Spielen, den Partyspielen und den Trainingsspielen
 - [Anzeigetafel am Board](https://dennis-otto.github.io/homedarts-for-autodarts/de/scoreboard.html): ein Tablet oder Fernseher neben dem Board: Einrichtung, Quer- und Hochformat, Spielauswahl, Turniere, Caller und Ruhemodus
+- [Der Ton aus deinen Lautsprechern](https://dennis-otto.github.io/homedarts-for-autodarts/de/speakers.html): Caller, Publikum und Filme aus einem HomePod, einem Sonos oder einem Chromecast, und wie spät jeder davon ist
 - [Filme für die großen Momente](https://dennis-otto.github.io/homedarts-for-autodarts/de/films.html): deine eigenen Clips für die 180, den Game Shot oder das Match auf der Anzeigetafel, Schritt für Schritt
 - [Partyspaß](https://dennis-otto.github.io/homedarts-for-autodarts/de/tricks.html): kleine Überraschungen für jeden, etwa drei Doppel, wieder einmal 26 oder die beste Aufnahme bisher, und wie oft sie kommen
 - [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/de/skins.html): ein anderes Aussehen für die Anzeigetafel: wählen, installieren, und alles, was ein eigener kann

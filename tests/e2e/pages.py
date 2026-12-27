@@ -281,9 +281,9 @@ def where(page: Page) -> str:
     return f"{page.url}{screen}{language}"
 
 
-# A film of two seconds, made by the browser itself: the color of its pictures changes.
 # The stand-in of an engine that speaks (offline/stand_in_voice), set up as a user sets up
-# Piper; and gone again, with the ID of its entry.
+# Piper; and gone again, with the ID of its entry. So is the one of a speaker
+# (offline/stand_in_speaker).
 ADD_VOICE = """
 async (handler) => {
   const { hass } = document.querySelector('home-assistant');
@@ -292,6 +292,7 @@ async (handler) => {
   return result.entry_id;
 }
 """
+ADD_SPEAKER = ADD_VOICE.replace("stand_in_voice", "stand_in_speaker")
 REMOVE_VOICE = """
 (entry) => document.querySelector('home-assistant').hass.callApi(
   'DELETE', `config/config_entries/entry/${entry}`
@@ -325,6 +326,7 @@ def open_voices(page: Page) -> Locator:
     return voice
 
 
+# A film of two seconds, made by the browser itself: the color of its pictures changes.
 MAKE_FILM = """
 async () => {
   const canvas = Object.assign(document.createElement('canvas'), { width: 320, height: 180 });

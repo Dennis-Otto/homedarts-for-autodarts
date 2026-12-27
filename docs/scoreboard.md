@@ -90,7 +90,7 @@ A TV with a Chromecast, or a Google Nest Hub, shows the scoreboard without a bro
 
     `dashboard_path` is the first part of the dashboard's address after the host, `view_path` the last part of the view's address.
 
-3. **Play as usual.** The TV shows the dashboard; start games, enter darts and choose the next game at the board, on a phone or a tablet. The TV leaves out the keypad, which nobody taps there, so the scores take the whole screen. The [caller](#the-caller) starts with a tap on the screen, so it stays silent on a TV: the [practice caller](automations.md#practice-caller) calls the game through your speakers instead.
+3. **Play as usual.** The TV shows the dashboard; start games, enter darts and choose the next game at the board, on a phone or a tablet. The TV leaves out the keypad, which nobody taps there, so the scores take the whole screen. The [caller](#the-caller) starts with a tap on the screen, so the TV stays silent: choose a [speaker of your home](speakers.md), and the caller, the crowd and the films come from there.
 
 [How the cards reach the TV](cards.md#home-assistant-cast), with the lines for resources in YAML.
 
@@ -240,7 +240,7 @@ From top to bottom, the page goes from what holds for a moment to what holds for
 
 ## The caller
 
-With the caller, the screen at the board calls the game itself, through the speaker of the tablet or the TV. It needs no speakers or text-to-speech in Home Assistant.
+With the caller, the screen at the board calls the game itself, through the speaker of the tablet or the TV. It needs no speakers or text-to-speech in Home Assistant, but it can [use them](#speakers-in-the-room).
 
 1. A dashboard that you add has the button **Caller** on its scoreboard from the start, and before the first game, a line at the top says once what it does, for twenty seconds or until somebody taps. Where the button is missing, as on a dashboard from before or a card of your own, switch on `caller`: in the card's editor, or for the automatic dashboard in its settings, the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, then *Scoreboard view*. To have no button, switch it off there.
 2. Nobody speaks until you tap, as browsers play sound only then: tap **Caller** on the scoreboard once. The speaker symbol and the pressed button show that it is on; tap again to mute it.
@@ -318,6 +318,10 @@ It works with the voice of the browser and with every voice pack, in every game.
 **Only the calls, please?** Switch off *The end of a match as a show* in the caller options of the card's editor, or for the automatic dashboard in its settings, *Scoreboard view*: `call_show: false`. Without the results, `call_results: false`, there is no show either. All of it is as loud as the caller, by `caller_volume`, and ends when you mute him or edit the dashboard. The sayings and the crowd after a 180 have switches of their own, `call_sayings` and `call_sounds`.
 
 No recording of a band or a crowd is in it: HomeDarts makes every sound itself, by formulas. How tense a match is, from 0 to 4, is in the attribute [`tension`](entities.md) of the practice game, so that a light can follow it.
+
+### Speakers in the room
+
+The caller, the crowd, the films and the sounds of a skin can also come from the speakers that Home Assistant knows, such as a HomePod, a Sonos or a Chromecast: choose them below **Speakers** in the same settings. A test there measures how late a speaker is, and what would come too late from it stays on the screen. [The sound on your speakers](speakers.md) has every step, and how late each kind of speaker is.
 
 ### For blind and low-vision players
 
@@ -410,11 +414,11 @@ So a free account has the names, all scores and the first of the sayings in the 
 4. Set the limit: how many characters ElevenLabs may count in a month. Answer whether missing calls are recorded by themselves each month, and tap **Record this voice**.
 
 - **Before anything is spent,** the settings say how many characters are still to be recorded, how many of them fit into the month, and how many your account has left. A voice that is there in part counts only what it lacks. The cheaper model, *Turbo*, counts half.
-- **The limit is a promise.** Every sentence counts before ElevenLabs hears it, also a sample and also one that fails, and what no longer fits is never asked for. The limit holds for ElevenLabs as a whole: for all its voices together, for names, samples, new calls and automations. Its month is that of your account, where ElevenLabs tells it.
+- **The limit is a promise.** Every sentence counts before ElevenLabs hears it, also a sample and also one that fails, and what no longer fits is never asked for. The limit holds for ElevenLabs as a whole: for all its voices together, for names, samples, new calls, words for the [speakers](speakers.md) and automations. Its month is that of your account, where ElevenLabs tells it.
 - **Nothing beyond your account.** Recordings also stop at what your account has left, even where your limit is higher and even where your account goes on after that and charges extra. HomeDarts asks ElevenLabs before each recording, and once a minute while it runs, so credits that you buy count a few minutes later. A key without the permission for *User* can't answer that; then your limit alone counts, and the settings say so.
 - **When the limit or your credits are used up,** what is there stays and speaks, and that is most of a game: the names come first, then the scores and the calls of the great moments, then the sayings, with what you hear most in front. If you said yes, the rest follows by itself, next month or once your account has credits again. If you said no, it waits for a tap.
 - **Changed your mind?** **Limit** beside the voice has all of it: the limit, the monthly recording and the names of new players. It holds from the next sentence on, also while a recording goes on, and with 0, nothing is said any more. **Stop** ends a recording, and what is there stays.
-- **Without a limit,** nothing is recorded in the settings. Samples together with the names of new players then count at most 500 characters a month. Whoever removes ElevenLabs from Home Assistant and adds it again starts without a limit.
+- **Without a limit,** nothing is recorded in the settings. Samples, the names of new players and words for the [speakers](speakers.md) together then count at most 500 characters a month. Whoever removes ElevenLabs from Home Assistant and adds it again starts without a limit.
 - **A recorded voice goes on speaking without the account.** Whether you may share it depends on your plan and on the voice; ask ElevenLabs before you publish one.
 - **Voices of the library** of ElevenLabs need a paid plan. The voices that every account has are enough to begin with.
 

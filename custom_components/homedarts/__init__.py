@@ -52,6 +52,7 @@ from .runtime import AutodartsConfigEntry, AutodartsRuntimeData
 from .sensor import SYSTEM_SENSORS
 from .services import async_setup_services
 from .shipped_blueprints import async_install_blueprints
+from .speaker_api import async_setup_speakers
 from .storage import TrainingStore
 from .voice_names import async_load_names, async_remove_names
 from .voice_recorder import async_follow_players
@@ -78,6 +79,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_load_names(hass)
     async_setup_services(hass)
     async_setup_websocket(hass)
+    await async_setup_speakers(hass)
     await async_install_blueprints(hass)
     # The repair of what still uses the former name of the integration follows
     # the user's changes from one start to the next.

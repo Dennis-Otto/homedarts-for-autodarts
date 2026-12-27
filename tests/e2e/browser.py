@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from pages import (
+    ADD_SPEAKER,
     ADD_VOICE,
     CARDS_DRAWN,
     FRAMES,
@@ -4767,6 +4768,146 @@ PLAYING_FILM = f"""
 """
 
 
+# Taps along with the beeps of the test, 0.7 s after each, as somebody hears them.
+TAPS_ALONG = """
+async (picker) => {
+  while (picker._beat?.began == null) await new Promise((done) => setTimeout(done, 20));
+  const { began, beeps } = picker._beat;
+  for (const beep of beeps) {
+    await new Promise((done) => setTimeout(done, began + beep + 700 - Date.now()));
+    const button = picker.shadowRoot.querySelector('.beat');
+    button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+  }
+}
+"""
+# What the speaker has played since somebody last looked, as its stand-in writes it down.
+PLAYS = """
+(heard) => {
+  const states = Object.values(document.querySelector('home-assistant').hass.states);
+  const { plays } = states.find(({ attributes }) => Array.isArray(attributes.plays)).attributes;
+  return plays.length > heard && plays.slice(heard);
+}
+"""
+
+
+def speakers(browser: Browser) -> None:
+    """The settings of the automatic dashboard choose a speaker and measure how late it is.
+    From then on it says what the caller says, soon after the dart, while the screen, which
+    nobody has tapped, stays silent; and the button of the caller silences it."""
+    settings = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 900})
+    settings.add_init_script(CAPTURE_ERRORS)
+    settings.goto(f"{HA}/homedarts-auto/live")
+    settings.wait_for_function(
+        f"() => ({CARDS})().some((card) => card.shadowRoot?.querySelector('.board svg'))",
+        timeout=30000,
+    )
+    entries = [settings.evaluate(add) for add in (ADD_VOICE, ADD_SPEAKER)]
+    settings.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
+    picker = open_scoreboard_options(settings).locator("ha-form-homedarts_speaker")
+    picker.locator("fieldset").wait_for(timeout=15000)
+    picker.scroll_into_view_if_needed()
+    picker.get_by_label("Kitchen speaker", exact=False).first.check()
+    picker.locator("select[name=engine]").select_option(label="Piper")
+    expect(picker.locator(".error")).to_have_count(0)
+    picker.locator("[data-test]").click()
+    picker.evaluate(TAPS_ALONG)
+    expect(picker).to_contain_text("after 0.7 s, as measured")
+
+    page, problems = open_view(
+        browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=STAND_IN_VOICE
+    )
+    toggle = page.locator("homedarts-scoreboard-card .caller-toggle")
+    expect(toggle).to_have_attribute("aria-pressed", "true", timeout=5000)
+    # What he has to say besides the numbers comes by chance.
+    page.evaluate(SET_SAYINGS, {"often": "off"})
+    heard = len(page.wait_for_function(PLAYS, arg=0).json_value())
+    page.evaluate(
+        CALL_ACTION,
+        ["start_game", {"game": "501", "players": ["Alex", "Sam"], "legs": 2}],
+    )
+    expect_state([page], {"practice_game": "501"})
+    # Who throws first.
+    heard += len(page.wait_for_function(PLAYS, arg=heard).json_value())
+    for count in range(1, 4):
+        thrown([page], [aimed("T20")] * count)
+    [call] = page.wait_for_function(PLAYS, arg=heard).json_value()
+    landed = page.evaluate(
+        "() => performance.timeOrigin + __facts.findLast(({ type }) => type === 'dart').at"
+    )
+    late = round(call["asked"] * 1000 - landed)
+    print(f"  the speaker was asked {late} ms after the dart", flush=True)
+    check(late <= 1200, f"The speaker is asked late: {late} ms")
+    # The words with the crowd behind them, which needs its time.
+    check(call["seconds"] > 1.5, f"The speaker plays {call['seconds']} s of 180")
+    # A saying comes with the score, in one sound, and the silent screen has the thumb for it.
+    pulled([page])
+    page.evaluate(CALL_ACTION, ["new_evening", {}])
+    page.evaluate(SET_SAYINGS, {"often": "always", "cheek": "nice"})
+    before = page.evaluate(NEWEST_FACT)
+    darts = [aimed("S20"), aimed("S5"), aimed("S1")]
+    for count in range(1, len(darts) + 1):
+        thrown([page], darts[:count])
+    saying = page.evaluate(SAYING, before)
+    check(saying is not None, "The caller has nothing to say to a 26")
+    ban = page.locator("homedarts-scoreboard-card .saying-ban")
+    expect(ban).to_be_visible(timeout=5000)
+    # The stand-in of the voice needs a twentieth of a second for each letter.
+    words = saying["say"].replace("{name}", "Sam")
+    joke = page.evaluate(PLAYS, 0)[-1]["seconds"]
+    check(joke > 0.35 + len(words) / 25, f"26 and {words!r} took {joke} s")
+    page.evaluate(SET_SAYINGS, {"often": "off"})
+    # The same tap that silences a screen silences the speaker, for everybody.
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-pressed", "false")
+    heard = len(page.evaluate(PLAYS, 0))
+    pulled([page])
+    for count in range(1, len(darts) + 1):
+        thrown([page], darts[:count])
+    spoken = page.evaluate("() => __spoken")
+    check(not spoken, f"The screen speaks as well: {spoken}")
+    # The next that the speaker says is that the caller is on again.
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-pressed", "true")
+    plays = page.wait_for_function(PLAYS, arg=heard).json_value()
+    check(len(plays) == 1, f"A silenced speaker still played {plays}")
+    # Whoever wins the first match of the evening gets the call, the crowd and the band, all of
+    # it in one sound.
+    pulled([page])
+    names = {"game": "101", "players": ["Alex", "Sam"], "legs": 1}
+    page.evaluate(CALL_ACTION, ["start_game", names])
+    expect_state([page], {"practice_game": "101"})
+    for beds in (("T19", "S8", "S4"), ("S5", "S1", "S1")):
+        for count in range(1, len(beds) + 1):
+            thrown([page], [aimed(bed) for bed in beds[:count]])
+        pulled([page])
+    before = page.evaluate(PLAYS, 0)
+    longest = max(play["seconds"] for play in before)
+    check(longest < 10, f"The band played before the end: {before}")
+    thrown([page], [aimed("D16")])
+    page.wait_for_function(
+        f"(heard) => {{ const plays = ({PLAYS})(heard);"
+        " return plays && plays.some(({ seconds }) => seconds > 10); }",
+        arg=len(before),
+        timeout=20000,
+    )
+    # The tap gave the screen its sound, with a breath, and it still leaves the words to the
+    # speaker.
+    spoken = page.evaluate("() => __spoken.filter(({ text }) => text.trim())")
+    check(not spoken, f"The screen speaks at the end as well: {spoken}")
+    errors = page_errors(page, problems)
+    check(not errors, f"Console problems: {errors}")
+    page.close()
+
+    picker.get_by_label("Kitchen speaker", exact=False).first.uncheck()
+    expect(picker.locator("select[name=engine]")).to_have_count(0)
+    for entry in entries:
+        settings.evaluate(REMOVE_VOICE, entry)
+    settings.keyboard.press("Escape")
+    errors = page_errors(settings, [])
+    check(not errors, f"Console problems: {errors}")
+    settings.close()
+
+
 def big_moments(browser: Browser) -> None:
     """The way of a user who wants a film for a 180: added on the scoreboard, through the
     upload of Home Assistant and its media folder, it plays over the whole screen with the
@@ -5588,7 +5729,10 @@ def strategy_editor(browser: Browser) -> None:
     # Only what may be said here stands there in words, and how much more there would be.
     expect(settings.locator("details p")).to_have_text(re.compile("Cheeky, No filter$"))
     check(settings.locator("li small").count() == 0, "The list has more than nice ones")
+    # The answer of the board draws all of it anew, also below a scroll of this step.
+    drawn = settings.locator("fieldset").element_handle()
     settings.locator(f"input[name=often][value={before}]").check(force=True)
+    drawn.wait_for_element_state("hidden")
     expect(often).to_have_attribute("value", str(before))
     # On a phone, nothing is wider than the screen, and a thumb hits each switch.
     page.set_viewport_size({"width": 375, "height": 812})
@@ -6565,6 +6709,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("scoreboard caller", 1, lambda: caller(browser)),
         Step("sayings of the caller", 1, lambda: sayings(browser)),
         Step("the end of a match", 1, lambda: end_of_a_match(browser)),
+        Step("the caller on a speaker", 2, lambda: speakers(browser)),
         Step("big moments", 1, lambda: big_moments(browser)),
         Step("party fun", 1, lambda: party_fun(browser)),
         Step("sound and show", 1, lambda: sound_and_show(browser)),

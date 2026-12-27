@@ -78,6 +78,8 @@ export class Show {
       fills: () => time.fills,
       types: () => !time.parts.pad.hidden,
       alone: () => time.only,
+      // A speaker takes the sound of a moment from here, and the picture waits for it.
+      ahead: (heard, key) => (time.sounds ? (time.speaker?.show(heard, `${time.board} ${key}`) ?? null) : null),
       play: (sound, options) => {
         if (time.sounds) time.sound();
         return this.play(sound, options);
@@ -203,7 +205,8 @@ export class Show {
   }
 
   play(sound, options) {
-    if (!this.time.sounds) return { ended: true, stop() {}, volume() {}, heard: Promise.resolve(null) };
+    // Whoever switched the caller off for everybody means every sound.
+    if (!this.time.sounds || this.time.speaker?.told.muted) return { ended: true, stop() {}, volume() {}, heard: Promise.resolve(null) };
     return this.sounds.play(sound, { ...options, board: this.time.board, owner: this, lost: () => this.time.lost });
   }
 

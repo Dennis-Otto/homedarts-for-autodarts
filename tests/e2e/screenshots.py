@@ -28,6 +28,7 @@ from pathlib import Path
 from time import monotonic
 
 from pages import (
+    ADD_SPEAKER,
     ADD_VOICE,
     FRAMES,
     MAKE_FILM,
@@ -38,6 +39,7 @@ from pages import (
     alone,
     loaded,
     open_card_form,
+    open_scoreboard_options,
     open_voices,
     probe,
 )
@@ -2688,6 +2690,47 @@ def caller_voice(page: Page) -> None:
     page.set_viewport_size(size)
 
 
+# Names the stand-in of a speaker, and tells Home Assistant what somebody measured.
+SPEAKS_THERE = """
+async ([name, delay]) => {
+  const { hass } = document.querySelector('home-assistant');
+  const { entity_id } = Object.values(hass.states).find(({ attributes }) => attributes.plays);
+  await hass.callWS({ type: 'config/entity_registry/update', entity_id, name });
+  const { device_id } = Object.values(hass.entities).find(
+    ({ platform, translation_key: key }) => platform === 'homedarts' && key === 'practice_game'
+  );
+  await hass.callWS({
+    type: 'homedarts/set_speaker', device_id, language: 'en', speakers: [entity_id],
+    delays: { [entity_id]: delay }, engine: 'tts.piper',
+  });
+}
+"""
+
+
+def caller_speakers(page: Page) -> None:
+    """The speakers of the caller in the same settings, with one that somebody measured."""
+    size = page.viewport_size
+    page.set_viewport_size({"width": 480, "height": 1300})
+    page.goto(f"{HA}/homedarts-auto/live")
+    page.wait_for_function(
+        f"() => ({FIND_CARDS})().some((c) => c.shadowRoot.querySelector('.board svg'))",
+        timeout=60000,
+    )
+    entries = [page.evaluate(add) for add in (ADD_VOICE, ADD_SPEAKER)]
+    page.evaluate(SPEAKS_THERE, ["HomePod", 2300])
+    page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
+    picker = open_scoreboard_options(page).locator("ha-form-homedarts_speaker")
+    picker.locator("select[name=engine]").wait_for(timeout=15000)
+    setting_shot(page, picker, "caller-speakers")
+    # The board forgets its speaker, for the pictures that follow.
+    picker.locator("input[name=speaker]").uncheck()
+    picker.locator("select[name=engine]").wait_for(state="detached", timeout=15000)
+    for entry in entries:
+        page.evaluate(REMOVE_VOICE, entry)
+    page.keyboard.press("Escape")
+    page.set_viewport_size(size)
+
+
 def strategy_editor(page: Page) -> None:
     """The editor of the generated dashboard: the board and the title."""
     page.goto(f"{HA}/homedarts-auto/live")
@@ -4406,6 +4449,7 @@ def cards(browser: Browser) -> None:
             editor(page)
             strategy_editor(page)
             caller_voice(page)
+            caller_speakers(page)
             config_flow(page)
             device_page(page)
             # Before the games, whose legs would end the graphs of the week.

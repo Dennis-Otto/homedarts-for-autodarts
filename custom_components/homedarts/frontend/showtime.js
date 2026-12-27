@@ -217,6 +217,11 @@ export class Showtime {
     return this.card._config.moments_sound !== false;
   }
 
+  // The speakers of the board, see speaker.js.
+  get speaker() {
+    return this.card._caller.speaker;
+  }
+
   get tense() {
     return this.card._config.tension === true && this.level !== "off" && !this.preview && !this.card._overlay;
   }

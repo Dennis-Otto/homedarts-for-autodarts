@@ -477,7 +477,7 @@ In detail:
 
 - **`keypad`:** On a [dartboard without Autodarts](without-autodarts.md) it shows unless `false` is set, and on one [over Bluetooth](bluetooth.md) it starts hidden unless `true` is set.
 
-In the editor, the options of the caller, `call_…`, `caller_voice` and `caller_volume`, wait in the collapsed section *Caller options*; the new game screen, idle mode, correcting and entering darts, the big moments, and the stream overlay have collapsed sections of their own. The option `celebrations: false` of earlier releases still means `moments: off`. An overlay leaves out the status, the caller, the new game screen, idle mode, the keypad and the corrections, which nobody taps on a stream, and the match summary unless it takes the whole picture.
+In the editor, the options of the caller, `call_…`, `caller_voice` and `caller_volume`, wait in the collapsed section *Caller options*, with the [speakers of your home](speakers.md) that the board keeps for all its cards; the new game screen, idle mode, correcting and entering darts, the big moments, and the stream overlay have collapsed sections of their own. The option `celebrations: false` of earlier releases still means `moments: off`. An overlay leaves out the status, the caller, the new game screen, idle mode, the keypad and the corrections, which nobody taps on a stream, and the match summary unless it takes the whole picture.
 
 ```yaml
 type: custom:homedarts-scoreboard-card

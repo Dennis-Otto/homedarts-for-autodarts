@@ -38,6 +38,8 @@ from custom_components.homedarts.card_bundle import (
 )
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.sensor import AutodartsVisitSensor
+from custom_components.homedarts.speaker_api import BringView
+from custom_components.homedarts.speakers import SpeakerView
 
 from .local_helpers import STATE, entity_id, setup_local
 
@@ -420,7 +422,9 @@ async def test_card_is_skipped_without_web_frontend(hass):
     with patch("custom_components.homedarts.card.add_extra_js_url") as add_js:
         assert await async_setup_component(hass, "homedarts", {})
     hass.http.async_register_static_paths.assert_not_called()
-    hass.http.register_view.assert_not_called()
+    # The speakers fetch their sounds without it, and that is all there is.
+    views = [type(call.args[0]) for call in hass.http.register_view.call_args_list]
+    assert views == [SpeakerView, BringView]
     add_js.assert_not_called()
 
 

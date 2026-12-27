@@ -40,9 +40,10 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `training.js`, `form.js`, `games.js` | What the entities tell of the training, of the form of a player and of the game being played |
 | `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, the keypad, the idle mode |
 | `caller.js`, `aim-map.js` | What the caller says, in words or in the sounds of a voice pack, and where a player scores the most per dart |
-| `card-caller.js`, `caller-queue.js`, `caller-voice.js`, `crowd.js`, `listener.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, the crowd after a 180, and what tells Home Assistant that somebody hears him |
+| `card-caller.js`, `caller-queue.js`, `caller-voice.js`, `crowd.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, and the crowd after a 180 |
 | `direction.js`, `victories.js`, `desk.js` | [The show around the caller](#how-the-end-of-a-match-becomes-a-show): what sounds when and how a call is said then, how much of a victory there is, and the desk that plays it |
 | `sayings.js`, `sayings-picker.js` | What the caller [says besides the numbers](#how-the-caller-finds-something-to-say), and its settings |
+| `speaker.js`, `speaker-picker.js` | The caller on [speakers of Home Assistant](#how-a-call-reaches-a-speaker): what comes from there and when, and how somebody chooses them |
 | `editors.js`, `dashboard.js` | The forms of the cards in the visual editor, and the automatic dashboard |
 | `card-base.js` | The base classes of the cards: they build their parts once, draw what changed, keep the focus and correct darts |
 | `<name>-card.js` | One card each |
@@ -88,6 +89,26 @@ A 180, a game shot or a won match can show a [film of the user](films.md) in pla
 - **What plays is a source.** `stage.sources` are functions `(fact, light) => answer`, asked in their order: `undefined` asks on, and `null` means that the moment shows nothing. An answer has `over` (`"scene"`, `"card"` or `"screen"`), `ms` and `mount(place)`. The film of the user is the first source, so it wins over everything else, and the `moment` of a skin the second one ([decision 1019](decisions/1019-the-card-ends-every-big-moment.md)).
 - **The names of the files** are read by `film_moment()` of `films.py`. The integration and the cards have to take the same players for one: `tests/fixtures/film_names.json` holds both to it.
 - **Without Home Assistant,** `new Stage({ board, main, id, fills, types, play, complain })` needs nothing but elements, as `tests/frontend/show-stage.test.mjs` shows.
+
+### How a call reaches a speaker
+
+The page decides what is said and when, as it does for its own sound, and Home Assistant plays it ([decision 1137](decisions/1137-the-page-says-what-the-speakers-play.md)). A play is a cue sheet: `homedarts/speaker_play` takes the parts of the voice one after the other, the sounds behind them, and `start_by`, the milliseconds after which it is worth nothing any more. It is the sheet of [the desk](#how-the-end-of-a-match-becomes-a-show), so a victory goes to a speaker as `victorySheet()` has it. `cue()` of `card-caller.js` makes one of each call, and `sheetOf()` of `speaker.js` one of all that come together.
+
+| File | What is in it |
+| --- | --- |
+| `speaker.js` | One line to Home Assistant for each board of a page, `callPlace()` with what comes from a speaker by its delay, and `SpeakerTurns` with whose turn it is |
+| `speakers.py` | The speakers of a board: which page leads, when a play may still begin, the addresses of the sounds |
+| `borrowed.py` | The volume and the music that a player gets back, also after a restart |
+| `speaker_sounds.py` | Every sound as samples, decoded once with FFmpeg and kept: of a voice pack, of a film, of an engine, or brought by the page |
+| `mixing.py` | One WAV of a cue sheet, with the sounds quieter below the voice; plain Python, without NumPy |
+| `speaker_api.py` | The WebSocket commands and the view that takes the sounds of a page |
+
+- **Nobody waits for a speaker.** The order to the media player is a task of its own. The answer to the page says when the sound will be heard, and the film waits for that. `FILM` in `speaker.js` says how long it waits at the longest; then its sound comes from the screen, and the words go to the speaker without it.
+- **Whatever waits asks again.** A play or a sound beside it may be taken back while the page waits for an engine, for Home Assistant or for the speaker. `counts()` of `SpeakerTurns` says so, and nothing begins after a wait without it.
+- **A call waits for no engine.** A sentence that Home Assistant is still saying in one go gives `later` instead of its cue sheet: the calls before it are played without it, and it comes by itself after them. Only the first one of a play waits, by `TAKE_AFAR`.
+- **Mixing leaves room for the rest of Home Assistant.** Whatever goes through many samples does so with `_pieces()` of `mixing.py`, which lets everybody else have a turn after each of them.
+- **What a page alone has, it brings:** the crowd, which the browser computes, and the sounds of a skin. Home Assistant names them by their hash and keeps them, and a page that hears `unknown_sound` brings them again.
+- **`DELAYS` in `speakers.py`** says how late a kind of player is until somebody measures it. A better number is a change of one line, with its source in [the table for users](speakers.md#how-late-is-it).
 
 ### How a trick is found and shown
 
@@ -993,7 +1014,9 @@ and the loudness of a call. It has the names of Piper's voices with moods, and t
 speaker as Piper does. A third one, `tests/e2e/offline/elevenlabs`, takes the place of
 Home Assistant's integration for ElevenLabs. Its client is the real one, which Home Assistant
 installs, so a change of it fails the browser test, but what it sends never leaves the
-container. Only the demo of the
+container. A fourth one, `tests/e2e/offline/stand_in_speaker`, is a media player that
+fetches a sound and writes down when it got it and how long it is, so the test sees what
+comes from a speaker. Only the demo of the
 images loads the icons of the built-in integrations that the integrations page shows,
 through Home Assistant's own proxy from its CDN.
 

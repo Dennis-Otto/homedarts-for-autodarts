@@ -120,14 +120,24 @@ def engines_recipe(hass, voice: Voice):
 @pytest.mark.parametrize(
     ("allowed", "bounds"),
     [
-        # Nobody has said anything: a sample, and what an automation asks for.
-        (Allowance(), {Why.SAMPLE: STANDARD, Why.ACTION: float("inf")}),
+        # Nobody has said anything: a sample, words for a speaker, and what an automation
+        # asks for.
+        (
+            Allowance(),
+            {Why.SAMPLE: STANDARD, Why.LIVE: STANDARD, Why.ACTION: float("inf")},
+        ),
         (
             Allowance(names=True, grows=True),
-            {Why.SAMPLE: STANDARD, Why.ACTION: float("inf"), Why.NAME: STANDARD},
+            {
+                **dict.fromkeys((Why.SAMPLE, Why.NAME, Why.LIVE), STANDARD),
+                Why.ACTION: float("inf"),
+            },
         ),
         (Allowance(limit=0, names=True, grows=True), {}),
-        (Allowance(limit=9), dict.fromkeys((Why.TAP, Why.SAMPLE, Why.ACTION), 9)),
+        (
+            Allowance(limit=9),
+            dict.fromkeys((Why.TAP, Why.SAMPLE, Why.ACTION, Why.LIVE), 9),
+        ),
         (
             Allowance(limit=9, names=True, grows=True),
             {why: 9 for why in Why if why is not Why.SHOW},

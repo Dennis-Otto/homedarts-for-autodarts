@@ -1178,8 +1178,10 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         elif self._bot_unsub is None:
             practice = self.games.practice
             delay = practice.bot_pause
-            if heard(self.hass, self.board_id):
-                delay = max(delay, practice.facts.speaks(dt_util.now()))
+            late = heard(self.hass, self._entry.entry_id)
+            speaks = practice.facts.speaks(dt_util.now())
+            if late is not None and speaks:
+                delay = max(delay, speaks + late)
             self._bot_unsub = async_call_later(self.hass, delay, self._bot_step)
 
     @callback
