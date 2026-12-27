@@ -351,10 +351,12 @@ class BoardGames:
                 # A visit entered as its score announces itself, not its made-up darts.
                 continue
             if kind in PLAY_EVENTS:
+                # The last dart of a visit says whose it is.
+                last = attributes.get("dart_index") or attributes["darts"]
                 attributes = {
                     **attributes,
                     "game": self.practice.kind,
-                    "name": self.practice.thrower,
+                    "name": self.practice.thrower_of(last),
                 }
             if kind == "visit_completed":
                 # The game still has the visit as it followed it last.

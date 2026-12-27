@@ -171,6 +171,32 @@ async def test_new_darts_without_an_empty_board_wait_for_the_bots_visit(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_a_dart_misread_while_it_is_pulled_is_nobodys(hass, aioclient_mock):
+    """Fewer darts, one of them another one: in a takeout, it is no missed one."""
+    entry, coordinator = await against_the_bot(hass, aioclient_mock)
+    events = record(hass, coordinator)
+    receive(coordinator, board(T20, S20))
+    receive(coordinator, board(S1, status="Takeout", event="Takeout started"))
+    await hass.async_block_till_done()
+    assert kinds(events).count("dart_detected") == 2
+    assert coordinator.games.practice.bot_up
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_darts_after_a_gap_count_for_nobody(hass, aioclient_mock):
+    """While the board was out of sight, the visit ended, and other darts landed."""
+    entry, coordinator = await against_the_bot(hass, aioclient_mock)
+    events = record(hass, coordinator)
+    receive(coordinator, board(T20, S20))
+    coordinator._suspend_tracking()
+    receive(coordinator, board(S1))
+    await hass.async_block_till_done()
+    assert "visit_completed" in kinds(events)
+    assert kinds(events).count("dart_detected") == 2
+    assert coordinator.games.training.snapshot()["darts"] == 2
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def bot_plays(hass, freezer, coordinator) -> None:
     """The bot throws its darts, one after the other, and its visit ends."""
     while coordinator.games.practice.bot_up:

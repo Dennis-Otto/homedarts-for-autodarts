@@ -258,7 +258,7 @@ class ManualDarts:
         """Whether the board shows the darts of the next visit without an empty board
         in between: fewer darts, and not only those of the visit before."""
         board = segments(state)
-        if board is None or not self._running_state(state) or is_takeout(state):
+        if board is None or is_takeout(state):
             return False
         visible = [board[place] for place in self._places(board)]
         return len(visible) < len(self._readings) and bool(

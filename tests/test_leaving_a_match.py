@@ -311,6 +311,56 @@ def test_killer_goes_on_at_once_while_the_darts_of_who_left_are_in_the_board():
     assert up(games) == "Kim"
 
 
+@pytest.mark.parametrize("second", ["Sam", "Kim"])
+def test_killer_ends_with_the_darts_of_the_first_of_two_who_left(second):
+    """Whether the second one was up next or not: nobody has to throw once more."""
+    games = killer(S20, S5, ("S1", 1, 1))
+    play(games, board(D20))
+    leave(games, "Alex")
+    leave(games, second)
+    assert not games.practice.over
+    announced, _ = play(games, takeout(), board())
+    assert "match_won" in [kind for kind, _ in kinds(announced)]
+    assert games.practice.victor()["winner"] == ({"Sam", "Kim"} - {second}).pop()
+
+
+@pytest.mark.parametrize("game", ["killer", "501"])
+@pytest.mark.parametrize(("name", "told"), [("Alex", "Alex"), ("1", None)])
+def test_darts_stay_those_of_who_left(game, name, told):
+    """Callers say whose visit it was, also after a restart, and never that of the
+    next player."""
+    games = killer(S20, S5, ("S1", 1, 1), names=[told or "", "Sam", "Kim"])
+    if game == "501":
+        games.start_game(501, names=[told or "", "Sam", "Kim"])
+        play(games, takeout(), board())
+    play(games, board(T20), board(T20, T20))
+    leave(games, name)
+    again = BoardGames(Reports(), NOW)
+    again.restore(games.stored(), NOW)
+    for one in (games, again):
+        assert up(one) == "Sam"
+        # The board corrects itself, and then Sam throws beside the darts.
+        both = board(T20, T20), board(T20, S20), board(T20, S20, S5)
+        announced, _ = play(one, *both)
+        found = {kind: details["name"] for kind, details, _ in announced}
+        assert found["dart_corrected"] == told
+        assert found["dart_detected"] == found["visit_thrown"] == "Sam"
+
+
+def test_the_visit_of_who_left_is_theirs():
+    games = killer(S20, S5, ("S1", 1, 1))
+    play(games, board(T20), board(T20, T20))
+    leave(games, "Alex")
+    announced, _ = play(games, takeout(), board())
+    (told,) = [details for kind, details, _ in announced if kind == "visit_completed"]
+    assert (told["name"], told["score"]) == ("Alex", 120)
+    # The next visit is Sam's.
+    (told,) = [
+        details for kind, details, _ in visit(games, S5) if kind == "visit_completed"
+    ]
+    assert told["name"] == "Sam"
+
+
 def test_killer_still_choosing_goes_on_without_the_seat():
     games = killer(S20, S5)
     leave(games, "Kim")
