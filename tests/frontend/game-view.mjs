@@ -16,7 +16,18 @@ const ENDLESS = ["checkout", "checkout_121"];
 const AIMED = ["around_the_clock", "doubles", "bobs_27", "singles", "treble_20"];
 const COUNTED = [...AIMED, "catch_40", "jdc_challenge"];
 const PARTY = ["shanghai", "halve_it", "killer", "golf", "baseball", "count_up", "bermuda", "round_the_world", "gotcha"];
-const ROUNDS = ["shanghai", "halve_it", "golf", "baseball", "count_up", "bermuda"];
+const ROUNDS = [
+  "shanghai",
+  "halve_it",
+  "golf",
+  "baseball",
+  "count_up",
+  "bermuda",
+  // Where the leg has a last round.
+  "killer",
+  "round_the_world",
+  "gotcha",
+];
 
 const seat = {
   player: { type: "number", about: "The number of the seat, from 1; players throw in this order" },
@@ -247,8 +258,8 @@ export const TYPES = {
     playoff: {
       type: "number[] | null",
       about: "The players of the extra rounds after a tie, while they play them",
-      only: ["golf", "baseball", "count_up"],
-      seen: ["count_up"],
+      only: ["golf", "baseball", "count_up", "killer", "round_the_world", "gotcha"],
+      seen: ["count_up", "killer"],
     },
     target: {
       type: "string | null",
@@ -294,6 +305,12 @@ export const TYPES = {
     },
     progress: { type: "number | null", about: "How many of the 21 targets are done", only: ["round_the_world"] },
     left: { type: "number | null", about: "The points left to the target score", only: ["gotcha"] },
+    thrown: {
+      type: "number | null",
+      about: "The points thrown in the extra round after a tie, once the player has thrown",
+      only: ["killer", "round_the_world", "gotcha"],
+      seen: ["killer"],
+    },
   },
   Drill: {
     kind: {

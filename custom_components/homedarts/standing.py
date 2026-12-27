@@ -57,6 +57,19 @@ def _rounds(game: dict[str, Any], rounds: int) -> float:
     return float(thrown / (rounds * players))
 
 
+def _open(way: Callable[[dict[str, Any]], Way]) -> Callable[[dict[str, Any]], Way]:
+    """A game that lasts until somebody has done it, or until the last round where the
+    leg has one."""
+
+    def either(game: dict[str, Any]) -> Way:
+        found, rounds = way(game), game["rounds"]
+        if not rounds or game["phase"] == "choose":
+            return found
+        return found._replace(done=max(found.done, _rounds(game, rounds)))
+
+    return either
+
+
 def _x01(game: dict[str, Any]) -> Way:
     """The points scored as a share of the own start score, so that a leg with start
     scores of their own begins level."""
@@ -134,9 +147,9 @@ WAYS: dict[object, Callable[[dict[str, Any]], Way]] = {
     "baseball": _points(2),
     "count_up": _points(60),
     "golf": _golf,
-    "killer": _killer,
-    "gotcha": _gotcha,
-    "round_the_world": _round_the_world,
+    "killer": _open(_killer),
+    "gotcha": _open(_gotcha),
+    "round_the_world": _open(_round_the_world),
 }
 
 

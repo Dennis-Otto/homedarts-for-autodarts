@@ -225,6 +225,47 @@ def test_killer_stays_with_whom_it_chose_and_then_takes_another():
         assert then and then.after not in (first.after, 3, None)
 
 
+def test_killer_has_one_prey_for_the_whole_visit():
+    """Also after a dart that takes a life: only somebody who is out is left alone."""
+    party = killers(20, 1, 5, 9)
+    party.lives, party.killers = [3, 2, 3, 3], [True, False, False, True]
+    hits = 0
+    for visit in range(400):
+        seed = f"3.{visit}"
+        first = goal(party, 3, [], PUB, seed=seed)
+        assert first is not None
+        darts = [first.bed]
+        for _ in range(2):
+            then = goal(party, 3, darts_of(*darts), PUB, seed=seed)
+            assert then is not None
+            if party.lives[first.after] > len(darts):
+                assert then == first
+                hits += 1
+            else:
+                assert then.after != first.after
+            darts.append(then.bed)
+    assert hits > 600
+
+
+def test_gotcha_has_one_prey_as_long_as_the_darts_reach_it():
+    chosen = set()
+    for visit in range(400):
+        seed = f"3.{visit}"
+        party = gotcha(140, 130, 100)
+        first = goal(party, 2, [], PUB, seed=seed)
+        assert first is not None and first.after in (0, 1)
+        chosen.add(first.after)
+        # It goes for the rest of the way with the next dart, and not for the other one.
+        for darts in (("MISS",), ("S20",), ("S5",), ("MISS", "S20")):
+            then = goal(party, 2, darts_of(*darts), PUB, seed=seed)
+            assert then is not None and then.after == first.after, darts
+        # 55 away, one dart can't do it any more: then the other one, who is 20 away.
+        party = gotcha(155, 120, 100)
+        then = goal(party, 2, darts_of("MISS", "MISS"), PUB, seed=seed)
+        assert then == Goal("S20", 1)
+    assert chosen == {0, 1}
+
+
 def went_for(party: PartyGame, seat: int, visits: int = 4000) -> list[float]:
     """The part of the visits in which the bot went for each player."""
     found: Counter[int] = Counter()
@@ -451,7 +492,7 @@ def test_the_bull_off_comes_before_the_party():
     game = PracticeGame()
     game.bull_off = True
     game.set_bot(80)
-    game.play("golf")
+    game.play("golf", bot=True)
     game.track([dart("S20")], [(0.0, 0.5)], now=NOW)
     game.finish_visit(now=NOW)
     assert game.bot_up and game.bot_aim(0) == Goal("BULL")

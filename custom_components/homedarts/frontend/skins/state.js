@@ -175,7 +175,7 @@ const NOTES = {
     if (game.won) return say("won", ui.t("game_shot"));
     return game.target === null ? SILENCE : say("aim", targetText(ui, game.target));
   },
-  party(game, ui, { targetText, botHunts }) {
+  party(game, ui, { targetText, botHunts, pointsDecide }) {
     const { kind, phase, taken, target, bot } = game;
     if (game.won) return say("won", ui.t("game_shot"));
     if (phase === "choose" && kind === "killer") {
@@ -187,6 +187,7 @@ const NOTES = {
       const bed = ui.label(bot.aim);
       return say("aim", [bed, botHunts(game, ui)].filter(Boolean).join(" "), bed);
     }
+    if (pointsDecide(game)) return say("aim", ui.t("playoff_points"), ui.t("playoff"));
     if (target) return say("aim", targetText(ui, target));
     const current = game.scores.find((score) => score.player === game.player);
     if (current?.left !== null && current?.left !== undefined) {
@@ -227,12 +228,16 @@ const X01_IN_OUT = (game) => ({ in: game.inMode, out: game.outMode, outerBull: g
 const PARTY = {
   halve_it: ({ halves }) => ({ halves }),
   bermuda: ({ halves }) => ({ halves }),
-  killer: ({ phase, taken }) => ({ phase, taken }),
+  killer: ({ phase, taken, playoff }) => ({ phase, taken, playoff: Boolean(playoff) }),
   golf: ({ playoff }) => ({ playoff: Boolean(playoff) }),
   baseball: ({ playoff }) => ({ playoff: Boolean(playoff) }),
   count_up: ({ playoff }) => ({ playoff: Boolean(playoff) }),
-  round_the_world: (_, { card }) => ({ targets: card.WORLD_TARGETS }),
-  gotcha: ({ outMode }, { attributes }) => ({ goal: whole(attributes.goal), out: outMode }),
+  round_the_world: ({ playoff }, { card }) => ({ targets: card.WORLD_TARGETS, playoff: Boolean(playoff) }),
+  gotcha: ({ outMode, playoff }, { attributes }) => ({
+    goal: whole(attributes.goal),
+    out: outMode,
+    playoff: Boolean(playoff),
+  }),
 };
 
 // The big number of a training game: what is left of the score to check out, the points, or

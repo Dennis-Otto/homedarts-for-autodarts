@@ -489,6 +489,9 @@
       },
       "practice_bermuda_halve_on_miss": {
         "name": "Mitad sin acierto de la partida Bermuda"
+      },
+      "practice_last_round": {
+        "name": "Última ronda de la partida"
       }
     },
     "select": {
@@ -1217,9 +1220,6 @@
     "invalid_bot_level": {
       "message": "El nivel del bot es 0 (sin bot) o una media de 3 dardos de 5 a 120."
     },
-    "bot_seat": {
-      "message": "Con el bot juegan hasta {count} jugadores: el bot ocupa un puesto propio."
-    },
     "too_many_players": {
       "message": "Este juego admite como máximo {count} jugadores; los juegos de fiesta, hasta ocho."
     },
@@ -1769,6 +1769,10 @@
         "halve_on_miss": {
           "name": "Mitad en Bermuda",
           "description": "Bermuda: una tirada sin acierto reduce los puntos a la mitad, como en play.autodarts.io. Desactivado, los puntos se mantienen."
+        },
+        "last_round": {
+          "name": "Última ronda",
+          "description": "Killer, Round the World y Gotcha: quien va por delante tras una última ronda gana el leg, para que nunca dure demasiado. Contra el bot, un leg siempre tiene una."
         },
         "order": {
           "name": "Orden de Round the World",

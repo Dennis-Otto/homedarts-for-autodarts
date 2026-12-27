@@ -47,7 +47,8 @@ def at(
     for index, name in enumerate(names):
         game.set_name(index, name)
     before(game)
-    game.play(int(kind) if kind.isdigit() else kind, len(names))
+    known = int(kind) if kind.isdigit() else kind
+    game.play(known, len(names), bot=game.bot_level > 0)
     for visit in visits:
         throw(game, *visit.split())
     if on:
@@ -333,6 +334,18 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
             before=rules(bot=60),
         ),
     )
+    # A leg with a last round: Kim has lost a life, and the others are level.
+    lives = ("S7", "S9", "S11", "D7", "D9", "S1", "D11", *["MISS"] * 71)
+    yield one(
+        "killer",
+        "the last three rounds",
+        at("killer", *lives[:69], names=FOUR[:3], before=rules(last_round=True)),
+    )
+    yield one(
+        "killer",
+        "an extra round after a tie",
+        at("killer", *lives, "S20", names=FOUR[:3], before=rules(last_round=True)),
+    )
     # As many as can play, with one who is out: the hardest picture of all.
     numbers = [f"S{number}" for number in (7, 9, 11, 13, 15, 17, 19, 1)]
     yield one(
@@ -398,6 +411,11 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
         "round_the_world",
         "three targets done",
         at("round_the_world", "S1 S2 S3", "S1 S5 S12", on="S4"),
+    )
+    yield one(
+        "round_the_world",
+        "the last round",
+        at("round_the_world", *["MISS"] * 39, on="S1", before=rules(last_round=True)),
     )
     yield one(
         "gotcha",

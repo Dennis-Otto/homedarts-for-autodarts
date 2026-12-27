@@ -372,6 +372,63 @@ test("Count-Up counts rounds, and a party game without rounds none", () => {
   assert.equal(board({ practice: party("shanghai", { rounds: 7, round: null, scores: [] }) }).meta, "");
 });
 
+test("a last round is counted down in time, and a tie after it goes on", () => {
+  const texts = { rounds_left: "{count} rounds to go", final_round: "last round", playoff_points: "highest wins" };
+  const shown = { ...ui, t: (key) => texts[key] ?? key };
+  const scores = [
+    { player: 1, name: "Alex", points: 60, number: 7, lives: 3, killer: true },
+    { player: 2, name: "Sam", points: 40, number: 9, lives: 3, killer: true },
+  ];
+  const at = (kind, attributes) => {
+    const practice = party(kind, { rounds: 25, scores, ...attributes });
+    const { meta, banner, bannerKind, main } = scoreboardHtml(gameView((name) => ({ practice })[name]), shown);
+    const live = livePanel(gameView((name) => ({ practice })[name]), shown);
+    return { meta, banner, bannerKind, main, live };
+  };
+  // Until then, the round alone says when the leg ends.
+  const early = at("killer", { round: 22 });
+  assert.deepEqual([early.meta, early.banner, early.bannerKind], ["drill_round 22/25", "", ""]);
+  assert.equal(early.live.meta, "drill_round 22/25 · Alex score_turn");
+  for (const kind of ["killer", "round_the_world", "gotcha"]) {
+    const three = at(kind, { round: 23 });
+    assert.deepEqual([three.banner, three.bannerKind], ["3 rounds to go", "closer"]);
+    assert.equal(three.live.meta, "drill_round 23/25 · 3 rounds to go · Alex score_turn");
+    assert.equal(at(kind, { round: 24 }).banner, "2 rounds to go");
+    assert.equal(at(kind, { round: 25 }).banner, "last round");
+  }
+  // That the players may step closer stands beside the round for these three.
+  const bot = { player: 2, level: 8, adapts: false, closer: true };
+  const near = at("killer", { round: 24, bot });
+  assert.deepEqual([near.meta, near.banner], ["drill_round 24/25 · bot_closer", "2 rounds to go"]);
+  assert.equal(at("killer", { round: 9, bot }).banner, "bot_closer");
+  // Whoever is tied throws on; the rest is out, and each shows what the round has brought.
+  const extra = at("killer", {
+    round: 26,
+    playoff: [1, 2],
+    scored: 20,
+    scores: [
+      { ...scores[0], playoff_points: 20 },
+      { ...scores[1], playoff_points: null },
+      { player: 3, name: "Kim", lives: 1, number: 11, playoff_points: null },
+    ],
+  });
+  assert.deepEqual([extra.meta, extra.banner], ["playoff · drill_round 26", ""]);
+  assert.match(extra.main, /<div class="player active"[^>]*>.*highest wins.*20 drill_points/);
+  assert.match(extra.main, /<div class="player out">/);
+  // No hunt any more: the points of the visit count.
+  assert.doesNotMatch(extra.main, /killer_hunt/);
+  assert.match(extra.live.route, /highest wins/);
+  assert.equal(extra.live.meta, "playoff · drill_round 26 · Alex score_turn");
+  const beds = (attributes) => aimBeds(gameView((name) => ({ practice: party("killer", { rounds: 25, scores, ...attributes }) })[name]));
+  assert.deepEqual([beds({ round: 25 }), beds({ round: 26, playoff: [1, 2] })], [["D9"], []]);
+  // In the extra round, the bot still shows where it aims.
+  const aims = at("killer", { round: 26, playoff: [1, 2], player: 2, bot: { ...bot, closer: false, aim: "T20" } });
+  assert.match(aims.live.route, /<span class="bed">T20<\/span>/);
+  // A decided match says who has won, and the games with rounds of their own count nothing down.
+  assert.match(at("killer", { round: 25, winner: 1 }).banner, /Alex/);
+  assert.equal(at("count_up", { round: 24 }).banner, "");
+});
+
 test("the bot in a party game shows who it is, where it aims and whom it goes for", () => {
   const bot = { player: 2, level: 60, figure: "club", adapts: false };
   const scores = [

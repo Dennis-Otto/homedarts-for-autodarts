@@ -489,6 +489,9 @@
       },
       "practice_bermuda_halve_on_miss": {
         "name": "Division sans touche de la partie Bermuda"
+      },
+      "practice_last_round": {
+        "name": "Dernier tour de la partie"
       }
     },
     "select": {
@@ -1217,9 +1220,6 @@
     "invalid_bot_level": {
       "message": "Le niveau du bot vaut 0 (sans bot) ou une moyenne 3 fléchettes de 5 à 120."
     },
-    "bot_seat": {
-      "message": "Avec le bot, {count} joueurs au maximum peuvent jouer\u00a0: le bot prend une place à lui."
-    },
     "too_many_players": {
       "message": "Ce jeu accepte {count} joueurs au maximum\u00a0; les jeux de soirée jusqu'à huit."
     },
@@ -1769,6 +1769,10 @@
         "halve_on_miss": {
           "name": "Division Bermuda",
           "description": "Bermuda\u00a0: une volée sans touche divise les points par deux, comme sur play.autodarts.io. Désactivé, les points restent."
+        },
+        "last_round": {
+          "name": "Dernier tour",
+          "description": "Killer, Round the World et Gotcha\u00a0: qui mène après un dernier tour gagne la manche, pour qu'elle ne dure jamais trop longtemps. Contre le bot, une manche en a toujours un."
         },
         "order": {
           "name": "Ordre de Round the World",

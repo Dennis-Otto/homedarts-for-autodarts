@@ -432,6 +432,9 @@
       },
       "practice_bermuda_halve_on_miss": {
         "default": "mdi:division"
+      },
+      "practice_last_round": {
+        "default": "mdi:flag-checkered"
       }
     },
     "text": {

@@ -1051,6 +1051,11 @@ export interface KillerGame extends PartyBase {
   phase: "choose" | "play";
   /** While the numbers are chosen: the number of the dart in the board, when somebody else has it and it picks nothing. */
   taken: BoardNumber | null;
+  /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
+  round?: number;
+  rounds?: number;
+  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  playoff: boolean;
 }
 
 interface ScorecardValues {
@@ -1100,6 +1105,11 @@ export interface RoundTheWorldGame extends PartyBase {
   next: RoundTheWorldPlayer | null;
   /** How many targets there are: 21. */
   targets: number;
+  /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
+  round?: number;
+  rounds?: number;
+  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  playoff: boolean;
 }
 
 interface GotchaValues {
@@ -1123,6 +1133,11 @@ export interface GotchaGame extends PartyBase {
   /** 101 to 1001. */
   goal: number;
   out: "straight" | "double" | "master";
+  /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
+  round?: number;
+  rounds?: number;
+  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  playoff: boolean;
 }
 
 /* --- Training games ---------------------------------------------------------------------------- */

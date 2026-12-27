@@ -21,7 +21,7 @@ from datetime import datetime
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
-from .bot import NEAR, aim_dart
+from .bot import NEAR, aim_dart, between
 from .checkout import HIGHEST, checkout, setup
 from .cricket import (
     BED,
@@ -49,7 +49,16 @@ from .doubles import aimed_at, hits
 from .drills import CatchDrill, CheckoutDrill, Drill, TrebleDrill
 from .facts import MARKS, Count, Fact, Leg, Worth, aim
 from .form import FEW_NUMBERS, Effort
-from .party import Gotcha, Killer, PartyGame, Shanghai, Visit, inner_single
+from .party import (
+    Gotcha,
+    Killer,
+    OpenGame,
+    PartyGame,
+    Shanghai,
+    Visit,
+    inner_single,
+    thrown_points,
+)
 from .party_bot import Goal, at_a_double, effort, ending, goal, skill_of
 from .positions import SCORING_AIM, cricket_aims, x01_aims
 from .scoring import (
@@ -91,8 +100,12 @@ GAME_SETTINGS: dict[int | str, tuple[str, ...]] = {
     "golf": ("golf_holes",),
     "count_up": ("count_up_rounds",),
     "bermuda": ("bermuda_halve_on_miss",),
-    **{game: (rule,) for rule, game in PARTY_RULES.items()},
+    "killer": ("last_round",),
+    **{game: (rule, "last_round") for rule, game in PARTY_RULES.items()},
 }
+# The bot throws faster in the later rounds of a game that takes long: its pause is that
+# much of the usual one, by the round.
+BRISK = ((8, 1.0), (16, 0.6))
 
 
 # The party games whose points are those on the board.
@@ -171,6 +184,11 @@ class GameMode:
     def settings(self) -> tuple[str, ...]:
         """The settings the game is made with: a change starts it anew."""
         return GAME_SETTINGS.get(self.kind, ())
+
+    @property
+    def pace(self) -> float:
+        """How much of its usual pause the bot takes before a dart."""
+        return 1.0
 
     @property
     def uses_out_mode(self) -> bool:
@@ -1603,6 +1621,19 @@ class PartyMode(MatchMode):
         self.skill = skill_of(party)
 
     @property
+    def settings(self) -> tuple[str, ...]:
+        """Against the bot, a leg has a last round in any case."""
+        own = super().settings
+        if self.match.bot_seat is None:
+            return own
+        return tuple(setting for setting in own if setting != "last_round")
+
+    @property
+    def pace(self) -> float:
+        party = self.party
+        return between(BRISK, party.round) if isinstance(party, OpenGame) else 1.0
+
+    @property
     def uses_out_mode(self) -> bool:
         """Gotcha finishes as the Out mode of X01 asks."""
         return isinstance(self.party, Gotcha)
@@ -1621,10 +1652,16 @@ class PartyMode(MatchMode):
         return self.ready and not self.party.choosing
 
     def new_leg(self) -> None:
-        self.party.new_leg(len(self.match.players), self.match.starter)
+        match, party = self.match, self.party
+        if isinstance(party, OpenGame):
+            # Against the bot, no leg goes on for ever.
+            party.ends = match.last_round or match.bot_seat is not None
+        party.new_leg(len(match.players), match.starter)
+        self.skill = skill_of(party)
 
     def restore(self, saved: dict[str, Any]) -> None:
         self.party.restore(saved.get("party"))
+        self.skill = skill_of(self.party)
 
     def stored(self) -> dict[str, Any]:
         return {**super().stored(), "party": self.party.stored()}
@@ -1637,6 +1674,17 @@ class PartyMode(MatchMode):
             for index, dart in enumerate(match._thrown())
         ]
 
+    def _shots(self) -> list[int | None] | None:
+        """What everybody has thrown so far in an extra round, in which the points of
+        the visits win, see OpenGame; None in every other round."""
+        party, current = self.party, self.match.current
+        if not isinstance(party, OpenGame) or not party.tied:
+            return None
+        shots = list(party.shots)
+        if self.match.bulling is None and (darts := self._darts()):
+            shots[current] = thrown_points(darts)
+        return shots
+
     def _play(self) -> Visit:
         """What the darts of the visit do, without booking them."""
         return self.party.visit(self.match.current, self._darts())
@@ -1646,6 +1694,12 @@ class PartyMode(MatchMode):
         if not self.ready:
             return None
         thrown = self._darts()
+        if shots := self._shots():
+            # An extra round is about nothing but the points of the visits.
+            points = shots[current] or 0
+            return Count(
+                done=full(thrown), bust=False, scored=points, worth=Worth(points)
+            )
         darts = party.booked(current, thrown) if ended else thrown
         result = party.visit(current, darts)
         done = full(thrown)
@@ -1693,10 +1747,15 @@ class PartyMode(MatchMode):
         if self.match.darts_left > 1 or not party.last_visit(current):
             return False
         # The last dart of the last round: what its best bed makes of the leg.
-        return party.leads(current, [*darts, party.best()])
+        return any(
+            party.leads(current, [*darts, dart])
+            for dart in party.last_beds(current, darts)
+        )
 
     def standing(self, count: Count) -> dict[str, Any]:
         party, current = self.party, self.match.current
+        if self._shots():
+            return {"sums": True, "ahead": None, "lives": None, "goal": None}
         points = party.points[current] + (count.scored or 0)
         others = [other for seat, other in enumerate(party.points) if seat != current]
         return {
@@ -1759,6 +1818,7 @@ class PartyMode(MatchMode):
             # A win at the end of the last round is known only now.
             darts = result.darts if result.won == match.current else 0
             events = self._won(result.won, darts, result)
+        self.skill = skill_of(self.party)
         # Darts after the one that decided the leg do not count.
         player = match.players[match.current]
         player.darts += result.darts
@@ -1848,7 +1908,7 @@ class PartyMode(MatchMode):
         target = (
             party.live_target(match.current, result) if result and not won else None
         )
-        playoff = party.playoff()
+        playoff, shots = party.playoff(), self._shots()
         player = match.players[match.current]
         return {
             "game": party.kind,
@@ -1866,7 +1926,9 @@ class PartyMode(MatchMode):
             "visit": [hit_key(dart) for dart in match._scoring()],
             # What the visit so far scored for the player at the board.
             "scored": (
-                result.points[match.current] - party.points[match.current]
+                shots[match.current] or 0
+                if result and shots
+                else result.points[match.current] - party.points[match.current]
                 if result
                 else None
             ),
@@ -1891,6 +1953,7 @@ class PartyMode(MatchMode):
                     "match_legs": item.match_legs,
                     "key": match.key(index),
                     **details[index],
+                    **({"playoff_points": shots[index]} if shots else {}),
                 }
                 for index, item in enumerate(match.players)
             ],

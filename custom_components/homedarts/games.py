@@ -1047,6 +1047,7 @@ class BoardGames:
         bull_mode: str | None = None,
         max_rounds: int | None = None,
         halve_on_miss: bool | None = None,
+        last_round: bool | None = None,
         order: str | None = None,
         target_score: int | None = None,
     ) -> None:
@@ -1065,6 +1066,7 @@ class BoardGames:
             ("teams", teams),
             ("three_in_a_bed", three_in_a_bed),
             ("bermuda_halve_on_miss", halve_on_miss),
+            ("last_round", last_round),
         ):
             if value is not None:
                 practice.set_option(option, value)
@@ -1098,9 +1100,6 @@ class BoardGames:
                 practice.set_start(index, own)
         practice.set_rounds(holes, rounds)
         practice.set_format(legs, sets)
-        # The players besides the bot, counted before a new level of the bot
-        # changes which seat is its own.
-        humans = practice.humans
         if bot_mood is not None:
             practice.rival.mood = bot_mood
         if bot_adapts:
@@ -1108,7 +1107,9 @@ class BoardGames:
             practice.bot_adapts, practice.bot_level = True, MIN_LEVEL
         elif bot_level is not None:
             practice.bot_adapts, practice.bot_level = False, bot_level
-        practice.play(game, len(names) if names else humans)
+        # Who names nobody else wants the bot in a party game only where it is asked for.
+        invited = bot_adapts or bool(bot_level)
+        practice.play(game, len(names) if names else None, bot=invited)
 
     @property
     def match_on(self) -> bool:
@@ -1185,8 +1186,10 @@ class BoardGames:
         their recent average, and the bot by its level, which is its average, or by the
         middle of the players to whom it adapts."""
         practice = self.practice
-        # Players of a party game who get no seat here count for nobody.
-        humans = min(humans, MAX_PLAYERS - (bot_level != 0))
+        # Players of a party game who get no seat here count for nobody, and neither does
+        # a bot to whom they leave none.
+        humans = min(humans, MAX_PLAYERS)
+        bot_level = 0 if humans == MAX_PLAYERS else bot_level
         averages: list[float | None] = [
             practice.profiles.recent_average(name) for name in practice.names[:humans]
         ]

@@ -181,8 +181,11 @@ Nobody to play with? The bot plays X01, the Cricket games and the party games wi
 - **By number:** *Set the average yourself* on the new game screen, *Practice bot level* and `bot_level` set the 3-dart average that the bot plays, from 5 to 120, above any professional's season average. `0` plays without the bot. There is no level from 1 to 4: in *Practice bot level*, a step up from 0 seats the bot at 5, and a step down from 5 sends it home. While the bot adapts, *Practice bot level* shows the level it plays now, and a number set by hand is one that it keeps. Once a player has X01 legs, *At my level* sets the average of the last 30 of them.
 - **In the Cricket games,** the level plays the marks per round of a player with that average, about a 24th of it: 2.5 at level 60, 3.3 at 80, 4.2 at 100 and 5 at 120. In [Wild Mouse](#wild-mouse), a bot below level 40 throws at 3 in a bed as one of level 40 does, because three darts in one bed are next to impossible with a beginner's scatter; so 3 in a bed adds only a few visits to its leg, at every level.
 - **In the party games,** it plays like one more friend at the board. It aims at the number of the round, at the treble or at the big single bed, as somebody of its level would, goes for the Shanghai and plays safe in Halve-It until one dart has hit. In Golf it goes for the double and pulls its darts after a good one.
-- **In Killer and Gotcha, it picks on nobody.** Whose life or whose points it goes for is up to chance and changes with every visit; whoever leads is a little more likely, and in Killer whoever is a killer already. In Gotcha, somebody with less than a tenth of the target score has nothing to fear from it, unless one of its darts gets there by accident. The cards say whom it is after, such as *goes for Sam*.
-- **Its seat:** after the players. With the bot, up to three players play, also as the fourth player of two teams, and up to seven in a party game; a team with the bot has no team name. Choosing X01 or a Cricket game for four players, or a party game for eight, while a bot level is set asks you to make room first. Alone with the bot, you can play Killer, too.
+- **In Killer and Gotcha, it picks on nobody.** Whose life or whose points it goes for is up to chance: it chooses anew for every visit, and stays with that player until the visit is over. Whoever leads is a little more likely, and in Killer whoever is a killer already. In Gotcha, somebody with less than a tenth of the target score has nothing to fear from it, unless one of its darts gets there by accident. The cards say whom it is after, such as *goes for Sam*.
+- **Its seat:** after the players. With the bot, up to three players play, also as the fourth player of two teams, and up to seven in a party game; a team with the bot has no team name. Alone with the bot, you can play Killer, too.
+- **Players come first.** Where four of you play X01 or a Cricket game, or eight a party game, the bot sits this game out: it stays set, plays along again as soon as a seat is free in a new game, and the new game screen says so.
+- **In a party game, somebody has to ask for it.** On the new game screen, the bot that you have set is there with its ✕, and in an automation it plays along with `bot` or `bot_level`. A party game that starts in any other way, such as with *Practice game*, goes without the bot; setting *Practice bot* before the first dart brings it in, and it stays for the party games after that.
+- **A leg against the bot has a last round** in Killer, Round the World and Gotcha, so that nobody waits for ever for a lucky dart: [the last round](#the-last-round). In a long leg, the bot also throws a little faster, from the eighth round on, and with three fifths of its pause from the 16th.
 - **Changing the level** during a match lets the bot play the new level from its next dart. Seating the bot, or sending it home with `0`, starts a new match; in a training game, where it does not play, a new level changes nothing until the next game that it plays.
 - **Its turn:** when your darts are pulled, the bot throws its three darts one by one, with the pause of *Practice bot delay* (2 seconds) before each, and they appear on the cards where they landed. Throw while it is at the board, and it throws the rest of its visit at once.
 - **How it plays:** like a player: at the triple 20 to score, along the checkout route to finish and at a [setup](#x01) where no route exists; in Cricket it closes the numbers and scores while it is behind, and in Hidden Cricket it searches for the numbers that do not show yet. With double in, it opens with a double that wins or leaves a finish for its darts, otherwise with the double 20, or with a smaller double where the double 20 would bust; with master in, it opens with the triple 20 where it does not bust. It plays the out mode and the bull mode of the leg. Without double out and without a finish, it takes the biggest bed that does not bust. It always aims at the usual checkout routes, also with *Practice personal checkout routes*, and the cards show those routes for its turn. Its darts scatter as much as those of a player of its level. [How the bot plays](how-it-works.md#bot).
@@ -489,7 +492,7 @@ Six pub classics and three games of play.autodarts.io for one to eight players, 
 - Only doubles count after that. Hitting the double of your own number makes you a killer for the rest of the leg. Before that, the doubles of the others do nothing.
 - A killer takes a life with every hit on another player's double and loses one with every hit on their own, also with a second own double in the visit that made them a killer.
 - A player without lives is out: the rest of the visit does nothing, and the turn skips them from then on.
-- The last player with a life left wins at once; later darts of the visit do not count.
+- The last player with a life left wins at once; later darts of the visit do not count. Against the bot, and among people if you want, the leg is over after 25 rounds at the latest: whoever has the most lives wins, and with as many lives a killer is ahead of the others ([the last round](#the-last-round)).
 - Killer keeps no points: `turn_changed` and `leg_won` carry the player's `lives` and whether they are a `killer` instead.
 
 ### Golf
@@ -530,7 +533,7 @@ Six pub classics and three games of play.autodarts.io for one to eight players, 
 - Every player goes round the board on their own: the numbers 1 to 20, then the bull. *Practice Round the World order* plays 1 to 20 (`ascending`, the default), 20 to 1 (`descending`) or the numbers in a new random order for every leg (`random`); the bull always comes last. A change starts a game of Round the World anew.
 - Any bed of the target completes it, and the next dart aims at the next target, also within a visit. The outer bull and the bullseye both complete the bull.
 - Every hit adds its points, a triple 3 nine of them. The tiles show the points and how many of the 21 targets each player has done.
-- The first to complete the bull wins at once; later darts of the visit do not count.
+- The first to complete the bull wins at once; later darts of the visit do not count. Against the bot, and among people if you want, the leg is over after 20 rounds at the latest: whoever has done the most targets wins ([the last round](#the-last-round)).
 
 ### Gotcha
 
@@ -541,12 +544,21 @@ Six pub classics and three games of play.autodarts.io for one to eight players, 
 - A dart that goes past the target score, leaves 1 with double or master out, or reaches the target with a dart the out mode does not take busts the visit: it counts nothing.
 - **Gotcha:** a dart that brings you to exactly another player's score sends that player back to 0. A visit that busts takes its gotchas back.
 - The tiles show every player's points and the points to go. The first to finish wins at once.
-- Unlike play.autodarts.io, Gotcha here has no round limit: *Practice max rounds* applies to X01 only, and a leg goes on until somebody finishes.
+- Among people, a leg goes on until somebody finishes, unlike on play.autodarts.io; *Practice max rounds* applies to X01 only. Against the bot, and among people if you want, up to 301 it is over after 20 rounds at the latest, and one round later for every 40 points more: whoever has the most points wins ([the last round](#the-last-round)).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/gotcha-rules-dark.png">
   <img src="images/en/gotcha-rules-light.png" alt="What a dart does in Gotcha: a dart adds its points. Past the target score, on 1 left with double or master out, or on the target with a dart that does not fit the out mode, the visit busts and counts nothing, its gotchas included. On the target with a fitting dart, the player wins the leg. Below the target, every other player on exactly the new score goes back to 0, and the next dart follows" width="460">
 </picture>
+
+### The last round
+
+Killer, Round the World and Gotcha go on until somebody has done it, which can take beginners an hour. So a leg against the bot has a last round: 25 rounds of Killer, 20 of Round the World and 20 of Gotcha up to 301. Players who hit now and then have long finished by then; a leg of two beginners ends after about a quarter of an hour at most.
+
+- **You know it from the start:** the cards show the round and how many there are. For the last rounds, the scoreboard counts them down in a banner, *3 rounds to go*, *2 rounds to go* and *Last round: whoever is ahead then wins*.
+- **Everybody throws as often:** the leg ends when the last player of the round has thrown. Then whoever is ahead wins, by the lives in Killer, the targets in Round the World or the points in Gotcha.
+- **A tie goes on:** the players at the top play extra rounds of three darts each, wherever they like, and the highest visit wins. As long as that is a tie as well, there is one more.
+- **Among people, too, if you want:** switch on *With a last round* on the new game screen or *Practice last round*, or start a game with `last_round: true`. Off by default, so your games keep their rules. A change starts one of these games anew; with the bot, there always is a last round.
 
 ## Training games
 

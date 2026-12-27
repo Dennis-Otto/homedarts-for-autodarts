@@ -298,6 +298,7 @@ export const SCOREBOARD_KEYS = {
   bullOffDistance: "switch.practice_bull_off_distance",
   teams: "switch.practice_teams",
   threeInABed: "switch.practice_three_in_a_bed",
+  lastRound: "switch.practice_last_round",
   // The bot for the new game screen, and whether darts can be entered by hand.
   botLevel: "number.practice_bot_level",
   botKind: "select.practice_bot",

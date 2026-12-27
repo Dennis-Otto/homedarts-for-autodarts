@@ -37,7 +37,6 @@ from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import KEPT_HIGHLIGHTS, MAX_KEPT, async_save_highlight
 from .manual import parse_bed
 from .moods import Feeling
-from .number import no_seat_for_the_bot
 from .pack_recording import async_generate_voice_pack
 from .party import GOLF_HOLES, GOTCHA_TARGETS, MAX_ROUNDS, PARTY_GAMES, WORLD_ORDERS
 from .positions import MAX_DISTANCE
@@ -47,7 +46,6 @@ from .practice import (
     MAX_PLAYERS,
     MAX_SETS,
     MODE_ALIASES,
-    PARTY_PLAYERS,
     ROUND_LIMIT,
     TEAM_PLAYERS,
     PracticeGame,
@@ -166,6 +164,7 @@ START_GAME_SCHEMA = vol.Schema(
             vol.Coerce(int), vol.Range(min=1, max=MAX_ROUNDS)
         ),
         vol.Optional("halve_on_miss"): cv.boolean,
+        vol.Optional("last_round"): cv.boolean,
         vol.Optional("order"): vol.In(WORLD_ORDERS),
         vol.Optional("target_score"): vol.All(
             vol.Coerce(int), vol.Range(min=GOTCHA_TARGETS[0], max=GOTCHA_TARGETS[1])
@@ -670,7 +669,7 @@ def _check_players(
 ) -> None:
     """Every player needs a name of their own, party games take eight players
     and the others four, Killer needs two players and teams four players of X01
-    or a Cricket game; the bot takes a seat of its own."""
+    or a Cricket game; a bot that plays has a seat of its own."""
     seen: set[str] = set()
     for name in names or []:
         key = name.strip().casefold()
@@ -690,10 +689,7 @@ def _check_players(
             translation_placeholders={"count": str(seats)},
         )
     count = len(names) if names else min(players, seats)
-    if bot:
-        if count >= seats:
-            raise no_seat_for_the_bot(seats)
-        count += 1
+    count += bot
     if game == "killer" and count < 2:
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="killer_players"
@@ -779,20 +775,21 @@ def async_setup_services(hass: HomeAssistant) -> None:
         level, adapts = _bot(call), call.data.get("bot") == ADAPTIVE
         if level is not None:
             _check_level(level)
-        named = adapts or level is not None
-        if not named and game in PARTY_GAMES and len(names or []) == PARTY_PLAYERS:
-            # Eight players take every seat: the bot of the last game stays away.
-            level = 0
-        # The bot sits the training games out.
-        with_bot = seats_of(game) > 0 and (
-            adapts or bool(practice.bot_level if level is None else level)
-        )
+        people = len(names) if names else practice.humans
+        wanted = adapts or bool(level)
+        if level is None and game not in PARTY_GAMES:
+            # One that is set plays X01 and Cricket; in a party game, nobody gets it
+            # unasked.
+            wanted = wanted or practice.bot_level > 0
+        # Players come first: the bot sits a game out that they fill, and the training
+        # games.
+        with_bot = wanted and people < seats_of(game)
         _check_players(
             game, names, practice.humans, call.data.get("teams") is True, with_bot
         )
         paired = game.isdigit() or game in CRICKET_GAMES
         # The bot's seat, after the players, has a start score, too.
-        seats = (len(names) if names else practice.humans) + int(with_bot)
+        seats = people + int(with_bot)
         _check_starts(
             call.data.get("start_scores"),
             seats,
@@ -825,6 +822,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             bot_adapts=adapts,
             bot_mood=call.data.get("bot_mood"),
             halve_on_miss=call.data.get("halve_on_miss"),
+            last_round=call.data.get("last_round"),
             order=call.data.get("order"),
             target_score=call.data.get("target_score"),
         )

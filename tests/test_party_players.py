@@ -92,15 +92,15 @@ async def test_eight_named_players_start_killer_and_x01_refuses_a_fifth(
     # Without names, X01 takes the first four of the party.
     await hass.services.async_call(DOMAIN, "start_game", {"game": "501"}, blocking=True)
     assert practice.game == 501 and practice.humans == 4
-    # The bot needs a seat of its own, which four players leave none of.
+    # The bot needs a seat of its own, which four players leave none of: it sits out.
     await hass.services.async_call(
         DOMAIN, "start_game", {"game": "shanghai", "players": NAMES}, blocking=True
     )
-    with pytest.raises(ServiceValidationError) as error:
-        await hass.services.async_call(
-            DOMAIN, "start_game", {"game": "501", "bot_level": 60}, blocking=True
-        )
-    assert error.value.translation_key == "bot_seat"
+    await hass.services.async_call(
+        DOMAIN, "start_game", {"game": "501", "bot_level": 60}, blocking=True
+    )
+    assert practice.humans == 4 and practice.bot_seat is None
+    assert practice.bot_level == 60
 
 
 async def test_the_players_number_takes_eight_for_party_games_only(

@@ -115,6 +115,7 @@ OPTIONS = (
     "manual_entry",
     "three_in_a_bed",
     "bermuda_halve_on_miss",
+    "last_round",
 )
 # The games to choose from, as the practice game select and start_game offer them.
 GAME_OPTIONS = (*(str(game) for game in GAMES), *CRICKET_GAMES, *PARTY_GAMES, *DRILLS)
@@ -345,6 +346,11 @@ class PracticeGame:
         # darts. It takes the last seat in every game but the training games.
         self.bot_level = 0
         self.bot_delay = DEFAULT_DELAY
+        # Whether it has a seat in the match: players come first, and where they take
+        # them all, it sits the match out. In the party games, somebody has to invite
+        # it: a bot left over from X01 joins none unasked.
+        self.bot_sits = False
+        self.bot_invited = False
         # A bot that adapts to the players, see rival.py: its level is the one that it
         # plays now, and changes with their visits.
         self.bot_adapts = False
@@ -363,6 +369,8 @@ class PracticeGame:
         # Bermuda halves the score of a visit without a hit, as play.autodarts.io
         # does; Round the World goes round in an order; Gotcha counts up to this.
         self.bermuda_halve_on_miss = True
+        # Whether the open games also have a last round among people, see OpenGame.
+        self.last_round = False
         self.round_the_world_order = ASCENDING
         self.gotcha_target = GOTCHA_TARGET
         # The bull-off before a match of several players, while it runs.
@@ -526,6 +534,15 @@ class PracticeGame:
         slots = self.mode.slots()
         self.players = [Player.restored(player, slots) for player in players]
         last = len(self.players) - 1
+        # Up to version 2.23, the store didn't say whether the bot had a seat: it had one
+        # in X01 and Cricket, and none in a party game.
+        sits = saved.get("bot_sits")
+        self.bot_sits = (
+            sits
+            if isinstance(sits, bool)
+            else self.bot_level > 0 and self.mode.bot and self.mode.party is None
+        )
+        self.bot_invited = saved.get("bot_invited") is True
         self.current = bounded_count(saved.get("current"), 0, last, 0)
         self.leg_visits = bounded_count(saved.get("leg_visits"), 0, 10**6, 0)
         self.starter = bounded_count(saved.get("starter"), 0, last, 0)
@@ -652,6 +669,8 @@ class PracticeGame:
             "three_in_a_bed": self.three_in_a_bed,
             "bot_level": self.bot_level,
             "bot_delay": self.bot_delay,
+            "bot_sits": self.bot_sits,
+            "bot_invited": self.bot_invited,
             "rival": {
                 "adapts": self.bot_adapts,
                 "tries": self.bot_tries,
@@ -661,6 +680,7 @@ class PracticeGame:
             "golf_holes": self.golf_holes,
             "count_up_rounds": self.count_up_rounds,
             "bermuda_halve_on_miss": self.bermuda_halve_on_miss,
+            "last_round": self.last_round,
             **{rule: getattr(self, rule) for rule in PARTY_RULES},
             "drawn": own["drawn"],
             "doubles": self.doubles.stored(),
@@ -702,14 +722,21 @@ class PracticeGame:
 
     # -- settings --------------------------------------------------------------
 
-    def play(self, game: int | str, players: int | None = None) -> None:
+    def play(
+        self, game: int | str, players: int | None = None, bot: bool | None = None
+    ) -> None:
         """Start a match of X01, a Cricket or party game, or a training game,
         with this many players besides the bot or as many as before.
 
-        0 stops playing.
+        `bot` says whether somebody asked for the bot, which a party game needs to have
+        it; where nobody says anything, it stays in the party games once it is there. 0
+        stops playing.
         """
         self._resume()
         humans = self.humans if players is None else players
+        if bot is None:
+            bot = self.bot_invited and self.mode.party is not None
+        self.bot_invited = bot
         self.mode = self._mode(game, humans)
         # The bot joins the games it plays, and leaves the others.
         self.set_players(humans)
@@ -785,12 +812,19 @@ class PracticeGame:
         return PARTY_PLAYERS if self.mode.party_seats else MAX_PLAYERS
 
     def set_players(self, count: int) -> None:
-        """Players besides the bot; the bot takes a seat of its own after them."""
+        """Players besides the bot; the bot takes a seat of its own after them, if they
+        leave it one."""
         self._resume()
-        bot = int(self._bot_plays())
-        humans = min(bounded_count(count, 1, PARTY_PLAYERS, 1), self.seats - bot)
-        self.players = [Player() for _ in range(humans + bot)]
+        humans = min(bounded_count(count, 1, PARTY_PLAYERS, 1), self.seats)
+        self.bot_sits = self._bot_joins(humans)
+        self.players = [Player() for _ in range(humans + self.bot_sits)]
         self.new_match()
+
+    def _bot_joins(self, humans: int) -> bool:
+        """Whether the bot plays the game with so many players: once it has a level, if
+        they leave it a seat, and in a party game if somebody invited it."""
+        invited = self.bot_invited or self.mode.party is None
+        return self.bot_level > 0 and self.mode.bot and invited and humans < self.seats
 
     def set_bot(self, level: int) -> None:
         """The bot's level, 0 without the bot, which it keeps from now on. A bot that
@@ -799,20 +833,28 @@ class PracticeGame:
         self._resume()
         if not valid_level(level):
             return
-        humans, playing = self.humans, self._bot_plays()
+        new = not self.bot_level
         self.bot_adapts, self.bot_level = False, level
-        if self._bot_plays() != playing:
-            self.set_players(humans)
+        self._bot_comes(new)
 
     def adapt_bot(self) -> None:
         """A bot that adapts to the players from now on. Like a new level, it starts a
         new match only where the bot joins the game."""
         self._resume()
-        humans, playing = self.humans, self._bot_plays()
+        new = not self.bot_level
         self.bot_adapts = True
         self._meet()
-        if self._bot_plays() != playing:
-            self.set_players(humans)
+        self._bot_comes(new)
+
+    def _bot_comes(self, new: bool) -> None:
+        """Another bot is set, or none any more. One that nobody had set before, or that
+        comes before the first dart, joins the game being played, also a party game; one
+        that sits the match out goes on doing so."""
+        comes = self.bot_level > 0 and (new or self.fresh)
+        self.bot_invited = self.bot_invited or comes
+        joins = self._bot_joins(self.humans)
+        if joins != self.bot_sits and (comes or self.bot_sits):
+            self.set_players(self.humans)
 
     def set_mood(self, mood: str) -> None:
         """How the bot that adapts plays against its players, also for the next one."""
@@ -1207,16 +1249,11 @@ class PracticeGame:
         """The name of the player in a seat; the bot has none of its own."""
         return None if index == self.bot_seat else self.names[index] or None
 
-    def _bot_plays(self) -> bool:
-        """The bot plays X01, the Cricket and the party games once it has a level."""
-        return self.bot_level > 0 and self.mode.bot
-
     @property
     def bot_seat(self) -> int | None:
         """The bot's seat, the last one, while it plays."""
-        if not self._bot_plays() or len(self.players) < 2:
-            return None
-        return len(self.players) - 1
+        plays = self.bot_sits and self.mode.bot and len(self.players) > 1
+        return len(self.players) - 1 if plays else None
 
     @property
     def bot_up(self) -> bool:
@@ -1286,8 +1323,9 @@ class PracticeGame:
     @property
     def bot_pause(self) -> float:
         """The seconds before the bot's next dart: whoever has hardly ever thrown takes
-        a little more time."""
-        return self.bot_delay * (SLOWER if self.bot_level < STEADY else 1)
+        a little more time, and in a long leg of a party game a little less."""
+        slower = SLOWER if self.bot_level < STEADY else 1
+        return self.bot_delay * slower * self.mode.pace
 
     def _teamed(self) -> bool:
         """Four players of X01 or a Cricket game play as two teams."""

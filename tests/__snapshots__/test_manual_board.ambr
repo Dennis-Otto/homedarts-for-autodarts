@@ -32,6 +32,7 @@
     'manual_0123456789abcdef0123456789abcdef_practice_golf_holes': 'select.garage_practice_golf_holes | config | enabled | - | - | - | practice_golf_holes | named',
     'manual_0123456789abcdef0123456789abcdef_practice_gotcha_target': 'number.garage_practice_gotcha_target_score | config | enabled | - | - | - | practice_gotcha_target | named',
     'manual_0123456789abcdef0123456789abcdef_practice_in_mode': 'select.garage_practice_in_mode | config | enabled | - | - | - | practice_in_mode | named',
+    'manual_0123456789abcdef0123456789abcdef_practice_last_round': 'switch.garage_practice_last_round | config | enabled | - | - | - | practice_last_round | named',
     'manual_0123456789abcdef0123456789abcdef_practice_legs': 'number.garage_practice_legs_per_set | config | enabled | - | - | - | practice_legs | named',
     'manual_0123456789abcdef0123456789abcdef_practice_legs_played': 'sensor.garage_practice_legs_played | - | enabled | - | - | total | practice_legs_played | named',
     'manual_0123456789abcdef0123456789abcdef_practice_max_rounds': 'number.garage_practice_max_rounds | config | enabled | - | - | - | practice_max_rounds | named',

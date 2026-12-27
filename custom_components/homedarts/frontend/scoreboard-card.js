@@ -1965,7 +1965,8 @@ export function scoreboardCard(PadCard) {
     // The game that ended once more, or null while one runs and where the card offers none.
     _rematch() {
       const games = this._lobbyGames().flatMap((group) => group.games);
-      return rematchChoice(this._board(), games);
+      const played = this._state("practice")?.attributes?.scores;
+      return rematchChoice(this._board(), games, Array.isArray(played) && played.some((score) => score?.bot));
     }
 
     // The game, the players and the rules as the board has them now.
@@ -1990,6 +1991,7 @@ export function scoreboardCard(PadCard) {
         bull_off_distance: on("bullOffDistance"),
         teams: on("teams"),
         three_in_a_bed: !this._state("threeInABed") || on("threeInABed"),
+        last_round: on("lastRound"),
         starts: this._startIds().map((id) => {
           const start = Number(this._hass.states[id]?.state);
           return Number.isInteger(start) ? start : 0;
@@ -2204,6 +2206,7 @@ export function scoreboardCard(PadCard) {
         entry: this._entry(),
         distance: Boolean(this._ids.bullOffDistance),
         bed: Boolean(this._ids.threeInABed),
+        lastRound: Boolean(this._ids.lastRound),
       };
       this._starting = true;
       try {
@@ -2725,6 +2728,7 @@ export function scoreboardCard(PadCard) {
           distance: Boolean(this._ids.bullOffDistance),
           teams: Boolean(this._ids.teams),
           bed: Boolean(this._ids.threeInABed),
+          lastRound: Boolean(this._ids.lastRound),
           detectionOff: this._detectionOff(),
           boardError: ERROR_STATUSES.includes(statusText),
           starting: Boolean(this._starting),

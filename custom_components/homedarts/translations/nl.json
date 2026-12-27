@@ -489,6 +489,9 @@
       },
       "practice_bermuda_halve_on_miss": {
         "name": "Oefenspel Bermuda halveren zonder treffer"
+      },
+      "practice_last_round": {
+        "name": "Oefenspel laatste ronde"
       }
     },
     "select": {
@@ -1217,9 +1220,6 @@
     "invalid_bot_level": {
       "message": "Het botniveau is 0 (geen bot) of een 3-dart-gemiddelde van 5 tot 120."
     },
-    "bot_seat": {
-      "message": "Met de bot spelen maximaal {count} spelers: de bot neemt een eigen plaats in."
-    },
     "too_many_players": {
       "message": "Dit spel neemt maximaal {count} spelers; partyspellen tot acht."
     },
@@ -1769,6 +1769,10 @@
         "halve_on_miss": {
           "name": "Bermuda halveren",
           "description": "Bermuda: een beurt zonder treffer halveert de punten, zoals op play.autodarts.io. Uit houdt de punten."
+        },
+        "last_round": {
+          "name": "Laatste ronde",
+          "description": "Killer, Round the World en Gotcha: wie na een laatste ronde voor staat, wint de leg, zodat die nooit te lang duurt. Tegen de bot heeft een leg er altijd een."
         },
         "order": {
           "name": "Round the World-volgorde",

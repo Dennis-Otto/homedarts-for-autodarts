@@ -238,6 +238,7 @@ const moment = (event, state, ui) => {
 - **`ui.alone`** is `true` on a second screen, where no scene is to be seen. What your scene shows by itself needs a moment there.
 - **`trick`** is a small surprise for everybody, such as three doubles or 26 once more: `event.trick` is its name, `event.mood` says whether it cheers, jokes or teases, `event.timesAll` how often it has come this evening, so that a gag can grow, and `` ui.t(`trick_${event.trick}`) `` is its title in the language of the user. Chance and the settings of the user have decided already: what reaches you is wanted. Where you return `undefined`, the sticker of the card shows, so begin with the few that fit your world.
 - **The bot goes along with its players.** `player.rival` says who the bot is, whether it adapts and in which mood, whether it has just sped up or slackened, and whether it stands a step closer to the board; `player.bot` is the level that it plays now. While it is at the board in a party game, `game.aim` has the bed of its next dart alone, and in Killer and Gotcha, `rival.after` is the seat of the player whom it goes for. The events `bot_pace` and `bot_closer` tell when that changes: small ones, for a wink of your scene and no moment of their own.
+- **A leg can have a last round.** Killer, Round the World and Gotcha carry `game.round` and `game.rounds` then, as they always do against the bot: say it once only three are left, as the card does in a banner. After a tie, `game.playoff` is true: the game stands still, and the highest visit wins, whose points are in `visit.scored`.
 - **A best of the board belongs to the visit or the leg that sets it.** `state.visit.events` has a `personal_best` beside the 180, so say both in one line and answer with `best: true`. Without that, the card shows a small line behind your moment. Once the next player is at the board, nobody is asked for a best any more.
 - **The films of a user come first.** Somebody who has a film for the 180 sees that one, with every skin.
 
@@ -1342,6 +1343,11 @@ export interface KillerGame extends PartyBase {
   phase: "choose" | "play";
   /** While the numbers are chosen: the number of the dart in the board, when somebody else has it and it picks nothing. */
   taken: BoardNumber | null;
+  /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
+  round?: number;
+  rounds?: number;
+  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  playoff: boolean;
 }
 
 interface ScorecardValues {
@@ -1391,6 +1397,11 @@ export interface RoundTheWorldGame extends PartyBase {
   next: RoundTheWorldPlayer | null;
   /** How many targets there are: 21. */
   targets: number;
+  /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
+  round?: number;
+  rounds?: number;
+  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  playoff: boolean;
 }
 
 interface GotchaValues {
@@ -1414,6 +1425,11 @@ export interface GotchaGame extends PartyBase {
   /** 101 to 1001. */
   goal: number;
   out: "straight" | "double" | "master";
+  /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
+  round?: number;
+  rounds?: number;
+  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  playoff: boolean;
 }
 
 /* --- Training games ---------------------------------------------------------------------------- */
@@ -3086,6 +3102,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "lowestWins": false,
     "phase": "play",
     "taken": null,
+    "playoff": false,
     "id": "1",
     "name": "Killer",
     "sides": [
@@ -3734,6 +3751,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "target": "5",
     "lowestWins": false,
     "targets": 21,
+    "playoff": false,
     "id": "1",
     "name": "Round the World",
     "sides": [
@@ -3827,6 +3845,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "lowestWins": false,
     "goal": 101,
     "out": "double",
+    "playoff": false,
     "id": "1",
     "name": "Gotcha",
     "sides": [

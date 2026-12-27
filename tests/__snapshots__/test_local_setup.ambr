@@ -62,6 +62,7 @@
     'board-1_practice_golf_holes': 'select.autodarts_board_practice_golf_holes | config | enabled | - | - | - | practice_golf_holes | named',
     'board-1_practice_gotcha_target': 'number.autodarts_board_practice_gotcha_target_score | config | enabled | - | - | - | practice_gotcha_target | named',
     'board-1_practice_in_mode': 'select.autodarts_board_practice_in_mode | config | enabled | - | - | - | practice_in_mode | named',
+    'board-1_practice_last_round': 'switch.autodarts_board_practice_last_round | config | enabled | - | - | - | practice_last_round | named',
     'board-1_practice_legs': 'number.autodarts_board_practice_legs_per_set | config | enabled | - | - | - | practice_legs | named',
     'board-1_practice_legs_played': 'sensor.autodarts_board_practice_legs_played | - | enabled | - | - | total | practice_legs_played | named',
     'board-1_practice_manual_entry': 'switch.autodarts_board_practice_manual_entry | config | enabled | - | - | - | practice_manual_entry | named',

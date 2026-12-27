@@ -35,12 +35,14 @@ from .party import (
     Gotcha,
     HalveIt,
     Killer,
+    OpenGame,
     PartyGame,
     RoundsGame,
     RoundTheWorld,
     Shanghai,
     Visit,
     golf_strokes,
+    thrown_points,
 )
 from .scoring import DOUBLE
 
@@ -89,8 +91,16 @@ class Goal(NamedTuple):
 
 
 def skill_of(party: PartyGame) -> str:
-    """What the level of the bot goes by in the game."""
-    return DOUBLES if isinstance(party, Killer) else POINTS
+    """What the level of the bot goes by in the game, and in its extra rounds."""
+    return DOUBLES if isinstance(party, Killer) and not party.tied else POINTS
+
+
+def throws_points(party: PartyGame) -> bool:
+    """Whether nothing but the points of the visit count: in Count-Up, and in the extra
+    rounds of a game that otherwise lasts until somebody has done it."""
+    return isinstance(party, CountUp) or (
+        isinstance(party, OpenGame) and bool(party.tied)
+    )
 
 
 # -- a number --------------------------------------------------------------------
@@ -207,7 +217,8 @@ def _choose(weights: Mapping[int, float], players: int, seed: str) -> int:
 
 
 def _killer_goal(party: Killer, seat: int, result: Visit, seed: str) -> Goal | None:
-    """Pick a number, then the own double, then those of the others."""
+    """Pick a number, then the own double, then the one of somebody else, who stays the
+    same until the end of the visit unless the leg goes on without them."""
     if party.choosing:
         # The one dart of the visit that counts.
         free = [number for number in range(1, 21) if number not in party.numbers]
@@ -219,10 +230,12 @@ def _killer_goal(party: Killer, seat: int, result: Visit, seed: str) -> Goal | N
         return None
     if not result.killers[seat]:
         return Goal(f"D{result.numbers[seat]}")
+    # By how they stood before the visit: what its darts change is no reason to turn to
+    # somebody else.
     others = {
-        other: lives * (DANGER if result.killers[other] else 1)
-        for other, lives in enumerate(result.lives)
-        if other != seat and lives
+        other: party.lives[other] * (DANGER if party.killers[other] else 1)
+        for other in party.playing(result)
+        if other != seat
     }
     after = _choose(others, party.players, seed)
     return Goal(f"D{result.numbers[after]}", after)
@@ -244,24 +257,38 @@ def _way(points: int, darts: int, trebles: bool) -> str | None:
     return {25: "25", 50: "BULL"}.get(points)
 
 
+def _within_reach(
+    party: Gotcha, seat: int, points: Sequence[int], darts: int, level: float
+) -> dict[int, str]:
+    """Everybody whom the next darts can send back, with the bed for the first of them;
+    nobody where a finish is near, which is worth more."""
+    if checkout(party.left(points[seat]), darts, party.out_mode):
+        return {}
+    return {
+        other: way
+        for other, theirs in enumerate(points)
+        if theirs > points[seat]
+        and theirs * WORTH_IT >= party.goal
+        and (way := _way(theirs - points[seat], darts, level >= TREBLES_FROM))
+    }
+
+
 def _gotcha_goal(
-    party: Gotcha, seat: int, result: Visit, darts: int, level: float, seed: str
+    party: Gotcha, seat: int, darts: list[dict[str, Any]], level: float, seed: str
 ) -> Goal:
-    """The finish where it is near, somebody who can be sent back, or points."""
-    points = result.points
+    """The finish where it is near, somebody who can be sent back, or points. Whoever it
+    has chosen in the visit stays the same as long as its darts can reach them."""
+    after, ways, points = None, {}, party.points
+    for thrown in range(len(darts) + 1):
+        points = party.visit(seat, darts[:thrown]).points
+        ways = _within_reach(party, seat, points, BOT_DARTS - thrown, level)
+        if after not in ways:
+            weights = {other: points[other] for other in ways}
+            after = _choose(weights, len(points), seed) if ways else None
+    if after is not None:
+        return Goal(ways[after], after)
     left = party.left(points[seat])
-    if not checkout(left, darts, party.out_mode):
-        ways = {
-            other: way
-            for other, theirs in enumerate(points)
-            if theirs > points[seat]
-            and theirs * WORTH_IT >= party.goal
-            and (way := _way(theirs - points[seat], darts, level >= TREBLES_FROM))
-        }
-        if ways:
-            after = _choose({other: points[other] for other in ways}, len(points), seed)
-            return Goal(ways[after], after)
-    return Goal(x01_aim(left, darts, party.out_mode))
+    return Goal(x01_aim(left, BOT_DARTS - len(darts), party.out_mode))
 
 
 # -- every game ------------------------------------------------------------------
@@ -282,14 +309,15 @@ def goal(
     left = BOT_DARTS - len(darts)
     if not left or result.won is not None or result.bust:
         return None
+    if throws_points(party):
+        # As in X01.
+        return Goal("T20")
     if isinstance(party, Killer):
         return _killer_goal(party, seat, result, seed)
     if isinstance(party, Gotcha):
-        return _gotcha_goal(party, seat, result, left, level, seed)
+        return _gotcha_goal(party, seat, darts, level, seed)
     target = party.live_target(seat, result)
-    if target is None:
-        # Count-Up is about points, as X01 is.
-        return Goal("T20")
+    assert target is not None
     if target in TARGET_BEDS:
         return Goal(TARGET_BEDS[target])
     if isinstance(party, RoundTheWorld):
@@ -301,6 +329,8 @@ def goal(
 def at_a_double(party: PartyGame, seat: int, darts: list[dict[str, Any]]) -> bool:
     """Whether the next dart is one at a double: the finish of Gotcha, and the round of
     Halve-It and Bermuda for any double. Killer is about nothing else, see skill_of."""
+    if throws_points(party):
+        return False
     result = party.visit(seat, darts)
     if isinstance(party, Gotcha):
         left = party.left(result.points[seat])
@@ -314,10 +344,10 @@ def effort(party: PartyGame, seat: int, darts: list[dict[str, Any]]) -> Effort |
     whether it got the player nowhere. None for a dart that picks a number."""
     if not darts or party.choosing:
         return None
-    result = party.visit(seat, darts)
-    scored = result.points[seat] - party.points[seat]
-    if isinstance(party, CountUp):
+    if throws_points(party):
+        scored = thrown_points(darts)
         return Effort(points=scored, left=NO_END, nowhere=not scored)
+    result = party.visit(seat, darts)
     if isinstance(party, Gotcha):
         return _gotcha_effort(party, seat, darts, result)
     if isinstance(party, Killer):
@@ -373,7 +403,9 @@ def _gotcha_effort(
 
 
 def ending(party: PartyGame) -> bool:
-    """Whether the end of the leg is near for somebody."""
+    """Whether the end of the leg is near for somebody, or its last round is."""
+    if isinstance(party, OpenGame) and party.nearly_over:
+        return True
     if isinstance(party, Killer):
         # Somebody has one life left, or is out already.
         return min(party.lives) <= 1

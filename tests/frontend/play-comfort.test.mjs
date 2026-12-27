@@ -888,10 +888,11 @@ test("the new game screen seats the bot at its level", () => {
     20,
   );
   assert.equal(lobbyChange(choice, "bot", "unknown").bot, 60);
-  // With the bot, three players at most; four players leave no seat for it.
-  let full = { ...choice, players: ["A", "B", "C"], starts: [0, 0, 0] };
-  assert.deepEqual(lobbyChange(full, "add", "D").players, ["A", "B", "C"]);
-  full = lobbyChange({ ...full, bot: 0 }, "add", "D");
+  // People come first: a fourth player takes the seat of the bot, which stays set for the
+  // next game, and four of them leave no seat for a new one.
+  let full = lobbyChange({ ...choice, players: ["A", "B", "C"], starts: [0, 0, 0] }, "add", "D");
+  assert.deepEqual([full.players, full.bot, startGameData(full).bot], [["A", "B", "C", "D"], 60, "adaptive"]);
+  full = { ...full, bot: 0 };
   assert.equal(lobbyChange(full, "bot", "add").bot, 0);
   // Three players and the bot make two teams.
   const teams = { ...choice, bot_adapts: false, players: ["A", "B", "C"], starts: [0, 0, 0], teams: true };

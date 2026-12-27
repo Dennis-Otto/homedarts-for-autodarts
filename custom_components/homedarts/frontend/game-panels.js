@@ -16,8 +16,10 @@ import {
   hearts,
   highestCheckout,
   legWinners,
+  OPEN_GAMES,
   over,
   playerName,
+  pointsDecide,
   SCORECARD_GAMES,
   targetText,
   upScore,
@@ -181,6 +183,16 @@ function legNote(game, ui) {
   return note(`${playerName(ui, winner, true)} · ${shot}`, "won");
 }
 
+// The last rounds of a game that otherwise lasts until somebody has done it, counted down
+// before they are thrown; nothing in the other games, whose rounds are part of the game.
+const COUNTED_DOWN = 3;
+function endNote(party, t) {
+  if (over(party) || !party.rounds || party.playoff || !OPEN_GAMES.includes(party.kind)) return "";
+  const left = party.rounds - party.round + 1;
+  if (left > COUNTED_DOWN) return "";
+  return left > 1 ? fill(t("rounds_left"), { count: left }) : t("final_round");
+}
+
 // What the player at the board aims at in a party game.
 function partyNote(party, ui) {
   const { t } = ui;
@@ -197,6 +209,7 @@ function partyNote(party, ui) {
     const prey = botHunts(party, ui);
     return bedChips(ui, [party.bot.aim]) + (prey ? ` ${note(prey, "hunt")}` : "");
   }
+  if (pointsDecide(party)) return note(t("playoff_points"));
   if (party.target) return `<span class="bed">${escapeHtml(targetText(ui, party.target))}</span>`;
   if (current?.left !== null && current?.left !== undefined) return note(fill(t("gotcha_left"), { points: current.left }));
   if (killer && current?.killer) return note(t("killer_hunt"));
@@ -236,6 +249,7 @@ function partyPlayers(party, ui) {
         killer && score.killer && !out ? t("party_killer") : "",
         killer && out ? t("out") : "",
         score.progress === null ? "" : `${score.progress}/${WORLD_TARGETS}`,
+        score.thrown === null ? "" : `${score.thrown} ${t("drill_points")}`,
         // The points to go of the others; the winner has none.
         !score.left || active ? "" : fill(t("gotcha_left"), { points: score.left }),
       ],
@@ -810,17 +824,19 @@ export function scoreboardHtml(view, ui) {
         x01: () => playerTiles(x01Tiles(game, ui), ui),
       }[view.mode];
   // What the players have to know before they throw stands in the banner, large enough to read
-  // from there: that a tie plays the leg again, and that they may step closer, as the bot does.
+  // from there: that a tie plays the leg again, that the leg ends soon, and that they may step
+  // closer, as the bot does, which stands beside the round while the leg ends.
   const tied = game.tied && !over(game);
   const closer = closerNote(game, t);
+  const ends = view.mode === "party" ? endNote(game, t) : "";
   return {
     title: { cricket: cricketTitle(t, game.kind), party: t(`party_${game.kind}`) }[view.mode] ??
       `${t("practice")} ${game.game ?? ""}`.trim(),
-    meta: [round, hint ? t(hint) : "", ...(view.mode === "x01" ? x01Rules(game, t) : []), ...matchFormat(game, t)]
+    meta: [round, ends && closer, hint ? t(hint) : "", ...(view.mode === "x01" ? x01Rules(game, t) : []), ...matchFormat(game, t)]
       .filter(Boolean)
       .join(" · "),
-    banner: tied ? t("leg_tied") : over(game) ? winnerText(game, ui) : closer,
-    bannerKind: tied ? "rethrow" : closer ? "closer" : "",
+    banner: tied ? t("leg_tied") : over(game) ? winnerText(game, ui) : ends || closer,
+    bannerKind: tied ? "rethrow" : ends || closer ? "closer" : "",
     main: main(),
   };
 }
@@ -887,7 +903,7 @@ export function livePanel(view, ui) {
     const killer = party.kind === "killer";
     return {
       title: t(`party_${party.kind}`),
-      meta: [closerNote(party, t), partyRound(party, t), match ? turn(party) : ""].filter(Boolean).join(" · "),
+      meta: [closerNote(party, t), partyRound(party, t), endNote(party, t), match ? turn(party) : ""].filter(Boolean).join(" · "),
       big: killer ? (party.phase === "choose" ? "?" : String(current?.number ?? "–")) : String(party.points),
       route:
         party.winner !== null

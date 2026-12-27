@@ -184,6 +184,7 @@ test("the choice starts from what the board has set, with every name once", () =
     bull_off: false,
     bull_off_distance: false,
     three_in_a_bed: true,
+    last_round: false,
     bot_mood: "even",
     tournament: false,
     format: "round_robin",
@@ -534,7 +535,7 @@ test("a party game takes eight players, and in X01 the others sit out", () => {
   assert.equal(players(party.card).length, 8);
 });
 
-test("the bot takes the last of the eight seats of a party game, and the second one of Killer", () => {
+test("the bot takes a free seat of a party game, and leaves it to a player who comes", () => {
   const { hass, card } = setup();
   tap(card, ".lobby-toggle");
   lobbyTap(card, "game", "killer");
@@ -544,16 +545,54 @@ test("the bot takes the last of the eight seats of a party game, and the second 
   // One player and the bot are a match, with its format.
   assert.deepEqual([$(card, ".lobby-hint"), $(card, ".lobby .start").disabled], [null, false]);
   assert.ok($(card, ".stepper"));
+  const bot = () => $(card, ".lobby-player.bot").className;
   for (let index = 0; index < 6; index += 1) lobbyTap(card, "guest");
-  assert.deepEqual([players(card).length, $(card, ".lobby-name").disabled], [8, true]);
-  assert.equal(text(card, ".lobby-hint"), "7 players at most.");
-  // In X01, three play with it.
+  assert.deepEqual([$$(card, ".lobby-hint").length, bot()], [0, "lobby-player bot"]);
+  assert.match(text(card, ".lobby-who"), /, Bot$/);
+  // The eighth player takes the last seat: the bot sits this game out, and the page says so.
+  lobbyTap(card, "guest");
+  const rests = "All 8 seats are taken: the bot sits this game out and is back for the next one.";
+  assert.deepEqual([players(card).length, $(card, ".lobby-name").disabled], [9, true]);
+  assert.deepEqual([$$(card, ".lobby-hint").map((hint) => hint.textContent), bot()], [[rests], "lobby-player bot resting"]);
+  assert.doesNotMatch(text(card, ".lobby-who"), /Bot/);
+  // In X01, four of them play, and the bot sits out just the same.
   lobbyTap(card, "game", "501");
-  assert.equal(text(card, ".lobby-hint"), "501 is for 3: the others sit out.");
+  assert.deepEqual(
+    $$(card, ".lobby-hint").map((hint) => hint.textContent),
+    ["501 is for 4: the others sit out.", rests.replace("8", "4")]
+  );
   lobbyTap(card, "game", "killer");
   lobbyTap(card, "start");
+  // It stays set for the next game.
   const [, , data] = started(hass)[0];
-  assert.deepEqual([data.players.length, data.bot, data.bot_mood], [7, "adaptive", "even"]);
+  assert.deepEqual([data.players.length, data.bot, data.bot_mood], [8, "adaptive", "even"]);
+});
+
+test("the games that last until somebody has done it offer a last round to people among themselves", async () => {
+  const games = { state: "501", attributes: { options: ["501", "killer", "round_the_world", "gotcha"] } };
+  const { hass, card } = setup({ "select.practice_game": games, "switch.practice_last_round": "off" });
+  tap(card, ".lobby-toggle");
+  assert.equal(options(card).some(([option]) => option === "last_round"), false);
+  for (const game of ["killer", "round_the_world", "gotcha"]) {
+    lobbyTap(card, "game", game);
+    assert.deepEqual(options(card).filter(([option]) => option === "last_round"), [["last_round", "false"]]);
+  }
+  assert.equal(text(card, '[data-value="last_round"]'), "With a last round");
+  // Against the bot, a leg always has one, so there is nothing to choose.
+  lobbyTap(card, "bot", "add");
+  assert.equal(options(card).some(([option]) => option === "last_round"), false);
+  lobbyTap(card, "bot", "remove");
+  lobbyTap(card, "toggle", "last_round");
+  lobbyTap(card, "start");
+  assert.equal(started(hass)[0][2].last_round, true);
+  await settle();
+  // The board has it from now on; one without the switch hears nothing of it.
+  const chosen = { game: "gotcha", players: ["A", "B"] };
+  assert.equal(startGameData(lobbyChoice({ ...chosen, names: ["A", "B"], players: 2, last_round: true }, ["gotcha"]), { lastRound: true }).last_round, true);
+  assert.equal(startGameData(chosen, { lastRound: true }).last_round, false);
+  assert.equal("last_round" in startGameData(chosen), false);
+  assert.equal("last_round" in startGameData({ ...chosen, game: "golf" }, { lastRound: true }), false);
+  assert.equal("last_round" in startGameData({ ...chosen, bot: 40 }, { lastRound: true }), false);
 });
 
 test("Killer asks for two players, and training games take the first player only", () => {
@@ -1486,10 +1525,12 @@ test("a fair start without averages leaves everybody at the game's score", () =>
 });
 
 test("players who rest get no fair start and count for nobody", () => {
-  let choice = fairChoice({ names: ["Lea", "Sam", "Kim", "Alex"], bot: 40 });
-  // The bot takes the fourth seat, so Alex rests, and Kim is the strongest player.
-  choice = lobbyChange(choice, "toggle", "fair_start");
-  assert.deepEqual([choice.starts, choice.botStart], [[170, 330, 0, 0], 450]);
+  // Four people leave the bot no seat, and Alex comes fifth, so Kim is the strongest player.
+  const names = ["Lea", "Sam", "Kim", "Max"];
+  const choice = lobbyChange(fairChoice({ names, bot: 120 }), "toggle", "fair_start");
+  const five = lobbyChange({ ...choice, fair_start: false, players: [...names, "Alex"], starts: [0, 0, 0, 0, 0] }, "toggle", "fair_start");
+  assert.deepEqual([choice.starts, choice.botStart], [[170, 330, 0, 0], 0]);
+  assert.deepEqual([five.starts, five.botStart], [[170, 330, 0, 0, 0], 0]);
 });
 
 test("the bot plays a fair start by its level, and its score goes with the start", () => {
@@ -1574,9 +1615,10 @@ test("the bot's stored start score shows again and goes back with the start", ()
   choice = lobbyChoice(team, games);
   assert.equal(choice.botStart, 380);
   assert.deepEqual(startGameData(choice).start_scores, [0, 380]);
-  // With every seat taken, the bot has the last one and a resting player none.
+  // With every seat taken, the last player has it, and the bot sits out.
   choice = lobbyChoice({ game: "501", names: ["Alex", "Sam", "Kim", "Lea"], players: 4, bot: 50, starts: [0, 0, 0, 280] }, games);
-  assert.equal(choice.botStart, 280);
+  assert.deepEqual([choice.starts, choice.botStart], [[0, 0, 0, 280], 0]);
+  assert.deepEqual(startGameData(choice).start_scores, [0, 0, 0, 280]);
   // Without a bot, nobody has its score.
   assert.equal(lobbyChoice({ game: "501", names: ["Alex"], players: 1, starts: [0, 330] }, games).botStart, 0);
 });

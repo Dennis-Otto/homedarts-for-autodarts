@@ -12,7 +12,12 @@ from dataclasses import dataclass, field
 
 from custom_components.homedarts.bot import BOT_DARTS, Bot, steps
 from custom_components.homedarts.form import KNOWN, POINTS, Form, does
-from custom_components.homedarts.party import PartyGame, inner_single, make_party
+from custom_components.homedarts.party import (
+    OpenGame,
+    PartyGame,
+    inner_single,
+    make_party,
+)
 from custom_components.homedarts.party_bot import (
     at_a_double,
     effort,
@@ -28,13 +33,16 @@ class Party:
     """What the legs of a party brought; the bot has the last seat."""
 
     seats: int
-    # The seats that won the legs, and the visits of the whole table for each.
+    # The seats that won the legs, and the rounds that each of them took.
     won: list[int] = field(default_factory=list)
-    visits: list[int] = field(default_factory=list)
+    lasted: list[int] = field(default_factory=list)
     # The level of the bot in each of its visits.
     levels: list[float] = field(default_factory=list)
     # Legs that ended level and began anew.
     tied: int = 0
+    # Those that their last round decided, and those of them after extra rounds.
+    timed: int = 0
+    extra: int = 0
     # The seats that the bot went for, and those whose lives or points it cost.
     chosen: Counter[int] = field(default_factory=Counter)
     cost: Counter[int] = field(default_factory=Counter)
@@ -50,8 +58,8 @@ class Party:
         return 100 / self.seats
 
     def rounds(self, part: float) -> float:
-        """The visits of a player in all but the longest legs, by their part."""
-        return sorted(self.visits)[int(part * (len(self.visits) - 1))] / self.seats
+        """The rounds of all but the longest legs, by their part."""
+        return sorted(self.lasted)[int(part * (len(self.lasted) - 1))]
 
 
 def visit(
@@ -94,17 +102,21 @@ def play(
     match: int = 3,
     longest: int = 4000,
     joins: bool = False,
+    ends: bool = True,
     **options: object,
 ) -> Party:
     """So many legs of players with these averages and the bot, which has a level of its
     own or adapts to them. After each match, the evening begins anew; strangers have no
     statistics. Whoever begins changes with every leg. The players stay at the line where
-    the bot steps closer, but for those who `joins` it."""
+    the bot steps closer, but for those who `joins` it. The legs have a last round, unless
+    it is left out to see how long they would take."""
     rng = random.Random(seed)
     bot, rival = Bot(rng), Rival()
     rival.rng, rival.mood = rng, mood
     seats, adapts = len(players) + 1, level is None
     party = make_party(kind, seats, options.pop("rounds", None), **options)
+    if isinstance(party, OpenGame):
+        party.ends = ends
     skill, found = skill_of(party), Party(seats)
     forms = [Form() for _ in players]
 
@@ -123,6 +135,7 @@ def play(
         rival.leg()
         up = number % seats
         party.new_leg(seats, up)
+        skill = skill_of(party)
         tries, moved, thrown = 0, False, 0
         while True:
             shown = level if level is not None else rival.level(skill)
@@ -148,7 +161,10 @@ def play(
                 for fact in party.effects(up, darts):
                     if fact.kind in ("life_lost", "sent_back"):
                         found.cost[fact.details["seat"] - 1] += 1
+            shot = party.visit(up, darts).won is not None
             result = party.book(up, darts)
+            # The extra rounds of Killer are about points, not about doubles.
+            skill = skill_of(party)
             if said and up == seats - 1:
                 if said.nowhere and not (adapts and moved):
                     tries += 1
@@ -167,6 +183,8 @@ def play(
         if result.won < 0:
             found.tied += 1
             continue
+        found.timed += not shot
+        found.extra += bool(party.playoff())
         found.won.append(result.won)
-        found.visits.append(thrown)
+        found.lasted.append(party.round)
     return found

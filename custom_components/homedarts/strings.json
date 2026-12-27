@@ -489,6 +489,9 @@
       },
       "practice_bermuda_halve_on_miss": {
         "name": "Practice Bermuda halving on a miss"
+      },
+      "practice_last_round": {
+        "name": "Practice last round"
       }
     },
     "select": {
@@ -1217,9 +1220,6 @@
     "invalid_bot_level": {
       "message": "The bot level is 0, for no bot, or a 3-dart average of 5 to 120."
     },
-    "bot_seat": {
-      "message": "With the bot, up to {count} players play: the bot takes a seat of its own."
-    },
     "too_many_players": {
       "message": "This game takes {count} players at most; party games take up to eight."
     },
@@ -1769,6 +1769,10 @@
         "halve_on_miss": {
           "name": "Bermuda halving",
           "description": "Bermuda: a visit without a hit halves the score, as on play.autodarts.io. Off keeps the score."
+        },
+        "last_round": {
+          "name": "Last round",
+          "description": "Killer, Round the World and Gotcha: whoever is ahead after a last round wins the leg, so that it never takes too long. Against the bot, a leg always has one."
         },
         "order": {
           "name": "Round the World order",

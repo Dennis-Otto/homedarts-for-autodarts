@@ -308,7 +308,7 @@ def test_a_new_bot_level_keeps_the_match_and_the_training_game():
     # A party game goes on at the new level as well, and starts anew without the bot.
     game.set_bot(60)
     game.set_players(2)
-    game.play("shanghai")
+    game.play("shanghai", bot=True)
     throw(game, "S1")
     game.set_bot(80)
     assert game.party.points == [1, 0, 0]
