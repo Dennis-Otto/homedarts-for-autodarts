@@ -134,6 +134,7 @@ EVENT_TYPES = [
     "checkout_attempt",
     "personal_best",
     "trick",
+    "house_rule",
     "daily_goal_reached",
     "bull_off_won",
     "weekly_report",

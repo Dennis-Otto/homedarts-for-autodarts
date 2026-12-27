@@ -53,6 +53,7 @@ from .const import (
 from .errors import ActionRefused
 from .evening import Seat, key_of
 from .games import Announcement, BoardGames, Event
+from .house_rules import Rule
 from .household import USUAL, VOICE_CHOSEN
 from .listeners import async_follow_listeners, heard, shown
 from .plans import Plan, own_plans, own_stored
@@ -741,6 +742,16 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._async_household_changed()
         if "caller_voice" in (options or {}):
             async_dispatcher_send(self.hass, VOICE_CHOSEN)
+
+    async def async_keep_rule(self, rule: Rule) -> Rule:
+        """Keep a house rule, see BoardGames.keep_rule."""
+        kept = self.games.keep_rule(rule)
+        await self._async_household_changed()
+        return kept
+
+    async def async_remove_rule(self, number: int) -> None:
+        self.games.house_rules.remove(number)
+        await self._async_household_changed()
 
     async def _async_household_changed(self) -> None:
         """What the people at the board want to hear and see has changed."""

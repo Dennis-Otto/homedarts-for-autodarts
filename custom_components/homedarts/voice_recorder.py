@@ -127,6 +127,7 @@ from .pack_recording import (
     recording,
 )
 from .profiles import Profile
+from .rule_voice import OF_A_RULE, sentences_of
 from .sayings import OFF
 from .spelling import plain, spelled, well_said
 from .voice_ahead import Much, ahead
@@ -142,7 +143,7 @@ from .voice_budget import (
 )
 from .voice_names import OWN_NAMES, async_forget_name, known_names, spoken_as
 from .voice_package import added_files
-from .voice_takes import takes
+from .voice_takes import NOBODY, takes
 from .voices import async_home, async_mark, shortened, valid_pack, voice_folder
 
 if TYPE_CHECKING:
@@ -1552,7 +1553,16 @@ async def _tidy(hass: HomeAssistant) -> None:
     if found is None:
         return
     paid, asked = await ahead(hass).async_paid(found[1])
-    await takes(hass).async_tidy(everybody, paid, asked)
+    there = list(_boards(hass))
+    rules = {
+        sentence: NOBODY
+        for games in filter(None, there)
+        for rule in games.house_rules.rules.values()
+        for sentence in sentences_of(rule)
+    }
+    # Nobody knows the rules of a board that is away.
+    spare = OF_A_RULE if None in there else None
+    await takes(hass).async_tidy(everybody, {**paid, **rules}, asked, spare)
 
 
 @callback

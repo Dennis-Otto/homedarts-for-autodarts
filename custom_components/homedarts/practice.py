@@ -44,6 +44,7 @@ from .evening import Evening, Seat, Share, key_of
 from .facts import Teller, names_seat, seats_without
 from .form import Effort, Form, Levels
 from .guard import only_talks
+from .house_rules import HouseRules
 from .modes import (
     PARTY_RULES,
     STATS_KEYS,
@@ -438,6 +439,8 @@ class PracticeGame:
         # What the caller has to say besides the numbers, see sayings.py.
         self.sayings = Sayings(self.evening, self._luck)
         self.sayings.past.profiles = lambda: self.profiles
+        # What holds at this board for a 26 or a lost leg, see house_rules.py.
+        self.house_rules = HouseRules(self.sayings.settings)
         # What the caller calls the players besides their names, see nicknames.py.
         self.nicknames = Nicknames()
         # The number of the visit at the board, which grows with every visit and leg

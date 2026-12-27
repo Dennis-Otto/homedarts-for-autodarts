@@ -347,6 +347,7 @@ export default {
   "menu_open": "Menu",
   "menu_tip": "Le menu contient {names}.",
   "sound_button": "Bouton « Son et spectacle »",
+  "house_rule": "Règle de la maison",
   "sound_open": "Son et spectacle",
   "sound_open_hint": "Le caller, le volume, l’ambiance de ce soir et tout ce que vous entendez et voyez",
   "chosen_over": "Choisi sur la page « Son et spectacle » du tableau des scores et plus fort que ce que vous réglez ici\u00a0: {names}.",

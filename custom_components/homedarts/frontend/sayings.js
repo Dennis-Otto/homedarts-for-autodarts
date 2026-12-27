@@ -65,16 +65,19 @@ const TOLD_LATE = 15_000;
 // was away for a while gets everything at once, and its own clock can be wrong.
 const serverTime = (states) => Object.values(states).reduce((newest, { last_updated: at }) => Math.max(newest, Date.parse(at) || 0), 0);
 
+// Whether a fact is no news any more. After a gap in the connection, the news of a game can hold those of a visit
+// that is long over. Their identifiers are the time in milliseconds.
+export const isStale = ({ id }, states) => Date.now() - back < CAUGHT_UP || serverTime(states) - id > TOLD_LATE;
+
 // The saying among the news of a game, or null: only one of just now, to the last darts that somebody
-// threw. After a gap in the connection, the news can hold those of a visit that is long over. Their
-// identifiers are the time in milliseconds.
+// threw.
 export function sayingOf(news, states) {
   const told = (news ?? []).filter(({ type }) => type === "saying").pop();
-  if (!told || Date.now() - back < CAUGHT_UP) return null;
+  if (!told || isStale(told, states)) return null;
   const thrown = news.filter(({ type, id }) => ["dart", "visit"].includes(type) && id > told.id);
   const before = [...ASKING, ...OPENING].includes(told.moment);
   const over = thrown.some(({ visit }) => visit !== told.visit || before);
-  return over || serverTime(states) - told.id > TOLD_LATE ? null : told;
+  return over ? null : told;
 }
 
 const PLACES = /\{(\w+)\}/;
@@ -86,23 +89,32 @@ const LETTER = /\p{L}/u;
 const FIRST = /^[^\p{L}\p{N}]*/u;
 const LAST = /[^\p{L}\p{N}]*$/u;
 
+// What a voice says one after the other of a sentence with places: each `place`, and what is `spoken` around them, with
+// the marks behind it. Those between two of them belong to the first.
+export function sentenceParts(say, spoken = LETTER) {
+  const found = [];
+  const marked = (marks) => found.length && (found[found.length - 1].marks += marks);
+  // Every second part is a place.
+  say.split(PLACES).forEach((part, index) => {
+    if (index % 2) found.push({ place: part, marks: "" });
+    else if (spoken.test(part)) {
+      marked(FIRST.exec(part)[0]);
+      found.push({ marks: LAST.exec(part)[0] });
+    } else marked(part);
+  });
+  return found;
+}
+
 // The sounds of a saying in a voice pack, each with the pause after it: one, or the parts around the
 // names of the players, each of which has sounds of its own, as have the room and a number. As
 // sayings.py names them. `who` is what stands in the places, and `has` tells what the pack has: a
 // name comes in the tone of the saying, and goes on where its sentence does, see joints.js.
 export function sayingSounds({ id, say, mood }, who, has) {
-  const parts = say.split(PLACES);
-  if (parts.length < 2) return [{ sound: `say_${id}` }];
-  // Every second part is a place. The marks between two sounds belong to the first of them.
-  const found = [];
-  const marked = (marks) => found.length && (found[found.length - 1].marks += marks);
+  if (!PLACES.test(say)) return [{ sound: `say_${id}` }];
   let spoken = 0;
-  parts.forEach((part, index) => {
-    if (index % 2) found.push({ ...(part === WHEN ? { sound: `when_${who.when}` } : { name: who[part] ?? "" }), marks: "" });
-    else if (LETTER.test(part)) {
-      marked(FIRST.exec(part)[0]);
-      found.push({ sound: `say_${id}_${(spoken += 1)}`, marks: LAST.exec(part)[0] });
-    } else marked(part);
+  const found = sentenceParts(say).map(({ place, marks }) => {
+    if (!place) return { sound: `say_${id}_${(spoken += 1)}`, marks };
+    return { ...(place === WHEN ? { sound: `when_${who.when}` } : { name: who[place] ?? "" }), marks };
   });
   const last = found.length - 1;
   const said = found.map(({ name, sound, marks }, index) => sound ?? nameSound(name, mood, index < last && pauseOf(marks) !== SENTENCE, has));

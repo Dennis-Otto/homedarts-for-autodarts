@@ -66,6 +66,9 @@ STORAGE_KEY = f"{DOMAIN}.voice_takes"
 TAKE = re.compile(r"\.?[0-9a-f]{32}\.[a-z0-9]{3,4}(?:\.new)?")
 # The moments after which nobody throws for a while, besides those of the host.
 AT_REST = {"leg", "won", "lost", "finish", "bot_won", "bot_lost", "wins_again"}
+# In the place of a name, for a sentence that goes as soon as it isn't among those that stay:
+# no player is called like this.
+NOBODY = "\n"
 # How long a take stays that nobody hears.
 KEPT = timedelta(days=30)
 # How often its last use is written down, which is news on the disk.
@@ -308,7 +311,9 @@ class Takes:
             if one in sentences
         }
 
-    async def async_say_ahead(self, asked: Asked, purse: Purse | None) -> bool:
+    async def async_say_ahead(
+        self, asked: Asked, purse: Purse | None, why: Why = Why.AHEAD
+    ) -> bool:
         """Have the engine say a sentence that nobody waits for, unless it is there, and
         return whether it is now; `purse` pays for all of them. Whatever the engine or its
         limit has against it is raised."""
@@ -317,7 +322,7 @@ class Takes:
                 return False
             if await self._heard(asked):
                 return True
-            said = await self._perform(asked, Why.AHEAD, purse)
+            said = await self._perform(asked, why, purse)
             if said is None:
                 return False
             self._left = asked, *said
@@ -431,6 +436,23 @@ class Takes:
         self._refused = False
         return True
 
+    async def async_put(self, sentence: str, file: str, audio: bytes) -> bool:
+        """Keep a sentence that somebody has said themselves as long as it is among those
+        that stay, see async_tidy; return whether the folder takes it."""
+        found = media_folder(self._hass, FOLDER)
+        if found is None:
+            return False
+        async with self._lock:
+            run = self._hass.async_add_executor_job
+            try:
+                await run(_keep, self._hass, found[1], file, audio)
+            except (ExportFolderError, OSError) as err:
+                _LOGGER.debug("The folder of the takes takes nothing: %s", err)
+                return False
+            take = Take(file, (NOBODY,), _now(), (sentence,))
+            await self._save({**await self._known(), Path(file).stem: take})
+            return True
+
     async def async_refused(self) -> bool:
         """Whether the folder takes no files, for the settings: one that refused the last
         file is tried again, as somebody may have made room."""
@@ -445,13 +467,14 @@ class Takes:
         known: Collection[str] | None,
         paid: Mapping[str, str] = MappingProxyType({}),
         asked: Iterable[Asked] = (),
+        spare: str | None = None,
     ) -> None:
         """Remove what nobody has heard for a month, and what names somebody who isn't
         `known` any more, by the keys of the names; None while nobody knows who is. The takes
         of the sentences that are `paid` for stay, each of which comes with the key of the
         name in it: whoever is gone is named in none, also where somebody else is said alike.
         Those that were `asked` for by their words and are there know from now on which
-        sentences they are."""
+        sentences they are. And those of sentences that begin with `spare` are left alone."""
         found = media_folder(self._hass, FOLDER)
         async with self._lock:
             if found is None:
@@ -467,8 +490,9 @@ class Takes:
                 if of := tuple(one for one in take.of if one in paid):
                     names = tuple(dict.fromkeys(paid[one] for one in of))
                     stay[key] = Take(take.file, names, _now(), of)
-                elif take.used >= old and (
-                    known is None or set(take.names) <= set(known)
+                elif (spare and any(one.startswith(spare) for one in take.of)) or (
+                    take.used >= old
+                    and (known is None or set(take.names) <= set(known))
                 ):
                     stay[key] = take
             gone = [take.file for key, take in there.items() if key not in stay]

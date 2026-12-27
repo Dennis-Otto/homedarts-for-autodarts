@@ -347,6 +347,7 @@ export default {
   "menu_open": "Menü",
   "menu_tip": "Im Menü findest du {names}.",
   "sound_button": "Taste „Ton & Show“",
+  "house_rule": "Hausregel",
   "sound_open": "Ton & Show",
   "sound_open_hint": "Caller, Lautstärke, die Stimmung für heute Abend und alles andere, was ihr hört und seht",
   "chosen_over": "Auf der Seite „Ton & Show“ der Anzeigetafel gewählt und stärker als das, was du hier einstellst: {names}.",

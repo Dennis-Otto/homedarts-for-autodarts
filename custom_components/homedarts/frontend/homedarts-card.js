@@ -82,6 +82,7 @@ export * from "./showtime.js";
 export * from "./sayings.js";
 export * from "./direction.js";
 export * from "./victories.js";
+export * from "./house-rules.js";
 export * from "./card-caller.js";
 export * from "./aim-map.js";
 export * from "./voice-mic.js";

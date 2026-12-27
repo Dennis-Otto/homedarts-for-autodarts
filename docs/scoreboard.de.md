@@ -259,7 +259,7 @@ Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, 
 
     Eine Stimmung schaltet nie ein, was ihr ausgeschaltet habt, und sie bringt nie schlimmere Worte, als ihr erlaubt habt. *Mit Kindern* geht auch, wenn der Caller aus ist, und nur ein Administrator beendet es früher. Bis dahin hat auch die Seite der Sprüche nur die netten, auch in ihren Hörproben.
 
-- **So soll es immer sein:** die Stimme, die Sprüche, die Effekte, das Aussehen, die Ansagen und die Lautsprecher. Ein Tipp öffnet jedes davon, ein Tipp auf eure Wahl genügt, und zu speichern gibt es nichts. Die Seiten fragen, wo die Wahl gilt: auf **allen Bildschirmen** des Boards oder auf **nur diesem hier**. Die Sprüche und die [Lautsprecher](speakers.de.md) sind immer die des Boards. Administratoren können hier auch Stimmen [aufnehmen](#eine-bessere-stimme), [laden](#stimmen-von-anderen), [teilen](#eine-stimme-teilen) und [löschen](#eine-stimme-löschen).
+- **So soll es immer sein:** die Stimme, die Sprüche, die [Hausregeln](#hausregeln), die Effekte, das Aussehen, die Ansagen und die Lautsprecher. Ein Tipp öffnet jedes davon, ein Tipp auf eure Wahl genügt, und zu speichern gibt es nichts. Die Seiten fragen, wo die Wahl gilt: auf **allen Bildschirmen** des Boards oder auf **nur diesem hier**. Die Sprüche, die Hausregeln und die [Lautsprecher](speakers.de.md) sind immer die des Boards. Administratoren können hier auch Stimmen [aufnehmen](#eine-bessere-stimme), [laden](#stimmen-von-anderen), [teilen](#eine-stimme-teilen) und [löschen](#eine-stimme-löschen).
 
 **Erst hören und sehen.** ▶ neben einer Stimme und neben jeder Stufe der Sprüche spielt eine Hörprobe, **Eine zeigen** spielt eine Überraschung, und **10 Sekunden ausprobieren** legt ein Aussehen auf die Anzeigetafel, über euer Spiel oder über ein Beispiel. Das Spiel geht dabei weiter, und ein Tipp irgendwohin bringt die Seite zurück. Unter einem Aussehen steht, wer es gemacht hat, und wie flüssig es auf diesem Bildschirm lief, sobald ihr es dort ausprobiert habt, oder warum es nicht zu sehen war. Was ein [Skin](skins.de.md) einstellen lässt, etwa seine Farben oder seine Musik, steht unter ihm, sobald ihr ihn gewählt habt, für alle Bildschirme oder für diesen hier.
 
@@ -269,6 +269,27 @@ Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, 
 
 - **Deine Wahl:** `sound_button: false` blendet die Taste aus. Auf einem Fernseher mit Home Assistant Cast und im [Stream-Overlay](#stream-overlay) gibt es sie nicht, weil dort niemand tippen kann; beide folgen dem, was für alle Bildschirme gewählt ist.
 - **Für Automationen:** Das Attribut [`household`](entities.de.md#attribute-von-übungsspiel-restpunkte) des Übungssensors sagt, welche Stimmung gilt.
+
+### Hausregeln
+
+An jedem Board passiert etwas, wenn jemand eine 26 wirft. Schreibt es einmal auf, und der Caller sagt es, mit dem Namen von dem, den es trifft: *„Frühstück! Kim holt die nächste Runde.“* Die Anzeigetafel zeigt es dabei groß, es geht also auch ohne Ton.
+
+<img src="images/de/house-rules.png" alt="Die Seite Hausregeln auf einem Handy: die Taste Neue Regel und darunter zehn fertige Regeln, etwa Eine 26: Frühstück! Name holt die nächste Runde, jede mit einer Taste, die sie nimmt, und einer, die sie ausprobiert" width="380">
+
+**Hausregeln** ist eine Zeile der Seite [Ton & Show](#ton-und-show). Ein Tipp nimmt eine der zehn fertigen Regeln, ein zweiter gibt sie zurück. Eine eigene Regel braucht vier Tipps, den ersten auf **＋ Neue Regel**:
+
+1. **Was passiert:** eine 26, dreimal daneben, überworfen, eine 180, ein Leg oder ein Match gewonnen oder verloren. **Mehr …** hat den Rest: genau 57 Punkte oder jede andere Zahl, eine Aufnahme ab 100, ein Finish ab 100, ein Finish auf Doppel 1, ein Match ohne ein Leg verloren, eine neue Bestleistung und das Bullseye.
+2. **Was dann zu tun ist:** einer von drei Sätzen oder eure eigenen Worte, bis zu 120 Buchstaben. **＋ Name** setzt den Spieler hinein, höchstens zweimal, und ein Name zählt wie zehn Buchstaben.
+3. **Gilt ab jetzt.** ▶ **Ausprobieren** spielt sie vorher und nachher: Die Anzeigetafel zeigt die Regel, und ihr hört sie.
+
+- **Wann ihr sie hört.** Gleich nach der Aufnahme, anstelle eines [Spruchs](#mehr-als-zahlen-sprüche) und nie über eine Ansage hinweg. Eine Regel mit mehr als 60 Buchstaben ist sofort zu sehen und wird nach dem Leg gesagt. Vor einem Dart, der das Match gewinnen kann, wird keine gezeigt und keine gesagt; der Caller holt es nach dem Leg nach. Sobald die nächste Aufnahme gewertet ist, macht eine Regel, die noch wartet, deren Punkten Platz. Wer eine Aufnahme zurücknimmt, nimmt auch ihre Regeln zurück.
+- **Wen sie trifft.** Den, der geworfen hat, und bei einem verlorenen Leg oder Match den, der verloren hat, im Match zu zweit. Im Team und ab drei Spielern hat niemand allein verloren, da schweigen diese Regeln. Der Bot erfüllt nie eine: Er kann keine Runde holen.
+- **Mit Kindern.** Die fertigen Regeln haben eigene Worte für einen Abend mit [Kindern](#ton-und-show): „Kim holt Saft für alle“. Eure eigenen ruhen dann, außer denen mit **Auch mit Kindern**; solange die Stimmung oder die Sperre der Sprüche an ist, stellt nur ein Administrator diesen Schalter. An einem **ruhigen** Abend ruhen alle Regeln.
+- **Mit welcher Stimme.** Mit der des Callers. Eine [aufgenommene Stimme](#eine-bessere-stimme) aus einer Sprachausgabe, die nichts kostet, sagt eure Regel nach einem Moment. Eine, die etwas kostet, sagt sie ein einziges Mal, rund um den Namen, den sie schon kennt: etwa 50 Zeichen, und die Seite nennt sie vor dem Tipp. Das geht nach dem monatlichen Limit der Stimme: Ohne ein Limit, oder wenn es aufgebraucht ist, steht das auf der Seite, und der Browser sagt die Regel. Eine Regel, die eintrifft, kostet nie etwas.
+- **Nach einem Wechsel der Stimme** hat die neue eure Regeln noch nicht gesagt. **In dieser Stimme aufnehmen** oben auf der Seite holt das für alle mit einem Tipp nach, und die Taste nennt die Zeichen dafür. Wer vielleicht zur alten Stimme zurückgeht, schaltet eine Regel lieber aus, statt sie zu löschen: Eine ausgeschaltete behält ihre Töne.
+- **Mit eurer eigenen Stimme.** Mit 🎙️ an einer Regel sprecht ihr sie ins Handy. Der Caller sagt den Namen, und dann kommt ihr. Dafür braucht es [eine Adresse mit https](#deine-eigene-stimme), wie für jedes Mikrofon im Browser.
+- **Wer sie schreibt.** Alle, die das Board bedienen dürfen, bis zu 30 je Board, und sie gelten auf allen seinen Bildschirmen. Sie bleiben in der Sprache, in der sie jemand geschrieben hat. Schaltet ein Administrator **Alle dürfen das ändern** aus, bleiben sie bei den Administratoren.
+- **Für Automationen:** Jede erfüllte Regel ist ein [Ereignis](entities.de.md#board-ereignisse), `house_rule`, mit dem Namen und den Worten. [Ein Beispiel](automations.de.md#die-hausregeln-mitschreiben) schreibt sie auf eine Liste.
 
 ## Der Caller
 

@@ -350,6 +350,7 @@ export default {
   "menu_open": "Menu",
   "menu_tip": "The menu holds {names}.",
   "sound_button": "“Sound & show” button",
+  "house_rule": "House rule",
   "sound_open": "Sound & show",
   "sound_open_hint": "The caller, the volume, tonight’s mood and everything else that you hear and see",
   "chosen_over": "Chosen on the scoreboard’s page “Sound & show” and stronger than what you set here: {names}.",

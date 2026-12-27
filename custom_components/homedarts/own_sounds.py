@@ -40,7 +40,7 @@ def _refused() -> ServiceValidationError:
     )
 
 
-def _checked(audio: bytes) -> None:
+def check_sound(audio: bytes) -> None:
     """Refuse anything but a short WAV file, as the settings make it."""
     try:
         with wave.open(io.BytesIO(audio)) as sound:
@@ -80,7 +80,7 @@ async def async_put_own(
 ) -> None:
     """Keep a call that somebody has spoken themselves, `more` beside those they have
     already, or the `name` of a player, whose key it then has."""
-    _checked(audio)
+    check_sound(audio)
     own = Own(_file(key, name), [(".wav", audio)], name is not None)
     async with changing(hass, pack) as (folder, mark):
         await hass.async_add_executor_job(keep_own, folder, mark, {key: own}, more)

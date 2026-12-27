@@ -15,8 +15,11 @@ import { musicOf, sampleMusic, showConfig, showLoader } from "./showtime.js";
 import { sign } from "./signs.js";
 import { PAGE_COLOURS_CSS } from "./styles.js";
 import { cssColor, documentation, escapeHtml, fill, language, learn, translate } from "./texts.js";
+import { VoiceMic } from "./voice-mic.js";
+import { sampleContext } from "./voice-picker.js";
 
 const SOUND_TOOLS = {
+  VoiceMic,
   callerAudio,
   chooseHere,
   cssColor,
@@ -35,6 +38,7 @@ const SOUND_TOOLS = {
   sampleMusic,
   pageColours: PAGE_COLOURS_CSS,
   readColor,
+  sampleContext,
   screenChoices,
   showConfig,
   sign,

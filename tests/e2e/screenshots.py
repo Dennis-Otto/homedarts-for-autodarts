@@ -3012,6 +3012,12 @@ def sound_and_show(page: Page) -> None:
     # From the caller of this screen down to who may change all of it.
     ends = (sheet.locator("section").first, sheet.locator("section").last)
     page_shot(phone, "sound-and-show", *ends)
+    # The house rules, of which this board has none yet: the ready ones.
+    sheet.locator("[data-key='open rules']").click()
+    offers = sheet.locator(".offer")
+    offers.first.wait_for(timeout=15000)
+    rest_pointer(phone)
+    page_shot(phone, "house-rules", sheet.locator("section").first, offers.last)
     phone.close()
 
 

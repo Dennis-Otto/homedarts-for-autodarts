@@ -1384,6 +1384,34 @@ tap_action:
     text: Die letzte Aufnahme zurücknehmen?
 ```
 
+### Die Hausregeln mitschreiben
+
+Wer die nächste Runde holt, ist ein Leg später vergessen. Diese Automation schreibt jede erfüllte [Hausregel](scoreboard.de.md#hausregeln) zu einer 26 auf eine Liste von Home Assistant, etwa eine der Integration *Lokale To-do-Liste*, mit dem Namen und dem, was zu tun ist:
+
+```yaml
+alias: Darts - Hausregeln auf eine Liste
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.autodarts_board_ereignisse
+    options:
+      event_type:
+        - house_rule
+conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.rule_event == 'twenty_six' }}"
+actions:
+  - action: todo.add_item
+    target:
+      entity_id: todo.runden
+    data:
+      item: "{{ trigger.to_state.attributes.name or 'Jemand' }}: {{ trigger.to_state.attributes.text }}"
+mode: queued
+max: 10
+```
+
+Ohne die Bedingung schreibt sie jede Regel auf. `rule_event` ist `twenty_six`, `three_misses`, `bust`, `one_eighty`, `leg_won`, `leg_lost`, `match_won`, `match_lost`, `exactly`, `at_least`, `high_checkout`, `double_one`, `whitewash`, `new_best` oder `bullseye`, und `rule` ist die Nummer der einen Regel an diesem Board. `times` sagt, wie oft sie den Spieler heute Abend getroffen hat. Nimmt jemand die [Aufnahme zurück](entities.de.md#aufnahme-zurücknehmen-homedartsundo_visit), nennt das Ereignis `visit_undone` in `rules` die Regeln, die damit entfallen.
+
 ### Den Bot auslassen
 
 Die Darts des [Bots](entities.de.md#bot) lösen die üblichen Ereignisse mit `bot: true` und seinem Vornamen in `bot_name` aus; der `name` seines Platzes bleibt leer. Die Blueprints kennen ihn:

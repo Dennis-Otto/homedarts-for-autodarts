@@ -259,7 +259,7 @@ From top to bottom, the page goes from what holds for a moment to what holds for
 
     A mood never switches on what you switched off, and it never brings worse words than you allowed. *With children* works while the caller is off, too, and only an administrator ends it earlier. Until then, the page of the sayings has only the nice ones as well, also in its samples.
 
-- **How it should always be:** the voice, the sayings, the effects, the look, the calls and the speakers. A tap opens each of them, and a tap on its choice is all there is to it; there is nothing to save. The pages ask where the choice holds: on **all screens** of the board or on **only this one**. The sayings and the [speakers](speakers.md) are always those of the board. Administrators also [record](#a-better-voice), [load](#voices-from-others), [share](#share-a-voice) and [delete](#delete-a-voice) voices here.
+- **How it should always be:** the voice, the sayings, the [house rules](#house-rules), the effects, the look, the calls and the speakers. A tap opens each of them, and a tap on its choice is all there is to it; there is nothing to save. The pages ask where the choice holds: on **all screens** of the board or on **only this one**. The sayings, the house rules and the [speakers](speakers.md) are always those of the board. Administrators also [record](#a-better-voice), [load](#voices-from-others), [share](#share-a-voice) and [delete](#delete-a-voice) voices here.
 
 **Hear it and see it first.** ▶ beside a voice and beside each level of the sayings plays a sample, **Show one** plays a surprise, and **Try for 10 seconds** puts a look on the scoreboard, over your game or over an example. The game goes on meanwhile, and a tap anywhere brings the page back. Under a look, the page says who made it and how smoothly it ran on this screen, once you tried it there, or why it didn't show. What a [skin](skins.md) lets you set, such as its colors or its music, stands below it once you chose it, for all screens or for this one.
 
@@ -269,6 +269,27 @@ From top to bottom, the page goes from what holds for a moment to what holds for
 
 - **Your choice:** `sound_button: false` hides the button. It isn't on a TV with Home Assistant Cast and not in the [stream overlay](#stream-overlay), as nobody can tap there; both follow the choices for all screens.
 - **For automations:** the attribute [`household`](entities.md#attributes-of-practice-remaining-score) of the practice sensor says which mood it is.
+
+### House rules
+
+At every board, something happens to whoever throws a 26. Write it down once, and the caller says it, with the name of whoever it is: *"Breakfast! Kim gets the next round."* The scoreboard shows it large at the same time, so it works without sound, too.
+
+<img src="images/en/house-rules.png" alt="The page House rules on a phone: the button New rule and below it ten rules that are ready to use, such as A 26: Breakfast! Name gets the next round, each with a button that takes it and one that tries it" width="380">
+
+**House rules** is a row of the page [Sound & show](#sound-and-show). One tap takes one of the ten ready rules, and one more gives it back. A rule of your own takes four taps, the first of them on **＋ New rule**:
+
+1. **What happens:** a 26, three misses, a bust, a 180, a leg or a match won or lost. **More …** has the rest: exactly 57 points or any other number, a visit of 100 or more, a checkout of 100 or more, a finish on double 1, a match lost without a leg, a new best and the bullseye.
+2. **What to do then:** one of three sentences, or your own words, up to 120 letters. **＋ Name** puts the player into them, at most twice, and a name counts as ten letters.
+3. **Holds from now on.** ▶ **Try** plays it before and after: the scoreboard shows the rule, and you hear it.
+
+- **When you hear it.** Right after the visit, in the place of a [saying](#more-than-numbers-sayings), and never over a call. A rule of more than 60 letters is shown at once and said after the leg. Before a dart that can win the match, nobody shows or says one; the caller makes up for it after the leg. Once the next visit is booked, a rule that still waits gives way to its score. Taking a visit back takes its rules back as well.
+- **Whom it hits.** The player who threw it, and for a lost leg or match the one who lost, in a match of two. In a team or with three and more, nobody has lost alone, so these rules are silent. The bot never fulfills one: it can't get the next round.
+- **With children.** The ready rules have words for an evening with [children](#sound-and-show): "Kim gets juice for everybody". Your own rules rest then, except for those with **Also with children**; while the mood or the lock of the sayings is on, only an administrator sets that switch. On a **calm** evening, all rules rest.
+- **In whose voice.** In that of the caller. A [recorded voice](#a-better-voice) of an engine that costs nothing says your rule after a moment. One that costs something says it once for all, around the name that it knows already: about 50 characters, which the page tells before the tap. That goes by the monthly limit of the voice: without one, or when it is used up, the page says so, and the browser says the rule. A rule that comes true never costs anything.
+- **After a change of the voice,** the new one hasn't said your rules yet. **Record in this voice** at the top of the page does it for all of them with one tap, and the button says how many characters that takes. If you may go back to the old voice later, switch a rule off rather than remove it: one that is off keeps its sounds.
+- **In your own voice.** 🎙️ on a rule lets you say it into the phone. The caller says the name, and then comes you. It needs [an address with https](#your-own-voice), as every microphone in a browser does.
+- **Who writes them.** Everybody who may use the board, up to 30 for each board, and they are the same on all of its screens. They stay in the language in which somebody wrote them. An administrator who switches **Everybody may change this** off keeps them to administrators.
+- **For automations:** every fulfilled rule is an [event](entities.md#board-events), `house_rule`, with the name and the words. [An example](automations.md#keep-count-of-the-house-rules) writes them on a list.
 
 ## The caller
 

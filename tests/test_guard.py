@@ -15,6 +15,7 @@ from custom_components.homedarts import (
     evening,
     facts,
     host,
+    house_rules,
     nicknames,
     sayings,
     tricks,
@@ -32,12 +33,15 @@ COUNTS = (
     *("facts.aim", "facts.names_seat", "facts.seats_without", "facts.Worth.told"),
     *(f"sayings.Settings.{name}" for name in ("stored", "restore", "rename", "spare")),
     *("sayings._texts", "sayings._milder", "facts.Teller.evening"),
+    *(f"house_rules.HouseRules.{name}" for name in ("keep", "remove", "stored")),
+    *("house_rules.HouseRules.restore",),
 )
 MODULES = {
     "ceremony": ceremony,
     "clock": clock,
     "facts": facts,
     "host": host,
+    "house_rules": house_rules,
     "sayings": sayings,
     "tricks": tricks,
 }
@@ -118,6 +122,9 @@ class Night:
     def fresh(self) -> BoardGames:
         games = BoardGames(self.reports, NOW, random.Random(1))
         games.sayings.often = ALWAYS
+        for event in house_rules.EVENTS:
+            points = 1 if event in house_rules.NUMBERED else None
+            games.keep_rule(house_rules.Rule(0, event, "{name} sings.", "en", points))
         return games
 
     def show(self, *states) -> None:
@@ -125,7 +132,8 @@ class Night:
             self.now += timedelta(seconds=2)
             self.reports.now = self.now
             told = self.games.follow_visit({}, state, "websocket", self.now)
-            self.seen += [kind for kind, _, _ in told if kind != "trick"]
+            talk = ("trick", "house_rule")
+            self.seen += [kind for kind, _, _ in told if kind not in talk]
         self.look()
 
     def look(self) -> None:

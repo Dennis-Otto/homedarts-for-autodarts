@@ -148,6 +148,10 @@
         'evening': '**REDACTED**',
         'fresh': False,
         'game': 501,
+        'house_rules': dict({
+          'changes': 0,
+          'hold': 0,
+        }),
         'household': dict({
           'everybody': True,
           'mood': None,
@@ -576,6 +580,10 @@
         'evening': '**REDACTED**',
         'fresh': False,
         'game': None,
+        'house_rules': dict({
+          'changes': 0,
+          'hold': 0,
+        }),
         'household': dict({
           'everybody': True,
           'mood': None,

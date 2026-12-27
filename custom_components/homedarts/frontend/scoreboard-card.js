@@ -125,6 +125,7 @@ import { wakeCaller } from "./caller-voice.js";
 import { CALLER_CSS, CardCaller } from "./card-caller.js";
 import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
 import { layered, screenChoices } from "./moods.js";
+import { HOUSE_RULE_CSS, HouseRuleSign } from "./house-rules.js";
 import { SOUND_BUTTON_CSS, openSound, soundButton } from "./sound-button.js";
 import { cardComes, isSeen, keepShown, loadNewCards, scoreboardLeaves, shownBefore } from "./new-version.js";
 
@@ -269,7 +270,7 @@ const MENU_ROW = `
     .scoreboard > .with-menu .pill { flex-shrink: 1; min-width: 0; line-height: 1.2; }
 `;
 
-const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${GAME_PICTURES_CSS}${SOUND_BUTTON_CSS}
+const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${HOUSE_RULE_CSS}${GAME_PICTURES_CSS}${SOUND_BUTTON_CSS}
   /* Big moments: a glow around the scoreboard and confetti from its middle, over everything
      and in nobody's way, gone after two seconds and a half. */
   .celebrate {
@@ -306,7 +307,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   /* The second screen: dark and empty but for the big moments. Its buttons, as for the sound,
      show while somebody points at it, taps it or comes by keyboard. */
   .scoreboard.only { min-height: 56.25cqi; background: #000; color: #fff; border-radius: inherit; }
-  .scoreboard.only > :not(header, .celebrate, .sound-hint, .tension, .show-layer, .show-hint, .films-panel), .scoreboard.only .heading { display: none; }
+  .scoreboard.only > :not(header, .celebrate, .house-rule, .sound-hint, .tension, .show-layer, .show-hint, .films-panel), .scoreboard.only .heading { display: none; }
   .scoreboard.only > header { justify-content: flex-end; opacity: 0; transition: opacity .3s; }
   .scoreboard.only:is(:hover, :active) > header, .scoreboard.only > header:focus-within { opacity: 1; }
   /* Secondary text sits on tinted tiles here: its darker mix stays readable on them. */
@@ -1869,6 +1870,7 @@ export function scoreboardCard(PadCard) {
 
     // What it says of the game, and whether it may, see card-caller.js.
     _caller = new CardCaller(this);
+    _houseRules = new HouseRuleSign(this);
 
     // What happened while the score of it isn't drawn yet, see _thenCelebrate().
     _waiting = [];
@@ -2012,6 +2014,7 @@ export function scoreboardCard(PadCard) {
       this._stopWaiting();
       this._waiting = [];
       this._showtime.leave();
+      this._houseRules.hide();
       clearTimeout(this._lobbyTimer);
       clearTimeout(this._answerTimer);
       clearTimeout(this._idleTimer);
@@ -2311,6 +2314,7 @@ export function scoreboardCard(PadCard) {
               <div class="pad-area appear" hidden></div>
               <div class="loupe" hidden aria-hidden="true"></div>
               <div class="best" role="status" hidden></div>
+              <div class="house-rule" role="status" hidden></div>
               <div class="celebrate" aria-hidden="true"></div>
               ${this._caller.soundHint()}
               <div class="visually-hidden said" role="status"></div>
@@ -2344,11 +2348,13 @@ export function scoreboardCard(PadCard) {
         pad: root.querySelector(".pad-area"),
         loupe: root.querySelector(".loupe"),
         best: root.querySelector(".best"),
+        rule: root.querySelector(".house-rule"),
         celebrate: root.querySelector(".celebrate"),
         // A live region outside the markup that is replaced, so what it says is heard.
         said: root.querySelector(".said"),
       };
       this._showtime.built();
+      this._houseRules.hide();
       this._caller.built(root);
       this._hints = "";
       this._taken = false;
@@ -2507,6 +2513,11 @@ export function scoreboardCard(PadCard) {
     // A big moment shows at once, with or without the caller; a new one starts afresh. A film
     // of the user comes in its place.
     _celebrate(previous, current) {
+      this._celebrateMoments(previous, current);
+      this._houseRules.follow(previous, current);
+    }
+
+    _celebrateMoments(previous, current) {
       if (momentsOf(this._config) === "off") return;
       const kind = ruleOf(this._config, "big") === "off" ? null : celebrationOf(previous, current);
       const glow = () => {

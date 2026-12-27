@@ -56,6 +56,7 @@ import { passes } from "./caller-queue.js";
 import { CALLER_TIP_CSS, CallerTip } from "./caller-tip.js";
 import { BANDS, BED, bedOf, directed, HEART, HUSH, isModest, isOver, MARCH, RESULTS, soundsOfShow, victorySheet, WALK_ON, walkOnSheet } from "./direction.js";
 import { playerName } from "./games.js";
+import { HouseRuleVoice } from "./house-rules.js";
 import { nameSound } from "./joints.js";
 import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingIn, sayingOf, sayingSounds, sayingWords, STAYING, TONES } from "./sayings.js";
 import { sign } from "./signs.js";
@@ -153,6 +154,7 @@ export class CardCaller {
     this.due = null;
     this.thumb = null;
     this.tip = new CallerTip(card);
+    this.rules = new HouseRuleVoice(this);
     // Whether the pack has the words of the host.
     this.hosts = false;
     // The match and the leg whose sounds are on their way, the leg that has had its music, as it comes once in
@@ -542,6 +544,7 @@ export class CardCaller {
     // The host speaks before the game begins, all others once everything is said.
     const starts = saying?.kind === "opening" ? calls.findIndex(({ kind }) => kind === "game_on") : -1;
     if (saying) calls.splice(starts < 0 ? calls.length : starts, 0, saying);
+    calls.push(...this.rules.calls(news, current));
     this.direct(current);
     if (saying || calls.some(({ kind }) => kind === "fanfare" || RESULTS.includes(kind))) this.landed = Date.now();
     if (news?.some(({ type }) => type === "dart")) {
@@ -557,6 +560,7 @@ export class CardCaller {
     // The sentence in one go is on its way while he still says what comes before it.
     const place = aloud.includes(saying) ? "screen" : afar.includes(saying) && told.leads ? "speaker" : null;
     if (place) this.order(saying, place);
+    for (const { call, place: where } of placed) if (call?.kind === "rule" && where && (where === "screen" || told.leads)) this.rules.order(call, where);
     if (here) callerTurns.follow(board, current, { news, calls: aloud, say: (call) => this.say(call) });
     // Whoever throws while somebody walks on sends the band home.
     if (this.walking !== null && this.walking !== callerVoice.round) this.breakWalkOn();
@@ -624,6 +628,7 @@ export class CardCaller {
     await this.coming;
     if (ASIDES.includes(call.kind)) return this.asideCue(call, before);
     if (call.kind === "walk") return this.walkCue(call);
+    if (call.kind === "rule") return this.rules.cue(call, before);
     if (this.voice) {
       const missing = this.namesMissing(call);
       if (this.awaits(missing)) await this.namesCome(missing);
@@ -1100,6 +1105,7 @@ export class CardCaller {
     const { volume } = this;
     if (call.kind === "fanfare") return callerVoice.sounded < this.landed ? cheer(volume) : null;
     if (ASIDES.includes(call.kind)) return this.aloud(() => this.aside(call));
+    if (call.kind === "rule") return this.rules.say(call);
     const { round } = callerVoice;
     if (call.pause) return this.later(call.pause, { ...call, pause: 0 });
     const plays = Boolean(callerAudio.context);

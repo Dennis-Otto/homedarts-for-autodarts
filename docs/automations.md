@@ -1380,6 +1380,34 @@ tap_action:
     text: Take the last visit back?
 ```
 
+### Keep count of the house rules
+
+Who gets the next round is forgotten by the next leg. This automation writes every fulfilled [house rule](scoreboard.md#house-rules) about a 26 on a list of Home Assistant, such as one of the integration *Local to-do*, with the name and what has to be done:
+
+```yaml
+alias: Darts - house rules on a list
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.autodarts_board_events
+    options:
+      event_type:
+        - house_rule
+conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.rule_event == 'twenty_six' }}"
+actions:
+  - action: todo.add_item
+    target:
+      entity_id: todo.rounds
+    data:
+      item: "{{ trigger.to_state.attributes.name or 'Somebody' }}: {{ trigger.to_state.attributes.text }}"
+mode: queued
+max: 10
+```
+
+Without the condition, it writes down every rule. `rule_event` is one of `twenty_six`, `three_misses`, `bust`, `one_eighty`, `leg_won`, `leg_lost`, `match_won`, `match_lost`, `exactly`, `at_least`, `high_checkout`, `double_one`, `whitewash`, `new_best` and `bullseye`, and `rule` is the number of the one rule at this board. `times` says how often it has hit the player this evening. After an [undo](entities.md#undo-a-visit-homedartsundo_visit), the event `visit_undone` names the rules that it takes back in `rules`.
+
 ### Leave the bot out
 
 The darts of the [bot](entities.md#bot) fire the usual events with `bot: true` and its first name in `bot_name`; the `name` of its seat stays empty. The blueprints know it:

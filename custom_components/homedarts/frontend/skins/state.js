@@ -362,8 +362,8 @@ const worthOf = (worth, card, ui) =>
 // their seats. One that names somebody who is gone is history.
 export function eventsOf(facts, players, card, ui) {
   const at = (seat) => players.find((player) => player.seat === seat);
-  // What the caller says is between him and the players.
-  const events = list(facts).filter(({ type }) => type !== "saying");
+  // What the caller says is between him and the players, and what they have written themselves shows over a skin.
+  const events = list(facts).filter(({ type }) => !["saying", "house_rule"].includes(type));
   return events.flatMap(({ seat, corrected, previous_name: held, times_all: timesAll, ...fact }) => {
     const named = { player: at(seat) };
     for (const key of ["by", "owner"]) if (key in fact) named[key] = at(fact[key]);

@@ -59,7 +59,8 @@ const ASKS = { first: 2000, last: 60_000 };
 // Why a play didn't begin that was too long on its way.
 const TOO_LATE = ["late", "busy"];
 
-const lasts = ({ kind }) => LASTING.includes(kind);
+// A house rule does with the end of a leg.
+const lasts = ({ kind, lasts: also = false }) => also || LASTING.includes(kind);
 // Whether somebody walks on, unlike whoever is there already and is only named.
 const enters = ({ call }) => call.kind === "walk" && !call.walk.here;
 // What is over with the next dart of the same visit.
@@ -264,8 +265,9 @@ export class SpeakerTurns {
     const later = answer?.later ?? [];
     playing.items = items.filter((item) => !later.includes(item));
     // Any other call takes the place of a saying, and so does whoever throws.
-    const comes = this.waiting.length ? [] : later.filter((item) => !outdated(item, this.now));
-    this.waiting.push(...comes);
+    const others = this.waiting.length > 0;
+    const comes = later.filter((item) => !(others && fills(item)) && !outdated(item, this.now));
+    this.waiting.unshift(...comes);
     if (!plays) {
       const why = answer?.why ?? "error";
       this.playing = null;
@@ -280,7 +282,7 @@ export class SpeakerTurns {
     Object.assign(playing, { heard: begins, words: begins + words, told: begins + told, spoken: begins + spoken, ends: begins + length });
     // What comes by itself lets the crowd be heard, and is no older for that, nor is what waits for a walk-on.
     for (const item of playing.items.some(isOpening) ? this.waiting : comes) item.at = playing.ends;
-    if (comes.length) this.wait(playing.ends);
+    if (comes.length && !others) this.wait(playing.ends);
     else this.wait(this.waiting.length ? Math.min(playing.told, playing.spoken) : playing.spoken);
   }
 

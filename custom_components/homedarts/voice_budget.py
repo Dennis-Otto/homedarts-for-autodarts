@@ -83,12 +83,14 @@ class Why(Enum):
     AHEAD = "ahead"
     # Proposals for a voice of one's own, see elevenlabs_make.py.
     MADE = "made"
+    # The words of a house rule, as somebody keeps it, see rule_voice.py.
+    RULE = "rule"
     # What the caller says right now on the speakers of a board, where no recording has it.
     LIVE = "live"
 
 
 # What may be said without a limit. A recording in the settings always needs one, and so do a
-# voice of one's own and whatever a pack gets by itself.
+# voice of one's own, a house rule and whatever a pack gets by itself.
 _WITHOUT = {
     **dict.fromkeys((Why.SAMPLE, Why.NAME, Why.LIVE), STANDARD),
     Why.ACTION: math.inf,

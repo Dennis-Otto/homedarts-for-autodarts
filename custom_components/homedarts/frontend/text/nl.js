@@ -347,6 +347,7 @@ export default {
   "menu_open": "Menu",
   "menu_tip": "In het menu vind je {names}.",
   "sound_button": "Knop ‘Geluid & show’",
+  "house_rule": "Huisregel",
   "sound_open": "Geluid & show",
   "sound_open_hint": "De caller, het volume, de sfeer van vanavond en al het andere dat jullie horen en zien",
   "chosen_over": "Gekozen op de pagina ‘Geluid & show’ van het scorebord en sterker dan wat je hier instelt: {names}.",

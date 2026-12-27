@@ -92,6 +92,7 @@ function home(sheet) {
   const rows =
     row("🎙️", "voice", sheet.t("caller_voice"), sheet.voiceName()) +
     row("💬", "sayings", sheet.t("caller_sayings"), sheet.sayingsWords()) +
+    (sheet.rules.board ? row("📜", "rules", sheet.t("rules"), sheet.rules.summary()) : "") +
     row("✨", "effects", sheet.t("sound_effects"), sheet.momentsWords()) +
     row("🎨", "look", sheet.t("skin"), sheet.lookName()) +
     row("📣", "calls", sheet.t("sound_calls"), sheet.callsWords(PAGE_OPTIONS.calls)) +
@@ -218,6 +219,7 @@ export const SOUND_PAGES = {
   home: { title: "sound_open", draw: home },
   voice: { title: "caller_voice", draw: where },
   sayings: { title: "caller_sayings", draw: sayings },
+  rules: { title: "rules", draw: (sheet) => sheet.rules.html() },
   effects: { title: "sound_effects", draw: effects },
   look: { title: "skin", draw: look, wide: true },
   calls: { title: "sound_calls", draw: calls },

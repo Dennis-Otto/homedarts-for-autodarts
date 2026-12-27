@@ -14,6 +14,8 @@
  * - A saying only fills a silence: the next dart ends it, and so does any call that comes. What
  *   the host says before a match or a leg belongs to its beginning: it goes with the first throw.
  *   And what he says to a dart that counts for nobody in the bull-off goes with its visit.
+ * - A house rule comes last, and never while the next dart can win the match. One that hasn't
+ *   begun as the next visit is booked gives way; one that is being said is said to its end.
  *
  * Whatever waited for a quarter of a minute is no news any more, as after a tablet slept.
  *
@@ -39,6 +41,8 @@ const landed = ({ match, told }) => [match, newest(told)?.id];
 // What the caller says to a further dart in the bull-off lasts until somebody throws in another
 // visit: whoever throws three of them would hear its first words alone.
 const visiting = ({ match, told }) => [match, newest(told)?.visit];
+// The visit that was booked last: a house rule belongs to the break behind it.
+const booking = ({ match, told }) => [match, Math.max(0, ...told.facts.filter(({ type }) => type === "visit").map(({ visit }) => visit))];
 
 // The calls that only prepare a throw. Whoever throws doesn't wait for the rest of them.
 const ADVICE = ["standing", "opening", "walk", "game_on", "numbers", "turn", "require", "setup", "route", "target"];
@@ -63,12 +67,13 @@ const TOLD_BY = {
   saying: "saying",
   opening: "saying",
   walk: "saying",
+  rule: "house_rule",
 };
 // What only fills a silence.
 export const fills = (item) => item?.call.kind === "saying";
 
 // What a visit or a leg brought, which takes the place of the dart that brought it.
-const brought = ({ kind }) => !["dart", "saying", "opening", "walk"].includes(kind) && kind in TOLD_BY;
+const brought = ({ kind }) => !["dart", "saying", "opening", "walk", "rule"].includes(kind) && kind in TOLD_BY;
 
 // After a call that was cut off, a breath, in which it fades out, see CUT in caller-voice.js: a
 // browser that is told to stop and to speak in the same moment may do only the first.
@@ -96,13 +101,16 @@ export const passes = (kind) => kind in PASSING;
 // Whether a call that has waited is still any news.
 export const fresh = (item) => Date.now() - item.at < (fills(item) ? FLAT : OLD);
 
-// Which facts of the news a call tells, by their numbers.
-export const factsTold = (news, { kind }) => (news ?? []).filter(({ type }) => type === TOLD_BY[kind]).map(({ id }) => id);
+// Which facts of the news a call tells, by their numbers. A visit can fulfil more than one house rule.
+export const factsTold = (news, { kind, fact }) => (kind === "rule" ? [fact] : (news ?? []).filter(({ type }) => type === TOLD_BY[kind]).map(({ id }) => id));
 
 // Whether the game went on since a call, as `place` tells it.
 const moved = ({ state }, now, place) => JSON.stringify(place(state)) !== JSON.stringify(place(now));
-export const passed = ({ call, ...item }, now) =>
-  passes(call.kind) && moved(item, now, call.stays ? visiting : PASSING[call.kind]);
+// Nobody hears a house rule while the next dart can win the match.
+const hushed = ({ call }, { stakes }) => call.kind === "rule" && stakes === "match";
+const overtaken = (item, now) => item.call.kind === "rule" && Boolean(now.told) && moved(item, now, booking);
+export const passed = (item, now) =>
+  hushed(item, now) || overtaken(item, now) || (passes(item.call.kind) && moved(item, now, item.call.stays ? visiting : PASSING[item.call.kind]));
 
 // Whether no dart of this visit counts any more.
 const visitEnded = ({ darts, voided, won, winner }) => darts > 2 || Boolean(voided || won || winner);
@@ -110,7 +118,7 @@ const visitEnded = ({ darts, voided, won, winner }) => darts > 2 || Boolean(void
 // Whether a call that is being said ends for what the board shows now: advice with the throw, and
 // a dart with the last one of its visit.
 const ends = (item, now) =>
-  fills(item) ? passed(item, now) : passes(item.call.kind) && moved(item, now, throwing) && (ADVICE.includes(item.call.kind) || visitEnded(now));
+  fills(item) ? passed(item, now) : hushed(item, now) || (passes(item.call.kind) && moved(item, now, throwing) && (ADVICE.includes(item.call.kind) || visitEnded(now)));
 
 // Whether somebody throws already in the visit after a leg whose winner everybody saw.
 const thrownPast = ({ state, call }, now) => call.seen === true && now.darts > 0 && now.told?.visit > state.told?.visit;

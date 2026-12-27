@@ -116,6 +116,8 @@
           - custom_components/homedarts/ago.py
           - custom_components/homedarts/host.py
           - custom_components/homedarts/ceremony.py
+          - custom_components/homedarts/house_rules.py
+          - custom_components/homedarts/house_rules/*.json
           - custom_components/homedarts/sayings.py
           - custom_components/homedarts/sayings/*.json
           - custom_components/homedarts/standing.py
@@ -148,6 +150,8 @@
           - custom_components/homedarts/takes.py
           - custom_components/homedarts/own_sounds.py
           - custom_components/homedarts/own_takes.py
+          - custom_components/homedarts/rule_api.py
+          - custom_components/homedarts/rule_voice.py
           - custom_components/homedarts/voice_ahead.py
           - custom_components/homedarts/voice_names.py
           - custom_components/homedarts/voice_package.py

@@ -47,6 +47,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `own-name.js` | What the players card says of a name that somebody has spoken, after a rename, with the microphone for the new one |
 | `voice-mic.js`, `voice-take.js` | A call that somebody speaks into the microphone there, and how its words are cut out of the room around them |
 | `direction.js`, `victories.js`, `desk.js` | [The show around the caller](#how-a-match-becomes-a-show): what sounds when and how a call is said then, how much of a victory there is, and the desk that plays it |
+| `house-rules.js` | The [house rules](#how-a-house-rule-holds) on the scoreboard and in the voice of the caller |
 | `sayings.js`, `sayings-picker.js` | What the caller [says besides the numbers](#how-the-caller-finds-something-to-say), and its settings |
 | `speaker.js`, `speaker-picker.js` | The caller on [speakers of Home Assistant](#how-a-call-reaches-a-speaker): what comes from there and when, and how somebody chooses them |
 | `signs.js` | The signs that the cards draw themselves, such as the triangle of a sample: an iPhone makes a colored emoji of many a character |
@@ -164,6 +165,18 @@ A [saying](scoreboard.md#more-than-numbers-sayings) is what the caller says besi
 - **How often is measured:** `test_an_evening_keeps_the_rules` lets the bot play evenings at every level. After a change of `PACE` or of what a moment is worth, look at the numbers in the documentation again.
 - **On the scoreboard,** a call of the kind `saying` in `caller-queue.js` ends with the next dart and with any other call. What the host says before a match or a leg is an `opening`: it comes before *Game on!* and goes with the first throw. `sayings.js` has the words once the first saying comes, and `crowd-*.mp3` are the sounds of the crowd, made by the code of the skin [Big Show](https://github.com/Dennis-Otto/homedarts-big-show) (`tools/sounds`, MIT).
 - **A new saying** needs a line in the file of its language and nothing else; `tests/test_sayings.py` checks that it can be said. Read it aloud: short, one joke, about the throwing and never about the player, for women and men alike, understood when it is only heard, with numbers in words, and with `{name}` only beside a pause. A swear word belongs to `unfiltered`.
+
+### How a house rule holds
+
+A [house rule](scoreboard.md#house-rules) is what somebody at the board wrote: when this happens, that has to be done ([decision 1156](decisions/1156-house-rules-of-a-board.md)). It isn't chosen by chance, as a saying is: it holds.
+
+- **`house_rules.py` knows them,** without Home Assistant: `EVENTS` is what can happen, `came()` finds it in the facts of a visit and says whom it hit, and `HouseRules` keeps the rules of a board and says in `told()` which of them show, speak or wait. Nothing new is recognized for a rule, so the list gives no [surprise](tricks.md) away.
+- **The ready ones are data:** `custom_components/homedarts/house_rules/<language>.json`, three for each event, with other words in `kids` where a child shouldn't hear the first ones. They are written in each language and not translated. They say what somebody does, never that somebody drinks, and nothing about a body or a person. The first ten on the page are `FIRST`.
+- **A fact of the type `house_rule`** in the [journal](entities.md#what-the-last-visits-did) shows and says it, and a rule that is said takes the place of the saying. An undo, a correction and the removal of the rule take the fact back. The event of the board comes once the visit is booked, as it can't be taken back.
+- **`rule_api.py` is the only way to a text,** for whoever may control the board. `clean_words()` leaves plain letters in one line, `are_a_rule()` says whether they are one, which counts a name as ten letters, and the scoreboard shows them as text alone.
+- **`rule_voice.py` has the sounds.** The voice of the caller records the parts around the name when somebody keeps a rule, tries it or has all of them recorded after a change of the voice, and never while a game asks for them, but for an engine that costs nothing. One part comes after the other under one lock, and each counts before the engine hears of it. They lie with the [takes](decisions/1133-a-sentence-with-a-name-is-one-take.md), as a voice pack can be shared, and stay as long as a rule has them.
+- **On the scoreboard,** `house-rules.js` has the sign (`HouseRuleSign`) and the voice (`HouseRuleVoice`). A call of the kind `rule` comes last in `caller-queue.js`, waits its turn behind the numbers and falls silent once the next dart can win the match. `sound/rules.js` is the page.
+- **A new event** needs a line in `EVENTS` with a case in `came()` and `tests/test_house_rules.py`, three sentences in five languages, its sign in `EVENTS` of `sound/rules.js`, and its name, `rule_…`, in `sound/words.js`.
 
 ### How a match becomes a show
 

@@ -72,3 +72,4 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [1148](1148-a-name-in-the-tone-of-what-stands-beside-it.md) | A name in the tone of what stands beside it | accepted |
 | [1149](1149-the-sentences-of-the-regulars-are-recorded-ahead.md) | The sentences of the regulars are recorded ahead | accepted |
 | [1150](1150-what-somebody-says-themselves-stays.md) | What somebody says themselves stays | accepted |
+| [1156](1156-house-rules-of-a-board.md) | House rules of a board | accepted |

@@ -52,6 +52,15 @@ def _voice(board: AutodartsGamesCoordinator) -> str:
     return voice.strip()
 
 
+async def async_is_voice_of(
+    hass: HomeAssistant, board: AutodartsGamesCoordinator, pack: str
+) -> bool:
+    """Whether the caller of a board speaks with a pack: the one that somebody chose for all
+    of its screens, else one of a dashboard."""
+    chosen = _voice(board)
+    return chosen == pack if chosen else bool(await async_dashboards(hass, pack))
+
+
 async def async_on_speakers(hass: HomeAssistant, engine: str) -> list[str]:
     """The boards whose speakers say with an engine what has no recording. A voice for all
     screens that was recorded at home says that itself."""

@@ -302,13 +302,14 @@ export class Household {
     return this.said;
   }
 
-  // The same state stays the same object, by which the cards know that nothing is new.
+  // The same state stays the same object, by which the cards know that nothing is new. Nobody keeps house rules here,
+  // so their page isn't offered.
   over(states) {
     const state = states[this.sensor];
     if (!state) return states;
     if (this.state !== state || this.told?.attributes.household !== this.said) {
       this.state = state;
-      this.told = { ...state, attributes: { ...state.attributes, household: this.said } };
+      this.told = { ...state, attributes: { ...state.attributes, household: this.said, house_rules: null } };
     }
     return { ...states, [this.sensor]: this.told };
   }

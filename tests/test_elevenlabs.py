@@ -505,6 +505,7 @@ async def test_without_credits_what_is_there_stays(
     assert len(words(pack)) == len(told) + NAMES
 
 
+@pytest.mark.usefixtures("told")
 async def test_nobody_pays_twice_for_what_the_caller_was_told_to_leave_out(
     hass,
     hass_ws_client,

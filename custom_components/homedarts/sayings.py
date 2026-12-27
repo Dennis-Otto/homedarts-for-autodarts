@@ -367,17 +367,28 @@ def dialogue_recordings(language: str, cheek: str = NICE) -> list[Recording]:
 
 
 def _parts(saying: Saying) -> list[tuple[str, str]]:
-    # Every second part is a place.
-    key, around = f"say_{saying.id}", PLACES.split(saying.say)[::2]
-    if len(around) == 1:
+    key = f"say_{saying.id}"
+    if not PLACES.search(saying.say):
         return [(key, saying.say)]
+    parts = filter(None, spoken(saying.say))
+    return [(f"{key}_{number}", part) for number, part in enumerate(parts, 1)]
+
+
+def spoken(words: str, letter: Callable[[str], bool] = str.isalpha) -> list[str | None]:
+    """What a voice says of a sentence with names, one after the other: None for each name,
+    and around them the parts with at least one `letter`, each of which has a sound of its
+    own."""
+    # Every second part is a place.
+    around = PLACES.split(words)[::2]
     # The marks behind a name belong to it: a voice would stumble over them. And words that
     # lead to a name end with a comma, as a voice lets the last word of anything else fall.
     parts = [part.lstrip(" ,.:;!?…").rstrip() for part in around]
     before = [f"{part}," if part[-1:].isalnum() else part for part in parts[:-1]]
-    parts = [*before, parts[-1]]
-    spoken = [part for part in parts if any(letter.isalpha() for letter in part)]
-    return [(f"{key}_{number}", part) for number, part in enumerate(spoken, 1)]
+    found: list[str | None] = []
+    for part in (*before, parts[-1]):
+        found += [part, None] if any(map(letter, part)) else [None]
+    # The last one is behind the last part, where no name is.
+    return found[:-1]
 
 
 @dataclass

@@ -7,6 +7,7 @@
 import { SHEET_CSS } from "./css.js";
 import { DEMO } from "./demo.js";
 import { PAGE_OPTIONS, SOUND_PAGES } from "./pages.js";
+import { RuleBook } from "./rules.js";
 import { speedOf, watchFrames } from "./speed.js";
 import { spotIn, standsIn } from "./spot.js";
 
@@ -32,6 +33,7 @@ function spokenBy(pack) {
 export class SoundSheet {
   constructor(card, tools) {
     Object.assign(this, { card, tools, page: "home", everywhere: true, sure: false, error: "", registry: null, fields: {}, missed: {}, asked: null, rows: [], focused: "", spot: null, top: 0, pending: {}, waiting: 0, told: "" });
+    this.rules = new RuleBook(this);
     this.host = document.createElement("div");
     this.host.className = "sound-host";
     const root = this.host.attachShadow({ mode: "open" });
@@ -53,7 +55,7 @@ export class SoundSheet {
     this.dialog.addEventListener("cancel", (event) => {
       if (this.page === "home") return;
       event.preventDefault();
-      this.open("home");
+      this.do_up();
     });
     this.dialog.addEventListener("close", () => !this.away && this.end());
     window.addEventListener("homedarts-sound", this.draw);
@@ -314,9 +316,9 @@ export class SoundSheet {
   // What the page goes by: another choice, another user, what the speakers do, and the music of a look that has
   // just come.
   get news() {
-    const { admin, household, sounds, speaks, tuneful } = this;
+    const { admin, household, rules, sounds, speaks, tuneful } = this;
     const { gone, slow, told: { chosen, names, muted, on } } = this.card._caller;
-    return JSON.stringify([admin, household, speaks, tuneful, sounds, gone, slow, chosen, names, muted, on]);
+    return JSON.stringify([admin, household, speaks, tuneful, sounds, gone, slow, chosen, names, muted, on, rules.board]);
   }
 
   // The card has news, or the speakers of the board: only some of it changes this page.
@@ -324,6 +326,7 @@ export class SoundSheet {
     // A game that starts is no example to look at.
     if (this.card._tries?.states && this.plays) this.do_back();
     for (const field of Object.values(this.fields)) field.hass = this.card._hass;
+    if (this.page === "rules") this.rules.follow();
     if (this.drawn !== this.news) this.draw();
   }
 
@@ -344,12 +347,12 @@ export class SoundSheet {
     Object.assign(this, { told, drawn: this.news });
     this.rows = this.page === "look" ? this.settings() : [];
     this.dialog.classList.toggle("wide", Boolean(wide));
-    const back = this.page === "home" ? "" : `<button type="button" class="round back" data-do="open" data-value="home" data-key="back" aria-label="${this.t("sound_back")}">‹</button>`;
+    const back = this.page === "home" ? "" : `<button type="button" class="round back" data-do="up" data-key="back" aria-label="${this.t("sound_back")}">‹</button>`;
     root.querySelector(".bar").innerHTML =
       `${back}<h2 id="sound-title">${this.t(title)}</h2>` +
       `<button type="button" class="round" data-do="close" data-key="close" aria-label="${this.t("sound_close")}">✕</button>`;
-    // No mood changes the speakers.
-    const mood = household.mood && !["home", "speakers"].includes(this.page) ? `<p class="note">${this.t("sound_mood_first", { mood: this.tools.translate(this.card._hass, `sound_${household.mood}`) })}</p>` : "";
+    // No mood changes the speakers, and the house rules say themselves whether they rest.
+    const mood = household.mood && !["home", "rules", "speakers"].includes(this.page) ? `<p class="note">${this.t("sound_mood_first", { mood: this.tools.translate(this.card._hass, `sound_${household.mood}`) })}</p>` : "";
     const error = this.error ? `<p class="error" role="alert">${this.html(this.error)}</p>` : "";
     root.querySelector(".page").innerHTML = error + mood + draw(this);
     const field = this.field();
@@ -366,7 +369,7 @@ export class SoundSheet {
     const key = keys.find(({ dataset }) => dataset.key === this.focused) ?? keys[0];
     key.focus({ preventScroll: true });
     // Whoever types goes on where they were.
-    if (key.type === "text" && spot?.dataset.key === this.focused) key.setSelectionRange(spot.selectionStart, spot.selectionEnd);
+    if (["text", "textarea"].includes(key.type) && spot?.dataset.key === this.focused) key.setSelectionRange(spot.selectionStart, spot.selectionEnd);
   };
 
   // The voice and the sayings have their fields already, those of the editors.
@@ -387,6 +390,8 @@ export class SoundSheet {
     const focused = page === "home" ? `open ${this.page}` : "back";
     Object.assign(this, { page, everywhere: !own, sure: false, error: "", focused });
     if (page === "look") this.seek();
+    this.rules.leaves();
+    if (page === "rules") this.rules.opens();
     this.draw();
     this.dialog.scrollTop = 0;
   }
@@ -416,8 +421,19 @@ export class SoundSheet {
     this.open(page);
   }
 
+  // One step back: some pages have more than one.
+  do_up() {
+    if (this.page !== "rules" || !this.rules.back()) this.open("home");
+  }
+
   do_back() {
     this.back?.();
+  }
+
+  // What a button of the house rules does, with the rule, the event or the words that it is about.
+  do_rule(value) {
+    const [what, which] = value.split(" ");
+    this.rules[what](which);
   }
 
   do_where(value) {
@@ -488,6 +504,7 @@ export class SoundSheet {
   changed({ name, type, value, checked, dataset }) {
     this.focused = dataset.key;
     if (name === "everybody") this.keep({ everybody: checked });
+    else if (this.page === "rules") this.rules.changed({ name, checked });
     else if (dataset.setting) this.set(dataset.setting, type === "checkbox" ? checked : value);
     else if (PAGE_OPTIONS[this.page]?.includes(name)) this.choose(name, type === "checkbox" ? checked : value);
   }
@@ -507,7 +524,9 @@ export class SoundSheet {
   }
 
   // The number beside a slider goes with the finger, before anything is chosen.
-  slides({ type, value, dataset, previousElementSibling: words }) {
+  slides(target) {
+    const { type, value, dataset, previousElementSibling: words } = target;
+    if (["rule text", "rule points"].includes(target.name)) this.rules.typed(target);
     if (type !== "range") return;
     const row = this.rows.find(({ id }) => id === dataset.setting);
     words.querySelector("output").textContent = this.number(value, row);
@@ -631,6 +650,7 @@ export class SoundSheet {
 
   end() {
     clearTimeout(this.hearing);
+    this.rules.leaves();
     window.removeEventListener("homedarts-sound", this.draw);
     this.registry?.watchers.delete(this.draw);
     this.host.remove();
