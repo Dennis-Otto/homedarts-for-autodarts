@@ -501,6 +501,7 @@ async def async_voice_packs(
                 if until:
                     following = successor(hass, voice.engine, spoken)
                 each = known_price(hass, voice, mark.recipe.model)
+                budget["each"] = each
                 budget["missing"] = math.ceil(price(mark.recipe, missing) * each)
                 # Else it is what all of it costs at the least.
                 budget["sure"] = is_priced(hass, voice)
@@ -725,6 +726,9 @@ async def _engine(
     for voice in voices:
         voice["announcer"] = voice["voice"] in suited
         voice["rate"] = rate_of(hass, engine, voice["voice"])
+        # Else its rate is what it costs at the least.
+        spoken = Voice(engine, voice["language"], voice["voice"])
+        voice["sure"] = is_priced(hass, spoken)
         day = leaves.get(voice["voice"])
         voice["until"] = day.isoformat() if day else None
         voice["successor"] = successor(hass, engine, voice["voice"]) if day else None
@@ -1146,7 +1150,7 @@ async def async_offer_ahead(hass: HomeAssistant, pack: str) -> dict[str, Any]:
     )
     if terms is None:
         return {**offer, "costs": None}
-    first = await _goes_before(hass, pack, mark, terms.shown)
+    first = await _goes_before(hass, pack, mark, terms.shown, terms.price)
     until = day_to_tell(hass, mark.voice, mark.recipe.until)
     costs = {
         **asdict(first),
@@ -1177,21 +1181,21 @@ class First:
 
 
 async def _goes_before(
-    hass: HomeAssistant, pack: str, mark: Mark, each: float
+    hass: HomeAssistant, pack: str, mark: Mark, each: float, careful: float
 ) -> First:
     """What a pack lacks comes with a tap, and somebody may want it tomorrow; a character in
-    its voice costs `each`. Guests get their names in every voice of the engine that says
-    names by itself."""
+    its voice costs `each`, and `careful` where the room for it stays free. Guests get their
+    names in every voice of the engine that says names by itself, this one or another."""
     assert mark.voice is not None
     folder, home = packs_folder(hass), await async_home(hass)
     missing: list[Call] = []
     guests = 0.0
     for name, sounds, other in await hass.async_add_executor_job(_packs, folder, home):
-        if name == pack:
+        own = name == pack
+        if own:
             there = folder / pack, sounds, mark
             missing = (await _lacks(hass, there, mark.voice)).lacking
-            guests += each
-        elif (
+        if (
             other
             and (voice := other.voice)
             and voice.engine == mark.voice.engine
@@ -1199,7 +1203,8 @@ async def _goes_before(
             and not other.adopted
             and not await async_refusal(hass, voice, other.recipe)
         ):
-            guests += careful_price(hass, voice, other.recipe.model)
+            its = careful if own else careful_price(hass, voice, other.recipe.model)
+            guests += its
     count = math.ceil(price(mark.recipe, missing) * each)
     return First(len(missing), count, math.ceil(GUESTS * ONE_NAME * guests))
 
@@ -1482,7 +1487,7 @@ async def async_keep_ahead(hass: HomeAssistant) -> None:
         purse = await async_purse(hass, mark.voice, mark.recipe.model)
         if purse:
             each = (await purse.async_terms()).price
-            first = await _goes_before(hass, pack, mark, each)
+            first = await _goes_before(hass, pack, mark, each, each)
             purse.leaves = first.characters + first.guests
 
         @callback
