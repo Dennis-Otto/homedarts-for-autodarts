@@ -39,17 +39,21 @@ from homeassistant.util.hass_dict import HassKey
 from .calls import phrases, speaks
 from .const import DOMAIN, PLAYER_DELETED
 from .elevenlabs import (
-    DEFAULTS_END,
     Account,
+    added,
     announcers,
     async_account,
     async_ask_voices,
+    is_borrowed,
     known_price,
     last_day,
     leaving,
+    needs_plan,
     rate_of,
     switched_off,
 )
+from .elevenlabs_library import async_has_library, successor
+from .elevenlabs_make import async_makes
 from .engines import (
     async_at_home,
     async_may_cost,
@@ -289,16 +293,18 @@ async def async_voice_packs(
         return []
     everybody = players(hass)[0]
     home = await async_home(hass)
-    packs = []
+    packs: list[dict[str, Any]] = []
+    speaking = set()
     for pack, sounds, mark in await hass.async_add_executor_job(_packs, found[1], home):
         missing: list[Call] = []
         own, aside, budget, refused = 0, 0, None, False
-        refusal, until = None, None
+        refusal, until, following, borrowed = None, None, None, False
         # Of one whose voice nobody knows any more, whatever its recipe has.
         ours = (
             {*(mark.recipe.sounds or ()), *(mark.names or {}).values()} if mark else ()
         )
         if mark and (voice := mark.voice):
+            speaking.add(voice.voice)
             files = recorded_files(sounds)
             state = await async_state(hass, found[1] / pack, voice, mark, files)
             missing, ours = state.lacking, state.ours
@@ -310,7 +316,10 @@ async def async_voice_packs(
                 refused = await takes(hass).async_refused()
             if budget:
                 refusal = await async_refusal(hass, voice, mark.recipe)
+                borrowed = is_borrowed(hass, voice.engine, voice.voice)
                 until = last_day(hass, voice, mark.recipe.until)
+                if until:
+                    following = successor(hass, voice.engine, voice.voice)
                 each = known_price(hass, voice, mark.recipe.model)
                 budget["missing"] = math.ceil(price(mark.recipe, missing) * each)
         if mark:
@@ -336,8 +345,16 @@ async def async_voice_packs(
                 # provider switches off.
                 "voice_refused": refusal,
                 "until": until.isoformat() if until else None,
+                # The voice that its provider names for it then.
+                "successor": following,
+                # Whether it is one of the library, which speaks only with a paid plan.
+                "borrowed": borrowed,
             }
         )
+    for one in packs:
+        # Whoever has recorded that one already needs no word about it.
+        if one["successor"] and one["successor"]["own"] in speaking:
+            one["successor"] = None
     return packs
 
 
@@ -436,7 +453,8 @@ def _voices(
         # voice may speak several.
         known = entity.async_get_supported_voices(spoken) or []
         named: dict[str | None, str | None]
-        named = {voice.voice_id: voice.name for voice in known} or {None: None}
+        named = {voice.voice_id: voice.name for voice in known}
+        named = {**added(hass, engine), **named} or {None: None}
         ids = {voice.voice_id for voice in known}
         for voice, name in named.items():
             moods = moods_of(ways(platform, voice, options, ids, model))
@@ -449,7 +467,7 @@ async def _engine(
     hass: HomeAssistant, engine: str, name: str, language: str
 ) -> dict[str, Any] | None:
     """An engine with what the settings say of it, None for one without a voice of the
-    language."""
+    language, unless somebody can get one there."""
     account: Account | None = None
     if platform_of(hass, engine) == ELEVENLABS:
         await async_ask_voices(hass, engine)
@@ -460,16 +478,24 @@ async def _engine(
         # An account without any voice has none to choose from, see lacks_voices.
         gone = {None, *switched_off(hass, engine)}
         voices = [voice for voice in voices if voice["voice"] not in gone]
-    if not voices:
+    makes = await async_makes(hass, engine, language) if account else None
+    library = account is not None and await async_has_library(hass, engine)
+    if not voices and not makes and not library:
         return None
     names = {voice["voice"]: voice["name"] or "" for voice in voices}
     suited = announcers(hass, engine, names) if account else set()
-    leaves = leaving(hass, engine) if account else set()
+    leaves = leaving(hass, engine) if account else {}
     for voice in voices:
         voice["announcer"] = voice["voice"] in suited
         voice["rate"] = rate_of(hass, engine, voice["voice"])
-        voice["until"] = DEFAULTS_END.isoformat() if voice["voice"] in leaves else None
-    first = Voice(engine, voices[0]["language"], voices[0]["voice"])
+        day = leaves.get(voice["voice"])
+        voice["until"] = day.isoformat() if day else None
+        voice["successor"] = successor(hass, engine, voice["voice"]) if day else None
+        # One of the library, for which the account would need a paid plan again.
+        voice["needs_plan"] = bool(account) and needs_plan(hass, engine, voice["voice"])
+    first = Voice(engine, language, None)
+    if voices:
+        first = Voice(engine, voices[0]["language"], voices[0]["voice"])
     if costs := await async_may_cost(hass, engine):
         await _recorded(hass, engine, name, voices)
     return {
@@ -481,10 +507,17 @@ async def _engine(
         "characters": await _characters(hass, first, model) if costs else None,
         "account": account.told() if account else None,
         "budget": await _budget(hass, engine),
-        # Those for announcers first, then those with moods, and last those that go.
+        # What it takes to invent a voice, None where nobody can.
+        "makes": makes,
+        # Whether somebody can choose one of the library, by the client: the plan is another
+        # question.
+        "library": library,
+        # Those for announcers first, then those with moods, then those that go, and last those
+        # that wait for another plan.
         "voices": sorted(
             voices,
             key=lambda one: (
+                one["needs_plan"],
                 one["until"] is not None,
                 not one["announcer"],
                 not one["moods"],

@@ -2652,40 +2652,74 @@ def editor(page: Page) -> None:
     page.keyboard.press("Escape")
 
 
-def setting_shot(page: Page, element: Locator, name: str) -> None:
-    """A part of the settings alone, without the edge of the section around it."""
+def setting_shot(
+    page: Page, element: Locator, name: str, last: Locator | None = None
+) -> None:
+    """A part of the settings alone, without the edge of the section around it, or one from
+    an element down to the `last`, below which the picture ends: more would follow there."""
     rest_pointer(page)
     element.evaluate("(element) => element.scrollIntoView({ block: 'center' })")
     settle(page)
     box = element.bounding_box()
     path = OUTPUT / f"{name}.png"
     around = 8
+    end, below = (last.bounding_box(), 0) if last else (box, around)
     clip = whole_pixels(
         {
             "x": box["x"] - around,
             "y": box["y"] - around,
             "width": box["width"] + 2 * around,
-            "height": box["height"] + 2 * around,
+            "height": end["y"] + end["height"] + below - box["y"] + around,
         }
     )
     page.screenshot(path=str(path), clip=clip)
     saved(path)
 
 
-def caller_voice(page: Page) -> None:
-    """The caller in the settings of the automatic dashboard: his voice, with an engine at
-    home that can record a better one, and what he has to say besides the numbers."""
-    size = page.viewport_size
-    # As on a phone, where most people set it up.
-    page.set_viewport_size({"width": 480, "height": 1300})
+# So high that the settings of the voice need no scrolling: a picture has no part of what
+# stands above or below the window.
+ALL_OF_THE_VOICE = 2800
+
+
+def settings_of_caller(page: Page, height: int) -> None:
+    """The automatic dashboard on a phone, where most people set up the caller."""
+    page.set_viewport_size({"width": 480, "height": height})
     page.goto(f"{HA}/homedarts-auto/live")
     page.wait_for_function(
         f"() => ({FIND_CARDS})().some((c) => c.shadowRoot.querySelector('.board svg'))",
         timeout=60000,
     )
+
+
+def free_voice(page: Page) -> None:
+    """The ways to a voice that costs nothing, as somebody without a better one sees them, and
+    the steps to one of their own. None of it is of the website of ElevenLabs."""
+    size = page.viewport_size
+    settings_of_caller(page, ALL_OF_THE_VOICE)
+    page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
+    ways = open_voices(page).locator(".box").first
+    own = ways.locator(".engine:has([data-do=_showSteps])")
+    setting_shot(page, ways.locator("h3"), "free-voice-ways", own)
+    ways.locator("[data-do=_showSteps]").click()
+    steps = ways.locator(".box")
+    steps.locator("[data-idea=host]").click()
+    setting_shot(page, steps, "free-voice-steps")
+    page.keyboard.press("Escape")
+    page.set_viewport_size(size)
+
+
+def caller_voice(page: Page) -> None:
+    """The caller in the settings of the automatic dashboard: his voice, with an engine at
+    home that can record a better one, and what he has to say besides the numbers."""
+    size = page.viewport_size
+    settings_of_caller(page, ALL_OF_THE_VOICE)
     entry = page.evaluate(ADD_VOICE)
     page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
-    setting_shot(page, open_voices(page), "caller-voice")
+    voice = open_voices(page)
+    # An engine at home stands first.
+    piper = voice.locator(".engine:has([data-do=_record])").first
+    setting_shot(page, voice.locator("fieldset.feeling").first, "caller-voice", piper)
+    page.set_viewport_size({"width": 480, "height": 1300})
     sayings = page.locator("ha-form-homedarts_sayings")
     sayings.locator("[name=often]").first.wait_for(timeout=15000)
     setting_shot(page, sayings, "caller-sayings")
@@ -2714,12 +2748,7 @@ async ([name, delay]) => {
 def caller_speakers(page: Page) -> None:
     """The speakers of the caller in the same settings, with one that somebody measured."""
     size = page.viewport_size
-    page.set_viewport_size({"width": 480, "height": 1300})
-    page.goto(f"{HA}/homedarts-auto/live")
-    page.wait_for_function(
-        f"() => ({FIND_CARDS})().some((c) => c.shadowRoot.querySelector('.board svg'))",
-        timeout=60000,
-    )
+    settings_of_caller(page, 1300)
     entries = [page.evaluate(add) for add in (ADD_VOICE, ADD_SPEAKER)]
     page.evaluate(SPEAKS_THERE, ["HomePod", 2300])
     page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
@@ -4452,6 +4481,7 @@ def cards(browser: Browser) -> None:
             tall_card_shot(page, "card-flat-style", 0)
             editor(page)
             strategy_editor(page)
+            free_voice(page)
             caller_voice(page)
             caller_speakers(page)
             config_flow(page)

@@ -378,6 +378,8 @@ Die Aufnahmen des Bots bekommen die Darts, aber keinen Weg und kein Ziel. Mit ei
 
 ### Eine bessere Stimme
 
+Du willst nichts bezahlen? [Eine kostenlose Stimme für deinen Caller](free-voice.de.md) zeigt dir zwei Wege Schritt für Schritt.
+
 Die Stimme des Browsers klingt auf jedem Gerät anders und auf vielen wie ein Roboter, etwa auf einem kleinen PC mit Linux; die App von Home Assistant auf Android hat gar keine. Home Assistant kann jede Ansage einmal mit einer Stimme einsprechen, die wie ein Mensch klingt, und der Caller spielt diese Aufnahmen von da an auf jedem Bildschirm ab:
 
 1. Öffne die Einstellungen des Callers: beim [automatischen Dashboard](cards.de.md#automatisches-dashboard) der Stift oben rechts, dann **Ansicht Anzeigetafel**; bei einer eigenen Karte ihr Editor, dann **Caller-Optionen**.
@@ -429,11 +431,11 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 | ohne Filter | 38.000 |
 | **Party** statt **Lebendig**, dazu | 1.700 |
 
-Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und die ersten Sprüche, und den Rest in den Monaten danach. Genau zählen es die Einstellungen, bevor du aufnimmst, für deine Sprache und deine Wahl. Mit einem kostenlosen Konto geht aber nicht jede Stimme von ElevenLabs:
+Die Zeichen eines kostenlosen Kontos reichen also im ersten Monat für die Namen, alle Punkte und die ersten Sprüche, und in den Monaten danach für den Rest. Genau zählen es die Einstellungen, bevor du aufnimmst, für deine Sprache und deine Wahl. Mit einem kostenlosen Konto geht aber nicht jede Stimme von ElevenLabs:
 
 | Stimmen | Mit einem kostenlosen Konto |
 | --- | --- |
-| Deine eigenen, die *Voice Design* aus einer Beschreibung macht | Ja, [drei Stück](https://elevenlabs.io/docs/overview/administration/billing) |
+| Deine eigenen, die *Voice Design* aus einer Beschreibung macht | [Drei Stück](https://elevenlabs.io/docs/overview/administration/billing). Sie sollten auch hier sprechen, ausprobiert hat es aber noch niemand: Du weißt es [nach dem ersten Anhören](free-voice.de.md#geht-das-wirklich-kostenlos) |
 | Die *Default Voices*, die ElevenLabs jedem Konto gegeben hat | Nur in einem Konto aus der Zeit [vor März 2026](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices), und nur [bis zum 31. Dezember 2026](https://elevenlabs.io/docs/overview/capabilities/voices): Dann schaltet ElevenLabs sie ab, auch mit einem Abo |
 | Die Bibliothek (*Voice Library*) | Nein, [sie brauchen ein bezahltes Abo](https://elevenlabs.io/docs/overview/capabilities/voices) |
 | Eine geklonte echte Stimme | Nein, [erst ab dem Abo *Starter*](https://elevenlabs.io/docs/overview/administration/billing) |
@@ -452,6 +454,27 @@ Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und die er
 - **Eine aufgenommene Stimme spricht auch ohne das Konto weiter.** Ihre Aufnahmen sind nur für dein Zuhause; teilen kannst du [ihr Rezept](#eine-stimme-teilen).
 - **Eine Stimme, die ElevenLabs abschaltet,** steht in der Liste ganz hinten, mit ihrem letzten Tag, und auch eine Stimme, die du damit aufgenommen hast, sagt das, ebenso die [Reparaturen](troubleshooting.de.md#reparaturen) von Home Assistant. Was bis dahin aufgenommen ist, spricht weiter. Nach diesem Tag fragt HomeDarts von selbst nichts mehr mit ihr an: ElevenLabs antwortet vielleicht mit einer anderen Stimme, und die würde dann einen Namen in deinem Paket sagen. Was fehlt, nimmt ein Tipp weiterhin auf.
 - **Eine Stimme gibt es nicht mehr,** oder ElevenLabs lässt dein Konto sie nicht mehr benutzen? Der Caller spricht mit allem weiter, was aufgenommen ist. HomeDarts merkt es einmal, sagt es unter der Stimme und, wo die Stimme spricht, auch in den [Reparaturen](troubleshooting.de.md#reparaturen) von Home Assistant, und fragt von selbst nichts mehr an, damit nichts umsonst zählt. Neue Namen und Sätze brauchen dann eine andere Stimme: Nimm eine auf, die alte bleibt. **Noch einmal versuchen** fragt mit einem einzigen Zeichen noch einmal nach, etwa wenn du dein Abo geändert hast.
+
+#### Eine neue Stimme, gleich in den Einstellungen
+
+Ist ElevenLabs verbunden, steht unter **Bessere Stimme aufnehmen** auch **Eine neue Stimme für deinen Caller**. Es gibt zwei Wege, und bei beiden hörst du die Stimme, bevor du sie nimmst.
+
+**Aus der Bibliothek aussuchen** (mit einem bezahlten Abo): Dort teilen andere ihre Stimmen. HomeDarts zeigt zuerst die, die zu einer Show passen, in der Sprache deines Callers. Du kannst auch nach einem Namen oder einem Wort suchen. Anhören und Nehmen kosten nichts, und die Stimme belegt keinen deiner Plätze. Zeichen zählen erst, wenn du sie aufnimmst.
+
+- **Wie lange sie bleibt,** steht an jeder Stimme. Wer sie teilt, kann sie zurücknehmen, und viele versprechen dafür eine Frist, etwa 90 Tage oder zwei Jahre. Nimmt jemand deine zurück, sagen es die Einstellungen und die [Reparaturen](troubleshooting.de.md#reparaturen) von Home Assistant rechtzeitig, mit dem letzten Tag.
+- **Manche Stimmen fehlen in der Liste:** die, für die ElevenLabs mehr Zeichen zählt als üblich, und die, bei denen es jeden Text erst prüft. Eine davon kannst du auf elevenlabs.io selbst hinzufügen.
+- **Geht deine Stimme am 31. Dezember 2026,** weil sie eine der *Default Voices* ist? Dann steht neben ihr die Stimme, die ElevenLabs als Nachfolger nennt. Hör sie dir an und nimm sie mit einem Tipp.
+
+**Eine eigene Stimme erfinden:** Beschreib, wen du im Kopf hast, oder tippe auf eine der Ideen, etwa den Showmaster. ElevenLabs macht daraus drei Vorschläge. Was sie zusammen zählen, steht vorher auf dem Knopf, und es geht von deinem Limit ab. Eine davon zu nehmen zählt nichts, belegt aber einen deiner Plätze für eigene Stimmen. Bitte mach keine echten Menschen nach.
+
+**Dein Schlüssel braucht dafür mehr Rechte:** *Voices* auch zum Schreiben, und zum Erfinden dazu *Voice Generation*. Fehlt etwas, sagen es die Einstellungen, und ein Link führt zu [deinen Schlüsseln](https://elevenlabs.io/app/developers/api-keys).
+
+#### Zurück zum kostenlosen Abo
+
+Was aufgenommen ist, bleibt und spricht weiter, für immer und ohne Internet. Neu aufnehmen kann danach aber nicht mehr jede Stimme:
+
+- **Eine Stimme aus der Bibliothek** lernt ohne bezahltes Abo nichts mehr dazu. Nimm deshalb vorher auf, was noch fehlt, und trag unter **Namen und Wörter** alle ein, die irgendwann mitspielen könnten. Nach dem Wechsel sagen es die Einstellungen, und HomeDarts fragt nichts umsonst.
+- **Eine selbst erfundene Stimme** ist dafür die bessere Wahl: Auch ein kostenloses Konto hat drei Plätze für sie. Fest zugesagt, dass sie dann von hier aus noch Neues sagt, hat ElevenLabs aber nicht.
 
 Jede andere Stimme im Internet, die etwas kosten kann, etwa eine von OpenAI, fragt genauso nach einem Limit. Jeder Anbieter hat sein eigenes.
 

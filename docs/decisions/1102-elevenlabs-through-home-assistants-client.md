@@ -44,6 +44,16 @@ Whatever happens, less is recorded rather than more. So one place decides about 
 
 A test throws random events at it: errors before and after the bill, restarts, a wrong clock, two browsers, an automation, new players, a limit that changes, and an account with little in it that somebody else uses as well. At no moment may the bill be higher than what somebody allowed, or than what the account had. Another one lets several sentences at a time go on across the turn of the month, with a clock that is up to 20 hours off and an account that is silent at times.
 
+### A new voice, without leaving the settings
+
+The same client also lists the library of ElevenLabs, takes a voice from it and makes three proposals from a description. `elevenlabs_library.py` and `elevenlabs_make.py` use it for that, under the same rule: a client that doesn't look as expected is left alone, and the settings then say how to do it at elevenlabs.io.
+
+- **A description costs as a sentence does.** ElevenLabs counts the characters of the sample once for all three, so they go through `voice_budget.py` before it hears them, and the button names the price. The three stay with the server until somebody takes one or asks for others: a page that is closed loses nothing that is paid for.
+- **The library costs nothing** and takes no place for own voices. Left out are the voices that count more than usual, and those whose every text ElevenLabs checks first, which could refuse a saying in the middle of a recording.
+- **The page names a voice, never an address.** The server takes only what it has listed itself, and loads a sample only from the storage of ElevenLabs, without the key.
+- **A voice of the library belongs to somebody else.** So the settings say for how long it stays once its owner takes it back, HomeDarts looks once a day whether that has happened, and a notice comes before the last day.
+- **A paid plan may end.** The voices of the library then record nothing new, which the plan of the account says before ElevenLabs does. So nothing is asked for in vain, and the settings say in time what to record before. For a voice of one's own, ElevenLabs promises free accounts a place but not expressly the API, and neither do the settings.
+
 ## Consequences
 
 - An engine whose provider bills something that nobody sent, such as a minimum for each sentence, and doesn't say so, can cost more than was counted. ElevenLabs says it.
@@ -54,4 +64,6 @@ A test throws random events at it: errors before and after the bill, restarts, a
 - A recording right before the turn of the month leaves less for the new one, as it counts there as well.
 - The model costs of today are in `moods.py` for the case that the account doesn't tell them.
 - A model that doesn't act would read a tag aloud, so only `eleven_v4`, `eleven_v4_turbo` and `eleven_v3` get tags.
-- Voice design, speech to speech, sound effects and music go past Home Assistant's integration as well. Whether they may use the same client is decided with them.
+- A key that Home Assistant's own guide describes may read voices, not add any. Whoever takes or invents one gives it more permissions, and the settings say which and where.
+- The successors of the default voices are a list of ElevenLabs from December 2026, in `elevenlabs_library.py`. It can go once nobody has a default voice any more.
+- Speech to speech, sound effects and music go past Home Assistant's integration as well. Whether they may use the same client is decided with them.

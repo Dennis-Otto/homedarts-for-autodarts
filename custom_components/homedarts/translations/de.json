@@ -1225,10 +1225,64 @@
       "message": "Diese Stimme gibt es bei ElevenLabs nicht mehr. Nimm eine andere. Was aufgenommen ist, bleibt und spricht weiter."
     },
     "voice_denied": {
-      "message": "ElevenLabs lässt dein Konto diese Stimme nicht benutzen. Stimmen aus der Bibliothek brauchen dort ein bezahltes Abo. Nimm eine andere. Was aufgenommen ist, bleibt und spricht weiter."
+      "message": "ElevenLabs lässt dein Konto diese Stimme nicht benutzen. Dafür braucht es dort ein bezahltes Abo, wie für alle Stimmen aus der Bibliothek. Nimm eine andere. Was aufgenommen ist, bleibt und spricht weiter."
     },
     "voice_over": {
       "message": "ElevenLabs hat seine Standardstimmen am 31. Dezember 2026 abgeschaltet, auch diese. Nimm eine andere. Was aufgenommen ist, bleibt und spricht weiter."
+    },
+    "voice_library_right": {
+      "message": "Dein Schlüssel darf die Bibliothek noch nicht benutzen. Öffne ihn bei ElevenLabs unter Developers und API Keys, und gib ihm Voices auch zum Schreiben. Dann tippe noch einmal."
+    },
+    "voice_library_paid": {
+      "message": "ElevenLabs lässt dein Konto diese Stimme nicht benutzen. Stimmen aus der Bibliothek brauchen dort ein bezahltes Abo."
+    },
+    "voice_library_again": {
+      "message": "HomeDarts hat diese Liste nicht mehr, etwa nach einem Neustart von Home Assistant. Tippe auf Suchen, und wähle die Stimme dann noch einmal."
+    },
+    "voice_library_gone": {
+      "message": "Diese Stimme gibt es in der Bibliothek nicht mehr. Nimm eine andere."
+    },
+    "voice_library_unable": {
+      "message": "Mit dieser Version von Home Assistant kann HomeDarts die Bibliothek nicht öffnen. Füg die Stimme auf elevenlabs.io hinzu, und lade dann in Home Assistant die Integration ElevenLabs neu."
+    },
+    "voice_library_sample": {
+      "message": "Von dieser Stimme gibt es gerade keine Probe zu hören. Hör sie dir auf elevenlabs.io an, oder versuch es später noch einmal."
+    },
+    "voice_library_slow": {
+      "message": "ElevenLabs hat nicht rechtzeitig geantwortet. Versuch es später noch einmal."
+    },
+    "voice_make_sample": {
+      "message": "Guten Abend, meine Damen und Herren! [shouts] Einhundertachtzig! [whispers] Alex braucht die Doppel zwanzig."
+    },
+    "voice_make_limit": {
+      "message": "Dein Limit reicht in diesem Monat nicht mehr für drei Vorschläge. Es wurde nichts gezählt."
+    },
+    "voice_make_no_credits": {
+      "message": "In deinem Konto bei ElevenLabs ist nicht mehr genug für drei Vorschläge. Es wurde nichts gezählt."
+    },
+    "voice_make_right": {
+      "message": "Dein Schlüssel darf noch keine Stimmen erfinden. Gib ihm bei ElevenLabs die Rechte dafür: Voice Generation, und Voices auch zum Schreiben. Dann tippe noch einmal. Es wurde nichts gezählt."
+    },
+    "voice_make_plan": {
+      "message": "ElevenLabs lässt dein Konto von hier aus keine Stimme erfinden. Beschreib sie auf elevenlabs.io mit Voice Design, und lade dann in Home Assistant die Integration ElevenLabs neu. Danach steht sie in der Liste. Es wurde nichts gezählt."
+    },
+    "voice_make_places": {
+      "message": "Alle deine Plätze für eigene Stimmen bei ElevenLabs sind belegt. Lösch dort zuerst eine, dann tippe noch einmal."
+    },
+    "voice_make_gone": {
+      "message": "Diese drei gibt es bei ElevenLabs nicht mehr. Lass dir drei neue machen."
+    },
+    "voice_make_busy": {
+      "message": "ElevenLabs arbeitet gerade schon an einer Stimme. Warte, bis sie da ist."
+    },
+    "voice_make_unable": {
+      "message": "Mit dieser Version von Home Assistant kann HomeDarts keine Stimme erfinden. Beschreib sie auf elevenlabs.io mit Voice Design, und lade dann in Home Assistant die Integration ElevenLabs neu."
+    },
+    "voice_make_odd": {
+      "message": "HomeDarts versteht die Antwort von ElevenLabs nicht. Versuch es später noch einmal."
+    },
+    "voice_make_slow": {
+      "message": "ElevenLabs hat nicht rechtzeitig geantwortet. Vielleicht zählt es trotzdem. Versuch es später noch einmal."
     },
     "voice_pack_not_counted": {
       "message": "Home Assistant konnte nicht aufschreiben, was die nächste Ansage kostet. Deshalb wird nichts mehr aufgenommen. Sieh nach, ob der Speicher voll ist."
@@ -1826,7 +1880,7 @@
     },
     "voice_denied": {
       "title": "ElevenLabs verweigert die Stimme {voice}",
-      "description": "ElevenLabs lässt dein Konto die Stimme nicht benutzen, mit der {voice} aufgenommen wurde. Stimmen aus der Bibliothek brauchen dort ein bezahltes Abo. Der Caller spricht mit allem weiter, was aufgenommen ist, aber Namen neuer Spieler, neue Ansagen und neue Sätze kommen nicht mehr dazu.\n\nNimm dafür in den Einstellungen des Callers unter **Bessere Stimme aufnehmen** eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nOder tippe neben {voice} auf **Noch einmal versuchen**, sobald dein Abo sie erlaubt. Was aufgenommen ist, bleibt, und dieser Hinweis verschwindet von selbst, sobald dort eine andere Stimme spricht oder diese erlaubt ist."
+      "description": "ElevenLabs lässt dein Konto die Stimme nicht benutzen, mit der {voice} aufgenommen wurde. Dafür braucht es dort ein bezahltes Abo, wie für alle Stimmen aus der Bibliothek. Der Caller spricht mit allem weiter, was aufgenommen ist, aber Namen neuer Spieler, neue Ansagen und neue Sätze kommen nicht mehr dazu.\n\nNimm dafür in den Einstellungen des Callers unter **Bessere Stimme aufnehmen** eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nOder tippe neben {voice} auf **Noch einmal versuchen**, sobald dein Abo sie erlaubt. Was aufgenommen ist, bleibt, und dieser Hinweis verschwindet von selbst, sobald dort eine andere Stimme spricht oder diese erlaubt ist."
     },
     "voice_over": {
       "title": "ElevenLabs hat die Stimme {voice} abgeschaltet",
@@ -1835,6 +1889,10 @@
     "voice_leaving": {
       "title": "ElevenLabs schaltet die Stimme {voice} am 31. Dezember 2026 ab",
       "description": "{voice} wurde mit einer der Standardstimmen von ElevenLabs aufgenommen, und die gibt es nach dem 31. Dezember 2026 nicht mehr. Was bis dahin aufgenommen ist, bleibt und spricht weiter.\n\nNimm deshalb bis dahin auf, was noch fehlt, in den Einstellungen des Callers: Trag unter **Namen und Wörter** alle ein, die irgendwann mitspielen könnten, und tippe neben {voice} auf den Knopf, der neue Ansagen aufnimmt. Für alles, was später kommt, nimm eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nDieser Hinweis verschwindet von selbst, sobald dort eine andere Stimme spricht. Nach diesem Tag steht an seiner Stelle, dass die Stimme abgeschaltet ist."
+    },
+    "voice_withdrawn": {
+      "title": "ElevenLabs hat die Stimme {voice} nur noch bis {date}",
+      "description": "Wer die Stimme teilt, mit der {voice} aufgenommen wurde, nimmt sie zurück, und ElevenLabs hat sie nur noch bis {date}. Was bis dahin aufgenommen ist, bleibt und spricht weiter.\n\nNimm deshalb bis dahin auf, was noch fehlt, in den Einstellungen des Callers: Trag unter **Namen und Wörter** alle ein, die irgendwann mitspielen könnten, und tippe neben {voice} auf den Knopf, der neue Ansagen aufnimmt. Für alles, was später kommt, nimm eine andere Stimme auf und wähle sie dort, wo jetzt {voice} spricht:\n\n{places}\n\nDieser Hinweis verschwindet von selbst, sobald dort eine andere Stimme spricht. Nach diesem Tag steht an seiner Stelle, dass die Stimme abgeschaltet ist."
     }
   },
   "services": {

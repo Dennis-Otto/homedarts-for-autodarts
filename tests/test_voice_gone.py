@@ -241,9 +241,9 @@ async def test_a_tap_asks_again_and_a_voice_that_is_back_learns_on(
     assert client.texts == ["Kim", "1"]
     assert (end["state"], end["done"]) == ("failed", 0)
     assert end["error"].endswith(
-        "ElevenLabs lässt dein Konto diese Stimme nicht benutzen. Stimmen aus der "
-        "Bibliothek brauchen dort ein bezahltes Abo. Nimm eine andere. Was aufgenommen "
-        "ist, bleibt und spricht weiter."
+        "ElevenLabs lässt dein Konto diese Stimme nicht benutzen. Dafür braucht es dort "
+        "ein bezahltes Abo, wie für alle Stimmen aus der Bibliothek. Nimm eine andere. "
+        "Was aufgenommen ist, bleibt und spricht weiter."
     )
     back()
     # Nobody knows of it yet.
@@ -660,8 +660,8 @@ async def test_a_default_voice_stands_last_and_says_until_when(
     freezer.move_to(BEFORE)
     engine.voices["de"] = ["b1", "a1", "c1"]
     client.entry.runtime_data.voices = voices_of(client)
-    named = set(elevenlabs.DEFAULTS)
-    assert elevenlabs.leaving(hass, ELEVEN) == {"b1"} | named
+    named = dict.fromkeys(elevenlabs.DEFAULTS, elevenlabs.DEFAULTS_END)
+    assert elevenlabs.leaving(hass, ELEVEN) == named | {"b1": elevenlabs.DEFAULTS_END}
     assert await offered(socket) == [
         ("a1", None, False),
         ("c1", None, False),
@@ -814,7 +814,7 @@ async def test_the_list_of_elevenlabs_is_about_no_other_engine(hass):
         "tts", "openai", "1", suggested_object_id="other"
     )
     for engine in ("tts.other", "tts.nobody"):  # noqa: F402
-        assert elevenlabs.leaving(hass, engine) == set()
+        assert elevenlabs.leaving(hass, engine) == {}
         assert elevenlabs.last_day(hass, Voice(engine, "de", ROGER), None) is None
 
 

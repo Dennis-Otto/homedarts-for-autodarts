@@ -130,7 +130,7 @@
           - custom_components/homedarts/card*.py
           - custom_components/homedarts/clean_sounds.py
           - custom_components/homedarts/deleted_packs.py
-          - custom_components/homedarts/elevenlabs.py
+          - custom_components/homedarts/elevenlabs*.py
           - custom_components/homedarts/engines.py
           - custom_components/homedarts/films.py
           - custom_components/homedarts/github_release.py

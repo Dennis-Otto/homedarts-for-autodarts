@@ -209,16 +209,13 @@ export const sharedVoices = (Base) =>
       await this._loadEngines(card.language);
       const index = this._engines.findIndex((one) => one.engine === engine);
       const { voices = [], account } = this._engines[index] ?? {};
-      const choose = (list, number) => {
-        const select = this.shadowRoot.querySelector(`select[data-${list}="${index}"]`);
-        if (select && number >= 0) select.value = String(number);
-      };
       this._feeling = card.feeling;
-      choose(
+      this._pick(
         "index",
+        index,
         voices.findIndex(({ voice }) => voice === card.voice),
       );
-      choose("model", account?.models.findIndex(({ id }) => id === card.model) ?? -1);
+      this._pick("model", index, account?.models.findIndex(({ id }) => id === card.model) ?? -1);
       this._draw();
       this._focusOn(`record ${index}`);
     }

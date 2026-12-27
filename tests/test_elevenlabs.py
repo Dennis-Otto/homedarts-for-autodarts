@@ -248,6 +248,10 @@ async def test_the_settings_show_what_the_account_has(hass, hass_ws_client, clie
         "limit": 100_000,
         "resets": 1_800_000_000,
         "extends": False,
+        "voices": None,
+        "places": None,
+        # The key doesn't have to tell the plan.
+        "paid": None,
     }
     assert (eleven["costs"], eleven["budget"]["limit"]) == (True, None)
     # The one for announcers first, by its labels, and every mood in each.

@@ -99,11 +99,32 @@ DEFAULTS = {
 LISTS: HassKey[dict[str, tuple[Any, list[Any]]]] = HassKey(
     f"{DOMAIN}_elevenlabs_voices"
 )
+# The voices that came to an account since its integration has started, by their engine, with
+# what the integration kept then: it asks for its voices only when it starts, and knows them
+# itself from then on. Also what somebody has heard since of a voice that it knows, None for one
+# that somebody has deleted at ElevenLabs.
+ADDED: HassKey[dict[str, tuple[Any, dict[str, Any]]]] = HassKey(
+    f"{DOMAIN}_elevenlabs_added"
+)
+# The day on which somebody has last asked for a voice of the library, by its engine.
+LOOKED: HassKey[dict[tuple[str, str], date]] = HassKey(f"{DOMAIN}_elevenlabs_looked")
 # The head of an answer in which it says what the sentence has cost, in credits.
 _COST = "character-cost"
 # What a voice of the library is as long as nobody has withdrawn it: the one that its owner
 # shares, and what somebody has taken over from there.
 _PUBLISHED = {"enabled", "copied"}
+# What it says of a voice that somebody has taken over from the library, also once it is
+# withdrawn there.
+_TAKEN = {"copied", "copied_disabled"}
+# What it calls the plan that costs nothing, with which nobody can use the library.
+_FREE = "free"
+# Whether an account has a paid plan, as far as it has told, by its engine, with what its
+# integration kept then: another key may be one of another account, or may not tell its plan. And
+# the voices of the library that have spoken all the same with a plan that costs nothing.
+PLANS: HassKey[dict[str, tuple[Any, bool | None]]] = HassKey(
+    f"{DOMAIN}_elevenlabs_plans"
+)
+SPOKE: HassKey[set[tuple[str, str | None]]] = HassKey(f"{DOMAIN}_elevenlabs_spoke")
 # What a voice costs for each credit of others where ElevenLabs says something of it that
 # nobody can count with, or nothing at all: rather too much, until its answer says what a
 # sentence has cost.
@@ -116,7 +137,11 @@ _LOOK = 10
 # What makes a voice one for a caller, in its name, its description and its labels.
 _ANNOUNCER = re.compile(
     r"announc|commentat|sport|stadium|arena|\bmc\b|\bhost\b|hype|wrestl|boxing|"
-    r"energetic|dramatic|booming|powerful|epic|loud|trailer|entertain",
+    r"energetic|dramatic|booming|powerful|epic|loud|trailer|entertain|"
+    # And in the other languages of the callers.
+    r"moderator|moderation|ansager|stadion|\bshows?\b|showm|"
+    r"presentador|animador|locutor deportivo|estadio|animateur|stade\b|"
+    r"commentateur|présentateur|presentator|omroeper",
     re.IGNORECASE,
 )
 
@@ -146,14 +171,18 @@ class Model:
 @dataclass(frozen=True)
 class Account:
     """What ElevenLabs tells of the account: the models that act, the best first, and,
-    where the key may ask for it, how many credits are left of how many, until when, and
-    whether it goes on after them, for money."""
+    where the key may ask for it, how many credits are left of how many, until when, whether
+    it goes on after them, for money, how many of its places for own voices are taken, and
+    whether somebody pays for it."""
 
     models: list[Model]
     left: int | None = None
     limit: int | None = None
     resets: int | None = None
     extends: bool = False
+    voices: int | None = None
+    places: int | None = None
+    paid: bool | None = None
 
     def told(self) -> dict[str, Any]:
         return asdict(self)
@@ -209,7 +238,12 @@ def announcers(hass: HomeAssistant, engine: str, voices: Mapping[Any, str]) -> s
             labels = labels.values() if isinstance(labels, Mapping) else ()
             about = getattr(voice, "description", None) or ""
             texts[known] = " ".join(map(str, [texts[known], about, *labels]))
-    return {voice for voice, text in texts.items() if _ANNOUNCER.search(text)}
+    return {voice for voice, text in texts.items() if suits_a_show(text)}
+
+
+def suits_a_show(about: str) -> bool:
+    """Whether a voice is one for a caller, by all that is said of it."""
+    return _ANNOUNCER.search(about) is not None
 
 
 @callback
@@ -218,7 +252,89 @@ def _told(hass: HomeAssistant, engine: str) -> list[Any]:
     runtime = _runtime(hass, engine)
     asked, voices = hass.data.get(LISTS, {}).get(engine, (None, []))
     kept = getattr(runtime, "voices", voices if runtime is asked else None)
-    return kept if isinstance(kept, list) else []
+    newer = _added(hass, engine)
+    older = kept if isinstance(kept, list) else []
+    older = [one for one in older if getattr(one, "voice_id", None) not in newer]
+    return [*older, *(one for one in newer.values() if one is not None)]
+
+
+@callback
+def _added(hass: HomeAssistant, engine: str) -> dict[str, Any]:
+    """What came to the account, or was heard of its voices, since the integration has asked
+    for them."""
+    kept, voices = hass.data.get(ADDED, {}).get(engine, (None, {}))
+    return voices if kept is _runtime(hass, engine) else {}
+
+
+@callback
+def add_voice(hass: HomeAssistant, engine: str, voice: Any) -> None:
+    """Remember a voice as ElevenLabs has just told it, until its integration knows it."""
+    _remember(hass, engine, voice.voice_id, voice)
+
+
+@callback
+def _remember(hass: HomeAssistant, engine: str, voice: str, told: Any) -> None:
+    voices = {**_added(hass, engine), voice: told}
+    hass.data.setdefault(ADDED, {})[engine] = _runtime(hass, engine), voices
+
+
+@callback
+def added(hass: HomeAssistant, engine: str) -> dict[str | None, str | None]:
+    """The names of the voices that somebody has invented or taken here, which Home Assistant
+    may not know yet."""
+    return {
+        voice: getattr(told, "name", None) or voice
+        for voice, told in _added(hass, engine).items()
+        if told is not None
+    }
+
+
+@callback
+def origins(hass: HomeAssistant, engine: str) -> dict[str, str]:
+    """What the account calls each of its voices, by what the library calls it: the same, or
+    something of its own."""
+    names = {}
+    for voice in _told(hass, engine):
+        if own := getattr(voice, "voice_id", None):
+            shared = getattr(voice, "sharing", None)
+            names[getattr(shared, "original_voice_id", None) or own] = own
+            names[own] = own
+    return names
+
+
+async def async_look_up(hass: HomeAssistant, engine: str, voice: str) -> bool:
+    """Hear once more what a voice of the account is, which is free: whoever has shared it may
+    take it back, and then ElevenLabs says until when it stays. Returns whether it is still
+    there, as far as anybody knows: somebody may have deleted it at ElevenLabs."""
+    client = client_of(hass, engine)
+
+    def question() -> Any:
+        return partial(client.voices.get, voice)
+
+    try:
+        told = await _answer(hass, question)
+    except Exception as err:
+        _LOGGER.debug("ElevenLabs told nothing: %s", type(err).__name__)
+        if refusal_of(err) is Refusal.GONE:
+            _remember(hass, engine, voice, None)
+            return False
+        return True
+    if getattr(told, "voice_id", None) == voice:
+        add_voice(hass, engine, told)
+    return True
+
+
+async def async_look_after(hass: HomeAssistant, engine: str, voice: str | None) -> None:
+    """The same once a day for a voice of the library, for which the integration asks only when
+    it starts, and whether the plan of the account still has the library."""
+    told = {getattr(one, "voice_id", None): one for one in _told(hass, engine)}
+    looked, today = hass.data.setdefault(LOOKED, {}), dt_util.now().date()
+    if voice is None or getattr(told.get(voice), "sharing", None) is None:
+        return
+    if looked.get((engine, voice)) != today:
+        looked[engine, voice] = today
+        await async_look_up(hass, engine, voice)
+        await async_account(hass, engine)
 
 
 async def async_ask_voices(hass: HomeAssistant, engine: str) -> None:
@@ -236,41 +352,55 @@ async def async_ask_voices(hass: HomeAssistant, engine: str) -> None:
 
 
 @callback
-def _leave(hass: HomeAssistant, engine: str) -> dict[Any, bool]:
-    """Whether ElevenLabs switches each voice off, of those of which anybody knows what they
-    are: by its own list, and by what the account says, which counts first. One that somebody
-    has taken from its library stays, whatever it is called."""
+def _ends(hass: HomeAssistant, engine: str) -> dict[Any, date | None]:
+    """The last day of each voice of which anybody knows what it is, None for one that stays:
+    of the default voices by ElevenLabs' own list, and by what the account says, which counts
+    first."""
     entity = er.async_get(hass).async_get(engine)
     ours = entity is not None and entity.platform == ELEVENLABS
-    return dict.fromkeys(DEFAULTS if ours else (), True) | {
-        getattr(voice, "voice_id", None): voice.category == _PREMADE
-        and getattr(voice, "sharing", None) is None
+    listed = dict.fromkeys(DEFAULTS if ours else (), DEFAULTS_END)
+    return listed | {
+        getattr(voice, "voice_id", None): _end(voice)
         for voice in _told(hass, engine)
         if getattr(voice, "category", None)
     }
 
 
+def _end(voice: Any) -> date | None:
+    """ElevenLabs switches its default voices off. One that somebody has taken from its library
+    is none of them, whatever it is called, but whoever shares it may take it back."""
+    shared = getattr(voice, "sharing", None)
+    if shared is None:
+        return DEFAULTS_END if voice.category == _PREMADE else None
+    until = counted(getattr(shared, "disable_at_unix", None))
+    try:
+        return (
+            dt_util.as_local(dt_util.utc_from_timestamp(until)).date()
+            if until
+            else None
+        )
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
 @callback
-def leaving(hass: HomeAssistant, engine: str) -> set[Any]:
-    """The voices that ElevenLabs switches off."""
-    return {voice for voice, leaves in _leave(hass, engine).items() if leaves}
+def leaving(hass: HomeAssistant, engine: str) -> dict[Any, date]:
+    """The last day of each voice that goes."""
+    return {voice: until for voice, until in _ends(hass, engine).items() if until}
 
 
 @callback
 def switched_off(hass: HomeAssistant, engine: str) -> set[Any]:
-    """Those that it has switched off by now, whatever it still tells of them."""
-    return leaving(hass, engine) if is_over(DEFAULTS_END) else set()
+    """Those whose last day is over, whatever ElevenLabs still tells of them."""
+    return {voice for voice, day in leaving(hass, engine).items() if is_over(day)}
 
 
 @callback
 def last_day(hass: HomeAssistant, voice: Voice, known: date | None) -> date | None:
-    """The last day of a voice that ElevenLabs switches off, None for any other. Of one that
-    its list doesn't name, nobody tells once it is gone, or while ElevenLabs doesn't answer,
+    """The last day of a voice that goes, None for any other. Of one that the list of
+    ElevenLabs doesn't name, nobody tells once it is gone, or while ElevenLabs doesn't answer,
     and what was `known` holds."""
-    leaves = _leave(hass, voice.engine).get(voice.voice)
-    if leaves is None:
-        return known
-    return DEFAULTS_END if leaves else None
+    return _ends(hass, voice.engine).get(voice.voice, known)
 
 
 @callback
@@ -279,13 +409,18 @@ def is_over(until: date | None) -> bool:
     return until is not None and dt_util.now().date() > until
 
 
+async def _answer(hass: HomeAssistant, question: Callable[[], Any]) -> Any:
+    """What the client answers."""
+    async with asyncio.timeout(_LOOK):
+        # The client reads each part of itself from the disk when it is first used.
+        method = await hass.async_add_executor_job(question)
+        return await method()
+
+
 async def _ask(hass: HomeAssistant, question: Callable[[], Any]) -> Any:
-    """What the client answers, None where it doesn't."""
+    """The same, None where it doesn't answer."""
     try:
-        async with asyncio.timeout(_LOOK):
-            # The client reads each part of itself from the disk when it is first used.
-            method = await hass.async_add_executor_job(question)
-            return await method()
+        return await _answer(hass, question)
     except Exception as err:
         _LOGGER.debug("ElevenLabs told nothing: %s", type(err).__name__)
         return None
@@ -307,22 +442,59 @@ def in_library(hass: HomeAssistant, engine: str, voice: str) -> bool:
     return False
 
 
+@callback
+def needs_plan(hass: HomeAssistant, engine: str, voice: str | None) -> bool:
+    """Whether a voice waits for a paid plan: ElevenLabs lets an account that costs nothing
+    record with none of its library, also with one that it took over while it had paid. Where
+    nobody names a voice, it is about the one that is heard."""
+    voice = _speaks(hass, engine, voice)
+    asked, paid = hass.data.get(PLANS, {}).get(engine, (None, None))
+    free = paid is False and asked is _runtime(hass, engine)
+    spoke = (engine, voice) in hass.data.get(SPOKE, ())
+    return free and not spoke and is_borrowed(hass, engine, voice)
+
+
+@callback
+def is_borrowed(hass: HomeAssistant, engine: str, voice: str | None) -> bool:
+    """Whether somebody has taken a voice of the account from the library."""
+    return any(
+        getattr(getattr(one, "sharing", None), "status", None) in _TAKEN
+        for one in _told(hass, engine)
+        if getattr(one, "voice_id", None) == voice
+    )
+
+
+@callback
+def has_spoken(hass: HomeAssistant, engine: str, voice: str | None) -> None:
+    """Remember that a voice speaks, whatever the plan of its account."""
+    if needs_plan(hass, engine, voice):
+        heard = _speaks(hass, engine, voice)
+        hass.data.setdefault(SPOKE, set()).add((engine, heard))
+
+
 async def async_account(hass: HomeAssistant, engine: str) -> Account:
     """What the account has. Both questions are free, and neither has to be answered: the
     key of Home Assistant may see the models, but the credits only with one more
     permission."""
-    client = client_of(hass, engine)
+    runtime, client = _runtime(hass, engine), client_of(hass, engine)
     if client is None:
         return Account(_models(None))
     models, credits = await asyncio.gather(
         _ask(hass, lambda: client.models.list),
         _ask(hass, lambda: client.user.subscription.get),
     )
+    plan = getattr(credits, "tier", None)
+    paid = plan != _FREE if isinstance(plan, str) else None
+    # Without an answer, what it has told last holds.
+    if credits is not None:
+        hass.data.setdefault(PLANS, {})[engine] = runtime, paid
     limit = getattr(credits, "character_limit", None)
     used = getattr(credits, "character_count", None)
     if not isinstance(limit, int) or not isinstance(used, int):
-        return Account(_models(models))
+        return Account(_models(models), paid=paid)
     resets = getattr(credits, "next_character_count_reset_unix", None)
+    used_places = getattr(credits, "voice_slots_used", None)
+    places = getattr(credits, "voice_limit", None)
     return Account(
         _models(models),
         max(0, limit - used),
@@ -330,6 +502,9 @@ async def async_account(hass: HomeAssistant, engine: str) -> Account:
         resets if isinstance(resets, int) else None,
         # A number of credits, or that there is no end to them.
         getattr(credits, "max_credit_limit_extension", 0) not in (0, None),
+        used_places if isinstance(used_places, int) else None,
+        places if isinstance(places, int) else None,
+        paid,
     )
 
 
@@ -482,7 +657,7 @@ def _begun(convert: Any, voice: str | None, how: dict[str, Any], has: str) -> An
     return None
 
 
-def _answer(err: BaseException) -> tuple[Any, dict[str, Any], set[Any]]:
+def answer_of(err: BaseException) -> tuple[Any, dict[str, Any], set[Any]]:
     """The error of the client in an error, also in one of Home Assistant, None without one,
     with what ElevenLabs says in it, and its codes."""
     source = next((one for one in (err, *err.args) if hasattr(one, "body")), None)
@@ -496,7 +671,7 @@ def refusal_of(err: BaseException) -> Refusal | None:
     """Whether ElevenLabs refuses the voice that it was asked for, whatever it shall say.
     None for whatever may pass, such as without an answer, with a key that it doesn't take or
     with a bill that is still open, and for an answer that nobody knows."""
-    says = _answer(err)[2]
+    says = answer_of(err)[2]
     if _GONE & says:
         return Refusal.GONE
     return Refusal.DENIED if _DENIED & says else None
@@ -507,7 +682,7 @@ def explained(err: Exception) -> HomeAssistantError:
     and never with the head of its answer, which is nobody's business."""
     if isinstance(err, PausedError):
         return err
-    source, detail, says = _answer(err)
+    source, detail, says = answer_of(err)
     if source is None:
         if isinstance(err, HomeAssistantError):
             return err

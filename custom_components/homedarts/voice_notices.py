@@ -2,8 +2,8 @@
 
 Nobody looks into the settings of the caller of an evening, so there is one notice for each
 pack that speaks somewhere, and never two: that ElevenLabs switches the voice off with its
-other default voices, and later that it has, or that its provider refuses the voice, as
-voice_budget.py remembers it. It goes by itself once another voice speaks there, or once the
+other default voices, and later that it has, that whoever shares it takes it back, or that its
+provider refuses the voice, as voice_budget.py remembers it. It goes by itself once another voice speaks there, or once the
 provider takes this one again.
 
 Home Assistant forgets that somebody has ignored a notice as soon as it is deleted. So an
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Container
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -29,7 +29,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
-from .elevenlabs import last_day
+from .elevenlabs import DEFAULTS_END, last_day
 from .engines import async_refusal
 from .household import VOICE_CHOSEN
 from .pack_files import Recipe, Voice, read_mark
@@ -122,18 +122,21 @@ async def _async_tell(hass: HomeAssistant) -> None:
     """Have the notice of every pack say what is so right now."""
     if (voices := await _voices(hass)) is None:
         return
-    wanted = {}
+    wanted, ends = {}, {}
     for pack, voice, recipe in voices:
         await async_remember_day(hass, pack, voice, recipe)
         if refusal := await async_refusal(hass, voice, recipe):
             wanted[pack] = TEXTS[refusal]
-        elif last_day(hass, voice, recipe.until):
+        elif until := last_day(hass, voice, recipe.until):
+            # The text about the default voices names their day itself.
             wanted[pack] = "voice_leaving"
+            if until != DEFAULTS_END:
+                wanted[pack], ends[pack] = "voice_withdrawn", until
     _delete_others(hass, [f"{NOTICE}{pack}" for pack in wanted])
     for pack, text in wanted.items():
         issue_id = f"{NOTICE}{pack}"
         if places := await _async_places(hass, pack):
-            _tell(hass, issue_id, text, pack, places)
+            _tell(hass, issue_id, text, pack, places, ends.get(pack))
             continue
         kept = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
         if kept and not kept.dismissed_version:
@@ -178,9 +181,17 @@ async def _async_places(hass: HomeAssistant, pack: str) -> list[str]:
 
 @callback
 def _tell(
-    hass: HomeAssistant, issue_id: str, text: str, pack: str, places: list[str]
+    hass: HomeAssistant,
+    issue_id: str,
+    text: str,
+    pack: str,
+    places: list[str],
+    until: date | None,
 ) -> None:
     german = hass.config.language.partition("-")[0] == "de"
+    values = {"voice": pack, "places": "\n".join(f"- {place}" for place in places)}
+    if until:
+        values["date"] = f"{until:%d.%m.%Y}" if german else until.isoformat()
     ir.async_create_issue(
         hass,
         DOMAIN,
@@ -189,8 +200,5 @@ def _tell(
         severity=ir.IssueSeverity.WARNING,
         learn_more_url=f"{DOCS}/{'de/' if german else ''}{PAGE}",
         translation_key=text,
-        translation_placeholders={
-            "voice": pack,
-            "places": "\n".join(f"- {place}" for place in places),
-        },
+        translation_placeholders=values,
     )

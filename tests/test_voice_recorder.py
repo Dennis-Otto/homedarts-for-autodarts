@@ -220,11 +220,18 @@ async def test_the_settings_show_the_engines_and_their_voices(
         fake.module.get_engine_instance = lambda hass, engine: speakers.get(engine)
         answer = await ask(client, "voice_engines", language="en-GB")
     plain = {"language": "en", "voice": None, "name": None, "moods": []}
-    plain |= {"announcer": False, "rate": 1, "until": None}
-    british = plain | {"language": "en_GB"}
+    stays = {
+        "announcer": False,
+        "rate": 1,
+        "until": None,
+        "successor": None,
+        "needs_plan": False,
+    }
+    plain |= stays
+    british = {"language": "en_GB", "moods": []} | stays
     free = {"costs": False, "characters": None, "account": None, "more": None}
-    free |= {"budget": None}
-    unlimited = {"limit": None, "spent": 0, "grows": False, "names": False, "show": 0}
+    free |= {"budget": None, "makes": None, "library": False}
+    unlimited = {"limit": None, "spent": 0, "grows": None, "names": False, "show": 0}
     characters = answer["result"]["engines"][2]["characters"]
     assert answer["result"]["engines"] == [
         {
@@ -314,7 +321,8 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     assert answer["result"]["recorded"] is True
     assert answer["result"]["sounds"]["j. r."][0].endswith(f"/{odd}.mp3")
     complete = {"missing": 0, "own": 0, "aside": 0, "budget": None, "refused": False}
-    complete |= {"voice_refused": None, "until": None}
+    complete |= {"voice_refused": None, "until": None, "successor": None}
+    complete |= {"borrowed": False}
     listed = (await ask(client, "voice_packs"))["result"]
     assert all(one.pop("size") for one in listed["packs"])
     kinds = [one.pop("origin")["kind"] for one in listed["packs"]]

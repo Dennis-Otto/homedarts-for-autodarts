@@ -1225,10 +1225,64 @@
       "message": "ElevenLabs n'a plus cette voix. Choisissez-en une autre. Ce qui est enregistré reste et continue de parler."
     },
     "voice_denied": {
-      "message": "ElevenLabs ne laisse pas votre compte utiliser cette voix. Les voix de sa bibliothèque y demandent un abonnement payant. Choisissez-en une autre. Ce qui est enregistré reste et continue de parler."
+      "message": "ElevenLabs ne laisse pas votre compte utiliser cette voix. Il y faut un abonnement payant, comme pour toutes les voix de sa bibliothèque. Choisissez-en une autre. Ce qui est enregistré reste et continue de parler."
     },
     "voice_over": {
       "message": "ElevenLabs a désactivé ses voix par défaut le 31 décembre 2026, et celle-ci en fait partie. Choisissez-en une autre. Ce qui est enregistré reste et continue de parler."
+    },
+    "voice_library_right": {
+      "message": "Votre clé ne peut pas encore utiliser la bibliothèque. Ouvrez-la chez ElevenLabs, sous Developers et API Keys, et donnez-lui Voices aussi en écriture. Touchez ensuite encore une fois."
+    },
+    "voice_library_paid": {
+      "message": "ElevenLabs ne laisse pas votre compte utiliser cette voix. Les voix de sa bibliothèque y demandent un abonnement payant."
+    },
+    "voice_library_again": {
+      "message": "HomeDarts n'a plus cette liste, par exemple après un redémarrage de Home Assistant. Touchez Chercher, puis choisissez de nouveau la voix."
+    },
+    "voice_library_gone": {
+      "message": "Cette voix n'est plus dans la bibliothèque. Choisissez-en une autre."
+    },
+    "voice_library_unable": {
+      "message": "Avec cette version de Home Assistant, HomeDarts ne peut pas ouvrir la bibliothèque. Ajoutez la voix sur elevenlabs.io, puis rechargez l'intégration ElevenLabs dans Home Assistant."
+    },
+    "voice_library_sample": {
+      "message": "Il n'y a pas d'extrait de cette voix à écouter en ce moment. Écoutez-la sur elevenlabs.io, ou réessayez plus tard."
+    },
+    "voice_library_slow": {
+      "message": "ElevenLabs n'a pas répondu à temps. Réessayez plus tard."
+    },
+    "voice_make_sample": {
+      "message": "Bonsoir, mesdames et messieurs\u00a0! [shouts] Cent quatre-vingts\u00a0! [whispers] Alex a besoin du double vingt."
+    },
+    "voice_make_limit": {
+      "message": "Votre limite ne suffit plus ce mois-ci pour trois propositions. Rien n'a été compté."
+    },
+    "voice_make_no_credits": {
+      "message": "Il ne reste pas assez dans votre compte chez ElevenLabs pour trois propositions. Rien n'a été compté."
+    },
+    "voice_make_right": {
+      "message": "Votre clé ne peut pas encore inventer de voix. Donnez-lui les droits pour cela chez ElevenLabs\u00a0: Voice Generation, et Voices aussi en écriture. Touchez ensuite encore une fois. Rien n'a été compté."
+    },
+    "voice_make_plan": {
+      "message": "ElevenLabs ne laisse pas votre compte inventer une voix d'ici. Décrivez-la sur elevenlabs.io avec Voice Design, puis rechargez l'intégration ElevenLabs dans Home Assistant. Elle apparaît ensuite dans la liste. Rien n'a été compté."
+    },
+    "voice_make_places": {
+      "message": "Toutes vos places pour des voix à vous chez ElevenLabs sont prises. Supprimez-y d'abord une voix, puis touchez encore une fois."
+    },
+    "voice_make_gone": {
+      "message": "ElevenLabs n'a plus ces trois voix. Demandez-en trois nouvelles."
+    },
+    "voice_make_busy": {
+      "message": "ElevenLabs travaille déjà sur une voix. Attendez qu'elle soit là."
+    },
+    "voice_make_unable": {
+      "message": "Avec cette version de Home Assistant, HomeDarts ne peut pas inventer de voix. Décrivez-la sur elevenlabs.io avec Voice Design, puis rechargez l'intégration ElevenLabs dans Home Assistant."
+    },
+    "voice_make_odd": {
+      "message": "HomeDarts ne comprend pas la réponse d'ElevenLabs. Réessayez plus tard."
+    },
+    "voice_make_slow": {
+      "message": "ElevenLabs n'a pas répondu à temps. Cela compte peut-être quand même. Réessayez plus tard."
     },
     "voice_pack_not_counted": {
       "message": "Home Assistant n'a pas pu noter ce que coûte l'annonce suivante, donc rien d'autre n'est enregistré. Vérifiez si le stockage est plein."
@@ -1826,7 +1880,7 @@
     },
     "voice_denied": {
       "title": "ElevenLabs refuse la voix {voice}",
-      "description": "ElevenLabs ne laisse pas votre compte utiliser la voix avec laquelle {voice} a été enregistrée. Les voix de sa bibliothèque y demandent un abonnement payant. L'annonceur continue avec tout ce qui est enregistré, mais les noms des nouveaux joueurs, les nouvelles annonces et les nouvelles phrases ne viennent plus.\n\nPour eux, enregistrez une autre voix dans les réglages de l'annonceur, sous **Enregistrer une meilleure voix**, et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nOu touchez **Réessayer** à côté de {voice} une fois que votre abonnement la permet. Ce qui est enregistré reste, et cet avis disparaît de lui-même dès qu'une autre voix y parle ou que celle-ci est permise."
+      "description": "ElevenLabs ne laisse pas votre compte utiliser la voix avec laquelle {voice} a été enregistrée. Il y faut un abonnement payant, comme pour toutes les voix de sa bibliothèque. L'annonceur continue avec tout ce qui est enregistré, mais les noms des nouveaux joueurs, les nouvelles annonces et les nouvelles phrases ne viennent plus.\n\nPour eux, enregistrez une autre voix dans les réglages de l'annonceur, sous **Enregistrer une meilleure voix**, et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nOu touchez **Réessayer** à côté de {voice} une fois que votre abonnement la permet. Ce qui est enregistré reste, et cet avis disparaît de lui-même dès qu'une autre voix y parle ou que celle-ci est permise."
     },
     "voice_over": {
       "title": "ElevenLabs a désactivé la voix {voice}",
@@ -1835,6 +1889,10 @@
     "voice_leaving": {
       "title": "ElevenLabs désactive la voix {voice} le 31 décembre 2026",
       "description": "{voice} a été enregistrée avec l'une des voix par défaut d'ElevenLabs, qui n'existent plus après le 31 décembre 2026. Ce qui est enregistré d'ici là reste et continue de parler.\n\nEnregistrez donc d'ici là ce qui manque, dans les réglages de l'annonceur\u00a0: ajoutez sous **Noms et mots** tous ceux qui joueront peut-être un jour, et touchez à côté de {voice} le bouton qui enregistre de nouvelles annonces. Pour ce qui vient plus tard, enregistrez une autre voix et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nCet avis disparaît de lui-même dès qu'une autre voix y parle. Après ce jour, un autre le remplace et dit que la voix est désactivée."
+    },
+    "voice_withdrawn": {
+      "title": "ElevenLabs n'a la voix {voice} que jusqu'au {date}",
+      "description": "La personne qui partage la voix avec laquelle {voice} a été enregistrée la retire, et ElevenLabs ne l'a que jusqu'au {date}. Ce qui est enregistré d'ici là reste et continue de parler.\n\nEnregistrez donc d'ici là ce qui manque, dans les réglages de l'annonceur\u00a0: ajoutez sous **Noms et mots** tous ceux qui joueront peut-être un jour, et touchez à côté de {voice} le bouton qui enregistre de nouvelles annonces. Pour ce qui vient plus tard, enregistrez une autre voix et choisissez-la là où {voice} parle maintenant\u00a0:\n\n{places}\n\nCet avis disparaît de lui-même dès qu'une autre voix y parle. Après ce jour, un autre le remplace et dit que la voix est désactivée."
     }
   },
   "services": {

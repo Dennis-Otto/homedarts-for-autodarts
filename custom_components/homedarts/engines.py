@@ -22,8 +22,10 @@ from homeassistant.loader import async_get_integration
 
 from .const import DOMAIN
 from .elevenlabs import (
+    DEFAULTS_END,
     OddClientError,
     Said,
+    added,
     async_account,
     async_perform,
     async_rate,
@@ -31,8 +33,10 @@ from .elevenlabs import (
     client_of,
     cost_of,
     explained,
+    has_spoken,
     is_over,
     last_day,
+    needs_plan,
     price_of,
     switched_off,
 )
@@ -178,9 +182,12 @@ def lacks_voices(hass: HomeAssistant) -> bool:
     }
     return bool(entities) and not any(
         {
-            voice.voice_id
-            for language in entity.supported_languages
-            for voice in entity.async_get_supported_voices(language) or []
+            *added(hass, engine),
+            *(
+                voice.voice_id
+                for language in entity.supported_languages
+                for voice in entity.async_get_supported_voices(language) or []
+            ),
         }
         - switched_off(hass, engine)
         for engine, entity in entities.items()
@@ -195,7 +202,18 @@ async def async_refusal(
     allowed = await books(hass).async_of(voice.engine)
     if refusal := allowed.refusal(voice, recipe.model):
         return refusal
-    return Refusal.OVER if is_over(last_day(hass, voice, recipe.until)) else None
+    return _ended(hass, voice, recipe)
+
+
+@callback
+def _ended(hass: HomeAssistant, voice: Voice, recipe: Recipe) -> Refusal | None:
+    """Whether the last day of a voice is over, or its account has gone back to a plan
+    without it. A default voice may still answer after its last day, in another voice, while
+    one that its owner has taken back is gone."""
+    day = last_day(hass, voice, recipe.until)
+    if is_over(day):
+        return Refusal.OVER if day == DEFAULTS_END else Refusal.GONE
+    return Refusal.DENIED if needs_plan(hass, voice.engine, voice.voice) else None
 
 
 async def async_purse(
@@ -207,15 +225,31 @@ async def async_purse(
     engine = voice.engine
     if not await async_may_cost(hass, engine):
         return None
+    if platform_of(hass, engine) == ELEVENLABS:
+        return elevenlabs_purse(hass, engine, voice, model, cap)
+    return Purse(hass, engine, None, cap)
+
+
+def elevenlabs_purse(
+    hass: HomeAssistant,
+    engine: str,
+    voice: Voice | None = None,
+    model: str | None = None,
+    cap: float = math.inf,
+) -> Purse:
+    """What pays at ElevenLabs. Without a voice that speaks and a model, such as for
+    proposals for a new one, a character is a credit."""
 
     async def look() -> Terms:
-        account, rate = await asyncio.gather(
-            async_account(hass, engine), async_rate(hass, engine, voice.voice)
-        )
+        if voice is None:
+            account, rate = await async_account(hass, engine), 1.0
+        else:
+            account, rate = await asyncio.gather(
+                async_account(hass, engine), async_rate(hass, engine, voice.voice)
+            )
         return Terms(price_of(account, model) * rate, account.resets, account.left)
 
-    tells = platform_of(hass, engine) == ELEVENLABS
-    return Purse(hass, engine, look if tells else None, cap)
+    return Purse(hass, engine, look, cap)
 
 
 async def async_say(
@@ -231,9 +265,10 @@ async def async_say(
     Whatever HomeDarts has an engine say comes through here, and what may cost through its
     purse: it counts before the engine hears a word. What the provider makes of the voice is
     remembered: one that it refuses is asked for again only with a tap. So is one whose last
-    day is over, as whatever comes then may be in another voice."""
-    if why not in _TAPS and is_over(last_day(hass, voice, recipe.until)):
-        raise VoiceRefusedError(Refusal.OVER)
+    day is over, as whatever comes then may be in another voice, and one that the plan of the
+    account no longer has."""
+    if why not in _TAPS and (ended := _ended(hass, voice, recipe)):
+        raise VoiceRefusedError(ended)
     speak = speaker(hass, voice, recipe, way, text)
     if purse is None:
         return (await _async_say(voice.engine, speak))[:2]
@@ -250,6 +285,7 @@ async def async_say(
     finally:
         await purse.async_settle(receipt, cost)
     await books(hass).async_note(voice, recipe.model, None)
+    has_spoken(hass, voice.engine, voice.voice)
     return said[:2]
 
 

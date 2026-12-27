@@ -378,6 +378,8 @@ The bot's turns get the darts, but no route and no target. With a [voice pack](#
 
 ### A better voice
 
+You don't want to pay anything? [A free voice for your caller](free-voice.md) shows you two ways, step by step.
+
 The browser's voice sounds different on every device, and like a robot on many, such as a small PC with Linux; the app of Home Assistant on Android has none at all. Home Assistant can say every call once with a voice that sounds like a person, and the caller plays these recordings on every screen from then on:
 
 1. Open the settings of the caller: on the [automatic dashboard](cards.md#automatic-dashboard), the pencil at the top right, then **Scoreboard view**; for a card of your own, its editor, then **Caller options**.
@@ -429,11 +431,11 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | with no filter | 34,000 |
 | **Party** instead of **Lively**, on top | 1,600 |
 
-So a free account has the names, all scores and the first of the sayings in the first month, and the rest in the months after. The settings count it exactly before you record, for your language and your choice. Not every voice of ElevenLabs works with a free account, though:
+So the characters of a free account last for the names, all scores and the first of the sayings in the first month, and for the rest in the months after. The settings count it exactly before you record, for your language and your choice. Not every voice of ElevenLabs works with a free account, though:
 
 | Voices | With a free account |
 | --- | --- |
-| Your own, which *Voice Design* makes from a description | Yes, [three of them](https://elevenlabs.io/docs/overview/administration/billing) |
+| Your own, which *Voice Design* makes from a description | [Three of them](https://elevenlabs.io/docs/overview/administration/billing). They should speak here as well, but nobody has tried it yet: you know [once you have listened to one](free-voice.md#does-it-really-work-for-free) |
 | The *default voices* that ElevenLabs gave to every account | Only in an account from [before March 2026](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices), and only [until December 31, 2026](https://elevenlabs.io/docs/overview/capabilities/voices): then ElevenLabs switches them off, with a paid plan as well |
 | The *Voice Library* | No, [they need a paid plan](https://elevenlabs.io/docs/overview/capabilities/voices) |
 | A clone of a real voice | No, [from the plan *Starter* on](https://elevenlabs.io/docs/overview/administration/billing) |
@@ -452,6 +454,27 @@ So a free account has the names, all scores and the first of the sayings in the 
 - **A recorded voice goes on speaking without the account.** Its sounds are for your home alone; what you can share is [its recipe](#share-a-voice).
 - **A voice that ElevenLabs switches off** stands last in the list, with its last day, and a voice that you recorded with one says so as well, also in the [repairs](troubleshooting.md#repairs) of Home Assistant. Whatever is recorded by then goes on speaking. After that day, HomeDarts asks for nothing more with it by itself: ElevenLabs may answer with another voice, which would then say a name in your pack. A tap still records what is missing.
 - **A voice is gone,** or ElevenLabs no longer lets your account use it? The caller goes on with everything that is recorded. HomeDarts notices it once, says so below the voice and, where the voice speaks, in the [repairs](troubleshooting.md#repairs) of Home Assistant, and asks for nothing more by itself, so nothing counts in vain. New names and sentences need another voice then: record one, and the old one stays. **Try again** asks once more, for a single character, such as after you have changed your plan.
+
+#### A new voice, right in the settings
+
+Once ElevenLabs is connected, **Record a better voice** has **A new voice for your caller** as well. There are two ways, and with both you hear the voice before you take it.
+
+**Choose from the library** (with a paid plan): People share their voices there. HomeDarts shows those that suit a show first, in the language of your caller. You can also search for a name or a word. Listening and taking cost nothing, and the voice takes none of your places. Characters only count once you record it.
+
+- **How long it stays** is written at every voice. Whoever shares it can take it back, and many promise a time for that, such as 90 days or two years. If somebody takes yours back, the settings and the [repairs](troubleshooting.md#repairs) of Home Assistant say so in time, with the last day.
+- **Some voices aren't in the list:** those for which ElevenLabs counts more characters than usual, and those whose every text it checks first. You can add one of them yourself at elevenlabs.io.
+- **Does your voice go on December 31, 2026,** because it is one of the *default voices*? Then the voice that ElevenLabs names as its successor stands beside it. Listen to it, and take it with a tap.
+
+**Invent a voice of your own:** Describe whom you have in mind, or tap one of the ideas, such as the showmaster. ElevenLabs makes three proposals of it. What they count together stands on the button before, and it comes off your limit. Taking one of them counts nothing, but needs one of your places for own voices. Please don't imitate real people.
+
+**Your key needs more permissions for it:** *Voices* for writing as well, and *Voice Generation* on top to invent one. If something is missing, the settings say so, and a link leads to [your keys](https://elevenlabs.io/app/developers/api-keys).
+
+#### Back to the free plan
+
+What is recorded stays and goes on speaking, for good and without the internet. But not every voice can record anything new afterwards:
+
+- **A voice from the library** learns nothing more without a paid plan. So record what is still missing before, and enter everybody who may play one day under **Names and words**. After the change, the settings say so, and HomeDarts asks for nothing in vain.
+- **A voice of your own invention** is the better choice for it: a free account has three places for them too. But ElevenLabs hasn't firmly promised that it still says something new from here then.
 
 Any other voice on the internet that may cost something, such as one of OpenAI, asks for a limit in the same way. Each provider has its own.
 

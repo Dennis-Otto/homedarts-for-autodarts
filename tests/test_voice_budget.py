@@ -48,6 +48,7 @@ from custom_components.homedarts.voice_budget import (
 
 from .local_helpers import until
 from .test_elevenlabs import ELEVEN, PACK, VOICE, ApiError, allows, client, seconds  # noqa: F401
+from .test_elevenlabs_make import Maker
 from .test_pack_recording import SOUNDS, few  # noqa: F401
 from .test_voice_recorder import (
     ask,
@@ -141,7 +142,7 @@ def engines_recipe(hass, voice: Voice):
         (Allowance(limit=0, names=True, grows=True), {}),
         (
             Allowance(limit=9),
-            dict.fromkeys((Why.TAP, Why.SAMPLE, Why.ACTION, Why.LIVE), 9),
+            dict.fromkeys((Why.TAP, Why.SAMPLE, Why.ACTION, Why.LIVE, Why.MADE), 9),
         ),
         (
             Allowance(limit=9, names=True, grows=True),
@@ -412,7 +413,7 @@ async def test_the_book_is_on_the_disk_before_the_engine_hears_a_word(
     assert (again.limit, again.names, again.grows, again.spent) == (
         100,
         True,
-        False,
+        None,
         30,
     )
     # A change of something else leaves the limit and what suggests one.
@@ -464,7 +465,8 @@ async def test_numbers_that_nobody_can_count_with_allow_nothing(
         "data": {"tts.a": kept},
     }
     now = await books(hass).async_of("tts.a")
-    assert (now.limit, now.names, now.grows) == (limit, False, False)
+    # An answer that nobody can read is none, so the settings ask again.
+    assert (now.limit, now.names, now.grows) == (limit, False, None)
 
 
 async def test_an_engine_with_another_name_keeps_its_count(hass, hass_storage, client):  # noqa: F811
@@ -1549,6 +1551,7 @@ class Bill:
         self.paid: ContextVar[tuple[object, float, float]] = ContextVar("paid")
         self.newest: tuple[int, int] = (0, 0)
         client.text_to_speech.convert = self.hears
+        client.text_to_voice = Maker(self.makes)
         client.heads = self.heads
         engine.module.async_get_media_source_audio = self.hears_action
         self.account()
@@ -1627,6 +1630,10 @@ class Bill:
     async def hears(self, voice_id: str, **how):
         await self.bills(voice_id, how["text"])
         yield b"ID3 " + how["text"].encode()
+
+    async def makes(self, text: str) -> dict[str, str]:
+        await self.bills(text)
+        return self.heads(text)
 
     async def hears_action(self, hass, media_id: str) -> tuple[str, bytes]:
         text = unquote(media_id.split("message=", 1)[1])
@@ -1759,6 +1766,12 @@ async def test_whatever_happens_the_bill_stays_within_the_limit(
     async def rest() -> None:
         await spoken(hass)
 
+    async def invent() -> None:
+        asked = {"language": "de", "engine": ELEVEN, "spoken": "de", "words": "Laut"}
+        if chance.random() < 0.5:
+            asked["limit"] = chance.choice([0, 90, SOME, 2 * SOME])
+        await asyncio.gather(*(ask(page, "invent_voice", **asked) for page in pages))
+
     async def lose() -> None:
         """A pack that somebody tidied up has something to say again."""
         for file in sorted(board.folder.glob("*/*.mp3")):
@@ -1767,6 +1780,7 @@ async def test_whatever_happens_the_bill_stays_within_the_limit(
 
     steps = [tap] * 6 + [clock] * 3 + [turn] + [change] * 2 + [rest] * 2 + [lose] * 3
     steps += [sample, automation, player, off, stop, voice_recorder.async_keep_packs]
+    steps += [invent] * 2
     with (
         patch.object(Books, "_keep", kept),
         patch.object(Books, "async_pay", paid),

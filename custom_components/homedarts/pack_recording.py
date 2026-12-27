@@ -37,7 +37,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .calls import phrases, speaks
 from .const import DOMAIN
-from .elevenlabs import SETTINGS, async_ask_voices, last_day
+from .elevenlabs import SETTINGS, async_ask_voices, async_look_after, last_day
 from .engines import (
     acts,
     async_may_cost,
@@ -934,9 +934,10 @@ async def _recorded_names(
 async def async_remember_day(
     hass: HomeAssistant, pack: str, voice: Voice, recipe: Recipe
 ) -> None:
-    """Keep the last day of a voice with its pack, for as long as anybody tells it: once
-    ElevenLabs has switched the voice off, nobody may."""
+    """Keep the last day of a voice with its pack, for as long as anybody tells it: once the
+    voice is gone, nobody may."""
     await async_ask_voices(hass, voice.engine)
+    await async_look_after(hass, voice.engine, voice.voice)
     if last_day(hass, voice, recipe.until) == recipe.until:
         return
     async with _lock(hass):

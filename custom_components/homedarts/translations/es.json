@@ -1225,10 +1225,64 @@
       "message": "ElevenLabs ya no tiene esta voz. Elige otra. Lo grabado se queda y sigue hablando."
     },
     "voice_denied": {
-      "message": "ElevenLabs no deja que tu cuenta use esta voz. Las voces de su biblioteca necesitan allí un plan de pago. Elige otra. Lo grabado se queda y sigue hablando."
+      "message": "ElevenLabs no deja que tu cuenta use esta voz. Para eso hace falta allí un plan de pago, como para todas las voces de su biblioteca. Elige otra. Lo grabado se queda y sigue hablando."
     },
     "voice_over": {
       "message": "ElevenLabs apagó sus voces predeterminadas el 31 de diciembre de 2026, y esta es una de ellas. Elige otra. Lo grabado se queda y sigue hablando."
+    },
+    "voice_library_right": {
+      "message": "Tu clave aún no puede usar la biblioteca. Ábrela en ElevenLabs, en Developers y API Keys, y dale Voices también para escribir. Luego toca otra vez."
+    },
+    "voice_library_paid": {
+      "message": "ElevenLabs no deja que tu cuenta use esta voz. Las voces de su biblioteca necesitan allí un plan de pago."
+    },
+    "voice_library_again": {
+      "message": "HomeDarts ya no tiene esta lista, por ejemplo tras reiniciar Home Assistant. Toca Buscar y elige la voz otra vez."
+    },
+    "voice_library_gone": {
+      "message": "Esta voz ya no está en la biblioteca. Elige otra."
+    },
+    "voice_library_unable": {
+      "message": "Con esta versión de Home Assistant, HomeDarts no puede abrir la biblioteca. Añade la voz en elevenlabs.io y vuelve a cargar después la integración ElevenLabs en Home Assistant."
+    },
+    "voice_library_sample": {
+      "message": "Ahora no hay ninguna muestra de esta voz. Escúchala en elevenlabs.io o inténtalo más tarde."
+    },
+    "voice_library_slow": {
+      "message": "ElevenLabs no ha respondido a tiempo. Inténtalo más tarde."
+    },
+    "voice_make_sample": {
+      "message": "¡Buenas noches, damas y caballeros! [shouts] ¡Ciento ochenta! [whispers] Alex necesita el doble veinte."
+    },
+    "voice_make_limit": {
+      "message": "Tu límite ya no alcanza este mes para tres propuestas. No se ha contado nada."
+    },
+    "voice_make_no_credits": {
+      "message": "A tu cuenta de ElevenLabs no le queda bastante para tres propuestas. No se ha contado nada."
+    },
+    "voice_make_right": {
+      "message": "Tu clave aún no puede inventar voces. Dale en ElevenLabs los permisos para eso: Voice Generation, y Voices también para escribir. Luego toca otra vez. No se ha contado nada."
+    },
+    "voice_make_plan": {
+      "message": "ElevenLabs no deja que tu cuenta invente una voz desde aquí. Descríbela en elevenlabs.io con Voice Design y vuelve a cargar después la integración ElevenLabs en Home Assistant. Luego aparece en la lista. No se ha contado nada."
+    },
+    "voice_make_places": {
+      "message": "Todos tus sitios para voces propias en ElevenLabs están ocupados. Borra primero una allí y toca otra vez."
+    },
+    "voice_make_gone": {
+      "message": "ElevenLabs ya no tiene estas tres. Pide tres nuevas."
+    },
+    "voice_make_busy": {
+      "message": "ElevenLabs ya está trabajando en una voz. Espera a que esté lista."
+    },
+    "voice_make_unable": {
+      "message": "Con esta versión de Home Assistant, HomeDarts no puede inventar una voz. Descríbela en elevenlabs.io con Voice Design y vuelve a cargar después la integración ElevenLabs en Home Assistant."
+    },
+    "voice_make_odd": {
+      "message": "HomeDarts no entiende la respuesta de ElevenLabs. Inténtalo más tarde."
+    },
+    "voice_make_slow": {
+      "message": "ElevenLabs no ha respondido a tiempo. Puede que cuente de todos modos. Inténtalo más tarde."
     },
     "voice_pack_not_counted": {
       "message": "Home Assistant no ha podido anotar lo que cuesta la siguiente locución, así que no se graba nada más. Mira si el almacenamiento está lleno."
@@ -1826,7 +1880,7 @@
     },
     "voice_denied": {
       "title": "ElevenLabs rechaza la voz {voice}",
-      "description": "ElevenLabs no deja que tu cuenta use la voz con la que se grabó {voice}. Las voces de su biblioteca necesitan allí un plan de pago. El locutor sigue con todo lo que está grabado, pero ya no llegan los nombres de jugadores nuevos ni frases nuevas.\n\nPara ellos, graba otra voz en los ajustes del locutor, en **Grabar una voz mejor**, y elígela donde ahora habla {voice}:\n\n{places}\n\nO toca **Intentar de nuevo** junto a {voice} cuando tu plan la permita. Lo grabado se queda, y este aviso desaparece solo en cuanto hable allí otra voz o esta esté permitida."
+      "description": "ElevenLabs no deja que tu cuenta use la voz con la que se grabó {voice}. Para eso hace falta allí un plan de pago, como para todas las voces de su biblioteca. El locutor sigue con todo lo que está grabado, pero ya no llegan los nombres de jugadores nuevos ni frases nuevas.\n\nPara ellos, graba otra voz en los ajustes del locutor, en **Grabar una voz mejor**, y elígela donde ahora habla {voice}:\n\n{places}\n\nO toca **Intentar de nuevo** junto a {voice} cuando tu plan la permita. Lo grabado se queda, y este aviso desaparece solo en cuanto hable allí otra voz o esta esté permitida."
     },
     "voice_over": {
       "title": "ElevenLabs ha apagado la voz {voice}",
@@ -1835,6 +1889,10 @@
     "voice_leaving": {
       "title": "ElevenLabs apaga la voz {voice} el 31 de diciembre de 2026",
       "description": "{voice} se grabó con una de las voces predeterminadas de ElevenLabs, que dejan de existir después del 31 de diciembre de 2026. Lo grabado hasta entonces se queda y sigue hablando.\n\nPor eso, graba hasta ese día lo que falta, en los ajustes del locutor: añade en **Nombres y palabras** a todos los que puedan jugar algún día y toca junto a {voice} el botón que graba frases nuevas. Para lo que llegue después, graba otra voz y elígela donde ahora habla {voice}:\n\n{places}\n\nEste aviso desaparece solo en cuanto hable allí otra voz. Después de ese día, en su lugar aparece que la voz está apagada."
+    },
+    "voice_withdrawn": {
+      "title": "ElevenLabs tiene la voz {voice} solo hasta el {date}",
+      "description": "Quien comparte la voz con la que se grabó {voice} la retira, y ElevenLabs la tiene solo hasta el {date}. Lo grabado hasta entonces se queda y sigue hablando.\n\nPor eso, graba hasta ese día lo que falta, en los ajustes del locutor: añade en **Nombres y palabras** a todos los que puedan jugar algún día y toca junto a {voice} el botón que graba frases nuevas. Para lo que llegue después, graba otra voz y elígela donde ahora habla {voice}:\n\n{places}\n\nEste aviso desaparece solo en cuanto hable allí otra voz. Después de ese día, en su lugar aparece que la voz está apagada."
     }
   },
   "services": {

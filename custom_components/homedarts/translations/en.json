@@ -1225,10 +1225,64 @@
       "message": "ElevenLabs no longer has this voice. Choose another one. What is recorded stays and goes on speaking."
     },
     "voice_denied": {
-      "message": "ElevenLabs doesn't let your account use this voice. Voices of its library need a paid plan there. Choose another one. What is recorded stays and goes on speaking."
+      "message": "ElevenLabs doesn't let your account use this voice. That needs a paid plan there, as every voice of its library does. Choose another one. What is recorded stays and goes on speaking."
     },
     "voice_over": {
       "message": "ElevenLabs switched its default voices off on December 31, 2026, and this is one of them. Choose another one. What is recorded stays and goes on speaking."
+    },
+    "voice_library_right": {
+      "message": "Your key may not use the library yet. Open it at ElevenLabs, under Developers and API Keys, and give it Voices for writing as well. Then tap once more."
+    },
+    "voice_library_paid": {
+      "message": "ElevenLabs doesn't let your account use this voice. Voices of its library need a paid plan there."
+    },
+    "voice_library_again": {
+      "message": "HomeDarts no longer has this list, such as after a restart of Home Assistant. Tap Search, then choose the voice once more."
+    },
+    "voice_library_gone": {
+      "message": "This voice is no longer in the library. Choose another one."
+    },
+    "voice_library_unable": {
+      "message": "HomeDarts can't open the library with this version of Home Assistant. Add the voice on elevenlabs.io, and then reload the ElevenLabs integration in Home Assistant."
+    },
+    "voice_library_sample": {
+      "message": "There is no sample of this voice to hear right now. Listen to it on elevenlabs.io, or try again later."
+    },
+    "voice_library_slow": {
+      "message": "ElevenLabs didn't answer in time. Try again later."
+    },
+    "voice_make_sample": {
+      "message": "Good evening, ladies and gentlemen! [shouts] One hundred and eighty! [whispers] Alex requires double twenty."
+    },
+    "voice_make_limit": {
+      "message": "Your limit has no room for three proposals this month. Nothing was counted."
+    },
+    "voice_make_no_credits": {
+      "message": "Your account at ElevenLabs has too little left for three proposals. Nothing was counted."
+    },
+    "voice_make_right": {
+      "message": "Your key may not invent voices yet. Give it the permissions for that at ElevenLabs: Voice Generation, and Voices also for writing. Then tap once more. Nothing was counted."
+    },
+    "voice_make_plan": {
+      "message": "ElevenLabs doesn't let your account invent a voice from here. Describe it on elevenlabs.io with Voice Design, and then reload the ElevenLabs integration in Home Assistant. It stands in the list afterwards. Nothing was counted."
+    },
+    "voice_make_places": {
+      "message": "All your places for own voices at ElevenLabs are taken. Delete one there first, then tap once more."
+    },
+    "voice_make_gone": {
+      "message": "ElevenLabs no longer has these three. Ask for three new ones."
+    },
+    "voice_make_busy": {
+      "message": "ElevenLabs is working on a voice already. Wait until it is there."
+    },
+    "voice_make_unable": {
+      "message": "HomeDarts can't invent a voice with this version of Home Assistant. Describe it on elevenlabs.io with Voice Design, and then reload the ElevenLabs integration in Home Assistant."
+    },
+    "voice_make_odd": {
+      "message": "HomeDarts doesn't understand the answer of ElevenLabs. Try again later."
+    },
+    "voice_make_slow": {
+      "message": "ElevenLabs didn't answer in time. It may count all the same. Try again later."
     },
     "voice_pack_not_counted": {
       "message": "Home Assistant couldn't write down what the next call costs, so nothing more is recorded. Look whether its disk is full."
@@ -1826,7 +1880,7 @@
     },
     "voice_denied": {
       "title": "ElevenLabs refuses the voice {voice}",
-      "description": "ElevenLabs doesn't let your account use the voice with which {voice} was recorded. Voices of its library need a paid plan there. The caller goes on with everything that is recorded, but the names of new players, new calls and new sentences no longer come.\n\nFor those, record another voice in the settings of the caller, under **Record a better voice**, and choose it where {voice} speaks now:\n\n{places}\n\nOr tap **Try again** beside {voice} once your plan allows it. What is recorded stays, and this notice goes by itself once another voice speaks there, or this one is allowed."
+      "description": "ElevenLabs doesn't let your account use the voice with which {voice} was recorded. That needs a paid plan there, as every voice of its library does. The caller goes on with everything that is recorded, but the names of new players, new calls and new sentences no longer come.\n\nFor those, record another voice in the settings of the caller, under **Record a better voice**, and choose it where {voice} speaks now:\n\n{places}\n\nOr tap **Try again** beside {voice} once your plan allows it. What is recorded stays, and this notice goes by itself once another voice speaks there, or this one is allowed."
     },
     "voice_over": {
       "title": "ElevenLabs has switched the voice {voice} off",
@@ -1835,6 +1889,10 @@
     "voice_leaving": {
       "title": "ElevenLabs switches the voice {voice} off on December 31, 2026",
       "description": "{voice} was recorded with one of the default voices of ElevenLabs, and those are gone after December 31, 2026. What is recorded by then stays and goes on speaking.\n\nSo record until then what is missing, in the settings of the caller: under **Names and words**, add everybody who may play one day, and tap the button that records new calls beside {voice}. For whatever comes later, record another voice, and choose it where {voice} speaks now:\n\n{places}\n\nThis notice goes by itself once another voice speaks there. After that day, one that the voice is switched off takes its place."
+    },
+    "voice_withdrawn": {
+      "title": "ElevenLabs has the voice {voice} only until {date}",
+      "description": "Whoever shares the voice with which {voice} was recorded takes it back, and ElevenLabs has it only until {date}. What is recorded by then stays and goes on speaking.\n\nSo record until then what is missing, in the settings of the caller: under **Names and words**, add everybody who may play one day, and tap the button that records new calls beside {voice}. For whatever comes later, record another voice, and choose it where {voice} speaks now:\n\n{places}\n\nThis notice goes by itself once another voice speaks there. After that day, one that the voice is switched off takes its place."
     }
   },
   "services": {

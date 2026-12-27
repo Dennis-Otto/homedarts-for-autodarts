@@ -4,7 +4,7 @@ needs."""
 
 import json
 import shutil
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -18,8 +18,10 @@ from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.elevenlabs import DEFAULTS_END
 from custom_components.homedarts.pack_files import Voice
 from custom_components.homedarts.voice_budget import Refusal, books
+from custom_components.homedarts.voice_recorder import async_voice_engines
 
 from .test_elevenlabs import ELEVEN, PACK, VOICE, client  # noqa: F401
+from .test_elevenlabs_library import Library, withdrawn
 from .test_pack_use import CARD, SAYS, put_dashboard, view
 from .test_voice_gone import (
     ALLOWS,
@@ -43,6 +45,7 @@ from .test_voice_recorder import (
     spoken,
     told,  # noqa: F401
 )
+from .test_voices import recipe_of
 
 INTEGRATION = Path(voice_notices.__file__).parent
 
@@ -379,3 +382,67 @@ def test_every_language_names_the_day(language):
     texts = json.loads(path.read_text(encoding="utf-8"))["issues"]["voice_leaving"]
     for text in texts.values():
         assert str(DEFAULTS_END.day) in text and str(DEFAULTS_END.year) in text
+
+
+@pytest.mark.usefixtures("board", "socket")
+async def test_a_plan_that_ends_tells_before_the_first_name_is_missing(
+    hass,
+    client,  # noqa: F811
+    freezer,
+):
+    """The account is asked for its plan with the daily look at such a voice, which is free."""
+    client.voices = library = Library([])
+    client.entry.runtime_data.voices = [withdrawn("b1", None)]
+    library.account["b1"] = withdrawn("b1", None)
+    client.account.tier = "creator"
+    await later(hass, freezer, hours=1)
+    assert await notices(hass) == {}
+    client.account.tier = "free"
+    await later(hass, freezer, days=1)
+    assert (await notices(hass)).keys() == {("voice_denied", PACK)}
+    client.account.tier = "creator"
+    await later(hass, freezer, days=1)
+    assert await notices(hass) == {}
+
+
+@pytest.mark.parametrize("german", [True, False])
+@pytest.mark.usefixtures("socket")
+async def test_a_voice_that_its_owner_takes_back_says_until_when(
+    hass,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    freezer,
+    german,
+):
+    """HomeDarts asks for a voice of the library once a day, which is free, and says its last
+    day like that of a default voice. After it, the voice is gone."""
+    hass.config.language = "de" if german else "fr"
+    client.voices = library = Library([])
+    freezer.move_to("2027-02-01 12:00:00")
+    client.entry.runtime_data.voices = [withdrawn("b1", None)]
+    library.account["b1"] = withdrawn("b1", None)
+    await later(hass, freezer, hours=1)
+    assert await notices(hass) == {}
+    # Once a day is enough.
+    await later(hass, freezer, hours=1)
+    assert (await notices(hass), library.looked) == ({}, ["b1"])
+    until = datetime(2027, 3, 1, 12, tzinfo=UTC)
+    library.account["b1"] = withdrawn("b1", int(until.timestamp()))
+    await later(hass, freezer, days=1)
+    [(which, one)] = (await notices(hass)).items()
+    assert (which, library.looked) == (("voice_withdrawn", PACK), ["b1", "b1"])
+    day = "01.03.2027" if german else "2027-03-01"
+    assert one.translation_placeholders["date"] == day
+    # The settings show it in the list and beside the pack, and nobody follows it.
+    engines = await async_voice_engines(hass, "de")
+    voices = next(one["voices"] for one in engines if one["account"])
+    [brian] = [voice for voice in voices if voice["voice"] == "b1"]
+    assert (brian["until"], brian["successor"]) == ("2027-03-01", None)
+    assert recipe_of(board.folder / PACK)["until"] == "2027-03-01"
+    # Nobody asks for it any more then without a tap.
+    freezer.move_to("2027-03-02 12:00:00")
+    await later(hass, freezer, hours=1)
+    assert (await notices(hass)).keys() == {("voice_gone", PACK)}
+    client.asked.clear()
+    await comes(hass, board, "Kim", 300)
+    assert {asked["voice_id"] for asked in client.asked} == {"a1"}

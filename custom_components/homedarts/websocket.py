@@ -39,6 +39,18 @@ from .deleted_packs import (
     async_pack_use,
 )
 from .elevenlabs import is_off
+from .elevenlabs_library import (
+    async_library,
+    async_library_sample,
+    async_take_voice,
+)
+from .elevenlabs_make import (
+    DESCRIBED,
+    NAMED,
+    async_invent,
+    async_invented,
+    async_keep_voice,
+)
 from .engines import lacks_voices
 from .evening import Seat, key_of
 from .films import async_films
@@ -129,6 +141,12 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_voice_recording)
     websocket_api.async_register_command(hass, ws_voice_engines)
     websocket_api.async_register_command(hass, ws_voice_sample)
+    websocket_api.async_register_command(hass, ws_library_voices)
+    websocket_api.async_register_command(hass, ws_library_sample)
+    websocket_api.async_register_command(hass, ws_take_voice)
+    websocket_api.async_register_command(hass, ws_invent_voice)
+    websocket_api.async_register_command(hass, ws_invented_voices)
+    websocket_api.async_register_command(hass, ws_keep_voice)
     websocket_api.async_register_command(hass, ws_record_voice)
     websocket_api.async_register_command(hass, ws_voice_names)
     websocket_api.async_register_command(hass, ws_save_voice_names)
@@ -461,7 +479,9 @@ async def _answer(
         answer = await work
     except HomeAssistantError as err:
         reason = await async_reason(hass, err, msg["language"])
-        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
+        # The key says which error it is, whatever the language, see new-voice.js.
+        what = (websocket_api.ERR_HOME_ASSISTANT_ERROR, reason, err.translation_key)
+        connection.send_error(msg["id"], *what)
         return
     connection.send_result(msg["id"], answer)
 
@@ -613,8 +633,9 @@ async def ws_voice_engines(
 
 # How many characters somebody allows an engine in a month, 0 for none, and what of them it
 # may say by itself: what a pack lacks, and the names of new players.
+LIMIT = vol.All(int, vol.Range(min=0, max=MOST))
 ALLOWS = {
-    vol.Required("limit"): vol.All(int, vol.Range(min=0, max=MOST)),
+    vol.Required("limit"): LIMIT,
     vol.Required("grows"): bool,
     vol.Required("names"): bool,
     # How much of it whole sentences may use in one evening; without it, that stays.
@@ -675,6 +696,137 @@ async def ws_voice_sample(
         connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
         return
     connection.send_result(msg["id"], {"sounds": sounds})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/library_voices",
+        # The language of the user, for an error.
+        vol.Required("language"): LANGUAGE,
+        vol.Required("engine"): cv.entity_domain("tts"),
+        # The language of the caller, and what somebody looks for.
+        vol.Required("spoken"): LANGUAGE,
+        vol.Optional("search", default=""): vol.All(
+            str, vol.Strip, vol.Length(max=100)
+        ),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_library_voices(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The voices of the library of ElevenLabs that somebody can take."""
+    which = (msg["spoken"], msg["search"])
+    await _answer(hass, connection, msg, async_library(hass, msg["engine"], *which))
+
+
+# What ElevenLabs calls a voice of its library.
+SHARED_VOICE = vol.All(str, vol.Length(min=1, max=255))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/library_sample",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("engine"): cv.entity_domain("tts"),
+        vol.Required("spoken"): LANGUAGE,
+        vol.Required("voice"): SHARED_VOICE,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_library_sample(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The sample of a voice of the library, in base64."""
+    which = (msg["voice"], msg["spoken"])
+    sample = async_library_sample(hass, msg["engine"], *which)
+    await _answer(hass, connection, msg, sample)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/take_voice",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("engine"): cv.entity_domain("tts"),
+        vol.Required("voice"): SHARED_VOICE,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_take_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Put a voice of the library among those of the account, and answer with its identifier
+    there."""
+    taken = async_take_voice(hass, msg["engine"], msg["voice"])
+    await _answer(hass, connection, msg, taken)
+
+
+# A text in which something is written.
+WRITTEN = vol.Match(r"(?s).*\S")
+# The same with a letter or a digit: signs that nobody sees would cost as much as a voice.
+READABLE = vol.Match(r"(?s).*[^\W_]")
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/invent_voice",
+        # The language of the user, for an error.
+        vol.Required("language"): LANGUAGE,
+        vol.Required("engine"): cv.entity_domain("tts"),
+        # The language of the caller, and how somebody describes the voice.
+        vol.Required("spoken"): LANGUAGE,
+        vol.Required("words"): vol.All(str, READABLE, vol.Length(max=DESCRIBED)),
+        # How many characters the engine may count in a month, where nobody has said it yet or
+        # somebody changes it.
+        vol.Optional("limit"): LIMIT,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_invent_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Three proposals for a voice that somebody describes, each with a sample in base64."""
+    how = (msg["words"], msg["spoken"], msg.get("limit"))
+    await _answer(hass, connection, msg, async_invent(hass, msg["engine"], *how))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/invented_voices",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("engine"): cv.entity_domain("tts"),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_invented_voices(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The last three proposals, for whoever has closed the page before they were there."""
+    await _answer(hass, connection, msg, async_invented(hass, msg["engine"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/keep_voice",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("engine"): cv.entity_domain("tts"),
+        vol.Required("proposal"): vol.All(str, vol.Length(min=1, max=255)),
+        vol.Required("name"): vol.All(str, WRITTEN, vol.Length(max=NAMED)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_keep_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Keep one of the three at ElevenLabs, and answer with its identifier there."""
+    which = (msg["proposal"], msg["name"])
+    await _answer(hass, connection, msg, async_keep_voice(hass, msg["engine"], *which))
 
 
 @websocket_api.websocket_command(

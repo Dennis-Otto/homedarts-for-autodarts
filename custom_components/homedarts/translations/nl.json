@@ -1225,10 +1225,64 @@
       "message": "ElevenLabs heeft deze stem niet meer. Kies een andere. Wat opgenomen is, blijft en spreekt verder."
     },
     "voice_denied": {
-      "message": "ElevenLabs laat je account deze stem niet gebruiken. Stemmen uit de bibliotheek hebben daar een betaald abonnement nodig. Kies een andere. Wat opgenomen is, blijft en spreekt verder."
+      "message": "ElevenLabs laat je account deze stem niet gebruiken. Daar is een betaald abonnement voor nodig, zoals voor alle stemmen uit de bibliotheek. Kies een andere. Wat opgenomen is, blijft en spreekt verder."
     },
     "voice_over": {
       "message": "ElevenLabs heeft zijn standaardstemmen op 31 december 2026 uitgeschakeld, en deze is er een van. Kies een andere. Wat opgenomen is, blijft en spreekt verder."
+    },
+    "voice_library_right": {
+      "message": "Je sleutel mag de bibliotheek nog niet gebruiken. Open hem bij ElevenLabs, onder Developers en API Keys, en geef hem Voices ook om te schrijven. Tik daarna nog een keer."
+    },
+    "voice_library_paid": {
+      "message": "ElevenLabs laat je account deze stem niet gebruiken. Stemmen uit de bibliotheek hebben daar een betaald abonnement nodig."
+    },
+    "voice_library_again": {
+      "message": "HomeDarts heeft deze lijst niet meer, bijvoorbeeld na een herstart van Home Assistant. Tik op Zoeken en kies de stem dan nog een keer."
+    },
+    "voice_library_gone": {
+      "message": "Deze stem is niet meer in de bibliotheek. Kies een andere."
+    },
+    "voice_library_unable": {
+      "message": "Met deze versie van Home Assistant kan HomeDarts de bibliotheek niet openen. Voeg de stem op elevenlabs.io toe, en laad daarna in Home Assistant de integratie ElevenLabs opnieuw."
+    },
+    "voice_library_sample": {
+      "message": "Van deze stem is er nu geen voorbeeld te horen. Luister op elevenlabs.io, of probeer het later nog eens."
+    },
+    "voice_library_slow": {
+      "message": "ElevenLabs heeft niet op tijd geantwoord. Probeer het later nog eens."
+    },
+    "voice_make_sample": {
+      "message": "Goedenavond, dames en heren, en van harte welkom! [shouts] Honderdtachtig! [whispers] Alex heeft dubbel twintig nodig."
+    },
+    "voice_make_limit": {
+      "message": "Je limiet is deze maand niet meer genoeg voor drie voorstellen. Er is niets geteld."
+    },
+    "voice_make_no_credits": {
+      "message": "In je account bij ElevenLabs is niet genoeg meer over voor drie voorstellen. Er is niets geteld."
+    },
+    "voice_make_right": {
+      "message": "Je sleutel mag nog geen stemmen verzinnen. Geef hem bij ElevenLabs de rechten daarvoor: Voice Generation, en Voices ook om te schrijven. Tik daarna nog een keer. Er is niets geteld."
+    },
+    "voice_make_plan": {
+      "message": "ElevenLabs laat je account hier geen stem verzinnen. Beschrijf ze op elevenlabs.io met Voice Design, en laad daarna in Home Assistant de integratie ElevenLabs opnieuw. Dan staat ze in de lijst. Er is niets geteld."
+    },
+    "voice_make_places": {
+      "message": "Al je plaatsen voor eigen stemmen bij ElevenLabs zijn bezet. Verwijder daar eerst een stem en tik dan nog een keer."
+    },
+    "voice_make_gone": {
+      "message": "Deze drie heeft ElevenLabs niet meer. Laat drie nieuwe maken."
+    },
+    "voice_make_busy": {
+      "message": "ElevenLabs is al met een stem bezig. Wacht tot ze er is."
+    },
+    "voice_make_unable": {
+      "message": "Met deze versie van Home Assistant kan HomeDarts geen stem verzinnen. Beschrijf ze op elevenlabs.io met Voice Design, en laad daarna in Home Assistant de integratie ElevenLabs opnieuw."
+    },
+    "voice_make_odd": {
+      "message": "HomeDarts begrijpt het antwoord van ElevenLabs niet. Probeer het later nog eens."
+    },
+    "voice_make_slow": {
+      "message": "ElevenLabs heeft niet op tijd geantwoord. Misschien telt het toch. Probeer het later nog eens."
     },
     "voice_pack_not_counted": {
       "message": "Home Assistant kon niet opschrijven wat de volgende call kost, dus er wordt niets meer opgenomen. Kijk of de opslag vol is."
@@ -1826,7 +1880,7 @@
     },
     "voice_denied": {
       "title": "ElevenLabs weigert de stem {voice}",
-      "description": "ElevenLabs laat je account de stem niet gebruiken waarmee {voice} is opgenomen. Stemmen uit de bibliotheek hebben daar een betaald abonnement nodig. De caller gaat verder met alles wat opgenomen is, maar namen van nieuwe spelers, nieuwe teksten en nieuwe zinnen komen er niet meer bij.\n\nNeem daarvoor in de instellingen van de caller onder **Betere stem opnemen** een andere stem op en kies die waar nu {voice} spreekt:\n\n{places}\n\nOf tik naast {voice} op **Opnieuw proberen** zodra je abonnement ze toelaat. Wat opgenomen is, blijft, en deze melding verdwijnt vanzelf zodra daar een andere stem spreekt of deze is toegestaan."
+      "description": "ElevenLabs laat je account de stem niet gebruiken waarmee {voice} is opgenomen. Daar is een betaald abonnement voor nodig, zoals voor alle stemmen uit de bibliotheek. De caller gaat verder met alles wat opgenomen is, maar namen van nieuwe spelers, nieuwe teksten en nieuwe zinnen komen er niet meer bij.\n\nNeem daarvoor in de instellingen van de caller onder **Betere stem opnemen** een andere stem op en kies die waar nu {voice} spreekt:\n\n{places}\n\nOf tik naast {voice} op **Opnieuw proberen** zodra je abonnement ze toelaat. Wat opgenomen is, blijft, en deze melding verdwijnt vanzelf zodra daar een andere stem spreekt of deze is toegestaan."
     },
     "voice_over": {
       "title": "ElevenLabs heeft de stem {voice} uitgeschakeld",
@@ -1835,6 +1889,10 @@
     "voice_leaving": {
       "title": "ElevenLabs schakelt de stem {voice} op 31 december 2026 uit",
       "description": "{voice} is opgenomen met een van de standaardstemmen van ElevenLabs, en die zijn er na 31 december 2026 niet meer. Wat tot dan opgenomen is, blijft en spreekt verder.\n\nNeem daarom tot die dag op wat nog ontbreekt, in de instellingen van de caller: voeg onder **Namen en woorden** iedereen toe die ooit mee kan spelen, en tik naast {voice} op de knop die nieuwe teksten opneemt. Neem voor wat later komt een andere stem op en kies die waar nu {voice} spreekt:\n\n{places}\n\nDeze melding verdwijnt vanzelf zodra daar een andere stem spreekt. Na die dag staat op haar plaats dat de stem uitgeschakeld is."
+    },
+    "voice_withdrawn": {
+      "title": "ElevenLabs heeft de stem {voice} maar tot en met {date}",
+      "description": "Wie de stem deelt waarmee {voice} is opgenomen, trekt haar terug, en ElevenLabs heeft haar maar tot en met {date}. Wat tot dan opgenomen is, blijft en spreekt verder.\n\nNeem daarom tot die dag op wat nog ontbreekt, in de instellingen van de caller: voeg onder **Namen en woorden** iedereen toe die ooit mee kan spelen, en tik naast {voice} op de knop die nieuwe teksten opneemt. Neem voor wat later komt een andere stem op en kies die waar nu {voice} spreekt:\n\n{places}\n\nDeze melding verdwijnt vanzelf zodra daar een andere stem spreekt. Na die dag staat op haar plaats dat de stem uitgeschakeld is."
     }
   },
   "services": {

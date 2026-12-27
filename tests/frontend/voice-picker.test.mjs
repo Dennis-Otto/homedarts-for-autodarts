@@ -4,162 +4,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { $, $$, loadCards, makeHass, settle, timers, window } from "./dom.mjs";
+import { $, $$, settle, timers, window } from "./dom.mjs";
+import { allow, change, chosen, CLOUD, CONNECT, ELEVEN, freshVoice, GUIDE, heard, nothing, PACKS, picker, PIPER, rows, samples, task, VOICE_FIELD_ELEMENT } from "./voice-picker.mjs";
 
 const { document } = window;
-const { callerAudio, callerVoice, VOICE_FIELD_ELEMENT } = await loadCards();
 
-const heard = [];
-window.speechSynthesis = { speak: ({ text, lang }) => heard.push([text, lang]), cancel() {} };
-globalThis.SpeechSynthesisUtterance = class {
-  constructor(text) {
-    this.text = text;
-  }
-};
-
-class FakeAudioContext {
-  currentTime = 0;
-  resume() {}
-  async decodeAudioData(file) {
-    if (typeof file !== "string") file = new TextDecoder().decode(file);
-    if (file === "broken") throw new Error("No sound");
-    return { file, sampleRate: 1000, length: 1, numberOfChannels: 1, getChannelData: () => [1] };
-  }
-  createGain() {
-    return { gain: {}, connect() {} };
-  }
-  createBufferSource() {
-    const source = { connect() {}, stop() {} };
-    source.start = () => {
-      heard.push(source.buffer.file);
-      setImmediate(() => source.onended?.());
-    };
-    return source;
-  }
-}
-
-// What Home Assistant answered is chosen in a task of its own.
-const task = () => new Promise((done) => setTimeout(done, 5));
-// Until a voice is chosen, however busy the machine is.
-async function chosen(values) {
-  for (let turn = 0; !values.length && turn < 400; turn += 1) await task();
-}
-
-const PACKS = [
-  { pack: 'by "me" <b>', sounds: 419, recorded: true, missing: 57, own: 0 },
-  { pack: "russ-bray", sounds: 600, recorded: false, missing: 0, own: 0 },
-];
-// Free for whoever has it.
-const FREE = { costs: false, characters: null, account: null, more: null, budget: null };
-// What an engine that may cost may say, before somebody has said anything.
-const nothing = (engine) => ({ engine, limit: null, spent: 0, grows: false, names: false, show: 0 });
-const PIPER = {
-  engine: "tts.piper",
-  name: "Piper",
-  platform: "wyoming",
-  at_home: true,
-  voices: [
-    { language: "en_GB", voice: "alan", name: "Alan", moods: ["calm", "shout"] },
-    { language: "en_US", voice: "amy", name: "Amy", moods: [] },
-  ],
-  ...FREE,
-};
-const PLAIN = { language: "en", voice: null, name: null, moods: [] };
-const CLOUD = { engine: "tts.cloud", name: "Cloud <i>", platform: "cloud", at_home: false, voices: [PLAIN], ...FREE, costs: true, characters: { sober: 4100, lively: 5200, party: 5600 }, budget: nothing("tts.cloud") };
-const ELEVEN = {
-  engine: "tts.eleven",
-  name: "ElevenLabs",
-  platform: "elevenlabs",
-  at_home: false,
-  voices: [
-    { language: "en", voice: "b1", name: "Brian", moods: ["calm", "shout"], announcer: true },
-    { language: "en", voice: "a1", name: "Anna", moods: ["calm", "shout"], announcer: false },
-  ],
-  costs: true,
-  characters: { sober: 4100, lively: 6400, party: 7100 },
-  account: {
-    models: [
-      { id: "eleven_v4", name: "Eleven v4", price: 1 },
-      { id: "eleven_v4_turbo", name: "Eleven v4 Turbo", price: 0.5 },
-    ],
-    left: 8200,
-    limit: 10000,
-    resets: 1800000000,
-    extends: false,
-  },
-  more: null,
-  budget: nothing("tts.eleven"),
-};
-const PLAYERS = {
-  entities: { "sensor.players": { entity_id: "sensor.players", platform: "homedarts", translation_key: "player_profiles" } },
-  states: { "sensor.players": { state: "2", attributes: { players: [{ name: "Sam" }, { name: "Robin" }] } } },
-};
-
-// The element as the form of Home Assistant shows it, with the answers of the integration.
-async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLOUD], recording = null, components = [], refuse = {}, players = true, sounds = {}, off = false, empty = false, more = {} } = {}) {
-  const asked = [];
-  const told = { tell: null, stopped: 0, packs, deleted: undefined, used: { dashboards: [], boards: [], automations: [], records: [] } };
-  const answers = {
-    "homedarts/voice_packs": () => ({ packs: told.packs, deleted: told.deleted, checked: told.checked }),
-    "homedarts/voice_pack_use": () => told.used,
-    "homedarts/newer_voice": () => ({ seen: told.newer ?? null }),
-    "homedarts/delete_voice_pack": () => null,
-    "homedarts/voice_engines": () => ({ engines, elevenlabs_off: off, elevenlabs_empty: empty }),
-    "homedarts/voice_budget": () => null,
-    "homedarts/stop_recording": () => null,
-    "homedarts/record_voice": (message) => ({ pack: message.pack ?? "Alan en_GB" }),
-    "homedarts/voice_pack": ({ pack }) => ({ pack, sounds, recorded: true }),
-    // Each sentence comes back as it is.
-    "homedarts/voice_sample": ({ say }) => ({ sounds: say.map(({ text }) => ({ type: "audio/mpeg", audio: btoa(text) })) }),
-    ...more,
-  };
-  const hass = {
-    ...makeHass(),
-    ...(players ? PLAYERS : {}),
-    user: { is_admin: admin },
-    config: { components },
-    callWS: async (message) => {
-      asked.push(message);
-      if (message.type in refuse) throw refuse[message.type];
-      return answers[message.type](message);
-    },
-    fetchWithAuth: async (url) => ({ ok: true, arrayBuffer: async () => url.split("/").at(-1) }),
-    connection: {
-      subscribeMessage: async (callback, message) => {
-        if (refuse.subscribe) throw new Error("unknown command");
-        assert.equal(message.type, "homedarts/voice_recording");
-        told.tell = (state) => callback({ recording: state });
-        callback({ recording });
-        return () => (told.stopped += 1);
-      },
-    },
-  };
-  const element = document.createElement(VOICE_FIELD_ELEMENT);
-  const values = [];
-  document.body.addEventListener("value-changed", (event) => event.target === element && values.push(event.detail.value));
-  Object.assign(element, { label: "Voice", helper: "Recorded calls", data });
-  element.hass = hass;
-  document.body.append(element);
-  await settle();
-  const button = (name) => $$(element, "button").find((item) => (item.getAttribute("aria-label") ?? item.textContent).includes(name));
-  const press = async (name) => {
-    button(name).click();
-    for (let turn = 0; turn < 12; turn += 1) await settle();
-    await task();
-  };
-  return { element, asked, told, values, button, press, hass };
-}
-
-const rows = (element) =>
-  $$(element, ".voice").map((row) => [row.querySelector("span").firstChild.data, row.querySelector("small").textContent, row.querySelector("input").checked]);
-
-test.beforeEach(() => {
-  heard.length = 0;
-  callerAudio.context = null;
-  callerVoice.sounds.clear();
-  callerVoice.rest = 0;
-  window.AudioContext = FakeAudioContext;
-});
+test.beforeEach(freshVoice);
 test.afterEach(() => document.body.replaceChildren());
 
 test("the packs that are there stand beside the browser's voice", async () => {
@@ -216,24 +66,12 @@ test("without sound in the browser, a sample stays silent", async () => {
   assert.deepEqual(heard, []);
 });
 
-// A field of the settings changed by hand.
-function change(field, value) {
-  if (["checkbox", "radio"].includes(field.type)) field.checked = value;
-  else field.value = value;
-  field.dispatchEvent(new window.Event("change", { bubbles: true }));
-  // What stands around a field for a text follows once somebody is at the next one.
-  return field.type === "text" ? task() : null;
-}
-const allow = (element, what, value = "") => $(element, `[data-allow=${what}]${value ? `[value=${value}]` : ""}`);
-
-const samples = (asked) => asked.filter(({ type }) => type === "homedarts/voice_sample");
-
 test("an engine says a sample, with a real name only at home", async () => {
   const { element, press, asked } = await picker();
   await press("Record a better voice");
   assert.deepEqual(asked.at(-1), { type: "homedarts/voice_engines", language: "en" });
   const [piper, cloud] = $$(element, ".engine");
-  assert.match(piper.textContent, /Speaks at home: nothing leaves your home/);
+  assert.match(piper.textContent, /Recorded at home: nothing leaves your home/);
   // A single voice stands beside the name instead of in a list.
   assert.match(cloud.textContent, /Cloud <i>, en.*the names of your players go to its provider/s);
   assert.deepEqual([...piper.querySelectorAll("option")].map((option) => option.textContent), ["With moods: Alan (en_GB)", "Amy (en_US)"]);
@@ -556,7 +394,8 @@ test("the engine that Home Assistant starts with is no reason to hide the better
     await press("Record a better voice");
     // ElevenLabs stands there as well, to connect with.
     assert.equal($$(element, ".engine").length, engines.length + 1);
-    assert.equal($$(element, ".box a").length, ways + 1);
+    // The page about a free voice is always there.
+    assert.equal($$(element, ".box a").length, ways + 2);
     assert.equal(element.shadowRoot.textContent.includes("There are two ways to a voice that sounds more like a person"), ways > 0);
     document.body.replaceChildren();
   }
@@ -569,13 +408,12 @@ test("without an engine, the settings show the two ways to one", async () => {
   ]) {
     const { element, press } = await picker({ engines: [], components });
     await press("Record a better voice");
-    assert.deepEqual($$(element, ".box a").map((link) => link.getAttribute("href")), [...links, CONNECT]);
-    assert.deepEqual($$(element, ".box a").map((link) => link.textContent), ["Open Piper", "Open Home Assistant Cloud", "Connect with ElevenLabs"]);
+    assert.deepEqual($$(element, ".box a").map((link) => link.getAttribute("href")), [...links, CONNECT, GUIDE]);
+    const words = ["Open Piper", "Open Home Assistant Cloud", "Connect with ElevenLabs", "How to get a free voice"];
+    assert.deepEqual($$(element, ".box a").map((link) => link.textContent), words);
     element.remove();
   }
 });
-
-const CONNECT = "/config/integrations/dashboard/add?domain=elevenlabs";
 
 test("ElevenLabs is there before it is connected, and its voices come by themselves", async () => {
   const engines = [PIPER];
@@ -1029,7 +867,7 @@ test("a pack whose voice is gone says so, stays, and asks once more with a tap",
   // What is missing never comes, so nothing promises it.
   assert.equal(row(1).querySelector("small").textContent, "300 calls, recorded by HomeDarts");
   assert.match(says(1), /^ElevenLabs no longer has this voice\. The caller goes on with everything that is recorded/);
-  assert.match(says(2), /^ElevenLabs doesn't let your account use this voice: .* need a paid plan there/);
+  assert.match(says(2), /^ElevenLabs doesn't let your account use this voice: that needs a paid plan there/);
   assert.match(says(3), /^ElevenLabs has this voice only until December 31, 2026/);
   assert.match(row(3).querySelector("small").textContent, /57 calls are missing.*Still growing/);
   assert.equal(says(4), undefined);
@@ -1701,10 +1539,10 @@ test("a newer version comes into view, and takes the place of nothing that someb
 });
 
 test("no name goes to the internet, and nothing costs anything, before somebody has read so", async () => {
-  const cloud = /^Speaks on the internet: the calls and the names of your players go to its provider/;
+  const cloud = /^Recorded on the internet: the calls and the names of your players go to its provider/;
   const cases = [
     [{ names: 3, characters: null, at_home: false }, [cloud]],
-    [{ names: 3, characters: 1234, at_home: false }, [/^Speaks on the internet: these names go to its provider\.$/, /^Names: 3, which count about 1,234 characters\. Those of new players come only with another tap\.$/]],
+    [{ names: 3, characters: 1234, at_home: false }, [/^Recorded on the internet: these names go to its provider\.$/, /^Names: 3, which count about 1,234 characters\. Those of new players come only with another tap\.$/]],
     [{ names: 1, characters: 5, at_home: true }, [/^Names: 1, which count about 5 characters/]],
   ];
   for (const [adds, says] of cases) {

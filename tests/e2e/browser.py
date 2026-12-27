@@ -6101,7 +6101,7 @@ def better_voice(browser: Browser) -> None:
     page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
     voice = open_voices(page)
     # Those at home come first; Home Assistant has Google Translate from the start.
-    engine = voice.locator(".engine").first
+    engine = voice.locator(".engine", has=page.locator("select[data-index]")).first
     check(
         "nothing leaves your home" in engine.inner_text(), "Where it speaks is missing"
     )
@@ -6215,6 +6215,7 @@ def grows(page: Page, voice: Locator) -> None:
     voices = eleven.locator("select[data-index] option")
     expect(voices.first).to_have_text("Announcer: Brian - Deep, Resonant (en)")
     expect(eleven).to_contain_text("8,200 of 10,000 left")
+    new_voices(voice, eleven)
     eleven.locator("[data-mood=whisper]").click()
     eleven.locator("select[data-model]").select_option(index=1)
     limit = eleven.locator("[data-allow=limit]")
@@ -6240,9 +6241,47 @@ def grows(page: Page, voice: Locator) -> None:
     page.evaluate(REMOVE_VOICE, entry)
 
 
+IS_WHOLE = "(field) => field.scrollHeight <= field.clientHeight + 1"
+
+
+def new_voices(voice: Locator, eleven: Locator) -> None:
+    """Somebody invents a voice, whose price stands on the button, and takes another one from
+    the library: each of them is there and chosen right away."""
+    proposals = eleven.locator(".proposal")
+    chosen = eleven.locator("select[data-index] option:checked")
+    eleven.locator("[data-way=make]").click()
+    # Whoever pays for a description sees all of it, however long it is.
+    words = eleven.locator("textarea")
+    words.fill("A deep voice with a smile, as from television. " * 12)
+    check(words.evaluate(IS_WHOLE), "The description is cut off")
+    eleven.locator("[data-idea=host]").click()
+    check(words.evaluate(IS_WHOLE), "The idea is cut off")
+    eleven.locator("[data-allow=limit]").first.fill("2000")
+    ask = eleven.locator("[data-do=_askThree]")
+    price = re.search(r"\d+", ask.inner_text())
+    check(price is not None, f"The button names no price: {ask.inner_text()}")
+    ask.click()
+    expect(proposals).to_have_count(3)
+    proposals.last.locator("[data-do=_hearProposal]").click()
+    eleven.locator("[data-fills=called]").fill("Max")
+    proposals.last.locator("[data-do=_takeProposal]").click()
+    expect(eleven).to_contain_text("Max is there and chosen already")
+    expect(chosen).to_have_text("Max (en)")
+    # The one for a show stands first, and the other one behind "All".
+    eleven.locator("[data-way=library]").click()
+    expect(proposals).to_have_count(1)
+    eleven.locator("[name=kind][value=all]").check()
+    expect(proposals).to_have_count(2)
+    expect(proposals.first).to_contain_text("at least 2 years")
+    proposals.first.locator("[data-do=_takeShared]").click()
+    expect(eleven).to_contain_text("Vera - Evening Show Host is there and chosen")
+    expect(chosen).to_contain_text("Vera - Evening Show Host (en)")
+    check(voice.locator(".error").count() == 0, "A new voice shows an error")
+
+
 def is_shared(voice: Locator, row: Locator) -> None:
     """Whoever shares a voice downloads a file with what a release on GitHub needs: of one
-    that everybody has at ElevenLabs, its recipe."""
+    from the library of ElevenLabs, its recipe."""
     row.locator("[data-do=_toggleMore]").click()
     voice.locator("[data-do=_share]").click()
     voice.locator("[data-fills=name]").fill("Kim")
