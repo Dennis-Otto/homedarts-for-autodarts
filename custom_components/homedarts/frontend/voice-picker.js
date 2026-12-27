@@ -43,6 +43,7 @@ export const VOICE_CSS = `
   .feeling { margin: 12px 0; }
   .feeling legend { font-size: 14px; font-weight: 600; }
   .feeling label { flex: 1 1 0; justify-content: center; min-width: 88px; padding: 0 10px; border-radius: 20px; border: 1px solid var(--divider-color); }
+  .feeling .answers label { flex-basis: auto; padding: 8px 16px; }
   .feeling label:has(:checked) { border-color: var(--primary-color); }
   select { flex: 1 1 180px; min-width: 0; min-height: 40px; padding: 0 8px; border-radius: 8px; font: inherit;
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
@@ -51,7 +52,7 @@ export const VOICE_CSS = `
   button.main { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
   button:disabled { opacity: 0.5; cursor: default; }
   button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-  .engine > .wide { flex-basis: 100%; }
+  .engine > .wide { flex-basis: 100%; min-width: 0; }
   .limit input { flex: 0 0 110px; width: 110px; height: auto; min-height: 40px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; font: inherit;
     color: inherit; background: var(--card-background-color); border: 1px solid var(--divider-color); }
   .better { margin-top: 8px; }
@@ -681,7 +682,7 @@ export function voiceElements(Base) {
       return `<label class="limit${noNumber ? " open" : ""}"><span>${escapeHtml(this._t("voice_limit"))}</span>${field("limit", "text", number)}</label>
         ${noNumber ? wrong("voice_limit_number") : ""}<p>${escapeHtml(hints.join(" "))}</p>
         <fieldset class="feeling${noAnswer ? " open" : ""}"><legend>${escapeHtml(this._t("voice_grow_ask", this._numbers({ limit: valid ? Number(limit) : 0 })))}</legend>
-          <div class="chips">${answer(true)}${answer(false)}</div>${noAnswer ? wrong("voice_grow_first") : ""}</fieldset>
+          <div class="chips answers">${answer(true)}${answer(false)}</div>${noAnswer ? wrong("voice_grow_first") : ""}</fieldset>
         <label>${field("names", "checkbox", names ? "checked" : "")}${escapeHtml(this._t("voice_new_names"))}</label>`;
     }
 
