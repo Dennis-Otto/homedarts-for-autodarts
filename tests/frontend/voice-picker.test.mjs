@@ -102,6 +102,7 @@ async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLO
   const answers = {
     "homedarts/voice_packs": () => ({ packs: told.packs, deleted: told.deleted, checked: told.checked }),
     "homedarts/voice_pack_use": () => told.used,
+    "homedarts/newer_voice": () => ({ seen: told.newer ?? null }),
     "homedarts/delete_voice_pack": () => null,
     "homedarts/voice_engines": () => ({ engines, elevenlabs_off: off, elevenlabs_empty: empty }),
     "homedarts/voice_budget": () => null,
@@ -1345,7 +1346,7 @@ const CARD = {
   ...{ name: "Kim <i>", language: "de-DE", author: "Kim", licence: "CC-BY-4.0", credit: "", version: "2", engine: null, voice: null, model: null },
   ...{ feeling: "lively", unfiltered: false, calls: 1234, size: 31e6, samples: 1 },
 };
-const SEEN = { card: CARD, digest: "a".repeat(64), address: PAGE, source: "kim/voice", checked: false, pack: null, newest: false, goes_on: null };
+const SEEN = { card: CARD, digest: "a".repeat(64), address: PAGE, source: "kim/voice", checked: false, pack: null, same: false, earlier: false, goes_on: null };
 const OWN = { kind: "own", engine: null, sounds: true, goes_on: null, name: "russ-bray" };
 const from = (origin) => ({ ...PACKS[1], size: 5e6, origin });
 const words = (element, box = ".box .box") => $$(element, `${box} > p`).map(({ textContent }) => textContent);
@@ -1487,12 +1488,19 @@ test("the card says what a voice is, and what somebody has of it already", async
   await older.press("Load the new version");
   assert.match($$(older.element, "[role=status]").at(-1).textContent, /stayed out: 3$/);
   older.element.remove();
-  const same = await others({ seen: { ...seen, newest: true } });
-  same.element.openOthers();
-  types(same.element, "address", PAGE);
-  await same.press("Look at it");
-  assert.match(words(same.element).at(-1), /in its newest version/);
-  assert.equal(same.button("Load"), undefined);
+  // Whether another one is newer, the address of one release doesn't tell.
+  for (const [how, says, loads] of [
+    [{ same: true }, "You have this voice already, in this very version.", undefined],
+    [{ earlier: true }, "You have a later version. Your own files and the names of your players stay.", "Load this voice"],
+  ]) {
+    const { element, press, button } = await others({ seen: { ...seen, ...how } });
+    element.openOthers();
+    types(element, "address", PAGE);
+    await press("Look at it");
+    assert.equal(words(element).at(-1), says);
+    assert.equal(button("Load")?.textContent, loads);
+    element.remove();
+  }
 });
 
 test("what GitHub or Home Assistant refuses says why", async () => {
@@ -1595,7 +1603,7 @@ test("an engine with one voice and no models needs no choice, and one that has j
 
 const AT_HOME = { names: 2, characters: null, at_home: true };
 const THEIRS = {
-  ...{ kind: "shared", page: `${PAGE}/releases/tag/v1`, newer: PAGE, owner: "kim", author: "Kim", licence: "CC0-1.0" },
+  ...{ kind: "shared", page: `${PAGE}/releases/tag/v1`, owner: "kim", author: "Kim", licence: "CC0-1.0" },
   ...{ engine: "wyoming", voice: "alan", goes_on: "tts.piper", adds: AT_HOME },
 };
 
@@ -1612,8 +1620,7 @@ test("a voice from elsewhere gets the names of the players where the same voice 
   refuse["homedarts/go_on_with_voice"] = { message: "No such voice." };
   await press("Add the names of your players");
   assert.equal($(element, ".error").textContent, "No such voice.");
-  // Where it isn't, the settings say what it takes, and where to look for a newer version: not
-  // on the page of the release that somebody has.
+  // Where it isn't, the settings say what it takes.
   told.packs = [from({ ...THEIRS, goes_on: null, adds: null })];
   element._loadPacks();
   await settle();
@@ -1630,11 +1637,67 @@ test("a voice from elsewhere gets the names of the players where the same voice 
   assert.match(element.shadowRoot.textContent, /Delete russ-bray, 5\.0 MB\?/);
   assert.doesNotMatch(element.shadowRoot.textContent, /HomeDarts didn't record these files/);
   await press("Keep");
-  await press("Look for a newer version");
-  assert.deepEqual(asked.at(-1), { type: "homedarts/shared_voice", language: "en", address: PAGE });
-  assert.equal($(element, "[data-fills=address]").value, PAGE);
   await press("More on russ-bray");
   assert.equal(button("Look for a newer"), undefined);
+});
+
+test("a newer version comes into view, and takes the place of nothing that somebody looks at", async (context) => {
+  const seenAt = [];
+  window.HTMLElement.prototype.scrollIntoView = function (how) {
+    seenAt.push([this.textContent.split("\n")[0], how.block]);
+  };
+  context.after(() => delete window.HTMLElement.prototype.scrollIntoView);
+  const refuse = {};
+  const waiting = [];
+  const wait = (answer) => new Promise((done) => waiting.push(() => done(answer)));
+  const answerIt = async () => {
+    waiting.shift()();
+    await settle();
+    await settle();
+  };
+  const { press, asked, element, told, button } = await others({
+    packs: [from(THEIRS)],
+    refuse,
+    more: { "homedarts/newer_voice": () => wait({ seen: told.newer ?? null }), "homedarts/install_voice": () => wait({ pack: "Kim de-DE", left: 0 }) },
+  });
+  const looks = () => asked.filter(({ type }) => type === "homedarts/newer_voice").length;
+  element.openOthers();
+  types(element, "address", PAGE);
+  await press("Look at it");
+  await press("More on russ-bray");
+  // While a voice loads, the button rests.
+  await press("Load this voice");
+  assert.equal(button("Look for a newer version").disabled, true);
+  await element._lookNewer({ pack: "russ-bray" });
+  assert.equal(looks(), 0);
+  await answerIt();
+  types(element, "address", PAGE);
+  await press("Look at it");
+  // One tap is one question, and whoever has a phone sees that there is one.
+  await press("Look for a newer version");
+  assert.deepEqual(asked.at(-1), { type: "homedarts/newer_voice", language: "en", pack: "russ-bray" });
+  assert.deepEqual(seenAt.splice(0), [["Asking GitHub …", "nearest"]]);
+  assert.equal(button("Look for a newer version").disabled, true);
+  await element._lookNewer({ pack: "russ-bray" });
+  assert.equal(looks(), 1);
+  await answerIt();
+  // HomeDarts can't know of every release, and says no more than what it has found.
+  assert.deepEqual(seenAt.splice(0), [["No newer version of russ-bray found.", "nearest"]]);
+  assert.equal(element.shadowRoot.activeElement, button("Look for a newer version"));
+  // The card that somebody has looked at is still there, also after an error.
+  assert.ok(button("Load this voice"));
+  refuse["homedarts/newer_voice"] = { message: "GitHub wants you to wait." };
+  await press("Look for a newer version");
+  assert.deepEqual(seenAt.splice(0).at(-1), ["GitHub wants you to wait.", "nearest"]);
+  assert.ok(button("Load this voice"));
+  delete refuse["homedarts/newer_voice"];
+  told.newer = { ...SEEN, address: `${PAGE}/releases/tag/kim-2`, pack: "russ-bray" };
+  await press("Look for a newer version");
+  await answerIt();
+  assert.match(seenAt.at(-1)[0], /^Kim/);
+  assert.equal(element.shadowRoot.activeElement.textContent, "Load the new version");
+  // Home Assistant knows which of the voices of a page it is.
+  assert.equal($(element, "[data-fills=address]").value, told.newer.address);
 });
 
 test("no name goes to the internet, and nothing costs anything, before somebody has read so", async () => {

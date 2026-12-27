@@ -40,6 +40,19 @@ SPELLINGS = {
         "checkouts": "tsjekauts",
     },
 }
+# What one voice says badly although its language reads it right, by the whole call with its
+# punctuation: it babbles on, or swallows half of the word, and says it well when it is
+# written like this. Only what was measured is here, docs/development.md says how.
+VOICES = {
+    "de_DE-thorsten_emotional-medium": {"5": "5,", "10": "10,"},
+    "en_GB-cori-high": {
+        "12": "12!",
+        "105": "One hundred and five",
+        "105!": "One hundred and five!",
+    },
+    "en_US-ljspeech-high": {"40": "40!", "60": "60!"},
+    "es_ES-davefx-medium": {"2": "2!", "8": "8!"},
+}
 _WORDS = {
     language: re.compile(rf"\b(?:{'|'.join(words)})\b", re.IGNORECASE)
     for language, words in SPELLINGS.items()
@@ -59,6 +72,11 @@ def plain(name: str) -> str:
         if char.isspace() or not unicodedata.category(char).startswith("C")
     ]
     return " ".join("".join(seen).split())
+
+
+def well_said(call: str, voice: str | None) -> str:
+    """A call that is ready for its engine as this voice says it well."""
+    return VOICES.get(voice or "", {}).get(call, call)
 
 
 def spelled(text: str, language: str) -> str:

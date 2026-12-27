@@ -88,6 +88,7 @@ export const VOICE_CSS = `
   .box .chips a { margin: 0; }
   progress { width: 100%; height: 8px; accent-color: var(--primary-color); }
   .error { color: var(--error-color); }
+  .error, [data-came], [data-seen] { scroll-margin: 24px; }
 `;
 
 // How much feeling a pack has, see moods.py, and what a new one has.

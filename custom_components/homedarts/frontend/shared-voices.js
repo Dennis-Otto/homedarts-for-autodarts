@@ -81,7 +81,7 @@ export const sharedVoices = (Base) =>
     // Whatever somebody does with a pack only now and then.
     _moreBox(one, goes) {
       const { pack, origin } = one;
-      const { page, newer, author, licence, engine, voice } = origin;
+      const { page, author, licence, engine, voice } = origin;
       const named = (key) => `aria-label="${escapeHtml(this._t(key, { name: pack }))}"`;
       const shared = origin.kind === "shared";
       const words = shared ? [this._t("voice_others_by", { author, licence })] : [];
@@ -89,7 +89,7 @@ export const sharedVoices = (Base) =>
       if (engine && !one.recorded && !origin.goes_on) words.push(this._needs("voice_others_could", engine, voice));
       const link = shared ? `<a href="${escapeHtml(page)}" target="_blank" rel="noreferrer">${escapeHtml(this._t("voice_others_page"))}</a>` : "";
       const buttons = [
-        shared && this._button("_lookAt", "voice_others_newer", `newer ${pack}`, { address: newer }),
+        shared && this._button("_lookNewer", "voice_others_newer", `newer ${pack}`, { pack }, this._busy ? "disabled" : ""),
         !shared && this._offers(origin) && this._shareButton(pack, named("voice_share_of")),
         goes && this._button("_askDelete", "voice_delete", `delete ${pack}`, { pack }, `aria-expanded="${this._asks === pack}" ${named("voice_delete_of")}`),
       ];
@@ -131,13 +131,36 @@ export const sharedVoices = (Base) =>
       await this._look();
     }
 
+    // A newer version of a voice from elsewhere: never another voice of the same page. The card
+    // of whatever somebody has looked at before stays until there is one.
+    async _lookNewer({ pack }) {
+      if (this._busy) return;
+      this._othersOpen = true;
+      const asked = this._waitFor("newer", { type: "homedarts/newer_voice", pack });
+      this._bring("[data-came]");
+      const answer = await asked;
+      if (answer?.seen) {
+        this._seen = answer.seen;
+        this._changed = false;
+        this._filled.address = answer.seen.address;
+      } else if (answer) this._came = [this._t("voice_others_none", { name: pack })];
+      this._draw();
+      this._focusOn(answer?.seen ? "install" : `newer ${pack}`);
+      this._bring(answer?.seen ? "[data-seen]" : answer ? "[data-came]" : ".error");
+    }
+
+    // The answer comes further down than the button, which is out of sight on a phone.
+    _bring(where) {
+      this.shadowRoot.querySelector(where)?.scrollIntoView({ block: "nearest" });
+    }
+
     // What Home Assistant answers once it has asked GitHub, null with an error.
     async _waitFor(busy, message) {
       this._busy = busy;
       this._error = "";
       this._came = [];
-      this._changed = false;
-      this._seen = busy === "look" ? null : this._seen;
+      if (busy !== "newer") this._changed = false;
+      if (busy === "look") this._seen = null;
       this._draw();
       const answer = await this._ask({ language: language(this._hass), ...message }, null);
       this._busy = null;
@@ -244,8 +267,8 @@ export const sharedVoices = (Base) =>
       const open = this._othersOpen;
       const button = `<button type="button" class="better" data-do="_others" data-focus="others" aria-expanded="${open}">${escapeHtml(this._t("voice_others"))}</button>`;
       if (!open) return button;
-      const waits = { look: "voice_others_looking", install: "voice_others_loading" }[this._busy];
-      const status = (waits ? [this._t(waits)] : this._came).map((line) => `<p role="status">${escapeHtml(line)}</p>`).join("");
+      const waits = { look: "voice_others_looking", newer: "voice_others_looking", install: "voice_others_loading" }[this._busy];
+      const status = (waits ? [this._t(waits)] : this._came).map((line) => `<p role="status" data-came>${escapeHtml(line)}</p>`).join("");
       const listed = this._checked.map(
         ({ name, language: spoken, address }) =>
           `<div class="engine"><div><strong>${escapeHtml(name)}</strong><p>${escapeHtml(languageName(spoken, language(this._hass)))}</p></div>
@@ -277,7 +300,7 @@ export const sharedVoices = (Base) =>
     }
 
     // What people see of a voice before they load it.
-    _card({ card, source, checked, pack, newest, before, goes_on: goesOn, gone, until }) {
+    _card({ card, source, checked, pack, same, earlier, before, goes_on: goesOn, gone, until }) {
       const engine = engineName(card.engine);
       const spoken = languageName(card.language, language(this._hass));
       const words = [
@@ -292,18 +315,18 @@ export const sharedVoices = (Base) =>
         card.unfiltered && this._t("voice_others_unfiltered"),
         // Without sounds, there is nothing of somebody else to hear.
         card.calls && !checked && this._t("voice_others_unchecked"),
-        pack && this._t(newest ? "voice_others_newest" : "voice_others_update_hint"),
+        pack && this._t(same ? "voice_others_same" : earlier ? "voice_others_earlier" : "voice_others_update_hint"),
       ];
       const busy = this._busy ? "disabled" : "";
       const main = `class="main" ${busy}`;
       const listen = card.samples
         ? `<button type="button" data-do="_listenTo" data-focus="listen other" ${busy} aria-label="${escapeHtml(this._t("voice_listen_to", card))}">▶ ${escapeHtml(this._t("voice_listen"))}</button>`
         : "";
-      const load = !(pack && newest) && this._button("_install", pack ? "voice_others_update" : "voice_others_install", "install", {}, main);
+      const load = !(pack && same) && this._button("_install", pack && !earlier ? "voice_others_update" : "voice_others_install", "install", {}, main);
       const record = goesOn && !gone && this._button("_recordSame", "voice_record", "install", {}, main);
       const says = this._speaking === "other" ? `<p role="status">${escapeHtml(this._t("voice_speaking"))}</p>` : "";
       const again = this._changed ? `<p class="error" role="alert">${escapeHtml(this._t("voice_others_changed"))}</p>` : "";
-      return `<div class="box" role="group" aria-label="${escapeHtml(card.name)}">${again}<strong>${escapeHtml(card.name)}</strong>
+      return `<div class="box" role="group" data-seen aria-label="${escapeHtml(card.name)}">${again}<strong>${escapeHtml(card.name)}</strong>
         <p>${escapeHtml(source)}${card.version ? `, ${escapeHtml(this._t("voice_others_version", card))}` : ""}</p>
         ${words
           .filter(Boolean)

@@ -32,7 +32,7 @@ from .highlights import media_folder
 from .mixing import LONGEST, RATE, Samples, shaped
 from .moods import Way
 from .pack_files import AUDIO_TYPES, Recipe, Voice
-from .spelling import spelled
+from .spelling import spelled, well_said
 from .voice_budget import PausedError, Why
 from .voices import async_mark
 
@@ -156,7 +156,7 @@ class Sounds:
         key = f"{voice} {text}"
 
         async def make() -> Samples:
-            words = spelled(text, voice.language[:2].lower())
+            words = well_said(spelled(text, voice.language[:2].lower()), voice.voice)
             purse = await async_purse(self.hass, voice, None)
             try:
                 _, audio = await async_say(

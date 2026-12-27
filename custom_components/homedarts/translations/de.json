@@ -1153,7 +1153,7 @@
       "message": "Diese Stimme hat sich geändert, seit HomeDarts sie geprüft hat. Deshalb lädt HomeDarts sie nicht."
     },
     "voice_shared_busy": {
-      "message": "Gerade wird eine andere Stimme geladen. Versuche es noch einmal, wenn sie da ist."
+      "message": "HomeDarts ist gerade mit einer anderen Stimme beschäftigt. Versuche es gleich noch einmal."
     },
     "voice_shared_disk": {
       "message": "Home Assistant kann die Stimme nicht speichern. Warum, steht in seinem Protokoll."

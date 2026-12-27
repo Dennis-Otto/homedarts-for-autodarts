@@ -521,7 +521,7 @@ People share voices for the caller on GitHub, and administrators load one with a
 - **A voice with sounds that an engine has spoken** gets in only where everybody may use that voice, such as a free one of Piper. HomeDarts refuses the others, as nobody may pass them on.
 - **A voice without sounds** comes as a recipe: the engine, the voice and how it calls. **Record this voice** opens [your own recording](#a-better-voice) with all of that chosen. ElevenLabs then counts it to your account, within [your limit](#elevenlabs), and wants a paid plan for a voice from its library. The page says so before, and it says when ElevenLabs no longer has the voice, as far as HomeDarts knows that without asking.
 - **The names of your players:** Where Home Assistant has the same voice, **Add the names of your players** records them into it, and nothing else. Every sound that came with the voice stays as it is, and only a call that has no sound at all comes later by itself, as long as the engine is one at home that costs nothing. Without this tap, no name goes anywhere, and the caller leaves the names out. An engine on the internet, or one that may cost, asks first and says how many characters it is about, and says nothing more without another tap.
-- **A newer version:** Behind **More**, **Look for a newer version** asks GitHub. Your own files and the names of your players stay. A call that was recorded here stays until the new version has one of its own. Where somebody else shares the voice now, or under another licence, you read that before you load it, and another engine or another speaker by the same name is a new voice beside yours. HomeDarts never looks by itself.
+- **A newer version:** Behind **More**, **Look for a newer version** asks GitHub: ten times at most, for the same voice alone, and never for an earlier version. Your own files and the names of your players stay. A call that was recorded here stays until the new version has one of its own. Where somebody else shares the voice now, or under another licence, you read that before you load it, and another engine or another speaker by the same name is a new voice beside yours. HomeDarts never looks by itself.
 - **What GitHub learns:** the address of your internet connection, as from everybody who opens the page. HomeDarts sends no login, no name and nothing about your games.
 - **Home Assistant has no way to the internet?** Open the page with another device, take `voice.zip` from its latest release and unpack it into a folder of its own in `homedarts/voices`, as [below voice packs](#voice-packs).
 
@@ -531,7 +531,7 @@ Behind **More** beside a voice stands **Share this voice**. It makes a file with
 
 | Where the voice comes from | What goes with it |
 | --- | --- |
-| A free voice of Piper: *thorsten_emotional*, *cori*, *ljspeech*, *davefx*, *siwis* and *mls* | The sounds, with the licence and the people behind the voice |
+| A free voice of Piper: *thorsten_emotional*, *cori*, *ljspeech*, *davefx*, *siwis*, *pim* and *ronnie* | The sounds, with the licence and the people behind the voice |
 | The other voices of Piper, those of Home Assistant Cloud, Google Gemini and Google Translate, and at ElevenLabs those that stand in its public library | The recipe alone. The terms of these services or of the voice don't allow you to pass the sounds on, and everybody can record the same voice with their own engine. For one from the library of ElevenLabs, they need a [paid plan](#elevenlabs) there |
 | A voice that somebody has made of a person, and every other one of which HomeDarts can't tell that everybody has it | Nothing. Its name or its number at the service alone may say who it is |
 | A *default voice* of ElevenLabs, which every account once had | Nothing: ElevenLabs [switches them off](#elevenlabs), and then nobody could record it |
@@ -545,7 +545,7 @@ The names of your players, files of your own in a recorded voice, keys and the t
 4. In this repository, choose **Releases**, **Create a new release**, give it a tag such as `1`, drop the files of step 2 into it, and publish it.
 5. Try it: paste the address of the repository under **Voices from others**.
 
-A newer version is a new release with the files of a new download. Everybody has it after **Look for a newer version**.
+A newer version is a new release with the files of a new download, whose tag has the next number, such as `2`. Everybody has it after **Look for a newer version**. Several voices fit into one repository: count each on its own, such as `kim-1` and `sam-1`, and `kim-2` for the next version of the first. HomeDarts then never takes one for the other.
 
 **Never share the voice of somebody who hasn't agreed,** and none of a film, a TV show or a known caller. A voice belongs to the person who speaks it.
 

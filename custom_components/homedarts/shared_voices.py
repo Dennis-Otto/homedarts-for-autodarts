@@ -5,8 +5,8 @@ A voice is loaded after somebody has seen its card and tapped: its sounds go int
 folder beside the packs, voice_package.py takes out of the package what HomeDarts knows, and
 the pack takes its place with one rename at the end. The checksum of the card goes with each
 tap, so nobody hears or loads anything else than what they have seen. The pack remembers its
-card and the page it came from. Loading it once more brings its newest release and keeps
-whatever somebody has put into it. With the same voice at an engine here, it becomes a pack
+card and the page of the release that it came from. Its next release keeps whatever somebody
+has put into it, and is never that of another voice of the same repository. With the same voice at an engine here, it becomes a pack
 of this home, which gets the names of the players.
 
 A pack is shared as a file to download, which its owner puts into a repository. Nothing is
@@ -29,9 +29,9 @@ import re
 import shutil
 import tempfile
 import unicodedata
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Collection
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path, PurePath
 from typing import Any
@@ -45,7 +45,7 @@ from .const import DOMAIN
 from .elevenlabs import in_library, known_price, last_day
 from .engines import async_at_home, async_may_cost, engine_entity, platform_of
 from .export import ExportFolderError, export_folder, offer_download
-from .github_release import Release, async_load
+from .github_release import Release, async_load, is_before, unreachable
 from .moods import ELEVENLABS
 from .pack_files import (
     AUDIO_TYPES,
@@ -118,6 +118,18 @@ LICENCES = ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "CC-BY-NC-4.0")
 # Whoever makes HomeDarts, on GitHub. Nobody else shares a voice in its name.
 _MAKER = "dennis-otto"
 _OURS = "HomeDarts"
+# A look for a newer version asks GitHub so often at most, and takes no more seconds: no
+# repository keeps Home Assistant asking.
+MOST_QUESTIONS = 10
+MOST_SECONDS = 30
+# A release that was taken back leaves a gap in the numbers. After two, nothing follows.
+_GAP = 2
+_MISSING, _CHANGED = "voice_shared_missing", "voice_shared_changed"
+# What says something about one release alone: another one may be all right.
+_ONE_ALONE = {
+    *(_MISSING, _CHANGED, "voice_shared_large"),
+    *("voice_shared_broken", "voice_shared_paid"),
+}
 # Letters of other alphabets, and digits, that look like one of its letters.
 _LOOKALIKES = {
     ord(other): letter
@@ -150,7 +162,8 @@ class Checked:
     digest: str
 
 
-# The list of the settings. Nothing is shown of it while it is empty.
+# The list of the settings, each voice with the page of its release. Nothing is shown of it
+# while it is empty.
 CHECKED: tuple[Checked, ...] = ()
 
 
@@ -216,8 +229,7 @@ async def async_tell_origin(
 ) -> dict[str, Any]:
     """Where a pack comes from, for the settings. What is only for administrators, who may do
     something with it: its card, whether its sounds or only its recipe may be shared, the
-    last day of a voice that its provider switches off, where a newer version would be, and
-    which engine here could go on with it, None for a pack that goes on already, and what
+    last day of a voice that its provider switches off, and which engine here could go on with it, None for a pack that goes on already, and what
     that would say and cost."""
     folder, mark, origin = await _origin(hass, pack)
     card, release = origin.card, Release.of(origin.page) if origin.page else None
@@ -233,7 +245,6 @@ async def async_tell_origin(
     return {
         **told,
         "page": origin.page,
-        "newer": _newer(card, release) if release else "",
         "sounds": origin.kind == "own"
         or free_licence(card.engine, card.voice) is not None,
         "private": origin.kind == "engine" and not await _is_everybodys(hass, card),
@@ -281,19 +292,6 @@ def _is_like_ours(name: str) -> bool:
 def _owner(release: Release) -> str:
     """Who shares a voice, by whose repository it is."""
     return _OURS if release.owner.casefold() == _MAKER else release.owner
-
-
-def _newer(card: Card, release: Release) -> str:
-    """Where the next version of a voice is: the one of the list, else the latest release,
-    also of a voice that was loaded from the page of another one."""
-    for one in CHECKED:
-        listed = Release.of(one.address)
-        if listed.is_of(release) and (one.name, one.language) == (
-            card.name,
-            card.language,
-        ):
-            return listed.page
-    return release.newest.page
 
 
 async def _adds(
@@ -388,19 +386,30 @@ async def _loading(hass: HomeAssistant) -> AsyncIterator[None]:
         yield
 
 
-async def _card(hass: HomeAssistant, release: Release) -> tuple[Card, str]:
-    """The card of a voice on GitHub, and its checksum, with which people come back. One of
-    the list has to be the one that was checked."""
+@dataclass(frozen=True)
+class Found:
+    """The card of a voice on GitHub, its checksum, with which people come back, the very
+    release that it is of, and whether HomeDarts has checked it."""
+
+    card: Card
+    digest: str
+    release: Release
+    checked: bool
+
+
+async def _find(hass: HomeAssistant, asked: Release) -> Found:
+    """The voice of a release. One of the list has to be the one that was checked."""
     file = io.BytesIO()
-    await async_load(hass, release, CARD, MAX_CARD, file)
+    release = await async_load(hass, asked, CARD, MAX_CARD, file)
     digest = hashlib.sha256(file.getvalue()).hexdigest()
-    checked = _checked(release)
+    checked = _checked(release) or _checked(asked)
     if checked and checked.digest != digest:
-        raise _error("voice_shared_changed")
+        raise _error(_CHANGED)
     try:
-        return read_card(file.getvalue()), digest
+        card = read_card(file.getvalue())
     except PackageError as err:
         raise _broken(err, release.source) from err
+    return Found(card, digest, release, checked is not None)
 
 
 def _checked(release: Release) -> Checked | None:
@@ -412,30 +421,142 @@ def _checked(release: Release) -> Checked | None:
 
 async def async_look(hass: HomeAssistant, address: str) -> dict[str, Any]:
     """What people see of a voice before they load it: its card with its checksum, whether
-    HomeDarts has checked it, the pack that is it already, whether that one is the newest,
-    or who shared it under what until now, the engine here that has the same voice, and
-    whether its provider has it no more, or until when."""
-    release = Release.of(address)
-    card, digest = await _card(hass, release)
-    return await _seen(hass, release, card, digest)
+    HomeDarts has checked it, the pack that is it already, whether that one is this very
+    version or a later one, or who shared it under what until now, the engine here that has
+    the same voice, and whether its provider has it no more, or until when."""
+    return await _seen(hass, await _find(hass, Release.of(address)))
 
 
-async def _seen(
-    hass: HomeAssistant, release: Release, card: Card, digest: str
-) -> dict[str, Any]:
+async def async_newer(hass: HomeAssistant, pack: str) -> dict[str, Any] | None:
+    """What people see of a newer version of a voice from elsewhere before they load it, None
+    where none was found."""
+    if not valid_pack(pack):
+        raise pack_name_error(pack)
+    _, _, origin = await _origin(hass, pack)
+    if not origin.page:
+        return None
+    async with _loading(hass):
+        found = await _newest(hass, origin.card, Release.of(origin.page))
+    return await _seen(hass, found) if found else None
+
+
+async def _newest(hass: HomeAssistant, card: Card, here: Release) -> Found | None:
+    """The newest version of a voice that GitHub has told of before it, or the time, says no
+    more; None where no newer one was found."""
+    newest = None
+    try:
+        async with asyncio.timeout(MOST_SECONDS):
+            async for found in _Search(hass, card, here).newer():
+                newest = found
+    except (TimeoutError, HomeAssistantError) as err:
+        if newest is None:
+            if isinstance(err, TimeoutError):
+                raise unreachable("no answer in time") from err
+            raise
+    return newest
+
+
+@dataclass
+class _Search:
+    """The way from the release of a voice that somebody has to the newest one of the same
+    voice. A repository may have several voices: another one is never a newer version, nor is
+    an earlier release, whatever GitHub calls the latest."""
+
+    hass: HomeAssistant
+    card: Card
+    here: Release
+    left: int = field(default_factory=lambda: MOST_QUESTIONS)
+    # How many releases in a row aren't there, and whether any is.
+    gap: int = 0
+    any: bool = False
+
+    async def newer(self) -> AsyncIterator[Found]:
+        """Each version that is newer than the one before: that of the list, else the latest
+        release of the repository, else what the numbers of the tags lead to, such as from
+        kim-1 to kim-2."""
+        for one in CHECKED:
+            listed = Release.of(one.address)
+            if listed.is_of(self.here) and (one.name, one.language) == (
+                self.card.name,
+                self.card.language,
+            ):
+                # Where somebody has changed what was checked, nothing else is offered
+                # in its place.
+                found = await self._ask(listed, _ONE_ALONE - {_CHANGED})
+                if found and self._is_newer(found):
+                    yield found
+                    return
+                if found and found.card == self.card:
+                    return
+        latest = await self._ask(self.here.newest)
+        if latest and self._is_newer(latest):
+            yield latest
+            return
+        if latest and latest.card == self.card:
+            return
+        self.gap, after = 0, self.here.next
+        # One question stays for the release that somebody has.
+        while after and self.gap < _GAP and self.left > 1:
+            found = await self._ask(after)
+            if found and self._is_newer(found):
+                yield found
+            after = after.next
+        if not self.any:
+            # Of a repository that is gone, nobody has the newest version.
+            await _find(self.hass, self.here)
+
+    async def _ask(
+        self, release: Release, alone: Collection[str] = _ONE_ALONE
+    ) -> Found | None:
+        """The voice of a release, None where it has none that is all right."""
+        self.left -= 1
+        try:
+            found = await _find(self.hass, release)
+        except ServiceValidationError as err:
+            if err.translation_key not in alone:
+                raise
+            missing = err.translation_key == _MISSING
+            self.gap = self.gap + 1 if missing else 0
+            self.any |= not missing
+            return None
+        self.gap, self.any = 0, True
+        return found
+
+    def _is_newer(self, found: Found) -> bool:
+        """Whether it is the same voice, spoken by the same one, in a version that isn't the
+        one that is there, nor an earlier one."""
+        return (
+            found.card != self.card
+            and found.card.speaks_as(self.card)
+            and not _is_earlier(found, self.card, self.here)
+        )
+
+
+def _is_earlier(found: Found, card: Card, here: Release) -> bool:
+    """Whether a voice was there before the one that somebody has: by the tags of the two
+    releases, else by the versions on their cards, where these tell it."""
+    before = is_before(found.release.tag, here.tag)
+    if before is None:
+        before = is_before(found.card.version, card.version)
+    return bool(before)
+
+
+async def _seen(hass: HomeAssistant, found: Found) -> dict[str, Any]:
+    card, release = found.card, found.release
     there = await hass.async_add_executor_job(
         _there, packs_folder(hass), card, release.source
     )
-    pack, old = there or (None, card)
+    pack, old, had = there or (None, card, release)
     before = (old.author, old.licence) != (card.author, card.licence)
     return {
         "card": {**_told(card, release), "samples": len(card.samples)},
-        "digest": digest,
+        "digest": found.digest,
         "address": release.page,
         "source": release.source,
-        "checked": _checked(release) is not None,
+        "checked": found.checked,
         "pack": pack,
-        "newest": pack is not None and old == card,
+        "same": pack is not None and old == card,
+        "earlier": old != card and _is_earlier(found, old, had),
         "before": _told(old, release) if before else None,
         "goes_on": _engine_of(hass, card),
         "gone": await _is_gone(hass, card),
@@ -443,13 +564,15 @@ async def _seen(
     }
 
 
-def _there(voices: Path, card: Card, source: str) -> tuple[str, Card] | None:
-    """The pack of a voice that was loaded before, and the card that it came with."""
+def _there(voices: Path, card: Card, source: str) -> tuple[str, Card, Release] | None:
+    """The pack of a voice that was loaded before, and the card and the release that it came
+    with."""
     if not voices.is_dir():
         return None
     for folder in sorted(voices.iterdir()):
         if valid_pack(folder.name) and _is_of(folder, card, source):
-            return folder.name, read_origin(folder, None).card
+            origin = read_origin(folder, None)
+            return folder.name, origin.card, Release.of(origin.page)
     return None
 
 
@@ -469,10 +592,10 @@ async def async_sample(
 ) -> dict[str, Any]:
     """The samples of a voice whose card somebody has seen, by its checksum, as the settings
     play them, or the card that it has now."""
-    release = Release.of(address)
-    card, now = await _card(hass, release)
-    if now != digest:
-        return {"changed": await _seen(hass, release, card, now)}
+    found = await _find(hass, Release.of(address))
+    if found.digest != digest:
+        return {"changed": await _seen(hass, found)}
+    card, release = found.card, found.release
     sounds = []
     for name, sha256 in card.samples.items():
         file = io.BytesIO()
@@ -492,12 +615,13 @@ async def async_install(
 ) -> dict[str, Any]:
     """Load the sounds of a voice whose card somebody has seen, by its checksum, and return
     its pack and how many files of it were left out, or the card that it has now."""
-    release = Release.of(address)
     voices = packs_folder(hass)
+    asked = Release.of(address)
     async with _loading(hass):
-        card, now = await _card(hass, release)
-        if now != digest:
-            return {"changed": await _seen(hass, release, card, now)}
+        found = await _find(hass, asked)
+        if found.digest != digest:
+            return {"changed": await _seen(hass, found)}
+        card, release = found.card, found.release
         try:
             staging = await hass.async_add_executor_job(_prepare, hass, voices, card)
             try:

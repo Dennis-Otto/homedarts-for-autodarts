@@ -1153,7 +1153,7 @@
       "message": "Deze stem is veranderd sinds HomeDarts hem heeft gecontroleerd, dus HomeDarts laadt hem niet."
     },
     "voice_shared_busy": {
-      "message": "Er wordt al een andere stem geladen. Probeer het opnieuw als die er is."
+      "message": "HomeDarts is bezig met een andere stem. Probeer het zo nog eens."
     },
     "voice_shared_disk": {
       "message": "Home Assistant kan de stem niet opslaan. In het logboek staat waarom."
@@ -2146,7 +2146,7 @@
         },
         "voice": {
           "name": "Stem",
-          "description": "Optioneel. Een stem van de engine, bijvoorbeeld nl_NL-mls-medium voor Piper. Zonder stem spreekt de engine met zijn eigen stem."
+          "description": "Optioneel. Een stem van de engine, bijvoorbeeld nl_NL-pim-medium voor Piper. Zonder stem spreekt de engine met zijn eigen stem."
         },
         "feeling": {
           "name": "Gevoel",

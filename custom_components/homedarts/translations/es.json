@@ -1153,7 +1153,7 @@
       "message": "Esta voz ha cambiado desde que HomeDarts la comprobó, así que HomeDarts no la carga."
     },
     "voice_shared_busy": {
-      "message": "Se está cargando otra voz. Inténtalo de nuevo cuando esté."
+      "message": "HomeDarts está ocupado con otra voz. Inténtalo de nuevo dentro de un momento."
     },
     "voice_shared_disk": {
       "message": "Home Assistant no puede guardar la voz. Su registro dice por qué."

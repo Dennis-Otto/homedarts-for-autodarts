@@ -102,3 +102,7 @@ CLOUD_SENSORS: Final = (
     "visit_score",
     "darts_thrown",
 )
+
+# The tag of a release on GitHub, such as v1 or kim/1. No part of it starts with a dot, by
+# which it would lead elsewhere.
+RELEASE_TAG = r"(?![\w.+/-]{101})[\w+-][\w.+-]*(?:/[\w+-][\w.+-]*)*"

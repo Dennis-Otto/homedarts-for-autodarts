@@ -1,11 +1,13 @@
 """Voices that people share: the way from GitHub into the voice packs and from there into a
 package, and what stays at home."""
 
+import asyncio
 import base64
 import errno
 import hashlib
 import json
 import os
+import re
 import zipfile
 from dataclasses import replace
 from pathlib import Path
@@ -19,6 +21,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.homedarts import deleted_packs, shared_voices, voice_recorder
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.elevenlabs import DEFAULTS_END, LISTS
+from custom_components.homedarts.github_release import Release
 from custom_components.homedarts.moods import Mood
 from custom_components.homedarts.pack_calls import Call
 from custom_components.homedarts.pack_files import (
@@ -168,7 +171,7 @@ async def test_a_voice_comes_after_a_look_a_sample_and_a_tap(
     seen = (await look(client))["result"]
     assert seen["card"] | {"name": "Kim", "calls": 2, "samples": 2} == seen["card"]
     assert (seen["address"], seen["source"]) == (PAGE, "kim/voice")
-    assert (seen["checked"], seen["pack"], seen["newest"]) == (False, None, False)
+    assert (seen["checked"], seen["pack"], seen["same"]) == (False, None, False)
     assert (seen["goes_on"], seen["before"]) == (None, None)
     assert seen["digest"] == digest_of(card)
     heard = (await look(client, listen=seen["digest"]))["result"]["sounds"]
@@ -196,7 +199,7 @@ async def test_a_voice_comes_after_a_look_a_sample_and_a_tap(
     assert origin | {"kind": "shared", "page": PAGE, "author": "Kim"} == origin
     assert (origin["licence"], origin["sounds"]) == ("CC-BY-4.0", False)
     seen = (await look(client))["result"]
-    assert (seen["pack"], seen["newest"]) == (LOADED, True)
+    assert (seen["pack"], seen["same"]) == (LOADED, True)
 
 
 async def test_a_newer_release_keeps_what_somebody_has_put_there(
@@ -209,7 +212,7 @@ async def test_a_newer_release_keeps_what_somebody_has_put_there(
     recorded(pack, "180.mp3", "alex.mp3", "names/lea.mp3")
     (pack / "gone").symlink_to(tmp_path)
     new = release(aioclient_mock, tmp_path, _180="new", _170="new", _150="new")
-    assert (await look(client))["result"]["newest"] is False
+    assert (await look(client))["result"]["same"] is False
     assert (await install(client, new))["result"]["pack"] == LOADED
     # Somebody's own 180, their names, and a call that the new one no longer has.
     assert (pack / "180.mp3").read_bytes() == MP3 + b"180.mp3"
@@ -278,7 +281,7 @@ async def test_whoever_shares_it_now_and_its_licence_are_told_before_the_tap(
         release(aioclient_mock, tmp_path, card, _180="180")
         seen = (await look(client))["result"]
         # The sounds are the same, and the card isn't.
-        assert (seen["pack"], seen["newest"]) == (LOADED, False)
+        assert (seen["pack"], seen["same"]) == (LOADED, False)
         was = seen["before"] and (seen["before"]["author"], seen["before"]["licence"])
         assert was == before
 
@@ -341,7 +344,6 @@ async def test_a_voice_of_the_list_is_the_one_that_was_checked(
     with patch.object(shared_voices, "CHECKED", (ours,)):
         assert (await look(client))["result"]["checked"] is True
         await install(client, card)
-        assert (await origin_of(client, LOADED))["newer"] == PAGE
         # Its sounds are the same, and what people read of it isn't.
         release(aioclient_mock, tmp_path, replace(KIM, licence="CC0-1.0"), _180="180")
         for answer in (
@@ -355,35 +357,251 @@ async def test_a_voice_of_the_list_is_the_one_that_was_checked(
         assert (await look(client))["result"]["checked"] is False
 
 
-async def test_a_newer_version_is_looked_for_where_it_would_be(
+def versions(aioclient_mock, tmp_path: Path, latest: str, cards: dict) -> list[Card]:
+    """Releases of one repository, by their tags, each with its voice, or with whatever else
+    GitHub says for its card. The latest one leads to its own address, and there are no
+    others. The cards come back as they are on GitHub."""
+    aioclient_mock.clear_requests()
+    written = []
+    for tag, card in cards.items():
+        address = f"{PAGE}/releases/download/{tag}"
+        files = {CARD: {"content": card} if isinstance(card, bytes) else card}
+        if isinstance(card, Card):
+            sound = tmp_path / tag / "180.mp3"
+            sound.parent.mkdir(exist_ok=True, parents=True)
+            sound.write_bytes(mp3(tag))
+            package = sound.with_name("voice.zip")
+            recipe = Recipe(sounds={"180": Sound("180!")})
+            written.append(write_package(package, card, recipe, [sound]))
+            with zipfile.ZipFile(package) as opened:
+                files = {
+                    name: {"content": opened.read(name)} for name in opened.namelist()
+                }
+        for name, answer in files.items():
+            aioclient_mock.get(f"{address}/{name}", **answer)
+            if tag == latest:
+                to = {"Location": f"{address}/{name}"}
+                aioclient_mock.get(f"{RELEASE}/{name}", status=302, headers=to)
+    aioclient_mock.get(re.compile("^" + re.escape(PAGE)), status=404)
+    return written
+
+
+async def newer(client, pack: str = LOADED) -> dict:
+    return await ask(client, "newer_voice", language="en", pack=pack)
+
+
+async def newest(client) -> str | None:
+    """The tag of the version to which "Look for a newer version" leads."""
+    seen = (await newer(client))["result"]["seen"]
+    return seen and seen["address"].removeprefix(f"{PAGE}/releases/tag/")
+
+
+def kim(version: object, **more) -> Card:
+    return replace(KIM, version=str(version), **more)
+
+
+SAM = replace(KIM, name="Sam")
+
+
+async def test_the_next_version_of_a_voice_is_its_next_release(
     hass, hass_ws_client, tmp_path, packs, aioclient_mock
 ):
-    """Whoever pasted the page of one release has its voice, and hears of the next one."""
-    card = release(aioclient_mock, tmp_path, _180="180")
-    tagged = f"{PAGE}/releases/tag/v1"
-    package = zipfile.ZipFile(tmp_path / "theirs.zip")
-    for name in package.namelist():
-        url = f"{PAGE}/releases/download/v1/{name}"
-        aioclient_mock.get(url, content=package.read(name))
+    """A voice from the page of a repository is of the release that was the latest then."""
+    [card] = versions(aioclient_mock, tmp_path, "v1", {"v1": KIM})
     client = await hass_ws_client(hass)
-    await install(client, card, tagged)
-    origin = await origin_of(client, LOADED)
-    assert (origin["page"], origin["newer"]) == (tagged, PAGE)
-    new = release(aioclient_mock, tmp_path, _180="new")
-    seen = (await look(client, origin["newer"]))["result"]
-    assert (seen["pack"], seen["newest"]) == (LOADED, False)
-    await install(client, new, origin["newer"])
-    assert (packs / LOADED / "180.mp3").read_bytes() == mp3("new")
-    # One of the list has its next version where the list says.
-    ours = Checked("Kim", "de-DE", "Kim/Voice/releases/tag/v7", "a" * 64)
-    lists = {
-        (ours,): "https://github.com/Kim/Voice/releases/tag/v7",
-        (replace(ours, name="Sam"),): PAGE,
-        (replace(ours, address="sam/voice"),): PAGE,
-    }
-    for checked, newer in lists.items():
-        with patch.object(shared_voices, "CHECKED", checked):
-            assert (await origin_of(client, LOADED))["newer"] == newer
+    seen = (await look(client))["result"]
+    assert seen["address"] == f"{PAGE}/releases/tag/v1"
+    await install(client, card)
+    assert (await origin_of(client, LOADED))["page"] == seen["address"]
+    assert await newest(client) is None
+    _, new = versions(aioclient_mock, tmp_path, "v2", {"v1": KIM, "v2": kim(2)})
+    assert await newest(client) == "v2"
+    await install(client, new, f"{PAGE}/releases/tag/v2")
+    assert (packs / LOADED / "180.mp3").read_bytes() == mp3("v2")
+    assert await newest(client) is None
+
+
+async def test_a_tag_with_a_slash_is_one_as_well(
+    hass, hass_ws_client, tmp_path, packs, aioclient_mock
+):
+    cards = {"kim/1": KIM, "sam/1": SAM, "kim/2": kim(2)}
+    card, *_ = versions(aioclient_mock, tmp_path, "kim/1", cards)
+    client = await hass_ws_client(hass)
+    assert (await install(client, card))["result"]["pack"] == LOADED
+    assert (await origin_of(client, LOADED))["page"] == f"{PAGE}/releases/tag/kim/1"
+    versions(aioclient_mock, tmp_path, "sam/1", cards)
+    assert await newest(client) == "kim/2"
+
+
+async def test_the_next_version_of_a_voice_is_never_another_voice(
+    hass, hass_ws_client, tmp_path, packs, aioclient_mock
+):
+    """A repository may hold several voices, and the latest release is that of any of them."""
+    first = {"kim-1": KIM, "sam-1": SAM}
+    card, _ = versions(aioclient_mock, tmp_path, "sam-1", first)
+    client = await hass_ws_client(hass)
+    await install(client, card, f"{PAGE}/releases/tag/kim-1")
+    assert await newest(client) is None
+    # The same name may be that of a computer in place of a person, or of another language,
+    # whatever the tag says.
+    piper = kim(2, engine="wyoming", voice=THORSTEN)
+    for other in (piper, kim(2, language="nl-NL")):
+        for latest in ("sam-1", "kim-2"):
+            cards = {**first, "kim-2": other}
+            versions(aioclient_mock, tmp_path, latest, cards)
+            assert await newest(client) is None
+            versions(aioclient_mock, tmp_path, latest, {**cards, "kim-3": kim(3)})
+            assert await newest(client) == "kim-3"
+    # Somebody else may go on with it, or under another licence: people hear so first.
+    for more in ({"author": "Lea"}, {"licence": "CC-BY-NC-4.0"}):
+        versions(aioclient_mock, tmp_path, "sam-1", {**first, "kim-2": kim(2, **more)})
+        seen = (await newer(client))["result"]["seen"]
+        before = seen["before"]
+        assert (seen["pack"], before["author"], before["licence"]) == (
+            *(LOADED, "Kim", "CC-BY-4.0"),
+        )
+
+
+async def test_an_earlier_version_is_never_a_newer_one(
+    hass, hass_ws_client, tmp_path, packs, aioclient_mock
+):
+    cards = {f"kim-{number}": kim(number) for number in (2, 3)}
+    second, third = versions(aioclient_mock, tmp_path, "kim-2", cards)
+    client = await hass_ws_client(hass)
+    await install(client, third, f"{PAGE}/releases/tag/kim-3")
+    assert await newest(client) is None
+    ours = Checked("Kim", "de-DE", f"{PAGE}/releases/tag/kim-2", digest_of(second))
+    with patch.object(shared_voices, "CHECKED", (ours,)):
+        assert await newest(client) is None
+        # Whoever is further than the list goes on from there.
+        cards["kim-4"] = kim(4)
+        versions(aioclient_mock, tmp_path, "kim-2", cards)
+        assert await newest(client) == "kim-4"
+    # Whoever looks at it by its address hears which of the two is the later one.
+    for tag, earlier in (("kim-2", True), ("kim-3", False), ("kim-4", False)):
+        seen = (await look(client, f"{PAGE}/releases/tag/{tag}"))["result"]
+        assert (seen["earlier"], seen["same"]) == (earlier, tag == "kim-3")
+    # Where the tags tell nothing, the versions on the cards do.
+    names = {"old": kim("1.9", name="Lea"), "now": kim("1.10", name="Lea")}
+    _, now = versions(aioclient_mock, tmp_path, "old", names)
+    pack = (await install(client, now, f"{PAGE}/releases/tag/now"))["result"]["pack"]
+    assert (await newer(client, pack))["result"] == {"seen": None}
+    versions(aioclient_mock, tmp_path, "next", {"next": kim("1.11", name="Lea")})
+    assert (await newer(client, pack))["result"]["seen"]["card"]["version"] == "1.11"
+
+
+async def test_one_bad_release_hides_no_good_one(
+    hass, hass_ws_client, tmp_path, packs, aioclient_mock
+):
+    card, *_ = versions(aioclient_mock, tmp_path, "kim-1", {"kim-1": KIM})
+    client = await hass_ws_client(hass)
+    await install(client, card, f"{PAGE}/releases/tag/kim-1")
+    # With sounds that nobody may pass on, and larger than any card.
+    paid = json.loads(card_text(card)) | {"engine": "elevenlabs", "voice": "abc"}
+    large = b"x" * (shared_voices.MAX_CARD + 1)
+    good = {"kim-3": kim(3)}
+    for bad in (b"no card", json.dumps(paid).encode(), large, {"status": 404}):
+        for latest in ("kim-1", "kim-2", ""):
+            cards = {"kim-1": SAM, "kim-2": bad, **good}
+            versions(aioclient_mock, tmp_path, latest, cards)
+            assert await newest(client) == "kim-3"
+    # What was found counts, also when GitHub then says no more.
+    for wrong in ({"status": 403}, {"status": 500}, {"exc": TimeoutError()}):
+        versions(aioclient_mock, tmp_path, "", {**good, "kim-4": wrong})
+        assert await newest(client) == "kim-3"
+        versions(aioclient_mock, tmp_path, "", {"kim-2": wrong, **good})
+        assert "error" in await newer(client)
+    versions(aioclient_mock, tmp_path, "", {"kim-2": {"status": 403}})
+    message = (await newer(client))["error"]["message"]
+    assert message == "GitHub is slowing things down right now. Try it again later."
+
+
+async def test_a_voice_that_is_gone_has_no_newest_version(
+    hass, hass_ws_client, tmp_path, packs, aioclient_mock
+):
+    [card] = versions(aioclient_mock, tmp_path, "only", {"only": KIM})
+    client = await hass_ws_client(hass)
+    await install(client, card)
+    # The latest release is of something else than a voice, and a tag without a number has no
+    # next one.
+    versions(aioclient_mock, tmp_path, "", {"only": KIM})
+    assert await newest(client) is None
+    versions(aioclient_mock, tmp_path, "", {})
+    assert "There is no voice in kim/voice" in (await newer(client))["error"]["message"]
+    # What somebody has put there, or recorded, has none, nor has a pack that isn't there.
+    recorded(packs / "walk-ons", "alex.mp3")
+    for pack in ("walk-ons", "nobody"):
+        assert (await newer(client, pack))["result"] == {"seen": None}
+    assert "error" in await newer(client, "..")
+
+
+async def test_nobody_keeps_home_assistant_asking(
+    hass, hass_ws_client, tmp_path, packs, aioclient_mock
+):
+    cards = {f"kim-{number}": kim(number) for number in range(1, 30)}
+    card, *_ = versions(aioclient_mock, tmp_path, "sam-1", {**cards, "sam-1": SAM})
+    client = await hass_ws_client(hass)
+    await install(client, card, f"{PAGE}/releases/tag/kim-1")
+    aioclient_mock.mock_calls.clear()
+    assert await newest(client) == "kim-9"
+    latest = [url for _, url, *_ in aioclient_mock.mock_calls if "latest" in str(url)]
+    asked = aioclient_mock.call_count - len(latest)
+    assert (asked, shared_voices.MOST_QUESTIONS) == (9, 10)
+    # Not even the one for a repository that is gone comes on top.
+    others = {f"kim-{number}": {"status": 404} for number in range(1, 30)}
+    versions(aioclient_mock, tmp_path, "", others)
+    assert "error" in await newer(client)
+    assert aioclient_mock.call_count == 4
+
+    # Nor does a server that takes its time.
+    async def slow(method, url, data):
+        await asyncio.sleep(60)
+
+    answers = {"kim-2": kim(2), "kim-3": {"side_effect": slow}}
+    versions(aioclient_mock, tmp_path, "", answers)
+    with patch.object(shared_voices, "MOST_SECONDS", 0.2):
+        assert await newest(client) == "kim-2"
+        del answers["kim-2"]
+        versions(aioclient_mock, tmp_path, "", answers)
+        assert "can't reach GitHub" in (await newer(client))["error"]["message"]
+
+
+async def test_a_voice_of_the_list_has_its_next_version_where_the_list_says(
+    hass, hass_ws_client, tmp_path, packs, aioclient_mock
+):
+    cards = {f"kim-{number}": kim(number) for number in (1, 2, 3)}
+    first, second, _ = versions(aioclient_mock, tmp_path, "kim-3", cards)
+    client = await hass_ws_client(hass)
+    await install(client, first, f"{PAGE}/releases/tag/kim-1")
+    ours = Checked("Kim", "de-DE", f"{PAGE}/releases/tag/kim-2", digest_of(second))
+    with patch.object(shared_voices, "CHECKED", (ours,)):
+        seen = (await newer(client))["result"]["seen"]
+        assert (seen["card"]["version"], seen["checked"]) == ("2", True)
+        await install(client, second, ours.address)
+        # A later one isn't checked: HomeDarts names it once it is.
+        assert await newest(client) is None
+    # What isn't what was checked leads to nothing else.
+    changed = replace(ours, digest="0" * 64)
+    with patch.object(shared_voices, "CHECKED", (changed,)):
+        message = (await newer(client))["error"]["message"]
+        assert "has changed since HomeDarts checked it" in message
+    # Another voice of the list says nothing about this one, nor does one that is gone.
+    others = (
+        *(replace(ours, name="Sam"), replace(ours, address="sam/voice")),
+        replace(ours, address=f"{PAGE}/releases/tag/kim-0"),
+    )
+    with patch.object(shared_voices, "CHECKED", others):
+        seen = (await newer(client))["result"]["seen"]
+    assert (seen["card"]["version"], seen["checked"]) == ("3", False)
+
+
+def test_each_voice_of_the_list_names_its_release():
+    """Without a tag, the list would lead to whatever its repository brings next."""
+    for one in shared_voices.CHECKED:
+        assert Release.of(one.address).tag, one.address
+        assert re.fullmatch(r"[0-9a-f]{64}", one.digest), one.address
+    voices = [(one.name, one.language) for one in shared_voices.CHECKED]
+    assert len(voices) == len(set(voices))
 
 
 @pytest.mark.parametrize(
@@ -494,9 +712,13 @@ async def test_one_voice_at_a_time_and_what_a_power_failure_left_goes(
     card = release(aioclient_mock, tmp_path, _180="180")
     client = await hass_ws_client(hass)
     recorded(packs / ".voice-abc.loading", SOUNDS)
+    folder = recorded(packs / "nobody", "180.mp3") and packs / "nobody"
+    (folder / CARD).write_text(card_text(card, page=PAGE), "utf-8")
     async with shared_voices._loading(hass):
         answer = await install(client, card)
-    assert "Another voice is being loaded" in answer["error"]["message"]
+        looked = await newer(client, "nobody")
+    for one in (answer, looked):
+        assert "HomeDarts is busy with another voice" in one["error"]["message"]
     assert left_over(packs) == [".voice-abc.loading"]
     deleted_packs._clean(packs, ())
     assert left_over(packs) == [".voice-abc.loading"]

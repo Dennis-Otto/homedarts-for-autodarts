@@ -96,7 +96,7 @@ from .pack_recording import (
     recording,
 )
 from .sayings import OFF
-from .spelling import plain, spelled
+from .spelling import plain, spelled, well_said
 from .voice_budget import (
     DAWN,
     NoRoomError,
@@ -532,6 +532,7 @@ async def async_voice_samples(
         words, way = spelled(plain(text), language), recipe.way(heard)
         if known is None:
             words = pointed(words, heard)
+        words = well_said(words, voice.voice)
         if purse is None:
             return await async_say(hass, None, voice, recipe, way, words, Why.SAMPLE)
         asked = json.dumps([asdict(voice), recipe.model, way.kept(), words])

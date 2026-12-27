@@ -18,7 +18,13 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from custom_components.homedarts import engines, pack_recording, voice_recorder, voices
+from custom_components.homedarts import (
+    engines,
+    pack_recording,
+    spelling,
+    voice_recorder,
+    voices,
+)
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.moods import Feeling, Mood, Way
 from custom_components.homedarts.pack_files import (
@@ -1001,6 +1007,27 @@ async def test_the_moods_of_a_voice_are_asked_for_and_kept(
     with patch.object(engines, "ways", return_value={}):
         await record(hass, client, pack=pack.name)
     assert [one["options"]["speaker"] for one in engine.asked] == ["poppy"]
+
+
+async def test_a_voice_gets_its_words_as_it_says_them_well(
+    hass, hass_ws_client, board, engine
+):
+    """In a sample as in the pack, and a pack from before gets the better sounds by
+    itself, and nothing else."""
+    ours = "en_US-ljspeech-high"
+    engine.voices["en_US"] = [ours]
+    voice = {"engine": ENGINE, "language": "en_US", "voice": ours}
+    client = await hass_ws_client(hass)
+    say = [{"text": "40", "mood": "calm"}]
+    await ask(client, "voice_sample", language="en", voice=voice, say=say)
+    assert engine.rendered == ["40!"]
+    engine.rendered.clear()
+    with patch.dict(spelling.VOICES, clear=True):
+        await record(hass, client, voice=voice | {"name": "LJ"})
+    assert "40" in engine.rendered and "40!" not in engine.rendered
+    engine.rendered.clear()
+    await voice_recorder.async_keep_packs(hass)
+    assert set(engine.rendered) == set(spelling.VOICES[ours].values())
 
 
 @pytest.mark.usefixtures("told")

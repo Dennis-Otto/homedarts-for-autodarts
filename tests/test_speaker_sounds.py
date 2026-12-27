@@ -6,6 +6,7 @@ from array import array
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+from urllib.parse import unquote
 
 import pytest
 from homeassistant.setup import async_setup_component
@@ -306,7 +307,9 @@ async def test_a_pack_that_was_recorded_at_home_says_words_in_its_own_voice(
 ):
     """One of a service that costs says none by itself: somebody has to choose it."""
     hass.states.async_set("tts.own", "unknown")
-    mark = SimpleNamespace(voice=Voice("tts.own", "de-DE", "thorsten"))
+    # A voice of its own spelling, whatever it is asked for.
+    ours = "en_US-ljspeech-high"
+    mark = SimpleNamespace(voice=Voice("tts.own", "en-GB", ours))
 
     async def marked(hass, pack):
         return mark if pack == "show" else None
@@ -318,7 +321,10 @@ async def test_a_pack_that_was_recorded_at_home_says_words_in_its_own_voice(
         patch.object(speaker_sounds, "async_mark", marked),
         patch.object(speaker_sounds, "async_at_home", home),
     ):
-        await sounds_of(hass).async_words("Hallo", "de", "tts.piper", "show")
-    assert engine.asked[0]["engine"] == speaks
+        await sounds_of(hass).async_words("40", "en", "tts.piper", "show")
+    [asked] = engine.asked
+    assert asked["engine"] == speaks
+    [said] = engine.rendered
+    assert unquote(said).endswith("message=40!" if at_home else "message=40")
     if at_home:
-        assert engine.asked[0]["options"] == {"voice": "thorsten"}
+        assert asked["options"] == {"voice": ours}

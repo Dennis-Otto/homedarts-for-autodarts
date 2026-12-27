@@ -35,7 +35,7 @@ from pathlib import Path, PurePath
 from typing import IO, Any
 
 from .clean_sounds import clean_sound
-from .const import LANGUAGES
+from .const import LANGUAGES, RELEASE_TAG
 from .moods import (
     CLOUD,
     ELEVENLABS_TAGS,
@@ -128,6 +128,10 @@ FREE_VOICES = {
         "CC-BY-4.0",
         "The SIWIS French Speech Synthesis Database, and the Hi-Fi TTS dataset of NVIDIA",
     ),
+    "nl_NL-pim-medium": Licence("CC0-1.0", "Pim, OHF-Voice"),
+    "nl_NL-ronnie-medium": Licence("CC0-1.0", "Ronnie, OHF-Voice"),
+    # As free as the others, so whoever has shared it may do so. Nothing here suggests it:
+    # nobody understands its short calls, whichever of its 52 readers speaks them.
     "nl_NL-mls-medium": Licence("CC-BY-4.0", "Multilingual LibriSpeech (MLS)"),
 }
 
@@ -393,7 +397,7 @@ def made_by(card: Card, recipe: Recipe) -> str:
 PAGE = "page"
 _PAGE = re.compile(
     r"https://github\.com/[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.\.?(?:/|$))[\w.-]{1,100}"
-    r"(?:/releases/tag/[\w.+-]{1,100})?",
+    rf"(?:/releases/tag/{RELEASE_TAG})?",
     re.ASCII,
 )
 

@@ -282,6 +282,7 @@ async def async_calls(
         recipe.feeling or Feeling.LIVELY,
         acts=acts(recipe.platform, recipe.ways),
         cheek=CHEEK[-1] if every else _cheek(hass),
+        voice=voice.voice,
     )
 
 

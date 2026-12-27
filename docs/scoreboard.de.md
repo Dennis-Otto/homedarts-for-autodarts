@@ -521,7 +521,7 @@ Auf GitHub teilen Leute Stimmen für den Caller, und Administratoren laden eine 
 - **Eine Stimme mit Aufnahmen einer Sprachausgabe** kommt nur herein, wenn jeder diese Stimme benutzen darf, etwa eine freie von Piper. Die anderen lehnt HomeDarts ab, weil niemand sie weitergeben darf.
 - **Eine Stimme ohne Aufnahmen** kommt als Rezept: die Sprachausgabe, die Stimme und wie sie ruft. **Diese Stimme aufnehmen** öffnet [deine eigene Aufnahme](#eine-bessere-stimme), in der all das schon gewählt ist. ElevenLabs rechnet sie dann deinem Konto an, innerhalb [deines Limits](#elevenlabs), und verlangt für eine Stimme aus seiner Bibliothek ein bezahltes Abo. Das steht vorher da, und auch, wenn ElevenLabs die Stimme nicht mehr hat, soweit HomeDarts das weiß, ohne zu fragen.
 - **Die Namen deiner Spieler:** Hat Home Assistant dieselbe Stimme, nimmt **Namen deiner Spieler ergänzen** sie dazu auf, und sonst nichts. Jede Aufnahme, die mit der Stimme kam, bleibt, wie sie ist, und nur eine Ansage ganz ohne Aufnahme kommt später von selbst dazu, solange die Sprachausgabe bei dir zu Hause läuft und nichts kostet. Ohne diesen Tipp geht kein Name irgendwohin, und der Caller lässt die Namen weg. Eine Sprachausgabe im Internet oder eine, die etwas kosten kann, fragt zuerst und nennt die Zahl der Zeichen, und ohne einen weiteren Tipp sagt sie nichts mehr.
-- **Eine neuere Version:** Unter **Mehr** fragt **Nach neuer Version sehen** bei GitHub nach. Deine eigenen Dateien und die Namen deiner Spieler bleiben. Eine Ansage, die hier aufgenommen wurde, bleibt, bis die neue Version eine eigene dafür hat. Teilt jetzt jemand anderes die Stimme oder unter einer anderen Lizenz, liest du das vor dem Laden, und eine andere Sprachausgabe oder ein anderer Sprecher mit demselben Namen ist eine neue Stimme neben deiner. Von selbst sieht HomeDarts nie nach.
+- **Eine neuere Version:** Unter **Mehr** fragt **Nach neuer Version sehen** bei GitHub nach: höchstens zehnmal, nur nach derselben Stimme und nie nach einer früheren Version. Deine eigenen Dateien und die Namen deiner Spieler bleiben. Eine Ansage, die hier aufgenommen wurde, bleibt, bis die neue Version eine eigene dafür hat. Teilt jetzt jemand anderes die Stimme oder unter einer anderen Lizenz, liest du das vor dem Laden, und eine andere Sprachausgabe oder ein anderer Sprecher mit demselben Namen ist eine neue Stimme neben deiner. Von selbst sieht HomeDarts nie nach.
 - **Was GitHub erfährt:** die Adresse deines Internetanschlusses, wie von jedem, der die Seite öffnet. HomeDarts schickt keine Anmeldung, keinen Namen und nichts über deine Spiele.
 - **Home Assistant kommt nicht ins Internet?** Öffne die Seite mit einem anderen Gerät, nimm `voice.zip` aus ihrem neuesten Release und entpacke es in einen eigenen Ordner in `homedarts/voices`, wie bei den [Voice-Packs](#voice-packs).
 
@@ -531,7 +531,7 @@ Unter **Mehr** neben einer Stimme steht **Diese Stimme teilen**. Es erstellt ein
 
 | Woher die Stimme kommt | Was mitgeht |
 | --- | --- |
-| Eine freie Stimme von Piper: *thorsten_emotional*, *cori*, *ljspeech*, *davefx*, *siwis* und *mls* | Die Aufnahmen, mit der Lizenz und den Menschen hinter der Stimme |
+| Eine freie Stimme von Piper: *thorsten_emotional*, *cori*, *ljspeech*, *davefx*, *siwis*, *pim* und *ronnie* | Die Aufnahmen, mit der Lizenz und den Menschen hinter der Stimme |
 | Die anderen Stimmen von Piper, die von Home Assistant Cloud, Google Gemini und Google Translate und bei ElevenLabs die, die in der öffentlichen Bibliothek stehen | Nur das Rezept. Die Bedingungen dieser Dienste oder der Stimme erlauben dir nicht, die Aufnahmen weiterzugeben, und jeder kann dieselbe Stimme mit seiner eigenen Sprachausgabe aufnehmen. Für eine aus der Bibliothek von ElevenLabs braucht er dort ein [bezahltes Abo](#elevenlabs) |
 | Eine Stimme, die jemand von einem Menschen gemacht hat, und jede andere, von der HomeDarts nicht weiß, dass jeder sie hat | Nichts. Schon ihr Name oder ihre Nummer bei dem Dienst kann verraten, wer es ist |
 | Eine der *Default Voices* von ElevenLabs, die früher jedes Konto hatte | Nichts: ElevenLabs [schaltet sie ab](#elevenlabs), und dann könnte sie niemand mehr aufnehmen |
@@ -545,7 +545,7 @@ Die Namen deiner Spieler, eigene Dateien in einer aufgenommenen Stimme, Schlüss
 4. Wähle in diesem Repository **Releases**, **Create a new release**, gib ihm ein Tag wie `1`, zieh die Dateien aus Schritt 2 hinein und veröffentliche es.
 5. Probiere es aus: Füge die Adresse des Repositorys unter **Stimmen von anderen** ein.
 
-Eine neuere Version ist ein neues Release mit den Dateien eines neuen Downloads. Alle haben sie nach **Nach neuer Version sehen**.
+Eine neuere Version ist ein neues Release mit den Dateien eines neuen Downloads, dessen Tag die nächste Nummer hat, etwa `2`. Alle haben sie nach **Nach neuer Version sehen**. In ein Repository passen mehrere Stimmen: Zähle jede für sich, etwa `kim-1` und `sam-1`, und `kim-2` für die nächste Version der ersten. Dann verwechselt HomeDarts sie nie.
 
 **Teile nie die Stimme von jemandem, der nicht zugestimmt hat,** und keine aus einem Film, einer Fernsehsendung oder von einem bekannten Caller. Eine Stimme gehört dem Menschen, der sie spricht.
 

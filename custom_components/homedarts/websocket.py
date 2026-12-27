@@ -67,6 +67,7 @@ from .shared_voices import (
     async_go_on,
     async_install,
     async_look,
+    async_newer,
     async_sample,
     async_share,
     async_shared_pack,
@@ -119,6 +120,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_voice_pack_use)
     websocket_api.async_register_command(hass, ws_delete_voice_pack)
     websocket_api.async_register_command(hass, ws_shared_voice)
+    websocket_api.async_register_command(hass, ws_newer_voice)
     websocket_api.async_register_command(hass, ws_install_voice)
     websocket_api.async_register_command(hass, ws_go_on_with_voice)
     websocket_api.async_register_command(hass, ws_share_voice)
@@ -484,6 +486,27 @@ async def ws_shared_voice(
     else:
         work = async_look(hass, msg["address"])
     await _answer(hass, connection, msg, work)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/newer_voice",
+        vol.Required("language"): LANGUAGE,
+        vol.Required("pack"): PACK,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_newer_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The card of the next version of a voice pack from elsewhere, null where it is the
+    newest."""
+
+    async def work() -> dict[str, Any]:
+        return {"seen": await async_newer(hass, msg["pack"])}
+
+    await _answer(hass, connection, msg, work())
 
 
 @websocket_api.websocket_command(

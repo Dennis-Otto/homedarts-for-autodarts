@@ -1153,7 +1153,7 @@
       "message": "Cette voix a changé depuis que HomeDarts l'a vérifiée. HomeDarts ne la charge donc pas."
     },
     "voice_shared_busy": {
-      "message": "Une autre voix est en cours de chargement. Réessayez quand elle sera là."
+      "message": "HomeDarts s'occupe déjà d'une autre voix. Réessayez dans un instant."
     },
     "voice_shared_disk": {
       "message": "Home Assistant n'arrive pas à enregistrer la voix. Son journal dit pourquoi."

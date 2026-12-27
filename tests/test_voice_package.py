@@ -3,6 +3,7 @@ somebody has made to do harm."""
 
 import io
 import json
+import re
 import subprocess
 import sys
 import zipfile
@@ -626,6 +627,9 @@ def test_a_pack_that_an_engine_has_spoken_says_so_in_any_home(tmp_path):
     [
         ("https://github.com/kim/voice", True),
         ("https://github.com/kim/voice/releases/tag/v1.0", True),
+        ("https://github.com/kim/voice/releases/tag/kim/1", True),
+        ("https://github.com/kim/voice/releases/tag/../kim", False),
+        (f"https://github.com/kim/voice/releases/tag/{'a' * 101}", False),
         ("https://github.com/kim/..", False),
         ("https://github.com.evil.example/kim/voice", False),
         ("javascript:alert(1)", False),
@@ -657,6 +661,16 @@ def test_the_free_voices_have_whom_to_name():
     assert "Hi-Fi TTS" in FREE_VOICES["fr_FR-siwis-medium"].credit
     assert voice_package.free_licence("elevenlabs", THORSTEN) is None
     assert voice_package.free_licence("wyoming", None) is None
+
+
+@pytest.mark.parametrize("language", ["de", "en", "es", "fr", "nl"])
+def test_each_language_suggests_a_voice_of_piper_that_people_understand(language):
+    folder = Path(voice_package.__file__).parent / "translations"
+    said = (folder / f"{language}.json").read_text("utf-8")
+    [voice] = set(re.findall(rf"\b{language}_[A-Z]{{2}}-\w+-\w+", said))
+    assert everybodys("wyoming", voice)
+    # Its short calls are no words, see FREE_VOICES.
+    assert voice != "nl_NL-mls-medium"
 
 
 def test_the_zip_of_a_card_with_a_page_reads_the_same():

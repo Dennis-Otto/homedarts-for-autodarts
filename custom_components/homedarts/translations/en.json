@@ -1153,7 +1153,7 @@
       "message": "This voice has changed since HomeDarts checked it, so HomeDarts doesn't load it."
     },
     "voice_shared_busy": {
-      "message": "Another voice is being loaded. Try again when it is there."
+      "message": "HomeDarts is busy with another voice. Try again in a moment."
     },
     "voice_shared_disk": {
       "message": "Home Assistant can't write the voice to its disk. Its log says why."
