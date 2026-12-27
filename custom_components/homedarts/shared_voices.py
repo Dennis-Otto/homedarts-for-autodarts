@@ -42,7 +42,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
-from .elevenlabs import Account, in_library, last_day, price_of
+from .elevenlabs import in_library, known_price, last_day
 from .engines import async_at_home, async_may_cost, engine_entity, platform_of
 from .export import ExportFolderError, export_folder, offer_download
 from .github_release import Release, async_load
@@ -309,7 +309,7 @@ async def _adds(
     characters = None
     if await async_may_cost(hass, engine):
         said = price(mark.recipe, names.calls(mark.recipe.feeling))
-        characters = math.ceil(said * price_of(Account([]), mark.recipe.model))
+        characters = math.ceil(said * known_price(hass, voice, mark.recipe.model))
     return {
         "names": len(names.files),
         "characters": characters,

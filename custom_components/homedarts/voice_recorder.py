@@ -44,9 +44,10 @@ from .elevenlabs import (
     announcers,
     async_account,
     async_ask_voices,
+    known_price,
     last_day,
     leaving,
-    price_of,
+    rate_of,
     switched_off,
 )
 from .engines import (
@@ -307,16 +308,14 @@ async def async_voice_packs(
             if budget:
                 refusal = await async_refusal(hass, voice, mark.recipe)
                 until = last_day(hass, voice, mark.recipe.until)
+                each = known_price(hass, voice, mark.recipe.model)
+                budget["missing"] = math.ceil(price(mark.recipe, missing) * each)
         if mark:
             own, aside = await hass.async_add_executor_job(
                 others_files, found[1] / pack, ours
             )
         else:
             own = await hass.async_add_executor_job(added_files, found[1] / pack)
-        if mark and budget:
-            # Without a look at the account, which would hold the settings up.
-            each = price_of(Account([]), mark.recipe.model)
-            budget["missing"] = math.ceil(price(mark.recipe, missing) * each)
         packs.append(
             {
                 "pack": pack,
@@ -351,7 +350,7 @@ async def async_price_again(hass: HomeAssistant, pack: str) -> int | None:
     names = Names.of(everybody, spoken_as(hass))
     calls = await async_calls(hass, voice, mark.recipe)
     said = price(mark.recipe, [*names.calls(mark.recipe.feeling), *calls])
-    return math.ceil(said * price_of(Account([]), mark.recipe.model))
+    return math.ceil(said * known_price(hass, voice, mark.recipe.model))
 
 
 async def _budget(hass: HomeAssistant, engine: str) -> dict[str, Any] | None:
@@ -465,6 +464,7 @@ async def _engine(
     leaves = leaving(hass, engine) if account else set()
     for voice in voices:
         voice["announcer"] = voice["voice"] in suited
+        voice["rate"] = rate_of(hass, engine, voice["voice"])
         voice["until"] = DEFAULTS_END.isoformat() if voice["voice"] in leaves else None
     first = Voice(engine, voices[0]["language"], voices[0]["voice"])
     if costs := await async_may_cost(hass, engine):

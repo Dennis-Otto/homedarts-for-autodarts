@@ -26,6 +26,7 @@ from .elevenlabs import (
     Said,
     async_account,
     async_perform,
+    async_rate,
     causes,
     client_of,
     cost_of,
@@ -201,14 +202,17 @@ async def async_purse(
     hass: HomeAssistant, voice: Voice, model: str | None, cap: float = math.inf
 ) -> Purse | None:
     """What pays for the sentences of a voice, None for one that nobody pays for. ElevenLabs
-    itself tells what a character costs, when its month turns and what is left until then."""
+    itself tells what a character costs with the model and the voice, when its month turns
+    and what is left until then."""
     engine = voice.engine
     if not await async_may_cost(hass, engine):
         return None
 
     async def look() -> Terms:
-        account = await async_account(hass, engine)
-        return Terms(price_of(account, model), account.resets, account.left)
+        account, rate = await asyncio.gather(
+            async_account(hass, engine), async_rate(hass, engine, voice.voice)
+        )
+        return Terms(price_of(account, model) * rate, account.resets, account.left)
 
     tells = platform_of(hass, engine) == ELEVENLABS
     return Purse(hass, engine, look if tells else None, cap)

@@ -213,8 +213,8 @@ async def test_the_settings_show_the_engines_and_their_voices(
         fake.module.get_engine_instance = lambda hass, engine: speakers.get(engine)
         answer = await ask(client, "voice_engines", language="en-GB")
     plain = {"language": "en", "voice": None, "name": None, "moods": []}
-    plain |= {"announcer": False, "until": None}
-    british = {"language": "en_GB", "moods": [], "announcer": False, "until": None}
+    plain |= {"announcer": False, "rate": 1, "until": None}
+    british = plain | {"language": "en_GB"}
     free = {"costs": False, "characters": None, "account": None, "more": None}
     free |= {"budget": None}
     unlimited = {"limit": None, "spent": 0, "grows": False, "names": False, "show": 0}

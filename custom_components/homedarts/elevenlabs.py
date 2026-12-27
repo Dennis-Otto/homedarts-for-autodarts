@@ -25,6 +25,7 @@ import re
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import asdict, dataclass
 from datetime import date
+from functools import partial
 from typing import Any, NamedTuple
 
 from homeassistant.config_entries import ConfigEntryState
@@ -103,6 +104,9 @@ _COST = "character-cost"
 # What a voice of the library is as long as nobody has withdrawn it: the one that its owner
 # shares, and what somebody has taken over from there.
 _PUBLISHED = {"enabled", "copied"}
+# What a voice costs for each credit of others where ElevenLabs says something of it that
+# nobody can count with: rather too much, until its answer says what a sentence has cost.
+_DEAR = 10
 # The seconds for a look at the account.
 _LOOK = 10
 # What makes a voice one for a caller, in its name, its description and its labels.
@@ -345,6 +349,45 @@ def price_of(account: Account, model: str | None) -> float:
         return 1
     told = {one.id: one.price for one in account.models}
     return told.get(model, EXPRESSIVE[model][1])
+
+
+@callback
+def rate_of(hass: HomeAssistant, engine: str, voice: str | None) -> float:
+    """How many times the price of its model a voice costs, as far as anybody has heard of
+    it: some of the library have a rate of their own, which their owner set years ago
+    (https://elevenlabs.io/docs/help-center/product/voices/voice-library/what-are-custom-rates-and-credit-multipliers)."""
+    known = (one for one in _told(hass, engine) if _is(one, voice))
+    return _rate(next(known, None))
+
+
+async def async_rate(hass: HomeAssistant, engine: str, voice: str | None) -> float:
+    """The same for whoever is about to pay: a voice that Home Assistant hasn't heard of,
+    such as one that is newer than its start, is asked for, which is free."""
+    client = client_of(hass, engine)
+    if client is None or any(_is(one, voice) for one in _told(hass, engine)):
+        return rate_of(hass, engine, voice)
+    return _rate(await _ask(hass, lambda: partial(client.voices.get, voice)))
+
+
+def _is(told: Any, voice: str | None) -> bool:
+    return getattr(told, "voice_id", None) == voice
+
+
+def _rate(told: Any) -> float:
+    """The rate in what ElevenLabs tells of a voice, 1 where it tells none. None of its pages
+    names one below: it would cost less than it counts until the answer says so."""
+    rate = getattr(getattr(told, "sharing", None), "rate", None)
+    if rate is None:
+        return 1
+    number = counted(rate)
+    return _DEAR if number is None else max(1, number)
+
+
+@callback
+def known_price(hass: HomeAssistant, voice: Voice, model: str | None) -> float:
+    """What a character costs with a voice and a model, without a look at the account, which
+    would hold up whoever only wants to see it."""
+    return price_of(Account([]), model) * rate_of(hass, voice.engine, voice.voice)
 
 
 def cost_in(headers: Any) -> float | None:

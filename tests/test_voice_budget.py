@@ -8,6 +8,7 @@ import shutil
 from contextlib import suppress
 from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.parse import unquote
 
@@ -1526,10 +1527,15 @@ class Bill:
         if self.little:
             client.account.character_limit = 4 * SOME
             client.account.character_count = 0
+        # Two voices of the library may cost more, of which Home Assistant knows one.
+        self.rates = {"b1": chance.choice([1, 2]), "a1": chance.choice([1, 3])}
+        client.entry.runtime_data.voices = [self.voice("b1")]
+        client.voices = SimpleNamespace(get=self.asked_for)
         self.heard = 0
         self.over: list[tuple] = []
         self.now = dt_util.utcnow().timestamp()
-        self.turn, self.month = datetime(2026, 12, 29, 12, tzinfo=UTC), 0
+        # A day that every month has: none of an account is longer than 31 days.
+        self.turn, self.month = datetime(2026, 12, 28, 12, tzinfo=UTC), 0
         self.silent = True
         # How far the clock of Home Assistant is off.
         self.wrong = 0.0
@@ -1560,6 +1566,13 @@ class Bill:
     async def nothing(self):
         raise ApiError(403)
 
+    def voice(self, voice: str) -> SimpleNamespace:
+        sharing = SimpleNamespace(rate=self.rates[voice])
+        return SimpleNamespace(voice_id=voice, name=voice, labels=None, sharing=sharing)
+
+    async def asked_for(self, voice: str) -> SimpleNamespace:
+        return self.voice(voice)
+
     def passes(self, time: float, wrong: float, freezer) -> None:
         self.now += time
         self.wrong = wrong
@@ -1584,13 +1597,13 @@ class Bill:
         self.newest = max(self.newest, (local.year, local.month))
         return self.newest
 
-    async def bills(self, text: str) -> None:
+    async def bills(self, voice: str, text: str) -> None:
         """A sentence, which may fail before it costs anything or after."""
         fails = self.chance.choice(["", "", "", "", "", "busy", "no", "late", "free"])
         await asyncio.sleep(0)
         if fails in ("busy", "no"):
             raise ApiError(429 if fails == "busy" else 400)
-        cost = 0 if fails == "free" else len(text)
+        cost = 0 if fails == "free" else len(text) * self.rates[voice]
         month, at, limit = self.paid.get()
         if (self.tells or self.little) and self.now - at <= MINUTE:
             # The account counts it once it hears it, which may be after the turn. No sentence
@@ -1612,12 +1625,12 @@ class Bill:
         self.costs[text] = cost
 
     async def hears(self, voice_id: str, **how):
-        await self.bills(how["text"])
+        await self.bills(voice_id, how["text"])
         yield b"ID3 " + how["text"].encode()
 
     async def hears_action(self, hass, media_id: str) -> tuple[str, bytes]:
         text = unquote(media_id.split("message=", 1)[1])
-        await self.bills(text)
+        await self.bills(ACTION["voice"], text)
         return "mp3", b"ID3 " + text.encode()
 
     def heads(self, text: str) -> dict[str, str]:

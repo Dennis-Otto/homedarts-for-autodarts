@@ -638,6 +638,34 @@ test("a voice that ElevenLabs switches off says until when, in the list and once
   assert.match($(element, ".engine").textContent, hint);
 });
 
+test("a voice that costs more than its model says so in the list, and its number counts it", async () => {
+  const [brian, anna] = ELEVEN.voices;
+  const recorded = { model: "eleven_v4", characters: { sober: 100, lively: 200, party: 300 } };
+  const voices = [{ ...brian, rate: 1 }, { ...anna, rate: 1.5 }, { ...anna, voice: "c1", name: "Carl", rate: 2, recorded, until: "2026-12-31" }];
+  const { element, press } = await picker({ engines: [{ ...ELEVEN, voices }] });
+  await press("Record a better voice");
+  const text = () => $(element, ".engine").textContent.replace(/\s+/g, " ");
+  const options = $$(element, "select[data-index] option").map((one) => one.textContent);
+  assert.deepEqual(options, [
+    "Announcer: Brian (en)",
+    "Anna (en), at 150% of the price",
+    "Only until 12/31/2026: Carl (en), at 200% of the price",
+  ]);
+  assert.match(text(), /All of it counts 6,400 characters\./);
+  change($(element, "select[data-index]"), "1");
+  assert.match(text(), /All of it counts 9,600 characters\. 8,200 characters of that still fit into this month/);
+  // With the model for half the price, both count.
+  change($(element, "select[data-model]"), "1");
+  assert.match(text(), /All of it counts 4,800 characters\./);
+  change($(element, "select[data-model]"), "0");
+  change($(element, "select[data-index]"), "2");
+  assert.match(text(), /What this voice still lacks counts 400 characters\./);
+  // A single voice stands in the title.
+  const single = await picker({ engines: [{ ...ELEVEN, voices: [voices[1]] }] });
+  await single.press("Record a better voice");
+  assert.match($(single.element, ".engine strong").textContent, /ElevenLabs, Anna \(en\), at 150% of the price/);
+});
+
 test("before anything is spent, the settings say how much, and somebody sets the limit", async () => {
   const { element, press, asked } = await picker({ engines: [ELEVEN] });
   await press("Record a better voice");

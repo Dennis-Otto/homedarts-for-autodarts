@@ -500,10 +500,15 @@ export function voiceElements(Base) {
     }
 
     // What is still to be recorded with a voice counts, by what the account says that a character
-    // costs: all of it, or what its pack lacks.
+    // costs with the model and the voice: all of it, or what its pack lacks.
     _count(index) {
       const { characters } = this._recordedOf(index) ?? this._engines[index];
-      return Math.ceil(characters[this._feeling] * (this._modelOf(index)?.price ?? 1));
+      return Math.ceil(characters[this._feeling] * (this._modelOf(index)?.price ?? 1) * (this._voiceOf(index).rate ?? 1));
+    }
+
+    // A model or a voice, with its price where that is another than usual.
+    _priced(name, price = 1) {
+      return price === 1 ? name : this._t("voice_model_price", { model: name, percent: formatPercent(this._hass, 100 * price) });
     }
 
     // What of it still fits into the month, by the limit and by what the account has, null for all.
@@ -987,14 +992,13 @@ export function voiceElements(Base) {
     _models({ account }, index) {
       const models = account?.models ?? [];
       if (models.length < 2) return "";
-      const listed = ({ name, price }) => (price === 1 ? name : this._t("voice_model_price", { model: name, percent: formatPercent(this._hass, 100 * price) }));
-      const options = models.map((model, number) => `<option value="${number}">${escapeHtml(listed(model))}</option>`).join("");
+      const options = models.map(({ name, price }, number) => `<option value="${number}">${escapeHtml(this._priced(name, price))}</option>`).join("");
       return `<label class="wide">${escapeHtml(this._t("voice_model"))}<select data-model="${index}" data-focus="model ${index}">${options}</select></label>`;
     }
 
     _engineRow(engine, index) {
       const { name, at_home: atHome, voices, more } = engine;
-      const called = (voice) => (voice.name ? `${voice.name} (${voice.language})` : voice.language);
+      const called = (voice) => this._priced(voice.name ? `${voice.name} (${voice.language})` : voice.language, voice.rate);
       // Whatever every voice has is worth no word beside each.
       const some = voices.some(({ moods }) => !moods.length);
       const kind = ({ announcer, moods }) => (announcer ? "voice_announcer" : some && moods.length ? "voice_with_moods" : null);

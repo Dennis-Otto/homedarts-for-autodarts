@@ -28,7 +28,7 @@ from custom_components.homedarts.voice_budget import (
 from custom_components.homedarts.voice_takes import Line
 
 from .test_elevenlabs import ELEVEN, PACK, VOICE, ApiError, client, seconds  # noqa: F401
-from .test_pack_recording import fails
+from .test_pack_recording import FEW, fails
 from .test_voice_recorder import (
     ask,
     board,  # noqa: F401
@@ -38,7 +38,6 @@ from .test_voice_recorder import (
     played,
     record,
     spoken,
-    told,  # noqa: F401
 )
 from .test_voice_takes import said, take
 from .test_voices import OWN, content_of, generate, recipe_of, recorded, words
@@ -55,6 +54,22 @@ NOT_FOUND = {"code": "voice_not_found", "status": "voice_not_found"}
 GONE = (404, NOT_FOUND | {"message": "A voice with the voice_id b1 was not found."})
 PLAN = {"type": "payment_required", "code": "paid_plan_required"}
 DENIED = (402, PLAN | {"message": "Free users cannot use library voices via the API."})
+
+
+@pytest.fixture(autouse=True)
+def few():
+    """A pack of a few calls, the first one of all with them: a test here records it up to
+    four times, and with every call that would take half a minute on a busy computer."""
+    calls = pack_recording.pack_calls
+
+    def of_these(*args, **how):
+        return [call for call in calls(*args, **how) if call.file in {"1", *FEW}]
+
+    with (
+        patch.object(pack_recording, "pack_calls", of_these),
+        patch.object(pack_recording, "BREATH", 0),
+    ):
+        yield
 
 
 def refuse(client, voices: set[str], answer=GONE):  # noqa: F811
@@ -141,7 +156,6 @@ def test_what_is_about_the_voice(error, refusal):
 
 
 @pytest.mark.parametrize("answer", [GONE, DENIED], ids=["gone", "denied"])
-@pytest.mark.usefixtures("told")
 async def test_a_refused_voice_is_asked_once_and_never_again(
     hass,
     hass_ws_client,
@@ -185,7 +199,6 @@ async def test_a_refused_voice_is_asked_once_and_never_again(
     assert (await voice_recorder.async_learns(hass)) is False
 
 
-@pytest.mark.usefixtures("told")
 async def test_the_other_voices_of_the_engine_go_on(
     hass,
     hass_ws_client,
@@ -210,7 +223,6 @@ async def test_the_other_voices_of_the_engine_go_on(
     assert (await listed(socket, "Zoe de"))["voice_refused"] is None
 
 
-@pytest.mark.usefixtures("told")
 async def test_a_tap_asks_again_and_a_voice_that_is_back_learns_on(
     hass,
     hass_ws_client,
@@ -255,7 +267,6 @@ async def test_a_tap_asks_again_and_a_voice_that_is_back_learns_on(
         None,
     ],
 )
-@pytest.mark.usefixtures("told")
 async def test_a_tap_that_finds_nothing_out_forgets_nothing(
     hass,
     hass_ws_client,
@@ -280,7 +291,6 @@ async def test_a_tap_that_finds_nothing_out_forgets_nothing(
     assert client.texts == (["1"] if answer else [])
 
 
-@pytest.mark.usefixtures("told")
 async def test_a_bill_that_is_open_silences_no_voice_for_good(
     hass,
     hass_ws_client,
@@ -306,7 +316,6 @@ async def test_a_bill_that_is_open_silences_no_voice_for_good(
         assert {"kim", "lee"} <= words(board.folder / pack).keys()
 
 
-@pytest.mark.usefixtures("told")
 async def test_a_model_that_a_plan_lacks_silences_no_other(
     hass,
     hass_ws_client,
@@ -344,7 +353,6 @@ async def test_a_model_that_a_plan_lacks_silences_no_other(
     assert (await listed(socket))["voice_refused"] == "denied"
 
 
-@pytest.mark.usefixtures("told")
 async def test_a_tap_hears_the_truth_also_where_nothing_is_missing(
     hass,
     hass_ws_client,
@@ -399,7 +407,6 @@ async def test_a_sample_tells_whether_a_voice_is_there(
     assert await refusal() is None
 
 
-@pytest.mark.usefixtures("told")
 async def test_a_pack_stays_as_it_was_where_its_voice_is_gone(
     hass,
     hass_ws_client,
@@ -425,7 +432,6 @@ async def test_a_pack_stays_as_it_was_where_its_voice_is_gone(
     assert not (board.folder / "Zoe de").exists()
 
 
-@pytest.mark.usefixtures("told")
 async def test_a_voice_that_goes_midway_leaves_what_it_has_said(
     hass,
     hass_ws_client,
@@ -454,7 +460,7 @@ async def test_a_voice_that_goes_midway_leaves_what_it_has_said(
 
 
 @pytest.mark.parametrize("wrong", [GONE, (500, {"message": "Out of order"}), None])
-@pytest.mark.usefixtures("client", "told")
+@pytest.mark.usefixtures("client")
 async def test_another_voice_deletes_nothing_before_it_speaks(
     hass,
     hass_ws_client,
@@ -493,7 +499,7 @@ async def test_another_voice_deletes_nothing_before_it_speaks(
     assert words(pack).keys() == (kept[1].keys() - set(kept[2].values())) | {"alex"}
 
 
-@pytest.mark.usefixtures("client", "told")
+@pytest.mark.usefixtures("client")
 async def test_another_voice_keeps_every_file_of_ones_own(
     hass,
     hass_ws_client,
@@ -550,7 +556,7 @@ async def test_an_automation_hears_it_too(
     assert engine.rendered == []
 
 
-@pytest.mark.usefixtures("client", "told")
+@pytest.mark.usefixtures("client")
 async def test_an_action_without_a_model_silences_no_pack_that_has_one(
     hass,
     hass_ws_client,
@@ -642,7 +648,6 @@ def elevenlabs_says(hass) -> dict[str, bool]:
     return {"off": elevenlabs.is_off(hass), "empty": lacks_voices(hass)}
 
 
-@pytest.mark.usefixtures("told")
 async def test_a_default_voice_stands_last_and_says_until_when(
     hass,
     hass_ws_client,
@@ -695,7 +700,6 @@ async def test_after_its_last_day_nobody_can_choose_it(
     assert elevenlabs_says(hass) == {"off": False, "empty": True}
 
 
-@pytest.mark.usefixtures("told")
 async def test_after_its_last_day_only_a_tap_asks_for_a_default_voice(
     hass,
     hass_ws_client,
@@ -760,7 +764,6 @@ async def earlier(
     hass_ws_client,
     board,  # noqa: F811
     client,  # noqa: F811
-    told,  # noqa: F811
     freezer,
 ):
     """A pack that 2.25.0 has recorded with a default voice, and nobody looks into it before
@@ -815,7 +818,6 @@ async def test_the_list_of_elevenlabs_is_about_no_other_engine(hass):
         assert elevenlabs.last_day(hass, Voice(engine, "de", ROGER), None) is None
 
 
-@pytest.mark.usefixtures("told")
 async def test_a_pack_of_before_learns_its_last_day_while_somebody_tells_it(
     hass,
     hass_ws_client,
