@@ -397,7 +397,7 @@ test("the scoreboard can have seven colours of its own, and is that of the theme
   // And whatever has a tile in the header has the words of a tile on it.
   const [tiles] = rules.find(([, body]) => body.includes("--ad-own-words: var(--ad-own-tile-text"));
   for (const button of $(card("homedarts-scoreboard-card"), ".header-actions").querySelectorAll("button")) {
-    assert.ok(tiles.includes(`.${button.className}`), button.className);
+    assert.ok(tiles.includes(`.${button.classList[0]}`), button.className);
   }
   // Every rule names the colours of the text and the lines by those of the card: only their
   // definitions, the overlay's and the grey of a status that nobody knows name the theme's.

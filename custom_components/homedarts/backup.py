@@ -56,6 +56,7 @@ from homeassistant.util import slugify
 
 from .bluetooth_boards import configured
 from .const import CONF_BOARD_ID, CONF_MANUAL_BOARD, DOMAIN
+from .evening import Evening
 from .export import ExportFolderError, allowed_path, media_folder, offer_download
 from .journal import TrainingJournal
 from .profiles import Profiles
@@ -430,7 +431,8 @@ async def _async_guard(
 ) -> dict[str, Any]:
     """The training store of a backup that replaces the one of the board: what the caller
     may say stays as strict as it is here. Nobody restores a backup to take the lock for
-    children off, see sayings.Settings.guard."""
+    children off, see sayings.Settings.guard, and the evenings that he had to forget don't
+    come back with it."""
 
     def read() -> Any:
         with suppress(OSError, ValueError, KeyError, TypeError):
@@ -448,7 +450,16 @@ async def _async_guard(
     theirs.guard(ours)
     if saved["data"] is None and theirs == Settings():
         return saved
-    return {**saved, "data": {**_part(saved, "data"), "sayings": theirs.stored()}}
+    data = {**_part(saved, "data"), "sayings": theirs.stored()}
+    practice = _part(data, "practice")
+    if (until := theirs.memory.forgotten) and practice.get("evening"):
+        evening = Evening()
+        evening.restore(practice["evening"])
+        evening.forget_nights(until)
+        kept = {"nights": [*evening.nights], "champion": evening.champion}
+        practice = {**practice, "evening": {**_part(practice, "evening"), **kept}}
+        data["practice"] = practice
+    return {**saved, "data": data}
 
 
 async def _async_write_stores(

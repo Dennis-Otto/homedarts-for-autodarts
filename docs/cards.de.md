@@ -272,7 +272,7 @@ show_system: false
     - Checkout-Training, 121-Checkout und Catch 40: was der nächste Versuch oder die nächste Aufnahme braucht, etwa „Du brauchst 121“.
     - Darts nach dem Überwerfen oder dem Game shot werden nicht angesagt.
 
-    Er nutzt die Sprachausgabe des Browsers, in Home Assistant muss nichts eingerichtet werden. Browser spielen Ton erst nach einem Tipp: Tippe einmal auf *Caller* auf der Anzeigetafel, um ihn einzuschalten, und noch einmal zum Stummschalten. Der Bildschirm merkt es sich: Nach dem Neuladen kommt der Ton von selbst wieder oder mit dem ersten Tipp auf die Anzeigetafel. Die Taste behält ihren Namen; ihr gedrückter Zustand und das Lautsprechersymbol zeigen, ob der Caller an ist.
+    Er nutzt die Sprachausgabe des Browsers, in Home Assistant muss nichts eingerichtet werden. Browser spielen Ton erst nach einem Tipp: Tippe auf der Anzeigetafel einmal auf *Menü → Caller*, um ihn einzuschalten, und noch einmal zum Stummschalten. Der Bildschirm merkt es sich: Nach dem Neuladen kommt der Ton von selbst wieder oder mit dem ersten Tipp auf die Anzeigetafel. Die Taste behält ihren Namen; ihr gedrückter Zustand und das Lautsprechersymbol zeigen, ob der Caller an ist.
 
     Eine Aufnahme in X01 zählt ab dem Rest, mit dem sie laut der Integration begann, sodass ein Moment, den der Bildschirm verpasst hat, etwa ein Herausziehen, während ein Tablet aufwachte, nie zwei Aufnahmen zusammenzählt. Eine Anzeigetafel, die weg war, auf einer anderen Ansicht oder ohne ihre Verbindung zu Home Assistant, sagt nichts an und feiert nichts, was in der Zwischenzeit geschah: Sie folgt dem Spiel wieder ab den Zuständen, die sie bei ihrer Rückkehr vorfindet. Zwei Anzeigetafeln desselben Boards in einer Ansicht sagen jede Ansage einmal an.
 
@@ -434,18 +434,20 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `full_height` | Wahrheitswert | `false` | Die Höhe des Bildschirms füllen, für eine Ansicht im Panel-Modus |
 | `show_visit` | Wahrheitswert | `true` | Die Darts der aktuellen Aufnahme anzeigen |
 | `show_status` | Wahrheitswert | `true` | Den Board-Status anzeigen |
-| `fullscreen_button` | Wahrheitswert | `true` | Die [Vollbild-Taste](scoreboard.de.md#vollbild) oben rechts zeigen, wo der Browser Vollbild anbietet oder die Seite füllen kann: die Anzeigetafel allein auf dem Bildschirm, ohne die Leisten des Browsers und ohne Kopfzeile und Seitenleiste von Home Assistant |
-| `keep_awake` | Wahrheitswert | `true` | Den Bildschirm anlassen, solange die Anzeigetafel im Vollbild ist, wo der Browser es erlaubt: unter einer `https://`-Adresse, im Browser wie in der Companion-App |
-| `sound_button` | Wahrheitswert | `true` | Die Taste [Ton & Show](scoreboard.de.md#ton-und-show) oben rechts zeigen: eine Seite für den Caller, die Lautstärke, die Stimmung des Abends, die Stimme, die Sprüche, die Effekte und das Aussehen |
+| `fullscreen_button` | Wahrheitswert | `true` | Die [Vollbild-Taste](scoreboard.de.md#vollbild) im Menü zeigen, wo der Browser Vollbild anbietet oder die Seite füllen kann: die Anzeigetafel allein auf dem Bildschirm, ohne die Leisten des Browsers und ohne Kopfzeile und Seitenleiste von Home Assistant |
+| `menu` | Wahrheitswert | `true` | [Eine *Menü*-Taste](scoreboard.de.md#das-menü-oben) oben rechts: Sie enthält *Caller*, *Ton & Show* und *Vollbild* und sagt, wie das laufende Spiel gespielt wird. *Neues Spiel* und das Tastenfeld bleiben daneben, einen Tipp entfernt. `false` bringt jede Taste wieder nach oben |
+| `keep_awake` | Wahrheitswert | `true` | Den Bildschirm anlassen, solange die Anzeigetafel im Vollbild ist, wo der Browser es erlaubt: Chrome, Edge und Firefox unter jeder Adresse, Safari nur unter einer `https://`-Adresse, siehe [Vollbild](scoreboard.de.md#vollbild) |
+| `sound_button` | Wahrheitswert | `true` | Die Taste [Ton & Show](scoreboard.de.md#ton-und-show) im Menü zeigen: eine Seite für den Caller, die Lautstärke, die Stimmung des Abends, die Stimme, die Sprüche, die Effekte und das Aussehen |
 | `caller` | Wahrheitswert | `false` | Den Caller einschalten: Der Bildschirm sagt Aufnahmen, den Rest eines Spielers, Überwerfen und Game shot an |
 | `call_scores` | Wahrheitswert | `true` | Die Punkte jeder Aufnahme ansagen (Cricket: ihre Marks) |
 | `call_checkouts` | Wahrheitswert | `true` | Ansagen, was der nächste Spieler braucht, wenn ein Checkout möglich ist |
 | `call_results` | Wahrheitswert | `true` | Überwerfen und Game shot ansagen |
 | `call_match` | Wahrheitswert | `true` | Ansagen, wer beginnt, das wievielte Leg es war und wie es in Legs steht |
+| `call_turn` | Wahrheitswert | `false` | Ansagen, wer als Nächstes wirft, nur mit dem Namen, in jedem Spiel mit zwei oder mehr Spielern, außer eine andere Ansage nennt ihn schon |
 | `call_sayings` | Wahrheitswert | `true` | Auch etwas anderes sagen als Zahlen, wie es in den [Einstellungen](scoreboard.de.md#mehr-als-zahlen-sprüche) des Boards steht |
 | `call_show` | Wahrheitswert | `true` | Das Match als Show: Am Anfang ist [Einmarsch](scoreboard.de.md#vor-dem-match-der-einmarsch), am Ende gibt es [Stille und Sieg](scoreboard.de.md#das-ende-eines-matches-stille-und-sieg), mit Musik unter dem letzten Drittel und einer Band für den Sieg. Sie braucht `call_results` |
 | `call_sounds` | Wahrheitswert | `true` | Nach einer 180 ein Publikum jubeln lassen, und zu den Sprüchen des Callers lachen, raunen oder klatschen |
-| `call_darts` | `off`, `score`, `bed` | `off` | [Jeden Dart](scoreboard.de.md#für-blinde-und-sehbehinderte-spieler) ansagen, sobald er steckt: mit seinen Punkten, etwa 60, oder seinem Feld, etwa Triple 20 |
+| `call_darts` | `off`, `score`, `bed` | `off` | [Jeden Dart](scoreboard.de.md#für-blinde-und-sehbehinderte-spieler) ansagen, sobald er steckt: mit seinen Punkten, etwa 60, oder seinem Feld, etwa Triple 20 oder Single 8 |
 | `call_route` | Wahrheitswert | `false` | Den Weg eines Checkouts ansagen, und nach jedem Dart, der einen anderen lässt, das Feld, das als Nächstes kommt |
 | `call_target` | Wahrheitswert | `false` | Das nächste Ziel eines Trainings- oder Partyspiels ansagen, etwa Doppel 16 |
 | `caller_voice` | Text | leer | Ein [Voice-Pack](scoreboard.de.md#voice-packs): der Name eines Ordners in `/media/homedarts/voices` mit aufgenommenen Ansagen, etwa eines Packs von darts-caller oder [einer Stimme, die du aufgenommen hast](scoreboard.de.md#eine-bessere-stimme); leer ist die Stimme des Browsers |
@@ -465,6 +467,8 @@ Seiten ohne Inhalt werden übersprungen. Ein Dart, ein neues Spiel oder ein Tipp
 | `teasing` | Wahrheitswert | `true` | Ob er auch [neckt, wenn Darts danebengehen](tricks.de.md#necken) |
 | `moments_screen` | Wahrheitswert | `true` | Die Filme auf dem ganzen Bildschirm abspielen, mit `false` nur über der Karte |
 | `moments_sound` | Wahrheitswert | `true` | Die Filme mit ihrem Ton abspielen, nach dem Tipp, den Browser verlangen |
+| `music` | Wahrheitswert | wie `moments_sound` | Die [Musik des Skins](skins.de.md#musik) spielen, wenn er welche hat |
+| `music_volume` | Zahl, 0–100 | `70` | Wie laut sie ist, in Prozent; `70` ist so, wie sie gemeint ist |
 | `tension` | Wahrheitswert | `false` | Der Rand der Anzeigetafel schlägt wie ein Herz [vor einem Dart, der gewinnen kann](films.de.md#herzschlag-vor-dem-letzten-dart), das Leg, den Satz oder das Match |
 | `replay` | Wahrheitswert | `false` | Den Clip, den eine Kamera von einem Highlight macht, [in der nächsten Pause noch einmal](films.de.md#eine-wiederholung-von-der-kamera) abspielen |
 | `show_only` | Wahrheitswert | `false` | Nichts als die großen Momente, für einen [zweiten Bildschirm](films.de.md#ein-zweiter-bildschirm) |
@@ -655,7 +659,7 @@ Die Ansicht **Board**:
 
 Die Spieleinstellungen haben außerdem *Ausbullen nach Abstand* bei den Regeln des Übungsspiels und *Turnier Dauer der Zusammenfassung* bei den Turniereinstellungen. Die meisten Spiele brauchen nichts davon: Die [Spielauswahl](#spielauswahl) der Anzeigetafel stellt Spiel, Spieler und Regeln ein.
 
-Die Anzeigetafel eines Dashboards, das du anlegst, hat von Anfang an die Taste des [Callers](scoreboard.de.md#der-caller), der stumm bleibt, bis jemand darauf tippt. Ein Dashboard von früher bleibt, wie es ist: Willst du die Taste dort haben, öffne seine Einstellungen, der Stift oben rechts, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, und schalte im Abschnitt *Ansicht Anzeigetafel* **Caller** ein.
+Die Anzeigetafel eines Dashboards, das du anlegst, hat von Anfang an in ihrem Menü die Taste des [Callers](scoreboard.de.md#der-caller), der stumm bleibt, bis jemand darauf tippt. Ein Dashboard von früher bleibt, wie es ist: Willst du die Taste dort haben, öffne seine Einstellungen, der Stift oben rechts, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**, und schalte im Abschnitt *Ansicht Anzeigetafel* **Caller** ein.
 
 In YAML ist das ganze Dashboard eine Zeile; `device_id`, `title`, `theme`, `scoreboard` und `overlay_view` sind optional. `theme` nennt ein Theme von Home Assistant nur für die Ansichten dieses Dashboards; die Leiste mit den Tabs, das Stream-Overlay und alles andere behalten ihr Aussehen. Ein Theme mit zwei Modi ist hell oder dunkel wie dein Home Assistant, darum bewirkt eines, das nur einen dunklen Modus hat, nichts, solange Home Assistant hell ist. `scoreboard` setzt Optionen der Karte in der Ansicht *Anzeigetafel*: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moment_rules`, `tricks`, `teasing`, `moments_screen`, `moments_sound`, `tension`, `replay` und `skin` mit den Einstellungen eines [Skins](skins.de.md), wie bei der [Anzeigetafel](#anzeigetafel) beschrieben. `overlay_view` setzt `overlay`, `overlay_layout` und `overlay_color` des Stream-Overlays. Was du weglässt, behält den Standard der Karte; das Stream-Overlay ist durchsichtig. Der Typ `custom:homedarts-dashboard`, den *Dashboard hinzufügen* nimmt, ist dasselbe mit `caller: true`, wo du nichts anderes sagst.
 

@@ -22,15 +22,18 @@
  * nothing else for long: once that takes too much, it begins at once, with its sound here.
  */
 
+import { isBare } from "./caller.js";
 import { factsTold, fills, fresh, isOpening, passed, passes, queue, untrue } from "./caller-queue.js";
 import { callerAudio, callerVoice, CROWD, FULL_STOP, inTime, ROAR } from "./caller-voice.js";
-import { CHEERS, isOver } from "./direction.js";
+import { CHEERS, HEART, isOver } from "./direction.js";
 import { COMMA } from "./joints.js";
 
 // Up to this delay a call keeps up with the darts, and up to the second one it is heard before the
 // next player has thrown, in milliseconds.
 export const FAST = 700;
 export const USUAL = 3000;
+// How long a name and a number take, in milliseconds.
+const TAKES = { name: 900, number: 1000 };
 // What a leg or a match brought, which nobody throws away.
 const LASTING = ["leg", "limit_leg", "match", "limit_match", "draw", "tie", "tournament_next", "tournament_won", "on"];
 // How long a play may wait to begin, by the calls in it: with a dart, with a visit, and any other.
@@ -56,7 +59,8 @@ const ASKS = { first: 2000, last: 60_000 };
 // Why a play didn't begin that was too long on its way.
 const TOO_LATE = ["late", "busy"];
 
-const lasts = ({ kind }) => LASTING.includes(kind);
+// A house rule does with the end of a leg.
+const lasts = ({ kind, lasts: also = false }) => also || LASTING.includes(kind);
 // Whether somebody walks on, unlike whoever is there already and is only named.
 const enters = ({ call }) => call.kind === "walk" && !call.walk.here;
 // What is over with the next dart of the same visit.
@@ -75,6 +79,28 @@ export function callPlace(call, { darts }, { on, delay, everything, words, aloud
   // Everybody waits for the word after a bust, so a screen says it at once.
   if (quick(call, darts) || delay > USUAL || (call.kind === "bust" && aloud)) return screen;
   return "speaker";
+}
+
+// What of a call for the bot is over before it throws, where it is heard `late`: all of it, the number that it
+// requires, or nothing, null.
+function beforeTheBot(call, pause, late) {
+  const fits = (words) => Math.max(late, call.pause ?? 0) + words <= pause;
+  if (call.kind === "turn") return fits(TAKES.name) ? call : null;
+  if (!isBare(call) && fits(TAKES.name + TAKES.number)) return call;
+  // The score to leave is none that it has.
+  return call.kind === "require" && fits(TAKES.number) ? { ...call, bare: true } : null;
+}
+
+// Where a call is said, as callPlace() has it, and what of it. The bot throws after a `pause`, whoever still speaks:
+// where the speaker is too late for it, a screen with sound says it, as after a bust, and without one, nobody.
+export function placeCall(call, state, told, here) {
+  const place = callPlace(call, state, told, here);
+  if (!call.bot || !["turn", "require", "setup"].includes(call.kind)) return { call, place };
+  const afar = place === "speaker" ? beforeTheBot(call, state.pause, told.delay) : null;
+  if (afar) return { call: afar, place };
+  const near = beforeTheBot(call, state.pause, 0);
+  const screen = here && (place === "screen" || told.aloud) ? "screen" : null;
+  return { call: near, place: near && screen };
 }
 
 // Whether somebody throws already in the visit after the one that brought a call.
@@ -131,8 +157,9 @@ export class SpeakerTurns {
       const unheard = Date.now() < playing.heard || left.every(({ call }) => passes(call.kind));
       if (wrong || (unheard && left.every((item) => outdated(item, state)))) this.hush();
     }
-    // The band ends when the next match begins, or as the last dart was none after all.
-    const ended = ({ call: { victory } }) => victory !== undefined && (victory !== state.match || !isOver(state));
+    // The band ends when the next match begins, or as the last dart was none after all, and the heart with the dart.
+    const ended = ({ call: { victory, heart }, ...item }) =>
+      (victory !== undefined && (victory !== state.match || !isOver(state))) || (heart && passed({ call: { kind: "require" }, ...item }, state));
     if (this.fading?.ends > Date.now() && this.fading.items.some(ended)) this.fade();
     if (calls.length) this.make();
     if (calls.some(({ kind }) => kind === "opening")) this.reopen();
@@ -222,7 +249,7 @@ export class SpeakerTurns {
     const sounds = this.sounds.splice(0);
     if (!items.length && !sounds.length) return;
     const never = Infinity;
-    const playing = { items, sounds, heard: never, told: never, spoken: never, ends: never, free: never, gone: false };
+    const playing = { items, sounds, heard: never, words: never, told: never, spoken: never, ends: never, free: never, gone: false };
     this.playing = playing;
     this.fading = null;
     const until = sounds.length ? Math.min(...sounds.map((shown) => shown.until)) : Date.now() + patience(items);
@@ -238,8 +265,9 @@ export class SpeakerTurns {
     const later = answer?.later ?? [];
     playing.items = items.filter((item) => !later.includes(item));
     // Any other call takes the place of a saying, and so does whoever throws.
-    const comes = this.waiting.length ? [] : later.filter((item) => !outdated(item, this.now));
-    this.waiting.push(...comes);
+    const others = this.waiting.length > 0;
+    const comes = later.filter((item) => !(others && fills(item)) && !outdated(item, this.now));
+    this.waiting.unshift(...comes);
     if (!plays) {
       const why = answer?.why ?? "error";
       this.playing = null;
@@ -250,11 +278,11 @@ export class SpeakerTurns {
       return;
     }
     const begins = Date.now() + answer.delay;
-    const { told = never, spoken, length } = answer;
-    Object.assign(playing, { heard: begins, told: begins + told, spoken: begins + spoken, ends: begins + length });
+    const { told = never, voice_at: words = 0, spoken, length } = answer;
+    Object.assign(playing, { heard: begins, words: begins + words, told: begins + told, spoken: begins + spoken, ends: begins + length });
     // What comes by itself lets the crowd be heard, and is no older for that, nor is what waits for a walk-on.
     for (const item of playing.items.some(isOpening) ? this.waiting : comes) item.at = playing.ends;
-    if (comes.length) this.wait(playing.ends);
+    if (comes.length && !others) this.wait(playing.ends);
     else this.wait(this.waiting.length ? Math.min(playing.told, playing.spoken) : playing.spoken);
   }
 
@@ -264,6 +292,16 @@ export class SpeakerTurns {
     for (const shown of sounds) shown.heard(false);
     if (this.host.stops()) this.waiting.unshift(...items);
     this.hush();
+  }
+
+  // What the music of a skin makes room for: "now" while one hears words from the speaker, and from so many milliseconds
+  // `ahead` of them on, and "soon" while they are on their way. Nobody waits for a saying.
+  speaks(ahead) {
+    const now = Date.now();
+    const calls = ({ items }) => items.some((item) => !fills(item));
+    const speaking = [this.playing, this.fading].filter((play) => play && !play.gone && play.items.length > 0 && now < play.spoken);
+    if (speaking.some(({ words }) => now >= words - ahead)) return "now";
+    return calls({ items: this.waiting }) || speaking.some(calls) ? "soon" : null;
   }
 
   // Takes back what plays, where the speaker can, and what hasn't begun yet; elsewhere it is said
@@ -328,6 +366,8 @@ export const SILENT_SPEAKER = Object.freeze({
   leads: false,
 });
 const UNKNOWN = "unknown_sound";
+// How long the calls of another page may last, such as those for the winner, in milliseconds.
+const ANOTHERS = 2500;
 const CHEERED = { sounds: [{ file: ROAR, volume: CROWD }] };
 // What the scoreboards of a page can, each for itself.
 const CAN = ["caller", "words", "sayings"];
@@ -371,6 +411,8 @@ class PageSpeaker {
     this.brought = new WeakMap();
     // The moments whose sound is on its way, as another card of the page may show them, too.
     this.shown = new Map();
+    // Whether the heart before the first dart comes from there, see CardCaller.beatsBehind.
+    this.beats = false;
     this.turns = new SpeakerTurns({
       play: (...what) => this.play(...what),
       hush: () => this.ask({ type: "homedarts/speaker_hush" }),
@@ -384,12 +426,26 @@ class PageSpeaker {
   // What the speaker didn't say, this page can. Where it was too late there, as another board has the
   // speaker for so long, only what a leg or a match brought is still news, or what has just happened.
   failed(items, why) {
+    if (items.some(({ call }) => call.heart)) this.beat(false);
     const news = ({ call, at }) => !TOO_LATE.includes(why) || lasts(call) || Date.now() - at <= FAST;
     [...this.cards].find(([, { caller }]) => caller)?.[0].alone(items.filter(news));
   }
 
+  // Every scoreboard of the page hears whether the speaker has the heart: it is one sound for all of them.
+  beat(afar) {
+    if (afar === this.beats) return;
+    this.beats = afar;
+    for (const { card } of this.cards.keys()) card._showtime.beat();
+  }
+
   ask(message) {
     return this.hass.callWS({ ...message, device_id: this.board });
+  }
+
+  // Another page has the speakers say what the caller says, and this one never hears when: so long it takes.
+  get lag() {
+    const { delay, leads, on, words } = this.told;
+    return on && words && !leads ? delay + ANOTHERS : 0;
   }
 
   // Whether Home Assistant hasn't said yet what the speakers of the board do.
@@ -434,6 +490,7 @@ class PageSpeaker {
       if (this.asked === null) return;
       const muted = told.muted && !this.told.muted;
       this.told = told;
+      if (!told.on || told.muted) this.beat(false);
       if (muted) this.turns.mute();
       else if (!told.leads) this.turns.clear();
       for (const one of [...this.cards.keys()]) one.heard(muted);
@@ -500,8 +557,9 @@ class PageSpeaker {
     const later = items.filter((_, index) => cues[index].later);
     const { voice, voice_at, sounds: behind, about, starts } = sheetOf(cues);
     const saying = items.findIndex((item) => fills(item) && !later.includes(item));
-    // The sound of a film takes the place of the crowd and the band, as on the screen.
+    // The sound of a film takes the place of the crowd, the band and the heart, as on the screen.
     const wanted = sounds.length ? sounds.map(({ sound }) => ({ sound })) : behind;
+    const beats = wanted.some(({ file }) => file === HEART.file);
     const send = async () => {
       const found = ({ sound, ...how }) => inTime(this.source(sound ?? how), until - WITHOUT - Date.now()).then((from) => from && { ...how, ...from });
       const heard = await Promise.all(wanted.map((one) => found(one).catch(() => null)));
@@ -510,10 +568,11 @@ class PageSpeaker {
       if (!counts()) return { played: false, why: "late" };
       if (!voice.length && !there.length) return { played: false, why: "silent", later };
       const start_by = Math.max(0, until - Date.now());
-      const { missing = [], ...answer } = await this.ask({ type: "homedarts/speaker_play", voice, voice_at, sounds: there, start_by, ...about });
+      const { missing = [], ...answer } = await this.ask({ type: "homedarts/speaker_play", voice, voice_at, sounds: there, start_by, ...(beats && { gives_way: true }), ...about });
       const lost = missing.map((index) => there[index]);
-      Object.assign(answer, { later, missing: [...heard.keys()].filter((index) => !heard[index] || lost.includes(heard[index])) });
+      Object.assign(answer, { later, voice_at, missing: [...heard.keys()].filter((index) => !heard[index] || lost.includes(heard[index])) });
       if (!answer.played) return answer;
+      if (!(beats && there.length > lost.length) && items.some((item) => item.call.heart && counts(item))) this.beat(false);
       const { delay, said = [] } = answer;
       const before = starts.map((parts) => said[parts - 1] ?? 0);
       cues.forEach(({ beside }, index) => beside?.(delay, before[index], said.slice(starts[index], starts[index + 1]), () => counts(items[index])));

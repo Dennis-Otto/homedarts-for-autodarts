@@ -87,13 +87,12 @@ export const newVoice = (Base) =>
         index,
         voices.findIndex((one) => one.voice === voice),
       );
-      this._draw();
-      this._focusOn(`record ${index}`);
+      this._goTo(index, `record ${index}`);
     }
 
     // -- the picture -------------------------------------------------------------
 
-    // Stands below the voices of an engine that can get new ones. An account that costs nothing
+    // Stands below the voices of an engine that can get new ones, and below whatever records them. An account that costs nothing
     // can't use the library, so its own voices come first there, and a word says why.
     _newPart(engine, index) {
       const { account, library, makes, voices } = engine;
@@ -105,7 +104,6 @@ export const newVoice = (Base) =>
       const ways = [library && !free && "library", makes && "make"].filter(Boolean);
       const open = ways.find((one) => this._isAdding(engine.engine, one));
       const words = [
-        this._movedIn?.engine === engine.engine && `<p role="status">${escapeHtml(this._t("voice_new_there", this._movedIn))}</p>`,
         `<p><strong>${escapeHtml(this._t("voice_new"))}</strong></p>`,
         !voices.length && `<p>${escapeHtml(this._t("voice_new_first"))}</p>`,
       ];

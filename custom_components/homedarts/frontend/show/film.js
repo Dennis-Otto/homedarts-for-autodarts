@@ -63,7 +63,7 @@ export function film({ addresses, picture = false, sound = null, heard = sound, 
             "playing",
             () => {
               clearTimeout(late);
-              const plays = sound && play(sound, { from: () => shown.currentTime }).heard;
+              const plays = sound && play(sound, { from: () => shown.currentTime, alone: true }).heard;
               plays?.then((does) => does === false && !signal.aborted && loud(shown));
             },
             { once: true }

@@ -62,8 +62,8 @@ Die Schaltfläche öffnet **Einstellungen → Dashboards**. Wähle dort **Dashbo
 
 1. Öffne Home Assistant auf dem Tablet im Browser oder in der [Home-Assistant-App](https://companion.home-assistant.io/) und melde dich an. Ein eigener Benutzer ohne Administratorrechte verhindert, dass der Bildschirm deine Einstellungen ändert.
 2. Öffne das HomeDarts-Dashboard und dort die Ansicht *Anzeigetafel*.
-3. Tippe auf die Vollbild-Taste oben rechts auf der Anzeigetafel: Sie füllt den Bildschirm und lässt ihn an. Wo der Browser ihn nicht anlassen kann, etwa unter einer Adresse mit `http://`, schalte die automatische Bildschirmabschaltung des Tablets aus; siehe [Vollbild](scoreboard.de.md#vollbild).
-4. Tippe oben auf **Caller**, wenn der Bildschirm Punkte und Sieger ansagen soll. Vorher bleibt er stumm.
+3. Tippe oben rechts auf der Anzeigetafel auf **Menü → Vollbild**: Sie füllt den Bildschirm und lässt ihn an. Wo der Browser ihn nicht anlassen kann, etwa Safari unter einer Adresse mit `http://`, schalte die automatische Bildschirmabschaltung des Tablets aus; siehe [Vollbild](scoreboard.de.md#vollbild).
+4. Tippe auf **Menü → Caller**, wenn der Bildschirm Punkte und Sieger ansagen soll. Vorher bleibt er stumm.
 
 Die [Anleitung zur Anzeigetafel](scoreboard.de.md#den-bildschirm-einrichten) beschreibt die Einzelheiten und die Optionen.
 

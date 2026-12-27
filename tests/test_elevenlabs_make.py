@@ -30,6 +30,8 @@ from .test_voices import recipe_of
 
 WORDS = "Ein alter Schiedsrichter,\n rau und warm."
 SAMPLE = 108
+# What the expert says instead, who never gets excited.
+EXPERT = 106
 ASKED = {"language": "de", "engine": ELEVEN, "spoken": "de-DE", "words": WORDS}
 
 
@@ -127,7 +129,12 @@ async def test_three_proposals_for_a_description(
 ):
     socket = await hass_ws_client(hass)
     before = await eleven(socket)
-    assert before["makes"] == {"characters": SAMPLE, "longest": 800, "there": False}
+    assert before["makes"] == {
+        "characters": SAMPLE,
+        "ideas": {"expert": EXPERT},
+        "longest": 800,
+        "there": False,
+    }
     assert (before["account"]["voices"], before["account"]["places"]) == (1, 3)
     # Nobody spends anything before somebody has said how much.
     assert "Setz zuerst ein Limit" in await refused(socket, **ASKED)
@@ -174,6 +181,25 @@ async def test_three_proposals_for_a_description(
     assert (await ask(socket, "invent_voice", **ASKED))["success"] is True
     assert maker.asked[1]["seed"] != seed
     assert (await spent(hass), len(maker.asked)) == (120 + SAMPLE, 2)
+
+
+async def test_an_expert_who_never_gets_excited_says_lines_of_his_own(
+    hass, hass_ws_client, maker
+):
+    """A shout would make another voice of him, and what he says is what counts."""
+
+    async def bills(text: str) -> dict[str, str]:
+        return {}
+
+    maker.bills = bills
+    socket = await hass_ws_client(hass)
+    asked = ASKED | {"idea": "expert"}
+    assert (await ask(socket, "invent_voice", **asked, limit=EXPERT))["success"] is True
+    assert maker.asked[0]["text"] == (
+        "Ich habe alle Darts gezählt. Irgendwann waren es Schafe. "
+        "Der Dart muss in die Scheibe. Neun Jahre Studium."
+    )
+    assert await spent(hass) == EXPERT
 
 
 async def test_proposals_cost_the_same_whatever_voice_is_chosen(
@@ -370,6 +396,9 @@ async def test_only_whoever_may_record_invents_a_voice(
         ("invent_voice", ASKED | {"limit": -1}),
         ("keep_voice", keep | {"name": "  "}),
         ("keep_voice", keep | {"name": "a" * 61}),
+        # The page names one of the ideas with lines of their own, and never what a voice says.
+        ("invent_voice", ASKED | {"idea": "host"}),
+        ("invent_voice", ASKED | {"idea": "Wirf doch!"}),
     ):
         answer = await ask(socket, kind, **message)
         assert answer["error"]["code"] == "invalid_format", message
@@ -379,8 +408,11 @@ async def test_only_whoever_may_record_invents_a_voice(
 async def test_each_language_has_a_sentence_and_a_beginning(hass):
     """ElevenLabs takes 100 to 1,000 characters for a sample, and 1,000 for a description."""
     for language in LANGUAGES:
-        sample = (await phrases(hass, language))["voice_make_sample"]
+        said = await phrases(hass, language)
+        sample, dry = said["voice_make_sample"], said["voice_make_sample_expert"]
         assert 100 <= len(sample) <= 200, language
+        assert 100 <= len(dry) <= 200, language
+        assert not set("[!") & set(dry), language
         assert sample.index("! [shouts] ") < sample.index("! [whispers] "), language
         assert "Alex" in sample
         words = f"{elevenlabs_make._NATIVE[language]} {elevenlabs_make._QUALITY} "

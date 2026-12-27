@@ -12,6 +12,7 @@ from syrupy.assertion import SnapshotAssertion
 from syrupy.filters import props
 
 from custom_components.homedarts.const import DOMAIN
+from custom_components.homedarts.house_rules import Rule
 
 from .local_helpers import (
     BULL,
@@ -132,6 +133,22 @@ async def test_diagnostics_tell_the_options_without_what_the_user_named(
     text = json.dumps(diagnostics)
     for private in ("Alexandra", "samuel", "secret-address"):
         assert private not in text
+
+
+async def test_the_words_of_a_house_rule_are_in_no_diagnostics(
+    hass, aioclient_mock, hass_client
+):
+    """People attach that file to an issue that everybody reads."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    local = entry.runtime_data.local
+    await local.async_start_game(501)
+    facts = local.games.practice.facts
+    about = {"visit": 0, "seat": 1, "type": "house_rule", "rule": 1, "event": "bust"}
+    facts.told = ({**about, "id": 7, "text": "Samuel sings for Alexandra."},)
+    await local.async_keep_rule(Rule(0, "bust", "Samuel sings for Alexandra.", "en"))
+    diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
+    text = json.dumps(diagnostics)
+    assert '"rule": 1' in text and "sings" not in text
 
 
 async def test_diagnostics_of_board_manager_2(

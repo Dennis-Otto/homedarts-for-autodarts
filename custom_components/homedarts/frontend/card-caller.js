@@ -14,6 +14,7 @@ import {
   dartCalls,
   EXTRA_CALLS,
   inOneVoice,
+  isBare,
   newsOf,
   soundsAhead,
   THE_BOT,
@@ -25,6 +26,7 @@ import {
   callerAudio,
   callerComes,
   callerLeaves,
+  callers,
   callerTurns,
   callerVoice,
   cheer,
@@ -52,12 +54,13 @@ import {
 } from "./caller-voice.js";
 import { passes } from "./caller-queue.js";
 import { CALLER_TIP_CSS, CallerTip } from "./caller-tip.js";
-import { BANDS, BED, bedOf, directed, HUSH, isModest, isOver, MARCH, RESULTS, soundsOfShow, victorySheet, WALK_ON, walkOnSheet } from "./direction.js";
+import { BANDS, BED, bedOf, directed, HEART, HUSH, isModest, isOver, MARCH, RESULTS, soundsOfShow, victorySheet, WALK_ON, walkOnSheet } from "./direction.js";
 import { playerName } from "./games.js";
+import { HouseRuleVoice } from "./house-rules.js";
 import { nameSound } from "./joints.js";
 import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingIn, sayingOf, sayingSounds, sayingWords, STAYING, TONES } from "./sayings.js";
 import { sign } from "./signs.js";
-import { callPlace, SILENT_SPEAKER, speakerOf } from "./speaker.js";
+import { placeCall, SILENT_SPEAKER, speakerOf, USUAL } from "./speaker.js";
 import { victoriesOf } from "./victories.js";
 
 // After how many milliseconds the card asks anew for a voice pack that lacked something.
@@ -151,6 +154,7 @@ export class CardCaller {
     this.due = null;
     this.thumb = null;
     this.tip = new CallerTip(card);
+    this.rules = new HouseRuleVoice(this);
     // Whether the pack has the words of the host.
     this.hosts = false;
     // The match and the leg whose sounds are on their way, the leg that has had its music, as it comes once in
@@ -203,6 +207,19 @@ export class CardCaller {
     return this.speaker?.told ?? SILENT_SPEAKER;
   }
 
+  // The scoreboards of this board on the page whose caller is on. They speak with one voice: what one of them
+  // has said, the others don't say again, see unsaid().
+  get together() {
+    return [...callers].filter(({ card, config }) => card._deviceId === this.card._deviceId && config.caller && !card.preview);
+  }
+
+  // What this card says. Whoever comes first says all that one of them wants to hear of whose turn it is.
+  get options() {
+    const { config, together } = this;
+    const call_turn = together.some((one) => one.config.call_turn);
+    return call_turn ? { ...config, call_turn, call_checkouts: together.some((one) => one.config.call_checkouts !== false) } : config;
+  }
+
   // Whether somebody hears the caller, here or from a speaker.
   get speaks() {
     return this.told.on || (callerAudio.unlocked && !this.dumb && !this.told.muted);
@@ -233,14 +250,20 @@ export class CardCaller {
 
   // The button and the hints ---------------------------------------------------------------------
 
-  // The label stays; the pressed state and the speaker tell whether the caller is on.
-  button() {
+  // The label stays; the pressed state and the speaker tell whether the caller is on. `item` is the
+  // class of one behind the button of the menu.
+  button(item = "") {
     if (!this.config.caller) return "";
     return (
-      `<button class="caller-toggle" aria-pressed="false" title="${escapeHtml(this.t("caller_hint"))}">` +
-      `<span class="caller-icon">${sign("muted")}</span><span class="caller-label">${escapeHtml(this.t("caller"))}</span></button>` +
-      `<button type="button" class="saying-ban" hidden></button>`
+      `<button class="caller-toggle${item}" aria-pressed="false" title="${escapeHtml(this.t("caller_hint"))}">` +
+      `<span class="caller-icon">${sign("muted")}</span><span class="caller-label">${escapeHtml(this.t("caller"))}</span></button>`
     );
+  }
+
+  // The thumb down stands at the top as well where the caller waits in the menu: it shows for a few
+  // seconds only.
+  banButton() {
+    return this.config.caller ? `<button type="button" class="saying-ban" hidden></button>` : "";
   }
 
   voiceHint() {
@@ -298,8 +321,9 @@ export class CardCaller {
     this.listen(false);
   }
 
-  // Somebody looks at the page again, or for the first time.
+  // Somebody looks at the page again, or for the first time, or nobody any more.
   seen = () => {
+    desk.seen();
     if (this.parts) this.show();
   };
 
@@ -364,8 +388,10 @@ export class CardCaller {
     if (button) {
       button.setAttribute("aria-pressed", String(on));
       button.title = this.t(dumb ? "caller_no_voice_hint" : told.on ? "caller_speaker_hint" : "caller_hint");
+      button.classList.toggle("wrong", dumb);
       this.card._setHtml(icon, sign(on ? "speaker" : "muted"));
       label.textContent = this.t(dumb ? "caller_no_voice" : "caller");
+      this.card._menuTells();
     }
     this.tip.show();
     hint.hidden = !this.hint;
@@ -503,6 +529,7 @@ export class CardCaller {
     const { told } = this;
     const here = callerAudio.unlocked;
     if (!this.config.caller || this.card.preview || told.muted || !(here || told.on)) {
+      if (!this.together.length) this.speaker?.beat(false);
       this.quiet();
       return;
     }
@@ -510,13 +537,14 @@ export class CardCaller {
     this.link();
     const board = this.card._deviceId;
     const news = previous && newsOf(previous, current);
-    const calls = callerCalls(previous, current, this.config, news);
+    const calls = callerCalls(previous, current, this.options, news);
     const begins = calls.findIndex(({ kind }) => EXTRA_CALLS.includes(kind));
     calls.splice(begins < 0 ? calls.length : begins, 0, ...more);
     const saying = this.saying(news ?? (previous && asidesOf(previous, current)), current);
     // The host speaks before the game begins, all others once everything is said.
     const starts = saying?.kind === "opening" ? calls.findIndex(({ kind }) => kind === "game_on") : -1;
     if (saying) calls.splice(starts < 0 ? calls.length : starts, 0, saying);
+    calls.push(...this.rules.calls(news, current));
     this.direct(current);
     if (saying || calls.some(({ kind }) => kind === "fanfare" || RESULTS.includes(kind))) this.landed = Date.now();
     if (news?.some(({ type }) => type === "dart")) {
@@ -525,16 +553,42 @@ export class CardCaller {
     }
     const plays = ({ begun, mode, darts }) => [begun, mode, mode === "idle" && darts > 0].join();
     if (previous && plays(previous) !== plays(current)) this.ahead();
-    const wanted = this.staged(unsaid(board, this.card._hass.states, calls), current);
-    const [aloud, afar] = ["screen", "speaker"].map((place) => wanted.filter((call) => callPlace(call, current, told, here) === place));
+    const staged = this.staged(unsaid(board, this.card._hass.states, calls), current);
+    const placed = staged.map((call) => placeCall(call, current, told, here));
+    const [aloud, afar] = ["screen", "speaker"].map((where) => placed.filter(({ place }) => place === where).map(({ call }) => call));
+    this.speaker?.beat(this.beatsBehind(afar, current));
     // The sentence in one go is on its way while he still says what comes before it.
     const place = aloud.includes(saying) ? "screen" : afar.includes(saying) && told.leads ? "speaker" : null;
     if (place) this.order(saying, place);
+    for (const { call, place: where } of placed) if (call?.kind === "rule" && where && (where === "screen" || told.leads)) this.rules.order(call, where);
     if (here) callerTurns.follow(board, current, { news, calls: aloud, say: (call) => this.say(call) });
     // Whoever throws while somebody walks on sends the band home.
     if (this.walking !== null && this.walking !== callerVoice.round) this.breakWalkOn();
     if (told.leads) this.speaker.turns.follow(current, { news, calls: afar.flatMap((call) => this.shared(call)), cue: this.cue });
     if (afar.includes(saying)) this.expect(saying);
+  }
+
+  // Whether the heart before a dart that can win comes from the speaker now, behind what somebody requires and the
+  // route. This screen has it from the first dart on, or at once where the speaker calls alone, has the crowd, or
+  // would beat on after the dart, and where the music of a skin plays here, which has a heart of its own.
+  beatsBehind(afar, { darts, stakes }) {
+    const { everything, on, stops } = this.told;
+    const time = this.card._showtime;
+    if (!on || !stakes || darts > 0) return false;
+    if (!afar.some(({ kind }) => kind === "require")) return this.beats;
+    if (!everything || !stops || !time.tense || !time.sounds || time.pulses || afar.some(({ kind }) => kind === "fanfare")) return false;
+    afar.filter(({ kind }) => ["require", "route"].includes(kind)).pop().heart = stakes;
+    return true;
+  }
+
+  // Whether a speaker has the heart now, for every scoreboard of the page.
+  get beats() {
+    return this.speaker?.beats === true;
+  }
+
+  // Whether the speaker is too slow for whoever throws next, so that only a screen says it.
+  get slow() {
+    return this.told.on && this.told.delay > USUAL;
   }
 
   breakWalkOn() {
@@ -574,6 +628,7 @@ export class CardCaller {
     await this.coming;
     if (ASIDES.includes(call.kind)) return this.asideCue(call, before);
     if (call.kind === "walk") return this.walkCue(call);
+    if (call.kind === "rule") return this.rules.cue(call, before);
     if (this.voice) {
       const missing = this.namesMissing(call);
       if (this.awaits(missing)) await this.namesCome(missing);
@@ -594,7 +649,9 @@ export class CardCaller {
     // The silence before a call is there already until the speaker is heard.
     const waits = before.length ? call.pause : call.pause - this.told.delay;
     const crowd = this.config.call_sounds && callerVoice.sounded < this.landed ? call.crowd : null;
-    return this.withCrowd({ ...how, voice: parts.map(file), voice_at: Math.max(0, waits || 0) }, crowd);
+    const sheet = { ...how, voice: parts.map(file), voice_at: Math.max(0, waits || 0) };
+    if (call.heart) return { ...sheet, sounds: [{ file: HEART.file, volume: HEART.volume[call.heart], after: parts.length, at: HEART.waits }] };
+    return this.withCrowd(sheet, crowd);
   };
 
   // What sounds behind the words of a speaker comes from there as well. One that only calls leaves it to this
@@ -618,7 +675,7 @@ export class CardCaller {
   // The names in a call that the pack has no sound for, though it records them.
   namesMissing(call) {
     const { voice } = this;
-    return voice.names && !call.whisper ? callNames(call).filter((name) => !voice.sounds.has(name)) : [];
+    return voice.names && !isBare(call) ? callNames(call).filter((name) => !voice.sounds.has(name)) : [];
   }
 
   // The parts of a call in the sounds of the pack where that `plays`, with words for what it lacks, also for a name
@@ -724,13 +781,16 @@ export class CardCaller {
     const { call_sayings: wanted, teasing } = this.config;
     followConnection(this.card._hass.connection);
     const told = wanted && typeof this.card._hass.callWS === "function" && sayingOf(news, this.card._hass.states);
-    if (!told || (told.teases && teasing === false)) return null;
+    // What he remembers of an earlier evening comes with what he would have said without it: for whoever wants
+    // no teasing, and for a voice from before he remembered anything, see wordsOf().
+    const [first, instead] = [told, told?.instead].filter((one) => one && !(one.teases && teasing === false));
+    if (!first) return null;
     // Whoever corrects a dart or sets up a game is there.
     if (ASKING.includes(told.moment) && (this.card._pick || this.card._lobby)) return null;
     const kind = OPENING.includes(told.moment) ? "opening" : "saying";
     const nameOf = (seat) => seats.find(({ player }) => player === seat)?.name ?? "";
     const stays = STAYING.includes(told.moment);
-    const who = { name: nameOf(told.seat), other: nameOf(told.other), ...told.places };
+    const line = ({ say, seat, other, places }) => ({ say, who: { name: nameOf(seat), other: nameOf(other), ...places } });
     // Whoever wants no teasing walks on with the name alone, and whoever has gone home since doesn't.
     const walks = (this.shows ? (told.walks ?? []) : [])
       .map(({ seat, say, teases, here, nick, brief }, index) => ({
@@ -742,25 +802,33 @@ export class CardCaller {
         say: teases && teasing === false ? {} : say,
       }))
       .filter(({ player }) => player);
-    return { kind, stays, say: told.say, who, fact: told.id, walks };
+    return { kind, stays, ...line(first), instead: instead && line(instead), whole: first === told, fact: told.id, walks };
   }
 
   // A saying in the language that the pack speaks, or the browser's voice, and its sounds where the
   // pack `plays`; null where nobody knows it, or a film or a skin has sounds of its own for the
   // moment. A pack says it in its own voice or not at all, see `spoken`: as one sentence, where
   // that is there by now, or else in its parts.
-  async wordsOf({ say, who, take: coming, told }, plays) {
+  async wordsOf({ say, who, instead, take: coming, told }, plays) {
     const saying = await this.sentence(say);
-    if (!saying || callerVoice.sounded >= this.landed) return null;
-    // Nobody waits longer than that since it was told.
-    const take = await orNothing(coming, Math.max(0, told + TAKE_WAIT - Date.now()));
     if (callerVoice.sounded >= this.landed) return null;
+    // Nobody waits longer than that since it was told.
+    const take = saying && (await orNothing(coming, Math.max(0, told + TAKE_WAIT - Date.now())));
+    if (callerVoice.sounded >= this.landed) return null;
+    const words = saying && this.partsIn(saying, who, take, plays);
+    // A voice that lacks one of these sounds says what it has always had.
+    return !words?.spoken && instead ? ((await this.wordsOf({ ...instead, told }, plays)) ?? words) : words;
+  }
+
+  // The words of a saying and their sounds, whether the voice has them all.
+  partsIn(saying, who, take, plays) {
     const { voice } = this;
     const has = (key) => voice.sounds.has(key);
     const sounds = voice && plays ? sayingSounds(saying, who, has) : [];
-    const spoken = Boolean(take) || sounds.every(({ sound }) => has(sound));
-    const parts = spoken ? sounds.map(({ sound, ...rest }) => ({ url: soundUrl(voice.sounds.get(sound)), ...rest })) : [];
-    return { saying, spoken, plan: take ? [{ url: take }] : parts, words: sayingWords(saying, who), even: voice?.recorded };
+    const whole = sounds.every(({ sound }) => has(sound));
+    // A sentence in one go needs none of the sounds, also where the voice lacks one of them.
+    const parts = whole && !take ? sounds.map(({ sound, ...rest }) => ({ url: soundUrl(voice.sounds.get(sound)), ...rest })) : [];
+    return { saying, spoken: Boolean(take) || whole, plan: take ? [{ url: take }] : parts, words: sayingWords(saying, who), even: voice?.recorded };
   }
 
   // What the crowd does: it may clap for a throw of which the pack says nothing, but it never laughs or groans
@@ -826,8 +894,8 @@ export class CardCaller {
 
   // A saying as one sentence, where a name would stand between its parts; null where there is none, and then
   // the parts speak.
-  async take({ say, who, fact }, place) {
-    if (!this.voice?.names) return null;
+  async take({ say, who, fact, whole }, place) {
+    if (!this.voice?.names || !whole) return null;
     const saying = await this.sentence(say).catch(() => null);
     return saying && sayingSounds(saying, who, () => false).length > 1 ? this.asks(fact, place) : null;
   }
@@ -940,7 +1008,7 @@ export class CardCaller {
   // milliseconds for the end of that.
   async march(here, patience) {
     const since = Date.now();
-    while (desk.taken && Date.now() - since < patience) await moment(100);
+    while (desk.busy(desk.conductor) && Date.now() - since < patience) await moment(100);
     if (here()) desk.bed(MARCH, this.volume);
   }
 
@@ -1048,6 +1116,7 @@ export class CardCaller {
     const { volume } = this;
     if (call.kind === "fanfare") return callerVoice.sounded < this.landed ? cheer(volume) : null;
     if (ASIDES.includes(call.kind)) return this.aloud(() => this.aside(call));
+    if (call.kind === "rule") return this.rules.say(call);
     const { round } = callerVoice;
     if (call.pause) return this.later(call.pause, { ...call, pause: 0 });
     const plays = Boolean(callerAudio.context);

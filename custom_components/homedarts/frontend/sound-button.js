@@ -3,7 +3,7 @@
  * (homedarts-sound.js), which a browser loads with the first tap on the button.
  */
 
-import { callerAudio } from "./caller-voice.js";
+import { callerAudio, switchSound } from "./caller-voice.js";
 import { voicePackName } from "./caller.js";
 import { SCOREBOARD_DEFAULTS } from "./entities.js";
 import { gameState, gameView } from "./games.js";
@@ -11,12 +11,15 @@ import { loadLooks, wears } from "./looks.js";
 import { chooseHere, layered, screenChoices } from "./moods.js";
 import { styles } from "./older-browsers.js";
 import { keepHere, keptHere, onCast, readColor } from "./page.js";
-import { showConfig, showLoader } from "./showtime.js";
+import { musicOf, sampleMusic, showConfig, showLoader } from "./showtime.js";
 import { sign } from "./signs.js";
 import { PAGE_COLOURS_CSS } from "./styles.js";
 import { cssColor, documentation, escapeHtml, fill, language, learn, translate } from "./texts.js";
+import { VoiceMic } from "./voice-mic.js";
+import { sampleContext } from "./voice-picker.js";
 
 const SOUND_TOOLS = {
+  VoiceMic,
   callerAudio,
   chooseHere,
   cssColor,
@@ -31,12 +34,16 @@ const SOUND_TOOLS = {
   language,
   layered,
   loadLooks,
+  musicOf,
+  sampleMusic,
   pageColours: PAGE_COLOURS_CSS,
   readColor,
+  sampleContext,
   screenChoices,
   showConfig,
   sign,
   styles,
+  switchSound,
   translate,
   voicePackName,
   wears,
@@ -58,15 +65,15 @@ export const SOUND_BUTTON_CSS = `
   @media (any-pointer: coarse) { .sound-open { min-height: 40px; min-width: 44px; } }
   /* On a phone the picture alone: a speaker and a star say both. It stays in the title's row beside
      the button for full screen, so that the row below has no more in it than before. */
-  @container (max-width: 560px) { .sound-open span { display: none; } }
+  @container (max-width: 560px) { .sound-open:not(.item) span { display: none; } }
   /* On one that lies down as well, so that the buttons stay in the title's row. */
-  @media (max-height: 500px) and (max-width: 740px) and (orientation: landscape) { .sound-open span { display: none; } }
+  @media (max-height: 500px) and (max-width: 740px) and (orientation: landscape) { .sound-open:not(.item) span { display: none; } }
   @container (max-width: 430px) {
-    .scoreboard:not(.only) > header:not(.keypad-switch) .sound-open {
+    .scoreboard:not(.only) > header:not(.keypad-switch):not(.with-menu) .sound-open {
       position: absolute; inset-block-start: 0; inset-inline-end: 52px; width: 44px; height: 44px; min-height: 0; padding: 0;
     }
-    .scoreboard:not(.only) > header:not(.keypad-switch):has(.fullscreen-toggle[hidden]) .sound-open { inset-inline-end: 0; }
-    .scoreboard:not(.only) > header:not(.keypad-switch):has(.sound-open):has(.fullscreen-toggle:not([hidden])) > .heading { padding-inline-end: 104px; }
+    .scoreboard:not(.only) > header:not(.keypad-switch):not(.with-menu):has(.fullscreen-toggle[hidden]) .sound-open { inset-inline-end: 0; }
+    .scoreboard:not(.only) > header:not(.keypad-switch):not(.with-menu):has(.sound-open):has(.fullscreen-toggle:not([hidden])) > .heading { padding-inline-end: 104px; }
   }
 `;
 
@@ -78,11 +85,12 @@ const PICTURE =
 
 // Nobody taps a television or a stream, a card that shows only the big moments has no room, and a
 // browser of before 2022 knows no dialog to open.
-export function soundButton(card) {
+// `item` is the class of an item in the menu, which shows its words on every screen.
+export function soundButton(card, item = "") {
   const { sound_button: wanted, show_only: only } = card._config;
   if (wanted === false || only === true || card._overlay || onCast() || !window.HTMLDialogElement?.prototype.showModal) return "";
   const words = escapeHtml(card._t("sound_open"));
-  return `<button type="button" class="sound-open" aria-label="${words}" aria-haspopup="dialog" title="${escapeHtml(card._t("sound_open_hint"))}">${PICTURE}<span>${words}</span></button>`;
+  return `<button type="button" class="sound-open${item}" aria-label="${words}" aria-haspopup="dialog" title="${escapeHtml(card._t("sound_open_hint"))}">${PICTURE}<span>${words}</span></button>`;
 }
 
 export async function openSound(card) {

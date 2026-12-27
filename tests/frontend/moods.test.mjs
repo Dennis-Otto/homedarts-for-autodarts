@@ -24,6 +24,7 @@ test("a mood changes the evening, and what is off stays off", () => {
     tricks: "off",
     moments: "light",
     moments_sound: false,
+    music: false,
     tension: false,
     call_sounds: false,
     call_show: false,
@@ -81,7 +82,9 @@ test("a screen keeps what somebody chose for it, by its board", () => {
   chooseHere("a", { caller_volume: undefined, tricks: "off" });
   assert.deepEqual(screenChoices("a"), { caller: true, tricks: "off" });
   assert.deepEqual(screenChoices("b"), {});
-  assert.deepEqual(heard, ["a", "a"]);
+  assert.deepEqual(heard.splice(0), ["a", "a"]);
+  chooseHere("a", { music: false, music_volume: 40 });
+  assert.deepEqual(screenChoices("a"), { caller: true, tricks: "off", music: false, music_volume: 40 });
   // What no release knows, and what is broken.
   window.localStorage.setItem("homedarts-sound-a", '{"keypad":true,"tricks":"wild","caller_volume":"loud","caller":false}');
   assert.deepEqual(screenChoices("a"), { caller: false });

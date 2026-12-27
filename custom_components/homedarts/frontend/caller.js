@@ -97,9 +97,9 @@ export function clearsMoments(previous, current) {
   if (!news) return current.visit !== previous.visit && current.darts > 0;
   const thrown = (fact) => fact.corrected === true || fact.type === "dart" || (fact.type === "visit" && fact.beds.includes(null));
   // The third dart of a visit that is taken back leaves the first two where they are. A saying that
-  // nobody wants to hear is taken back as well, and shows nowhere.
+  // nobody wants to hear is taken back as well, and shows nowhere, and a house rule goes by itself.
   const { visit, facts } = previous.told ?? { facts: [] };
-  const shown = facts.filter(({ type }) => type !== "saying");
+  const shown = facts.filter(({ type }) => !["saying", "house_rule"].includes(type));
   const gone = shown.some((fact) => fact.visit === current.told.visit && !current.told.facts.some(({ id }) => id === fact.id));
   return current.told.visit < visit || gone || news.some(thrown);
 }
@@ -176,6 +176,8 @@ export function callerState(visit, view, previous = null, practice = undefined) 
     player,
     name: up?.botName ?? game?.name ?? null,
     bot: up?.bot === true,
+    // How long it takes for a dart, in milliseconds.
+    pause: (practice?.attributes?.bot?.pause ?? Infinity) * 1000,
     ...guestPlace(up ?? {}),
     players: game?.scores?.length ?? 0,
     remaining,
@@ -327,12 +329,22 @@ function frameCalls(previous, current) {
   ];
 }
 
+// Whether somebody comes to the board, or a leg begins. Before a dart that can win the match, nobody
+// hears a word that they don't need.
+const comesUp = (previous, current) =>
+  ["player", "match", "leg"].some((what) => current[what] !== previous[what]) &&
+  current.darts === 0 &&
+  current.stakes !== "match" &&
+  !current.won &&
+  !current.draw &&
+  current.winner === null;
+
 // Whether the one dart that is left to throw is the number that is left, as the 8 of 8: said
 // once, it says both.
 const saysLeft = (route, remaining) => route.length === 1 && [`S${remaining}`, "25"].includes(route[0]) && keyScore(route[0]) === remaining;
 
 // The calls between two states: the darts, a visit, a requirement and its route, a bust,
-// a game shot, the beginning of a match and a leg, or the next target.
+// a game shot, the beginning of a match and a leg, whose turn it is, or the next target.
 export function callerCalls(previous, current, options, news = previous && newsOf(previous, current)) {
   if (!previous) return [];
   const calls = [];
@@ -382,11 +394,14 @@ export function callerCalls(previous, current, options, news = previous && newsO
     player: current.player,
     players: current.players,
   };
+  // Whose turn it is, for whoever wants to hear it, in the games that have several players.
+  const names = options.call_turn === true && current.players > 1 && comesUp(previous, current) && !calls.some(({ kind }) => kind === "game_on");
   if (up && current.route.length) {
-    calls.push({ kind: "require", ...who, remaining: current.remaining });
+    // The bot throws too soon for more than the number, once that is all that is said.
+    calls.push({ kind: "require", ...who, remaining: current.remaining, ...(names && !current.bot ? { names } : {}) });
   } else if (up && current.setup !== null) {
-    calls.push({ kind: "setup", ...who, leave: current.setup });
-  }
+    calls.push({ kind: "setup", ...who, leave: current.setup, ...(names ? { names } : {}) });
+  } else if (names) calls.push({ kind: "turn", ...who });
   // The route of the checkout: whole at the start of a visit, after what the player requires.
   // Whenever a dart leaves another one for the darts left, only the bed that comes next, with
   // the score that is left: more is not said before the next dart lands. The bot needs none.
@@ -408,7 +423,7 @@ export function callerCalls(previous, current, options, news = previous && newsO
 }
 
 // A bed as a caller says it, as the integration's callers do: "Treble 20", "Double 16",
-// "5" for a single, "25", "Bull" or "Miss".
+// "5" for a single, "25", "Bull" or "Miss". Where a dart has landed, it is "Single 5".
 function bedWords(key, t) {
   if (key === "MISS") return t("say_dart_miss");
   if (key === "BULL") return t("say_dart_bull");
@@ -416,6 +431,8 @@ function bedWords(key, t) {
   if (!ring || ring === "S") return number ?? key;
   return fill(t(ring === "D" ? "say_dart_double" : "say_dart_treble"), { number });
 }
+
+const isSingle = (key) => key.startsWith("S");
 
 // A target as a caller says it: any double or treble, the bull where both of its beds count,
 // the bullseye where only it does, a number or a bed.
@@ -445,12 +462,17 @@ function drawnCalls(previous, current) {
 // screen writes, or else the bot or the number of a player.
 const said = (call, t) => call.name || playerName({ t }, call, true);
 
+// Whether what somebody requires is said as the number alone: in the end, where nobody wants the names, and for a
+// bot that throws too soon for more.
+export const isBare = ({ bare, whisper, names }) => bare === true || (whisper === true && !names);
+
 // A call as the caller says it.
 export function callerText(call, t) {
   if (call.kind === "numbers") return fill(t("say_numbers"), { numbers: call.numbers.join(", ") });
   if (call.kind === "shown") return fill(t("say_shown"), { number: call.number });
   if (call.kind === "dart") {
-    return call.by === "score" && call.key !== "MISS" ? String(keyScore(call.key)) : bedWords(call.key, t);
+    if (call.by === "score" && call.key !== "MISS") return String(keyScore(call.key));
+    return isSingle(call.key) ? fill(t("say_dart_single"), { number: call.key.slice(1) }) : bedWords(call.key, t);
   }
   if (call.kind === "route") {
     const route = call.route.map((key) => bedWords(key, t)).join(", ");
@@ -493,12 +515,13 @@ export function callerText(call, t) {
   }
   if (call.kind === "tournament_next") return fill(t("say_tournament_next"), { first: call.first, second: call.second });
   if (call.kind === "tournament_won") return fill(t("say_tournament_won"), { name: call.name });
+  if (call.kind === "turn") return said(call, t);
   if (call.kind === "require" || call.kind === "setup") {
     // Alone, nobody needs a name; in a match, unnamed players have a number.
     const name = call.players > 1 ? said(call, t) : null;
-    // Where it is tense, a name and a number say it, and in the end the number alone.
-    if (call.whisper) return String(call.remaining);
-    if (call.brief) return `${name}, ${call.remaining}`;
+    // Where it is tense, a name and a number say it, and in the end the number alone, unless somebody wants the names.
+    if (isBare(call)) return String(call.remaining);
+    if (call.whisper || call.brief) return `${name}, ${call.remaining}`;
     const [say, value] =
       call.kind === "require" ? ["say_require", { remaining: call.remaining }] : ["say_setup", { leave: call.leave }];
     return name ? fill(t(say), { name, ...value }) : fill(t(`${say}_alone`), value);
@@ -519,6 +542,7 @@ const callerSaid = new Map();
 function callKey(call) {
   const told = { ...call };
   delete told.by;
+  delete told.names;
   if (told.kind === "route") delete told.remaining;
   // One card may name the number of the leg and the other one not.
   if (told.kind === "leg") return told.kind;
@@ -570,8 +594,12 @@ function bedSounds(key) {
   if (key === "BULL") return ["bullseye"];
   if (key === "25") return ["bull"];
   const bed = key.toLowerCase();
-  return key.startsWith("S") ? [bed, key.slice(1)] : [bed];
+  return isSingle(key) ? [bed, key.slice(1)] : [bed];
 }
+
+// The sounds of a dart by its bed. A pack from before "Single 5", or one of darts-caller, has the
+// number.
+const dartSounds = (key) => (isSingle(key) ? [`single_${key.slice(1)}`, ...bedSounds(key)] : bedSounds(key));
 
 // The sounds of a target after bs_target_is: any double, the bull, the bullseye, a number or a
 // bed. Any treble has one only in the packs that HomeDarts records.
@@ -613,7 +641,7 @@ export function callNames(call) {
 // name, as a word of the browser's voice in the middle of a sentence is worse than none. One
 // that somebody chose for what the pack lacks `helps` out with it. Null where the call says
 // nothing without it: then the other voice says all of it.
-const NEEDS_NAMES = ["tournament_next", "tournament_won"];
+const NEEDS_NAMES = ["tournament_next", "tournament_won", "turn"];
 export function inOneVoice(call, parts, helps = false) {
   if (!parts || parts.every(({ sound }) => sound)) return parts;
   if (NEEDS_NAMES.includes(call.kind)) return null;
@@ -646,7 +674,7 @@ export function callerSounds(call, has, t) {
     return who && !(call.bot && who.text) ? [who] : [];
   };
   // The player a call is for: unnamed players are sounds of their own.
-  const player = (mood) => (!call.name && !call.bot && sound(`player_${call.place ?? call.player}`)) || name(said(call, t), mood);
+  const player = (mood, end = false) => (!call.name && !call.bot && sound(`player_${call.place ?? call.player}`)) || name(said(call, t), mood, end);
   // The sound of a call and the name after it.
   const called = (key, mood = "shout") => {
     const words = one(key);
@@ -658,7 +686,7 @@ export function callerSounds(call, has, t) {
     return found.every(Boolean) ? found.map((key) => ({ sound: key })) : null;
   };
   if (call.kind === "dart") {
-    return parts([call.by === "score" && call.key !== "MISS" ? [String(keyScore(call.key))] : bedSounds(call.key)]);
+    return parts([call.by === "score" && call.key !== "MISS" ? [String(keyScore(call.key))] : dartSounds(call.key)]);
   }
   if (call.kind === "route") {
     const score = call.remaining === undefined ? [] : [[`c_${call.remaining}`, String(call.remaining)]];
@@ -710,13 +738,18 @@ export function callerSounds(call, has, t) {
     return between && [between[0], ...joined([name(call.first, "calm"), between[1], name(call.second, "calm", true)])];
   }
   if (call.kind === "tournament_won") return has("wins_tournament") ? joined([name(call.name, "shout"), sound("wins_tournament")]) : null;
+  if (call.kind === "turn") {
+    // As who leads: the bot without its name is "the bot".
+    const own = player("calm", true);
+    return [call.bot && !own.sound ? name(THE_BOT, "calm", true) : own];
+  }
   // What is left is a score that a player requires or leaves.
   const requires = call.kind === "require";
   const left = requires ? call.remaining : call.leave;
   const score = sound(`c_${left}`) ?? sound(String(left));
   const lead = requires ? "you_require" : "leave_yourself";
-  if (score && call.whisper) return [score];
-  if (score && call.brief) return [player("calm"), score];
+  if (score && isBare(call)) return [score];
+  if (score && (call.whisper || call.brief)) return [player("calm"), score];
   const sentence = requires && call.players > 1 && whole(`yr_${left}`);
   if (sentence) return sentence;
   const words = (requires && one(`yr_${left}`)) || (has(lead) && score ? joined([{ sound: lead }, score]) : null);
@@ -731,11 +764,16 @@ export function callerSounds(call, has, t) {
 export function soundsAhead({ sounds }, { mode, seats }, options) {
   const numbers = (from, to, before = "", after = "") =>
     Array.from({ length: to - from + 1 }, (_, index) => `${before}${from + index}${after}`);
+  const named = dartCalls(options) === "bed";
+  const aimed = options.call_route === true || options.call_target === true;
+  // A dart in a single has one of its sounds, and nobody else needs the numbers.
+  const singles = named ? numbers(1, 20, "S").map((key) => dartSounds(key).find((sound) => sounds.has(sound))) : [];
   const beds = [
-    ...["s", "d", "t"].flatMap((ring) => numbers(1, 20, ring)),
+    ...singles,
+    ...(named && !aimed ? ["d", "t"] : ["s", "d", "t"]).flatMap((ring) => numbers(1, 20, ring)),
     ...["bull", "bullseye", "outside", "bs_target_is", "bs_any_double", "bs_any_triple"],
   ];
-  const aims = dartCalls(options) || options.call_route === true || options.call_target === true;
+  const aims = dartCalls(options) || aimed;
   const counts = mode === "cricket" ? ["0", ...numbers(1, 9, "marks_")] : [...numbers(20, 100), "140", "180", ...numbers(0, 19), ...numbers(101, 180)];
   const requires = ["x01", "drill"].includes(mode) ? [...numbers(2, 170, "yr_"), ...numbers(2, 170, "c_")] : [];
   const there = [...sounds.keys()];

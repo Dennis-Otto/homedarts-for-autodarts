@@ -781,6 +781,7 @@
               "checkout_attempt": "Tentative de finish",
               "personal_best": "Record personnel",
               "trick": "Clin d’œil",
+              "house_rule": "Règle de la maison remplie",
               "daily_goal_reached": "Objectif quotidien atteint",
               "bull_off_won": "Bull-off gagné",
               "tournament_started": "Tournoi démarré",
@@ -990,6 +991,9 @@
     "voice_pack_any_double": {
       "message": "N'importe quel double"
     },
+    "voice_pack_single": {
+      "message": "Simple {number}"
+    },
     "voice_pack_mark": {
       "message": "Une marque"
     },
@@ -1073,6 +1077,21 @@
     },
     "voice_pack_level_one": {
       "message": "Une manche partout."
+    },
+    "voice_pack_fever_near": {
+      "message": "Il fait chaud ici\u00a0! La jauge de fête est presque pleine\u00a0!"
+    },
+    "voice_pack_fever": {
+      "message": "C'est la fièvre\u00a0! Dès la prochaine fléchette, soixante secondes en or\u00a0!"
+    },
+    "voice_pack_countdown": {
+      "message": "Dix, Neuf, Huit, Sept, Six, Cinq, Quatre, Trois, Deux, Un"
+    },
+    "voice_pack_fever_over": {
+      "message": "Terminé\u00a0! La fièvre est retombée. On respire\u00a0!"
+    },
+    "voice_pack_bows": {
+      "message": "Et maintenant, tout le monde revient sur scène\u00a0! Applaudissements\u00a0!"
     },
     "voice_pack_name": {
       "message": "Le pack de voix {pack} n'a pas de nom de dossier valide\u00a0: jusqu'à 64 lettres, chiffres, espaces, points, tirets et tirets bas, qui commencent et finissent par une lettre ou un chiffre."
@@ -1197,11 +1216,23 @@
     "voice_pack_limit": {
       "message": "La limite de {limit} caractères pour ce mois est atteinte. Ce qui est enregistré reste, et le reste attend que vous enregistriez à nouveau, le mois prochain ou avec une limite plus haute."
     },
+    "voice_pack_limit_sooner": {
+      "message": "La limite de {limit} caractères pour ce mois est atteinte. Ce qui est enregistré reste. Pour le reste, il faut une limite plus haute avant qu'ElevenLabs désactive cette voix\u00a0: le mois prochain, elle n'existera plus."
+    },
     "voice_pack_limit_later": {
       "message": "La limite de {limit} caractères pour ce mois est atteinte. Ce qui est enregistré reste, et le reste suit de lui-même le mois prochain."
     },
+    "voice_pack_no_price": {
+      "message": "ElevenLabs n'indique pas en ce moment ce que coûte cette voix. Par prudence, HomeDarts garde dix fois plus de caractères libres pour chaque phrase, et il n'en reste plus autant ce mois-ci. Ce qui est enregistré reste. Une limite plus haute n'est pas nécessaire\u00a0: enregistrez à nouveau plus tard, et cela continue dès qu'ElevenLabs indique le prix."
+    },
+    "voice_pack_no_price_later": {
+      "message": "ElevenLabs n'indique pas en ce moment ce que coûte cette voix. Par prudence, HomeDarts garde dix fois plus de caractères libres pour chaque phrase, et il n'en reste plus autant ce mois-ci. Ce qui est enregistré reste, et le reste suit de lui-même dès qu'ElevenLabs indique le prix. Une limite plus haute n'est pas nécessaire."
+    },
     "voice_sample_limit": {
       "message": "Ce moteur peut dire {limit} caractères ce mois-ci, et un nouvel extrait n'y tient plus. Ce que vous avez déjà entendu se rejoue gratuitement."
+    },
+    "voice_sample_no_price": {
+      "message": "ElevenLabs n'indique pas en ce moment ce que coûte cette voix. L'extrait pourrait donc compter dix fois plus de caractères que d'habitude, et il n'en reste plus autant ce mois-ci. Une limite plus haute n'est pas nécessaire\u00a0: écoutez-le plus tard, dès qu'ElevenLabs indique le prix. Ce que vous avez déjà entendu se rejoue gratuitement."
     },
     "voice_pack_no_limit": {
       "message": "Cette voix peut coûter de l'argent. Fixez d'abord une limite pour le mois, et HomeDarts n'enregistrera jamais plus que vous ne voulez."
@@ -1259,6 +1290,9 @@
     },
     "voice_make_sample": {
       "message": "Bonsoir, mesdames et messieurs\u00a0! [shouts] Cent quatre-vingts\u00a0! [whispers] Alex a besoin du double vingt."
+    },
+    "voice_make_sample_expert": {
+      "message": "J'ai compté toutes les fléchettes. À la fin, c'étaient des moutons. La fléchette doit aller dans la cible. Neuf ans d'études."
     },
     "voice_make_limit": {
       "message": "Votre limite ne suffit plus ce mois-ci pour trois propositions. Rien n'a été compté."
@@ -1352,6 +1386,9 @@
     },
     "no_rematch": {
       "message": "Il n'y a pas de match terminé à rejouer."
+    },
+    "rematch_alone": {
+      "message": "Tous les autres sont rentrés, il n'y a plus d'adversaire pour une revanche. Commencez plutôt une nouvelle partie."
     },
     "not_in_match": {
       "message": "{name} ne participe pas à ce match."
@@ -2027,7 +2064,7 @@
         },
         "bot_name": {
           "name": "Nom du bot",
-          "description": "Le prénom du bot dans cette partie, par exemple Alex. Les cartes l'affichent comme « Alex (Bot) » et l'annonceur dit Alex. Sans nom, ou avec celui d'un joueur, le bot en reçoit un à lui."
+          "description": "Le prénom du bot dans cette partie, par exemple Alex. Les cartes l'affichent comme « Alex (Bot) » et l'annonceur dit Alex. Sans nom, ou avec celui de quelqu'un qui joue en ce moment, le bot en reçoit un à lui."
         },
         "bot_level": {
           "name": "Niveau du bot",

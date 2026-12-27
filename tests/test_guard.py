@@ -15,7 +15,9 @@ from custom_components.homedarts import (
     evening,
     facts,
     host,
+    house_rules,
     nicknames,
+    practice,
     sayings,
     tricks,
 )
@@ -32,12 +34,15 @@ COUNTS = (
     *("facts.aim", "facts.names_seat", "facts.seats_without", "facts.Worth.told"),
     *(f"sayings.Settings.{name}" for name in ("stored", "restore", "rename", "spare")),
     *("sayings._texts", "sayings._milder", "facts.Teller.evening"),
+    *(f"house_rules.HouseRules.{name}" for name in ("keep", "remove", "stored")),
+    *("house_rules.HouseRules.restore",),
 )
 MODULES = {
     "ceremony": ceremony,
     "clock": clock,
     "facts": facts,
     "host": host,
+    "house_rules": house_rules,
     "sayings": sayings,
     "tricks": tricks,
 }
@@ -118,6 +123,9 @@ class Night:
     def fresh(self) -> BoardGames:
         games = BoardGames(self.reports, NOW, random.Random(1))
         games.sayings.often = ALWAYS
+        for event in house_rules.EVENTS:
+            points = 1 if event in house_rules.NUMBERED else None
+            games.keep_rule(house_rules.Rule(0, event, "{name} sings.", "en", points))
         return games
 
     def show(self, *states) -> None:
@@ -125,7 +133,8 @@ class Night:
             self.now += timedelta(seconds=2)
             self.reports.now = self.now
             told = self.games.follow_visit({}, state, "websocket", self.now)
-            self.seen += [kind for kind, _, _ in told if kind != "trick"]
+            talk = ("trick", "house_rule")
+            self.seen += [kind for kind, _, _ in told if kind not in talk]
         self.look()
 
     def look(self) -> None:
@@ -194,6 +203,28 @@ def test_a_fault_in_what_only_talks_stops_no_game(name, night, monkeypatch):
     code = broken.__code__.replace(co_freevars=function.__code__.co_freevars)
     monkeypatch.setattr(function, "__code__", code)
     assert Night().play() == night
+
+
+@pytest.mark.expected_errors
+@pytest.mark.parametrize(
+    ("owner", "name"),
+    [(evening.Evening, "known"), (practice, "key_of"), (practice, "apart")],
+)
+def test_a_fault_in_whose_dart_is_whose_leaves_the_scoreboard_its_game(
+    owner, name, monkeypatch
+):
+    night = Night()
+    night.games.start_game(301, NAMES, legs=2)
+    night.show(board())
+    night.visit()
+    whole = night.games.practice_snapshot()
+    assert len(whole.pop("darts_worn")) == 3
+    people = [one.pop("dart") and one for one in whole["evening"]["players"]]
+    assert people
+    monkeypatch.setattr(owner, name, broken)
+    shown = night.games.practice_snapshot()
+    assert "darts_worn" not in shown
+    assert {**shown, "evening": None} == {**whole, "evening": None}
 
 
 @pytest.mark.expected_errors

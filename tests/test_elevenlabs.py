@@ -505,6 +505,7 @@ async def test_without_credits_what_is_there_stays(
     assert len(words(pack)) == len(told) + NAMES
 
 
+@pytest.mark.usefixtures("told")
 async def test_nobody_pays_twice_for_what_the_caller_was_told_to_leave_out(
     hass,
     hass_ws_client,
@@ -678,7 +679,8 @@ async def test_a_limit_can_be_changed_later(
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
     known = {name: listed["budget"][name] for name in ("spent", "missing")}
     assert known["spent"] <= 700 < known["missing"]
-    assert listed["budget"] == allows(700) | {"engine": ELEVEN, "show": 0} | known
+    shown = {"engine": ELEVEN, "show": 0, "sure": True, "each": 1}
+    assert listed["budget"] == allows(700) | shown | known
     asked = len(client.asked)
     change = {"language": "de", "pack": PACK}
     more = allows(1_000, grows=True, names=False)

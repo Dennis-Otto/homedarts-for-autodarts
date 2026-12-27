@@ -19,6 +19,7 @@ from custom_components.homedarts.const import DOMAIN, LANGUAGES
 from custom_components.homedarts.evening import Seat, Share
 from custom_components.homedarts.facts import CALLED
 from custom_components.homedarts.games import BoardGames
+from custom_components.homedarts.memory import MEMORIES
 from custom_components.homedarts.pack_recording import _cheek
 from custom_components.homedarts.sayings import (
     ALWAYS,
@@ -83,7 +84,7 @@ SWEARING = re.compile(
     r"schei(?:ß|ss)|verdammt|arsch|fresse|verkack|versaut|bekackt|geil\b|beschissen"
     r"|shit|fuck|bloody|damn|arse|bugger|\bsod\b|\bhell\b|bastard|piss|crap"
     r"|\bjod(?:er|ido|ida)|coño|mierda|puta|puto|hostia|cojon|cagado"
-    r"|putain|merde|bordel|merdé|conneries|\bchier|\bje me fous|\bcul\b"
+    r"|putain|merde|bordel|merdé|conneries|\bchi(?:er|ant)|\bje me fous|\bcul\b"
     r"|\bkut|klote|verdom|verkloot|\blul\b|\breet\b|opzouten",
     re.IGNORECASE,
 )
@@ -102,7 +103,8 @@ def test_the_words_of_a_language_can_be_said(language):
     """Each short enough to be heard once over a noisy room, with a mood and a crowd that
     everybody knows, and an identifier that a sound can be named after."""
     entries = json.loads((FOLDER / f"{language}.json").read_text(encoding="utf-8"))
-    assert len(entries) == len(WORDS[language])
+    # The others are the dialogues, see test_second_voice.py.
+    assert sum("say" in entry for entry in entries) == len(WORDS[language])
     said = [saying.say for saying in WORDS[language]]
     assert len(set(said)) == len(said)
     for saying in WORDS[language]:
@@ -115,7 +117,10 @@ def test_the_words_of_a_language_can_be_said(language):
         assert 3 <= len(saying.say) <= (125 if hosted else 75), saying
         # Only the host asks for somebody, and names both who play, the room or a number.
         assert saying.say.count(NAME) <= 1 + hosted
-        assert len(PLACES.findall(saying.say.replace(NAME, ""))) <= int(hosted), saying
+        # A line about earlier evenings needs one place more, or two to say how it stands.
+        told = MEMORIES.intersection(saying.when.split())
+        places = int(hosted) + bool(told) + ("stands" in told)
+        assert len(PLACES.findall(saying.say.replace(NAME, ""))) <= places, saying
         assert "{" not in PLACES.sub("", saying.say), saying
         assert saying.say == saying.say.strip() and "  " not in saying.say
         if language == "fr":
@@ -1190,9 +1195,12 @@ def test_the_settings_come_back_and_broken_ones_are_new():
         "children": False,
         "spared": [],
         "banned": [],
+        "memory": {"tells": True, "spared": [], "forgotten": None},
     }
     settings.often, settings.cheek, settings.children = OFTEN, UNFILTERED, True
     settings.spare("Sam", True)
+    settings.memory.tells, settings.memory.forgotten = False, NOW
+    settings.memory.spare("Lea", True)
     settings.ban("de_low_01", True)
     again = Settings()
     again.restore(settings.stored())
@@ -1684,6 +1692,9 @@ async def test_the_words_and_what_is_wanted_of_them(
     assert found["settings"] == Settings().stored()
     assert len(found["sayings"]) == len(WORDS["de"])
     assert (found["nice"], found["more"]) == (False, 0)
+    # What he remembers, and the words for when that was.
+    assert found["evenings"] == 0
+    assert found["when"]["friday"] == "letzten Freitag"
     assert next(one for one in found["sayings"] if one["moment"] == "bot_won") == {
         "id": "de_bot_won_01",
         "moment": "bot_won",
@@ -1708,16 +1719,34 @@ async def test_the_words_and_what_is_wanted_of_them(
     assert here.games.sayings.banned == there.games.sayings.banned == {"de_low_01"}
     assert there.games.sayings.cheek == NICE
 
+    kept = (await ask(tells=False, silent={"Kim": True}))["result"]["memory"]
+    assert kept == {"tells": False, "spared": ["Kim"], "forgotten": None}
+    # Of whom he says nothing holds for every board as well, and so does what he forgets.
+    others = there.games.sayings.memory
+    assert (others.tells, others.spared) == (True, {"kim": "Kim"})
+    kept = (await ask(forget=True, silent={"Kim": False}))["result"]["memory"]
+    assert (kept["tells"], kept["spared"]) == (False, [])
+    assert kept["forgotten"] and here.games.sayings.memory.forgotten
+    assert (others.tells, others.spared) == (True, {})
+    assert others.forgotten
+
     await ask(children=True)
     # A tablet on the wall is no administrator: it can lock, and not unlock.
     hass_admin_user.groups = [await hass.auth.async_get_group("system-users")]
     assert (await ask(children=False))["error"]["code"] == "unauthorized"
     assert here.games.sayings.children
+    before = here.games.sayings.memory.forgotten
+    assert (await ask(forget=True))["error"]["code"] == "unauthorized"
+    assert here.games.sayings.memory.forgotten == before
+    # Whether he tells of somebody is theirs to say, as whether he teases them.
+    assert (await ask(tells=True, silent={"Kim": True}))["success"]
     assert (await ask(often=ALWAYS))["success"]
     for wrong in (
         {"often": "hourly"},
         {"cheek": "rude"},
         {"banned": {"de_low_99": True}},
+        {"silent": {"": True}},
+        {"forget": False},
         {"device_id": "nobody"},
     ):
         assert not (await ask(**wrong))["success"]
@@ -1785,10 +1814,19 @@ async def test_a_board_that_comes_later_knows_what_nobody_wants_to_hear(
     hass, aioclient_mock
 ):
     here = (await setup_local(hass, aioclient_mock)).runtime_data.local
-    await here.async_set_sayings(banned={"de_low_01": True}, cheek=UNFILTERED)
+    await here.async_set_sayings(
+        banned={"de_low_01": True},
+        cheek=UNFILTERED,
+        tells=False,
+        silent={"Kim": True},
+        forget=True,
+    )
     there = (await setup_manual(hass)).runtime_data.local
     assert there.games.sayings.banned == {"de_low_01"}
     assert there.games.sayings.cheek == NICE
+    ours, theirs = (one.games.sayings.memory for one in (here, there))
+    assert (theirs.tells, theirs.spared) == (True, {"kim": "Kim"})
+    assert theirs.forgotten == ours.forgotten is not None
 
 
 async def test_a_pack_has_the_sayings_that_some_board_wants(hass, aioclient_mock):

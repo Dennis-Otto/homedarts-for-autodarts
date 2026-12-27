@@ -44,6 +44,34 @@ def slowly(game: str) -> Callable[[Evening], Awaitable[None]]:
     return played
 
 
+async def killers(evening: Evening) -> None:
+    """Killer, from which one after the other goes home, and the rematches of the rest."""
+    evening.late_after = 15
+    for _ in range(4):
+        if evening.table is not None and evening.table.winner is not None:
+            await evening.rematch()
+        while evening.table is None or len(evening.table.seats) < 3:
+            await evening.start("killer")
+        evening.check()
+        for _ in range(60):
+            await evening.play_visit()
+            if evening.rng.random() < 0.15:
+                await evening.leave()
+            if evening.table and evening.table.winner is not None:
+                break
+
+
+async def wishes(evening: Evening) -> None:
+    """One game after another, each against a bot that is called like somebody who has
+    played before and doesn't now."""
+    evening.wishes = True
+    for _ in range(8):
+        await evening.start(evening.rng.choice(("101", "cricket", "count_up")))
+        for _ in range(4):
+            evening.check()
+            await evening.play_visit()
+
+
 # A few games an evening, so that no test takes long.
 KINDS: dict[str, Callable[[Evening], Awaitable[None]]] = {
     "101": lambda evening: play(evening, ("101",), 20),
@@ -55,6 +83,8 @@ KINDS: dict[str, Callable[[Evening], Awaitable[None]]] = {
     "party": lambda evening: play(evening, PARTIES[:3]),
     "innings": lambda evening: play(evening, PARTIES[3:6]),
     "open_party": lambda evening: play(evening, PARTIES[6:]),
+    "killers": killers,
+    "wishes": wishes,
     **{f"last_round_of_{game}": slowly(game) for game in OPEN},
     "training": lambda evening: play(evening, tuple(DRILLS)[:5], 6),
     "checkouts": lambda evening: play(evening, tuple(DRILLS)[5:], 6),
@@ -104,6 +134,7 @@ async def test_two_boards_count_each_for_itself(
             (1, 2), two_boards, places.items(), strict=True
         )
     )
+    first.beside, second.beside = second, first
     for evening in (first, second):
         await evening.start(rng.choice(X01_GAMES))
     for _ in range(20):

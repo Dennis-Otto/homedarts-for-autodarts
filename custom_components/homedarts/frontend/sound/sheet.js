@@ -7,6 +7,7 @@
 import { SHEET_CSS } from "./css.js";
 import { DEMO } from "./demo.js";
 import { PAGE_OPTIONS, SOUND_PAGES } from "./pages.js";
+import { RuleBook } from "./rules.js";
 import { speedOf, watchFrames } from "./speed.js";
 import { spotIn, standsIn } from "./spot.js";
 
@@ -19,6 +20,7 @@ const HEARD = 500;
 const FIELDS = { voice: "ha-form-homedarts_voice", sayings: "ha-form-homedarts_sayings", speakers: "ha-form-homedarts_speaker" };
 const NOTHING = { mood: null, options: {}, everybody: true };
 
+const stepped = (volume, step) => Math.min(100, Math.max(LOWEST, volume + Number(step)));
 const all = (names, value) => Object.fromEntries(names.map((name) => [name, value]));
 const runKey = ({ id, version }) => `homedarts-look-${id}-${version}`;
 
@@ -31,6 +33,7 @@ function spokenBy(pack) {
 export class SoundSheet {
   constructor(card, tools) {
     Object.assign(this, { card, tools, page: "home", everywhere: true, sure: false, error: "", registry: null, fields: {}, missed: {}, asked: null, rows: [], focused: "", spot: null, top: 0, pending: {}, waiting: 0, told: "" });
+    this.rules = new RuleBook(this);
     this.host = document.createElement("div");
     this.host.className = "sound-host";
     const root = this.host.attachShadow({ mode: "open" });
@@ -52,7 +55,7 @@ export class SoundSheet {
     this.dialog.addEventListener("cancel", (event) => {
       if (this.page === "home") return;
       event.preventDefault();
-      this.open("home");
+      this.do_up();
     });
     this.dialog.addEventListener("close", () => !this.away && this.end());
     window.addEventListener("homedarts-sound", this.draw);
@@ -149,6 +152,19 @@ export class SoundSheet {
     return Math.round(this.card._caller.volume * 100);
   }
 
+  // The music of the look: whether this screen can play it, what holds for it, and whether one hears it now.
+  get tuneful() {
+    return this.card._showtime.tuneful;
+  }
+
+  get music() {
+    return this.tools.musicOf(this.card._config);
+  }
+
+  get sounds() {
+    return this.music.on && this.tools.callerAudio.unlocked && !this.card._caller.told.muted;
+  }
+
   // What holds for good: on every screen, or on this one.
   lasting(everywhere = this.page !== "home" && this.everywhere) {
     const { card, tools, pending } = this;
@@ -185,11 +201,11 @@ export class SoundSheet {
     return `${this.t(`sayings_${children ? "nice" : cheek}`)} · ${this.t(`sayings_${often}`)}`;
   }
 
+  // The calls that are on, so that somebody who looks for one finds where they are switched.
   callsWords(names) {
     const config = this.lasting();
-    const wanted = names.filter((name) => config[name]);
-    if (!wanted.length) return this.t("moments_off");
-    return wanted.length === names.length ? this.t("sound_calls_all") : this.t("sound_calls_some", { count: wanted.length, all: names.length });
+    const wanted = names.filter((name) => ![undefined, false, "off"].includes(config[name]));
+    return wanted.map((name) => this.t(`sound_${name}`)).join(" · ") || this.t("moments_off");
   }
 
   momentsWords() {
@@ -297,11 +313,12 @@ export class SoundSheet {
     Object.assign(this, { focused: event.target.dataset.key ?? "", spot: event.composedPath()[0] });
   }
 
-  // What the page goes by: another choice, another user, and what the speakers do.
+  // What the page goes by: another choice, another user, what the speakers do, and the music of a look that has
+  // just come.
   get news() {
-    const { admin, household, speaks } = this;
-    const { gone, told: { chosen, names, muted, on } } = this.card._caller;
-    return JSON.stringify([admin, household, speaks, gone, chosen, names, muted, on]);
+    const { admin, household, rules, sounds, speaks, tuneful } = this;
+    const { gone, slow, told: { chosen, names, muted, on } } = this.card._caller;
+    return JSON.stringify([admin, household, speaks, tuneful, sounds, gone, slow, chosen, names, muted, on, rules.board]);
   }
 
   // The card has news, or the speakers of the board: only some of it changes this page.
@@ -309,6 +326,7 @@ export class SoundSheet {
     // A game that starts is no example to look at.
     if (this.card._tries?.states && this.plays) this.do_back();
     for (const field of Object.values(this.fields)) field.hass = this.card._hass;
+    if (this.page === "rules") this.rules.follow();
     if (this.drawn !== this.news) this.draw();
   }
 
@@ -329,12 +347,12 @@ export class SoundSheet {
     Object.assign(this, { told, drawn: this.news });
     this.rows = this.page === "look" ? this.settings() : [];
     this.dialog.classList.toggle("wide", Boolean(wide));
-    const back = this.page === "home" ? "" : `<button type="button" class="round back" data-do="open" data-value="home" data-key="back" aria-label="${this.t("sound_back")}">‹</button>`;
+    const back = this.page === "home" ? "" : `<button type="button" class="round back" data-do="up" data-key="back" aria-label="${this.t("sound_back")}">‹</button>`;
     root.querySelector(".bar").innerHTML =
       `${back}<h2 id="sound-title">${this.t(title)}</h2>` +
       `<button type="button" class="round" data-do="close" data-key="close" aria-label="${this.t("sound_close")}">✕</button>`;
-    // No mood changes the speakers.
-    const mood = household.mood && !["home", "speakers"].includes(this.page) ? `<p class="note">${this.t("sound_mood_first", { mood: this.tools.translate(this.card._hass, `sound_${household.mood}`) })}</p>` : "";
+    // No mood changes the speakers, and the house rules say themselves whether they rest.
+    const mood = household.mood && !["home", "rules", "speakers"].includes(this.page) ? `<p class="note">${this.t("sound_mood_first", { mood: this.tools.translate(this.card._hass, `sound_${household.mood}`) })}</p>` : "";
     const error = this.error ? `<p class="error" role="alert">${this.html(this.error)}</p>` : "";
     root.querySelector(".page").innerHTML = error + mood + draw(this);
     const field = this.field();
@@ -351,7 +369,7 @@ export class SoundSheet {
     const key = keys.find(({ dataset }) => dataset.key === this.focused) ?? keys[0];
     key.focus({ preventScroll: true });
     // Whoever types goes on where they were.
-    if (key.type === "text" && spot?.dataset.key === this.focused) key.setSelectionRange(spot.selectionStart, spot.selectionEnd);
+    if (["text", "textarea"].includes(key.type) && spot?.dataset.key === this.focused) key.setSelectionRange(spot.selectionStart, spot.selectionEnd);
   };
 
   // The voice and the sayings have their fields already, those of the editors.
@@ -372,6 +390,8 @@ export class SoundSheet {
     const focused = page === "home" ? `open ${this.page}` : "back";
     Object.assign(this, { page, everywhere: !own, sure: false, error: "", focused });
     if (page === "look") this.seek();
+    this.rules.leaves();
+    if (page === "rules") this.rules.opens();
     this.draw();
     this.dialog.scrollTop = 0;
   }
@@ -401,8 +421,19 @@ export class SoundSheet {
     this.open(page);
   }
 
+  // One step back: some pages have more than one.
+  do_up() {
+    if (this.page !== "rules" || !this.rules.back()) this.open("home");
+  }
+
   do_back() {
     this.back?.();
+  }
+
+  // What a button of the house rules does, with the rule, the event or the words that it is about.
+  do_rule(value) {
+    const [what, which] = value.split(" ");
+    this.rules[what](which);
   }
 
   do_where(value) {
@@ -423,12 +454,28 @@ export class SoundSheet {
     this.draw();
   }
 
-  do_volume(step) {
-    const volume = Math.min(100, Math.max(LOWEST, this.volume + Number(step)));
+  do_caller_volume(step) {
+    const volume = stepped(this.volume, step);
     this.tools.chooseHere(this.card._deviceId, { caller_volume: volume });
     clearTimeout(this.hearing);
     // It is that of this screen, and the speakers have their own.
     if (this.speaks && !this.aloud) this.hearing = setTimeout(() => this.card._caller.greet(), HEARD);
+    this.draw();
+  }
+
+  // It is one sound for this device, which the tap unlocks. Whoever has the caller off gets the music without him.
+  do_music() {
+    const { card, sounds, speaks, tools } = this;
+    const alone = !sounds && !speaks && card._config.caller;
+    if (!sounds) tools.sampleMusic();
+    tools.chooseHere(card._deviceId, { music: !sounds, ...(alone ? { caller: false } : {}) });
+    if (!sounds && !tools.callerAudio.unlocked) tools.switchSound(true);
+    this.draw();
+  }
+
+  do_music_volume(step) {
+    this.tools.sampleMusic();
+    this.tools.chooseHere(this.card._deviceId, { music_volume: stepped(this.music.volume, step) });
     this.draw();
   }
 
@@ -457,6 +504,7 @@ export class SoundSheet {
   changed({ name, type, value, checked, dataset }) {
     this.focused = dataset.key;
     if (name === "everybody") this.keep({ everybody: checked });
+    else if (this.page === "rules") this.rules.changed({ name, checked });
     else if (dataset.setting) this.set(dataset.setting, type === "checkbox" ? checked : value);
     else if (PAGE_OPTIONS[this.page]?.includes(name)) this.choose(name, type === "checkbox" ? checked : value);
   }
@@ -476,7 +524,9 @@ export class SoundSheet {
   }
 
   // The number beside a slider goes with the finger, before anything is chosen.
-  slides({ type, value, dataset, previousElementSibling: words }) {
+  slides(target) {
+    const { type, value, dataset, previousElementSibling: words } = target;
+    if (["rule text", "rule points"].includes(target.name)) this.rules.typed(target);
     if (type !== "range") return;
     const row = this.rows.find(({ id }) => id === dataset.setting);
     words.querySelector("output").textContent = this.number(value, row);
@@ -600,6 +650,7 @@ export class SoundSheet {
 
   end() {
     clearTimeout(this.hearing);
+    this.rules.leaves();
     window.removeEventListener("homedarts-sound", this.draw);
     this.registry?.watchers.delete(this.draw);
     this.host.remove();

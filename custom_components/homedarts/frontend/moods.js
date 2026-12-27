@@ -19,6 +19,7 @@ export const HOUSE_OPTIONS = {
   call_checkouts: isSwitch,
   call_results: isSwitch,
   call_match: isSwitch,
+  call_turn: isSwitch,
   call_sayings: isSwitch,
   call_sounds: isSwitch,
   call_show: isSwitch,
@@ -37,8 +38,9 @@ export const HOUSE_OPTIONS = {
 export const SKIN_SETTINGS = /^skin_[a-z][a-z0-9-]{1,31}$/;
 const SETTING = /^[a-z][a-z0-9_]{0,63}$/;
 const isSetting = (value) => isSwitch(value) || isText(value) || Number.isFinite(value);
-// And what is for one screen alone: whether the caller speaks there, and how loud.
-const SCREEN_OPTIONS = { ...HOUSE_OPTIONS, caller: isSwitch, caller_volume: Number.isFinite };
+// And what is for one screen alone: whether the caller speaks there, whether its look has music, and how loud
+// each of them is.
+const SCREEN_OPTIONS = { ...HOUSE_OPTIONS, caller: isSwitch, caller_volume: Number.isFinite, music: isSwitch, music_volume: Number.isFinite };
 
 // What a mood changes for the evening. Whoever has no use for something doesn't get it with a mood.
 const isOff = (value) => value === false || value === "off";
@@ -47,7 +49,7 @@ export const EVENING_MOODS = {
   calm: (config) => ({
     tricks: "off",
     moments: momentsOf(config) === "off" ? "off" : "light",
-    ...Object.fromEntries(["moments_sound", "tension", "call_sounds", "call_show", "call_sayings"].map((name) => [name, false])),
+    ...Object.fromEntries(["moments_sound", "music", "tension", "call_sounds", "call_show", "call_sayings"].map((name) => [name, false])),
   }),
   children: () => ({ teasing: false }),
 };

@@ -32,6 +32,7 @@ export const freeVoice = (Base) =>
     // Another description isn't the one that somebody has copied. Nothing is drawn here: they are
     // typing.
     _typed(field) {
+      super._typed(field);
       if (field !== "words" || !this._copied) return;
       this._copied = false;
       this.shadowRoot.querySelector(".copied")?.remove();
@@ -39,13 +40,14 @@ export const freeVoice = (Base) =>
       this._drawn = null;
     }
 
-    // Leads to what is there already, further down.
-    _leadTo({ to }) {
-      this._focusOn(to);
+    // Leads to the voices that are there already.
+    _leadTo({ index }) {
+      this._goTo(index, `sample ${index}`);
     }
 
     // One tap opens it, and another one leaves it open.
     async _inventOne({ index }) {
+      this._engineInView = this._engines[index].engine;
       if (!this._isAdding(this._engines[index].engine, "make")) await this._add({ index, way: "make" });
       this._focusOn("words");
     }
@@ -69,7 +71,7 @@ export const freeVoice = (Base) =>
 
     // -- the picture -------------------------------------------------------------
 
-    _freePart() {
+    _freePart(titled = true) {
       const code = this._asksFor();
       const ready = this._checked.some(({ language: spoken }) => spoken.startsWith(code));
       const way = (title, words, does, box = "") =>
@@ -79,13 +81,13 @@ export const freeVoice = (Base) =>
         way("voice_free_piper", "voice_free_piper_hint", this._toPiper()),
         way("voice_free_own", "voice_free_own_hint", ...this._toOwn()),
       ];
-      return `<h3>${escapeHtml(this._t("voice_free"))}</h3><p>${escapeHtml(this._t("voice_free_hint"))}</p>${ways.filter(Boolean).join("")}`;
+      return `${titled ? `<h3>${escapeHtml(this._t("voice_free"))}</h3>` : ""}<p>${escapeHtml(this._t("voice_free_hint"))}</p>${ways.filter(Boolean).join("")}`;
     }
 
     _toPiper() {
       const index = this._engines.findIndex(({ at_home: atHome }) => atHome);
       if (index < 0) return this._link("voice_free_piper_get", this._piper());
-      return this._button("_leadTo", "voice_free_piper_pick", "free piper", { to: `sample ${index}` });
+      return this._button("_leadTo", "voice_free_piper_pick", "free piper", { index });
     }
 
     // Whoever has connected ElevenLabs already invents one right here.

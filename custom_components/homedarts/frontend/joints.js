@@ -35,6 +35,14 @@ export function nameSound(name, mood, goesOn, has) {
   return keys.find(has) ?? null;
 }
 
+// The sound of when an evening was, such as "last Friday", beside what is said in a mood: a voice with
+// moods has a calm one and a lively one, every other voice one for all.
+export function timeSound(key, mood, has) {
+  const [calm, lively] = [`when_${key}`, `when_${key}_warm`];
+  const keys = ["calm", "whisper"].includes(TONE_OF[mood]) ? [calm, lively] : [lively, calm];
+  return keys.find(has) ?? calm;
+}
+
 // Every sound that a name can have, the plain one first.
 export function nameSounds(name) {
   const key = soundName(name);

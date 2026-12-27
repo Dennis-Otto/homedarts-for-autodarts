@@ -109,7 +109,7 @@ test("every language has every word of the page, and every option has its name",
   for (const [lang, words] of Object.entries(SOUND_WORDS)) {
     assert.deepEqual(Object.keys(words), Object.keys(SOUND_WORDS.en), lang);
     for (const [key, word] of Object.entries(words)) assert.ok(word && word.length < 130, `${lang} ${key}`);
-    for (const key of ["sound_mood_first", "sound_trying", "sound_by", "sound_calls_some"]) {
+    for (const key of ["sound_mood_first", "sound_trying", "sound_by"]) {
       assert.deepEqual(words[key].match(/\{\w+\}/g).sort(), SOUND_WORDS.en[key].match(/\{\w+\}/g).sort(), `${lang} ${key}`);
     }
   }
@@ -180,6 +180,60 @@ test("everybody switches the caller and its volume for this screen, also where t
   assert.equal(callerAudio.unlocked, false);
   await tap("softer");
   assert.deepEqual([card._config.caller_volume, asked], [90, []]);
+});
+
+const TUNE = { pieces: [{ bpm: 120, parts: { full: "full.mp3" } }] };
+
+test("the music of a look has a switch and a volume of its own, for this screen", async (t) => {
+  t.after(skins({ id: "tuned", music: TUNE }));
+  assert.doesNotMatch((await board()).words(), /Music/, "the standard look has none");
+  document.body.innerHTML = "";
+  const { card, tap, key, root, words, sounds } = await board({ config: { skin: "tuned", caller: true }, admin: false, speaker: CELLAR });
+  await settle();
+  sounds({ on: false, chosen: false, names: [] });
+  assert.match(words(), /Caller is off .* music Music is off − \+ Volume 70%/);
+  const built = card._el;
+  // The tap unlocks the sound of this device. Who had the caller off hears the music alone.
+  await tap("music");
+  assert.deepEqual([callerAudio.unlocked, screenChoices(DEVICE)], [true, { music: true, caller: false }]);
+  assert.match(words(), /Caller is off .* Music is on/);
+  assert.equal(key("music").getAttribute("aria-pressed"), "true");
+  await tap("caller");
+  assert.match(words(), /Caller is on .* Music is on/);
+  assert.notEqual(card._el, built);
+  // The card stays as it is while somebody finds the right volume.
+  const same = card._el;
+  // They hear it at once, though nobody has thrown yet: with the switch, and with each step of the volume.
+  const { conductor } = card._showtime.show;
+  assert.equal(conductor.lead.course.sampled, Date.now());
+  conductor.lead.course.sampled = 0;
+  await tap("music louder");
+  for (let taps = 0; taps < 4; taps += 1) await tap("music louder");
+  const shown = root.querySelector("progress[aria-label='Volume of the music']");
+  assert.deepEqual([card._config.music_volume, shown.value, card._config.caller_volume], [100, 100, 100]);
+  assert.deepEqual([conductor.lead.volume, conductor.lead.course.sampled], [100, Date.now()]);
+  for (let taps = 0; taps < 12; taps += 1) await tap("music softer");
+  assert.equal(card._config.music_volume, 10);
+  assert.equal(conductor.lead.volume, 10);
+  await tap("music");
+  assert.deepEqual([card._config.music, callerAudio.unlocked, card._el === same, conductor.lead], [false, true, true, null]);
+  assert.match(words(), /Caller is on .* Music is off/);
+  await tap("music");
+  assert.equal(screenChoices(DEVICE).caller, true, "the caller speaks on");
+  // Somebody mutes the speakers of the board, and with them everything that this screen plays.
+  sounds({ muted: true });
+  assert.match(words(), /Music is off/);
+});
+
+test("a calm evening has no music, and nobody switches it on until the mood ends", async (t) => {
+  t.after(skins({ id: "tuned", music: TUNE }));
+  callerAudio.unlocked = true;
+  const { card, key, words, tap } = await board({ config: { skin: "tuned", music: true } });
+  assert.match(words(), /Music is on/);
+  await tap("mood calm");
+  assert.deepEqual([card._config.music, key("music").disabled], [false, true]);
+  await tap("mood usual");
+  assert.deepEqual([card._config.music, key("music").disabled], [true, false]);
 });
 
 test("the caller of a page whose films have their sound says at once that it is on", async () => {
@@ -304,7 +358,7 @@ test("everybody chooses for good, unless an administrator keeps that", async () 
 
 test("an option holds on all screens or on this one alone", async () => {
   const { tap, pick, asked, card, key, words } = await board({ config: { tricks: "rare" } });
-  assert.match(words(), /Effects Celebrate with: .* Look Standard .* Calls All of them/);
+  assert.match(words(), /Effects Celebrate with: .* Look Standard .* Calls Visits · What is left · Game shot · Legs › 📻/u);
   await tap("open effects");
   assert.equal(key("tricks rare").checked, true);
   await pick("tricks off");
@@ -323,12 +377,30 @@ test("an option holds on all screens or on this one alone", async () => {
   assert.match(words(), /Effects Nothing ›/);
   await tap("open calls");
   for (const name of ["call_scores", "call_checkouts"]) await pick(name);
+  // Nobody hears whose turn it is before somebody wants it.
+  assert.equal(key("call_turn").checked, false);
+  await pick("call_turn");
+  assert.deepEqual(asked.at(-1).options, { call_turn: true });
   await tap("back");
-  assert.match(words(), /Calls 2 of 4/);
+  assert.match(words(), /Calls Game shot · Legs · Who throws next › 📻/u);
   await tap("open calls");
-  for (const name of ["call_results", "call_match"]) await pick(name);
+  for (const name of ["call_results", "call_match", "call_turn"]) await pick(name);
   await tap("back");
   assert.match(words(), /Calls Nothing/);
+});
+
+test("where a speaker is over three seconds late, the switch for whoever throws next says who says it", async () => {
+  const speaker = { ...CELLAR, delay: 3500 };
+  const { tap, key, sounds } = await board({ config: { caller: true }, speaker });
+  await tap("open calls");
+  const words = () => key("call_turn").closest("label").textContent;
+  assert.match(words(), /^Call who throws nextThe speaker is over 3 seconds late, so only a screen with sound says it\.$/);
+  assert.equal(key("call_match").closest("label").querySelector("small"), null);
+  for (const quick of [{ delay: 3000 }, { on: false }]) {
+    sounds(quick);
+    await settle();
+    assert.equal(words(), "Call who throws next");
+  }
 });
 
 test("a page opens where this screen has something of its own", async () => {

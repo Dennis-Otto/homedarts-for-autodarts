@@ -46,18 +46,20 @@ const SAYINGS = [
   { id: "en_bust_02", moment: "bust", cheek: "unfiltered", mood: "annoyed", say: "Damn <it>." },
   { id: "en_wait_01", moment: "wait", cheek: "cheeky", mood: "whisper", say: "{name}! Phone down." },
 ];
-const SETTINGS = { often: "sometimes", cheek: "nice", children: false, spared: ["Kim"], banned: ["en_bust_02"] };
+const SETTINGS = { often: "sometimes", cheek: "nice", children: false, spared: ["Kim"], banned: ["en_bust_02"], memory: { tells: true, spared: ["Lea"], forgotten: null } };
+const WHEN = { friday: "last Friday" };
 const GAME = { platform: "homedarts", translation_key: "practice_game" };
 const PRACTICE = { entity_id: "sensor.practice", platform: "homedarts", translation_key: "practice_remaining", device_id: DEVICE };
 const PROFILES = { entity_id: "sensor.players", platform: "homedarts", translation_key: "player_profiles" };
 
-async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"x\""], refuse = null, pack = null, settings = SETTINGS, sayings = SAYINGS, areas, mood = null, before = false } = {}) {
+async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"x\""], refuse = null, pack = null, settings = SETTINGS, sayings = SAYINGS, areas, mood = null, before = false, evenings = 12, admin = true } = {}) {
   const asked = [];
   let kept = structuredClone(settings);
   const evening = { mood };
   const practice = () => ({ state: "unknown", attributes: { household: { mood: evening.mood, sayings: { children: kept.children } } } });
   const hass = {
     ...makeHass(),
+    user: { is_admin: admin },
     entities: {
       ...Object.fromEntries(boards.map((id, index) => [`select.${index}`, { ...GAME, entity_id: `select.${index}`, device_id: id }])),
       ...(players.length ? { [PROFILES.entity_id]: PROFILES } : {}),
@@ -74,10 +76,12 @@ async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"
       // As the board does: while children play along, it tells no others, and nobody asks for them.
       const nice = kept.children || evening.mood === "children";
       const told = sayings.filter(({ cheek }) => cheek === "nice" || !nice);
-      if (message.type === "homedarts/sayings" && before) return { language: "en", settings: kept, sayings };
-      if (message.type === "homedarts/sayings") return { language: "en", settings: kept, nice, more: sayings.length - told.length, sayings: told };
+      if (message.type === "homedarts/sayings" && before) return { language: "en", settings: kept, evenings, when: WHEN, sayings };
+      if (message.type === "homedarts/sayings") return { language: "en", settings: kept, nice, more: sayings.length - told.length, evenings, when: WHEN, sayings: told };
       if (nice && !("children" in message) && (message.cheek ?? "nice") !== "nice") throw new Error("Only the nice ones");
-      const { type, device_id: _, spared = {}, banned = {}, ...rest } = message;
+      const { type, device_id: _, spared = {}, banned = {}, tells, silent = {}, forget, ...rest } = message;
+      const names = [...new Set([...kept.memory.spared, ...Object.keys(silent)])].filter((name) => silent[name] !== false);
+      kept.memory = { tells: tells ?? kept.memory.tells, spared: names, forgotten: forget ? "now" : null };
       kept = { ...kept, ...rest };
       kept.spared = [...new Set([...kept.spared, ...Object.keys(spared)])].filter((name) => spared[name] !== false);
       kept.banned = [...new Set([...kept.banned, ...Object.keys(banned)])].filter((id) => banned[id] !== false);
@@ -233,6 +237,12 @@ test("a voice without sayings says so", async () => {
   const pack = (key) => ({ recorded: true, sounds: { [key]: [`/media/v/mine/${key}.mp3`] } });
   const { element, hass } = await picker({ context, pack: pack("180") });
   assert.match($(element, ".box").textContent, /^This voice has no sayings yet/);
+  // The dialogues of two commentators are none that anybody hears.
+  hass.callWS = async ({ type }) => (type === "homedarts/voice_pack" ? pack("say_en_duo_next_01_1") : { language: "en", settings: SETTINGS, sayings: SAYINGS });
+  element.context = { ...context, pack: "talks" };
+  await settle();
+  await settle();
+  assert.match($(element, ".box").textContent, /^This voice has no sayings yet/);
   // Another voice is asked again, and one that nobody knows is that of the browser.
   hass.callWS = async ({ type }) => (type === "homedarts/voice_pack" ? pack("say_en_bust_01") : { language: "en", settings: SETTINGS, sayings: SAYINGS });
   element.context = { ...context, pack: "other" };
@@ -254,7 +264,7 @@ test("the list stays open, and the focus where it was", async () => {
   assert.equal($(element, "details").open, true);
   assert.equal(element.shadowRoot.activeElement.value, "en_bust_01");
   // By its moments, with the level of those that aren't for everybody, and no markup of the words.
-  assert.deepEqual($$(element, "h5").map((one) => one.textContent), ["Bust", "It's their turn, and nobody throws"]);
+  assert.deepEqual($$(element, "details h5").map((one) => one.textContent), ["Bust", "It's their turn, and nobody throws"]);
   assert.deepEqual($$(element, "li").map((one) => one.textContent), ["As you were.", "Damn <it>.No filter", "Alex! Phone down.Cheeky"]);
   assert.equal($$(element, "li .off").length, 2);
   element.remove();
@@ -323,6 +333,67 @@ test("each level has a sample, but swearing only where somebody has allowed it",
   await settle();
   await settle();
   assert.deepEqual(heard.map(([words]) => words), ["As you were."]);
+  element.remove();
+});
+
+test("whoever doesn't want to hear of earlier evenings says so", async () => {
+  const { element, asked, changes, picked } = await picker();
+  const part = () => $$(element, ".part").find((one) => one.textContent.includes("What he remembers"));
+  assert.match(part().textContent, /Evenings he remembers: 12/);
+  assert.deepEqual([picked("tells"), picked("silent")], [["on"], ["Lea"]]);
+  // Everybody with a profile, and whoever has a switch already.
+  assert.deepEqual($$(element, '[name="silent"]').map(({ value }) => value), ["O'Hara \"x\"", "Sam", "Lea"]);
+  await changes("silent", "Sam");
+  await changes("silent", "Lea", false);
+  assert.deepEqual(picked("silent"), ["Sam"]);
+  await changes("tells", "on", false);
+  // Without any of them, nobody needs a switch of their own.
+  assert.equal($$(element, '[name="silent"]').length, 0);
+  assert.deepEqual(asked.map(({ type, device_id: device, ...change }) => change), [{ silent: { Sam: true } }, { silent: { Lea: false } }, { tells: false }]);
+  element.remove();
+  const { element: nobody } = await picker({ players: [], settings: { ...SETTINGS, memory: { ...SETTINGS.memory, spared: [] } } });
+  assert.equal($$(nobody, '[name="silent"]').length, 0);
+  assert.equal($(nobody, '[name="tells"]').checked, true);
+  nobody.remove();
+  // After an update and before the restart, the integration knows of no memory.
+  const { memory: _, ...before } = SETTINGS;
+  const { element: older } = await picker({ settings: before });
+  assert.equal($$(older, '[name="tells"]').length, 0);
+  assert.equal($$(older, '[name="spared"]').length > 0, true);
+  older.remove();
+});
+
+test("an administrator has him forget the evenings, and is asked before", async () => {
+  const { element, asked } = await picker();
+  const tap = async (value) => {
+    $(element, `[data-forget="${value}"]`).click();
+    await settle();
+  };
+  await tap("ask");
+  assert.match($(element, "[role=alert]").textContent, /calendar and the statistics stay/);
+  assert.equal($(element, '[data-forget="ask"]'), null);
+  await tap("no");
+  assert.equal($(element, "[role=alert]"), null);
+  assert.equal(asked.length, 0);
+  await tap("ask");
+  await tap("yes");
+  assert.deepEqual(asked, [{ type: "homedarts/set_sayings", device_id: DEVICE, forget: true }]);
+  assert.match(element.shadowRoot.textContent, /Evenings he remembers: 0/);
+  // There is nothing left to forget.
+  assert.equal($(element, "[data-forget]"), null);
+  element.remove();
+  const { element: other } = await picker({ admin: false });
+  assert.equal($(other, "[data-forget]"), null);
+  other.remove();
+});
+
+test("an example of an earlier evening has a day and a number", async () => {
+  const sayings = [{ id: "en_host_match_40", moment: "host_match", cheek: "nice", mood: "calm", say: "{when}, {name} beat {other}, {row} times." }];
+  const { element } = await picker({ sayings });
+  assert.equal($(element, "li").textContent, "Last Friday, Alex beat Sam, 4 times.");
+  $(element, "[data-sample]").click();
+  for (let turn = 0; turn < 3; turn += 1) await settle();
+  assert.equal(heard.at(-1)[0], "Last Friday, O'Hara \"x\" beat Sam, 4 times.");
   element.remove();
 });
 

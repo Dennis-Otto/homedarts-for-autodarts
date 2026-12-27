@@ -367,11 +367,13 @@ test("what a visitor chooses on the page of sound and show lies over the recordi
   const entities = { "sensor.rest": { entity_id: "sensor.rest", translation_key: "practice_remaining" } };
   let shown = 0;
   const household = new Household(entities);
-  const states = { "sensor.rest": { state: "501", attributes: { game: "501" } }, "sensor.other": { state: "1", attributes: {} } };
+  const states = { "sensor.rest": { state: "501", attributes: { game: "501", house_rules: { hold: 0, changes: 0 } } }, "sensor.other": { state: "1", attributes: {} } };
   const hass = () => hassOf({ states }, { entities, devices: {}, language: "en", dark: false, timeZone: "UTC", notice() {}, household });
   const usual = hass().states["sensor.rest"];
   assert.equal(hass().states["sensor.rest"], usual);
   assert.deepEqual([usual.state, usual.attributes.game, usual.attributes.household.mood], ["501", "501", null]);
+  // Nobody keeps house rules here, so the page has no row for them, which would only say that something went wrong.
+  assert.equal(usual.attributes.house_rules, null);
   const choose = (change) => hass().callWS({ type: "homedarts/set_household", device_id: "demo-board", ...change });
   await choose({ mood: "calm" });
   household.changed = () => shown++;

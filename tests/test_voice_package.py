@@ -568,6 +568,7 @@ def test_a_recipe_from_elsewhere_says_nothing_of_its_own():
                 "180": Sound("180!"),
                 "alex": Sound("Alex"),
                 "26": Sound("x" * 301),
+                "45": Sound("45", by="x" * 299),
             },
         )
     )

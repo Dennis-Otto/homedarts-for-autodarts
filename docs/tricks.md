@@ -21,11 +21,11 @@ You need to do nothing for it: it works in every game, on phone, tablet and TV, 
 - **At most one for a visit,** and only after its last dart. A greater moment comes without one: a leg, 140 or more, or a player who is knocked out.
 - **One in twenty comes in gold,** as large as the scoreboard and with stars around it. Lucky you.
 - **Some gags grow** with the evening: the second 26 is no longer the same breakfast as the first, whoever throws it, and more darts in the wall mean more plasters. Each of them is larger than the one before. An evening goes on over the matches and ends after six hours without a dart.
-- **With the sound on,** each has a tune of a second. The loudspeaker for it appears beside the title of the scoreboard with the first trick; with the caller, *Caller* is the button for both.
+- **With the sound on,** each has a tune of a second. The button for it, *Menu → Sound*, comes with the first trick; with the caller, *Menu → Caller* is the button for both.
 - **Where a device asks for less motion,** the sticker stands still, and leaves the scores just as early.
 - **Over a stream** there is none, unless you set `tricks` for the overlay itself. Then it comes in the layout *full* alone, and nothing goes dark over the video.
 
-A [skin](skins.md) can have pictures of its own for the tricks. Where it has none, the sticker shows, but never in place of what the skin has for the points.
+A [skin](skins.md) can have pictures of its own for the tricks. Where it has none, the sticker shows, but never in place of what the skin has for the points. It then rests where the skin [has room for it](skins.md#settings-fonts-and-files), or in the middle at the bottom.
 
 ## How often
 

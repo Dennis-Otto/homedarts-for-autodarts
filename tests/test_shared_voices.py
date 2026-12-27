@@ -1086,6 +1086,12 @@ async def test_a_free_voice_of_piper_goes_with_its_sounds(
         file: Sound(f"{file}!", audio=checksum(mp3(file)) if file != "150" else None)
         for file in files
     }
+    # Two dialogues, the second one as another voice has said it.
+    for turn, whose in ((1, THORSTEN), (2, "de_DE-eva_k-x_low")):
+        file = f"say_de_duo_between_01_{turn}"
+        (folder / f"{file}.mp3").write_bytes(mp3(file))
+        said = Sound("Aha.", audio=checksum(mp3(file)), by=f"wyoming {whose}")
+        known[file] = said
     recipe = Recipe("wyoming", "Thorsten", sounds=known)
     voice = Voice(ENGINE, "de-DE", THORSTEN)
     remember(folder, Mark(voice, {"alex": "alex"}, await async_home(hass), recipe))
@@ -1096,11 +1102,11 @@ async def test_a_free_voice_of_piper_goes_with_its_sounds(
     origin = await origin_of(client, "Thorsten")
     assert (origin["sounds"], origin["private"]) == (True, False)
     answer = await share(client, "Thorsten", licence="CC-BY-4.0")
-    assert (answer["result"]["calls"], answer["result"]["left"]) == (1, 4)
+    assert (answer["result"]["calls"], answer["result"]["left"]) == (2, 5)
     card, sounds = await packed(hass_client, answer)
     assert (card.licence, card.credit) == ("CC0-1.0", "Thorsten Müller, Thorsten-Voice")
     assert (card.voice, card.engine, card.author) == (THORSTEN, "wyoming", "Kim")
-    assert sounds.keys() == {"180.mp3", RECIPE}
+    assert sounds.keys() == {"180.mp3", "say_de_duo_between_01_1.mp3", RECIPE}
     assert (
         "alex" not in sounds[RECIPE].decode() and ENGINE not in sounds[RECIPE].decode()
     )

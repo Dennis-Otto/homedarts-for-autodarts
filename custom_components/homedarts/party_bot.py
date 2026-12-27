@@ -409,8 +409,9 @@ def ending(party: PartyGame) -> bool:
     if isinstance(party, OpenGame) and party.nearly_over:
         return True
     if isinstance(party, Killer):
-        # Somebody has one life left, or is out already.
-        return min(party.lives) <= 1
+        # Somebody has one life left, or is out already, and hasn't just gone home.
+        seats = enumerate(party.lives)
+        return min(lives for seat, lives in seats if seat not in party.gone) <= 1
     if isinstance(party, Gotcha):
         return min(map(party.left, party.points)) <= HIGHEST[DOUBLE]
     if isinstance(party, RoundTheWorld):

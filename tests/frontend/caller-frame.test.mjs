@@ -175,10 +175,87 @@ test("the sounds that a card may need come ahead, the likeliest first, and none 
   const ahead = (options, mode = "x01") =>
     soundsAhead(pack, { mode, seats: [{ name: " Alex " }, { name: null }] }, options).map((urls) => urls.map((url) => url.slice(7, -4)).join());
   assert.deepEqual(ahead({}), ["alex", "busted", "60,60+2", "0", "5", "yr_40", "gameshot_l1_n"]);
-  for (const options of [{ call_darts: "bed" }, { call_route: true }, { call_target: true }]) {
+  for (const options of [{ call_darts: "score" }, { call_route: true }, { call_target: true }]) {
     assert.deepEqual(ahead(options).slice(0, 4), ["alex", "busted", "t20", "60,60+2"]);
   }
+  // A dart in a single is its name, or its number in a pack without that. The bare numbers are for a route and a target.
+  for (const key of ["s5", "s7", "single_7", "single_8"]) pack.sounds.set(key, [`/media/${key}.mp3`]);
+  assert.deepEqual(ahead({ call_darts: "bed" }).slice(1, 7), ["busted", "s5", "single_7", "single_8", "t20", "60,60+2"]);
+  assert.deepEqual(ahead({ call_darts: "bed", call_route: true }).slice(1, 8), ["busted", "s5", "single_7", "single_8", "s7", "t20", "60,60+2"]);
+  assert.deepEqual(ahead({ call_target: true }).slice(1, 5), ["busted", "s5", "s7", "t20"]);
+  assert.ok(!ahead({}).includes("single_7"));
   assert.deepEqual(ahead({}, "cricket"), ["alex", "busted", "0", "marks_3", "gameshot_l1_n"]);
   assert.deepEqual(ahead({}, "party"), ["alex", "busted", "60,60+2", "0", "5", "gameshot_l1_n"]);
   assert.deepEqual(soundsAhead({ sounds: new Map() }, { mode: "x01", seats: [] }, {}), []);
+});
+
+// Whose turn it is --------------------------------------------------------------------------------
+
+test("with the switch on, whoever comes to the board hears their name, once and only where no other call has it", () => {
+  const calls = (before, after, options = {}) =>
+    callerCalls(before, after, { call_turn: true, ...options })
+      .filter(({ kind }) => ["turn", "require", "setup", "game_on", "target"].includes(kind))
+      .map((call) => callerText(call, en));
+  const alex = state();
+  const sam = (game = {}, more = {}) => state({ game: { player: 2, ...game }, previous: alex, ...more });
+  assert.deepEqual(calls(alex, sam()), ["Sam"]);
+  assert.deepEqual(calls(alex, sam(), { call_turn: false }), []);
+  assert.deepEqual(callerCalls(alex, sam(), {}), []);
+  // The board tells the same once more, a dart lands, and an undo brings somebody back.
+  assert.deepEqual(calls(sam(), sam()), []);
+  assert.deepEqual(calls(sam(), sam({ visit: ["T20"], remaining: 441 })), []);
+  assert.deepEqual(calls(alex, sam({ visit: ["T20"], remaining: 441 })), []);
+  assert.deepEqual(calls(sam(), alex), ["Alex"]);
+  // What somebody requires, or leaves, has the name already. Without those calls, it stands alone.
+  const requires = sam({ remaining: 79, route: ["T19", "D11"] });
+  assert.deepEqual(calls(alex, requires), ["Sam, you require 79"]);
+  assert.deepEqual(calls(alex, requires, { call_checkouts: false }), ["Sam"]);
+  const leaves = sam({ remaining: 182, setup: { leave: 32 } });
+  assert.deepEqual(calls(alex, leaves), ["Sam, leave yourself 32"]);
+  assert.deepEqual(calls(alex, leaves, { call_checkouts: false }), ["Sam"]);
+  // So has "Sam to throw first". Without the frame of the match, each leg begins with a name, also with
+  // that of whoever threw last, and so does the next match.
+  const second = state({ leg: 2, starter: 2, game: { player: 2 } });
+  assert.deepEqual(calls(alex, second), ["Sam to throw first. Game on!"]);
+  assert.deepEqual(calls(alex, second, { call_match: false }), ["Sam"]);
+  assert.deepEqual(calls(sam(), second, { call_match: false }), ["Sam"]);
+  assert.deepEqual(calls(sam(), sam({}, { match: 8 }), { call_match: false }), ["Sam"]);
+  // Nobody is up any more once it is decided, nor hears it before a dart that can win the match.
+  for (const over of [{ won: true }, { winner: 1 }, { draw: true }]) assert.deepEqual(calls(alex, sam(over)), []);
+  assert.deepEqual(calls(alex, sam({}, { stakes: "leg" })), ["Sam"]);
+  // The number alone at the end of a leg is one with a name then, but for the bot, which throws too soon for it.
+  const whispered = (game = {}, more = {}) => callerCalls(alex, sam({ remaining: 121, route: ["T20", "T11", "D14"], ...game }, more), { call_turn: true }).map((call) => callerText({ ...call, whisper: true }, en));
+  assert.deepEqual([whispered(), whispered({}, { stakes: "leg" }), whispered({}, { stakes: "match" })], [["Sam, 121"], ["Sam, 121"], ["121"]]);
+  assert.deepEqual(whispered({ scores: [PLAYERS[0], { player: 2, legs: 0, name: "Nora (Bot)", bot: true, botName: "Nora" }] }), ["121"]);
+  assert.deepEqual(calls(alex, sam({}, { stakes: "match" })), []);
+});
+
+test("whose turn it is comes in every game with several players, before what they aim at, and never alone", () => {
+  const calls = (before, after, options = {}) => callerCalls(before, after, { call_turn: true, ...options }).map((call) => callerText(call, en));
+  const idle = state({ mode: "idle", fresh: false });
+  const marks = legs(0, 0).map((one) => ({ ...one, marks: [] }));
+  for (const [mode, game] of [["cricket", { kind: "cricket", numbers: [], scores: marks }], ["party", { kind: "killer" }]]) {
+    const before = state({ mode, game });
+    assert.deepEqual(calls(before, state({ mode, game: { ...game, player: 2 }, previous: before })), ["Sam"], mode);
+  }
+  const shanghai = { kind: "shanghai", target: "3", needsPlayers: null };
+  const before = state({ mode: "party", game: shanghai });
+  assert.deepEqual(calls(before, state({ mode: "party", game: { ...shanghai, player: 2 }, previous: before }), { call_target: true }), ["Sam", "Target: 3"]);
+  // Somebody alone, in a match and in a training game, and the bull-off, in which nobody is up.
+  const alone = { scores: [PLAYERS[0]] };
+  assert.deepEqual(calls(idle, state({ game: alone }), { call_match: false }), []);
+  assert.deepEqual(calls(idle, state({ mode: "drill", game: { kind: "doubles", target: "D1" } })), []);
+  assert.deepEqual(calls(idle, state({ mode: "bulloff" })), []);
+  // Whoever has no name has a number, and the bot its first one.
+  const other = (one) => state({ game: { player: 2, scores: [PLAYERS[0], { player: 2, legs: 0, ...one }] } });
+  assert.deepEqual(calls(state(), other({ name: null })), ["Player 2"]);
+  assert.deepEqual(calls(state(), other({ name: "Nora (Bot)", bot: true, botName: "Nora" })), ["Nora"]);
+});
+
+test("two scoreboards of a board say once whom somebody else follows, whichever of them wants the names", () => {
+  const [before, after] = [state(), state({ game: { player: 2, remaining: 182, setup: { leave: 32 } } })];
+  const states = {};
+  const [one, other] = [true, false].map((call_turn) => callerCalls(before, after, { call_turn }));
+  assert.equal(unsaid("a board for names", states, one).length, 1);
+  assert.deepEqual(unsaid("a board for names", states, other), []);
 });

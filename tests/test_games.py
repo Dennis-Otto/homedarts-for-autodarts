@@ -60,6 +60,9 @@ class Reports:
     def rename(self, name, new_name):
         self.renamed.append((name, new_name))
 
+    def matches(self):
+        return []
+
 
 def takeout():
     """The darts are pulled: the board reports the takeout without darts."""

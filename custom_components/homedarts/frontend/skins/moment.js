@@ -38,7 +38,7 @@ const known = (answer) => {
 
 // `answer` is what moment() gave for an event. `about` holds what is asked of the look: the
 // state, ui, `styles(more)` of the skin, `guarded` for what the skin runs, `sound(name)` for the data of one of
-// its sounds, `change(size)` for what changed since, or that only the size did, and `complain(error)`.
+// its sounds, `band` its music, `change(size)` for what changed since, or that only the size did, and `complain(error)`.
 export function momentOf(answer, about) {
   if (answer === null || answer === undefined) return answer;
   const { html, over, ms, sound, best, heard } = known(answer);
@@ -70,7 +70,7 @@ export function momentOf(answer, about) {
 }
 
 // What a moment that lives gets, and what the stage gets of it. A fault in one of its frames ends it.
-function live(living, { state, ui, guarded, change, place, play }) {
+function live(living, { state, ui, guarded, change, band, place, play }) {
   let broken;
   const fault = new Promise((_, failed) => (broken = failed));
   let marked = false;
@@ -85,7 +85,7 @@ function live(living, { state, ui, guarded, change, place, play }) {
       return false;
     }
   };
-  const own = livingHelpers(ui, place.room, place.signal, run, { play, pace: place.pace });
+  const own = livingHelpers(ui, place.room, place.signal, run, { play, band, pace: place.pace });
   places.set(own, place);
   const made = guarded(() => living.mount(place.room, state, own)) ?? {};
   const update = (size = false) => {

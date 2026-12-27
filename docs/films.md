@@ -18,7 +18,7 @@ Without films, nothing changes: the scoreboard celebrates with its [glow and con
 
 You add films on the scoreboard itself, from a phone, a tablet or a computer. Home Assistant lets only an administrator do that, so sign in as one; the films then play for everybody.
 
-1. Open the scoreboard and tap **New game**. At the top, beside the full-screen button, a **film strip** shows: tap it. As soon as there is a film, the film strip stays there all the time.
+1. Open the scoreboard and tap **New game**. At the top right, tap **Menu → Films**, the one with the **film strip**. As soon as there is a film, it stays in the menu all the time.
 2. Below *Add a film*, choose **when** it plays, such as *180 points*, and **for** whom: *everybody* or one of your players.
 3. Tap **Choose a film or a picture** and pick one from your phone or computer. A clip of three to ten seconds fits best.
 4. The film appears in the list. **Tap it**, and it plays as it will in the game.
@@ -89,8 +89,8 @@ When two moments come at once, the greater one plays: the match before the leg, 
 
 Browsers play sound only after a tap. So a film starts silently until somebody tapped the sound button once:
 
-- **Without the caller:** the **loudspeaker** beside the film strip switches the sound of the films on and off.
-- **With the caller:** **Caller** is the button for both. While the caller speaks, the film gets quieter.
+- **Without the caller:** **Menu → Sound** switches the sound of the films on and off.
+- **With the caller:** **Menu → Caller** is the button for both. While the caller speaks, the film gets quieter.
 
 Two scoreboards of the same board on one page play the sound once.
 
@@ -104,7 +104,7 @@ A TV with a Chromecast shows the films through [Home Assistant Cast](scoreboard.
 
 ## Heartbeat before the last dart
 
-With *Heartbeat before a dart that can win* on, the edge of the scoreboard beats like a heart while the next dart can win the leg, the set or the match, more strongly for the match. With the sound on, you hear it as well: soft and deep on a television or a computer, brighter on a phone and a tablet, whose small speakers play nothing as deep as a heart. It is off until you switch it on.
+With *Heartbeat before a dart that can win* on, the edge of the scoreboard beats like a heart while the next dart can win the leg, the set or the match, more strongly for the match. With the sound on, you hear it as well: soft and deep on a television or a computer, brighter on a phone and a tablet, whose small speakers play nothing as deep as a heart. From a [speaker of your home](speakers.md#what-comes-from-there), it beats three times behind what somebody requires. It is off until you switch it on.
 
 ## A replay from a camera
 
@@ -174,7 +174,7 @@ While you enter darts [by hand](scoreboard.md#correct-and-enter-darts), a film c
 
 ## If a film doesn't play
 
-Tap the film strip on the scoreboard: a film that can't play says so in the list, and the film strip turns orange when a file needs a look.
+Tap **Menu → Films** on the scoreboard: a film that can't play says so in the list, and both buttons have an orange dot when a file needs a look.
 
 | What it says | What helps |
 | --- | --- |
@@ -185,7 +185,7 @@ Tap the film strip on the scoreboard: a film that can't play says so in the list
 | *Too large for a film* | It is larger than 200 MB. Shorten it |
 | *The film is too large to send from here* | Home Assistant takes files of up to 20 MB there. Shorten it, or copy it into [the folder](#the-folder) |
 
-- **The film strip doesn't show:** without a film, only an administrator sees it, on the new game screen. With *Celebrate with: Glow and confetti* or *Nothing*, there are no films.
-- **It plays without sound:** tap the loudspeaker or **Caller** once; after each load of the page, the browser wants a new tap.
+- **The menu has no *Films*:** without a film, only an administrator sees it, on the new game screen. With *Celebrate with: Glow and confetti* or *Nothing*, there are no films.
+- **It plays without sound:** tap **Menu → Sound** or **Menu → Caller** once; after each load of the page, the browser wants a new tap.
 - **It plays only on the card, not on the whole screen:** the browser is older than Safari 17, Chrome 114 or Firefox 125.
 - **It stutters:** the device is too slow for the film. Export it in 720p.

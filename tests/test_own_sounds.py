@@ -25,7 +25,7 @@ from custom_components.homedarts.pack_files import (
     RECIPE,
     read_mark,
 )
-from custom_components.homedarts.voice_names import OWN_NAMES
+from custom_components.homedarts.voice_names import NAMES_THERE, OWN_NAMES
 from custom_components.homedarts.voice_takes import Line, takes
 from custom_components.homedarts.voices import async_mark
 
@@ -321,6 +321,7 @@ async def test_the_bot_never_has_the_voice_of_somebody_who_is_gone(
     await spoken(hass)
     await only_the_engine()
     # Only a player of this name does, and the bot takes another one at once.
+    assert local.games.practice.bot_name == "Sam"
     await keep(hass, client, "SAM")
     assert await mine_of(client) == {PACK: sorted([*there, "sam"])}
     assert files(pack, "sam") == ["sam.wav"] and "sam.wav" not in files(away)
@@ -339,8 +340,10 @@ async def test_a_renamed_player_leaves_the_name_to_the_bot(
     pack, local = board.folder / PACK, board.local
     played(local, "Sam")
     await own(hass, client, said(), name="Sam")
+    assert await against(hass, local, "Leo") == "Leo"
     await local.async_rename_player("Sam", "Leo")
     await spoken(hass)
+    assert local.games.practice.bot_name not in (None, "Leo")
     assert files(pack, "leo") == ["leo.wav"] and "sam.wav" not in files(pack)
     assert not (pack / BEFORE / AWAY).exists()
     assert await mine_of(client) == {PACK: ["leo"]}
@@ -360,18 +363,28 @@ async def test_a_bot_makes_room_for_whoever_may_say_their_name(
     await record(hass, client, voice=VOICE)
     local = board.local
     assert await against(hass, local, "Sam") == "Sam"
+    # As long as they only may, the bot keeps the name that somebody chose for it.
     await keep(hass, client, "Sam")
+    assert local.games.practice.bot_name == "Sam"
+    assert "sam" in local.games.practice.taken_names()
+    await own(hass, client, said(), name="Sam")
     other = local.games.practice.bot_name
     assert other not in (None, "Sam")
     # The screens hear of it, too.
     assert local.data["practice"]["scores"][1]["bot_name"] == other
-    await own(hass, client, said(), name="Sam")
     assert await against(hass, local, "Sam") not in (None, "Sam")
+    # One that has its name by itself gives it to whoever may say it.
+    await local.async_start_game(501, names=["Alex"], bot_level=60)
+    first = local.games.practice.bot_name
+    await keep(hass, client, first)
+    assert local.games.practice.bot_name not in (None, first)
+    await keep(hass, client, "Sam")
     # A start knows them by the voice alone, while the board of theirs is away.
     del hass.data[OWN_NAMES]
     with patch.object(voice_recorder, "players", lambda hass: (["Alex"], None)):
         await voice_recorder.async_keep_packs(hass)
-        assert hass.data[OWN_NAMES] == {"alex", "sam"}
+        assert hass.data[OWN_NAMES] == {"sam"}
+        assert hass.data[NAMES_THERE] == {"alex"}
         assert await against(hass, local, "Sam") not in (None, "Sam")
         assert await mine_of(client) == {PACK: ["sam"]}
 

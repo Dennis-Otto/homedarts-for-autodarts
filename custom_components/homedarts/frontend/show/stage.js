@@ -159,6 +159,7 @@ export class Stage {
       if (wholeScreen.shown.size > KEPT_SHOWN) wholeScreen.shown.delete([...wholeScreen.shown][0]);
       wholeScreen.stage = this;
     }
+    host.starts?.();
     const layer = document.createElement("div");
     layer.className = `show-layer over-${over}${above ? " above" : ""}`;
     layer.setAttribute("aria-hidden", "true");

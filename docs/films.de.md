@@ -18,7 +18,7 @@ Ohne Filme ändert sich nichts: Die Anzeigetafel feiert mit [Leuchten und Konfet
 
 Filme fügst du auf der Anzeigetafel selbst hinzu, vom Handy, vom Tablet oder vom Computer. Home Assistant erlaubt das nur einem Administrator, melde dich also als einer an; die Filme laufen danach für alle.
 
-1. Öffne die Anzeigetafel und tippe auf **Neues Spiel**. Oben, neben dem Knopf für das Vollbild, erscheint ein **Filmstreifen**: Tippe darauf. Sobald es einen Film gibt, bleibt der Filmstreifen dort immer stehen.
+1. Öffne die Anzeigetafel und tippe auf **Neues Spiel**. Tippe oben rechts auf **Menü → Filme**, die Taste mit dem **Filmstreifen**. Sobald es einen Film gibt, bleibt sie immer im Menü.
 2. Wähle unter *Film hinzufügen*, **wann** er läuft, etwa *180 Punkte*, und **für** wen: *alle* oder einen deiner Spieler.
 3. Tippe auf **Film oder Bild auswählen** und nimm einen von deinem Handy oder Computer. Am besten passt ein Clip von drei bis zehn Sekunden.
 4. Der Film erscheint in der Liste. **Tippe ihn an**, und er läuft so, wie er im Spiel laufen wird.
@@ -89,8 +89,8 @@ Kommen zwei Momente zugleich, läuft der größere: das Match vor dem Leg, das L
 
 Browser spielen Ton erst nach einem Tipp ab. Ein Film startet darum stumm, bis jemand einmal auf den Knopf für den Ton getippt hat:
 
-- **Ohne den Caller:** Der **Lautsprecher** neben dem Filmstreifen schaltet den Ton der Filme ein und aus.
-- **Mit dem Caller:** **Caller** ist der Knopf für beides. Während der Caller spricht, wird der Film leiser.
+- **Ohne den Caller:** **Menü → Ton** schaltet den Ton der Filme ein und aus.
+- **Mit dem Caller:** **Menü → Caller** ist die Taste für beides. Während der Caller spricht, wird der Film leiser.
 
 Zwei Anzeigetafeln desselben Boards auf einer Seite spielen den Ton einmal.
 
@@ -104,7 +104,7 @@ Ein Fernseher mit Chromecast zeigt die Filme über [Home Assistant Cast](scorebo
 
 ## Herzschlag vor dem letzten Dart
 
-Ist *Herzschlag vor einem Dart, der gewinnen kann* eingeschaltet, schlägt der Rand der Anzeigetafel wie ein Herz, solange der nächste Dart das Leg, den Satz oder das Match gewinnen kann, beim Match am stärksten. Mit eingeschaltetem Ton ist er auch zu hören: weich und tief am Fernseher und am Computer, heller auf dem Handy und dem Tablet, deren kleine Lautsprecher nichts so Tiefes wie ein Herz spielen. Er ist aus, bis du ihn einschaltest.
+Ist *Herzschlag vor einem Dart, der gewinnen kann* eingeschaltet, schlägt der Rand der Anzeigetafel wie ein Herz, solange der nächste Dart das Leg, den Satz oder das Match gewinnen kann, beim Match am stärksten. Mit eingeschaltetem Ton ist er auch zu hören: weich und tief am Fernseher und am Computer, heller auf dem Handy und dem Tablet, deren kleine Lautsprecher nichts so Tiefes wie ein Herz spielen. Aus einem [Lautsprecher deines Zuhauses](speakers.de.md#was-von-dort-kommt) schlägt er dreimal hinter dem, was jemand braucht. Er ist aus, bis du ihn einschaltest.
 
 ## Eine Wiederholung von der Kamera
 
@@ -174,7 +174,7 @@ Solange du Darts [von Hand eingibst](scoreboard.de.md#darts-korrigieren-und-eing
 
 ## Wenn ein Film nicht läuft
 
-Tippe auf den Filmstreifen der Anzeigetafel: Ein Film, der nicht laufen kann, sagt das in der Liste, und der Filmstreifen wird orange, wenn mit einer Datei etwas nicht stimmt.
+Tippe auf der Anzeigetafel auf **Menü → Filme**: Ein Film, der nicht laufen kann, sagt das in der Liste, und beide Tasten haben einen orangen Punkt, wenn mit einer Datei etwas nicht stimmt.
 
 | Was dort steht | Was hilft |
 | --- | --- |
@@ -185,7 +185,7 @@ Tippe auf den Filmstreifen der Anzeigetafel: Ein Film, der nicht laufen kann, sa
 | *Zu groß für einen Film* | Er ist größer als 200 MB. Kürze ihn |
 | *Der Film ist zu groß, um ihn von hier zu senden* | Home Assistant nimmt dort Dateien bis 20 MB an. Kürze ihn, oder kopiere ihn in [den Ordner](#der-ordner) |
 
-- **Der Filmstreifen erscheint nicht:** Ohne einen Film sieht ihn nur ein Administrator, bei der Spielauswahl. Mit *Feiern mit: Leuchten und Konfetti* oder *Nichts* gibt es keine Filme.
-- **Er läuft ohne Ton:** Tippe einmal auf den Lautsprecher oder auf **Caller**; nach jedem Laden der Seite will der Browser einen neuen Tipp.
+- **Im Menü steht kein *Filme*:** Ohne einen Film sieht es nur ein Administrator, bei der Spielauswahl. Mit *Feiern mit: Leuchten und Konfetti* oder *Nichts* gibt es keine Filme.
+- **Er läuft ohne Ton:** Tippe einmal auf **Menü → Ton** oder **Menü → Caller**; nach jedem Laden der Seite will der Browser einen neuen Tipp.
 - **Er läuft nur auf der Karte statt auf dem ganzen Bildschirm:** Der Browser ist älter als Safari 17, Chrome 114 oder Firefox 125.
 - **Er ruckelt:** Das Gerät ist zu langsam für den Film. Exportiere ihn in 720p.

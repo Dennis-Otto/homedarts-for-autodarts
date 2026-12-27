@@ -169,6 +169,15 @@ def put_away(folder: Path, mark: Mark, keys: Collection[str]) -> Mark:
     return replace(mark, mine=left, people=mark.people - set(keys))
 
 
+def names_away(folder: Path, players: Iterable[str]) -> set[str]:
+    """Which of these players have said their name before they were gone, so that it comes
+    back with them; the keys of their sounds."""
+    if not has_away(folder):
+        return set()
+    away, names = _away(folder), name_files(players, CALLS)
+    return {key for key, file in names.items() if takes_of(away, file)}
+
+
 def bring_back_names(folder: Path, mark: Mark, players: Iterable[str]) -> Mark:
     """Bring back what somebody has said of players who are there again."""
     if not has_away(folder):

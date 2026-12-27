@@ -217,8 +217,7 @@ export const sharedVoices = (Base) =>
         voices.findIndex(({ voice }) => voice === card.voice),
       );
       this._pick("model", index, account?.models.findIndex(({ id }) => id === card.model) ?? -1);
-      this._draw();
-      this._focusOn(`record ${index}`);
+      this._goTo(index, `record ${index}`);
     }
 
     // Lets an engine here say the names of the players in the voice of a pack from elsewhere. One

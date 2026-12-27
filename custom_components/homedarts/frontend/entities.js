@@ -110,6 +110,8 @@ export const SCOREBOARD_DEFAULTS = {
   show_status: true,
   // A button that shows the scoreboard alone on the whole screen, which then stays on.
   fullscreen_button: true,
+  // One button in place of those of the header, which wait behind it; false brings them back.
+  menu: true,
   keep_awake: true,
   // A button beside that of the caller, for everything that somebody hears and sees.
   sound_button: true,
@@ -126,6 +128,8 @@ export const SCOREBOARD_DEFAULTS = {
   // The match as a show: everybody walks on, music, silence before the last darts, and a band for whoever wins.
   call_show: true,
   call_match: true,
+  // Whose turn it is, by the name alone where no other call has it.
+  call_turn: false,
   // In percent, beside the volume of the device.
   caller_volume: 100,
   // For blind and low-vision players: every dart, the route of a checkout and the next target.
@@ -150,6 +154,9 @@ export const SCOREBOARD_DEFAULTS = {
   moment_rules: {},
   moments_screen: true,
   moments_sound: true,
+  // The music of a skin: `music` has no default, as it goes by `moments_sound` until somebody chooses, see
+  // musicOf() in showtime.js. In percent, of which 70 is as loud as its author meant it.
+  music_volume: 70,
   // A heartbeat around the scoreboard before a dart that can win the leg, the set or the match.
   tension: false,
   // The clip that a camera records of a highlight, once more in the next break.

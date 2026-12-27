@@ -4,10 +4,6 @@
  * A skin gives the scoreboard card another look. It draws; the card keeps the game: the rules, the
  * scores, the keypad, the corrections and the notices about the board.
  *
- * Start with three fields: `state.game.sides`, `side.score` and `state.game.note` are enough to draw
- * every game, also one that HomeDarts gets next year. Everything else is there for looks that know a
- * game well.
- *
  * What you can rely on
  * - Everything in this file keeps its name, its type and its meaning as long as `api` stays the same.
  * - What is not in this file is not promised, even if you find it: classes, elements, entities.
@@ -16,8 +12,7 @@
  * - New fields, events, texts and helpers can come at any time without a new `api`, and types marked
  *   `@open` can get new values: a new game, a new status. Return `null` for a game that you don't
  *   know, and treat any other value that you don't know as the comment at its type says.
- * - Parts marked `@preview` can still change. The first ones stop being that once real skins have run
- *   with them through one release.
+ * - Parts marked `@preview` can still change.
  * - The state is plain, frozen data, and you never get half of one.
  *
  * Words
@@ -58,15 +53,13 @@ export interface Skin extends Partial<SkinParts> {
   /** Who made it, as they want to be called. It stands beside the look for everybody at home. */
   author?: string;
   /**
-   * What the look looks like, as a file beside this one: `"arcade.webp"`. Take it in the middle of a game, 16:9, some
-   * 640 by 360 pixels and less than 100 kB: it shows about 300 pixels wide, and loads with the list of all looks. Needs
-   * `from`. Without one, the list shows the name of the look in place of it.
+   * The look in the list of all looks, as a file beside this one: `"arcade.webp"`, 16:9. Needs `from`. Without one,
+   * the list shows the name of the look.
    */
   picture?: string;
   /**
-   * The first version of HomeDarts that has all that the skin uses: `"2.24"`. An older one shows the standard
-   * look and says that it needs a newer HomeDarts, in place of a skin with holes. Leave it out if the skin does without
-   * what a HomeDarts doesn't have.
+   * The first version of HomeDarts that has all that the skin uses: `"2.24"`. An older one shows the standard look
+   * and says why. Leave it out if the skin does without what a HomeDarts doesn't have.
    */
   needs?: string;
   /** What users can set. The card editor shows it in this order below the look. */
@@ -74,9 +67,9 @@ export interface Skin extends Partial<SkinParts> {
   /** `import.meta.url` of this file: the place of all other files of the skin. */
   from?: string;
   /**
-   * The module with the parts, beside this file: `"arcade-parts.js"`. The card loads it once somebody
-   * has chosen the skin, always the one of this version. It exports the parts by their names. Load
-   * further modules with `import(ui.file("killer.js"))`: a static `import` brings old files after an update.
+   * The module with the parts, beside this file: `"arcade-parts.js"`. The card loads it once somebody has chosen the
+   * skin, always the one of this version. It exports the parts by their names. Load further modules with
+   * `import(ui.file("killer.js"))`, never with a static `import`.
    */
   file?: string;
 }
@@ -103,6 +96,13 @@ export interface SkinParts {
    */
   shape: Shape | ((state: GameState, ui: Ui) => Shape | null);
   /**
+   * Where a small sticker of the card may rest over the running game, so that it covers no score: after its large
+   * entrance, that of each trick that you have no picture for. Without it, or with `null`, it rests in the middle at
+   * the bottom. As a function, it follows the game and the size of the scene (`state.room`).
+   * @preview
+   */
+  rest: Place | ((state: GameState, ui: Ui) => Place | null);
+  /**
    * What the skin shows for a big moment, such as a 180 or a won match: see {@link Moment}.
    * @preview
    */
@@ -120,26 +120,30 @@ export interface SkinParts {
    */
   prepare(ui: Ui): unknown;
   /**
-   * The sounds by their names, as files beside the skin: `{ cheer: "cheer.mp3" }`. A film as a sound gives
-   * its sound track. A function makes one: it gives the bytes of a file that browsers can play, such as a WAV,
-   * each time that it sounds. The card gets the files together with `prepare`. Play them with `sound` or `ui.play`.
-   * A file of up to 64 KB is decoded ahead of time, once the user has switched the sound on, so that a hit comes with its
-   * picture also on a slow tablet. Of the others, the last 20 seconds that sounded stay decoded.
+   * The sounds by their names, as files beside the skin: `{ cheer: "cheer.mp3" }`. A film gives its sound track, and
+   * a function the bytes of a file that browsers can play, such as a WAV, each time that it sounds. The card gets
+   * them together with `prepare`. Play them with `sound` or `ui.play`. A file of up to 64 KB is decoded ahead of
+   * time, once the sound is on, so that a hit comes with its picture also on a slow tablet. Of the others, the last
+   * 20 seconds that sounded stay decoded.
    * @preview
    */
   sounds: { readonly [name: string]: string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>) };
   /**
-   * The pictures of the games on the new game screen, as files beside the skin: `{ killer: "killer.svg" }`.
-   * One may move: `{ killer: { still: "killer.webp", moving: "killer.mp4" } }`, see {@link MovingPicture}. A page of
-   * yours shows them with `ui.picture`.
-   * Each is a square, the card rounds its corners, and it shows 34 to 50 pixels wide: 200 by 200 are enough. Beside
-   * it stands the name of the game, so it needs no words. A short drawing can stand right here as a `data:` address.
-   * A game without one has that of the card, which takes a tint of `colors.accent`; so does one whose file didn't
-   * load. The names of the games are those of the select *Practice game* in Home Assistant: `101`, `301`, `501`,
-   * `701`, `901`, `1001`, `cricket`, `cut_throat`, `tactics`, `wild_mouse`, `random_cricket`, `hidden_cricket`,
-   * `shanghai`, `halve_it`, `killer`, `golf`, `baseball`, `count_up`, `bermuda`, `round_the_world`, `gotcha`,
-   * `around_the_clock`, `doubles`, `checkout`, `bobs_27`, `checkout_121`, `catch_40`, `jdc_challenge`, `singles` and
-   * `treble_20`.
+   * The music under the evening: its files and their tempo, which the card plays along with the game, see {@link
+   * Music}. The card gets the files itself.
+   * @preview
+   */
+  music: Music;
+  /**
+   * The pictures of the games on the new game screen, as files beside the skin: `{ killer: "killer.svg" }`, or two
+   * for one that moves, see {@link MovingPicture}. A page of yours shows them with `ui.picture`.
+   * Each is a square of 200 by 200 without words: it shows 34 to 50 pixels wide, with round corners and the name of
+   * the game beside it. A short drawing can stand right here as a `data:` address. A game without one, or whose file
+   * didn't load, has that of the card in a tint of `colors.accent`. The names of the games are those of the select
+   * *Practice game* in Home Assistant: `101`, `301`, `501`, `701`, `901`, `1001`, `cricket`, `cut_throat`, `tactics`,
+   * `wild_mouse`, `random_cricket`, `hidden_cricket`, `shanghai`, `halve_it`, `killer`, `golf`, `baseball`,
+   * `count_up`, `bermuda`, `round_the_world`, `gotcha`, `around_the_clock`, `doubles`, `checkout`, `bobs_27`,
+   * `checkout_121`, `catch_40`, `jdc_challenge`, `singles` and `treble_20`.
    * @preview
    */
   pictures: { readonly [game: string]: string | MovingPicture };
@@ -151,6 +155,97 @@ export interface SkinParts {
   pages: { readonly [page: string]: Page };
 }
 
+/** A sound: the name of a file beside the skin, or a function that gives the bytes of one, such as a WAV. */
+export type Sound = string | (() => ArrayBuffer | Uint8Array<ArrayBuffer> | Promise<ArrayBuffer>);
+
+/**
+ * The music of a skin. One file is enough: what a level lacks, the card makes from another one, quieter and duller. A
+ * mistake in it, or a file that doesn't load, costs the music alone and never the game; the console says what is wrong.
+ */
+export interface Music {
+  /** The pieces: each leg has the next one. */
+  pieces: MusicPiece[];
+  /**
+   * How much of the band plays, where the skin knows better than the card, such as in a game whose end nobody sees
+   * coming. Called with every new state; nothing or `null` leaves it to the card. Before the dart that can win the match,
+   * and after a minute without a dart, the card doesn't ask for it.
+   */
+  level?(state: GameState, ui: Ui): MusicLevel | null | undefined;
+  /**
+   * The `id` of a switch in your `settings` that is there for the music. Where somebody has turned it off, your music is
+   * silent, and HomeDarts plays what it does in a skin without any. Every user has a switch and a volume for it anyway.
+   */
+  setting?: string;
+}
+
+/**
+ * `calm`, `grow` and `full` are the first, the second and the last third of a leg. `dark` is the end of the match,
+ * `heart` nothing but a heartbeat before the dart that can win it, and `muffled` the music as if it came from
+ * next door, while nobody plays.
+ */
+export type MusicLevel = "muffled" | "calm" | "grow" | "full" | "dark" | "heart";
+
+export interface MusicPiece {
+  /** Beats in a minute, from 40 to 240, exactly as the files have them: every change waits for the bar. */
+  bpm: number;
+  /** Beats in a bar, 4 if you don't say it. */
+  beats?: number;
+  /**
+   * The bars of each part, where a file has more than that because it rings out. Without it, the card counts them:
+   * 1, 2, 4, 8, 16 or 32, whatever fits into the file.
+   */
+  bars?: number;
+  /** At least one of `calm`, `grow` and `full`. */
+  parts: MusicParts;
+  /** Melodies over the band, without the band in them. They come one after the other, with a rest behind each. */
+  hooks?: Sound | Sound[];
+}
+
+/**
+ * Of a list, another one plays each time, so that nobody hears the same bars all evening. Bring the files to about
+ * -18 LUFS: under a game, the card plays them some 9 dB below that.
+ */
+export interface MusicParts {
+  /** The beginning of a leg. */
+  calm?: Sound | Sound[];
+  /** Its middle. */
+  grow?: Sound | Sound[];
+  /** Its end, and half a minute after a 180. */
+  full?: Sound | Sound[];
+  /** The end of the leg that can end the match. */
+  dark?: Sound | Sound[];
+  /** One bar before everybody plays after a 180, such as a roll of the drums. */
+  fill?: Sound | Sound[];
+  /** The end of a leg that decides no match, and of a match that the bot wins. */
+  break?: Sound | Sound[];
+  /** For whoever wins the match, unless it is the bot: it plays to its end. */
+  win?: Sound | Sound[];
+}
+
+/** The music of the skin for a scene or a moment. */
+export interface MusicUi {
+  /**
+   * Asks for something: `drop` for all of the band from the next bar on, half a minute long, `break` for the end of a
+   * leg on the next beat, after which the next piece plays, or `hush` for silence at once, until the next dart or until
+   * the scene or the moment is over. Nothing happens where nobody hears the music.
+   */
+  cue(cue: "drop" | "break" | "hush"): void;
+  /**
+   * When the next beat comes, as `time` of `ui.frame` has it, how fast they come and which one of its bar it is, from
+   * 1: for lamps that flash in time. `null` while no band plays, so never count on it.
+   */
+  readonly beat: { readonly bpm: number; readonly next: number; readonly count: number } | null;
+  /**
+   * What this screen has of the music, for a skin with sounds of its own; it can change while a scene lives.
+   * `on`: it plays, or will once the browser allows a sound, also in the playground: leave out your own music and heart.
+   * `off`: somebody wants none, so play no other in its place; a crowd or a heart may stay.
+   * `none`: this screen can't have it, such as an old tablet, or none of its files came: quiet music of your own may come
+   * back. The preview of the card says so too, and has no sound at all.
+   * @open Treat a value that you don't know as `off`.
+   */
+  readonly state: "on" | "off" | "none";
+}
+
 export interface Scenes {
   /**
    * The running game: from its start, before the first dart, with the bull-off, until the next game or
@@ -160,10 +255,9 @@ export interface Scenes {
    */
   game?: Scene<GameState>;
   /**
-   * What a training plan brought: from its last step until the next dart, game or plan, or until somebody
-   * closes it. The card keeps its title and `note` above the scene, and below it the buttons for what to
-   * practise next and for a new game.
-   * `colors` and `shape` get no state here, as no game is on the board.
+   * What a training plan brought: from its last step until the next dart, game or plan, or until somebody closes it.
+   * The card keeps its title and `note` above the scene, and its buttons below it. `colors` and `shape` get no state
+   * here, as no game is on the board.
    * @preview
    */
   planResult?: Scene<PlanResult>;
@@ -177,6 +271,14 @@ export interface Shape {
   wide?: number;
   /** Below. Default: 4 / 5. */
   narrow?: number;
+}
+
+/** A place in the scene, from its upper left corner, in parts of its width and of its height: 0.5 is half of it. */
+export interface Place {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export interface Font {
@@ -263,20 +365,16 @@ export interface ColorSetting extends SettingBase {
 /**
  * A scene is a function of the state. It returns
  *
- * - HTML made with `ui.html`: the card brings what shows up to date with it. Elements that are the same
- *   stay, so transitions run and running animations go on. `data-key` ties an element to a thing, such
- *   as a player (`player.key`), wherever it moves.
+ * - HTML made with `ui.html`, never a plain string, so that the names of the players are safe. Elements that are the
+ *   same stay, so transitions and running animations go on. `data-key` ties one to a thing, such as a player
+ *   (`player.key`), wherever it moves.
  * - `null`: this game looks standard.
- * - a living scene: an object with `mount()`, for a canvas or animations of your own. Return the same
- *   object as long as the scene goes on.
+ * - a living scene: an object with `mount()`, for a canvas or animations of your own. Return the same object as long
+ *   as the scene goes on.
  *
- * A plain string is an error: `ui.html` is what makes the names of the players safe.
- *
- * A scene is sealed: it has the styles of the skin and none of the page. It fills a room that is
- * a size container, so `cqw` and `cqh` measure it, and `@container` works.
- *
- * It is a picture: it takes no taps, and screen readers don't read it, because the card tells them the
- * game in its own words beside it. If a scene throws, the standard look shows, and the game goes on.
+ * A scene is sealed: it has the styles of the skin and none of the page. Its room is a size container, so `cqw`,
+ * `cqh` and `@container` measure it. It is a picture: it takes no taps, and the card tells screen readers the game in
+ * its own words. If it throws, the standard look shows, and the game goes on.
  */
 export type Scene<State> = (state: State, ui: Ui) => Html | LivingScene<State> | null;
 
@@ -298,9 +396,8 @@ export interface Living<State> {
  * ------------------------------------------------------------------------------------------- */
 
 /**
- * The card asks this function for each event of a change, the greatest first: the match, a leg, then what a
- * dart did, a bust and a visit. `state` is the game with the event in it. The answer lies over the scoreboard, which
- * goes on below it. It is
+ * The card asks this function for each event of a change, the greatest first: the match, a leg, then what a dart did,
+ * a bust and a visit. `state` is the game with the event in it. It returns
  *
  * - `ui.html`: shows over the card for two and a half seconds
  * - a {@link Show}: the same with more to say, or a moment that draws by itself
@@ -308,13 +405,13 @@ export interface Living<State> {
  * - `undefined`: not mine. The card asks for the next event, and at last celebrates by itself
  *
  * What the card keeps, whatever a skin does
- * - Nothing waits for a moment. The next dart ends it, and so do a tap, Escape, a correction, an undo, a page
- *   that nobody sees, and the clock. Picture and sound fade out, and everything that the moment brought goes with it:
- *   frames, sounds, listeners and WebGL contexts. `data-keep` at a canvas keeps its context, if you use it again.
+ * - Nothing waits for a moment. The next dart ends it, and so do a tap, Escape, a correction, an undo, a page that
+ *   nobody sees, and the clock. Everything that it brought fades out and goes: frames, sounds, listeners and WebGL
+ *   contexts. `data-keep` at a canvas keeps its context, if you use it again.
  * - One moment at a time. Without a dart, a greater one takes the place of a smaller one, and a smaller one waits.
  * - The films that a user has put there come first.
- * - A best of the board belongs to the visit or the leg that set it: `state.visit.events` has it beside them. Say it there
- *   and answer with `best: true`, or leave it to the small line that the card shows behind your moment. A `personal_best` itself comes only
+ * - A best of the board stands beside the visit or the leg that set it, in `state.visit.events`: say it there and
+ *   answer with `best: true`, or leave it to the small line behind your moment. A `personal_best` itself comes only
  *   where you had nothing for its visit, and never once the next player is at the board.
  * - What fails within three seconds is asked for once more, with `ui.effects` as `light`. So this function only
  *   answers: it can be called twice for one event. Start films and sounds in `mount` or with `sound`.
@@ -464,23 +561,26 @@ export interface LivingUi extends Ui {
   /** Brings an element of the scene up to date with HTML, as the card does it with a scene of HTML. */
   render(element: Element, html: Html): void;
   /**
-   * Plays one of `sounds`, once however many scoreboards a page has, quieter while the caller speaks, and only
-   * where the user wants to hear it. Browsers want a tap before the first sound, so never count on it: a sound that
-   * is asked for before is lost, but one with `loop` begins as soon as somebody switches the sound on. In a scene, a
-   * sound with `loop` that still plays doesn't start again, so `update` can ask for it each time; any other one begins
-   * anew, such as the hit of a dart right behind the last one. It ends with the scene or the moment, or with `stop()`. `volume` makes it louder or quieter within some seconds, 0.3 if you don't say it.
-   * Loops of the same length run in step with each other, whenever each of them is asked for, such as the bass, the
-   * drums and the melody of one piece of music. As long as one of them is heard in a scene, HomeDarts keeps its
-   * own music out: the ticking at the end of a match, the march and the band.
+   * Plays one of `sounds`, once however many scoreboards a page has, quieter while the caller speaks, and only where
+   * the user wants to hear it. Browsers play none before the first tap: a sound asked for until then is lost, but one
+   * with `loop` begins as soon as somebody switches the sound on. In a scene, one with `loop` that still plays
+   * doesn't start again, so `update` can ask for it each time; any other one begins anew. It ends with the scene or
+   * the moment, or with `stop()`. `volume` makes it louder or quieter within some seconds, 0.3 if you don't say it.
+   * Loops of the same length run in step with each other, such as the bass and the drums of one piece, whenever each
+   * is asked for. As long as one of them is heard in a scene, HomeDarts keeps its own music out: the ticking at the
+   * end of a match, the march and the band.
    */
   play(sound: string, options?: { loop?: boolean; volume?: number }): { stop(): void; volume(value: number, seconds?: number): void };
   /**
    * Says besides whether the sound is music, which HomeDarts takes for granted of one with `loop` and of no other. A
    * crowd or the rain says `music: false`, and HomeDarts' own music stays in; a tune that plays once and should have
-   * the room to itself, such as one for the walk-on, says `music: true`. In
-   * a moment, it changes nothing, and an older HomeDarts takes no notice of it.
+   * the room to itself, such as one for the walk-on, says `music: true`. In a skin with `music`, a loop is no music
+   * either, unless it says so. In a moment, it changes nothing, and an older HomeDarts takes no
+   * notice of it.
    */
   play(sound: string, options: { loop?: boolean; volume?: number; music?: boolean }): { stop(): void; volume(value: number, seconds?: number): void };
+  /** What the scene or the moment does with the `music` of the skin. */
+  readonly music: MusicUi;
   /**
    * Calls `callback` once after so many milliseconds, such as for the next blink of something that is still
    * otherwise. The clock stands still while nobody sees the page, and ends with the scene or the moment, or with
@@ -502,29 +602,33 @@ export interface LivingUi extends Ui {
 
 /**
  * A page lies over the whole scoreboard until somebody closes it: give it a button with `data-close`, which does that
- * by itself, as `ui.close()` and Escape do. A page without one gets a ✕ of the card after three seconds, an introduction
- * after ten, so that nobody is caught before a touch screen. The game goes on below. A page that fails goes, and the console names the skin.
+ * by itself, as `ui.close()` and Escape do. A page without one gets a ✕ of the card. The game goes on below. A page
+ * that fails goes, and the console names the skin.
+ *
+ * With `intro`, `outro` or `newGame`, it opens by itself, unless a page is open. Of several pages with the same one,
+ * the first counts.
  */
 export interface Page {
-  /** With a name, the card has a button for the page at its top. Without one, only `ui.open` opens it. */
+  /**
+   * The words of its button, the first one in the menu of the card, or at its top where somebody switched the menu
+   * off. Without a name, only `ui.open` opens the page.
+   */
   name?: LocalText;
   /**
-   * Opens by itself with a new game, before its first dart, unless a page is open, and goes with that dart. Not
-   * when the scoreboard opens in the middle of a game. The first page that has it counts.
+   * Opens with a new game, before its first dart, and goes with that dart. Not when the scoreboard opens in the
+   * middle of a game.
    */
   intro?: boolean;
   /**
-   * Opens by itself once a game is over, unless a page is open, and goes when the next one starts or the game goes on
-   * after a correction. Not when the scoreboard opens after the end. Leave the ground of `root` clear where the
-   * result should show through. The first page that has it counts.
+   * Opens once a game is over, and goes when the next one starts or the game goes on after a correction. Not when the
+   * scoreboard opens after the end. Leave the ground of `root` clear where the result should show through.
    */
   outro?: boolean;
   /**
-   * Opens in the place of the new game screen of HomeDarts: for a tap on the button for a new game, and by itself a while
-   * after a game, unless a page is open. One that opened by itself goes with the next dart, and each goes when a game
-   * starts elsewhere or the board offers none any more, also where `ui.open` has led on from it. The new game screen has
-   * more, such as tournaments, so lead there with `ui.newGame()`; it also opens where the page fails. The first page
-   * that has it counts.
+   * Opens in the place of the new game screen of HomeDarts: for a tap on the button for a new game, and by itself a
+   * while after a game. One that opened by itself goes with the next dart, and each goes when a game starts elsewhere
+   * or the board offers none any more, also where `ui.open` has led on from it. Lead to the new game screen with
+   * `ui.newGame()`, as only that has tournaments; it also opens where the page fails.
    */
   newGame?: boolean;
   /**
@@ -570,18 +674,16 @@ export interface PageUi extends LivingUi {
   /** The players that the board knows, those at home first. `average` is that of three darts. */
   people(): { name: string; picture: string | null; home: boolean; average: number | null }[];
   /**
-   * The players in another order, and who plays with whom where they are four with the bot: drawn at random, with other
-   * partners, so that after three games everybody has played with everybody, or as two teams as even as their averages
-   * make them. With other partners, whoever has waited longest to begin a game is the first. With `null`, they stay as
-   * they are. Give the `starts` as well where somebody has a start score of their own, and take both to `start`.
+   * Draws the order of the players, and who plays with whom where they are four with the bot: at random, with other
+   * partners, or as two teams as even as their averages make them. With `null`, they stay as they are. Give the
+   * `starts` as well where somebody has a start score of their own, and take both to `start`.
    */
   arrange(draw: "shuffle" | "partners" | "even" | null, lineup: { players?: string[]; bot?: number | "adaptive"; starts?: number[] }): Lineup;
   /**
-   * The nicknames of the players of a new game, in the order of `players`, for a page that shows who plays: `null` for
-   * whoever has none. A guest, `""` as in `GameStart`, gets one by itself, for the seat. With `roll`, one of them gets
-   * another one: 0 is the first of `players`. It takes the place of one that somebody typed, so it is for a tap: a
-   * page rolls once for each click in it, while it is open, and otherwise gets the nicknames as they are. The game
-   * that `start` begins shows the same ones.
+   * The nicknames of the players of a new game, in the order of `players`, as the game that `start` begins shows
+   * them: `null` for whoever has none. A guest, `""` as in `GameStart`, gets one for the seat. With `roll`, one of
+   * them gets another one: 0 is the first of `players`. It takes the place of one that somebody typed, so a page
+   * rolls once for each click in it, while it is open, and otherwise gets the nicknames as they are.
    */
   nicknames(players: string[], options?: { roll?: number }): Promise<(string | null)[]>;
   /**
@@ -592,10 +694,9 @@ export interface PageUi extends LivingUi {
 }
 
 /**
- * A picture of a game that moves. The still one is there at once, and the moving one takes its place once it has loaded.
- * The still one stays where somebody wants less motion or the light effects, on a slow device and where the moving one
- * doesn't load. Only six move at once, the chosen and the touched game first and the others by turns.
- * No more than three flashes a second: faster ones can give people with epilepsy a seizure.
+ * A picture of a game that moves. The still one is there at once, and stays where somebody wants less motion or the
+ * light effects, on a slow device and where the moving one doesn't load. No more than three flashes a second: faster
+ * ones can give people with epilepsy a seizure.
  */
 export interface MovingPicture {
   still: string;
@@ -833,9 +934,8 @@ interface Standing {
   sets: number;
   /**
    * How far ahead in this leg, from 0 to 1, in every game alike: how many good visits the best of the others needs to
-   * catch up. 1 is five of them, or the whole leg where that is shorter, and whoever has won the leg. 0 for everybody who is
-   * behind or level, alone and in the bull-off. So at most one side leans the picture towards it, and each leg begins level.
-   * It changes with a dart, and never because the darts are pulled: only a leg that its last round decides is won with that.
+   * catch up. 1 is five of them, or the whole leg where that is shorter, and whoever has won the leg. 0 for everybody
+   * who is behind or level, alone and in the bull-off. It changes when `game.progress` does.
    */
   lead: number;
 }
@@ -1356,7 +1456,12 @@ export interface HalveItGame extends RoundsBase {
   halves: boolean;
 }
 
-interface KillerValues {
+interface ExtraRound {
+  /** The points in this extra round of a `playoff`, `null` before the first dart. */
+  shot: number | null;
+}
+
+interface KillerValues extends ExtraRound {
   /** The number whose double the others aim at; `null` until it is thrown for. */
   number: BoardNumber | null;
   /** 3 at the start. Without any, the player is `out`. The same as `score`. */
@@ -1384,7 +1489,7 @@ export interface KillerGame extends PartyBase {
   /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
   round?: number;
   rounds?: number;
-  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `shot`. */
   playoff: boolean;
 }
 
@@ -1415,7 +1520,7 @@ export interface CountUpGame extends RoundsBase {
   playoff: boolean;
 }
 
-interface RoundTheWorldValues {
+interface RoundTheWorldValues extends ExtraRound {
   /** Targets done. */
   done: number;
 }
@@ -1438,11 +1543,11 @@ export interface RoundTheWorldGame extends PartyBase {
   /** Only in a leg with a last round, as against the bot: from 1. Whoever has the most targets `done` after `rounds` has won, not the most points. */
   round?: number;
   rounds?: number;
-  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  /** Extra rounds after a tie at the top, as in `KillerGame`: the most points win, see `shot`. */
   playoff: boolean;
 }
 
-interface GotchaValues {
+interface GotchaValues extends ExtraRound {
   /** Points to go. */
   left: number;
 }
@@ -1466,7 +1571,7 @@ export interface GotchaGame extends PartyBase {
   /** Only in a leg with a last round, as against the bot: from 1. Whoever is ahead after `rounds` has won. */
   round?: number;
   rounds?: number;
-  /** Extra rounds after a tie at the top: `round` goes beyond `rounds`, those who don't play are `out`, the game stands still, and the visit with the most points wins, see `visit.scored`. */
+  /** Extra rounds after a tie at the top, as in `KillerGame`: the most points win, see `shot`. */
   playoff: boolean;
 }
 
@@ -1845,11 +1950,12 @@ export interface DrillFinishedEvent extends EventBase {
 }
 
 /**
- * The player beat the best of this board so far. The board keeps one best for each record, whoever
- * threw it, so `previous` is often somebody else's: write "the best on this board", not "your best".
- * `record` is one of the names in the documentation, such as `bobs_27` or `highest_checkout`. The
- * record `highest_visit` comes from 100 points on, where the game counts them. It is told with the dart that sets it, beside the visit or
- * the leg: say it in one line with them, as a second moment would cover the next player. Several can come with one leg. @open
+ * The player beat the best of this board so far. The board keeps one best for each record, whoever threw it, so
+ * `previous` is often somebody else's: write "the best on this board", not "your best".
+ *
+ * `record` is one of the names in the documentation, such as `bobs_27` or `highest_checkout`. The record
+ * `highest_visit` comes from 100 points on, where the game counts them. It is told with the dart that sets it, beside
+ * the visit or the leg. Several can come with one leg. @open
  */
 export interface PersonalBestEvent extends EventBase {
   type: "personal_best";
@@ -1861,10 +1967,9 @@ export interface PersonalBestEvent extends EventBase {
 }
 
 /**
- * A small surprise: the visit is something special, though nobody needs a 180 for it. Three doubles, 26 once
- * more, or the best visit of the player so far. At most one for each visit that is complete, and none beside a
- * greater moment, such as a leg. Chance decides whether a trick is told, so that it stays a surprise, and the
- * user says how often: what reaches you is wanted.
+ * A small surprise: the visit is something special, though nobody needs a 180 for it. Three doubles, 26 once more, or
+ * the best visit of the player so far. At most one for each visit that is complete, and none beside a greater moment,
+ * such as a leg. What reaches you is wanted.
  *
  * Without an answer of yours, the card shows its own small picture, but never in place of what you have for the
  * `visit` that came with it.

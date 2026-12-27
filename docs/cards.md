@@ -272,7 +272,7 @@ show_system: false
     - Checkout training, 121 checkout and Catch 40: what the next attempt or visit requires, such as "You require 121".
     - Darts thrown after a bust or a game shot are not called.
 
-    It uses the speech output of the browser, so nothing needs to be set up in Home Assistant. Browsers play sound only after a tap: tap *Caller* on the scoreboard once to switch it on, and again to mute it. The screen remembers it: after a reload, the sound comes back by itself or with the first tap on the scoreboard. The button keeps its name; its pressed state and the speaker symbol show whether the caller is on.
+    It uses the speech output of the browser, so nothing needs to be set up in Home Assistant. Browsers play sound only after a tap: tap *Menu → Caller* on the scoreboard once to switch it on, and again to mute it. The screen remembers it: after a reload, the sound comes back by itself or with the first tap on the scoreboard. The button keeps its name; its pressed state and the speaker on the button of the menu show whether the caller is on.
 
     An X01 visit counts from the score the integration says it started from, so a moment the screen missed, such as a takeout while a tablet woke up, never adds two visits up. A scoreboard that was away, on another view or without its connection to Home Assistant, calls and celebrates nothing that happened meanwhile: it follows the game again from the states it finds when it is back. Two scoreboards of one board in a view call each call once.
 
@@ -434,18 +434,20 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `full_height` | boolean | `false` | Fill the height of the screen, for a view in panel mode |
 | `show_visit` | boolean | `true` | Show the darts of the current visit |
 | `show_status` | boolean | `true` | Show the board status |
-| `fullscreen_button` | boolean | `true` | Show the [full-screen button](scoreboard.md#full-screen) at the top right, where the browser offers full screen or can fill the page: the scoreboard alone on the screen, without the browser's bars and Home Assistant's header and sidebar |
-| `keep_awake` | boolean | `true` | Keep the screen on while the scoreboard is in full screen, where the browser allows it: at an `https://` address, in the browser and in the Companion app alike |
-| `sound_button` | boolean | `true` | Show the button [Sound & show](scoreboard.md#sound-and-show) at the top right: one page for the caller, the volume, the mood of the evening, the voice, the sayings, the effects and the look |
+| `fullscreen_button` | boolean | `true` | Show the [full-screen button](scoreboard.md#full-screen) in the menu, where the browser offers full screen or can fill the page: the scoreboard alone on the screen, without the browser's bars and Home Assistant's header and sidebar |
+| `menu` | boolean | `true` | [One *Menu* button](scoreboard.md#the-menu-at-the-top) at the top right: it holds *Caller*, *Sound & show* and *Full screen*, and says how the running game is played. *New game* and the keypad stay beside it, one tap away. `false` brings each button back to the top |
+| `keep_awake` | boolean | `true` | Keep the screen on while the scoreboard is in full screen, where the browser allows it: Chrome, Edge and Firefox at every address, Safari only at an `https://` address, see [full screen](scoreboard.md#full-screen) |
+| `sound_button` | boolean | `true` | Show the button [Sound & show](scoreboard.md#sound-and-show) in the menu: one page for the caller, the volume, the mood of the evening, the voice, the sayings, the effects and the look |
 | `caller` | boolean | `false` | Switch the caller on: the screen announces visits, what a player requires, busts and game shots |
 | `call_scores` | boolean | `true` | Call the score of every visit (Cricket: its marks) |
 | `call_checkouts` | boolean | `true` | Call what the next player requires when a checkout is possible |
 | `call_results` | boolean | `true` | Call busts and game shots |
 | `call_match` | boolean | `true` | Call who throws first, the number of a leg and the score in legs |
+| `call_turn` | boolean | `false` | Call who throws next, by the name alone, in every game with two or more players, unless another call has the name already |
 | `call_sayings` | boolean | `true` | Say something besides the numbers, as the board has it in its [settings](scoreboard.md#more-than-numbers-sayings) |
 | `call_show` | boolean | `true` | Make a show of the match: everybody [walks on](scoreboard.md#before-a-match-everybody-walks-on), and it ends with [silence and victory](scoreboard.md#the-end-of-a-match-silence-and-victory), with music under the last third and a band for whoever wins. It needs `call_results` |
 | `call_sounds` | boolean | `true` | Let a crowd cheer after a 180, and laugh, groan or clap with what the caller says |
-| `call_darts` | `off`, `score`, `bed` | `off` | Call [every dart](scoreboard.md#for-blind-and-low-vision-players) as it lands: by its points, such as 60, or by its bed, such as Treble 20 |
+| `call_darts` | `off`, `score`, `bed` | `off` | Call [every dart](scoreboard.md#for-blind-and-low-vision-players) as it lands: by its points, such as 60, or by its bed, such as Treble 20 or Single 8 |
 | `call_route` | boolean | `false` | Call the route of a checkout, and after each dart that leaves another one the bed that comes next |
 | `call_target` | boolean | `false` | Call the next target of a training or party game, such as Double 16 |
 | `caller_voice` | text | empty | A [voice pack](scoreboard.md#voice-packs): the name of a folder of `/media/homedarts/voices` with recorded calls, such as a pack of darts-caller or [a voice that you recorded](scoreboard.md#a-better-voice); empty is the browser's voice |
@@ -465,6 +467,8 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `teasing` | boolean | `true` | Whether it may [tease about darts that went wrong](tricks.md#teasing) |
 | `moments_screen` | boolean | `true` | Play the films on the whole screen, `false` only over the card |
 | `moments_sound` | boolean | `true` | Play the films with their sound, after the tap that browsers want |
+| `music` | boolean | as `moments_sound` | Play the [music of the skin](skins.md#music), where it has some |
+| `music_volume` | number, 0–100 | `70` | How loud that is, in percent; `70` is as its author meant it |
 | `tension` | boolean | `false` | The edge of the scoreboard beats like a heart [before a dart that can win](films.md#heartbeat-before-the-last-dart) the leg, the set or the match |
 | `replay` | boolean | `false` | Play the clip that a camera makes of a highlight [once more in the next break](films.md#a-replay-from-a-camera) |
 | `show_only` | boolean | `false` | Nothing but the big moments, for a [second screen](films.md#a-second-screen) |
@@ -655,7 +659,7 @@ The **Board** view:
 
 The game settings also have *Bull-off by distance* among the practice rules and *Tournament summary duration* among the tournament settings. Most games need none of them: the scoreboard's [new game screen](#new-game-screen) sets the game, the players and the rules.
 
-The scoreboard of a dashboard that you add has the button of the [caller](scoreboard.md#the-caller) from the start, who stays silent until somebody taps it. A dashboard from before stays as it is: to have the button there, open its settings, the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, and switch on **Caller** in the section *Scoreboard view*.
+The scoreboard of a dashboard that you add has the button of the [caller](scoreboard.md#the-caller) in its menu from the start, who stays silent until somebody taps it. A dashboard from before stays as it is: to have the button there, open its settings, the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**, and switch on **Caller** in the section *Scoreboard view*.
 
 In YAML, the whole dashboard is one line; `device_id`, `title`, `theme`, `scoreboard` and `overlay_view` are optional. `theme` names a theme of Home Assistant for the views of this dashboard alone; the bar with the tabs, the stream overlay and everything else keep their look. A theme of two modes is light or dark as your Home Assistant is, so one that only has a dark mode does nothing while Home Assistant is light. `scoreboard` sets options of the scoreboard view's card: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moment_rules`, `tricks`, `teasing`, `moments_screen`, `moments_sound`, `tension`, `replay`, and `skin` with the settings of a [skin](skins.md), as described for the [scoreboard card](#scoreboard-card). `overlay_view` sets `overlay`, `overlay_layout` and `overlay_color` of the stream overlay. Options you leave out keep the card's defaults; the stream overlay is see-through. The type `custom:homedarts-dashboard`, which *Add dashboard* takes, is the same with `caller: true` where you say nothing else.
 

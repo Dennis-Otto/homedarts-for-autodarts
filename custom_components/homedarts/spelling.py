@@ -35,6 +35,7 @@ SPELLINGS = {
     "nl": {
         "leg": "lek",
         "legs": "leks",
+        "single": "singel",
         "triple": "trippel",
         "caller": "Koller",
         "checkouts": "tsjekauts",

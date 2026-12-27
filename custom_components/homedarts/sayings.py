@@ -22,7 +22,9 @@ What keeps it funny:
   nobody hears more than the nice ones.
 - Before a dart that can win the match, nobody says anything.
 
-As the host of the evening, he also speaks when nobody has thrown, see host.py.
+As the host of the evening, he also speaks when nobody has thrown, see host.py. And the
+files have what he talks about with an expert, `turns` in place of `say`: a second voice is
+still to come, so a voice pack records these dialogues and nobody chooses one.
 """
 
 from __future__ import annotations
@@ -40,6 +42,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from .const import LANGUAGES
 from .evening import Evening, Kept, Seat, Share, key_of
 from .guard import nothing, only_talks
+from .memory import AT_MOST, MEMORIES, Discretion, Past, told_of
 from .profiles import BREAKFAST
 
 if TYPE_CHECKING:
@@ -119,6 +122,26 @@ class Saying(NamedTuple):
     # What has to be true besides the moment, see Scene.fits.
     when: str = ""
     crowd: str = ""
+
+
+class Turn(NamedTuple):
+    """What one of the two says in a dialogue, and how."""
+
+    # "host" or "expert".
+    who: str
+    mood: str
+    say: str
+
+
+class Dialogue(NamedTuple):
+    """The host and the expert in a few turns, who has the last word. Neither has a name,
+    and nobody else is called by one: each turn is one sound, recorded once."""
+
+    id: str
+    moment: str
+    cheek: str
+    turns: tuple[Turn, ...]
+    when: str = ""
 
 
 class Recording(NamedTuple):
@@ -236,15 +259,28 @@ HEARD = {
 }
 
 
-def _read(language: str) -> dict[str, tuple[Saying, ...]]:
+def _read(
+    language: str,
+) -> tuple[dict[str, tuple[Saying, ...]], dict[str, tuple[Dialogue, ...]]]:
     entries = json.loads((FOLDER / f"{language}.json").read_text(encoding="utf-8"))
     found: dict[str, list[Saying]] = {moment: [] for moment in MOMENTS}
+    talks: dict[str, list[Dialogue]] = {}
     for entry in entries:
-        found[entry["moment"]].append(Saying(**entry))
-    return {moment: tuple(sayings) for moment, sayings in found.items()}
+        if turns := entry.pop("turns", None):
+            talk = Dialogue(**entry, turns=tuple(Turn(*turn) for turn in turns))
+            talks.setdefault(talk.moment, []).append(talk)
+        else:
+            found[entry["moment"]].append(Saying(**entry))
+    return (
+        {moment: tuple(sayings) for moment, sayings in found.items()},
+        {moment: tuple(several) for moment, several in talks.items()},
+    )
 
 
-SAYINGS = {language: _read(language) for language in LANGUAGES}
+_WORDS = {language: _read(language) for language in LANGUAGES}
+SAYINGS = {language: sayings for language, (sayings, _) in _WORDS.items()}
+# Apart from the sayings, so that nobody chooses one, bans one or hears of one.
+DIALOGUES = {language: talks for language, (_, talks) in _WORDS.items()}
 EVERY = {
     saying.id: saying
     for moments in SAYINGS.values()
@@ -255,11 +291,14 @@ IDS = frozenset(EVERY)
 # Who a saying is about. The host has more places in his words, such as {room} or a number
 # like {visit}: each has a sound of its own in a voice pack, as a name does.
 NAME, OTHER = "{name}", "{other}"
+# How long ago an evening was, see ago.py.
+WHEN = "{when}"
 PLACES = re.compile(r"\{(\w+)\}")
 # What is true in few evenings, matches or legs. An engine may stop at the limit of a month,
 # and then the pack lacks what asks for it before anything else.
 RARELY = frozenset(
     {
+        *MEMORIES,
         *("still", "returned", "new", "never", "teams", "room"),
         *("back", "far", "quick", "slow", "stopped", "near", "turned", "final"),
         *("rest", "tied", "machine", "nameless", "shared", "prize=promised"),
@@ -280,49 +319,79 @@ HOST = "host_"
 
 def said_in(told: Mapping[str, Any]) -> list[str]:
     """Every saying of a fact, in all languages: its own, and those with which the players
-    walk on."""
+    walk on. Not what a voice says that lacks its own: most of them never do, so nobody has
+    asked the question of an evening in it, and nobody can answer."""
     each = (told, *told.get("walks", ()))
     return [saying for one in each for saying in one["say"].values()]
 
 
-def _by_use(sayings: Iterable[Saying]) -> list[Saying]:
+def _by_use[One: (Saying, Dialogue)](sayings: Iterable[One]) -> list[One]:
     """The sayings of a moment, those behind that few evenings hear."""
     return sorted(sayings, key=lambda one: not RARELY.isdisjoint(one.when.split()))
 
 
-def recordings(language: str, cheek: str = NICE) -> list[Recording]:
-    """What a voice pack records of a language up to a level, what is heard most first: a
-    moment that comes often has several sayings before a rare one has its first, and in
-    each moment what few evenings hear comes last. A saying with a name in it is made of
-    the parts around the name, which has a sound of its own, as has a room."""
+def _by_worth[One: (Saying, Dialogue)](
+    moments: Mapping[str, Iterable[One]], cheek: str
+) -> list[One]:
+    """The sayings up to a level, what is heard most first: a moment that comes often has
+    several before a rare one has its first, and in each moment what few evenings hear comes
+    last."""
     allowed = CHEEK[: CHEEK.index(cheek) + 1]
     ranked = [
         (HEARD.get(moment, 1) / place, saying)
-        for moment, sayings in SAYINGS[language].items()
+        for moment, sayings in moments.items()
         for place, saying in enumerate(
             (one for one in _by_use(sayings) if one.cheek in allowed), 1
         )
     ]
     ranked.sort(key=lambda one: one[0], reverse=True)
+    return [saying for _, saying in ranked]
+
+
+def recordings(language: str, cheek: str = NICE) -> list[Recording]:
+    """What a voice pack records of a language up to a level, what is heard most first. A
+    saying with a name in it is made of the parts around the name, which has a sound of its
+    own, as has a room."""
     return [
         Recording(key, text, saying.mood)
-        for _, saying in ranked
+        for saying in _by_worth(SAYINGS[language], cheek)
         for key, text in _parts(saying)
     ]
 
 
+def dialogue_recordings(language: str, cheek: str = NICE) -> list[Recording]:
+    """What it records of the dialogues, each turn as a sound of its own: also those of the
+    expert, so a home with one voice alone has both halves."""
+    return [
+        Recording(f"say_{talk.id}_{number}", turn.say, turn.mood)
+        for talk in _by_worth(DIALOGUES[language], cheek)
+        for number, turn in enumerate(talk.turns, 1)
+    ]
+
+
 def _parts(saying: Saying) -> list[tuple[str, str]]:
-    # Every second part is a place.
-    key, around = f"say_{saying.id}", PLACES.split(saying.say)[::2]
-    if len(around) == 1:
+    key = f"say_{saying.id}"
+    if not PLACES.search(saying.say):
         return [(key, saying.say)]
+    parts = filter(None, spoken(saying.say))
+    return [(f"{key}_{number}", part) for number, part in enumerate(parts, 1)]
+
+
+def spoken(words: str, letter: Callable[[str], bool] = str.isalpha) -> list[str | None]:
+    """What a voice says of a sentence with names, one after the other: None for each name,
+    and around them the parts with at least one `letter`, each of which has a sound of its
+    own."""
+    # Every second part is a place.
+    around = PLACES.split(words)[::2]
     # The marks behind a name belong to it: a voice would stumble over them. And words that
     # lead to a name end with a comma, as a voice lets the last word of anything else fall.
     parts = [part.lstrip(" ,.:;!?…").rstrip() for part in around]
     before = [f"{part}," if part[-1:].isalnum() else part for part in parts[:-1]]
-    parts = [*before, parts[-1]]
-    spoken = [part for part in parts if any(letter.isalpha() for letter in part)]
-    return [(f"{key}_{number}", part) for number, part in enumerate(spoken, 1)]
+    found: list[str | None] = []
+    for part in (*before, parts[-1]):
+        found += [part, None] if any(map(letter, part)) else [None]
+    # The last one is behind the last part, where no name is.
+    return found[:-1]
 
 
 @dataclass
@@ -337,6 +406,8 @@ class Settings:
     # again.
     spared: dict[str, str] = field(default_factory=dict)
     banned: set[str] = field(default_factory=set)
+    # What he keeps to himself of earlier evenings, see memory.py.
+    memory: Discretion = field(default_factory=Discretion)
     # That of the evening, which is stored with the household.
     mood: str | None = None
 
@@ -349,9 +420,19 @@ class Settings:
         return ALWAYS if self.mood == PARTY else self.often
 
     @property
+    def memories(self) -> int:
+        """How many times in an evening he tells of an earlier one, at most."""
+        return AT_MOST.get(self.pace, 0) if self.memory.tells else 0
+
+    @property
     def nice(self) -> bool:
         """Whether children play along, so that there is nothing but the nice ones."""
         return self.children or self.mood == CHILDREN
+
+    @property
+    def gentle(self) -> bool:
+        """Whether nobody hears anything but the nice ones."""
+        return self.nice or self.cheek == NICE
 
     @only_talks(lambda: NICE)
     def level(self, seats: Sequence[Seat], seat: int) -> str:
@@ -376,11 +457,19 @@ class Settings:
 
     def guard(self, other: Settings) -> None:
         """Takes over whatever others chose to be spared: the lock for children, the
-        milder level, whoever is left out of it, and what nobody wants to hear again."""
+        milder level, whoever is left out of it, what nobody wants to hear again, and what
+        he keeps to himself."""
         self.children = self.children or other.children
         self.cheek = milder(self.cheek, other.cheek)
         self.spared = {**other.spared, **self.spared}
         self.banned |= other.banned
+        self.memory.guard(other.memory)
+
+    def joins(self, other: Settings) -> None:
+        """What holds at every board of a house: what nobody wants to hear again, of whom he
+        doesn't tell what was before, and what he has forgotten of it."""
+        self.banned |= other.banned
+        self.memory.joins(other.memory)
 
     def spare(self, name: str, spared: bool) -> None:
         self.spared.pop(key_of(name), None)
@@ -391,6 +480,7 @@ class Settings:
         if key_of(name) in self.spared:
             self.spare(name, False)
             self.spare(new_name, True)
+        self.memory.rename(name, new_name)
 
     def ban(self, saying: str, banned: bool) -> None:
         if banned:
@@ -405,6 +495,7 @@ class Settings:
             "children": self.children,
             "spared": sorted(self.spared.values()),
             "banned": sorted(self.banned),
+            "memory": self.memory.stored(),
         }
 
     def restore(self, saved: object) -> None:
@@ -416,6 +507,7 @@ class Settings:
         self.spared = {key_of(name): name for name in _texts(data.get("spared"))}
         # One that a later release has is kept for it.
         self.banned = set(_texts(data.get("banned")))
+        self.memory.restore(data.get("memory"))
 
 
 def milder(*levels: str) -> str:
@@ -780,6 +872,9 @@ class Sayings:
         # Who listens besides those who have played this evening, by their names: the
         # players of a tournament.
         self.company: Callable[[], Iterable[str]] = tuple
+        # The evenings before this one, see memory.py.
+        self.past = Past(self.settings)
+        self.past.evening = lambda: self.evening
         self.match = -1
         self.tales: list[Tale] = []
         # How many legs each seat was behind in the match, at most.
@@ -892,13 +987,15 @@ class Sayings:
     ) -> bool:
         """Whether a saying that was told may still be said: in every language, as each
         screen speaks its own."""
-        settings = self.settings
+        settings, instead = self.settings, told.get("instead", {"say": {}})
         level = CHEEK.index(self.level(told["moment"], seats, told["seat"], others))
+        if "memory" in told and not self.past.allows(told, seats):
+            return False
         return settings.pace != OFF and all(
             saying in EVERY
             and CHEEK.index(EVERY[saying].cheek) <= level
             and saying not in settings.banned
-            for saying in said_in(told)
+            for saying in (*said_in(told), *said_in(instead))
         )
 
     def _enough(
@@ -1007,6 +1104,14 @@ class Sayings:
             # Whoever led through the evening just now has said enough for a while.
             evening.waited = 0
             evening.together.came_to(told["moment"])
+            evening.led = told["id"]
+            evening.recalls = "memory" in told
+            if evening.recalls:
+                (what, much), about = (
+                    told["memory"],
+                    (told["seat"], told.get("other", 0)),
+                )
+                evening.recalled += (told_of(what, much, about, seats),)
         if MOMENTS[told["moment"]].apart:
             return
         share = evening.of(seats[told["seat"] - 1])

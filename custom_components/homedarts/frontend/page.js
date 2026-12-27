@@ -75,6 +75,7 @@ export function overlayConfig(config) {
     show_status: false,
     fullscreen_button: false,
     sound_button: false,
+    menu: false,
     keep_awake: false,
     caller: false,
     lobby: false,

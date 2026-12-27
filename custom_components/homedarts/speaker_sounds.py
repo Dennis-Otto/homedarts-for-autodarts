@@ -27,7 +27,14 @@ from homeassistant.util.hass_dict import HassKey
 from .card import FRONTEND
 from .const import DOMAIN
 from .elevenlabs import heard
-from .engines import async_at_home, async_purse, async_say, engine_entity, says_no
+from .engines import (
+    async_at_home,
+    async_may_cost,
+    async_purse,
+    async_say,
+    engine_entity,
+    says_no,
+)
 from .films import FILM_TYPES
 from .highlights import media_folder
 from .mixing import LONGEST, RATE, Samples, shaped
@@ -258,6 +265,13 @@ class Sounds:
             language, entity.supported_languages, self.hass.config.country
         )
         return Voice(engine, spoken[0]) if spoken else None
+
+    async def async_free(
+        self, language: str, engine: str | None, pack: str | None
+    ) -> bool:
+        """Whether there is a voice for words, and nobody gets a bill for what it says."""
+        voice = await self._voice(language, engine, pack)
+        return voice is not None and not await async_may_cost(self.hass, voice.engine)
 
     async def _shaped(self, samples: Samples, even: bool | None) -> Samples:
         if even is None:

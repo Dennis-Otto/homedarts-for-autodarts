@@ -42,6 +42,7 @@ def messages(language: str) -> dict[str, str]:
         ("es", "\u00a1Game shot, y el leg!", "\u00a1Gueim shot, y el leg!"),
         ("fr", "On y va. Game on\u00a0!", "On y va. Game onne\u00a0!"),
         ("nl", "Game shot, en de leg! Triple 20", "Game shot, en de lek! Trippel 20"),
+        ("nl", "Single 8", "Singel 8"),
     ],
 )
 def test_the_english_words_sound_english(language, text, said):

@@ -63,7 +63,7 @@ from .pack_files import (
     read_recipe,
     recipe_text,
 )
-from .sayings import CHEEKY, UNFILTERED, recordings
+from .sayings import CHEEKY, UNFILTERED, dialogue_recordings, recordings
 
 SOUNDS = "voice.zip"
 SAMPLE = re.compile(r"sample-[1-3]\.(?:mp3|wav|ogg|flac)")
@@ -89,7 +89,8 @@ SPARE = 200_000_000
 UNFILTERED_CALLS = frozenset(
     one.key
     for language in LANGUAGES
-    for one in {*recordings(language, UNFILTERED)} - {*recordings(language, CHEEKY)}
+    for says in (recordings, dialogue_recordings)
+    for one in {*says(language, UNFILTERED)} - {*says(language, CHEEKY)}
 )
 # Some calls to listen to first, the most telling one first.
 _TELLING = ("matchshot", "180", "yr_40", "gameshot", "busted")
@@ -361,7 +362,7 @@ def tame(recipe: Recipe) -> Recipe:
     sounds = {
         file: sound
         for file, sound in (recipe.sounds or {}).items()
-        if known_call(f"{file}.mp3") and len(sound.say) <= 300
+        if known_call(f"{file}.mp3") and len(f"{sound.say}{sound.by or ''}") <= 300
     }
     return replace(
         recipe, ways=ways, settings=_settings(recipe.settings), sounds=sounds

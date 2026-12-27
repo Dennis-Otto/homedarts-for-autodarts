@@ -19,6 +19,27 @@ import type {
 
 const base = { id: "night", name: { en: "Night", de: "Nacht" }, version: "1.0.0", api: 1, issues: "https://example.com" } as const;
 
+// Music with one file, and with all that it can have.
+export const tune: Skin = { ...base, from: "x.js", music: { pieces: [{ bpm: 118, parts: { full: "tune.mp3" } }] } };
+export const band: Skin = {
+  ...base,
+  music: {
+    pieces: [{ bpm: 90, beats: 3, bars: 8, parts: { calm: ["a.mp3", () => new ArrayBuffer(8)], dark: "dark.mp3", fill: "fill.mp3", break: "break.mp3", win: "win.mp3" }, hooks: ["melody.mp3"] }],
+    level: ({ game }) => (game.kind === "killer" && game.sides.length < 3 ? "full" : undefined),
+  },
+};
+export const lamps: LivingScene<GameState> = {
+  mount: (root, state, ui) => ({
+    update({ visit }) {
+      if (visit.points === 180) ui.music.cue("drop");
+      if (ui.music.state === "none") ui.play("layer", { loop: true, music: true });
+      ui.frame((time) => (ui.music.beat?.next ?? 0) > time);
+    },
+  }),
+};
+// @ts-expect-error a piece says its tempo
+export const slow: Skin = { ...base, music: { pieces: [{ parts: { full: "tune.mp3" } }] } };
+
 // A living scene, on a canvas.
 const canvas: LivingScene<GameState> = {
   mount(root, state, ui): Living<GameState> {

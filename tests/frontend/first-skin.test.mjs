@@ -28,8 +28,12 @@ test("what the guide changes in the code is there", () => {
   // The only yellow, the name of each side once, and the size of the scores.
   assert.match(FIRST, /accent: "#ffcc00"/);
   assert.equal(FIRST.match(/\$\{side\.name\}/g)?.length, 1);
-  assert.equal(FIRST.match(/^ +b \{.*font-size: 2\.5em/gm)?.length, 1);
+  assert.equal(FIRST.match(/^ +b \{.*font-size: 2\.3em/gm)?.length, 1);
   assert.ok(FIRST.includes('  id: "first",\n  name: "My first skin",\n') || FIRST.includes('  id: "first",\r\n  name: "My first skin",\r\n'));
-  const parts = ["*accent*", "`${side.name}`", "`b {`", "`2.5em`", '  id: "neon",', '  name: "Neon",'];
+  // The size that the idea brings, and the one of the mistake that the picture shows.
+  const size = "min(3.6em, 46cqw / var(--columns))";
+  assert.ok(IDEAS.find((idea) => idea.id === "big").put.startsWith(`font-size: ${size};`));
+  assert.ok(read("../tests/e2e/screenshots.py").includes(`[["${size}", "3em"]]`));
+  const parts = ["*accent*", "`${side.name}`", "`b {`", `\`${size}\``, "`3em`", '  id: "neon",', '  name: "Neon",'];
   for (const page of Object.values(PAGES)) for (const part of parts) assert.ok(page.includes(part), part);
 });

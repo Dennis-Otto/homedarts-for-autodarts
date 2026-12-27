@@ -6,7 +6,8 @@ voice pack can hold every one of them. They are short, easy to say for a voice a
 read from the oche, and none is that of a player: neither in the game nor with a profile,
 in any upper and lower case, with or without accents, and also where only the first name
 is the same. A name comes back once all the
-others had their turn.
+others had their turn. A name that somebody chooses for the bot wins: only that of a
+player who is at a board right now stays theirs.
 """
 
 from __future__ import annotations
@@ -93,6 +94,8 @@ class BotName:
     those that had their turn, the last one at the end."""
 
     name: str | None = None
+    # Whether somebody chose it.
+    chosen: bool = False
     next: str | None = None
     # The one that somebody asks for with the game that is being set up.
     wanted: str | None = None
@@ -100,22 +103,24 @@ class BotName:
     language: str = "en"
     rng: random.Random = field(default_factory=random.Random)
 
-    def stays(self, taken: Collection[str]) -> None:
+    def stays(self, taken: Collection[str], playing: Collection[str] = ()) -> None:
         """The same bot goes on, by another name where it has none or one of `taken`,
-        the names of the players as `called` writes them."""
-        if self.name is None or called(self.name) in taken:
-            self.meet(taken)
+        the names of everybody whom the boards know, as `called` writes them. One that
+        somebody chose is only taken where it is one of `playing`."""
+        others = playing if self.chosen else taken
+        if self.name is None or called(self.name) in others:
+            self.meet(taken, playing)
 
-    def meet(self, taken: Collection[str]) -> None:
+    def meet(self, taken: Collection[str], playing: Collection[str] = ()) -> None:
         """Another bot sits down: by the name that somebody wants for it, which may be
-        the same as before, the one that waits, or one that nobody had for long, but never
-        by that of a player. Its successor waits from now on, so that a visit that is
-        undone and thrown again brings the same one."""
-        for name in (self.wanted, self.next):
-            if name and called(name) not in taken:
-                break
-        else:
-            name = self._draw(taken)
+        the same as before and only has to be none of `playing`, the one that waits, or one
+        that nobody had for long, but never by that of a player. Its successor waits from
+        now on, so that a visit that is undone and thrown again brings the same one."""
+        name = self.wanted
+        self.chosen = self.gets(name, playing)
+        if not self.chosen:
+            waits = self.next and called(self.next) not in taken
+            name = self.next if waits else self._draw(taken)
         if name == self.name:
             return
         self.leaves()
@@ -123,6 +128,11 @@ class BotName:
         if name == self.next:
             self.next = None
         self.offer(taken)
+
+    @staticmethod
+    def gets(name: str | None, playing: Collection[str]) -> bool:
+        """Whether the bot can have the name that somebody wants for it."""
+        return bool(name) and called(name or "") not in playing
 
     def leaves(self) -> None:
         """The bot gets up, and its name had its turn."""
@@ -160,7 +170,12 @@ class BotName:
         return [*self.past, *([self.name] if self.name else [])]
 
     def stored(self) -> dict[str, object]:
-        return {"name": self.name, "next": self.next, "past": list(self.past)}
+        return {
+            "name": self.name,
+            "chosen": self.chosen,
+            "next": self.next,
+            "past": list(self.past),
+        }
 
     def restore(self, saved: object) -> None:
         """What the store kept, where it knows names already."""
@@ -171,6 +186,7 @@ class BotName:
 
         past = data.get("past")
         self.name, self.next = read(data.get("name")), read(data.get("next"))
+        self.chosen = data.get("chosen") is True
         self.past = [
             name
             for one in (past if isinstance(past, list) else [])

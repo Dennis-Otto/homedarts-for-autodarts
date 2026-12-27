@@ -301,7 +301,7 @@ async def test_the_sounds_of_the_crowd_and_of_the_show_are_sounds(
     hass, hass_client_no_auth, encoding
 ):
     client, _ = await serve_card(hass, hass_client_no_auth)
-    assert len(SOUNDS) == 16
+    assert len(SOUNDS) == 17
     for name, content in SOUNDS.items():
         response = await client.get(
             address(name), headers={"Accept-Encoding": encoding}

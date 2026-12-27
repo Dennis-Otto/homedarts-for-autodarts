@@ -1,6 +1,8 @@
 """A player who has to go home in the middle of a match: the others play on from
 where they are, in every game, and the last one of Killer has won."""
 
+import json
+
 import pytest
 from homeassistant.exceptions import ServiceValidationError
 from hypothesis import given
@@ -9,6 +11,7 @@ from hypothesis import strategies as st
 from custom_components.homedarts import voice
 from custom_components.homedarts.errors import ActionRefused
 from custom_components.homedarts.games import BoardGames
+from custom_components.homedarts.party_bot import ending
 from custom_components.homedarts.practice import GAME_OPTIONS
 from custom_components.homedarts.scoring import seat_after, visits_after
 
@@ -28,6 +31,7 @@ from .test_tournament_setup import action, throw
 
 D20 = ("D20", 20, 2)
 S5, D5, D1 = ("S5", 5, 1), ("D5", 5, 2), ("D1", 1, 2)
+S19, D19 = ("S19", 19, 1), ("D19", 19, 2)
 FRIENDS = ["Alex", "Sam", "Kim", "Lea"]
 
 
@@ -368,6 +372,272 @@ def test_killer_goes_on_until_one_is_left():
         "game_ended",
     ]
     assert games.practice.victor() == {"winner": "Alex", "player": 1}
+
+
+def test_who_leaves_has_gone_home_until_the_next_game_seats_them():
+    """The host calls nobody to the front who isn't there any more."""
+    games = games_of(101, FRIENDS[:3], double_out=False)
+    evening = games.practice.evening
+    for bed in (S5, S20, S5, S20):
+        visit(games, bed)
+    play(games, board(S20), board(S20, S20))
+    leave(games, "sam")
+    assert evening.away() == {"sam"}
+    play(games, takeout(), board())
+    visit(games, S20)
+    visit(games, T20, ("S16", 16, 1))
+    assert games.practice.over and evening.legs == 1
+    assert evening.away() == {"sam"}
+    games.start_game(101, names=FRIENDS[:3])
+    assert evening.away() == set()
+
+
+def test_who_leaves_killer_has_gone_home_although_the_seat_stays():
+    games = games_of("killer", FRIENDS[:3])
+    evening = games.practice.evening
+    for bed in (("S5", 5, 1), S20, ("S1", 1, 1)):
+        visit(games, bed)
+    play(games, board(D5))
+    leave(games, "Alex")
+    play(games, takeout(), board())
+    leave(games, "Sam")
+    assert games.practice.over and len(games.practice.players) == 3
+    assert evening.legs == 1 and evening.away() == {"alex", "sam"}
+    # Whoever is added again by hand is back.
+    games.start_game("killer", names=["Sam", "Kim"])
+    assert evening.away() == {"alex"}
+
+
+def seats(games: BoardGames) -> list[str]:
+    return [one["name"] for one in games.practice_snapshot()["scores"]]
+
+
+def beats_everybody(games: BoardGames) -> None:
+    """Alex wins the leg of Killer that Sam has left, against Kim and Lea."""
+    visit(games, D20, D1, D1)
+    visit(games, MISS)
+    visit(games, MISS)
+    visit(games, D1, D19, D19)
+    visit(games, MISS)
+    visit(games, D19)
+
+
+def restarted(games: BoardGames) -> BoardGames:
+    again = BoardGames(Reports(), NOW)
+    again.restore(json.loads(json.dumps(games.stored())), NOW)
+    return again
+
+
+def test_a_rematch_of_killer_is_one_of_those_who_stayed():
+    """As in every other game, whose seats go with their players at once."""
+    games = killer(S20, S5, ("S1", 1, 1), S19, names=FRIENDS[:4])
+    leave(games, "Sam")
+    assert [one.get("gone") for one in games.practice_snapshot()["scores"]] == [
+        None,
+        True,
+        None,
+        None,
+    ]
+    with pytest.raises(ActionRefused, match="not_in_match"):
+        leave(games, "Sam")
+    leave(games, "Lea")
+    leave(games, "Alex")
+    assert games.practice.over and seats(games) == FRIENDS[:4]
+    # Nobody is left to play against.
+    with pytest.raises(ActionRefused, match="rematch_alone"):
+        games.rematch()
+    games = restarted(killer(S20, S5, ("S1", 1, 1), S19, names=FRIENDS[:4]))
+    leave(games, "Sam")
+    games = restarted(games)
+    beats_everybody(games)
+    assert games.practice.over and scores(games, "lives")["Alex"] == 3
+    # Alex, Kim and Lea are left, in their order: whoever is next begins.
+    games.rematch()
+    assert seats(games) == ["Kim", "Lea", "Alex"]
+    assert games.practice.names[:4] == ["Kim", "Lea", "Alex", "Sam"]
+    for bed in (S20, S5, ("S1", 1, 1)):
+        visit(games, bed)
+    assert up(games) == "Kim" and not games.practice.party.choosing
+
+
+@pytest.mark.parametrize(
+    "begins",
+    [
+        lambda games: visit(games, S5),
+        lambda games: games.practice.new_match(),
+        lambda games: games.start_game("killer"),
+        lambda games: games.practice.play("killer"),
+        lambda games: games.practice.set_bot(40),
+    ],
+)
+def test_whatever_begins_the_next_match_after_killer(begins):
+    games = killer(S20, S5, ("S1", 1, 1))
+    leave(games, "Alex")
+    visit(games, D5, D1, D1)
+    visit(games, MISS)
+    visit(games, D1)
+    assert games.practice.over and seats(games) == FRIENDS[:3]
+    begins(games)
+    assert seats(games)[:2] == ["Sam", "Kim"]
+    assert "Alex" not in seats(games)
+
+
+def test_the_first_dart_after_killer_is_one_of_somebody_who_stayed():
+    games = killer(S20, S5, ("S1", 1, 1), names=FRIENDS[:3])
+    for name in ("Alex", "Kim"):
+        leave(games, name)
+    announced, _ = play(games, board(S20))
+    [dart] = [told for kind, told, _ in announced if kind == "dart_detected"]
+    assert dart["name"] == "Sam"
+
+
+def test_who_is_added_by_hand_is_back_in_killer():
+    games = killer(S20, S5, ("S1", 1, 1))
+    leave(games, "Alex")
+    games.start_game("killer", names=FRIENDS[:3])
+    assert seats(games) == FRIENDS[:3] and up(games) == "Alex"
+    # So many play, whoever they are.
+    for bed in (S20, S5, ("S1", 1, 1)):
+        visit(games, bed)
+    leave(games, "Alex")
+    games.practice.set_players(3)
+    assert seats(games) == FRIENDS[:3] and not games.practice.gone
+
+
+def test_a_tournament_brings_back_those_who_stayed_in_killer():
+    games = killer(S20, S5, ("S1", 1, 1), S19, names=FRIENDS[:4])
+    leave(games, "Alex")
+    settings = {"game": "101", "legs": 1, "sets": 1, "format": "round_robin"}
+    games.start_tournament(NOW, players=["Tom", "Eva", "Mia"], **settings)
+    assert len(seats(games)) == 2 and set(seats(games)) < {"Tom", "Eva", "Mia"}
+    games.stop_tournament()
+    games.practice.set_option("teams", False)
+    games.start_game("killer")
+    assert seats(games) == ["Sam", "Kim", "Lea"]
+
+
+def test_who_went_home_from_killer_counts_in_no_later_leg():
+    games = games_of("killer", FRIENDS[:4], legs=2, bot_adapts=False)
+    for bed in (S20, S5, ("S1", 1, 1), S19):
+        visit(games, bed)
+    practice = games.practice
+
+    def shown() -> tuple:
+        return games.practice_snapshot()["leg_progress"], ending(practice.party)
+
+    assert shown() == (0, False)
+    leave(games, "Sam")
+    assert shown() == (0, False)
+    beats_everybody(games)
+    for bed in (S20, S5, ("S1", 1, 1)):
+        visit(games, bed)
+    assert shown() == (0, False)
+    assert [row["lives"] for row in games.practice_snapshot()["scores"]] == [3, 0, 3, 3]
+    # Nobody has played a leg whose end they haven't seen.
+    played = practice.profiles.players
+    assert {name: played[name].legs_played for name in ("alex", "kim", "lea")} == {
+        "alex": 1,
+        "kim": 1,
+        "lea": 1,
+    }
+    assert "sam" not in played or not played["sam"].legs_played
+
+
+def test_the_bot_adapts_to_nobody_who_went_home():
+    games = killer(S20, S5, ("S1", 1, 1), names=FRIENDS[:3])
+    practice = games.practice
+    for name in FRIENDS[:3]:
+        practice.profiles.leg(501, [{"name": name, "points": 501, "darts": 18}], NOW)
+    assert len(practice.levels()) == 3
+    leave(games, "Sam")
+    assert len(practice.levels()) == 2
+
+
+def test_the_start_scores_after_killer_are_of_those_who_stayed():
+    """Without names, the next game is one of the players who are there."""
+    games = killer(S20, S5, ("S1", 1, 1), names=FRIENDS[:3])
+    leave(games, "Alex")
+    games.start_game(501, start_scores=[301, 401])
+    assert scores(games) == {"Sam": 301, "Kim": 401}
+
+
+def test_where_everybody_has_gone_home_the_same_ones_are_back_with_the_next_dart():
+    """The bot has won, and nobody is left to begin the next match but whoever throws."""
+    games = games_of("killer", FRIENDS[:2], bot_level=40)
+    visit(games, S20)
+    visit(games, S5)
+    while games.practice.party.choosing:
+        games.bot_step()
+        play(games, board(), source="bot")
+    for name in FRIENDS[:2]:
+        leave(games, name)
+    assert games.practice.over and games.practice.settings()["players"] == 2
+    with pytest.raises(ActionRefused, match="rematch_alone"):
+        games.rematch()
+    games = restarted(games)
+    announced, _ = play(games, board(S20))
+    [dart] = [told for kind, told, _ in announced if kind == "dart_detected"]
+    assert dart["name"] == "Alex"
+    play(games, takeout(), board())
+    assert seats(games) == ["Alex", "Sam", None] and up(games) == "Sam"
+
+
+def test_the_next_leg_of_killer_does_not_wait_for_who_went_home():
+    games = games_of("killer", FRIENDS[:4], legs=2)
+    for bed in (S20, S5, ("S1", 1, 1), S19):
+        visit(games, bed)
+    leave(games, "Alex")
+    leave(games, "Lea")
+    # Without Sam as well, nobody would play the next leg.
+    with pytest.raises(ActionRefused, match="last_two_players"):
+        leave(games, "Sam")
+    visit(games, D5, D1, D1)
+    visit(games, MISS)
+    visit(games, D1)
+    assert [player.legs for player in games.practice.players] == [0, 1, 0, 0]
+    # Sam began the first leg without Alex, so Kim begins this one.
+    assert up(games) == "Kim"
+    games = restarted(games)
+    visit(games, S20)
+    visit(games, S5)
+    assert scores(games, "lives") == {"Alex": 0, "Sam": 3, "Kim": 3, "Lea": 0}
+    assert not games.practice.party.choosing and up(games) == "Kim"
+    # The leg that decides the match has its winner, whoever leaves.
+    leave(games, "Kim")
+    assert games.practice.victor()["winner"] == "Sam"
+
+
+@pytest.mark.parametrize(("goes", "stays"), [("Lea", "Alex"), ("Alex", "Lea")])
+def test_who_leaves_while_the_next_leg_of_killer_chooses_its_numbers(goes, stays):
+    games = games_of("killer", FRIENDS[:4], legs=2)
+    for bed in (S20, S5, ("S1", 1, 1), S19):
+        visit(games, bed)
+    leave(games, "Sam")
+    beats_everybody(games)
+    assert up(games) == "Kim"
+    visit(games, S20)
+    leave(games, goes)
+    assert set(seats(games)) == {"Sam", "Kim", stays}
+    assert up(games) == stays
+    visit(games, S5)
+    assert up(games) == "Kim" and not games.practice.party.choosing
+    assert scores(games, "lives") == {"Sam": 0, "Kim": 3, stays: 3}
+
+
+def test_the_last_one_with_a_life_stays_until_the_darts_are_pulled():
+    games = killer(S20, S5, ("S1", 1, 1))
+    visit(games, D20, D5, D5)
+    visit(games, MISS)
+    visit(games, MISS)
+    visit(games, D5)
+    play(games, board(MISS))
+    assert up(games) == "Kim"
+    leave(games, "Kim")
+    # Sam has no life left: without Alex, nobody could win any more.
+    with pytest.raises(ActionRefused, match="last_two_players"):
+        leave(games, "Alex")
+    play(games, takeout(), board())
+    assert games.practice.victor()["winner"] == "Alex"
 
 
 def test_killer_ends_once_the_darts_of_the_player_who_left_are_pulled():

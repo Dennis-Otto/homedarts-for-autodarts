@@ -8,7 +8,7 @@ import { DEMO } from "./demo.js";
 
 export const MOOD_ICONS = { usual: "🎯", party: "🎉", calm: "🤫", children: "🧒" };
 const EFFECTS = ["call_sounds", "call_show", "teasing", "tension", "moments_sound"];
-const CALLS = ["call_scores", "call_checkouts", "call_results", "call_match"];
+const CALLS = ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn"];
 const LOW_VISION = ["call_route", "call_target"];
 // The options of each page that can hold for one screen alone.
 export const PAGE_OPTIONS = {
@@ -20,6 +20,11 @@ export const PAGE_OPTIONS = {
 };
 // Why somebody who tried a look didn't see it.
 const MISSED = ["failed", "loading", "standard"];
+// The buttons beside a switch, as [step, key, name].
+const STEPS = {
+  caller: [[-10, "softer", "sound_softer"], [10, "louder", "sound_louder"]],
+  music: [[-10, "music softer", "sound_music_softer"], [10, "music louder", "sound_music_louder"]],
+};
 const RUNS = { good: "#43a047", fair: "#fb8c00", poor: "#e53935" };
 
 const pressed = (on) => `aria-pressed="${on}"`;
@@ -32,31 +37,45 @@ function choices(sheet, name, values, chosen) {
   return `<div role="radiogroup" aria-label="${sheet.t(name)}">${values.map(option).join("")}</div>`;
 }
 
-const switches = (sheet, names, config) =>
+// `hints` are words below the name of an option.
+const switches = (sheet, names, config, hints = {}) =>
   names
     // An option of another release has no words here.
     .filter((name) => name in config)
     .map(
       (name) =>
-        `<label class="choice switch"><span>${sheet.t(name)}</span>` +
+        `<label class="choice switch"><span>${sheet.t(name)}${hints[name] ? `<small>${hints[name]}</small>` : ""}</span>` +
         `<input type="checkbox" role="switch" name="${name}" data-key="${name}"${config[name] === true ? " checked" : ""}></label>`
     )
     .join("");
+
+// The music of the look, where it has some and this screen can play it. Tonight can be calm, and then it has none.
+function music(sheet, line, level) {
+  if (!sheet.tuneful) return "";
+  const { sounds, household } = sheet;
+  const words = sheet.t(sounds ? "sound_music_on" : "sound_music_off");
+  return `<div class="now">${line("music", "music", sounds, words, STEPS.music, household.mood === "calm")}</div>${level("music-volume", sheet.music.volume, sheet.t("music_volume"))}`;
+}
 
 function home(sheet) {
   const { aloud, bound, household, may, admin } = sheet;
   const { mood } = household;
   const speaks = sheet.speaks;
   const volume = sheet.volume;
+  // One line for each thing that is heard here: whether it is on, and how loud.
+  const line = (what, icon, on, words, steps, off = false) =>
+    `<button type="button" class="big" data-do="${what}" data-key="${what}" ${pressed(on)}${off ? " disabled" : ""}>${sheet.tools.sign(icon)} ${words}</button>` +
+    steps
+      .map(([step, key, name]) => `<button type="button" class="big step" data-do="${what}_volume" data-value="${step}" data-key="${key}" aria-label="${sheet.t(name)}">${step < 0 ? "−" : "+"}</button>`)
+      .join("");
+  const level = (id, value, name = "") =>
+    `<div class="level"><small id="${id}">${sheet.t("sound_volume")}</small><progress max="100" value="${value}" ${name ? `aria-label="${name}"` : `aria-labelledby="${id}"`}></progress><small>${sheet.percent(value)}</small></div>`;
   // Nothing speaks on this device, and the words say what helps.
   const mute = sheet.mute ? `<p class="note">${sheet.t("caller_no_voice_hint")}</p>` : "";
   const now =
     `<section>${heading(sheet.t("sound_here"))}<div class="now">` +
-    `<button type="button" class="big" data-do="caller" data-key="caller" ${pressed(speaks)}>${sheet.tools.sign(speaks ? "speaker" : "muted")} ${sheet.t(speaks ? "sound_caller_on" : "sound_caller_off")}</button>` +
-    `<button type="button" class="big step" data-do="volume" data-value="-10" data-key="softer" aria-label="${sheet.t("sound_softer")}">−</button>` +
-    `<button type="button" class="big step" data-do="volume" data-value="10" data-key="louder" aria-label="${sheet.t("sound_louder")}">+</button></div>` +
-    `<div class="level"><small id="volume">${sheet.t("sound_volume")}</small><progress max="100" value="${volume}" aria-labelledby="volume"></progress><small>${sheet.percent(volume)}</small></div>` +
-    `${speaks ? `<p class="words">${sheet.playing()}</p>` : ""}${aloud ? `<p class="note">${sheet.t("sound_aloud", { names: aloud })}</p>` : ""}${mute}</section>`;
+    `${line("caller", speaks ? "speaker" : "muted", speaks, sheet.t(speaks ? "sound_caller_on" : "sound_caller_off"), STEPS.caller)}</div>${level("volume", volume)}` +
+    `${speaks ? `<p class="words">${sheet.playing()}</p>` : ""}${aloud ? `<p class="note">${sheet.t("sound_aloud", { names: aloud })}</p>` : ""}${mute}${music(sheet, line, level)}</section>`;
   const tile = (name) => {
     const on = name === (mood ?? "usual");
     return (
@@ -73,9 +92,10 @@ function home(sheet) {
   const rows =
     row("🎙️", "voice", sheet.t("caller_voice"), sheet.voiceName()) +
     row("💬", "sayings", sheet.t("caller_sayings"), sheet.sayingsWords()) +
+    (sheet.rules.board ? row("📜", "rules", sheet.t("rules"), sheet.rules.summary()) : "") +
     row("✨", "effects", sheet.t("sound_effects"), sheet.momentsWords()) +
     row("🎨", "look", sheet.t("skin"), sheet.lookName()) +
-    row("📣", "calls", sheet.t("sound_calls"), sheet.callsWords(CALLS)) +
+    row("📣", "calls", sheet.t("sound_calls"), sheet.callsWords(PAGE_OPTIONS.calls)) +
     row("📻", "speakers", sheet.t("caller_speaker"), sheet.speakersWords(), admin);
   const everybody = admin
     ? `<label class="choice switch"><span>${sheet.t("sound_everybody")}<small>${sheet.t("sound_everybody_hint")}</small></span>` +
@@ -111,9 +131,10 @@ function effects(sheet) {
 
 function calls(sheet) {
   const config = sheet.lasting();
+  const late = sheet.card._caller.slow ? { call_turn: sheet.t("sound_turn_late") } : {};
   return (
     where(sheet) +
-    `<section>${switches(sheet, CALLS, config)}</section>` +
+    `<section>${switches(sheet, CALLS, config, late)}</section>` +
     `<section>${heading(sheet.t("sound_low_vision"))}<h3>${sheet.t("call_darts")}</h3>${choices(sheet, "call_darts", ["off", "score", "bed"], config.call_darts)}${switches(sheet, LOW_VISION, config)}</section>`
   );
 }
@@ -198,6 +219,7 @@ export const SOUND_PAGES = {
   home: { title: "sound_open", draw: home },
   voice: { title: "caller_voice", draw: where },
   sayings: { title: "caller_sayings", draw: sayings },
+  rules: { title: "rules", draw: (sheet) => sheet.rules.html() },
   effects: { title: "sound_effects", draw: effects },
   look: { title: "skin", draw: look, wide: true },
   calls: { title: "sound_calls", draw: calls },

@@ -62,8 +62,8 @@ The button opens **Settings → Dashboards**. There, select **Add dashboard** an
 
 1. On the tablet, open Home Assistant in the browser or in the [Home Assistant app](https://companion.home-assistant.io/) and sign in. A user of its own without administrator rights keeps the screen from changing your settings.
 2. Open the HomeDarts dashboard and its *Scoreboard* view.
-3. Tap the full-screen button at the top right of the scoreboard: it fills the screen and keeps it on. Where the browser can't keep it on, such as at an address with `http://`, switch off the screen timeout of the tablet; see [full screen](scoreboard.md#full-screen).
-4. Tap **Caller** at the top if the screen should call the scores and the winners. It stays silent until you do.
+3. Tap **Menu → Full screen** at the top right of the scoreboard: it fills the screen and keeps it on. Where the browser can't keep it on, such as Safari at an address with `http://`, switch off the screen timeout of the tablet; see [full screen](scoreboard.md#full-screen).
+4. Tap **Menu → Caller** if the screen should call the scores and the winners. It stays silent until you do.
 
 The [scoreboard guide](scoreboard.md#set-up-the-screen) has the details and the options.
 

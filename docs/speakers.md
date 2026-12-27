@@ -18,7 +18,7 @@ It is off until you choose a speaker, and nothing changes before.
 
 You need a speaker in Home Assistant, as a media player under **Settings → Devices & services**, and an administrator who chooses it. Everybody else hears it.
 
-1. On the scoreboard, tap [**Sound & show**](scoreboard.md#sound-and-show), then **Speakers**. The same stands in the settings of the caller: on the [automatic dashboard](cards.md#automatic-dashboard), the pencil at the top right, then **Scoreboard view**; for a card of your own, its editor, then **Caller options**. The scoreboard must have the button **Caller**.
+1. On the scoreboard, tap **Menu → [Sound & show](scoreboard.md#sound-and-show)**, then **Speakers**. The same stands in the settings of the caller: on the [automatic dashboard](cards.md#automatic-dashboard), the pencil at the top right, then **Scoreboard view**; for a card of your own, its editor, then **Caller options**. The scoreboard must have the button **Caller**.
 2. Tick one or several speakers. The choice counts at once, for all screens of this board.
 3. Tap **Test**. Four beeps come from the speaker; tap the large button with each of them. HomeDarts then knows how late this speaker is, and goes by it.
 4. Choose a voice. The browser's voice can't come from a speaker, so the caller needs a [recorded voice](scoreboard.md#a-better-voice) or, under *Voice for what the recorded one lacks*, a text-to-speech engine of Home Assistant.
@@ -27,7 +27,7 @@ You need a speaker in Home Assistant, as a media player under **Settings → Dev
 
 A page with the scoreboard has to be open somewhere, also as Home Assistant Cast on the TV: it decides what is said. Without one, the speakers stay silent.
 
-**Caller** on the scoreboard, or on its page *Sound & show*, switches the speakers on and off for everybody, and with them the sound of the screen that you tap.
+**Menu → Caller** on the scoreboard, or **Caller** on its page *Sound & show*, switches the speakers on and off for everybody, and with them the sound of the screen that you tap.
 
 ## How late is it?
 
@@ -64,11 +64,11 @@ A call helps only while it is true. So what comes from a speaker goes by how lat
 | --- | --- | --- | --- |
 | Every single dart, and the next bed within a visit | Speaker | Screen | Screen |
 | A bust | Speaker | Screen, or the speaker where nobody has a screen with sound before them | Screen |
-| The score of a visit, what somebody requires | Speaker | Speaker | Screen |
+| The score of a visit, what somebody requires, and [who throws next](scoreboard.md#the-caller) | Speaker | Speaker | Screen |
 | A [saying](scoreboard.md#more-than-numbers-sayings) | Speaker | Speaker | Screen |
 | Everybody who [walks on](scoreboard.md#before-a-match-everybody-walks-on) before a match | Speaker | Speaker | Screen |
 | The crowd, films and the sounds of a skin | Speaker | Speaker | Screen |
-| A leg and the match, with the applause and [the victory](scoreboard.md#the-end-of-a-match-silence-and-victory), and who throws next | Speaker | Speaker | Speaker |
+| A leg and the match, with the applause and [the victory](scoreboard.md#the-end-of-a-match-silence-and-victory), and the next match of a tournament | Speaker | Speaker | Speaker |
 | The music under the end of a match | Screen | Screen | Screen |
 
 *Screen* means a scoreboard whose sound somebody [switched on](scoreboard.md#the-caller). Without one, these calls are left out. Nothing is said twice.
@@ -80,14 +80,16 @@ A call helps only while it is true. So what comes from a speaker goes by how lat
 - **Silence is part of it.** The pause before "Game on!" and before the last number is there on a speaker as well: its delay already is one, so HomeDarts adds only what is missing.
 - **[Sentences with your names in one go](scoreboard.md#sentences-with-your-names-in-one-go)** come from a speaker, too. A call never waits for one. If your engine is still saying it, the call and its crowd come first, and the sentence follows by itself. One that nothing goes before waits for the engine, a little over two seconds at the most.
 - **Pictures wait for the sound.** A film or the big moment of a skin starts as much later as the speaker is late, so that both come together. Where the speaker is still busy, it waits 1.5 seconds more at the most, and four seconds in all. Then it begins at once, with its sound from the screen where that is on, and so does one whose sound the speaker can't get. It never holds up the game, and the next dart ends it.
-- **Some sounds stay on the screen,** as they would come from a speaker at the wrong time: the hits and the endless sounds of a skin, the [heartbeat](films.md#heartbeat-before-the-last-dart) before a dart that can win, and the tunes of [Party fun](tricks.md). So does the music in the last third of a match: it has to break off before the dart that can win, and would do that seconds after it. And where the host speaks from a speaker, [nobody walks on](scoreboard.md#before-a-match-everybody-walks-on) to a march: the first dart couldn't end it in time. The match begins with who plays, and with "Game on!".
+- **The [heart](films.md#heartbeat-before-the-last-dart) beats three times** behind "you require 40" and the route, in the same sound, and then stops by itself: one that beat on would do so for as long as the speaker is late, after the dart. The next dart ends it, and so does a call of another board that shares the speaker. Until the first dart, the edge of the screen beats without a sound, and from then on the heart comes from there. It stays on the screen from the start where a speaker can't be stopped, as those of Sonos, ESPHome, Squeezebox and Music Assistant, where it was busy or didn't play, and where the [music of a skin](skins.md#music) plays, which has a heartbeat of its own.
+- **The bot hears only what is over before it throws,** two seconds after its turn begins, or as you set it. On a slow speaker, "Elias, you require 68" becomes "68", and where even that would come too late, a screen with sound says it, or nobody. So it is with [who throws next](scoreboard.md#the-caller). Everybody else hears it all as usual.
+- **Some sounds stay on the screen,** as they would come from a speaker at the wrong time: the hits and the endless sounds of a skin, and the tunes of [Party fun](tricks.md). So does the music in the last third of a match: it has to break off before the dart that can win, and would do that seconds after it. And where the host speaks from a speaker, [nobody walks on](scoreboard.md#before-a-match-everybody-walks-on) to a march: the first dart couldn't end it in time. The match begins with who plays, and with "Game on!".
 
 With *Only the calls*, the speakers get the words, and the crowd, the band, the films and the skins stay on the screen, where its sound is on. The crowd and the band come in time with the words of the speaker, and not at all for a leg or a match that was none, or once somebody has switched the caller off.
 
 ## Which speaker fits
 
 - **You want every dart called:** an ESPHome speaker or one on a cable to the computer of Home Assistant. Or leave the single darts to the tablet and the rest to the speaker.
-- **You have a HomePod:** it is fine for the score of a visit, the crowd, the legs and the match, as nobody throws in these two seconds. Let a tablet at the board say each dart: tap **Caller** there twice, off and on again. The second tap switches on the sound of the tablet, too.
+- **You have a HomePod:** it is fine for the score of a visit, the crowd, the legs and the match, as nobody throws in these two seconds. Let a tablet at the board say each dart: tap **Menu → Caller** there twice, off and on again. The second tap switches on the sound of the tablet, too.
 - **You have a Bluetooth speaker on the computer of Home Assistant:** if it is a media player there already, choose that. If not, it takes some work: Home Assistant has no page yet that pairs a Bluetooth speaker. People pair it in the terminal with `bluetoothctl` and play through the app **VLC** or **MPD** from the app store of Home Assistant; how, differs with the computer, and the [forum](https://community.home-assistant.io/t/bluetooth-speaker-as-media-player/194673) has it. Many Bluetooth speakers go to sleep after some minutes of silence and swallow the first word when they wake.
 - **You have a Chromecast behind the TV:** choose the media player of a *speaker*, not the Chromecast that shows the scoreboard. A Chromecast does one thing at a time: a sound on it would take the place of the scoreboard.
 
@@ -114,6 +116,7 @@ For music through a whole evening, take one of the first row, or a speaker for t
 ## Several screens, boards and speakers
 
 - **Several screens of one board:** one of them leads and says what the speakers play: one that somebody sees before one in the background, and of those one with a recorded voice. When it is closed, the next takes over. All of them stay silent for what comes from the speakers.
+- **The [music of a skin](skins.md#music) stays on the screens,** as it follows the game to the beat, and gets quiet while the speakers say something. Each screen with its sound on plays its own: let one of them have the music and switch it off on the others, on the page [Sound & show](scoreboard.md#sound-and-show). A screen without such a skin gives the winner the band of HomeDarts from the speakers, over the music of the other one.
 - **Several speakers:** the slowest decides what comes from there. HomeDarts lets it begin and the others follow, so that they sound together, as well as you measured them. For a clean sound in one room, use a group of the maker, such as a stereo pair.
 - **Several boards on one speaker:** they speak one after the other. While the band of one board plays, the screen of the other says its calls, if its sound is on. Without one, what would come too late is left out.
 
@@ -128,7 +131,7 @@ A speaker can't sign in to Home Assistant. So every sound gets an address of its
 ## If something is off
 
 - **The speaker stays silent, and the test, too:** the speaker must reach Home Assistant in your network. Under **Settings → System → Network**, the *local network* address has to be one that the speaker can open: a plain `http://` address with the number of the computer works everywhere, a name such as `homeassistant.local` not on every speaker. The log of Home Assistant says when a speaker never fetched its sound.
-- **The test works, but the caller says nothing:** is the scoreboard open, is **Caller** pressed, and is it a quiet hour? Without a recorded voice and without an engine there is only the crowd; the settings say so in red.
+- **The test works, but the caller says nothing:** is the scoreboard open, is the speaker on its button **Menu** not crossed out, and is it a quiet hour? Without a recorded voice and without an engine there is only the crowd; the settings say so in red.
 - **The caller says no names:** the ready-made [voice packs](scoreboard.md#voice-packs) of others mostly have none, so the caller says "you require 40" without the name. The settings of the speakers say so. Choose an engine under *Voice for what the recorded one lacks*, or a voice that learns the names of your players. If you play alone, the caller leaves your name out of it: nobody else could be meant.
 - **Single darts are missing:** the speaker is slower than 0.7 seconds. Switch on the sound of a tablet at the board, or take a faster speaker.
 - **The first word is missing:** the speaker was asleep. HomeDarts puts a short silence before each call, but some Bluetooth speakers and Chromecasts need longer. Set the speaker not to fall asleep, if it can.

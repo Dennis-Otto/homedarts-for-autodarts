@@ -62,6 +62,7 @@ export function fakeUi(skin = {}, over = {}) {
     // does, and calls what `after` had to wait for until then. Nothing sounds.
     room,
     play: () => ({ stop() {}, volume() {} }),
+    music: { cue() {}, beat: null, state: skin.music ? "on" : "none" },
     after(milliseconds, callback) {
       const clock = { at: now + milliseconds, callback };
       clocks.add(clock);

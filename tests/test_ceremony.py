@@ -407,7 +407,7 @@ def test_a_ceremony_is_held_once_in_an_evening():
     assert told(party) == []
     # Whoever was crowned there is a question for the next time, and not crowned again.
     seats, night = party.game.seats_taken, party.game.evening
-    known = host.closing(seats, night, 1, False, party.now)
+    known = host.closing(seats, night, party.settings, 1, False, party.now)
     assert "asks" in known and "crowned" not in known
 
 
@@ -788,6 +788,96 @@ def test_a_restart_does_not_take_the_ceremony_away():
     assert restarted(made).silence(NOW) is None
 
 
+def off_and_on(hall: list[BoardGames], now) -> list[BoardGames]:
+    """Home Assistant starts anew, and each board comes back with what was stored."""
+    again = boards(len(hall))
+    for made, one in zip(hall, again, strict=True):
+        one.restore(json.loads(json.dumps(made.stored())), now)
+        one._reports = Hours()
+    return again
+
+
+@pytest.mark.parametrize("count", [1, 2])
+@pytest.mark.parametrize("gives_up", [False, True])
+def test_a_restart_does_not_take_the_ceremony_of_a_tournament_away(count, gives_up):
+    hall = hall_of(count, format=KNOCKOUT)
+    for made in hall:
+        made.sayings.cheek = UNFILTERED
+    now = play_on(hall, 1)
+    cup = hall[0].tournament.tournament
+    gone = cup.names(cup.matches[cup.upcoming()])[0]
+    if gives_up:
+        leaves(hall, gone, now)
+    else:
+        now = play_on(hall, 0, now)
+    ends = next(made for made in hall if made.practice.facts.crowned is not None)
+    at = hall.index(ends)
+    # There are children at one of the boards.
+    hall[at - 1].sayings.children = True
+    # It comes once Home Assistant is back, at the board where the last match was.
+    back = now + timedelta(minutes=3)
+    again = off_and_on(hall, back)
+    said = ceremonies(again[at], back)
+    assert said[0][1] == 20.0
+    first, second, *_ = cup.podium()
+    known = called(said)
+    assert known[first] == {"first"}
+    assert known[second] == {"away=second" if gives_up else "second"}
+    cheeks = {BY_ID[line].cheek for one, _ in said for line in one["say"].values()}
+    assert cheeks == {NICE}
+    # And only once, whether he had said all of it or just begun.
+    assert ends.break_silence(ends.silence(now))
+    for told_ in (again, hall):
+        for made in off_and_on(told_, back):
+            assert ceremonies(made, back) == []
+    assert ceremonies(again[at - 1], back) == []
+
+
+def test_after_a_restart_nobody_hears_an_old_ceremony():
+    [made] = hall = hall_of(1, format=KNOCKOUT)
+    now = play_on(hall, 0)
+
+    def says(stored: dict, later: timedelta) -> list[str]:
+        [again] = boards(1)
+        again.restore(json.loads(json.dumps(stored)), now + later)
+        again._reports = Hours()
+        return [moment for moment, _ in moments(speaks(again, now + later))]
+
+    stored, soon = made.stored(), timedelta(minutes=2)
+    assert says(stored, soon) == [host.CEREMONY]
+    # Everybody has gone home by then.
+    assert says(stored, host.THERE) == []
+    # An older release has told of none, and nobody made these.
+    for old in (None, [], {"boards": 1}):
+        assert says({**stored, "ceremony": old}, soon) == []
+    told_ = {"boards": [None, {"evening": 1}], "left": "Sam"}
+    assert says({**stored, "ceremony": told_}, soon) == [host.CEREMONY]
+    # Somebody has begun another game meanwhile, or has ended the evening.
+    made.start_game(101, names=["Kim", "Lea"], legs=1)
+    made.changed([], now)
+    assert made.stored()["ceremony"] == {}
+    [made] = hall = hall_of(1, format=KNOCKOUT)
+    play_on(hall, 0)
+    made.new_evening(now)
+    assert made.stored()["ceremony"] == {}
+
+
+def test_a_ceremony_that_waits_for_another_game_waits_after_a_restart_as_well():
+    [made] = hall = hall_of(1, format=KNOCKOUT)
+    now = play_on(hall, 1)
+    cup = made.tournament.tournament
+    gone = cup.names(cup.matches[cup.upcoming()])[0]
+    made.start_game(101, names=["Kim", "Lea"], legs=1)
+    made.changed([], now)
+    leaves(hall, gone, now)
+    tomorrow = now + timedelta(days=1)
+    for back, comes in ((now + timedelta(minutes=2), True), (tomorrow, False)):
+        [again] = off_and_on(hall, back)
+        assert ceremonies(again, back) == []
+        wins(again, back)
+        assert bool(ceremonies(again, back)) is comes
+
+
 def test_a_final_is_opened_as_one():
     """Whatever else is true by then: a long break, or a board where nobody has played."""
 
@@ -872,9 +962,11 @@ def test_nobody_asks_who_stops_somebody_who_has_gone_home():
     party = asked()
     night = party.game.evening
     party.match(1)
-    assert host.unstopped(night) == "Alex" and "open" in closing(party, 2)
+    assert host.unstopped(night, party.settings) == "Alex" and "open" in closing(
+        party, 2
+    )
     night.leaves("Alex")
-    assert host.unstopped(night) == ""
+    assert host.unstopped(night, party.settings) == ""
     assert all(1 not in about for about in closing(party, 1).values())
 
 
@@ -1147,32 +1239,35 @@ def test_the_ceremony_is_at_a_board_where_nobody_plays():
 
 def closing(party: Party, winner: int) -> dict[str, tuple[int, ...]]:
     seats, night = party.game.seats_taken, party.game.evening
-    return host.closing(seats, night, winner, False, party.now)
+    return host.closing(seats, night, party.settings, winner, False, party.now)
 
 
 def test_the_question_comes_back_until_it_is_answered():
     party = asked()
     night = party.game.evening
     # He has asked once the first visit is over.
-    assert host.question(night) == ""
+    assert host.question(night, party.settings) == ""
     party.match(1)
-    assert host.question(night) == "Alex"
+    assert host.question(night, party.settings) == "Alex"
     assert closing(party, 1)["open"] == (1,)
     # In the break of a tournament, it comes back as well.
-    waits = ceremony.pause(Tour(), host.question(night))
+    waits = ceremony.pause(Tour(), host.question(night, party.settings))
     assert waits.true == {"open": (1,)}
     assert waits.people[0].name == "Alex"
     # Whoever stops Alex now is the answer, once it is told; until then, he may ask on.
     night.stopped_by = night.of(party.game.seats_taken[1]).key
     assert "stopped" in closing(party, 2) and "open" not in closing(party, 2)
-    assert host.question(night) == "Alex" and host.unstopped(night) == ""
+    assert (
+        host.question(night, party.settings) == "Alex"
+        and host.unstopped(night, party.settings) == ""
+    )
     line = next(one.id for one in BY_ID.values() if one.when == "stopped")
     night.said[line] = 1
-    assert host.question(night) == ""
+    assert host.question(night, party.settings) == ""
     assert closing(party, 1).keys().isdisjoint({"open", "stopped"})
     # Without a question, there is nothing to come back to.
     next_evening(party)
-    assert host.question(night) == ""
+    assert host.question(night, party.settings) == ""
 
 
 def test_who_breaks_a_streak_hears_it():

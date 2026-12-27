@@ -1165,6 +1165,8 @@ test("the closer the end, the fewer the words, unless somebody goes by them", ()
   assert.deepEqual(directed(requires, at(4), true), requires);
   assert.deepEqual(directed(requires, at(4, { players: 1 })), requires);
   assert.equal(directed({ kind: "setup" }, at(3)), null);
+  // But for whoever wants to hear whose turn it is, which is short enough.
+  assert.equal(directed({ kind: "setup", names: true }, at(3)).kind, "turn");
   assert.deepEqual(directed({ kind: "setup" }, at(2)), { kind: "setup" });
   assert.deepEqual([null, 1, 2, 3, 4].map((tension) => directed({ kind: "game_on" }, at(tension)).pause), [0, 800, 1000, 1400, 1800]);
   assert.deepEqual(directed({ kind: "score", score: 60 }, at(4)), { kind: "score", score: 60 });
@@ -1185,6 +1187,27 @@ test("fewer words are a name and a number, in every voice", async (t) => {
   assert.deepEqual(say(["alex", "40", "you_require"]), ["alex", "40"]);
   assert.deepEqual(say(["alex", "yr_40"]), ["alex", "yr_40"], "a pack without the number says what it has");
 });
+
+// A pack that records names asks for one that it lacks, also for a whisper with one.
+const WHISPERS = { sounds: { alex: ["/media/v/alex.mp3"], 121: ["/media/v/121.mp3"], 40: ["/media/v/40.mp3"], you_require: ["/media/v/require.mp3"] }, names: true, recorded: true, learns: false, language: "en" };
+for (const [voice, pack, ...whispers] of [
+  ["the browser's voice", null, ["(Alex, 121)"], ["(40)"]],
+  ["a recorded one", WHISPERS, ["alex.mp3", "121.mp3"], ["40.mp3"]],
+]) {
+  test(`near the end of a deciding leg, a whisper in ${voice} still has the name, unless the next dart can win the match`, async (t) => {
+    const { shows, pass, says } = await scoreboard(t, { call_turn: true }, { pack, first: game({ player: 2 }) });
+    const said = async (more) => {
+      await shows(game({ player: 2, tension: 4, progress: 0.9 }));
+      await plays(pass, 3000);
+      if (!pack) await says();
+      await shows(game({ tension: 4, progress: 0.9, ...more }));
+      const whispered = await plays(pass, 3000);
+      if (!pack) await says();
+      return whispered;
+    };
+    assert.deepEqual([await said({ left: 121, checkout: "T20 T11 D14" }), await said(LAST)], whispers);
+  });
+}
 
 test("whoever throws into the silence hears no number, and music leaves a word that is cut off alone", async (t) => {
   const { shows, says, pass } = await scoreboard(t);
@@ -1354,6 +1377,41 @@ test("a skin may have a tune for the first one alone, and the next one walks on 
   assert.deepEqual(march(scene()), ["70 desk-march.mp3"]);
   await pass(8000);
   assert.deepEqual(march(scene()), ["105 stop desk-march.mp3"]);
+});
+
+// The conductor of a skin: what the desk would play comes to him as a cue, see show/conductor.js.
+const conducts = (t) => {
+  const conductor = { ended: false, take: (cue) => heard.push([Date.now() - began, `cue ${cue}`]), room: () => null, back() {} };
+  desk.makeWay(conductor);
+  desk.conductor = conductor;
+  t.after(() => (desk.conductor = null));
+};
+
+test("where a skin has a conductor, he hears at once when somebody walks on, and when the name is said", async (t) => {
+  conducts(t);
+  const { pass } = await walksOn(t);
+  await pass(13_500);
+  const cues = scene().filter((what) => what.includes("cue"));
+  assert.deepEqual(cues, ["10 cue march", "47 cue hit", "64 cue march", "105 cue hit"]);
+});
+
+test("and he hears when it is the turn of the band, but a speaker that says all of it gets it without a band", async (t) => {
+  conducts(t);
+  const { card, shows, pass, says } = await scoreboard(t);
+  await shows(won());
+  await pass(800);
+  await says();
+  await pass(2000);
+  await says();
+  await pass(3000);
+  assert.deepEqual(only().filter((what) => what.includes("cue")), ["cue band"]);
+  card.remove();
+  silenceCaller();
+  t.mock.timers.reset();
+  const room = await scoreboard(t, {}, { speaker: { delay: 1000, everything: true } });
+  await room.shows(won());
+  await room.pass(3000);
+  assert.deepEqual(room.plays[0].sounds.map(({ file: name }) => name), ["desk-boom.mp3", "desk-cheer.mp3"]);
 });
 
 test("the march doesn't begin in the middle of a name, nor for somebody without a line", async (t) => {

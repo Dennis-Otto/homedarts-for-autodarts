@@ -18,7 +18,7 @@ Es ist aus, bis du einen Lautsprecher wählst, und vorher ändert sich nichts.
 
 Du brauchst einen Lautsprecher in Home Assistant, als Mediaplayer unter **Einstellungen → Geräte & Dienste**, und einen Administrator, der ihn wählt. Hören können ihn alle.
 
-1. Tippe auf der Anzeigetafel auf [**Ton & Show**](scoreboard.de.md#ton-und-show), dann auf **Lautsprecher**. Dasselbe steht in den Einstellungen des Callers: beim [automatischen Dashboard](cards.de.md#automatisches-dashboard) mit dem Stift oben rechts, dann **Ansicht Anzeigetafel**; bei einer eigenen Karte in ihrem Editor, dann **Caller-Optionen**. Die Anzeigetafel muss die Taste **Caller** haben.
+1. Tippe auf der Anzeigetafel auf **Menü → [Ton & Show](scoreboard.de.md#ton-und-show)**, dann auf **Lautsprecher**. Dasselbe steht in den Einstellungen des Callers: beim [automatischen Dashboard](cards.de.md#automatisches-dashboard) mit dem Stift oben rechts, dann **Ansicht Anzeigetafel**; bei einer eigenen Karte in ihrem Editor, dann **Caller-Optionen**. Die Anzeigetafel muss die Taste **Caller** haben.
 2. Setze den Haken bei einem oder mehreren. Die Wahl gilt sofort, für alle Bildschirme dieses Boards.
 3. Tippe auf **Testen**. Aus dem Lautsprecher kommen vier Pieptöne; tippe bei jedem auf die große Taste. HomeDarts weiß danach, wie spät dieser Lautsprecher ist, und richtet sich danach.
 4. Wähle eine Stimme. Die Stimme des Browsers kommt nicht aus einem Lautsprecher. Deshalb braucht der Caller eine [aufgenommene Stimme](scoreboard.de.md#eine-bessere-stimme) oder, unter *Stimme für alles, was der aufgenommenen fehlt*, eine Sprachausgabe von Home Assistant.
@@ -27,7 +27,7 @@ Du brauchst einen Lautsprecher in Home Assistant, als Mediaplayer unter **Einste
 
 Eine Seite mit der Anzeigetafel muss irgendwo offen sein, auch als Home Assistant Cast auf dem Fernseher: Sie entscheidet, was gesagt wird. Ohne sie bleiben die Lautsprecher stumm.
 
-**Caller** auf der Anzeigetafel oder auf ihrer Seite *Ton & Show* schaltet die Lautsprecher für alle ein und aus, und mit ihnen den Ton des Bildschirms, auf den du tippst.
+**Menü → Caller** auf der Anzeigetafel oder **Caller** auf ihrer Seite *Ton & Show* schaltet die Lautsprecher für alle ein und aus, und mit ihnen den Ton des Bildschirms, auf den du tippst.
 
 ## Wie spät ist er?
 
@@ -64,11 +64,11 @@ Eine Ansage hilft nur, solange sie stimmt. Je später ein Lautsprecher zu hören
 | --- | --- | --- | --- |
 | Jeder einzelne Dart und das nächste Feld in einer Aufnahme | Lautsprecher | Bildschirm | Bildschirm |
 | Überworfen | Lautsprecher | Bildschirm, oder der Lautsprecher, wo niemand einen Bildschirm mit Ton vor sich hat | Bildschirm |
-| Die Punkte einer Aufnahme und was jemand braucht | Lautsprecher | Lautsprecher | Bildschirm |
+| Die Punkte einer Aufnahme, was jemand braucht und [wer als Nächstes wirft](scoreboard.de.md#der-caller) | Lautsprecher | Lautsprecher | Bildschirm |
 | Ein [Spruch](scoreboard.de.md#mehr-als-zahlen-sprüche) | Lautsprecher | Lautsprecher | Bildschirm |
 | Alle, die vor einem Match [einlaufen](scoreboard.de.md#vor-dem-match-der-einmarsch) | Lautsprecher | Lautsprecher | Bildschirm |
 | Publikum, Filme und Geräusche eines Skins | Lautsprecher | Lautsprecher | Bildschirm |
-| Ein Leg und das Match, mit dem Applaus und [dem Sieg](scoreboard.de.md#das-ende-eines-matches-stille-und-sieg), und wer als Nächstes wirft | Lautsprecher | Lautsprecher | Lautsprecher |
+| Ein Leg und das Match, mit dem Applaus und [dem Sieg](scoreboard.de.md#das-ende-eines-matches-stille-und-sieg), und das nächste Match eines Turniers | Lautsprecher | Lautsprecher | Lautsprecher |
 | Die Musik unter dem Ende eines Matches | Bildschirm | Bildschirm | Bildschirm |
 
 *Bildschirm* heißt: eine Anzeigetafel, deren Ton jemand [eingeschaltet](scoreboard.de.md#der-caller) hat. Ohne eine solche fallen diese Ansagen weg. Doppelt gesagt wird nichts.
@@ -80,14 +80,16 @@ Eine Ansage hilft nur, solange sie stimmt. Je später ein Lautsprecher zu hören
 - **Die Stille gehört dazu.** Die Pause vor „Game on!“ und vor der letzten Zahl gibt es auch auf einem Lautsprecher: Er kommt ohnehin später, und HomeDarts ergänzt nur, was noch fehlt.
 - **[Sätze mit euren Namen am Stück](scoreboard.de.md#sätze-mit-euren-namen-am-stück)** kommen auch aus einem Lautsprecher. Eine Ansage wartet nie auf einen. Spricht deine Sprachausgabe ihn noch, kommen erst die Ansage und ihr Publikum, und der Satz folgt von selbst. Einer, vor dem nichts zu sagen ist, wartet auf die Sprachausgabe, höchstens gut zwei Sekunden.
 - **Bilder warten auf den Ton.** Ein Film oder der große Moment eines Skins beginnt um so viel später, wie der Lautsprecher zu spät ist. So kommen beide zusammen. Ist der Lautsprecher noch beschäftigt, wartet der Film höchstens 1,5 Sekunden länger und zusammen höchstens vier. Dann beginnt er sofort, mit seinem Ton aus dem Bildschirm, wo der an ist. Genauso ist es, wenn der Lautsprecher den Ton nicht bekommen kann. Das Spiel hält das nie auf, und der nächste Dart beendet den Film.
-- **Manches bleibt am Bildschirm,** weil es aus einem Lautsprecher im falschen Moment käme: die Treffer und die endlosen Klänge eines Skins, der [Herzschlag](films.de.md#herzschlag-vor-dem-letzten-dart) vor einem Dart, der gewinnen kann, und die Melodien der [Party-Späße](tricks.de.md). Auch die Musik im letzten Drittel eines Matches bleibt dort: Sie muss vor dem Dart abbrechen, der gewinnen kann, und täte das erst Sekunden danach. Und wo der Moderator aus einem Lautsprecher spricht, gibt es [keinen Einmarsch](scoreboard.de.md#vor-dem-match-der-einmarsch): Der erste Dart könnte ihn nicht rechtzeitig beenden. Das Match beginnt damit, wer spielt, und mit „Game on!“.
+- **Das [Herz](films.de.md#herzschlag-vor-dem-letzten-dart) schlägt dreimal** hinter „du brauchst 40“ und dem Weg, im selben Klang, und hört dann von selbst auf: Eines, das weiterschlägt, täte das nach dem Dart noch so lange, wie der Lautsprecher hinterher ist. Der nächste Dart beendet es, und ebenso die Ansage eines anderen Boards am selben Lautsprecher. Bis zum ersten Dart schlägt der Rand des Bildschirms ohne Ton, und danach kommt das Herz von dort. Von Anfang an bleibt es am Bildschirm, wo sich ein Lautsprecher nicht anhalten lässt, wie die von Sonos, ESPHome, Squeezebox und Music Assistant, wo er belegt war oder nichts gespielt hat, und wo die [Musik eines Skins](skins.de.md#musik) spielt, denn sie hat ihren eigenen Herzschlag.
+- **Der Bot hört nur, was zu Ende ist, bevor er wirft,** zwei Sekunden, nachdem er an der Reihe ist, oder so, wie du es einstellst. Auf einem langsamen Lautsprecher wird aus „Elias, du brauchst 68“ nur „68“, und wo auch das zu spät käme, sagt es ein Bildschirm mit Ton, oder niemand. Genauso ist es damit, [wer als Nächstes wirft](scoreboard.de.md#der-caller). Alle anderen hören alles wie immer.
+- **Manches bleibt am Bildschirm,** weil es aus einem Lautsprecher im falschen Moment käme: die Treffer und die endlosen Klänge eines Skins und die Melodien der [Party-Späße](tricks.de.md). Auch die Musik im letzten Drittel eines Matches bleibt dort: Sie muss vor dem Dart abbrechen, der gewinnen kann, und täte das erst Sekunden danach. Und wo der Moderator aus einem Lautsprecher spricht, gibt es [keinen Einmarsch](scoreboard.de.md#vor-dem-match-der-einmarsch): Der erste Dart könnte ihn nicht rechtzeitig beenden. Das Match beginnt damit, wer spielt, und mit „Game on!“.
 
 Mit *Nur die Ansagen* bekommen die Lautsprecher die Worte, und Publikum, Band, Filme und Skins bleiben am Bildschirm, wo dessen Ton an ist. Publikum und Band setzen dort dann ein, wenn der Lautsprecher so weit ist, und gar nicht bei einem Leg oder Match, das doch keins war, oder wenn jemand den Caller ausgeschaltet hat.
 
 ## Welcher Lautsprecher passt
 
 - **Du willst jeden Dart hören:** ein Lautsprecher mit ESPHome oder einer am Kabel des Computers von Home Assistant. Oder du lässt die einzelnen Darts beim Tablet und den Rest beim Lautsprecher.
-- **Du hast einen HomePod:** Er ist gut für die Punkte einer Aufnahme, das Publikum, die Legs und das Match, denn in diesen zwei Sekunden wirft niemand. Lass ein Tablet am Board jeden einzelnen Dart sagen: Tippe dort zweimal auf **Caller**, aus und wieder an. Der zweite Tipp schaltet auch den Ton des Tablets ein.
+- **Du hast einen HomePod:** Er ist gut für die Punkte einer Aufnahme, das Publikum, die Legs und das Match, denn in diesen zwei Sekunden wirft niemand. Lass ein Tablet am Board jeden einzelnen Dart sagen: Tippe dort zweimal auf **Menü → Caller**, aus und wieder an. Der zweite Tipp schaltet auch den Ton des Tablets ein.
 - **Du hast eine Bluetooth-Box am Computer von Home Assistant:** Ist sie dort schon ein Mediaplayer, dann wähle den. Wenn nicht, ist es etwas Arbeit: Home Assistant hat noch keine Seite, die eine Bluetooth-Box koppelt. Viele koppeln sie im Terminal mit `bluetoothctl` und spielen über die App **VLC** oder **MPD** aus dem App-Store von Home Assistant; der Weg hängt vom Computer ab, und das [Forum](https://community.home-assistant.io/t/bluetooth-speaker-as-media-player/194673) kennt ihn. Viele Bluetooth-Boxen schlafen nach einigen Minuten Stille ein und verschlucken beim Aufwachen das erste Wort.
 - **Du hast einen Chromecast am Fernseher:** Wähle den Mediaplayer eines *Lautsprechers*, nicht den Chromecast, der die Anzeigetafel zeigt. Ein Chromecast macht nur eine Sache: Ein Ton auf ihm nähme den Platz der Anzeigetafel ein.
 
@@ -114,6 +116,7 @@ Für Musik einen ganzen Abend lang nimm einen aus der ersten Zeile, oder einen L
 ## Mehrere Bildschirme, Boards und Lautsprecher
 
 - **Mehrere Bildschirme eines Boards:** Einer von ihnen führt und sagt, was die Lautsprecher spielen: einer, den jemand sieht, vor einem im Hintergrund, und von diesen einer mit aufgenommener Stimme. Wird er geschlossen, übernimmt der nächste. Alle schweigen zu dem, was aus den Lautsprechern kommt.
+- **Die [Musik eines Skins](skins.de.md#musik) bleibt an den Bildschirmen,** weil sie dem Spiel im Takt folgt, und wird leise, während die Lautsprecher etwas sagen. Jeder Bildschirm mit Ton spielt seine eigene: Lass einen von ihnen die Musik haben und schalte sie an den anderen aus, auf der Seite [Ton & Show](scoreboard.de.md#ton-und-show). Ein Bildschirm ohne einen solchen Skin gibt dem Sieger die Band von HomeDarts aus den Lautsprechern, über die Musik des anderen.
 - **Mehrere Lautsprecher:** Der langsamste bestimmt, was von dort kommt. HomeDarts lässt ihn beginnen und die anderen folgen, sodass sie zusammen klingen, so genau, wie du sie gemessen hast. Für sauberen Klang in einem Raum nimm eine Gruppe des Herstellers, etwa ein Stereopaar.
 - **Mehrere Boards an einem Lautsprecher:** Sie sprechen nacheinander. Während die Band des einen Boards spielt, sagt der Bildschirm des anderen seine Ansagen selbst, wenn sein Ton an ist. Ohne einen solchen fällt weg, was zu spät käme.
 
@@ -128,7 +131,7 @@ Ein Lautsprecher kann sich nicht bei Home Assistant anmelden. Deshalb bekommt je
 ## Wenn etwas nicht stimmt
 
 - **Der Lautsprecher bleibt stumm, auch beim Test:** Er muss Home Assistant in deinem Netz erreichen. Unter **Einstellungen → System → Netzwerk** muss die Adresse für das *lokale Netzwerk* eine sein, die der Lautsprecher öffnen kann: Eine einfache `http://`-Adresse mit der Nummer des Computers geht überall, ein Name wie `homeassistant.local` nicht bei jedem Lautsprecher. Das Protokoll von Home Assistant sagt, wenn ein Lautsprecher seinen Ton nie geholt hat.
-- **Der Test geht, aber der Caller sagt nichts:** Ist die Anzeigetafel offen, ist **Caller** gedrückt, und ist gerade Ruhezeit? Ohne aufgenommene Stimme und ohne Sprachausgabe gibt es nur das Publikum; die Einstellungen sagen es in Rot.
+- **Der Test geht, aber der Caller sagt nichts:** Ist die Anzeigetafel offen, ist der Lautsprecher auf ihrer Taste **Menü** nicht durchgestrichen, und ist gerade Ruhezeit? Ohne aufgenommene Stimme und ohne Sprachausgabe gibt es nur das Publikum; die Einstellungen sagen es in Rot.
 - **Der Caller sagt keine Namen:** Die fertigen [Voice-Packs](scoreboard.de.md#voice-packs) von anderen haben meist keine, deshalb sagt der Caller „du brauchst 40“ ohne den Namen. Die Einstellungen der Lautsprecher sagen es. Wähle unter *Stimme für alles, was der aufgenommenen fehlt* eine Sprachausgabe oder eine Stimme, die die Namen deiner Spieler lernt. Spielst du allein, lässt er deinen Namen dabei weg: Dann ist ja niemand anderes gemeint.
 - **Einzelne Darts fehlen:** Der Lautsprecher braucht länger als 0,7 Sekunden. Schalte den Ton eines Tablets am Board ein oder nimm einen schnelleren Lautsprecher.
 - **Das erste Wort fehlt:** Der Lautsprecher hat geschlafen. HomeDarts setzt vor jede Ansage eine kurze Stille, aber manche Bluetooth-Boxen und Chromecasts brauchen länger. Stelle ihn so ein, dass er nicht einschläft, wenn er das kann.

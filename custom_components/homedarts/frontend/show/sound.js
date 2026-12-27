@@ -9,6 +9,8 @@ const QUIET = 0.2;
 // How often a playing sound looks whether the caller speaks, in milliseconds.
 const LISTEN = 120;
 const FADE_OUT = 0.3;
+// The same where nobody hears it any more, as it would only be over once somebody does again.
+const BREAKS = 0.05;
 // How often a sound that waits looks whether something can sound now, in milliseconds.
 const HOLD = 400;
 // So far ahead a loop is started, in seconds, as only then the browser keeps to the time exactly.
@@ -37,6 +39,7 @@ export class Sounds {
     // What is to be decoded once somebody wants to hear something.
     this.wanted = new Set();
     this.listening = null;
+    this.look = () => {};
     // What goes round and round and can't sound yet, such as before the first tap.
     this.held = new Set();
     this.holding = null;
@@ -194,15 +197,15 @@ export class Sounds {
     this.silence(played);
   }
 
-  silence(played) {
+  silence(played, seconds = FADE_OUT) {
     const { source, gain, once } = played;
     if (!source) return;
     played.source = null;
     // Another moment may play the same sound again, as a heart beats before every match dart.
     this.played.delete(once);
     const now = this.card.callerAudio.context.currentTime;
-    gain.gain.setTargetAtTime(0, now, FADE_OUT / 3);
-    source.stop(now + FADE_OUT);
+    gain.gain.setTargetAtTime(0, now, seconds / 3);
+    source.stop(now + seconds);
     this.forget(played);
   }
 
@@ -212,9 +215,17 @@ export class Sounds {
     if (this.playing.size) return;
     clearInterval(this.listening);
     this.listening = null;
+    this.look = () => {};
   }
 
-  // Follows the caller only while something plays.
+  // Somebody sees the page again, or nobody any more: a tablet that is locked may stop it before the next look, and what
+  // goes round would do so for good.
+  seen() {
+    this.look();
+  }
+
+  // Follows the caller only while something plays. The system can stop the audio as well, such as for a call: what
+  // goes round begins anew after that.
   listen() {
     if (this.listening !== null) return;
     let speaks = null;
@@ -222,10 +233,11 @@ export class Sounds {
       const { callerAudio, callerVoice } = this.card;
       const { unlocked } = callerAudio;
       for (const played of [...this.playing]) {
-        if (unlocked && !played.rests()) continue;
-        if (!played.loop) this.stop(played);
+        const { loop } = played;
+        if (loop ? this.ready && !played.rests() : unlocked) continue;
+        if (!loop) this.stop(played);
         else {
-          this.silence(played);
+          this.silence(played, this.ready && document.visibilityState !== "hidden" ? FADE_OUT : BREAKS);
           this.hold(played);
         }
       }
@@ -235,6 +247,7 @@ export class Sounds {
       speaks = now;
       this.bus.gain.setTargetAtTime(now ? QUIET : 1, callerAudio.context.currentTime, now ? 0.06 : 0.25);
     };
+    this.look = look;
     this.listening = setInterval(look, LISTEN);
     look();
   }

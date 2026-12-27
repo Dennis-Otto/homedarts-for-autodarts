@@ -78,6 +78,7 @@ def few():
 
     with (
         patch.object(pack_recording, "pack_calls", of_these),
+        patch.object(pack_recording, "dialogue_calls", return_value=[]),
         patch.object(pack_recording, "BREATH", 0),
     ):
         yield
@@ -233,15 +234,20 @@ async def test_somebodys_own_name_of_the_same_size_stays_as_well(
     hass_ws_client,
     board,  # noqa: F811
 ):
-    """Nobody tells by the size: what is in it does before the engine says the name anew."""
+    """Such as one from the page of ElevenLabs, whose files grow in steps. What is in it tells,
+    also before the engine says anything."""
     client = await hass_ws_client(hass)
     await record(hass, client, voice=VOICE)
     path = board.folder / PACK / "alex.mp3"
     mine = path.read_bytes()[::-1]
     path.write_bytes(mine)
+    [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
+    assert (listed["own"], listed["missing"]) == (1, 0)
     names = [{"name": "Alex", "spoken": "Alexx"}]
     assert (await ask(client, "save_voice_names", names=names))["success"]
     await spoken(hass)
+    assert path.read_bytes() == mine
+    await record(hass, client, voice=VOICE)
     assert path.read_bytes() == mine
     assert names_of(board.folder / PACK).keys() == {"j. r."}
 
@@ -308,6 +314,32 @@ async def test_an_earlier_pack_keeps_what_doesnt_sound_like_its_engine(
     assert not (pack / BEFORE / "140.mp3").exists()
     [listed] = (await ask(client, "voice_packs"))["result"]["packs"]
     assert listed["own"] == 1
+
+
+async def test_an_earlier_pack_keeps_the_name_that_somebody_has_said_themselves(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+):
+    """Up to 2.20, it didn't say what it had recorded for a name, either: the one that sounds
+    otherwise than the rest is somebody's own."""
+    names, pack = ("alex", "kim", "lee"), board.folder / PACK
+    played(board.local, "Kim", "Lee")
+    pack.mkdir(parents=True)
+    for name in names:
+        (pack / f"{name}.wav").write_bytes(wav(22050, name))
+    (pack / "lee.wav").write_bytes(wav(44100, "Mine!"))
+    mark = {"engine": ENGINE, "language": "en-GB", "voice": "alan", "said": {}}
+    mark |= {
+        "home": await voices.async_home(hass),
+        "names": dict(zip(names, names, strict=True)),
+    }
+    (pack / MARK).write_text(json.dumps(mark), "utf-8")
+    await record(hass, await hass_ws_client(hass), voice=VOICE, feeling="party")
+    assert (pack / "lee.wav").read_bytes() == wav(44100, "Mine!")
+    assert (pack / "alex.mp3").is_file() and not (pack / "lee.mp3").exists()
+    assert (pack / BEFORE / "alex.wav").read_bytes() == wav(22050, "alex")
+    assert names_of(pack).keys() == {"alex", "j. r.", "kim"}
 
 
 def test_the_copy_of_a_sound_is_that_of_the_first_time(tmp_path):

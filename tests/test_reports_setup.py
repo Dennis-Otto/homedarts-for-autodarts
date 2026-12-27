@@ -387,6 +387,7 @@ async def test_day_and_time_of_the_report_are_settings(
         "time": "20:00",
         "journal_sessions": 0,
         "journal_matches": 0,
+        "nights": 0,
     }
 
 

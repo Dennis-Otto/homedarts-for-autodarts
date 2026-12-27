@@ -796,6 +796,7 @@ class AutodartsPracticeSensor(AutodartsStoredEntity, SensorEntity):
             "plan_of_the_day",
             "weak_spot",
             "household",
+            "house_rules",
         }
     )
 

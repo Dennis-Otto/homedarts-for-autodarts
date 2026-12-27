@@ -40,6 +40,7 @@ DRAWN = {
         "gameshot": "Game shot... und das Leg!",
         LEG: "Game shot... und das {number} Leg!",
         "matchshot": "Game shot... und das Match!",
+        "fever": "Paaarty-Fieber! Ab dem nächsten Dart: sechzig Sekunden Gold!",
     },
     "en": {
         "180": "One hundred... and eeeighty!",
@@ -47,24 +48,28 @@ DRAWN = {
         LEG: "Gaaame shot... and the {number} leg!",
         "matchshot": "Gaaame shot... and the maaatch!",
         "gameon": "Gaaame on!",
+        "fever": "Paaarty fever! From the next dart on, sixty golden seconds!",
     },
     "es": {
         "180": "¡Ciento... ocheeenta!",
         "gameshot": "¡Game shot... y el leg!",
         LEG: "¡Game shot... y el {number} leg!",
         "matchshot": "¡Game shot... y el partiiido!",
+        "fever": "¡Fiebre de fieeesta! ¡Desde el próximo dardo, sesenta segundos de oro!",
     },
     "fr": {
         "180": "Cent... quatre-viiingts\u00a0!",
         "gameshot": "Game shot... et la manche\u00a0!",
         LEG: "Game shot... et la {number} manche\u00a0!",
         "matchshot": "Game shot... et le match\u00a0!",
+        "fever": "C'est la fièèèvre\u00a0! Dès la prochaine fléchette, soixante secondes en or\u00a0!",
     },
     "nl": {
         "180": "Honderd... taaachtig!",
         "gameshot": "Game shot... en de leg!",
         LEG: "Game shot... en de {number} leg!",
         "matchshot": "Game shot... en de wedstriiijd!",
+        "fever": "Feeestkoorts! Vanaf de volgende pijl: zestig gouden seconden!",
     },
 }
 
@@ -204,6 +209,179 @@ TAKES: dict[str, dict[str, tuple[Take, ...]]] = {
         "matchshot": (
             Take("Klaar! Game shot, en de wedstrijd!", Mood.SHOUT),
             Take("Wat een slot! De wedstrijd is beslist!", Mood.SHOUT),
+        ),
+    },
+}
+
+# The further takes of what he says at a party, see PARTY_CALLS in pack_calls.py: an evening
+# has its fever more than once.
+PARTY_TAKES: dict[str, dict[str, tuple[Take, ...]]] = {
+    "de": {
+        "fever": (
+            Take(
+                "Das Partymeter ist voll! Eine Minute Party-Fieber, ab dem nächsten Dart!",
+                Mood.SHOUT,
+                "Das Partymeter ist... voll! Eine Minute Paaarty-Fieber, ab dem nächsten Dart!",
+            ),
+            Take(
+                "Da ist es, das Party-Fieber! Wer wirft, startet die Uhr!", Mood.EXCITED
+            ),
+            Take(
+                "Fieber! Eine Minute lang ist hier alles Gold! Los geht's mit dem nächsten Dart!",
+                Mood.SHOUT,
+                "Fiiieber! Eine Minute lang ist hier alles Gold! Los geht's mit dem nächsten Dart!",
+            ),
+        ),
+        "fever_over": (
+            Take("Die Minute ist um! Trinkt was, das kühlt.", Mood.TEASING),
+            Take("Das Fieber ist weg. Los, wir holen uns ein neues!", Mood.HAPPY),
+        ),
+        "fever_near": (
+            Take(
+                "Zum Party-Fieber fehlt nicht mehr viel. Wer macht das Partymeter voll?",
+                Mood.TEASING,
+            ),
+        ),
+        "bows": (
+            Take("Die Stars dieses Spiels! Bitte einmal verbeugen!", Mood.HAPPY),
+            Take("Applaus für das ganze Ensemble!", Mood.EXCITED),
+        ),
+    },
+    "en": {
+        "fever": (
+            Take(
+                "The meter's full! One minute of party fever, from the next dart on!",
+                Mood.SHOUT,
+                "The meter's... full! One minute of paaarty fever, from the next dart on!",
+            ),
+            Take(
+                "Here it is, party fever! Whoever throws starts the clock!",
+                Mood.EXCITED,
+            ),
+            Take(
+                "Fever! For one minute, everything here is gold! The next dart gets it going!",
+                Mood.SHOUT,
+                "Feeever! For one minute, everything here is gold! The next dart gets it going!",
+            ),
+        ),
+        "fever_over": (
+            Take(
+                "That's the minute gone! Have a drink, it cools you down.", Mood.TEASING
+            ),
+            Take("The fever's gone. Come on, let's get a new one!", Mood.HAPPY),
+        ),
+        "fever_near": (
+            Take(
+                "We're this close to party fever. Who's going to fill that meter?",
+                Mood.TEASING,
+            ),
+        ),
+        "bows": (
+            Take("The stars of this game! Take a bow, please!", Mood.HAPPY),
+            Take("A round of applause for the whole cast!", Mood.EXCITED),
+        ),
+    },
+    "es": {
+        "fever": (
+            Take(
+                "¡El medidor está lleno! ¡Un minuto de fiebre de fiesta, desde el próximo dardo!",
+                Mood.SHOUT,
+                "¡El medidor está... lleno! ¡Un minuto de fiebre de fieeesta, desde el próximo dardo!",
+            ),
+            Take(
+                "¡Aquí está la fiebre de fiesta! ¡Quien tire pone en marcha el reloj!",
+                Mood.EXCITED,
+            ),
+            Take(
+                "¡Fiebre! ¡Durante un minuto, aquí todo es oro! ¡Empieza con el próximo dardo!",
+                Mood.SHOUT,
+                "¡Fieeebre! ¡Durante un minuto, aquí todo es oro! ¡Empieza con el próximo dardo!",
+            ),
+        ),
+        "fever_over": (
+            Take("¡Se acabó el minuto! Bebed algo, que refresca.", Mood.TEASING),
+            Take("La fiebre ha pasado. ¡Venga, a por otra!", Mood.HAPPY),
+        ),
+        "fever_near": (
+            Take(
+                "Falta muy poco para la fiebre de fiesta. ¿Quién llena el medidor?",
+                Mood.TEASING,
+            ),
+        ),
+        "bows": (
+            Take(
+                "¡Las estrellas de este juego! ¡Una reverencia, por favor!", Mood.HAPPY
+            ),
+            Take("¡Un aplauso para todo el elenco!", Mood.EXCITED),
+        ),
+    },
+    "fr": {
+        "fever": (
+            Take(
+                "La jauge est pleine\u00a0! Une minute de fièvre, dès la prochaine fléchette\u00a0!",
+                Mood.SHOUT,
+                "La jauge est... pleine\u00a0! Une minute de fièèèvre, dès la prochaine fléchette\u00a0!",
+            ),
+            Take(
+                "La voilà, la fièvre de la fête\u00a0! Le premier qui lance démarre le chrono\u00a0!",
+                Mood.EXCITED,
+            ),
+            Take(
+                "La fièvre\u00a0! Pendant une minute, tout est en or ici\u00a0! Ça part avec la prochaine fléchette\u00a0!",
+                Mood.SHOUT,
+                "La fièèèvre\u00a0! Pendant une minute, tout est en or ici\u00a0! Ça part avec la prochaine fléchette\u00a0!",
+            ),
+        ),
+        "fever_over": (
+            Take(
+                "La minute est passée\u00a0! Buvez un coup, ça rafraîchit.",
+                Mood.TEASING,
+            ),
+            Take("Plus de fièvre. Allez, on en veut une autre\u00a0!", Mood.HAPPY),
+        ),
+        "fever_near": (
+            Take(
+                "Il ne manque plus grand-chose pour la fièvre. Qui va remplir la jauge\u00a0?",
+                Mood.TEASING,
+            ),
+        ),
+        "bows": (
+            Take(
+                "Les stars de cette partie\u00a0! Saluez, s'il vous plaît\u00a0!",
+                Mood.HAPPY,
+            ),
+            Take("Applaudissements pour toute la troupe\u00a0!", Mood.EXCITED),
+        ),
+    },
+    "nl": {
+        "fever": (
+            Take(
+                "De meter is vol! Eén minuut feestkoorts, vanaf de volgende pijl!",
+                Mood.SHOUT,
+                "De meter is... vol! Eén minuut feeestkoorts, vanaf de volgende pijl!",
+            ),
+            Take(
+                "Daar is hij, de feestkoorts! Wie gooit, start de klok!", Mood.EXCITED
+            ),
+            Take(
+                "Koorts! Eén minuut lang is hier alles goud! De volgende pijl zet hem aan!",
+                Mood.SHOUT,
+                "Koooorts! Eén minuut lang is hier alles goud! De volgende pijl zet hem aan!",
+            ),
+        ),
+        "fever_over": (
+            Take("De minuut is om! Drink wat, dat koelt af.", Mood.TEASING),
+            Take("De koorts is weg. Kom op, op naar de volgende!", Mood.HAPPY),
+        ),
+        "fever_near": (
+            Take(
+                "Nog een klein beetje tot de feestkoorts. Wie maakt de meter vol?",
+                Mood.TEASING,
+            ),
+        ),
+        "bows": (
+            Take("De sterren van dit spel! Een buiging, alsjeblieft!", Mood.HAPPY),
+            Take("Applaus voor de hele cast!", Mood.EXCITED),
         ),
     },
 }

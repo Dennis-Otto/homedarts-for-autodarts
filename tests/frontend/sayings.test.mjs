@@ -18,8 +18,10 @@ const WORDS = [
   { id: "en_host_match_02", moment: "host_match", cheek: "nice", mood: "excited", say: "The sequel!", crowd: "applause" },
   { id: "en_host_welcome_07", moment: "host_welcome", cheek: "nice", mood: "happy", say: "Good evening, {room}! It's a lovely night." },
   { id: "en_host_ceremony_07", moment: "host_ceremony", cheek: "nice", mood: "excited", say: "The prize: {visit}! And it goes to {name}." },
+  { id: "en_host_match_40", moment: "host_match", cheek: "nice", mood: "calm", say: "{when}, {name} beat {other}. I saw it." },
   { id: "en_host_next_01", moment: "host_next", cheek: "nice", mood: "happy", say: "One more?" },
 ];
+const WHEN = { friday: "last Friday", weeks_3: "three weeks ago" };
 const GERMAN = [{ id: "de_bust_01", moment: "bust", cheek: "nice", mood: "calm", say: "Einmal alles zurück, bitte." }];
 
 // What is heard: the words of the browser's voice and the sounds, in their order.
@@ -112,7 +114,7 @@ async function scoreboard(config = {}, { pack = null, words = { en: WORDS, de: G
       if (refuse) throw new Error("away");
       if (message.type === "homedarts/voice_pack") return pack;
       if (message.type === "homedarts/voice_take") return take();
-      if (message.type === "homedarts/sayings") return { language: message.language, settings: {}, sayings: words[message.language] };
+      if (message.type === "homedarts/sayings") return { language: message.language, settings: {}, when: WHEN, sayings: words[message.language] };
       return {};
     },
   };
@@ -556,6 +558,14 @@ test("the thumb bans what he said", async () => {
   card.remove();
 });
 
+test("the thumb stands at the top as well where the caller waits in the menu", async () => {
+  const { card, ban, shows } = await scoreboard({ menu: true });
+  assert.equal(ban.closest(".menu"), null);
+  await shows(x01([AS_YOU_WERE]));
+  assert.equal(ban.hidden, false);
+  card.remove();
+});
+
 test("the thumb is there for a while only", async (t) => {
   const { card, ban, shows } = await scoreboard();
   t.mock.timers.enable({ apis: ["setTimeout"] });
@@ -721,7 +731,9 @@ test("a saying that is taken back leaves the film of its visit alone", () => {
 // -- the words -----------------------------------------------------------------------------------
 
 const PYTHON = new URL("../../custom_components/homedarts/sayings/", import.meta.url);
-const sayings = ["de", "en", "es", "fr", "nl"].flatMap((lang) => JSON.parse(readFileSync(new URL(`${lang}.json`, PYTHON), "utf8")));
+const entries = ["de", "en", "es", "fr", "nl"].flatMap((lang) => JSON.parse(readFileSync(new URL(`${lang}.json`, PYTHON), "utf8")));
+// The dialogues have turns instead, which no screen says yet.
+const sayings = entries.filter(({ say }) => say);
 
 test("every mood of the sayings has a tone, and every crowd a sound", () => {
   assert.deepEqual(new Set(sayings.map(({ mood }) => mood)), new Set(Object.keys(TONES)));
@@ -750,6 +762,84 @@ test("the name of a player is a sound of its own between the parts", () => {
   assert.deepEqual(of("g", "The prize: {visit}! And it goes to {name}."), ["say_g_1", null, "say_g_2", "sam b."]);
   assert.deepEqual(sayingSounds({ id: "g", say: "The prize: {visit}!", mood: "excited" }, { visit: "140" }, (key) => key === "140"), [{ sound: "say_g_1", pause: SENTENCE }, { sound: "140" }]);
   assert.equal(sayingWords({ say: "{other}, {name} wins." }, { name: "$&", other: "Lea" }), "Lea, $& wins.");
+});
+
+test("when an evening was has words for the screen and a sound of its own", () => {
+  const who = { name: "Kim", other: "Alex", when: "friday", row: "4" };
+  const words = (say) => sayingWords({ say, when: WHEN }, who);
+  assert.equal(words("{when}, {name} beat {other}."), "Last Friday, Kim beat Alex.");
+  assert.equal(words("Hello. {when} it was {name}. {name}, {when} was fun."), "Hello. Last Friday it was Kim. Kim, last Friday was fun.");
+  assert.equal(words("¿{when}? Or… {when}?"), "¿Last Friday? Or… Last Friday?");
+  // A board of before knows no words for it, and neither does one that tells a time of tomorrow.
+  assert.equal(sayingWords({ say: "{when}, {name}." }, { name: "Kim" }), "…, Kim.");
+  assert.equal(sayingWords({ say: "{when}, {name}.", when: {} }, { name: "Kim" }), "…, Kim.");
+  const sounds = (say, mood) => sayingSounds({ id: "a", say, mood }, who, (key) => ["kim", "4"].includes(key));
+  assert.deepEqual(sounds("{when}, {name}. That was all.", "happy"), [{ sound: "when_friday", pause: COMMA }, { sound: "kim", pause: SENTENCE }, { sound: "say_a_1" }]);
+  assert.deepEqual(sounds("{row} in a row, {when}!", "happy"), [{ sound: "4", pause: 0 }, { sound: "say_a_1", pause: COMMA }, { sound: "when_friday" }]);
+});
+
+test("the time is lively where the saying is, in a voice that knows the difference", () => {
+  const time = (mood, ...has) => sayingSounds({ id: "a", say: "{when} it was.", mood }, { when: "friday" }, (key) => has.includes(key))[0].sound;
+  const [calm, lively] = ["when_friday", "when_friday_warm"];
+  for (const mood of ["happy", "teasing", "excited"]) {
+    assert.equal(time(mood, calm, lively), lively);
+    assert.equal(time(mood, calm), calm);
+  }
+  for (const mood of ["calm", "whisper"]) assert.equal(time(mood, calm, lively), calm);
+});
+
+// He remembers an earlier evening, and what he would have said without it comes along.
+const MET = { ...saying(100, "host_match", { en: "en_host_match_40" }), other: 2, places: { when: "friday" }, memory: ["met", 1] };
+const REMEMBERS = { ...MET, instead: { seat: 2, other: 1, teases: false, say: { en: "en_host_match_01" } } };
+const media = (...sounds) => Object.fromEntries(sounds.map((sound) => [sound, [`/media/${sound}.mp3`]]));
+const OF_BEFORE = media("alex", "sam", "say_en_host_match_01_1", "say_en_host_match_01_2");
+const OF_NOW = { ...OF_BEFORE, ...media("when_friday", "say_en_host_match_40_1", "say_en_host_match_40_2") };
+
+test("a voice from before he remembered anything says what it always has", async () => {
+  const says = async (sounds, told) => {
+    anew();
+    const { card, shows } = await scoreboard({}, { pack: { ...NAMED, names: false, sounds } });
+    await shows(x01([told]));
+    card.remove();
+    return heard[0];
+  };
+  assert.equal(await says(OF_NOW, REMEMBERS), "when_friday.mp3");
+  const { when_friday: _, ...without } = OF_NOW;
+  for (const sounds of [OF_BEFORE, without]) assert.equal(await says(sounds, REMEMBERS), "sam.mp3");
+  // Where it can say neither, nobody hears half of one; nor where a board of before sends no other line, or
+  // sends one that this screen doesn't know.
+  assert.equal(await says(media("alex"), REMEMBERS), undefined);
+  assert.equal(await says(OF_BEFORE, MET), undefined);
+  assert.equal(await says(OF_BEFORE, { ...REMEMBERS, instead: { ...REMEMBERS.instead, say: { en: "en_gone_01" } } }), undefined);
+});
+
+test("what he remembers comes in one go from any voice that says whole sentences", async () => {
+  const { asked, shows } = await scoreboard({}, { pack: { ...NAMED, sounds: OF_BEFORE }, take: () => ({ url: "/media/take.mp3" }) });
+  await shows(x01([REMEMBERS]));
+  for (let turn = 0; turn < 6; turn += 1) await settle();
+  assert.deepEqual(heard, ["take.mp3"]);
+  assert.equal(asked.filter(({ type }) => type === "homedarts/voice_take").length, 1);
+});
+
+test("whoever wants no teasing hears what he says without his memory", async () => {
+  const teases = { ...REMEMBERS, teases: true };
+  const { asked, card, shows } = await scoreboard({ teasing: false }, { pack: { ...NAMED, sounds: OF_NOW }, take: () => ({ url: "/media/take.mp3" }) });
+  await shows(x01([teases]));
+  assert.equal(heard[0], "sam.mp3");
+  // The whole sentence would be the other one.
+  assert.equal(asked.filter(({ type }) => type === "homedarts/voice_take").length, 0);
+  heard.length = 0;
+  await shows(x01([teases, { ...teases, id: 101, instead: { ...teases.instead, teases: true } }]));
+  assert.deepEqual(heard, []);
+  card.remove();
+});
+
+test("the host tells of an earlier evening in the words of this screen", async () => {
+  const { card, shows } = await scoreboard();
+  const told = { ...saying(100, "host_match", { en: "en_host_match_40" }), other: 2, places: { when: "weeks_3" }, memory: ["met", 1] };
+  await shows(x01([told]));
+  assert.equal(heard[0], "Three weeks ago, Alex beat Sam. I saw it.");
+  card.remove();
 });
 
 test("a name comes in the tone of its saying, and pauses as the marks behind it say", () => {

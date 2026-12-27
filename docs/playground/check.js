@@ -31,6 +31,14 @@ const LARGE_PICTURE = { card: 400, page: 1000 };
 const SKEWED = 0.1;
 // Pictures of so many bytes, a still one, a moving one and all that move, take long to load.
 const LARGE_FILE = { still: 5e5, moving: 1e6, all: 10e6 };
+// How loud a part of the music should be, in decibels, how far beside that is worth a word, and how many of its bars
+// play (barsOf() in show/score.js of the integration): what is behind them only rings out.
+const [LOUDNESS, BESIDE] = [-18, 6];
+// So many seconds count together, and not at all where they are this much quieter than the whole: the rests of a
+// melody and the end of a drum say nothing of how loud it is.
+const [STRETCH, REST] = [0.4, 0.1];
+const BARS = [32, 16, 8, 4, 2, 1];
+const STEADY = ["calm", "grow", "full", "dark"];
 // The contrast that WCAG 2.2 asks for, of a large text and of any other.
 const [LARGE_CONTRAST, CONTRAST] = [3, 4.5];
 const LARGE_TEXT = 24;
@@ -73,6 +81,25 @@ async function sizeOf({ window: { document } }, address, film = false) {
 
 // A file, or null where another address doesn't hand it out, which shows it all the same.
 const fileOf = ({ window }, address) => window.fetch(address).then((answer) => answer.blob(), () => null);
+
+const average = (list) => list.reduce((sum, value) => sum + value, 0) / list.length;
+
+// How long a sound is, in seconds, and how loud where it plays, both channels together as for LUFS; null for one
+// that no browser plays.
+async function soundOf({ window }, bring) {
+  try {
+    const buffer = await new window.OfflineAudioContext(1, 1, 44100).decodeAudioData(await bring());
+    const { duration, length, numberOfChannels } = buffer;
+    const long = Math.ceil((length * STRETCH) / duration);
+    const powers = new Array(Math.ceil(length / long)).fill(0);
+    for (let channel = 0; channel < numberOfChannels; channel += 1)
+      buffer.getChannelData(channel).forEach((value, at) => (powers[Math.floor(at / long)] += (value * value) / long));
+    const all = average(powers);
+    return { duration, loud: 10 * Math.log10(average(powers.filter((power) => power >= REST * all))) };
+  } catch {
+    return null;
+  }
+}
 
 // Whether a drawing moves by itself, which nothing stops then.
 const MOVES = /<(?:animate|set)|@keyframes/;
@@ -402,6 +429,34 @@ export const CHECKS = {
     return [...found, all > LARGE_FILE.all ? finding("hint", "moving_heavy", sums) : finding("note", "moving_size", sums)];
   },
 
+  // Every file of its music: whether it plays, fits into its bars and is as loud as the others.
+  async music(stage) {
+    const found = [];
+    await shown(stage, { name: "501", move: 4, full: true });
+    const { music } = stage.registry.known.get(stage.view.skin) ?? {};
+    for (const [place, { bpm, beats, bars, parts, hooks }] of (music?.pieces ?? []).entries()) {
+      const all = [...Object.entries(parts).map(([part, sounds]) => [part, `parts.${part}`, sounds]), ["hooks", "hooks", hooks]];
+      for (const [part, name, sounds] of all) {
+        for (const [index, bring] of sounds.entries()) {
+          const value = `music.pieces[${place}].${name}${sounds.length > 1 ? `[${index}]` : ""}`;
+          const sound = await soundOf(stage, bring);
+          if (!sound) {
+            found.push(finding("warning", "music_broken", { value }));
+            continue;
+          }
+          const count = Math.round((sound.duration * bpm * 10) / beats / 60) / 10;
+          const least = bars ?? BARS.find((most) => most <= count) ?? 1;
+          if (STEADY.includes(part) && count < least) found.push(finding("warning", "music_short", { value, count, least }));
+          else if (STEADY.includes(part) && count - least > 1) found.push(finding("hint", "music_bars", { value, count, least }));
+          const beside = Math.round(sound.loud - LOUDNESS);
+          if (beside > BESIDE) found.push(finding("hint", "music_loud", { value, count: beside }));
+          else if (beside < -BESIDE) found.push(finding("hint", "music_quiet", { value, count: Math.min(99, -beside) }));
+        }
+      }
+    }
+    return found;
+  },
+
   // Every page of the skin over a game, with long names and with names that are HTML. One that
   // fails says so itself.
   async pages(stage, { size }) {
@@ -523,6 +578,7 @@ export function planOf(names) {
     { size: "tv", part: "files" },
     ...names.map((name) => ({ size: "tv", part: "game", name })),
     { size: "tv", part: "pictures" },
+    { size: "tv", part: "music" },
     { size: "tv", part: "pages" },
     { size: "tv", part: "names" },
     { size: "tv", part: "future" },

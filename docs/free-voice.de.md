@@ -45,7 +45,7 @@ Läuft dein Home Assistant ohne Apps, etwa in einem eigenen Container? Dann hilf
 
 Du beschreibst, wen du dir vorstellst, und ElevenLabs macht eine Stimme daraus, die es nur bei dir gibt. Durch dieselben fünf Schritte führen dich auch die Einstellungen des Callers, mit einem Knopf für jede Seite, die du brauchst: Tippe dort auf **Zeig mir, wie**.
 
-<img src="images/de/free-voice-steps.png" alt="Die fünf Schritte in den Einstellungen des Callers: Konto, Stimme mit sechs Ideen wie Showmaster und Roboter und der Beschreibung zum Kopieren, Schlüssel, Verbinden und Aufnehmen, jeder mit dem Knopf, den er braucht" width="480">
+<img src="images/de/free-voice-steps.png" alt="Die fünf Schritte in den Einstellungen des Callers: Konto, Stimme mit sieben Ideen wie Showmaster und Roboter und der Beschreibung zum Kopieren, Schlüssel, Verbinden und Aufnehmen, jeder mit dem Knopf, den er braucht" width="480">
 
 ### 1. Ein Konto anlegen
 
@@ -58,7 +58,7 @@ Die erste Stimme machst du auf der Seite von ElevenLabs, denn ein Konto ganz ohn
 1. Kopier dir unten eine der [Beschreibungen](#beschreibungen-zum-kopieren), oder schreib deine eigene.
 2. Öffne [Voice Design](https://elevenlabs.io/app/voice-lab?create=true&creationType=voiceDesign). Von Hand kommst du über **Voices**, **My Voices**, **Add a new voice** und **Voice Design** dorthin.
 3. Füg deine Beschreibung in das große Feld ein.
-4. In das Feld **Text to preview** kommt, was die Stimme zur Probe sagt. Nimm den Beispielsatz von unten. Jedes Zeichen davon zählt einmal, zusammen für alle drei Vorschläge.
+4. In das Feld **Text to preview** kommt, was die Stimme zur Probe sagt. Nimm [den Beispielsatz von unten](#der-beispielsatz-dazu) oder für den trockenen Experten [seinen eigenen](#der-beispielsatz-des-trockenen-experten). Jedes Zeichen davon zählt einmal, zusammen für alle drei Vorschläge.
 5. Tippe auf **Generate voice** und hör dir die drei Stimmen an.
 6. Wähl die beste, gib ihr einen Namen und speichere sie. Gefällt dir keine, tippe noch einmal.
 
@@ -81,7 +81,7 @@ Tippe in den Einstellungen des Callers unter **Bessere Stimme aufnehmen** auf **
 
 1. Geh zurück zu **Bessere Stimme aufnehmen**. Deine Stimme steht jetzt da: Tippe auf **Anhören**.
 2. Trag ein, wie viele Zeichen im Monat sie höchstens zählen darf. `10000` ist alles, was ein kostenloses Konto hat.
-3. Die Einstellungen fragen, ob fehlende Ansagen jeden Monat von selbst aufgenommen werden dürfen. Antworte mit **Ja**.
+3. Die ganze Stimme passt nicht in einen Monat, also fragen die Einstellungen, ob fehlende Ansagen jeden Monat von selbst aufgenommen werden dürfen. Antworte mit **Ja**.
 4. Tippe auf **Diese Stimme aufnehmen**. Fertig: Dein Caller spricht schon mit allem, was da ist.
 
 ## Beschreibungen zum Kopieren
@@ -92,6 +92,12 @@ Schreib einfach, wen du dir vorstellst: Frau oder Mann, alt oder jung, laut oder
 
 ```text
 Ein Showmaster aus dem Fernsehen, etwa fünfzig, mit großer, warmer Stimme. Charmant, schlagfertig und immer mit einem Lächeln. Er spricht flott, macht vor großen Momenten eine Pause und ruft dann so laut, dass der Saal mitgeht.
+```
+
+### Trockener Experte
+
+```text
+Ein Fachkommentator aus dem Sportfernsehen, etwa fünfundfünfzig, mit tiefer, ruhiger, trockener Stimme. Völlig sachlich, nie aufgeregt und von nichts beeindruckt. Er spricht gleichmäßig, deutlich und eher langsam, ohne Lachen und ohne Begeisterung. Gerade weil er alles todernst sagt, ist es komisch.
 ```
 
 ### Stadionsprecher
@@ -130,6 +136,14 @@ Ein freundlicher Roboter aus einem alten Science-Fiction-Film. Blechern, abgehac
 Guten Abend, meine Damen und Herren! [shouts] Einhundertachtzig! [whispers] Alex braucht die Doppel zwanzig.
 ```
 
+### Der Beispielsatz des trockenen Experten
+
+Wer sich nie aufregt, soll auch in der Probe nicht rufen:
+
+```text
+Ich habe alle Darts gezählt. Irgendwann waren es Schafe. Der Dart muss in die Scheibe. Neun Jahre Studium.
+```
+
 ## Was du kostenlos bekommst
 
 Ein kostenloses Konto hat 10.000 Zeichen im Monat und drei Plätze für eigene Stimmen. HomeDarts nimmt das Wichtigste zuerst auf:
@@ -137,9 +151,9 @@ Ein kostenloses Konto hat 10.000 Zeichen im Monat und drei Plätze für eigene S
 | Was er können soll | Fertig im |
 | --- | --- |
 | Die Namen deiner Spieler, alle Punkte und die großen Momente | 1. Monat |
-| Dazu alle netten Sprüche | 3. Monat |
+| Dazu alle netten Sprüche | 4. Monat |
 | Dazu die frechen | 4. Monat |
-| Alles, auch die ohne Filter | 4. Monat |
+| Alles, auch die ohne Filter | 5. Monat |
 
 Die Sprüche, die du am häufigsten hörst, kommen zuerst, die ersten schon im ersten Monat. Mit dem günstigeren Modell *Turbo* geht alles doppelt so schnell.
 

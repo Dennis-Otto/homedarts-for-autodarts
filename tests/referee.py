@@ -15,9 +15,12 @@ from __future__ import annotations
 import copy
 import itertools
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, NamedTuple
+
+from homeassistant.util import dt as dt_util
 
 STRAIGHT, DOUBLE, MASTER = "straight", "double", "master"
 # What a single dart can end a leg from.
@@ -200,12 +203,16 @@ class X01(Leg):
             done.used += 1
             last = left == 50 or (left <= 40 and left % 2 == 0)
             done.tries += last and out != STRAIGHT
+            chance = left in LAST_DART[out]
             if not self.open[side]:
+                # Whoever isn't in yet can begin and end the leg with the same dart.
+                done.chances += chance and left in LAST_DART[self.rules["in_mode"]]
                 if not dart.fits(self.rules["in_mode"]):
                     done.each.append(0)
                     continue
                 self.open[side] = True
-            done.chances += left in LAST_DART[out]
+            else:
+                done.chances += chance
             done.at_double += last and out == DOUBLE
             left -= dart.scores(bull)
             done.each.append(dart.scores(bull))
@@ -581,18 +588,26 @@ class Killer(Open):
         # Whether the visit picks a number: such a one belongs to no round.
         self.picks = False
         self.number = [0] * self.seats
-        self.lives = [3] * self.seats
         self.killer = [False] * self.seats
+        # Whoever went home in a leg before keeps the seat, without a life.
+        self.home = set(self.rules["home"])
+        self.lives = [0 if seat in self.home else 3 for seat in range(self.seats)]
+        self.among = [seat for seat in self.among if seat not in self.home]
+
+    def needs(self, seat: int) -> bool:
+        """Whether a player still has to pick a number."""
+        return not self.number[seat] and seat not in self.home
 
     @property
     def choosing(self) -> bool:
-        return not all(self.number)
+        return any(map(self.needs, range(self.seats)))
 
     def leave(self, seat: int) -> bool:
         """Once everybody has a number, the player is out of the game."""
         if self.choosing:
             return super().leave(seat)
         self.lives[seat] = 0
+        self.home.add(seat)
         self.among = [one for one in self.among if one != seat]
         self.turn_round(Outcome())
         return False
@@ -600,11 +615,12 @@ class Killer(Open):
     def drop(self, seat: int) -> None:
         super().drop(seat)
         del self.number[seat], self.lives[seat], self.killer[seat]
+        self.home = {one - (one > seat) for one in self.home}
 
     def next_up(self, seat: int) -> int:
         seat %= self.seats
         ready = seat in self.throwing and not self.choosing
-        return seat if ready or not self.number[seat] else self.after(seat)
+        return seat if ready or self.needs(seat) else self.after(seat)
 
     @property
     def throwing(self) -> list[int]:
@@ -654,11 +670,10 @@ class Killer(Open):
         return done.winner is not None or not self.lives[seat]
 
     def after(self, seat: int) -> int:
-        waits = [not number for number in self.number]
-        if waits[seat]:
+        if self.needs(seat):
             return seat
         following = (seat + 1) % self.seats
-        may = [one for one in range(self.seats) if waits[one]] or self.throwing
+        may = list(filter(self.needs, range(self.seats))) or self.throwing
         while following not in may:
             following = (following + 1) % self.seats
         return following
@@ -916,6 +931,9 @@ class Turn:
     # Who has won the leg with it, and whether the last round did that.
     winner: int | None
     by_rounds: bool
+    # Whether only a double, or a treble as well, ends a leg of this X01 game, and when.
+    out: str | None = None
+    at: datetime = field(default_factory=lambda: dt_util.utcnow())
 
     @property
     def won(self) -> bool:
@@ -933,6 +951,17 @@ class Finished:
 
     who: tuple[str, ...]
     winners: tuple[str, ...]
+    at: datetime = field(default_factory=lambda: dt_util.utcnow())
+
+
+@dataclass(frozen=True)
+class Night:
+    """An evening that is over: its first dart, its visits and matches, and who won it."""
+
+    began: datetime
+    turns: tuple[Turn, ...]
+    results: tuple[Finished, ...]
+    best: str
 
 
 @dataclass
@@ -951,8 +980,9 @@ class Diary:
     good_night: datetime | None = None
     # The languages in which the caller has asked who stops the last champion.
     asked: set[str] = field(default_factory=set)
-    # Whom he still needed today.
+    # Whom he still needed today, and who has gone home since the last own dart.
     promised: str = ""
+    gone: set[str] = field(default_factory=set)
     legs: Counter[str] = field(default_factory=Counter)
     champion: str = ""
     # Of all evenings: who has ever thrown, who has finished a match, and which two have
@@ -964,6 +994,8 @@ class Diary:
     finished: set[str] = field(default_factory=set)
     met: set[frozenset[str]] = field(default_factory=set)
     matches: int = 0
+    # The evenings before this one, the oldest first.
+    nights: list[Night] = field(default_factory=list)
     # The last leg: its average from the start score and that score. And who missed a
     # double for the match that the other one then won.
     last_leg: tuple[float, int] = (0, 0)
@@ -1049,29 +1081,49 @@ class Diary:
         """The evening is over; the next one asks for who has won it."""
         if self.turns:
             self.champion = self.best()
+            night = self.turns[0].at, (*self.turns,), (*self.results,), self.best()
+            self.nights.append(Night(*night))
         self.threw &= self.kept
         self.turns, self.results, self.legs = [], [], Counter()
         self.trained = []
         self.last_at = self.began = self.good_night = None
-        self.asked, self.promised = set(), ""
+        self.asked, self.promised, self.gone = set(), "", set()
 
     def rename(self, old: str, new: str) -> None:
         def one(who: str) -> str:
             return new if who == old else who
 
-        self.turns = [replace(turn, who=one(turn.who)) for turn in self.turns]
-        self.trained = [(one(who), points) for who, points in self.trained]
-        self.results = [
-            Finished(tuple(map(one, result.who)), tuple(map(one, result.winners)))
-            for result in self.results
+        def turns(some: Iterable[Turn]) -> list[Turn]:
+            return [replace(turn, who=one(turn.who)) for turn in some]
+
+        def results(some: Iterable[Finished]) -> list[Finished]:
+            return [
+                replace(
+                    result,
+                    who=tuple(map(one, result.who)),
+                    winners=tuple(map(one, result.winners)),
+                )
+                for result in some
+            ]
+
+        self.turns, self.results = turns(self.turns), results(self.results)
+        self.nights = [
+            replace(
+                night,
+                turns=(*turns(night.turns),),
+                results=(*results(night.results),),
+                best=one(night.best),
+            )
+            for night in self.nights
         ]
+        self.trained = [(one(who), points) for who, points in self.trained]
         self.passes = Counter(
             {(match, one(who)): count for (match, who), count in self.passes.items()}
         )
         self.legs = Counter({new: self.legs.pop(old, 0)}) + self.legs
         self.champion, self.near = one(self.champion), one(self.near)
         self.promised = one(self.promised)
-        self.threw = set(map(one, self.threw))
+        self.threw, self.gone = set(map(one, self.threw)), set(map(one, self.gone))
         self.kept = set(map(one, self.kept))
         self.finished = set(map(one, self.finished))
         self.met = {frozenset(map(one, pair)) for pair in self.met}
@@ -1193,8 +1245,11 @@ class Table:
         # What the last visit did.
         self.latest: Outcome | None = None
         self.starter = self.set_starter = self.up = 0
+        # Who went home from Killer in the match: only then, the seat stays till its end.
+        self.home: set[int] = set()
         # The name of the bot in this match, once somebody has seen it.
         self.called: str | None = None
+        self.wished = False
         self.winner: int | None = None
         # Whether a dart at the bull decides who begins, see tests/bulls.py.
         self.bull_off = self.at_the_bull = False
@@ -1225,7 +1280,28 @@ class Table:
             )
         # Against the bot, a leg always has a last round.
         ends = rules.get("ends", False) or any(seat.bot for seat in self.seats)
-        return PARTY[game](seats, **{**rules, "ends": ends})
+        return PARTY[game](seats, **{**rules, "ends": ends, "home": self.home})
+
+    def there(self, seat: int) -> int:
+        """This seat, or the next one of somebody who is still there."""
+        while seat % len(self.seats) in self.home:
+            seat += 1
+        return seat % len(self.seats)
+
+    @property
+    def here(self) -> int:
+        return len(self.seats) - len(self.home)
+
+    def may_leave(self, seat: int) -> bool:
+        """Two have to be left to play. In Killer, once it has begun, one with a life is
+        enough where that is the end of the match."""
+        if not isinstance(self.leg, Killer) or self.leg.choosing:
+            return self.here > 2
+        alive = [one for one in self.leg.throwing if one != seat]
+        if self.here > 2 or not alive:
+            return bool(alive)
+        last = self.seats[alive[0]]
+        return last.legs + 1 >= self.to_win and last.sets + 1 >= self.sets_to_win
 
     def side(self, seat: int) -> list[int]:
         return [seat % 2, seat % 2 + 2] if self.teams else [seat]
@@ -1247,11 +1323,16 @@ class Table:
         up = self.up == seat
         if up and self.leg.decides(seat):
             raise ValueError("the visit ends the leg first")
+        self.ledger.diary.gone.add(self._key(self.seats[seat]))
         if not self.leg.leave(seat):
+            self.home.add(seat)
             if up:
                 self.up = self.leg.after(seat)
+            self.starter = self.there(self.starter)
+            self.set_starter = self.there(self.set_starter)
             return up
         del self.seats[seat], self.behind[seat]
+        self.home = {one - (one > seat) for one in self.home}
         self._move_up(seat)
         if self.starts:
             del self.starts[seat]
@@ -1259,6 +1340,8 @@ class Table:
         for name in ("starter", "set_starter", "up"):
             place = getattr(self, name)
             setattr(self, name, (place - (place > seat)) % count)
+        self.starter = self.there(self.starter)
+        self.set_starter = self.there(self.set_starter)
         self.up = self.leg.next_up(self.up)
         # The others may have thrown in this round already.
         self.leg.turn_round(Outcome())
@@ -1338,6 +1421,7 @@ class Table:
             done.tries,
             done.winner,
             done.winner is not None and self.x01 and bool(lacks(after[self.up])),
+            self.rules.get("out_mode"),
         )
 
     def _write(self, turn: Turn) -> None:
@@ -1345,6 +1429,7 @@ class Table:
         if turn.darts:
             diary.turns.append(turn)
             diary.threw.add(turn.who)
+            diary.gone.discard(turn.who)
         else:
             diary.passes[turn.match, turn.who] += 1
 
@@ -1430,13 +1515,13 @@ class Table:
         if set_won:
             for seat in self.seats:
                 seat.legs = 0
-            self.set_starter = (self.set_starter + 1) % len(self.seats)
+            self.set_starter = self.there(self.set_starter + 1)
             self._next_leg(self.set_starter)
         else:
             self._next_leg(self.starter + 1)
 
     def _next_leg(self, starter: int) -> None:
-        self.starter = self.up = starter % len(self.seats)
+        self.starter = self.up = self.there(starter)
         self.number += 1
         for seat in self.seats:
             seat.new_leg()
@@ -1541,6 +1626,9 @@ class Table:
             if seat.name is None or seat.bot:
                 continue
             person = self.ledger.person(seat.name)
+            if place in self.home:
+                # Whoever has gone home hasn't played the leg to its end.
+                continue
             person.legs_played += 1
             person.legs_won += place in side
             if self.x01:
@@ -2257,6 +2345,24 @@ class Cup:
             rounds.append(now)
             winners = [self.wins(pair) for pair in now]
         return rounds
+
+    def podium(self) -> list[str]:
+        """Who is first, second and third of a round robin or a knockout that is over."""
+        if self.form == "round_robin":
+            return [row["name"] for row in self.table(self.players)[:3]]
+
+        def loser(pair: Pair) -> str | None:
+            first, second = pair
+            return (
+                None if None in pair else first if self.wins(pair) == second else second
+            )
+
+        *_, before, [final] = self.bracket([self.first_round()])
+        places = [self.wins(final), loser(final)]
+        if self.third:
+            first, second = map(loser, before)
+            places.append(self.wins((first, second)))
+        return [name for name in places if name]
 
     def seeks_third(self, rounds: list[list[Pair]]) -> bool:
         """Whether the match for third place is still to be won. It goes on also when

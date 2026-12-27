@@ -781,6 +781,7 @@
               "checkout_attempt": "Uitgooipoging",
               "personal_best": "Persoonlijk record",
               "trick": "Kunstje",
+              "house_rule": "Huisregel vervuld",
               "daily_goal_reached": "Dagdoel bereikt",
               "bull_off_won": "Bullen gewonnen",
               "tournament_started": "Toernooi gestart",
@@ -990,6 +991,9 @@
     "voice_pack_any_double": {
       "message": "Willekeurige dubbel"
     },
+    "voice_pack_single": {
+      "message": "Single {number}"
+    },
     "voice_pack_mark": {
       "message": "Eén mark"
     },
@@ -1073,6 +1077,21 @@
     },
     "voice_pack_level_one": {
       "message": "Een leg voor allebei."
+    },
+    "voice_pack_fever_near": {
+      "message": "Het wordt heet hier! De feestmeter is bijna vol!"
+    },
+    "voice_pack_fever": {
+      "message": "Feestkoorts! Vanaf de volgende pijl: zestig gouden seconden!"
+    },
+    "voice_pack_countdown": {
+      "message": "Tien, Negen, Acht, Zeven, Zes, Vijf, Vier, Drie, Twee, Eén"
+    },
+    "voice_pack_fever_over": {
+      "message": "Tijd! De koorts is voorbij. Even ademhalen!"
+    },
+    "voice_pack_bows": {
+      "message": "En nu iedereen nog één keer het podium op! Applaus!"
     },
     "voice_pack_name": {
       "message": "Het stempakket {pack} heeft geen geldige mapnaam: tot 64 letters, cijfers, spaties, punten, streepjes en underscores, die met een letter of een cijfer beginnen en eindigen."
@@ -1197,11 +1216,23 @@
     "voice_pack_limit": {
       "message": "De limiet van {limit} tekens voor deze maand is bereikt. Wat opgenomen is blijft, en de rest wacht tot je weer opneemt, volgende maand of met een hogere limiet."
     },
+    "voice_pack_limit_sooner": {
+      "message": "De limiet van {limit} tekens voor deze maand is bereikt. Wat opgenomen is blijft. Voor de rest is een hogere limiet nodig voordat ElevenLabs deze stem uitschakelt: volgende maand is die er niet meer."
+    },
     "voice_pack_limit_later": {
       "message": "De limiet van {limit} tekens voor deze maand is bereikt. Wat opgenomen is blijft, en de rest volgt volgende maand vanzelf."
     },
+    "voice_pack_no_price": {
+      "message": "ElevenLabs zegt op dit moment niet wat deze stem kost. Voor de zekerheid houdt HomeDarts daarom voor elke zin tien keer zoveel tekens vrij, en zoveel zijn er deze maand niet meer over. Wat opgenomen is blijft. Een hogere limiet heb je niet nodig: neem later nog eens op, dan gaat het verder zodra ElevenLabs de prijs noemt."
+    },
+    "voice_pack_no_price_later": {
+      "message": "ElevenLabs zegt op dit moment niet wat deze stem kost. Voor de zekerheid houdt HomeDarts daarom voor elke zin tien keer zoveel tekens vrij, en zoveel zijn er deze maand niet meer over. Wat opgenomen is blijft, en de rest volgt vanzelf zodra ElevenLabs de prijs noemt. Een hogere limiet heb je niet nodig."
+    },
     "voice_sample_limit": {
       "message": "Deze engine mag deze maand {limit} tekens zeggen, en een nieuw fragment past er niet meer in. Wat je al gehoord hebt, speelt gratis opnieuw."
+    },
+    "voice_sample_no_price": {
+      "message": "ElevenLabs zegt op dit moment niet wat deze stem kost. Het voorbeeld kan daarom tien keer zoveel tekens tellen als anders, en zoveel zijn er deze maand niet meer over. Een hogere limiet heb je niet nodig: beluister het later, zodra ElevenLabs de prijs noemt. Wat je al gehoord hebt, speelt gratis opnieuw."
     },
     "voice_pack_no_limit": {
       "message": "Deze stem kan geld kosten. Stel eerst een limiet voor de maand in, dan neemt HomeDarts nooit meer op dan jij wilt."
@@ -1259,6 +1290,9 @@
     },
     "voice_make_sample": {
       "message": "Goedenavond, dames en heren, en van harte welkom! [shouts] Honderdtachtig! [whispers] Alex heeft dubbel twintig nodig."
+    },
+    "voice_make_sample_expert": {
+      "message": "Ik heb alle pijlen geteld. Op het laatst waren het schaapjes. De pijl moet in het bord. Negen jaar voor gestudeerd."
     },
     "voice_make_limit": {
       "message": "Je limiet is deze maand niet meer genoeg voor drie voorstellen. Er is niets geteld."
@@ -1352,6 +1386,9 @@
     },
     "no_rematch": {
       "message": "Er is geen afgelopen wedstrijd om opnieuw te spelen."
+    },
+    "rematch_alone": {
+      "message": "Alle anderen zijn naar huis, dus er is geen tegenstander voor een revanche. Begin in plaats daarvan een nieuw spel."
     },
     "not_in_match": {
       "message": "{name} speelt niet mee in deze wedstrijd."
@@ -2027,7 +2064,7 @@
         },
         "bot_name": {
           "name": "Naam van de bot",
-          "description": "De voornaam van de bot in dit spel, bijvoorbeeld Alex. De kaarten tonen hem als \"Alex (Bot)\" en de caller zegt Alex. Zonder naam, of met die van een speler, krijgt de bot een eigen naam."
+          "description": "De voornaam van de bot in dit spel, bijvoorbeeld Alex. De kaarten tonen hem als \"Alex (Bot)\" en de caller zegt Alex. Zonder naam, of met die van iemand die nu speelt, krijgt de bot een eigen naam."
         },
         "bot_level": {
           "name": "Botniveau",

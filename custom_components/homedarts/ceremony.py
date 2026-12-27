@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from .evening import HIGHEST, Evening, Seat, Share, key_of
+from .memory import Memory
 
 # What each prize is given for, see Share.does, and how much of it is worth one: points, legs,
 # darts beside the board or at a double, or how often. Many a prize is a joke about what went
@@ -63,12 +64,13 @@ class Tour:
 
 @dataclass(frozen=True)
 class Step:
-    """What is true at one step, whom of `people` it is about, and the numbers that a
-    line can name."""
+    """What is true at one step, whom of `people` it is about, the numbers that a line can
+    name, and what there is to tell of earlier evenings."""
 
     people: Sequence[Seat] = ()
     true: Truth = field(default_factory=dict)
     numbers: dict[str, int] = field(default_factory=dict)
+    memories: Sequence[Memory] = ()
 
 
 def _named(evening: Evening) -> list[Share]:

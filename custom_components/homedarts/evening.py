@@ -36,6 +36,10 @@ from .profiles import clean_name
 QUIET = timedelta(hours=6)
 # So many matches make one that somebody can win.
 SOME = 2
+# The host remembers so many evenings, for so long, what he has said on the last two of them
+# and what he has told of earlier ones on the last four.
+NIGHTS, NIGHTS_FOR = 60, timedelta(days=365)
+SAID_LAST, TOLD_LAST = 2, 4
 # What the cards get of the surprises, the newest for each level of them, and of the big
 # moments: each of them once for a player. The store keeps them all.
 SHOWN_TRICKS = 24
@@ -241,6 +245,49 @@ def _names(saved: object) -> list[str]:
     ]
 
 
+def _told(saved: object) -> tuple[tuple[Any, ...], ...]:
+    """What the host has told of earlier evenings, as stored: what, a number and names."""
+    return tuple(
+        tuple(one)
+        for one in (saved if isinstance(saved, list | tuple) else [])
+        if isinstance(one, list | tuple)
+        and len(one) > 1
+        and type(one[1]) is int
+        and all(isinstance(part, str) for part in (one[0], *one[2:]))
+    )
+
+
+def _night(saved: object) -> dict[str, Any] | None:
+    """An earlier evening, as stored; None where nobody knows when it was."""
+    data = saved if isinstance(saved, dict) else {}
+    began, said = parse_moment(data.get("began")), data.get("said")
+    if began is None or began.tzinfo is None:
+        return None
+    night: dict[str, Any] = {"began": stamp(began), "won": str(data.get("won") or "")}
+    if isinstance(said, list | tuple):
+        night["said"] = tuple(one for one in said if isinstance(one, str))
+    return {**night, "told": _told(data["told"])} if "told" in data else night
+
+
+def _renamed(night: dict[str, Any], name: str, new_name: str) -> dict[str, Any]:
+    """An earlier evening with another name of somebody, or with none."""
+    won = new_name if key_of(night["won"]) == key_of(name) else night["won"]
+    told = {"told": _retold(night["told"], name, new_name)} if "told" in night else {}
+    return {**night, "won": won, **told}
+
+
+def _retold(
+    told: tuple[tuple[Any, ...], ...], name: str, new_name: str
+) -> tuple[tuple[Any, ...], ...]:
+    """What was told of earlier evenings, with another name; nothing of somebody without."""
+    old, new = key_of(name), key_of(new_name)
+    return tuple(
+        (*one[:2], *sorted(new if key == old else key for key in one[2:]))
+        for one in told
+        if new or old not in one[2:]
+    )
+
+
 def _count(value: object) -> int:
     return value if type(value) is int and value >= 0 else 0
 
@@ -268,6 +315,9 @@ class Evening:
         # Legs that were played to their end, and matches.
         self.legs = 0
         self.matches = 0
+        # The most that one of those won who were deleted since: nobody with fewer has won
+        # the evening.
+        self.lost = 0
         # What it brought each player, by the key, in the order in which they came, and
         # everybody together.
         self.shares: dict[str, Share] = {}
@@ -317,6 +367,17 @@ class Evening:
         # when a dart was gone at once after so many quiet hours, see takes.
         self.left_out: int | None = None
         self.doubt: datetime | None = None
+        # What he has told of earlier evenings in this one, see told_of in memory.py, and
+        # whether that was the last thing he said.
+        self.recalled: tuple[tuple[Any, ...], ...] = ()
+        self.recalls = False
+        # The last thing that the host said and that an evening remembers, by the id of its
+        # fact.
+        self.led = 0
+        # What the evenings before this one left behind, the oldest first: when each began,
+        # who won it, by the name, and of the last ones what the host said and told of
+        # earlier ones. An undo has them again, so none of them ever changes.
+        self.nights: tuple[dict[str, Any], ...] = ()
 
     # -- begin and end ---------------------------------------------------------------
 
@@ -343,7 +404,8 @@ class Evening:
         tells whether a match goes on past midnight."""
         if self.began:
             self.champion = self.best()
-        self.began, self.legs, self.matches = None, 0, 0
+            self.nights = self._with_night()
+        self.began, self.legs, self.matches, self.lost = None, 0, 0, 0
         self.shares, self.together, self.guests = {}, Share(), {}
         self.waiting = {}
         self.players = self.unnamed = 0
@@ -354,6 +416,49 @@ class Evening:
         self.good_night = self.welcomed = None
         self.broken, self.promised, self.honoured = 0, "", None
         self.left_out, self.doubt = visit, None
+        self.recalled, self.recalls = (), False
+
+    def _with_night(self) -> tuple[dict[str, Any], ...]:
+        """The evenings before, with this one, where it is over and had a match."""
+        if self.began is None or not self.matches:
+            return self.nights
+        since = self.began - NIGHTS_FOR
+        kept = [
+            night
+            for night in self.nights
+            if datetime.fromisoformat(night["began"]) > since
+        ]
+        night: dict[str, Any] = {
+            "began": stamp(self.began),
+            "won": self.best(),
+            "said": tuple(self.said),
+            "told": self.recalled,
+        }
+        kept = [*kept, night][-NIGHTS:]
+        # Only the last ones keep what was said.
+        for part, last in (("said", SAID_LAST), ("told", TOLD_LAST)):
+            kept[:-last] = [
+                {key: value for key, value in one.items() if key != part}
+                for one in kept[:-last]
+            ]
+        return tuple(kept)
+
+    def before(self, at: datetime) -> tuple[dict[str, Any], ...]:
+        """The evenings before the one of a dart at this time."""
+        return self._with_night() if self.over(at) else self.nights
+
+    def forget_nights(self, until: datetime | None = None) -> None:
+        """Nobody remembers an evening before this one, or none that had begun by then."""
+        self.nights = tuple(
+            night
+            for night in self.nights
+            if until and datetime.fromisoformat(night["began"]) > until
+        )
+        self.champion = self.champion if self.nights else ""
+
+    def lately(self, at: datetime) -> set[str]:
+        """What the host has said on the last ones, by the identifiers."""
+        return {saying for night in self.before(at) for saying in night.get("said", ())}
 
     def takes(self, at: datetime, darts: int, whole: bool) -> bool:
         """Whether a visit is a part of this evening or begins another. One that is
@@ -387,7 +492,8 @@ class Evening:
         if len(leaders) != 1 or self.matches < SOME:
             return ""
         best = self.shares[leaders[0]]
-        return "" if best.bot else best.name
+        deleted = self.lost and best.matches <= self.lost
+        return "" if best.bot or deleted else best.name
 
     def last_champion(self, at: datetime) -> str:
         """Who won the evening before the one of a dart at this time."""
@@ -449,10 +555,12 @@ class Evening:
                 share.dart, _ = self.waiting.pop(seat.place, ({}, None))
         return share
 
-    def _here(self, seat: Seat) -> Share:
-        """The share of somebody who takes part."""
+    def _here(self, seat: Seat, threw: bool = True) -> Share:
+        """The share of somebody who takes part. A dart brings back whoever has gone
+        home, and the end of a leg doesn't: in Killer, they keep their seat."""
         share = self.of(seat)
-        share.here, share.gone, share.name = True, False, seat.name or ""
+        share.here, share.gone = True, share.gone and not threw
+        share.name = seat.name or ""
         self.number(seat)
         return share
 
@@ -538,6 +646,7 @@ class Evening:
         if share is None:
             return
         del self.shares[share.key]
+        self.lost = max(self.lost, share.matches)
         self._moved(share.key)
         for entries in ("tricks", "moments"):
             kept = [one for one in getattr(self, entries) if one["key"] != share.key]
@@ -572,10 +681,12 @@ class Evening:
         self._call(self._find(name), new_name)
 
     def _call_again(self, name: str, new_name: str) -> None:
-        """Another name at the prize givings, or none."""
+        """Another name at the prize givings and on earlier evenings, or none."""
         for names in (self.honoured or [], self.roasted):
             found = [new_name if key_of(one) == key_of(name) else one for one in names]
             names[:] = [one for one in found if one]
+        self.nights = tuple(_renamed(night, name, new_name) for night in self.nights)
+        self.recalled = _retold(self.recalled, name, new_name)
 
     def given(self) -> Given:
         """What the last prize giving was, to know it still after an undo."""
@@ -682,7 +793,7 @@ class Evening:
     def _leg(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
         self.legs += 1
         # Also whoever lost it before the own first dart was there.
-        shares = [self._here(seat) for seat in seats]
+        shares = [self._here(seat, threw=False) for seat in seats]
         if len(fact["winners"]) < len(seats):
             for seat in fact["winners"]:
                 shares[seat - 1].legs += 1
@@ -697,7 +808,7 @@ class Evening:
 
     def _match(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
         self.matches += 1
-        shares = [self._here(seat) for seat in seats]
+        shares = [self._here(seat, threw=False) for seat in seats]
         winners = [shares[seat - 1] for seat in fact.get("winners", ())]
         for share in winners:
             share.matches += 1
@@ -804,6 +915,7 @@ class Evening:
             "last_at": stamp(self.last_at) if self.last_at else None,
             "legs": self.legs,
             "matches": self.matches,
+            "lost": self.lost,
             "shares": [asdict(share) for share in self.shares.values()],
             "together": asdict(self.together),
             "guests": {str(place): key for place, key in self.guests.items()},
@@ -829,6 +941,10 @@ class Evening:
             "roasted": [*self.roasted],
             "left_out": self.left_out,
             "doubt": stamp(self.doubt) if self.doubt else None,
+            "recalled": [[*told] for told in self.recalled],
+            "recalls": self.recalls,
+            "led": self.led,
+            "nights": list(self.nights),
         }
 
     def restore(self, saved: object) -> None:
@@ -843,8 +959,18 @@ class Evening:
     @only_talks(bool)
     def _restored(self, data: dict[str, Any]) -> bool:
         """Whether everything is as stored."""
+        nights = data.get("nights")
+        self.nights = tuple(
+            night
+            for one in (nights if isinstance(nights, list) else [])
+            if (night := _night(one))
+        )
+        self.recalled = _told(data.get("recalled"))
+        self.recalls = data.get("recalls") is True
+        self.led = _count(data.get("led"))
         self.began, self.last_at = _moment(data, "began"), _moment(data, "last_at")
         self.legs, self.matches = _count(data.get("legs")), _count(data.get("matches"))
+        self.lost = _count(data.get("lost"))
         shares = data.get("shares")
         for one in shares if isinstance(shares, list) else []:
             share = Share.restored(one)

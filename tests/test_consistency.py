@@ -83,6 +83,14 @@ CARD = "\n".join(
 )
 # The texts of the cards, a module per language, which the card module imports.
 CARD_TEXT_FILES = INTEGRATION / "frontend" / "text"
+# A web address as hassfest of Home Assistant finds it (RE_URL in its translations.py): a
+# text of the integration has a placeholder in its place, which the code fills in, so that
+# no translation can change where it leads.
+WEB_ADDRESS = re.compile(
+    r"(?:(?:ftps?|scp|https?|mqtts?|socket|socks5)://|www\.)"
+    r"[a-z0-9]+(?:[-.][a-z0-9]+)*\.[a-z]{2,5}(?::[0-9]{1,5})?(?:/.*)?",
+    re.IGNORECASE,
+)
 # Entities whose device class brings the icon.
 DEVICE_CLASS_ICONS = {
     ("binary_sensor", "camera_problem"),
@@ -123,6 +131,41 @@ def placeholders(text: str) -> set[str]:
 
 def states(platform: str, key: str, language: str = "en") -> set[str]:
     return set(TRANSLATIONS[language]["entity"][platform][key]["state"])
+
+
+def addresses(tree: object) -> dict[str, str]:
+    """The web addresses in the texts of a file, by the path of each."""
+    found = {path: WEB_ADDRESS.search(text) for path, text in texts(tree).items()}
+    return {path: match[0] for path, match in found.items() if match}
+
+
+@pytest.mark.parametrize("language", ["strings", *LANGUAGES])
+def test_no_text_has_a_web_address(language):
+    """Home Assistant refuses the integration otherwise: hassfest runs only on GitHub, so
+    a wrong text came out there first."""
+    tree = STRINGS if language == "strings" else TRANSLATIONS[language]
+    assert not addresses(tree), (
+        'write a placeholder such as "{url}" instead, and give the address where the '
+        "text is used, as translation_placeholders or description_placeholders"
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "address"),
+    [
+        (
+            "Look at https://github.com/a/b for more.",
+            "https://github.com/a/b for more.",
+        ),
+        ("Open http://homeassistant.local:8123", "http://homeassistant.local:8123"),
+        ("See www.example.org", "www.example.org"),
+        ("The folder www has no address, nor has http://{host}.", None),
+    ],
+)
+def test_a_web_address_in_an_exception_is_found(text, address):
+    tree = {"exceptions": {"no_voice": {"message": text}}}
+    path = "exceptions.no_voice.message"
+    assert addresses(tree) == ({path: address} if address else {})
 
 
 def test_english_translation_is_the_source_strings():
@@ -229,6 +272,96 @@ def test_icons_cover_every_entity_and_action():
     assert set(MOTION_SENSORS) <= set(ICONS["entity"]["binary_sensor"])
 
 
+# Who may use a WebSocket command, as docs/security.md and its German twin say it.
+MAY_USE = {
+    "en": {
+        "administrators": "for administrators",
+        "whoever controls the board": "may control the board",
+        "everybody": "for logged-in users",
+    },
+    "de": {
+        "administrators": "für Administratoren",
+        "whoever controls the board": "das Board steuern",
+        "everybody": "für angemeldete Benutzer",
+    },
+}
+
+
+def websocket_commands() -> dict[str, str]:
+    """Every WebSocket command in the code of the integration, and who may use it."""
+    found: dict[str, str] = {}
+    for path in sorted(INTEGRATION.glob("*.py")):
+        functions = [
+            node
+            for node in ast.parse(path.read_text(encoding="utf-8")).body
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        ]
+        # What refuses somebody who only looks on, also by way of a function beside it.
+        refusing = {"controls_board"}
+        for node in functions:
+            if not node.decorator_list and "controls_board(" in ast.unparse(node):
+                refusing.add(node.name)
+        for node in functions:
+            marks = [ast.unparse(mark) for mark in node.decorator_list]
+            command = re.search(
+                r"websocket_command\(.*?'type'\): f'\{DOMAIN\}/(\w+)'",
+                "\n".join(marks),
+                re.S,
+            )
+            if not command:
+                continue
+            calls = {
+                call.func.id
+                for call in ast.walk(node)
+                if isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+            }
+            if any(mark.endswith("require_admin") for mark in marks):
+                who = "administrators"
+            elif calls & refusing:
+                who = "whoever controls the board"
+            else:
+                who = "everybody"
+            found[command[1]] = who
+    return found
+
+
+# Reads the code as text, which holds every mutant in mutmut's copy.
+@pytest.mark.mutation_unsafe
+def test_every_websocket_command_is_found_in_the_code():
+    """However a command is written, the test of the security pages sees it."""
+    registered = re.findall(r"@websocket_api\.websocket_command\(", SOURCES)
+    commands = websocket_commands()
+    assert len(commands) == len(registered)
+    assert set(commands.values()) == set(MAY_USE["en"])
+    assert commands["record_voice"] == "administrators"
+    assert commands["bot_name"] == "whoever controls the board"
+    assert commands["positions"] == "everybody"
+
+
+# Reads the code as text, which holds every mutant in mutmut's copy.
+@pytest.mark.mutation_unsafe
+@pytest.mark.parametrize(
+    ("language", "page"), [("en", "security.md"), ("de", "security.de.md")]
+)
+def test_the_security_page_names_every_websocket_command(language, page):
+    """What the integration adds to the web server of Home Assistant stands there, each
+    command with who may use it, up to the next semicolon."""
+    text = (ROOT / "docs" / page).read_text(encoding="utf-8")
+    parts = [part for part in re.split(r";\s", text) if "`homedarts/" in part]
+    wrong = [
+        f'homedarts/{command} ("{MAY_USE[language][who]}")'
+        for command, who in websocket_commands().items()
+        if not any(
+            f"`homedarts/{command}`" in part and MAY_USE[language][who] in part
+            for part in parts
+        )
+    ]
+    assert not wrong, (
+        f"docs/{page} lacks these WebSocket commands, or doesn't say in the words behind "
+        f"each who may use it: {', '.join(wrong)}"
+    )
+
+
 # Reads the code as text, which holds every mutant in mutmut's copy.
 @pytest.mark.mutation_unsafe
 def test_every_message_is_raised_and_every_raised_message_exists():
@@ -307,6 +440,18 @@ def card_texts() -> dict[str, dict[str, str]]:
         language: module_texts((CARD_TEXT_FILES / f"{language}.js").read_text("utf-8"))
         for _, language in CARD_IMPORTS
     }
+
+
+def test_a_recorded_voice_calls_a_single_as_the_scoreboard_does():
+    # What a voice lacks, the browser says: both have to say the same.
+    cards = card_texts()
+    for language in LANGUAGES:
+        messages = TRANSLATIONS[language]["exceptions"]
+        single = cards[language]["say_dart_single"]
+        assert single == messages["voice_pack_single"]["message"], language
+        # The setting shows how it sounds, and the pad has the same word.
+        assert single.format(number=8) in cards[language]["call_darts_bed"], language
+        assert single == f"{cards[language]['pad_single']} {{number}}", language
 
 
 def test_every_list_of_languages_names_the_languages_of_the_translations():
@@ -445,6 +590,7 @@ CARD_TEXT_FAMILIES = (
     ("tournament_stage_", ""),
     ("trend_", ""),
     ("voice_feeling_", ""),
+    ("voice_feeling_", "_hint"),
     ("voice_library_", ""),
     ("voice_make_idea_", ""),
     ("voice_make_words_", ""),
@@ -530,6 +676,7 @@ CARD_TEXT_SOURCES = {
     ("saying_", ""): frozenset(MOMENTS),
     ("tournament_stage_", ""): frozenset(NAMED_STAGES),
     ("voice_feeling_", ""): frozenset(Feeling),
+    ("voice_feeling_", "_hint"): frozenset(Feeling),
     ("voice_sentences_", ""): AMOUNTS,
     ("voice_sentences_", "_hint"): AMOUNTS,
     ("voice_mood_", ""): frozenset(Mood),

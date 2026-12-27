@@ -25,6 +25,7 @@ from .own_takes import Own, copy_own, drop_own, keep_own, rename_own
 from .pack_calls import CALLS
 from .pack_files import name_files
 from .pack_recording import PACK_CHANGED, changing, packs_folder
+from .voice_names import OWN_NAMES, async_own_names
 from .voices import async_mark
 
 # As long as nobody needs for a call, in seconds, and what that is in bytes at most.
@@ -40,7 +41,7 @@ def _refused() -> ServiceValidationError:
     )
 
 
-def _checked(audio: bytes) -> None:
+def check_sound(audio: bytes) -> None:
     """Refuse anything but a short WAV file, as the settings make it."""
     try:
         with wave.open(io.BytesIO(audio)) as sound:
@@ -69,6 +70,11 @@ def _file(key: str, name: str | None) -> str:
     return file
 
 
+async def _async_claim(hass: HomeAssistant, key: str) -> None:
+    """Whose name it is has said it now: before anybody hears that, no bot has it."""
+    await async_own_names(hass, {*hass.data.get(OWN_NAMES, ()), key})
+
+
 async def async_put_own(
     hass: HomeAssistant,
     pack: str,
@@ -80,10 +86,12 @@ async def async_put_own(
 ) -> None:
     """Keep a call that somebody has spoken themselves, `more` beside those they have
     already, or the `name` of a player, whose key it then has."""
-    _checked(audio)
+    check_sound(audio)
     own = Own(_file(key, name), [(".wav", audio)], name is not None)
     async with changing(hass, pack) as (folder, mark):
         await hass.async_add_executor_job(keep_own, folder, mark, {key: own}, more)
+    if own.name:
+        await _async_claim(hass, key)
     async_dispatcher_send(hass, PACK_CHANGED, pack)
 
 
@@ -108,6 +116,7 @@ async def async_rename_own(
             rename_own, folder, mark, old, new, stays
         )
     if after is not mark:
+        await _async_claim(hass, new.strip().lower())
         async_dispatcher_send(hass, PACK_CHANGED, pack)
 
 

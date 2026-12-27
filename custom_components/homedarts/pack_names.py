@@ -19,7 +19,7 @@ from collections.abc import Collection, Container, Iterable, Mapping
 from dataclasses import dataclass, replace
 
 from .moods import Feeling, Mood, felt
-from .pack_calls import CALLS, Call
+from .pack_calls import CALLS, DIALOGUES, Call
 from .pack_files import UNSAID, Mark, Recipe, name_files, whose
 from .spelling import plain
 
@@ -108,12 +108,14 @@ class Names:
     every name in the first tone, then the other tones of whoever plays, one tone after the
     other, and then those of each of the others. And whose name each sound is, by the key of
     the first tone. The names of those who `wait` are the ones that the bot may have one
-    day. Whose name is there and only has to be said in another way comes `again`."""
+    day. Whose name is there and only has to be said in another way comes `again`. Tones that
+    an engine has `begun` to say without a tap, right after the name, belong to it."""
 
     says: dict[str, Call]
     owners: dict[str, str]
     wait: frozenset[str] = frozenset()
     again: frozenset[str] = frozenset()
+    begun: frozenset[str] = frozenset()
 
     @classmethod
     def of(
@@ -173,14 +175,17 @@ class Names:
     def around(self, calls: list[Call]) -> list[Call]:
         """The names in their turn with the calls of a pack: every name once, then what a
         game needs most, and only then the other tones, without which a name is heard as
-        well. Those that wait come before the sayings, which nobody misses."""
+        well. Those that wait come before the sayings, which nobody misses, and the dialogues,
+        which nobody hears yet, behind everything."""
         first = self.first.says
         soon = [call for key, call in first.items() if key not in self.wait]
         later = [call for key, call in first.items() if key in self.wait]
         rest = [call for key, call in self.says.items() if key not in first]
         sayings = (at for at, call in enumerate(calls) if call.file.startswith("say_"))
         at = next(sayings, len(calls))
-        return [*soon, *calls[:at], *later, *calls[at:], *rest]
+        last = [call for call in calls if call.file in DIALOGUES]
+        said = calls[at : len(calls) - len(last)]
+        return [*soon, *calls[:at], *later, *said, *rest, *last]
 
     def only(self, keys: Container[str]) -> Names:
         says = {key: call for key, call in self.says.items() if key in keys}
@@ -220,7 +225,8 @@ class Names:
         ours = self.ours(sounds, named).says
         lacks = {key: call for key, call in ours.items() if new(key, call)}
         left = (key for key, call in lacks.items() if key in sounds and again(call))
-        return replace(self, says=lacks, again=frozenset(left))
+        begun = mark.begun - sounds.keys() if mark else frozenset()
+        return replace(self, says=lacks, again=frozenset(left), begun=begun)
 
     @property
     def first(self) -> Names:
@@ -232,9 +238,12 @@ class Names:
         """Those of players whose plain name is among them: nobody has said it yet, or
         somebody wants it said otherwise. What another feeling of the voice asks for `again`
         is no new name, and waits for whoever chose that; and one that the bot may have one
-        day is new only once it plays, and until then waits for whoever wants them all."""
+        day is new only once it plays, and until then waits for whoever wants them all. What
+        broke off after the plain name goes on, as nobody would tap for the rest of it."""
         news = self.says.keys() - self.again - self.wait
-        return self.only({key for key in self.says if self.owners[key] in news})
+        begun = {key for key in self.begun if self.owners.get(key) not in self.wait}
+        says = {key for key in self.says if key in begun or self.owners[key] in news}
+        return self.only(says)
 
     def plainly(self, owners: Container[str]) -> Names:
         """Of these, by the keys of their names, only the plain name."""

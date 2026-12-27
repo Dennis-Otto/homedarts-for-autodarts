@@ -26,8 +26,9 @@ def against_the_bot(game: int | str = 301, level: int = 60, humans: int = 1):
 def plain_bot(player: int, level: int, **more: object) -> dict[str, object]:
     """The bot of a snapshot that plays a level and doesn't adapt, whatever its name."""
     still = {"adapts": False, "mood": None, "trend": None, "closer": False}
+    pause = 2.5 if level < 20 else 2
     bot = {"player": player, "name": ANY, "level": level, "figure": None}
-    return {**bot, **still, **more}
+    return {**bot, **still, "pause": pause, **more}
 
 
 def test_the_bot_takes_the_seat_after_the_players():

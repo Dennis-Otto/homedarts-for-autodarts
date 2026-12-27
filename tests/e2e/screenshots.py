@@ -233,6 +233,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 """
 
+# A screen that somebody knows: the scoreboard doesn't say once more what waits in its menu.
+KNOWN_MENU = "try { localStorage.setItem('homedarts-menu-tip', 'yes'); } catch {}"
+
 # Home Assistant asks for its themes and for its configuration at once, and notes
 # whether its colours are dark only when a theme comes after the configuration. When
 # the themes come first, it never does: the page is dark, but every picture that it
@@ -267,6 +270,7 @@ def new_context(
     context = browser.new_context(**options)
     context.add_init_script(QUIET_TOOLBAR)
     context.add_init_script(KNOWN_COLOURS)
+    context.add_init_script(KNOWN_MENU)
     # ready() follows the requests of the frontend on its websocket.
     probe(context)
     if (now := demo_now()) is not None:
@@ -734,7 +738,7 @@ class Recorder:
             self.page.evaluate(SEEK, index * step)
             self.shot(hold if hold and index == count - 1 else step, wait=False)
 
-    def save(self, name: str, width: int = 760) -> None:
+    def save(self, name: str, width: int = 760, quality: int = 85) -> None:
         self.shrink()
         if self.hidden:
             raise RuntimeError(
@@ -769,7 +773,7 @@ class Recorder:
             append_images=resized[1:],
             duration=self.durations,
             loop=0,
-            quality=85,
+            quality=quality,
             method=6,
         )
         size = target.stat().st_size // 1024
@@ -3000,6 +3004,7 @@ def sound_and_show(page: Page) -> None:
     phone = page.context.new_page()
     phone.set_viewport_size({"width": 412, "height": 915})
     phone.goto(f"{HA}/homedarts-auto/scoreboard")
+    phone.locator(f"{SCOREBOARD} .menu-toggle").click()
     phone.locator(f"{SCOREBOARD} .sound-open").click()
     sheet = phone.locator(f"{SCOREBOARD} .sound-host")
     sheet.locator("h2").first.wait_for(timeout=15000)
@@ -3007,6 +3012,12 @@ def sound_and_show(page: Page) -> None:
     # From the caller of this screen down to who may change all of it.
     ends = (sheet.locator("section").first, sheet.locator("section").last)
     page_shot(phone, "sound-and-show", *ends)
+    # The house rules, of which this board has none yet: the ready ones.
+    sheet.locator("[data-key='open rules']").click()
+    offers = sheet.locator(".offer")
+    offers.first.wait_for(timeout=15000)
+    rest_pointer(phone)
+    page_shot(phone, "house-rules", sheet.locator("section").first, offers.last)
     phone.close()
 
 
@@ -3745,6 +3756,7 @@ def films_scoreboard(page: Page) -> None:
         board, "r.querySelector('.show-toggle:not([hidden], .first)')", SCOREBOARD
     )
     card = board.locator(SCOREBOARD)
+    card.locator(".menu-toggle").click()
     card.locator(".show-toggle").last.click()
     wait_card(board, "r.querySelectorAll('.films-panel li').length === 4", SCOREBOARD)
     page_shot(board, "films-panel")
@@ -3846,13 +3858,21 @@ def stream_overlay(page: Page) -> None:
 
 
 def fullscreen_scoreboard(page: Page) -> None:
-    """The scoreboard of a landscape tablet after a tap on its full-screen button: alone
-    on the screen, without Home Assistant's header and sidebar, the button pressed."""
+    """The scoreboard of a landscape tablet after a tap on Full screen in its menu: alone on
+    the screen, without Home Assistant's header and sidebar; and the open menu, where that
+    button is pressed. The caller is there and off, as on a dashboard that somebody adds."""
     start_match(page, ["Alex", "Sam"], "501", legs=3)
     context = own_context(page, viewport={"width": 1280, "height": 800})
     board = context.new_page()
     board.goto(f"{HA}/homedarts-auto/scoreboard")
     wait_card(board, "r.querySelectorAll('.player').length === 2", SCOREBOARD, 60000)
+    board.evaluate(
+        f"""() => {{
+  const [card] = ({find(SCOREBOARD)})();
+  card.setConfig({{ ...card._ownConfig, caller: true, caller_tip: false }});
+}}"""
+    )
+    wait_card(board, "r.querySelector('.menu .caller-toggle')", SCOREBOARD)
     throw_visits(
         board,
         [
@@ -3864,6 +3884,8 @@ def fullscreen_scoreboard(page: Page) -> None:
     wait_card(
         board, "r.querySelectorAll('.visit .dart:not(.empty)').length === 1", SCOREBOARD
     )
+    menu = board.locator(SCOREBOARD).locator(".menu-toggle")
+    menu.click()
     board.locator(SCOREBOARD).locator(".fullscreen-toggle").click()
     wait_card(
         board,
@@ -3873,6 +3895,9 @@ def fullscreen_scoreboard(page: Page) -> None:
     # The numbers grow with the screen that the scoreboard now fills.
     ready(board)
     page_shot(board, "scoreboard-fullscreen")
+    menu.click()
+    ready(board)
+    page_shot(board, "scoreboard-menu")
     context.close()
     end_match(page)
 
@@ -5137,7 +5162,10 @@ def first_skin(page: Page, address: str) -> str:
     expect(page.locator("#findings li:not(.note)")).to_have_count(0)
     page.locator(".check").scroll_into_view_if_needed()
     shot(3400)
-    recorder.save("first-skin", width=SETUP_WIDTH)
+    # Its page also loads the index of the search, which grows with every release, and may
+    # load no more than 1,200 KB at once.
+    recorder.save("first-skin", width=SETUP_WIDTH, quality=75)
+    element_shot(page, "first-skin-check", page.locator(".check"))
 
     page.evaluate(
         CODE,
@@ -5166,13 +5194,14 @@ def first_skin(page: Page, address: str) -> str:
     page.screenshot(path=str(path), clip=clip, full_page=True, animations="allow")
     saved(path)
     code = page.evaluate("() => window.playground.files[window.playground.main]")
-    # A mistake that nobody sees at the own board: with four players, the scores are too wide.
-    page.evaluate(CODE, [["min(3.6em, 50cqw / var(--columns))", "3.6em"]])
+    # A mistake on purpose, which nobody sees at the own board: with four players, the
+    # scores are too wide. The guide names it beside the picture.
+    page.evaluate(CODE, [["min(3.6em, 46cqw / var(--columns))", "3em"]])
     expect(good).to_be_visible()
     drawn(page)
     page.locator("#run").click()
     page.locator("#findings li").first.wait_for(timeout=120_000)
-    element_shot(page, "first-skin-check", page.locator(".check"))
+    element_shot(page, "first-skin-mistake", page.locator(".check"))
     return code
 
 

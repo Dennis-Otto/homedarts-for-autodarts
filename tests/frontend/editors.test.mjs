@@ -192,12 +192,13 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
       "caller",
       "show_summary",
       "fullscreen_button",
+      "menu",
       "keep_awake",
       "sound_button",
     ],
     "summary_seconds",
     [
-      ["call_scores", "call_checkouts", "call_results", "call_match", "call_sounds", "call_sayings", "call_show", "call_route", "call_target"],
+      ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn", "call_sounds", "call_sayings", "call_show", "call_route", "call_target"],
       "call_darts",
       "caller_voice",
       "caller_volume",
@@ -211,7 +212,8 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
       "moments",
       ["big", "small", "fails"],
       "tricks",
-      ["teasing", "moments_screen", "moments_sound", "tension", "replay", "show_only"],
+      ["teasing", "moments_screen", "moments_sound", "music", "tension", "replay", "show_only"],
+      "music_volume",
     ],
     [["overlay", "overlay_layout"], "overlay_color"],
     "accent_color",
@@ -222,20 +224,23 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     form.schema[4].schema.slice(5).map((field) => [form.computeLabel(field), field.default]),
     [
       ["Full-screen button", true],
+      ["One Menu button", true],
       ["Keep the screen on in full screen", true],
       ["“Sound & show” button", true],
     ]
   );
-  assert.match(form.computeHelper(form.schema[4].schema[6]), /at an https:\/\/ address, such as with Home Assistant Cloud/);
+  assert.match(form.computeHelper(form.schema[4].schema[7]), /at an https:\/\/ address, such as with Home Assistant Cloud/);
   const [caller, lobby, idle] = form.schema.slice(6, 9);
   assert.deepEqual([caller.type, caller.name, caller.flatten], ["expandable", "caller_options", true]);
   assert.equal(form.computeLabel(caller), "Caller options");
   assert.equal(form.computeHelper(caller), "These calls are made while the caller is on.");
   assert.equal(form.schema[4].schema[3].default, false);
   assert.equal(caller.schema[0].schema[0].default, true);
+  // Whose turn it is, off until somebody wants it.
+  assert.deepEqual([form.computeLabel(caller.schema[0].schema[4]), caller.schema[0].schema[4].default], ["Call who throws next", false]);
   // For blind and low-vision players: every dart, the route and the target, all off by default.
   assert.deepEqual(
-    caller.schema[0].schema.slice(5).map((field) => [field.name, form.computeLabel(field), field.default]),
+    caller.schema[0].schema.slice(6).map((field) => [field.name, form.computeLabel(field), field.default]),
     [
       ["call_sayings", "Say something besides the numbers", true],
       ["call_show", "The match as a show: everybody walks on, music under the game, silence before the last darts, a band for whoever wins", true],
@@ -245,7 +250,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
   );
   const darts = caller.schema[1];
   assert.equal(form.computeLabel(darts), "Call every dart");
-  assert.deepEqual(labels(darts), ["Off", "By its points, such as 60", "By its bed, such as Treble 20"]);
+  assert.deepEqual(labels(darts), ["Off", "By its points, such as 60", "By its bed, such as Treble 20 or Single 8"]);
   assert.match(form.computeHelper(darts), /^For players who can't see the board well/);
   form.assertConfig({ call_darts: "bed", call_route: true, call_target: false });
   assert.throws(() => form.assertConfig({ call_darts: true }), /The option call_darts does not accept true/);
@@ -332,6 +337,7 @@ test("the big moments have a section of their own, and stay off where they were 
       ["Also tease about darts that went wrong", true],
       ["Films on the whole screen", true],
       ["Films with their sound", true],
+      ["Music of the look", true],
       ["Heartbeat before a dart that can win", false],
       ["Replay of the highlight clips", false],
       ["Second screen: only the big moments", false],
@@ -510,6 +516,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
       ["corrections", true],
       ["idle", true],
       ["fullscreen_button", true],
+      ["menu", true],
       ["keep_awake", true],
       ["sound_button", true],
     ]
@@ -523,6 +530,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
     scoreboard.schema[6].schema.map((field) => [field.name, field.default]),
     [
       ["call_match", true],
+      ["call_turn", false],
       ["call_sayings", true],
       ["call_show", true],
       ["call_route", false],
@@ -560,6 +568,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
       ["teasing", true],
       ["moments_screen", true],
       ["moments_sound", true],
+      ["music", true],
       ["tension", false],
       ["replay", false],
     ]

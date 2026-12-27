@@ -118,11 +118,11 @@ function clocksOf(signal, run) {
 }
 
 // The same with what only a living scene or a moment has, which lives in `root`. `run` calls what
-// it asked for, and takes it off the page where that fails; `play` is for its sounds, and `pace`
+// it asked for, and takes it off the page where that fails; `play` is for its sounds, `band` for its music, and `pace`
 // hears how long each picture took. Only a `scene` has flush(), which brings what is new before it
 // draws, and only a scene rests while it is scrolled away, as a moment is over soon: `scene.away` says
 // so, and `scene.once()` asks for one picture all the same, so that it is right when it is back.
-export function livingHelpers(ui, root, signal, run, { play, pace = () => {}, scene = null }) {
+export function livingHelpers(ui, root, signal, run, { play, band, pace = () => {}, scene = null }) {
   const loops = new Map();
   let asked = null;
   let before = null;
@@ -174,6 +174,7 @@ export function livingHelpers(ui, root, signal, run, { play, pace = () => {}, sc
   return helpersWith(ui, {
     after: clocksOf(signal, run),
     frame,
+    music: band(signal),
     play: (name, options) => (signal.aborted ? SILENT : play(name, options)),
     render,
     get room() {

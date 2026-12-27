@@ -2,6 +2,7 @@
 // from their addresses, and gives each text the place that a test asks for.
 import { readFileSync } from "node:fs";
 
+import { BRAKE } from "../../docs/playground/loops.js";
 import { Stage } from "../../docs/playground/stage.js";
 import { look } from "./skins-browser.mjs";
 import { loadCards, window } from "./dom.mjs";
@@ -18,6 +19,9 @@ URL.createObjectURL = (blob) => {
   return address;
 };
 URL.revokeObjectURL = (address) => files.delete(address);
+
+// The loops of a skin ask for their brake by its name, and what the page has is there for every script of a browser.
+Object.defineProperty(globalThis, BRAKE, { get: () => window[BRAKE] });
 
 // A module runs once it is in the page, and says when it has. It never gets there: happy-dom
 // would answer that it runs none.
@@ -83,12 +87,14 @@ export function fresh() {
 }
 
 let last = null;
+// Each time that a stage switched the sound of the cards.
+export const switched = [];
 export function stage() {
   fresh();
   const told = [];
   // A stage of the test before looks at nothing any more.
   clearTimeout(last?.wondering);
-  const made = (last = new Stage(window, { cards: { register() {} }, looks: look, recorded: RECORDED, tell: (_, value) => told.push(value) }));
+  const made = (last = new Stage(window, { cards: { register() {}, switchSound: (on) => switched.push(on) }, looks: look, recorded: RECORDED, tell: (_, value) => told.push(value) }));
   return { stage: made, told };
 }
 

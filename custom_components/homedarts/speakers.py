@@ -192,10 +192,15 @@ class Play:
     """One sound on its way to a player: what it is, whether the player was told of it, and
     whether it fetched it, and when it is over, on the clock of the loop."""
 
-    def __init__(self, owner: object, sound: bytes, ends: float) -> None:
+    def __init__(
+        self, owner: object, sound: bytes, ends: float, rest: float = 0
+    ) -> None:
         self.owner = owner
         self.sound = sound
         self.ends = ends
+        # How many seconds before that another board can have the player, as only a heart
+        # beats there.
+        self.rest = rest
         self.ordered = False
         self.fetched = False
         # Whether it takes the place of one that the player hasn't ended yet.
@@ -614,6 +619,7 @@ class BoardSpeaker:
         pack: str | None = None,
         even: bool = True,
         voice_at: int = 0,
+        gives_way: bool = False,
     ) -> dict[str, Any]:
         """Play a cue sheet, or leave it out as a whole where it can't begin in time.
 
@@ -624,7 +630,8 @@ class BoardSpeaker:
         then. Both have a `volume` of up to 1. A part that can't be had is left out. So is
         a sound, also one that is late, which the answer names by its place under
         `missing`; one of a page that is gone from memory raises UnknownSound instead:
-        the page brings it again."""
+        the page brings it again. A play that `gives_way` ends for a call of another board
+        once its own words are over."""
         until = self.hass.loop.time() + start_by / 1000
         # A sound that is there already is one also where there is hardly any time left.
         without = until - min(_WITHOUT, start_by / 2000)
@@ -648,7 +655,9 @@ class BoardSpeaker:
         lead = 0 if all(player.announces for player in players) else _LEAD
         there = [one for one in behind if one]
         mix = await self.hass.async_add_executor_job(mixed, said, there, lead, voice_at)
-        answer = await self._begin(players, mix, until, _SILENT, hushed)
+        answer = await self._begin(
+            players, mix, until, _SILENT, hushed, gives_way=gives_way
+        )
         missing = [index for index, one in enumerate(behind) if one is None]
         return {**answer, "missing": missing} if answer["played"] else answer
 
@@ -716,6 +725,8 @@ class BoardSpeaker:
         until: float,
         silent: float,
         hushed: int,
+        *,
+        gives_way: bool = False,
     ) -> dict[str, Any]:
         """Take the players once they are free, and order the sound from each of them,
         unless somebody took it back meanwhile."""
@@ -728,9 +739,11 @@ class BoardSpeaker:
                     await player.turn.acquire()
                     taken.append(player)
                 for player in taken:
-                    if (play := player.play) and self._waits(play, player):
+                    if (play := player.play) and (
+                        free := self._free(play, player)
+                    ) > loop.time():
                         with suppress(TimeoutError):
-                            async with asyncio.timeout_at(play.ends):
+                            async with asyncio.timeout_at(free):
                                 # Whoever takes it back frees the player at once.
                                 await play.over.wait()
                         await asyncio.sleep(_APART / 1000)
@@ -743,7 +756,9 @@ class BoardSpeaker:
                 own = self.delay(player)
                 # The one that takes longest begins, and all of them are heard together.
                 ends = loop.time() + (delay + mix.length) / 1000
-                player.begin(Play(self, sound, ends), own, (delay - own) / 1000, volume)
+                rest = (mix.length - mix.spoken) / 1000 if gives_way else 0
+                play = Play(self, sound, ends, rest)
+                player.begin(play, own, (delay - own) / 1000, volume)
                 if not player.announces:
                     player.borrowed.rest(ends - loop.time() + silent)
         except TimeoutError:
@@ -759,18 +774,20 @@ class BoardSpeaker:
             "length": mix.length,
         }
 
-    def _waits(self, play: Play, player: Player) -> bool:
-        """Whether a sound has to end before the next one: that of another board, and
-        any that the next one can't take the place of."""
-        ends = play.ends > self.hass.loop.time()
-        return ends and (play.owner is not self or not player.yields)
+    def _free(self, play: Play, player: Player) -> float:
+        """When the next sound can begin: once one is over that it can't take the place
+        of, after one of another board as soon as that gives way, and at once after one
+        of ours."""
+        if not player.yields:
+            return play.ends
+        return 0 if play.owner is self else play.ends - play.rest
 
     def _in_vain(self, until: float) -> bool:
         """Whether a speaker is taken for longer than a call can wait, such as by the band
         of another board, while the page that asks could say it itself."""
         leader = self.leader
         return (leader is not None and leader.sound) and any(
-            self._waits(play, player) and play.ends > until
+            self._free(play, player) > until
             for player in self.players
             if player.here and (play := player.play)
         )

@@ -16,7 +16,8 @@ from __future__ import annotations
 import copy
 import random
 from collections import deque
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
@@ -27,6 +28,7 @@ from .coach import WEAK_SPOT, WEAKEST
 from .errors import ActionRefused
 from .evening import Seat, key_of
 from .guard import only_talks
+from .house_rules import Rule
 from .household import Household
 from .lifecycle import GameLifecycle
 from .local_api import number
@@ -40,6 +42,7 @@ from .progress import Pending, Progress
 from .quality import DetectionQuality
 from .rating import fair_starts, team_averages
 from .records import LEG_RECORDS, PersonalRecords, points_counted
+from .sayings import Settings
 from .scoring import BULL_25_50
 from .tournament import (
     FINISHED,
@@ -67,6 +70,8 @@ PLAY_EVENTS = ("dart_detected", "dart_corrected", "visit_thrown", "visit_complet
 DART_EVENTS = ("dart_detected", "dart_corrected")
 # The source of the darts that a board tells of in the moment in which they land.
 LIVE = "websocket"
+# What an undo tells of a house rule that it takes back.
+UNDONE_RULE = ("rule", "rule_event", "player", "name", "text")
 # Results announced with the dart that decides them, which a correction can
 # take back; statistics take them from the booking instead.
 RESULT_EVENTS = ("leg_won", "match_won", "match_drawn", "drill_finished")
@@ -125,6 +130,8 @@ class Reports(Protocol):
 
     def rename(self, name: str, new_name: str) -> None: ...
 
+    def matches(self) -> Sequence[dict[str, Any]]: ...
+
 
 @dataclass
 class Checkpoint:
@@ -146,6 +153,9 @@ class Checkpoint:
     # Whether the darts count for no visit of a game, such as those thrown while a
     # tournament waits for its next match: an undo takes the visit before them back.
     aside: bool = False
+    # The house rules that the visit has fulfilled, and those that came true since without
+    # a visit to take back, such as a leg that the bot won.
+    rules: list[dict[str, Any]] = field(default_factory=list)
     tournament: TournamentCheckpoint | None = None
     standing: dict[str, Any] | None = None
 
@@ -170,9 +180,15 @@ class BoardGames:
         # what somebody banned, so the games don't store it with the visits.
         self.sayings = self.practice.sayings.settings
         self.household = Household(self.sayings, self._last_darts)
+        # What holds here for a 26 or a lost leg, which no undo takes back either.
+        self.house_rules = self.practice.house_rules
         self.progress = Progress()
         self.tournament = TournamentDirector()
         self.practice.sayings.company = lambda: self._seat()[0].entrants()
+        # What the caller can remember of earlier evenings; a scratch copy of the game takes
+        # a function as it is, and a method with all that it belongs to.
+        self.practice.sayings.past.matches = lambda: reports.matches()
+        self.practice.sayings.past.bests = lambda: self.records.bests
         # The training plan on the board, which plays training games in a row.
         self.plans = PlanRunner(now.date(), self.records, self.progress)
         # The start and the end of the games, for game_started and game_ended.
@@ -236,13 +252,17 @@ class BoardGames:
         self.plans.restore(stored.get("plan"), self.practice, now)
         self.life.restore(stored.get("lifecycle"))
         self.sayings.restore(stored.get("sayings"))
+        self.sayings.memory.catches_up(now)
+        self._forget_again()
         self.household.restore(stored.get("household"))
+        self.house_rules.restore(stored.get("house_rules"))
         if isinstance(saved, dict) and "lifecycle" not in saved:
             self.life.adopt(
                 self.practice,
                 self.tournament.running and not self.tournament.waiting,
                 stamp(now),
             )
+        self.practice.facts.ceremony_again(stored.get("ceremony"), now)
         practice = stored.get("practice")
         if isinstance(practice, dict) and isinstance(practice.get("visit"), dict):
             self._resume_visit(practice["visit"], now)
@@ -302,6 +322,8 @@ class BoardGames:
             "lifecycle": self.life.stored(),
             "sayings": self.sayings.stored(),
             "household": self.household.stored(),
+            "house_rules": self.house_rules.stored(),
+            "ceremony": self.practice.facts.ceremony_due(),
         }
 
     # -- the darts on the board --------------------------------------------------
@@ -522,8 +544,13 @@ class BoardGames:
             if kind == "personal_best":
                 leg = details["record"] in LEG_RECORDS
                 self.practice.facts.best(details, leg, now)
+        rules = self.practice.facts.house_rules()
+        if self._undo:
+            self._undo[-1].rules += [
+                {key: details[key] for key in UNDONE_RULE} for _, details in rules
+            ]
         self._announced += [
-            (kind, details, source) for kind, details in [*recorded, *ended]
+            (kind, details, source) for kind, details in [*recorded, *rules, *ended]
         ]
 
     def _recorded(
@@ -652,6 +679,22 @@ class BoardGames:
             self.practice.facts.end_evening(now)
         self.practice.new_evening()
 
+    def forget_evenings(self, now: datetime) -> None:
+        """The caller forgets the evenings before; the calendar and the statistics stay."""
+        self.sayings.memory.forgotten = now
+        self.practice.evening.forget_nights()
+
+    def joins(self, house: Settings) -> None:
+        """This board comes into a house where another one is, whose caller keeps this to
+        himself."""
+        self.sayings.joins(house)
+        self._forget_again()
+
+    def _forget_again(self) -> None:
+        """What comes back, such as with a backup, is gone all the same."""
+        if until := self.sayings.memory.forgotten:
+            self.practice.evening.forget_nights(until)
+
     def break_silence(self, now: datetime) -> bool:
         """The caller asks for them, if it is still time; whether there is news."""
         due = self.silence(now)
@@ -676,6 +719,7 @@ class BoardGames:
             "plan_of_the_day": self.plans.offer(),
             "weak_spot": self._weak_spot(),
             "household": self.household.snapshot(),
+            "house_rules": self.house_rules.snapshot(),
         }
 
     def _plan_result(self) -> dict[str, Any] | None:
@@ -1211,6 +1255,7 @@ class BoardGames:
             self.plans.rename(name, None)
             self._reports.forget(name)
             self.sayings.spare(name, False)
+            self.sayings.memory.spare(name, False)
         return deleted
 
     def rename_player(self, name: str, new_name: str, now: datetime) -> dict[str, Any]:
@@ -1280,7 +1325,8 @@ class BoardGames:
         Double in and double out set the In and Out mode to double or straight.
         A fair start sets the start scores of an X01 game from the averages. A bot
         that adapts to the players needs no level. It is another one than before, by
-        the name given or, where that is a player's or none, by one of its own."""
+        the name given or, where somebody plays by that or none is given, by one of its
+        own."""
         practice = self.practice
         bot, bot_before = practice.bot_names, practice.bot_name
         if names and not all(valid_name(name) for name in names):
@@ -1313,9 +1359,12 @@ class BoardGames:
             if setting is not None:
                 practice.set_rule(rule, setting)
         if names:
+            practice.seat_anew()
             for index in range(len(practice.names)):
                 practice.set_name(index, names[index] if index < len(names) else "")
             practice.nicknames.start([clean_name(name) or None for name in names])
+        else:
+            practice.free_seats()
         if fair_start and isinstance(game, int):
             start_scores = self._fair_starts(
                 game,
@@ -1343,9 +1392,16 @@ class BoardGames:
         practice.play(game, len(names) if names else None, bot=invited)
         if start_scores is not None:
             practice.share_starts(len(start_scores))
-        if practice.bot_name == bot_before:
+        if practice.bot_name == bot_before or bot.gets(
+            bot.wanted, practice.names_in_play()
+        ):
+            # The seats changed their names one after the other, and the name that somebody
+            # wants can have been that of a player until the last one did.
             practice.name_bot()
         bot.wanted = None
+        for seat in practice.seats_taken:
+            # Whoever plays is back.
+            practice.evening.leaves(seat.name or "", gone=False)
 
     @property
     def match_on(self) -> bool:
@@ -1378,6 +1434,7 @@ class BoardGames:
         if not practice.leaves_enough(seat):
             raise ActionRefused("last_two_players", name=name.strip())
         events = practice.leave(seat)
+        practice.evening.leaves(name)
         if practice.match_started is None:
             # Those who stay may still walk on.
             practice.facts.open(now)
@@ -1400,6 +1457,8 @@ class BoardGames:
         if not practice.over or practice.hold or practice.resume is not None:
             # The last match of a tournament is no match of its own.
             raise ActionRefused("no_rematch")
+        if practice.gone and len(practice.players) - len(practice.gone) < 2:
+            raise ActionRefused("rematch_alone")
         practice.rematch()
 
     def leaves_last(self, name: str) -> bool:
@@ -1544,7 +1603,15 @@ class BoardGames:
             "game": self.practice.kind,
             **self.practice.throws(),
         }
+        if checkpoint.rules:
+            undone["rules"] = checkpoint.rules
         return [("visit_undone", undone, "manual")]
+
+    def keep_rule(self, rule: Rule) -> Rule:
+        """Keep a house rule, a new one for the number 0. Somebody who writes one in the
+        middle of a visit means the next one, see house_rules.py."""
+        visit = self.practice.visit_id if self.training.visit() else None
+        return self.house_rules.keep(rule, visit)
 
     def visit_counted(self) -> dict[str, Any]:
         """Score, darts and segments of the visit on the board, as an undo tells them:

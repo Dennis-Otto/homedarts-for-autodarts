@@ -12,7 +12,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 
-from custom_components.homedarts import ceremony, host, listeners
+from custom_components.homedarts import ceremony, host, listeners, memory
 from custom_components.homedarts.const import DOMAIN, LANGUAGES
 from custom_components.homedarts.evening import Seat
 from custom_components.homedarts.sayings import (
@@ -454,7 +454,9 @@ def test_whoever_walks_on_as_the_last_winner_is_no_question():
     party.leg(2)
     evening = party.game.evening
     evening.said = {"de_host_welcome_11": 1}
-    assert host.question(evening) == "Alex" and host._asked_in(evening.said) == {"de"}
+    assert host.question(evening, party.settings) == "Alex" and host._asked_in(
+        evening.said
+    ) == {"de"}
     walks = [
         line.id
         for line in BY_ID.values()
@@ -462,7 +464,9 @@ def test_whoever_walks_on_as_the_last_winner_is_no_question():
     ]
     assert walks
     evening.said = dict.fromkeys(walks, 1)
-    assert not host.question(evening) and not host._asked_in(evening.said)
+    assert not host.question(evening, party.settings) and not host._asked_in(
+        evening.said
+    )
     assert "stopped" not in afterwards(party)
 
 
@@ -470,7 +474,7 @@ def test_a_question_is_only_still_open_where_somebody_has_heard_it():
     party = asked()
     party.leg(1)
     evening, seats = party.game.evening, party.game.seats_taken
-    true = host.closing(seats, evening, 1, False, party.now)
+    true = host.closing(seats, evening, party.settings, 1, False, party.now)
     assert true["open"] == (1,)
     stage = host.Stage(seats, party.now, {"open": (1,)}, {}, seats)
     lines = host._lines(host.NEXT, stage, ("nice",), (), {"de"})
@@ -504,12 +508,12 @@ def test_nobody_says_that_nobody_stopped_whoever_was_stopped():
     evening.matches = 4
     assert evening.best() == evening.champion == "Alex"
     answers = {"stopped", "defended", "beaten"}
-    true = closing(seats, evening, 2, False, party.now)
+    true = closing(seats, evening, party.settings, 2, False, party.now)
     assert true.keys().isdisjoint(answers)
     assert true["crowned"] == (1,)
     # And without the question, there is no answer.
     evening.said = {}
-    true = closing(seats, evening, 1, False, party.now)
+    true = closing(seats, evening, party.settings, 1, False, party.now)
     assert true.keys().isdisjoint(answers)
 
 
@@ -543,7 +547,9 @@ def test_only_the_first_who_stops_the_last_winner_is_the_answer():
     party.game.names[1] = "Kim"
     party.settings.often = SOMETIMES
     party.leg(2)
-    true = host.closing(party.game.seats_taken, party.game.evening, 2, False, party.now)
+    true = host.closing(
+        party.game.seats_taken, party.game.evening, party.settings, 2, False, party.now
+    )
     assert true.keys().isdisjoint({"stopped", "defended", "beaten"})
 
 
@@ -1496,11 +1502,13 @@ def test_every_line_of_the_host_can_come(language):
     facts |= {"same", "bot"} | {f"gag={moment}" for moment in host.GAGS}
     facts |= {*host.RARE, "room", "quick", "slow", "teams", "open", "starts", "minute"}
     facts |= {"begins", "rest", "first", "second", "third", "speech"}
+    facts |= {*memory.MEMORIES}
     facts |= {"tied", "machine", "nameless", "shared", "prize=there", "prize=promised"}
     facts |= {f"prize={prize}" for prize in ceremony.LEAST}
     facts |= {f"away={place}" for place in ("first", "second", "third")}
     places = {"name", "other", "room", "legs", "breakfasts", "minutes"}
-    places |= {"visit", "finish", "wins"}
+    places |= {"visit", "finish", "wins", "losses"}
+    places |= {"when", "row", "best", "nights", "weeks"}
     for moment in HOSTED:
         for line in SAYINGS[language][moment]:
             assert set(line.when.split()) <= facts, line

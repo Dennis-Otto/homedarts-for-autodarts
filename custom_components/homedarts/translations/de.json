@@ -781,6 +781,7 @@
               "checkout_attempt": "Checkout-Versuch",
               "personal_best": "Bestleistung",
               "trick": "Kunststück",
+              "house_rule": "Hausregel erfüllt",
               "daily_goal_reached": "Tagesziel erreicht",
               "bull_off_won": "Ausbullen gewonnen",
               "tournament_started": "Turnier gestartet",
@@ -990,6 +991,9 @@
     "voice_pack_any_double": {
       "message": "Beliebiges Double"
     },
+    "voice_pack_single": {
+      "message": "Single {number}"
+    },
     "voice_pack_mark": {
       "message": "Ein Mark"
     },
@@ -1073,6 +1077,21 @@
     },
     "voice_pack_level_one": {
       "message": "Ein Leg für beide."
+    },
+    "voice_pack_fever_near": {
+      "message": "Es wird heiß hier! Das Partymeter ist fast voll!"
+    },
+    "voice_pack_fever": {
+      "message": "Party-Fieber! Ab dem nächsten Dart: sechzig Sekunden Gold!"
+    },
+    "voice_pack_countdown": {
+      "message": "Zehn, Neun, Acht, Sieben, Sechs, Fünf, Vier, Drei, Zwei, Eins"
+    },
+    "voice_pack_fever_over": {
+      "message": "Und aus! Das Fieber ist vorbei. Einmal durchatmen!"
+    },
+    "voice_pack_bows": {
+      "message": "Und jetzt alle noch einmal auf die Bühne! Applaus!"
     },
     "voice_pack_name": {
       "message": "Das Voice-Pack {pack} hat keinen gültigen Ordnernamen: bis zu 64 Buchstaben, Ziffern, Leerzeichen, Punkte, Bindestriche und Unterstriche, die mit einem Buchstaben oder einer Ziffer beginnen und enden."
@@ -1197,11 +1216,23 @@
     "voice_pack_limit": {
       "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt, und der Rest wartet, bis du wieder aufnimmst, nächsten Monat oder mit einem höheren Limit."
     },
+    "voice_pack_limit_sooner": {
+      "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt. Für den Rest brauchst du ein höheres Limit, bevor ElevenLabs diese Stimme abschaltet: Nächsten Monat gibt es sie nicht mehr."
+    },
     "voice_pack_limit_later": {
       "message": "Das Limit von {limit} Zeichen für diesen Monat ist erreicht. Was aufgenommen ist, bleibt, und der Rest kommt nächsten Monat von selbst."
     },
+    "voice_pack_no_price": {
+      "message": "ElevenLabs sagt gerade nicht, was diese Stimme kostet. Zur Sicherheit hält HomeDarts deshalb für jeden Satz zehnmal so viele Zeichen frei, und so viele sind diesen Monat nicht mehr übrig. Was aufgenommen ist, bleibt. Ein höheres Limit brauchst du nicht: Nimm später noch einmal auf, dann geht es weiter, sobald ElevenLabs den Preis nennt."
+    },
+    "voice_pack_no_price_later": {
+      "message": "ElevenLabs sagt gerade nicht, was diese Stimme kostet. Zur Sicherheit hält HomeDarts deshalb für jeden Satz zehnmal so viele Zeichen frei, und so viele sind diesen Monat nicht mehr übrig. Was aufgenommen ist, bleibt, und der Rest kommt von selbst, sobald ElevenLabs den Preis nennt. Ein höheres Limit brauchst du nicht."
+    },
     "voice_sample_limit": {
       "message": "Diese Engine darf in diesem Monat {limit} Zeichen sprechen, und eine neue Hörprobe passt nicht mehr hinein. Was du schon gehört hast, kostet beim nächsten Mal nichts."
+    },
+    "voice_sample_no_price": {
+      "message": "ElevenLabs sagt gerade nicht, was diese Stimme kostet. Die Hörprobe könnte deshalb zehnmal so viele Zeichen zählen wie sonst, und so viele sind diesen Monat nicht mehr übrig. Ein höheres Limit brauchst du nicht: Hör sie dir später an, sobald ElevenLabs den Preis nennt. Was du schon gehört hast, kostet beim nächsten Mal nichts."
     },
     "voice_pack_no_limit": {
       "message": "Diese Stimme kann Geld kosten. Setz zuerst ein Limit für den Monat, damit HomeDarts nie mehr aufnimmt, als du willst."
@@ -1259,6 +1290,9 @@
     },
     "voice_make_sample": {
       "message": "Guten Abend, meine Damen und Herren! [shouts] Einhundertachtzig! [whispers] Alex braucht die Doppel zwanzig."
+    },
+    "voice_make_sample_expert": {
+      "message": "Ich habe alle Darts gezählt. Irgendwann waren es Schafe. Der Dart muss in die Scheibe. Neun Jahre Studium."
     },
     "voice_make_limit": {
       "message": "Dein Limit reicht in diesem Monat nicht mehr für drei Vorschläge. Es wurde nichts gezählt."
@@ -1352,6 +1386,9 @@
     },
     "no_rematch": {
       "message": "Es gibt kein beendetes Match für eine Revanche."
+    },
+    "rematch_alone": {
+      "message": "Alle anderen sind nach Hause gegangen, also ist niemand für eine Revanche da. Starte stattdessen ein neues Spiel."
     },
     "not_in_match": {
       "message": "{name} spielt in diesem Match nicht mit."
@@ -2027,7 +2064,7 @@
         },
         "bot_name": {
           "name": "Name des Bots",
-          "description": "Der Vorname des Bots in diesem Spiel, zum Beispiel Alex. Die Karten zeigen ihn als „Alex (Bot)“, und der Caller sagt Alex. Ohne Namen, oder mit dem eines Spielers, bekommt der Bot einen eigenen."
+          "description": "Der Vorname des Bots in diesem Spiel, zum Beispiel Alex. Die Karten zeigen ihn als „Alex (Bot)“, und der Caller sagt Alex. Ohne Namen, oder mit dem von jemandem, der gerade spielt, bekommt der Bot einen eigenen."
         },
         "bot_level": {
           "name": "Bot-Stärke",

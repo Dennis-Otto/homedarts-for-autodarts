@@ -357,6 +357,15 @@ def open_view(
     return page, problems
 
 
+def from_menu(button: Locator) -> Locator:
+    """A button of the scoreboard that waits in its menu, which is open then. A tap on the
+    button closes it again."""
+    menu = button.page.locator("homedarts-scoreboard-card .menu-toggle")
+    if menu.get_attribute("aria-expanded") == "false":
+        menu.click()
+    return button
+
+
 def open_board(
     browser: Browser, scheme: str = "dark", locale: str = "en-US"
 ) -> tuple[Page, list[str]]:
@@ -2008,6 +2017,17 @@ TABLET_LAYOUT = f"""
   }};
 }}
 """
+# What holds the screen on where the browser has no wake lock: one video, silent and out of
+# the way, that plays the only picture of a canvas.
+SCREEN_HELD = """
+() => {
+  const videos = [...document.querySelectorAll('body > video')];
+  return videos.length === 1 && videos.every((video) => !video.paused
+    && video.readyState === 4 && video.muted && video.videoWidth === 2
+    && video.srcObject.getAudioTracks().length === 0
+    && getComputedStyle(video).opacity === '0');
+}
+"""
 # The fitted scoreboard: its height against the screen and its own room, where the
 # start of the new game screen sits, and the pad beside the scores.
 TABLET_FIT = f"""
@@ -2150,9 +2170,8 @@ def tablet_screen(browser: Browser) -> None:
         and pad["top"] < main["bottom"],
         f"The pad is not beside the scores: {fit}",
     )
-    # Full screen: the keypad layout still fills exactly one screen, with the hint of a
-    # browser that can't keep the screen on over plain HTTP in the header, and the button
-    # brings the configured height back.
+    # Full screen: the keypad layout still fills exactly one screen, and the button brings
+    # the configured height back.
     toggle = page.locator(f"{card} .fullscreen-toggle")
 
     def pressed(value: str, message: str) -> None:
@@ -2161,24 +2180,38 @@ def tablet_screen(browser: Browser) -> None:
         full screen a moment after it."""
         button = page.locator(f"{card} .fullscreen-toggle[aria-pressed='{value}']")
         try:
-            button.wait_for(timeout=5000)
+            button.wait_for(state="attached", timeout=5000)
         except PlaywrightTimeout:
             check(False, f"{message}: {toggle.get_attribute('aria-pressed')}")
 
-    toggle.click()
+    from_menu(toggle).click()
     page.wait_for_function("() => !!document.fullscreenElement", timeout=15000)
     pressed("true", "The full-screen button is not pressed in full screen")
-    page.locator(f"{card} header .awake-hint").wait_for(timeout=15000)
+    # Over plain HTTP the browser has no wake lock: a silent video holds the screen on.
+    page.wait_for_function(SCREEN_HELD, timeout=15000)
     fits("The keypad in full screen")
     fills("The keypad in full screen")
     check(
         page.evaluate(TABLET_FIT)["beside"],
         "The pad is not beside the scores in full screen",
     )
-    toggle.click()
+    from_menu(toggle).click()
     page.wait_for_function("() => !document.fullscreenElement", timeout=15000)
     pressed("false", "The full-screen button stays pressed after full screen")
     fills("The keypad after full screen")
+    check(
+        page.locator("body > video").count() == 0,
+        "The screen is held on after full screen",
+    )
+    # A browser that can't hold it says so in the header, and the layout still fits.
+    page.evaluate("() => { HTMLCanvasElement.prototype.captureStream = undefined; }")
+    from_menu(toggle).click()
+    page.locator(f"{card} header .awake-hint").wait_for(timeout=15000)
+    fits("The keypad in full screen with the hint")
+    fills("The keypad in full screen with the hint")
+    from_menu(toggle).click()
+    page.wait_for_function("() => !document.fullscreenElement", timeout=15000)
+    pressed("false", "The full-screen button stays pressed after the hint")
     page.evaluate(CALL_SERVICE, ["switch", "turn_off", "practice_manual_entry"])
     game_off()
 
@@ -2276,7 +2309,7 @@ def new_cards(browser: Browser) -> None:
     card = page.locator("homedarts-scoreboard-card")
     toggle = card.locator(".fullscreen-toggle")
     panel = card.locator(".idle-panel")
-    toggle.wait_for(timeout=30000)
+    card.locator(".menu-toggle").wait_for(timeout=30000)
 
     def game(option: str) -> None:
         page.evaluate(
@@ -2301,7 +2334,7 @@ def new_cards(browser: Browser) -> None:
 
     [old] = folders
     game("301")
-    toggle.click()
+    from_menu(toggle).click()
     page.wait_for_function("() => Boolean(document.fullscreenElement)", timeout=15000)
     page.evaluate(UPDATE, ["98.0.0", False])
     # Home Assistant builds the dashboard anew, and the scoreboard still fills the page.
@@ -2316,7 +2349,7 @@ def new_cards(browser: Browser) -> None:
     panel.click()
     page.wait_for_function("() => Boolean(document.fullscreenElement)", timeout=15000)
     expect(card).not_to_have_attribute("data-filled", "")
-    toggle.click()
+    from_menu(toggle).click()
     page.wait_for_function("() => !document.fullscreenElement", timeout=15000)
 
     # A proxy that keeps the page of the version before: it comes again, once.
@@ -2374,8 +2407,9 @@ def comes_back(browser: Browser) -> None:
     page.goto(f"{HA}/homedarts-auto/scoreboard")
     card = page.locator("homedarts-scoreboard-card")
     toggle = card.locator(".fullscreen-toggle")
-    toggle.wait_for(timeout=30000)
-    toggle.click()
+    menu = card.locator(".menu-toggle")
+    menu.wait_for(timeout=30000)
+    from_menu(toggle).click()
     page.wait_for_function("() => Boolean(document.fullscreenElement)", timeout=15000)
 
     def another(what: str, happens: Callable[[], object]) -> None:
@@ -2408,7 +2442,7 @@ def comes_back(browser: Browser) -> None:
 
     def reload() -> None:
         page.reload()
-        toggle.wait_for(timeout=30000)
+        menu.wait_for(timeout=30000)
 
     another("after a slow server", slow)
     # The first tap has the whole screen again.
@@ -2420,7 +2454,7 @@ def comes_back(browser: Browser) -> None:
     another("after a reload", reload)
     another("after two reloads in a row", reload)
     # Once somebody has left full screen, it stays so.
-    toggle.click()
+    from_menu(toggle).click()
     expect(card).not_to_have_attribute("data-filled", "")
     reload()
     expect(card).not_to_have_attribute("data-filled", "")
@@ -3547,7 +3581,8 @@ def thrown(pages: list[Page], darts: list[dict]) -> None:
 
 def scoreboard_in_game(pages: list[Page]) -> None:
     """The scoreboard of the demo, not full height, during a practice game: the new
-    game button and the caller beside the status, which reads "ready"."""
+    game button and the menu, with the caller in it, beside the status, which reads
+    "ready"."""
     show(pages, f"{HA}/homedarts-demo/scoreboard")
     pages[0].evaluate(
         CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "301"}]
@@ -3561,11 +3596,12 @@ def scoreboard_in_game(pages: list[Page]) -> None:
     )
 
 
-# The head of the scoreboard on a phone, with the button for the sound that there is without the
-# caller: the full-screen button stays in the title's row, and the others have one row below it.
+# The head of the scoreboard on a phone without the menu, with the button for the sound that there
+# is without the caller: the full-screen button stays in the title's row, and the others have one
+# row below it.
 SOUND_BUTTON = f"""() => {{
   const [card] = ({SCOREBOARD_CARDS})();
-  card.setConfig({{ ...card._ownConfig, caller: false, tension: true }});
+  card.setConfig({{ ...card._ownConfig, caller: false, tension: true, menu: false }});
 }}"""
 PHONE_HEAD = f"""() => {{
   const head = ({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector('.scoreboard > header');
@@ -3635,8 +3671,9 @@ def head_fits(page: Page, state: str) -> None:
 
 def head_on_a_phone(browser: Browser) -> None:
     """Nothing in the head of the scoreboard is cut off on a phone, neither by the edge of the
-    card nor by the bar of Home Assistant, whatever is played and whatever the board looks like;
-    and while a band says that the detection stands still, the status doesn't say it as well."""
+    card nor by the bar of Home Assistant, whatever is played and whatever the board looks like,
+    with the menu and with its buttons at the top; while a band says that the detection stands
+    still, the status doesn't say it as well; and a tap beside the open menu only closes it."""
     context = browser.new_context(
         locale="de-DE",
         viewport={"width": 402, "height": 874},
@@ -3671,9 +3708,14 @@ def head_on_a_phone(browser: Browser) -> None:
         look has closed."""
         for look in ("chalk", "midnight", "standard"):
             page.evaluate(WEAR, look)
-            page.evaluate(again)
-            page.wait_for_function(f"() => {root}.querySelector({shown!r})")
-            head_fits(page, f"{state} with the look {look}")
+            for menu in (False, True):
+                page.evaluate(
+                    f"(menu) => {card}.setConfig({{ ...{card}._ownConfig, menu }})",
+                    menu,
+                )
+                page.evaluate(again)
+                page.wait_for_function(f"() => {root}.querySelector({shown!r})")
+                head_fits(page, f"{state} with the look {look}, menu {menu}")
 
     def play(game: str, **more: object) -> None:
         page.evaluate(
@@ -3743,6 +3785,26 @@ def head_on_a_phone(browser: Browser) -> None:
     page.evaluate(f"() => {card}.setConfig({{ ...{card}._ownConfig, keypad: true }})")
     play("501")
     whole("with the keypad", ".pad")
+    # On a key that takes darts, and once the visit is full on the same one greyed out, which
+    # hears of no tap itself. A tap that threw a dart would leave room for two more alone, and
+    # the third would find the key greyed out.
+    menu = page.locator("homedarts-scoreboard-card .menu-toggle")
+    key = page.locator("homedarts-scoreboard-card .pad [data-pad='bed']").last
+    darts = page.locator("homedarts-scoreboard-card .visit .dart:not(.empty)")
+
+    def beside() -> None:
+        menu.tap()
+        expect(menu).to_have_attribute("aria-expanded", "true")
+        box = key.bounding_box()
+        page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        expect(menu).to_have_attribute("aria-expanded", "false")
+
+    beside()
+    for thrown in range(1, 4):
+        key.tap()
+        expect(darts).to_have_count(thrown)
+    expect(key).to_be_disabled()
+    beside()
     page.evaluate(CALL_SERVICE, ["switch", "turn_off", "practice_manual_entry"])
     page.evaluate(
         CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
@@ -3978,7 +4040,7 @@ def screen_views(screens: list[Screen]) -> None:
         full_rate(screens, view.replace("/", "-"))
 
     # The views show the scoreboard between games; during one, the new game button
-    # and the caller stand beside the status.
+    # and the menu stand beside the status.
     scoreboard_in_game(pages)
     look(screens, "scoreboard-during-a-game")
 
@@ -4253,6 +4315,9 @@ def accessibility_views(browser: Browser) -> list[tuple[str, str, list[dict]]]:
     scan("homedarts-demo/board · practice match")
     show(pages, f"{HA}/homedarts-auto/scoreboard")
     scan("homedarts-auto/scoreboard · practice match")
+    # The menu at the top, over the game.
+    click(".menu-toggle")
+    scan("homedarts-auto/scoreboard · menu")
     # The page "Sound & show", over the game.
     sheet = f"{root}.querySelector('.sound-host')?.shadowRoot"
     click(".sound-open")
@@ -4619,7 +4684,7 @@ def sayings(browser: Browser) -> None:
     expect_state([page], {"practice_game": "501"})
     # Without a welcome, which the first visit would have to leave its silence to.
     page.evaluate(SET_SAYINGS, {"often": "always"})
-    page.locator("homedarts-scoreboard-card .caller-toggle").click()
+    from_menu(page.locator("homedarts-scoreboard-card .caller-toggle")).click()
     page.wait_for_function("() => __spoken.length && !speechSynthesis.speaking")
     # The crowd is served beside the cards, as a sound that the browser can play.
     crowd = page.evaluate(
@@ -4750,7 +4815,7 @@ def end_of_a_match(browser: Browser) -> None:
     names = {"game": "101", "players": ["Alex", "Sam"], "legs": 1}
     page.evaluate(CALL_ACTION, ["start_game", names])
     expect_state([page], {"practice_game": "101"})
-    page.locator("homedarts-scoreboard-card .caller-toggle").click()
+    from_menu(page.locator("homedarts-scoreboard-card .caller-toggle")).click()
 
     def visit(*beds: str) -> None:
         for count in range(1, len(beds) + 1):
@@ -4887,7 +4952,7 @@ def sayings_of_a_voice(browser: Browser, pack: str) -> None:
     )
     expect_state([page], {"practice_game": "501"})
     page.evaluate(SET_SAYINGS, {"often": "always"})
-    page.locator("homedarts-scoreboard-card .caller-toggle").click()
+    from_menu(page.locator("homedarts-scoreboard-card .caller-toggle")).click()
     # He greets in the voice of the pack as soon as the page knows its sounds; until then the
     # browser's own voice would say everything.
     page.wait_for_function(
@@ -4958,10 +5023,14 @@ def caller(browser: Browser) -> None:
         ["start_game", {"game": "101", "players": ["Alex", "Sam"], "legs": 2}],
     )
     expect_state([page], {"practice_game": "101"})
-    page.locator("homedarts-scoreboard-card .caller-toggle").click()
+    # The button of the menu tells that he is off, and that he is on.
+    menu = page.get_by_role("button", name=re.compile("^Menu"))
+    expect(menu).to_have_accessible_name(re.compile(r"^Menu ?, Caller: Off$"))
+    from_menu(page.locator("homedarts-scoreboard-card .caller-toggle")).click()
     page.wait_for_function(
         f"() => {toggle}.getAttribute('aria-pressed') === 'true'", timeout=5000
     )
+    expect(menu).to_have_accessible_name(re.compile(r"^Menu ?, Caller: On$"))
     # The label stays "Caller"; the pressed state tells that it is on.
     text = page.evaluate(f"() => {toggle}.textContent")
     drawn = page.evaluate(f"() => {toggle}.querySelector('svg').dataset.sign")
@@ -4983,12 +5052,12 @@ def caller(browser: Browser) -> None:
     # Sam doesn't wait for the end of it.
     page.wait_for_function(says, arg=first)
     thrown([page], [aimed("S5")])
-    page.wait_for_function(says, arg="5")
+    page.wait_for_function(says, arg="Single 5")
     page.wait_for_function("() => !speechSynthesis.speaking")
     heard, facts = page.evaluate("() => [__spoken, __facts]")
     landed = {fact["bed"]: fact["at"] for fact in facts if fact["type"] == "dart"}
     calls = {call["text"]: call for call in heard}
-    said = {"Treble 20": "T20", "9": "S9", result: "D16", "5": "S5"}
+    said = {"Treble 20": "T20", "Single 9": "S9", result: "D16", "Single 5": "S5"}
     late = {
         text: round(calls[text]["at"] - landed[bed])
         for text, bed in said.items()
@@ -5044,7 +5113,7 @@ def caller(browser: Browser) -> None:
         browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=WITHOUT_SPEECH
     )
     button = page.locator("homedarts-scoreboard-card .caller-toggle")
-    button.click()
+    from_menu(button).click()
     expect(button).to_have_text("No voice")
     expect(button.locator("svg")).to_have_attribute("data-sign", "muted")
     better = page.locator("homedarts-scoreboard-card .voice-hint a")
@@ -5166,7 +5235,7 @@ def speakers(browser: Browser) -> None:
     check(joke > 0.35 + len(words) / 25, f"26 and {words!r} took {joke} s")
     page.evaluate(SET_SAYINGS, {"often": "off"})
     # The same tap that silences a screen silences the speaker, for everybody.
-    toggle.click()
+    from_menu(toggle).click()
     expect(toggle).to_have_attribute("aria-pressed", "false")
     heard = len(page.evaluate(PLAYS, 0))
     pulled([page])
@@ -5175,7 +5244,7 @@ def speakers(browser: Browser) -> None:
     spoken = page.evaluate("() => __spoken")
     check(not spoken, f"The screen speaks as well: {spoken}")
     # The next that the speaker says is that the caller is on again.
-    toggle.click()
+    from_menu(toggle).click()
     expect(toggle).to_have_attribute("aria-pressed", "true")
     plays = page.wait_for_function(PLAYS, arg=heard).json_value()
     check(len(plays) == 1, f"A silenced speaker still played {plays}")
@@ -5229,7 +5298,7 @@ def big_moments(browser: Browser) -> None:
     panel = card.locator(".films-panel")
     # Before the first film, the way there is on the new game screen.
     card.locator('[data-lobby="open"]').click(timeout=30000)
-    films.click(timeout=15000)
+    from_menu(films).click(timeout=15000)
     panel.wait_for(timeout=5000)
     # A theme whose cards are see-through leaves the list a ground of its own.
     ground = panel.evaluate(
@@ -5258,12 +5327,12 @@ def big_moments(browser: Browser) -> None:
         page.keyboard.press("Escape")
         layer.wait_for(state="detached", timeout=5000)
         page.evaluate(FILMS_ON_CARD, True)
-        films.click(timeout=15000)
+        from_menu(films).click(timeout=15000)
         row.click()
         wait_for([page], TRIED_ON_CARD, what="the film over the list")
         page.keyboard.press("Escape")
         page.evaluate(FILMS_ON_CARD, False)
-        films.click(timeout=15000)
+        from_menu(films).click(timeout=15000)
         panel.locator("[data-close]").click()
         card.locator('[data-lobby="close"]').click()
 
@@ -5276,7 +5345,7 @@ def big_moments(browser: Browser) -> None:
         # Its buttons come with the pointer, and nothing lies over them.
         tv.mouse.move(960, 540)
         sound = tv.locator('homedarts-scoreboard-card .show-toggle[aria-label="Sound"]')
-        sound.click(timeout=5000)
+        from_menu(sound).click(timeout=5000)
         pressed = sound.get_attribute("aria-pressed")
         check(pressed == "true", f"The sound of the second screen: {pressed}")
         pages = [page, tv]
@@ -5306,7 +5375,7 @@ def big_moments(browser: Browser) -> None:
         # The steps after this one throw a 180, too.
         page.keyboard.press("Escape")
         if not panel.count():
-            films.click()
+            from_menu(films).click()
         remove = panel.locator("[data-remove]")
         remove.click()
         remove.click()
@@ -5723,7 +5792,7 @@ def skins_in_every_theme(browser: Browser) -> None:
             card.locator(".lobby").wait_for()
             reads(board, f"A new game, {name}")
             card.locator("[data-lobby='close']").click()
-            card.locator(".sound-open").click()
+            from_menu(card.locator(".sound-open")).click()
             for part in (
                 "home",
                 "voice",
@@ -5756,7 +5825,7 @@ def skins_in_every_theme(browser: Browser) -> None:
                     host.locator("[data-key='back']").click()
             host.locator("[data-do='close']").click()
             expect(host).to_have_count(0)
-    card.locator(".sound-open").click()
+    from_menu(card.locator(".sound-open")).click()
     host.locator("[data-key='open speakers']").click()
     kitchen.uncheck()
     expect(host.locator("select[name=engine]")).to_have_count(0)
@@ -5797,7 +5866,7 @@ def sound_and_show(browser: Browser) -> None:
                 timeout=10000,
             )
 
-    phone.locator("homedarts-scoreboard-card .sound-open").tap()
+    from_menu(phone.locator("homedarts-scoreboard-card .sound-open")).tap()
     host = phone.locator("homedarts-scoreboard-card .sound-host")
     expect(host.locator("h2")).to_have_text("Ton & Show", timeout=15000)
 
@@ -6037,11 +6106,13 @@ def strategy(browser: Browser) -> None:
         page.goto(f"{HA}/{NEW_DASHBOARD}/scoreboard")
         expect(toggle).to_have_attribute("aria-pressed", "false", timeout=30000)
         tip = page.locator(f"{card} .caller-tip")
-        expect(tip).to_have_text("Tap Caller: it calls the scores and the winners.")
+        expect(tip).to_have_text(
+            "Tap Menu › Caller: it calls the scores and the winners."
+        )
         tip.click()
         expect(tip).to_be_hidden()
         page.reload()
-        expect(toggle).to_be_visible(timeout=30000)
+        expect(page.locator(f"{card} .menu-tells")).to_be_visible(timeout=30000)
         expect(tip).to_be_hidden()
         caller_tip(browser)
     finally:
@@ -6073,38 +6144,59 @@ TIP_IN_PLACE = f"""
   }};
 }}
 """
-CALLER_TIP = "homedarts-caller-tip"
+# A page that has seen the first ones of the tips, and none of the others.
+SEEN_TIPS = """(count) => {
+  localStorage.clear();
+  for (const key of ['homedarts-caller-tip', 'homedarts-menu-tip'].slice(0, count)) localStorage.setItem(key, 'yes');
+}"""
 
 
 def caller_tip(browser: Browser) -> None:
     """The tip of the caller has a place of its own on every phone, before a game and on the
-    new game screen, and goes with a tap; a television never has it."""
+    new game screen, and goes with a tap, and so has the one that says what waits in the menu;
+    a television never has them."""
     card = "homedarts-scoreboard-card"
-    for locale, words in (
-        ("en-US", "Tap Caller: it calls the scores and the winners."),
-        ("de-DE", "Tippe auf Caller: Er sagt Punkte und Sieger an."),
+    for locale, tips in (
+        (
+            "en-US",
+            (
+                "Tap Menu › Caller: it calls the scores and the winners.",
+                "The menu holds Caller, Sound & show, and Full screen.",
+            ),
+        ),
+        (
+            "de-DE",
+            (
+                "Tippe auf Menü › Caller: Er sagt Punkte und Sieger an.",
+                "Im Menü findest du Caller, Ton & Show und Vollbild.",
+            ),
+        ),
     ):
         page = browser.new_page(locale=locale, viewport={"width": 320, "height": 568})
         page.add_init_script(CAPTURE_ERRORS)
         page.goto(f"{HA}/{NEW_DASHBOARD}/scoreboard")
         tip = page.locator(f"{card} .caller-tip")
         # Home Assistant logs the page in with a load of its own.
-        expect(page.locator(f"{card} .caller-toggle")).to_be_visible(timeout=30000)
+        expect(page.locator(f"{card} .menu-tells")).to_be_visible(timeout=30000)
         for width, height in ((320, 568), (360, 740), (667, 375)):
             page.set_viewport_size({"width": width, "height": height})
-            for choosing in (False, True):
+            for seen, choosing in ((0, False), (0, True), (1, False)):
                 # A page that knows nothing of the tip, with twenty seconds of its own.
-                page.evaluate("(key) => localStorage.removeItem(key)", CALLER_TIP)
+                page.evaluate(SEEN_TIPS, seen)
                 page.reload()
-                expect(tip).to_have_text(words, timeout=30000)
+                expect(tip).to_have_text(tips[seen], timeout=30000)
                 if choosing:
                     page.evaluate(f"() => ({SCOREBOARD_CARDS})()[0]._openLobby(false)")
                     page.locator(f"{card} .lobby").wait_for()
                 found = page.evaluate(TIP_IN_PLACE)
                 fine = {"shown": True, "inside": True, "whole": True, "covers": []}
                 where = f"at {width} px in {locale}, choosing {choosing}"
-                check(found == fine, f"The tip {where}: {found}")
-        page.locator(f"{card} .lobby .section-label").first.click()
+                check(found == fine, f"The tip {tips[seen]!r} {where}: {found}")
+        page.locator(f"{card} .main").click(position={"x": 5, "y": 5})
+        expect(tip).to_be_hidden()
+        # Whoever has seen both has none.
+        page.reload()
+        expect(page.locator(f"{card} .menu-tells")).to_be_visible(timeout=30000)
         expect(tip).to_be_hidden()
         errors = page_errors(page, [])
         check(not errors, f"Console problems: {errors}")
@@ -6118,8 +6210,8 @@ def caller_tip(browser: Browser) -> None:
         " query === '(any-pointer: none)' ? { matches: true } : real(query);"
     )
     television.goto(f"{HA}/{NEW_DASHBOARD}/scoreboard")
-    toggle = television.locator(f"{card} .caller-toggle")
-    expect(toggle).to_be_visible(timeout=30000)
+    menu = television.locator(f"{card} .menu-tells")
+    expect(menu).to_be_visible(timeout=30000)
     expect(television.locator(f"{card} .caller-tip")).to_be_hidden()
     television.close()
 
@@ -6504,8 +6596,10 @@ def better_voice(browser: Browser, playwright: Playwright) -> None:
     voice = open_voices(page)
     # Those at home come first; Home Assistant has Google Translate from the start.
     engine = voice.locator(".engine", has=page.locator("select[data-index]")).first
+    check("At your home" in engine.inner_text(), "Where it speaks is missing")
+    engine.locator("[data-do=_unfold]").click()
     check(
-        "nothing leaves your home" in engine.inner_text(), "Where it speaks is missing"
+        "nothing leaves your home" in engine.inner_text(), "More doesn't tell the rest"
     )
     # The voice with moods comes first, and each that sounds different is there to hear.
     moods = engine.locator("[data-mood]")
@@ -6760,7 +6854,7 @@ def whole_sentences(browser: Browser, pack: str, entry: str) -> None:
         }}""",
         pack,
     )
-    page.locator("homedarts-scoreboard-card .caller-toggle").click()
+    from_menu(page.locator("homedarts-scoreboard-card .caller-toggle")).click()
     page.wait_for_function(
         "() => __sounds.some((url) => url.includes('caller_on'))", timeout=15000
     )
@@ -6799,9 +6893,11 @@ def grows(page: Page, voice: Locator) -> None:
     )
     entry = page.evaluate(ADD_VOICE, "elevenlabs")
     voices = eleven.locator("select[data-index] option")
-    expect(voices.first).to_have_text("Announcer: Brian - Deep, Resonant (en)")
-    expect(eleven).to_contain_text("8,200 of 10,000 left")
+    expect(voices.first).to_have_text("Brian - Deep, Resonant (en), announcer")
+    expect(eleven).to_contain_text("your account has 8,200")
+    in_sight_on_a_phone(page, eleven)
     new_voices(voice, eleven)
+    eleven.locator("[data-do=_unfold]").click()
     eleven.locator("[data-mood=whisper]").click()
     eleven.locator("select[data-model]").select_option(index=1)
     limit = eleven.locator("[data-allow=limit]")
@@ -6825,6 +6921,27 @@ def grows(page: Page, voice: Locator) -> None:
     check(voice.locator(".error").count() == 0, "The settings show an error")
     is_shared(voice, chosen)
     page.evaluate(REMOVE_VOICE, entry)
+
+
+def in_sight_on_a_phone(page: Page, eleven: Locator) -> None:
+    """One tap opens an engine, and on a phone all that somebody decides about is in sight
+    at once: the voice, its sample, what it counts, the limit, whether it goes on each month,
+    who gets the names of the players, and the button."""
+    size = page.viewport_size
+    page.set_viewport_size({"width": 390, "height": 844})
+    eleven.locator("[data-do=_show]").click()
+    for what in (
+        "select[data-index]",
+        "[data-do=_engine]",
+        "p:has-text('Counts')",
+        "[data-allow=limit]",
+        "[data-allow=grows][value=no]",
+        "p:has-text('Later, every new name')",
+        "p:has-text('the names of your players go to the provider')",
+        "[data-do=_record]",
+    ):
+        expect(eleven.locator(what).first).to_be_in_viewport(ratio=1)
+    page.set_viewport_size(size)
 
 
 IS_WHOLE = "(field) => field.scrollHeight <= field.clientHeight + 1"

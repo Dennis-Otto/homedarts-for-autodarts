@@ -170,8 +170,9 @@ test("a game or a tournament that nobody has gone on with for hours was left, an
   for (const more of [RUNNING, { "sensor.tournament": { state: "group", attributes: { status: "waiting" } } }]) {
     const { card, waits, shows } = await page(t, home(), { more });
     const [id] = Object.keys(more);
-    shows({ [id]: { ...more[id], last_updated: new Date().toISOString() } });
-    await waits(6 * 60 - 0.2);
+    // All but the last ten minutes of the six hours are over already.
+    shows({ [id]: { ...more[id], last_updated: new Date(Date.now() - 350 * MINUTE).toISOString() } });
+    await waits(10 - 0.2);
     assert.equal(loaded, 0, id);
     await waits(0.4);
     assert.equal(loaded, 1, id);
@@ -411,6 +412,36 @@ test("a scoreboard that is replaced while the browser gives it the screen hands 
   answers.shift().resolve();
   await settle();
   assert.deepEqual([next._filled, keptFor()], [false, null]);
+});
+
+test("the way to the button that leaves full screen never asks the browser for the screen", async (t) => {
+  const { card } = await page(t, home(OLD));
+  const hass = card._hass;
+  card.remove();
+  const enter = (target) => {
+    target.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, composed: true }));
+    target.click();
+  };
+  for (const [press, config] of [[(target) => target.click(), {}], [enter, {}], [enter, { menu: false }]]) {
+    window.sessionStorage.setItem(PLACE, JSON.stringify({ full: true, idle: false }));
+    let asked = 0;
+    const one = scoreboard(hass, { config });
+    one.requestFullscreen = async () => (asked += 1);
+    one._wantsScreen = true;
+    if (config.menu !== false) press($(one, ".menu-toggle"));
+    assert.deepEqual([asked, one._filled, keptFor()], [0, true, { full: true, idle: false }]);
+    press($(one, ".fullscreen-toggle"));
+    assert.deepEqual([asked, one._filled, keptFor()], [0, false, null]);
+    one.remove();
+  }
+  // From the menu, anything else has the screen as any tap has.
+  let asked = 0;
+  const other = scoreboard(hass);
+  other.requestFullscreen = async () => (asked += 1);
+  other._wantsScreen = true;
+  $(other, ".menu-toggle").click();
+  $(other, ".menu-rules").click();
+  assert.equal(asked, 1);
 });
 
 test("a scoreboard comes back as it was in its own place alone", async (t) => {

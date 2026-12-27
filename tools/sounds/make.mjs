@@ -13,16 +13,26 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { boom, button, drumroll, joy, march, tight } from "./band.mjs";
+import { BEAT, heart, PAUSE } from "../../custom_components/homedarts/frontend/show/heart.js";
 import { master, RATE, Track } from "./dsp.mjs";
 import { anthem, shuffle, triumph } from "./victory.mjs";
 
 const HERE = new URL("./", import.meta.url);
 const FRONTEND = new URL("../../custom_components/homedarts/frontend/", HERE);
 const MADE = new URL("made.json", HERE);
+// The formula that the scoreboards have as well.
+const HEART = "../../custom_components/homedarts/frontend/show/heart.js";
 
 // How loud a recorded voice is on the page, which gives each word the same loudness (caller-voice.js), by the measure below. Nothing that
 // plays after a victory is louder, also not the band and the crowd together.
 export const VOICE = -14;
+// Three beats of the heart before a dart that can win, for a speaker in a room, of which nobody knows how large it is: with overtones for a
+// small one, and few enough for a large one. A scoreboard makes its own, which goes on (show/tension.js).
+const beats = () => {
+  const track = new Track(BEAT * 2 + 0.6);
+  for (const round of [0, 1, 2]) track.add(heart(RATE, { deep: 1, high: 1 }), round * BEAT - PAUSE);
+  return track;
+};
 // Every sound: how it is made, how loud its loudest 400 ms are, in LUFS, and the kilobits a second that it takes. One with `loop` goes round
 // and round, and is mono.
 export const SOUNDS = {
@@ -38,6 +48,8 @@ export const SOUNDS = {
   button: { make: button, level: -16, rate: 80 },
   "button-high": { make: () => button(true), level: -16, rate: 80 },
   "cheer-big": { make: () => joy(4, { count: 170, clap: 420, whistles: 2, seed: 90 }), level: -18.5, rate: 80 },
+  // Behind the number that somebody requires.
+  heart: { make: beats, level: -19, rate: 64 },
   // The crowd of a 180, as loud as the call before it: nobody says anything just then.
   "cheer-180": { make: () => joy(3.8, { count: 200, clap: 420, whistles: 2, seed: 180 }), level: VOICE, rate: 80 },
 };
@@ -81,7 +93,7 @@ export function pack(track, { rate, loop = false }, run = spawnSync) {
 
 const digest = (data) => createHash("sha256").update(data).digest("hex");
 export function sources() {
-  const files = readdirSync(HERE).filter((name) => name.endsWith(".mjs"));
+  const files = [...readdirSync(HERE).filter((name) => name.endsWith(".mjs")), HEART];
   // Git may give the lines another end on Windows.
   return digest(files.sort().map((name) => readFileSync(new URL(name, HERE), "utf-8").replaceAll("\r\n", "\n")).join("\n"));
 }

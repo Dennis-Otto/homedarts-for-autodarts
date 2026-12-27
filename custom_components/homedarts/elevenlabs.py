@@ -604,13 +604,16 @@ async def async_rate(
     hass: HomeAssistant, engine: str, voice: str | None
 ) -> float | None:
     """The same for whoever is about to pay: a voice that Home Assistant hasn't heard of,
-    such as one that is newer than its start, is asked for, which is free. None for one of
+    such as one that is newer than its start, is asked for, which is free, and what comes of
+    it is known from then on, also where somebody only looks at the price. None for one of
     which nobody tells anything."""
     await async_ask_voices(hass, engine)
     client, voice = client_of(hass, engine), _speaks(hass, engine, voice)
     told = _known(hass, engine, voice)
     if told is None and client and voice:
         told = await _ask(hass, lambda: partial(client.voices.get, voice))
+        if getattr(told, "voice_id", None) == voice:
+            add_voice(hass, engine, told)
     return None if told is None else _rate(told)
 
 
@@ -643,6 +646,25 @@ def known_price(hass: HomeAssistant, voice: Voice, model: str | None) -> float:
     """What a character costs with a voice and a model, without a look at the account, which
     would hold up whoever only wants to see it."""
     return price_of(Account([]), model) * rate_of(hass, voice.engine, voice.voice)
+
+
+@callback
+def is_priced(hass: HomeAssistant, voice: Voice) -> bool:
+    """Whether anybody has told what a voice costs. With an engine other than ElevenLabs, a
+    character is one, whatever the voice."""
+    entity = er.async_get(hass).async_get(voice.engine)
+    if entity is None or entity.platform != ELEVENLABS:
+        return True
+    spoken = _speaks(hass, voice.engine, voice.voice)
+    return _known(hass, voice.engine, spoken) is not None
+
+
+@callback
+def careful_price(hass: HomeAssistant, voice: Voice, model: str | None) -> float:
+    """The same as `known_price` for whoever leaves room for it: a voice of which nobody has
+    told anything needs that of a dear one, as it counts as one, see `async_purse`."""
+    price = known_price(hass, voice, model)
+    return price if is_priced(hass, voice) else price * DEAR
 
 
 def cost_in(headers: Any) -> float | None:

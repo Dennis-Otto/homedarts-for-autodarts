@@ -18,7 +18,7 @@ import asyncio
 import math
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass, field, replace
-from datetime import timedelta
+from datetime import date, timedelta
 from enum import Enum, StrEnum
 from pathlib import Path
 from typing import Any
@@ -83,12 +83,14 @@ class Why(Enum):
     AHEAD = "ahead"
     # Proposals for a voice of one's own, see elevenlabs_make.py.
     MADE = "made"
+    # The words of a house rule, as somebody keeps it, see rule_voice.py.
+    RULE = "rule"
     # What the caller says right now on the speakers of a board, where no recording has it.
     LIVE = "live"
 
 
 # What may be said without a limit. A recording in the settings always needs one, and so do a
-# voice of one's own and whatever a pack gets by itself.
+# voice of one's own, a house rule and whatever a pack gets by itself.
 _WITHOUT = {
     **dict.fromkeys((Why.SAMPLE, Why.NAME, Why.LIVE), STANDARD),
     Why.ACTION: math.inf,
@@ -98,9 +100,14 @@ _WITHOUT = {
 # Why a recording pauses, and the same where it goes on without a tap.
 _LATER = {
     "voice_pack_limit": "voice_pack_limit_later",
+    "voice_pack_no_price": "voice_pack_no_price_later",
     "voice_pack_no_credits": "voice_pack_no_credits_later",
     "voice_pack_stopped": "voice_pack_stopped_later",
 }
+
+
+# And where the voice is gone before the next month begins.
+_SOONER = {"voice_pack_limit": "voice_pack_limit_sooner"}
 
 
 class PausedError(HomeAssistantError):
@@ -120,6 +127,11 @@ class PausedError(HomeAssistantError):
         key, values = self._told
         return PausedError(_LATER[key], **values)
 
+    def in_time(self) -> PausedError | None:
+        """The same where the next month is too late, None where that changes nothing."""
+        key, values = self._told
+        return PausedError(_SOONER[key], **values) if key in _SOONER else None
+
 
 class NoRoomError(PausedError):
     """The limit of an engine has no room for the next sentence, so nobody has asked the
@@ -128,6 +140,17 @@ class NoRoomError(PausedError):
     def __init__(self, why: Why, limit: float) -> None:
         key = "voice_sample_limit" if why is Why.SAMPLE else "voice_pack_limit"
         super().__init__(key, limit=str(round(limit)))
+
+
+class NoPriceError(NoRoomError):
+    """The same for a sentence that would fit at the price of most voices: nobody says right
+    now what this one costs, so it needs the room of a dear one. Neither the limit nor the
+    credits are used up, and a higher limit is not what helps."""
+
+    def __init__(self, why: Why) -> None:
+        sample = why is Why.SAMPLE
+        key = "voice_sample_no_price" if sample else "voice_pack_no_price"
+        PausedError.__init__(self, key)
 
 
 class OutOfCreditsError(PausedError):
@@ -220,6 +243,11 @@ class Allowance:
         """How many of them are left."""
         left = self.bound(why, cap) - self.spent
         return min(left, self.show - self.shown) if why is Why.SHOW else left
+
+
+def over_at(day: date) -> float:
+    """The moment at which a day is over, in seconds."""
+    return dt_util.start_of_local_day(day + timedelta(days=1)).timestamp()
 
 
 def _keys(voice: Voice, model: str | None) -> tuple[str, str]:
@@ -346,10 +374,12 @@ class Purse:
         terms = await self._known()
         if terms.price > self.each:
             raise DearerError(terms.told)
+        least = None if terms.least is None else len(words) * terms.least
         receipt = await self._books.async_pay(
             self._engine,
             len(words) * terms.price,
             why,
+            least=least,
             cap=self._cap,
             has=self._has,
             leaves=self.leaves,
@@ -474,20 +504,26 @@ class Books:
         characters: float,
         why: Why,
         *,
+        least: float | None = None,
         cap: float = math.inf,
         has: float = math.inf,
         leaves: float = 0,
         turns: float | None = None,
     ) -> Receipt:
-        """Count a sentence that an engine is about to hear, or refuse it. `has` is how far
-        the credits of the account reach, `leaves` how much of all that stays for others, and
-        `turns` when its month ends, where it tells."""
+        """Count a sentence that an engine is about to hear, or refuse it. `least` is what it
+        costs at the least, where `characters` is only a guess. `has` is how far the credits
+        of the account reach, `leaves` how much of all that stays for others, and `turns` when
+        its month ends, where it tells."""
         async with self._lock:
             key = self._key(engine)
             now = _turned((await self._known()).get(key, Allowance()), turns, True)
-            if characters + leaves > now.room(why, cap):
-                raise NoRoomError(why, now.bound(why, cap))
-            if characters + leaves > has - now.spent:
+            room, credits = now.room(why, cap), has - now.spent
+            if characters + leaves > min(room, credits):
+                needs = leaves + (characters if least is None else least)
+                if needs <= min(room, credits):
+                    raise NoPriceError(why)
+                if needs > room:
+                    raise NoRoomError(why, now.bound(why, cap))
                 raise OutOfCreditsError
             shows = why is Why.SHOW
             late = _near_turn(now, _DAY if turns is None else _LATE)

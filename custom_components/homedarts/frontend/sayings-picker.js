@@ -1,7 +1,7 @@
 /*
  * What the caller has to say besides the numbers, in the settings of the scoreboard card and of
- * the automatic dashboard: how often, how cheeky, who is left out of it, and every saying with a
- * switch and a sample. The board keeps all of it, for each of its screens, so no value of the form
+ * the automatic dashboard: how often, how cheeky, who is left out of it, what he remembers of earlier
+ * evenings, and every saying with a switch and a sample. The board keeps all of it, for each of its screens, so no value of the form
  * changes with it. See voice-picker.js for how such an element gets into a form.
  */
 
@@ -22,6 +22,8 @@ export const SAYINGS_OFTEN = ["off", "sometimes", "often", "always"];
 export const SAYINGS_CHEEK = ["nice", "cheeky", "unfiltered"];
 // Said in a sample where nobody has a profile, or only one.
 const [SOMEBODY, SOMEBODY_ELSE] = ["Alex", "Sam"];
+// And what stands in the other places.
+const IN_A_SAMPLE = { legs: "12", when: "friday", row: "4", wins: "12", losses: "9", best: "140", nights: "3", weeks: "5" };
 
 const SAYINGS_CSS = `
   .part { padding: 8px 0; }
@@ -59,6 +61,8 @@ export function sayingsElements(Base) {
       // Whether children played along when it told that.
       this._under = false;
       this._sure = false;
+      // The question before he forgets the evenings.
+      this._forgets = false;
       this._error = "";
       // Whether the voice of the card has no sayings.
       this._mute = false;
@@ -66,12 +70,14 @@ export function sayingsElements(Base) {
       this._hand = new Hand();
       this._hand.watch(this.shadowRoot);
       this.shadowRoot.addEventListener("click", (event) => {
-        const { sample, level, sure } = event.target.closest("button")?.dataset ?? {};
+        const { sample, level, sure, forget } = event.target.closest("button")?.dataset ?? {};
         if (sample) this._sample(sample);
         if (level) this._sample(this._oneOf(level));
         if (sure === "yes") this._keep({ cheek: "unfiltered" });
         if (sure) this._sure = false;
-        if (sure) this._draw();
+        if (forget === "yes") this._forget();
+        if (forget) this._forgets = forget === "ask";
+        if (sure || forget) this._draw();
       });
       this.shadowRoot.addEventListener("change", ({ target }) => this._changed(target));
     }
@@ -131,7 +137,8 @@ export function sayingsElements(Base) {
     // Whether the card speaks with a pack that has recorded none of them: nobody hears them then.
     async _lacks() {
       const voice = await this._pack();
-      return voice !== null && ![...voice.sounds.keys()].some((sound) => sound.startsWith("say_"));
+      // The dialogues of two commentators are none of them: nobody hears one yet.
+      return voice !== null && ![...voice.sounds.keys()].some((sound) => /^say_(?!\w+_duo_)/.test(sound));
     }
 
     // Asks Home Assistant, and shows its answer, or its error in its own words.
@@ -150,6 +157,12 @@ export function sayingsElements(Base) {
       return this._ask({ type: "homedarts/set_sayings", device_id: this._device, ...change }, (settings) => (this._told.settings = settings));
     }
 
+    // He forgets the evenings, but not the calendar and not the statistics.
+    _forget() {
+      const forget = { type: "homedarts/set_sayings", device_id: this._device, forget: true };
+      return this._ask(forget, (settings) => Object.assign(this._told, { settings, evenings: 0 }));
+    }
+
     _changed({ name, value, checked }) {
       if (name === "board") {
         this._board = value;
@@ -158,6 +171,8 @@ export function sayingsElements(Base) {
       if (name === "often") this._keep({ often: value });
       if (name === "children") this._keep({ children: checked });
       if (name === "spared") this._keep({ spared: { [value]: checked } });
+      if (name === "tells") this._keep({ tells: checked });
+      if (name === "silent") this._keep({ silent: { [value]: checked } });
       if (name === "saying") this._keep({ banned: { [value]: !checked } });
       if (name !== "cheek") return;
       // Nobody hears swearing by a slip of the finger.
@@ -179,13 +194,18 @@ export function sayingsElements(Base) {
       return areas?.[devices?.[this._device]?.area_id]?.name ?? this._t("sayings_room");
     }
 
+    // What stands in the places of an example.
+    _who(name = SOMEBODY, other = SOMEBODY_ELSE) {
+      return { ...IN_A_SAMPLE, name, other, room: this._room() };
+    }
+
     // One of them in the voice of the card, or in that of the browser.
     async _sample(id) {
       const hass = this._hass;
-      const saying = this._told.sayings.find((one) => one.id === id);
+      const { sayings, when } = this._told;
+      const saying = { ...sayings.find((one) => one.id === id), when };
       // Two who play here, or two who are made up.
-      const [name = SOMEBODY, other = SOMEBODY_ELSE] = profileNames(hass);
-      const who = { name, other, room: this._room() };
+      const who = this._who(...profileNames(hass));
       const context = voicePackName(this._context?.pack) && sampleContext();
       silenceCaller();
       const round = callerVoice.round;
@@ -237,6 +257,19 @@ export function sayingsElements(Base) {
       return SAYINGS_CHEEK.slice(0, nice ? 1 : SAYINGS_CHEEK.indexOf(cheek) + 1);
     }
 
+    // What he remembers: who doesn't want to hear of it, and an administrator can have him forget it.
+    _memoryHtml({ settings: { memory }, evenings }, players, t) {
+      const tells = this._option("checkbox", "tells", "on", memory.tells, t("sayings_tells"), { hint: this._t("sayings_tells_hint") });
+      const options = players.map((name) => this._option("checkbox", "silent", name, memory.spared.includes(name), escapeHtml(name))).join("");
+      const silent = memory.tells && options ? `<div role="group" aria-label="${t("sayings_silent")}"><h5>${t("sayings_silent")}</h5><div class="row">${options}</div></div>` : "";
+      const button = (value, words, more = "") => `<button type="button" data-forget="${value}" data-key="forget ${value}"${more}>${t(words)}</button>`;
+      const sure =
+        `<div class="box" role="alert"><p>${t("sayings_forget_sure")}</p><div class="row">` +
+        `${button("yes", "sayings_forget_yes", ' class="main"')}${button("no", "sayings_sure_no")}</div></div>`;
+      const forget = this._forgets ? sure : `<div class="row">${button("ask", "sayings_forget")}</div>`;
+      return `<p>${t("sayings_evenings", { count: evenings })}</p>${tells}${silent}${this._hass.user?.is_admin && evenings ? forget : ""}`;
+    }
+
     _settingsHtml({ settings, sayings, nice: told, more: left = 0 }) {
       const { often, cheek, children, spared } = settings;
       const nice = children || told || this._nice;
@@ -262,7 +295,8 @@ export function sayingsElements(Base) {
         : "";
       const childrenHtml = this._option("checkbox", "children", "on", children, t("sayings_children"), { hint: this._t("sayings_children_hint") });
       const tonight = nice && !children ? `<p>${t("sayings_tonight")}</p>` : "";
-      const players = [...new Set([...profileNames(this._hass), ...spared])];
+      const known = profileNames(this._hass);
+      const players = [...new Set([...known, ...spared])];
       const sparedHtml = players.map((name) => this._option("checkbox", "spared", name, spared.includes(name), escapeHtml(name))).join("");
       const levels = this._levels(cheek, nice);
       const listed = sayings.filter((saying) => levels.includes(saying.cheek));
@@ -273,6 +307,8 @@ export function sayingsElements(Base) {
         part(t("sayings_often_title"), `<div class="row">${oftenHtml}</div>`) +
         part(t("sayings_cheek_title"), cheekHtml + tonight + sure + childrenHtml) +
         (players.length ? part(t("sayings_spared"), `<div class="row">${sparedHtml}</div>`) : "") +
+        // Until Home Assistant restarts after an update, the integration is the one before.
+        (settings.memory ? part(t("sayings_memory"), this._memoryHtml(this._told, [...new Set([...known, ...settings.memory.spared])], t)) : "") +
         `<details class="part"><summary>${t("sayings_all", { count: listed.length })}</summary>${this._listHtml(settings, listed)}${more}</details>`
       );
     }
@@ -281,7 +317,7 @@ export function sayingsElements(Base) {
     _listHtml({ banned }, sayings) {
       const moments = [...new Set(sayings.map(({ moment }) => moment))];
       const row = ({ id, say, cheek }) => {
-        const [off, spoken] = [banned.includes(id), sayingWords({ say }, { name: SOMEBODY, other: SOMEBODY_ELSE, room: this._room() })];
+        const [off, spoken] = [banned.includes(id), sayingWords({ say, when: this._told.when }, this._who())];
         const words = escapeHtml(spoken);
         const hint = cheek === "nice" ? "" : this._t(`sayings_${cheek}`);
         return (

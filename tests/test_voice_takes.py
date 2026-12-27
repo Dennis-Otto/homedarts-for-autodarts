@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+from dataclasses import replace
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -97,6 +98,28 @@ def test_the_finished_words_of_a_saying():
     # The bot is nobody whose name has to go one day.
     line = line_of(told("wins_again", won, 3), seats, "en", {})
     assert (line.names, line.bot) == ((), True)
+
+
+def test_an_earlier_evening_has_its_words_in_the_sentence():
+    """With a capital where a sentence begins with them."""
+    seats = [Seat(0, "Kim"), Seat(1, "Alex")]
+    sayings = [
+        one
+        for one in SAYINGS["en"]["host_match"]
+        if {"{when}", NAME} <= {f"{{{place}}}" for place in PLACES.findall(one.say)}
+    ]
+    found = set()
+    for one in sayings:
+        fact = told("host_match", one.id) | {
+            "other": 2,
+            "places": {"when": "weeks_3", "best": "140"},
+        }
+        text = line_of(fact, seats, "en", {}).text
+        begins = one.say.partition("{when}")[0].rstrip()[-1:] in ("", ".", "!", "?")
+        assert ("Three weeks ago" if begins else "three weeks ago") in text
+        assert "{" not in text and "weeks_3" not in text
+        found.add(begins)
+    assert found == {True, False}
 
 
 def line_with(*marks: str) -> tuple[str, str]:
@@ -492,6 +515,101 @@ async def test_a_take_goes_with_its_player_and_after_a_month(
     with patch.object(hass.config, "media_dirs", {}):
         await takes(hass).async_tidy(set())
     assert there() == {files[0], "mine.mp3"}
+
+
+async def test_what_tells_of_an_earlier_evening_goes_as_he_forgets_it(
+    hass,
+    hass_storage,
+    hass_ws_client,
+    board,  # noqa: F811
+    engine,  # noqa: F811
+    device_registry,
+):
+    """With everything of which nobody knows what it tells. What was paid for and tells of a
+    game stays."""
+    socket = await hass_ws_client(hass)
+    await record(hass, socket, voice=PIPER)
+    folder = folder_of(board)
+    before = Line("Kim, you lost to Alex.", Mood.TEASING, ("kim", "alex"), before=True)
+    lines = [LINE, before, Line("Alex, once more!", Mood.HAPPY, ("alex",))]
+    files = [(await take(hass, AT_HOME, line)).rpartition("/")[2] for line in lines]
+    lost = folder / f"{'b' * 32}.mp3"
+    for path in (lost, folder / "mine.mp3"):
+        path.write_bytes(b"ID3")
+    # An older version has kept the last one, and one that is recorded ahead.
+    data = hass_storage[STORAGE_KEY]["data"]
+    old = data[files[2].partition(".")[0]]
+    del old["before"]
+    ahead = folder / f"{'c' * 32}.mp3"
+    ahead.write_bytes(b"ID3")
+    data["c" * 32] = {**old, "file": ahead.name, "of": ["yr_40@alex"]}
+    restart(hass)
+    assert (await takes(hass)._known())["c" * 32].before
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, board.local.board_id), board.entry.entry_id
+    )
+    message = {"type": "homedarts/set_sayings", "device_id": device.id}
+
+    def there() -> set[str]:
+        return {path.name for path in folder.iterdir()}
+
+    everything = there()
+    await socket.send_json_auto_id({**message, "silent": {"Kim": True}})
+    assert (await socket.receive_json())["success"]
+    assert there() == everything
+    with patch.object(voice_takes, "_remove", side_effect=OSError("read-only")):
+        await takes(hass).async_forget()
+    assert there() == everything
+    await socket.send_json_auto_id({**message, "forget": True})
+    assert (await socket.receive_json())["success"]
+    assert there() == {files[0], ahead.name, "mine.mp3"}
+    assert hass_storage[STORAGE_KEY]["data"].keys() == {
+        files[0].partition(".")[0],
+        "c" * 32,
+    }
+    # Once more there is nothing to do, and without a folder neither.
+    await takes(hass).async_forget()
+    # What waits for the folder never comes into it.
+    waiting = takes(hass).asked(await async_mark(hass, AT_HOME), before)
+    for asked in (waiting, None):
+        takes(hass)._left = (waiting, ".mp3", b"ID3")
+        with patch.object(hass.config, "media_dirs", {} if asked else {"local": "x"}):
+            await takes(hass).async_forget()
+        assert takes(hass)._left is None
+    kept = replace(waiting, before=False), ".mp3", b"ID3"
+    takes(hass)._left = kept
+    await takes(hass).async_forget()
+    assert takes(hass)._left == kept
+
+
+def test_which_sentences_tell_of_an_earlier_evening():
+    seats = [Seat(0, "Kim"), Seat(1, "Alex")]
+    found = {}
+    for asks in ("met", "champion", "stopped", "two", "near"):
+        one, moment = next(
+            (one, moment)
+            for moment, sayings in SAYINGS["en"].items()
+            for one in sayings
+            if asks in one.when.split() and PLACES.search(one.say)
+        )
+        places = dict.fromkeys(PLACES.findall(one.say), "7")
+        places = {**places, "when": "week"} if "when" in places else places
+        fact = told(moment, one.id) | {
+            "other": 2,
+            "places": {
+                place: words
+                for place, words in places.items()
+                if place not in ("name", "other")
+            },
+        }
+        found[asks] = line_of(fact, seats, "en", {}).before
+    assert found == {
+        "met": True,
+        "champion": True,
+        "stopped": True,
+        "two": False,
+        "near": False,
+    }
 
 
 async def test_a_storage_that_somebody_has_changed(hass, hass_storage):

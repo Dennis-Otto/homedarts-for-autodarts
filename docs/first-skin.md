@@ -50,13 +50,17 @@ At the top of the code, write a name of your own in two lines, here *Neon*:
 
 ## 4. Check it
 
-At your own board, you see your own games. **Select *Check my skin***, further down: it draws every move of 33 games, on a TV, a tablet, a phone and in a column, with eight players, long names and in five languages. That takes half a minute.
+At your own board, you see your own games. **Select *Check my skin***, further down: it draws every move of 38 games, on a TV, a tablet, a phone and in a column, with eight players, long names and in five languages. That takes half a minute.
 
-<img src="images/en/first-skin-check.png" alt="Check my skin has found something: with four players on a TV, scores such as 226 are cut off on the right. Each finding says what to do and has a button Show" width="760">
+<img src="images/en/first-skin-check.png" alt="Check my skin is done: Nothing to complain about. Your skin draws every game on every screen" width="760">
 
-- **You have followed the steps so far?** Then it says *Nothing to complain about*, and you can go on. This picture is an example of what it finds in another skin.
-- **What it says:** what is wrong, where, and what helps. ***Show*** takes you to the moment and marks it.
-- **In the picture,** the scores are too wide for four players, in the element `<b>`. The line of the styles that begins with `b {` has their size, `font-size: 3.6em` in that skin, and `2.5em` fits.
+**You have followed the steps so far?** Then it says *Nothing to complain about*, as here, and you can go on.
+
+**You change more later, and it finds something?** Then it looks like this. For the picture, we made a mistake on purpose: in the line of the styles that begins with `b {`, the size of the scores was `min(3.6em, 46cqw / var(--columns))`, so never wider than their place. Now it is `3em`.
+
+<img src="images/en/first-skin-mistake.png" alt="Check my skin after the mistake made on purpose: with four players on a TV, scores such as 226 are cut off on the right. Each finding says what to do and has a button Show" width="760">
+
+- **What it says:** what is wrong, where, and what helps. One mistake often shows in several places: here the scores in the element `<b>` are too wide for four players on a TV, and in Killer they push the line below them out of the picture. ***Show*** takes you to the moment and marks it.
 - **What has to be done:** what is *to repair* fails or can't be seen. Look at each of the others with *Show*, and decide.
 
 ## 5. Put it on your scoreboard

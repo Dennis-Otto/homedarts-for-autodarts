@@ -775,16 +775,24 @@ class Killer(OpenGame):
     min_players = 2
     how = "last_one"
     counts_points = False
+    # Who has gone home, by the seats: theirs stay until the match is over.
+    gone: tuple[int, ...] = ()
 
     def new_leg(self, players: int, starter: int) -> None:
         super().new_leg(players, starter)
         self.numbers: list[int | None] = [None] * players
-        self.lives = [KILLER_LIVES] * players
+        self.lives = [
+            0 if seat in self.gone else KILLER_LIVES for seat in range(players)
+        ]
         self.killers = [False] * players
 
     @property
     def choosing(self) -> bool:
-        return None in self.numbers
+        return any(map(self._chooses, range(self.players)))
+
+    def _chooses(self, player: int) -> bool:
+        """Whether the player still needs a number."""
+        return self.numbers[player] is None and player not in self.gone
 
     def announced(self, player: int, result: Visit | None = None) -> dict[str, Any]:
         """Killer keeps no points: the lives, and whether the player is a killer."""
@@ -935,13 +943,13 @@ class Killer(OpenGame):
         return result
 
     def next(self, player: int) -> int:
-        if self.choosing and self.numbers[player] is None:
+        if self._chooses(player):
             # A dart that picked no number is thrown again.
             return player
         if self.choosing:
             after = range(player + 1, player + 1 + self.players)
             free = (seat % self.players for seat in after)
-            return next(seat for seat in free if self.numbers[seat] is None)
+            return next(seat for seat in free if self._chooses(seat))
         return super().next(player)
 
     def _alive(self, lives: list[int]) -> list[int]:
@@ -962,7 +970,9 @@ class Killer(OpenGame):
         if self.choosing:
             super().leave(player)
             del self.numbers[player], self.lives[player], self.killers[player]
+            self.gone = tuple(seat - (seat > player) for seat in self.gone)
         else:
+            self.gone = tuple(sorted((*self.gone, player)))
             self.lives[player], self.killers[player] = 0, False
             self.tied = [seat for seat in self.tied if seat != player]
             self._left()
@@ -972,7 +982,12 @@ class Killer(OpenGame):
             "number": self.numbers[player],
             "lives": self.lives[player],
             "killer": self.killers[player],
+            **self._away(player),
         }
+
+    def _away(self, player: int) -> dict[str, bool]:
+        """Said only of whoever has gone home."""
+        return {"gone": True} if player in self.gone else {}
 
     def live_target(self, player: int, result: Visit) -> str | None:
         # A killer made in this visit hunts the others from the next dart.
@@ -986,6 +1001,7 @@ class Killer(OpenGame):
             "number": result.numbers[player],
             "lives": result.lives[player],
             "killer": result.killers[player],
+            **self._away(player),
         }
 
     def stored(self) -> dict[str, Any]:
@@ -994,6 +1010,7 @@ class Killer(OpenGame):
             "numbers": list(self.numbers),
             "lives": list(self.lives),
             "killers": list(self.killers),
+            "gone": list(self.gone),
         }
 
     def restore(self, saved: object) -> None:
@@ -1025,6 +1042,10 @@ class Killer(OpenGame):
             self.lives = list(lives)
         if isinstance(killers, list) and len(killers) == size:
             self.killers = [killer is True for killer in killers]
+        gone = saved.get("gone")
+        self.gone = tuple(
+            seat for seat in range(size) if isinstance(gone, list) and seat in gone
+        )
 
 
 class RoundTheWorld(OpenGame):

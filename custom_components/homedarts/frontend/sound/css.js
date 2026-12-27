@@ -69,6 +69,35 @@ export const SHEET_CSS = `
   .setting :is(select, input) { box-sizing: border-box; width: 100%; min-width: 0; height: 44px; margin: 0; font: inherit; color: inherit; accent-color: var(--ad-accent); }
   .setting :is(select, input[type="text"]) { padding: 0 10px; border: 1px solid var(--ad-line, rgba(127, 127, 127, 0.4)); border-radius: 12px; background: var(--ad-ground); }
   .setting input[type="color"] { padding: 4px; border: 1px solid var(--ad-line, rgba(127, 127, 127, 0.4)); border-radius: 12px; background: none; }
+  /* The house rules: what happens, what somebody has to do then, and the buttons for it, each as large as a finger. */
+  .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .event { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; min-height: 64px; padding: 8px 10px; font-size: 14px; text-align: start; overflow-wrap: anywhere; }
+  .icon { font-size: 22px; }
+  .rule { display: grid; gap: 8px; min-width: 0; padding: 6px 12px 12px; border: 2px solid var(--ad-line, rgba(127, 127, 127, 0.4)); border-radius: 16px; overflow-wrap: anywhere; }
+  .rule.fresh { border-color: var(--ad-accent); }
+  .rule.off > :not(.switch):not(.tools) { opacity: 0.55; }
+  .rule .switch > .icon { flex: none; }
+  .rule bdi, .sentence bdi { padding: 0 0.35em; border-radius: 0.5em; font-weight: 700; background: color-mix(in srgb, var(--ad-accent) 18%, transparent); }
+  .rule.offer { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0; padding: 0 8px 0 0; }
+  .offer .row { min-height: 68px; padding: 8px 10px; border-radius: 14px; }
+  .plus { font-size: 26px; font-weight: 700; color: var(--ad-accent-text); }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .rule > .tools { gap: 0; }
+  .rule > .tools > .pill { margin-inline-end: auto; padding: 8px 10px; }
+  .tool { flex: none; width: 44px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; font-size: 20px; }
+  .tool svg, .pill svg { width: 1.2em; height: 1.2em; vertical-align: -0.2em; }
+  .pill.sure { color: #fff; border-color: #b3261e; background: #b3261e; }
+  .row.chosen { border: 2px solid var(--ad-accent); border-radius: 16px; }
+  .sentence { min-height: 56px; padding: 10px 14px; border: 2px solid var(--ad-line, rgba(127, 127, 127, 0.4)); border-radius: 16px; background: none; text-align: start; overflow-wrap: anywhere; }
+  .sentence[aria-pressed="true"] { border-color: var(--ad-accent); background: color-mix(in srgb, var(--ad-accent) 14%, transparent); }
+  textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--ad-line, rgba(127, 127, 127, 0.4)); border-radius: 12px; font: inherit; color: inherit; background: var(--ad-ground); resize: vertical; }
+  .setting input[type="number"] { padding: 0 10px; border: 1px solid var(--ad-line, rgba(127, 127, 127, 0.4)); border-radius: 12px; background: var(--ad-ground); }
+  .tally { flex: 1; min-width: 0; }
+  /* The last tap of a new rule is always in reach. */
+  .done { position: sticky; bottom: 0; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--card-background-color, #fff); border-top: 1px solid var(--ad-line, rgba(127, 127, 127, 0.4)); }
+  .done .big { padding: 6px 8px; overflow-wrap: anywhere; }
+  .done .big:disabled { opacity: 0.55; }
+  .big.main { color: #fff; background: var(--ad-accent-fill); border-color: var(--ad-accent-fill); }
   .run::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--run); }
   .error { padding: 10px 14px; border-radius: 12px; border: 2px solid var(--error-color, #db4437); }
   .note { padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--ad-accent) 14%, transparent); }

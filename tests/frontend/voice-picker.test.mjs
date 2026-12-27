@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { $, $$, settle, signed, timers, window } from "./dom.mjs";
 import { look, microphone, noMicrophone } from "./microphone.mjs";
-import { allow, callerAudio, change, chosen, CLOUD, CONNECT, ELEVEN, freshVoice, GUIDE, heard, NO_BOTS, nothing, PACKS, picker, PIPER, rows, samples, task, VOICE_FIELD_ELEMENT } from "./voice-picker.mjs";
+import { allow, brought, callerAudio, change, chosen, CLOUD, CONNECT, ELEVEN, folded, freshVoice, GUIDE, heard, inView, NO_BOTS, nothing, PACKS, picker, PIPER, rows, samples, task, VOICE_FIELD_ELEMENT } from "./voice-picker.mjs";
 
 const { document } = window;
 
@@ -75,7 +75,7 @@ test("an engine says a sample, with a real name only at home", async () => {
   assert.match(piper.textContent, /Recorded at home: nothing leaves your home/);
   // A single voice stands beside the name instead of in a list.
   assert.match(cloud.textContent, /Cloud <i>, en.*the names of your players go to its provider/s);
-  assert.deepEqual([...piper.querySelectorAll("option")].map((option) => option.textContent), ["With moods: Alan (en_GB)", "Amy (en_US)"]);
+  assert.deepEqual([...piper.querySelectorAll("option")].map((option) => option.textContent), ["Alan (en_GB), with moods", "Amy (en_US)"]);
   const list = piper.querySelector("select");
   list.value = "1";
   list.dispatchEvent(new window.Event("change", { bubbles: true }));
@@ -161,9 +161,9 @@ test("a voice that may cost says so, and whether it says new names by itself", a
   await press("Record a better voice");
   const [piper, cloud] = $$(element, ".engine");
   assert.doesNotMatch(piper.textContent, /charge/);
-  assert.match(cloud.textContent, /Its provider may charge money or credits for every call and every sample\./);
+  assert.match(cloud.textContent, /Counts 5,200 characters, a sample about 20 to 70\. Its provider may charge money or credits for that\./);
   const names = allow(element, "names");
-  assert.match(names.closest("label").textContent, /of new players and of the bot by itself, as soon as they play: each costs up to about 120 characters, once, which count to the limit above/);
+  assert.match(names.closest("label").textContent, /of new players and of the bot by itself, as soon as they play: each counts once to the limit above, up to about 120 characters/);
   assert.equal(names.checked, true);
   change(names, false);
   change(allow(element, "grows", "no"), true);
@@ -434,7 +434,7 @@ test("ElevenLabs is there before it is connected, and its voices come by themsel
   await settle();
   assert.equal(looks(), 2);
   assert.equal($(element, ".engine a"), null);
-  assert.deepEqual([...$(element, 'select[data-index="1"]').options].map((option) => option.textContent), ["Announcer: Brian (en)", "Anna (en)"]);
+  assert.deepEqual([...$(element, 'select[data-index="1"]').options].map((option) => option.textContent), ["Brian (en), announcer", "Anna (en)"]);
   // Nobody looks while the engines aren't shown.
   await press("Record a better voice");
   element.hass = hass;
@@ -469,10 +469,10 @@ test("a voice that ElevenLabs switches off says until when, in the list and once
   const options = () => $$(element, "select[data-index] option").map((one) => one.textContent);
   assert.deepEqual(options(), [
     "Anna (en)",
-    "Only until 12/31/2026: Brian (en)",
-    "Only until 12/31/2026: Carl (en)",
+    "Brian (en), only until 12/31/2026",
+    "Carl (en), only until 12/31/2026",
   ]);
-  const hint = /ElevenLabs has this voice only until December 31, 2026\. What is recorded by then stays/;
+  const hint = /ElevenLabs has this voice only until December 31, 2026\. What is recorded stays/;
   assert.doesNotMatch($(element, ".engine").textContent, hint);
   change($(element, "select[data-index]"), "1");
   assert.match($(element, ".engine").textContent, hint);
@@ -487,19 +487,19 @@ test("a voice that costs more than its model says so in the list, and its number
   const text = () => $(element, ".engine").textContent.replace(/\s+/g, " ");
   const options = $$(element, "select[data-index] option").map((one) => one.textContent);
   assert.deepEqual(options, [
-    "Announcer: Brian (en)",
+    "Brian (en), announcer",
     "Anna (en), at 150% of the price",
-    "Only until 12/31/2026: Carl (en), at 200% of the price",
+    "Carl (en), at 200% of the price, only until 12/31/2026",
   ]);
-  assert.match(text(), /All of it counts 6,400 characters\./);
+  assert.match(text(), /Counts 6,400 characters,/);
   change($(element, "select[data-index]"), "1");
-  assert.match(text(), /All of it counts 9,600 characters\. 8,200 characters of that still fit into this month/);
+  assert.match(text(), /Counts 9,600 characters, .* 8,200 of that still fit into this month, the names and the scores first\./);
   // With the model for half the price, both count.
   change($(element, "select[data-model]"), "1");
-  assert.match(text(), /All of it counts 4,800 characters\./);
+  assert.match(text(), /Counts 4,800 characters,/);
   change($(element, "select[data-model]"), "0");
   change($(element, "select[data-index]"), "2");
-  assert.match(text(), /What this voice still lacks counts 400 characters\./);
+  assert.match(text(), /What is still missing counts 400 characters,/);
   // A single voice stands in the title.
   const single = await picker({ engines: [{ ...ELEVEN, voices: [voices[1]] }] });
   await single.press("Record a better voice");
@@ -510,7 +510,7 @@ test("before anything is spent, the settings say how much, and somebody sets the
   const { element, press, asked } = await picker({ engines: [ELEVEN] });
   await press("Record a better voice");
   const text = () => $(element, ".engine").textContent.replace(/\s+/g, " ");
-  assert.match(text(), /All of it counts 6,400 characters\. Its provider may charge money .* Your account has 8,200 of 10,000 left\. It is filled up again on 01\/15/);
+  assert.match(text(), /Counts 6,400 characters, .* Its provider may charge money .* Your limit still leaves 7,000 characters, and your account has 8,200\. .*Your account has 8,200 of 10,000 left\. It is filled up again on 01\/15/);
   assert.doesNotMatch(text(), /goes on all the same/);
   const limit = () => allow(element, "limit");
   // Enough for all of it, until somebody says otherwise.
@@ -518,7 +518,7 @@ test("before anything is spent, the settings say how much, and somebody sets the
   const model = $(element, "select[data-model]");
   assert.deepEqual([...model.options].map((option) => option.textContent), ["Eleven v4", "Eleven v4 Turbo, at 50% of the price"]);
   change(model, "1");
-  assert.match(text(), /All of it counts 3,200 characters/);
+  assert.match(text(), /Counts 3,200 characters/);
   assert.equal(limit().value, "4000");
   assert.equal($(element, "select[data-model]").value, "1");
   await change(limit(), "1500");
@@ -558,6 +558,237 @@ test("before anything is spent, the settings say how much, and somebody sets the
   });
 });
 
+test("one engine at a time shows its voices, that of the chosen voice first", async () => {
+  const packs = [{ pack: "Brian en", sounds: 300, recorded: true, missing: 0, own: 0, budget: { ...nothing("tts.eleven"), limit: 9000 } }];
+  const { element, press, asked } = await picker({ data: "Brian en", packs, engines: [PIPER, CLOUD, ELEVEN] });
+  const heads = () => $$(element, ".which").map((head) => [head.querySelector("strong").textContent, head.querySelector("small").textContent, head.getAttribute("aria-expanded")]);
+  await press("Record a better voice");
+  assert.deepEqual(heads(), [
+    ["Piper", "At your home", "false"],
+    ["Cloud <i>, en", "On the internet", "false"],
+    ["ElevenLabs", "On the internet", "true"],
+  ]);
+  assert.deepEqual(inView(element), ["ElevenLabs"]);
+  // On a phone, all of it comes into sight.
+  const last = () => brought.splice(0).map(([row, block]) => [row.querySelector("strong").textContent, block]);
+  assert.deepEqual(last(), [["ElevenLabs", "nearest"]]);
+  // A voice and a model that somebody has chosen stay theirs while they look at another engine.
+  change($(element, 'select[data-index="2"]'), "1");
+  change($(element, 'select[data-model="2"]'), "1");
+  $(element, '[data-focus="engine 0"]').focus();
+  await press("Piper");
+  assert.deepEqual([inView(element), last(), element.shadowRoot.activeElement.dataset.focus], [["Piper"], [["Piper", "nearest"]], "engine 0"]);
+  await press("Piper");
+  assert.deepEqual([inView(element), last()], [[], []]);
+  await press("ElevenLabs");
+  $$(element, "[data-do=_record]")[2].click();
+  await task();
+  const [{ voice }] = asked.filter(({ type }) => type === "homedarts/record_voice");
+  assert.deepEqual([voice.name, voice.model], ["Anna", "eleven_v4_turbo"]);
+  element.remove();
+  // An engine that goes meanwhile leaves the first one in view, and one alone has no choice.
+  const engines = [PIPER, CLOUD, ELEVEN];
+  const other = await picker({ engines });
+  await other.press("Record a better voice");
+  assert.deepEqual(inView(other.element), ["Piper"]);
+  await other.press("ElevenLabs");
+  for (const left of [["Piper", "Cloud <i>, en"], ["Piper"]]) {
+    engines.pop();
+    await other.element._loadEngines();
+    assert.deepEqual(inView(other.element), ["Piper"]);
+    assert.equal($$(other.element, ".which").length, left.length > 1 ? 2 : 0);
+  }
+});
+
+test("what few people need waits behind a word that says what it is, and the money never does", async () => {
+  const { element, press } = await picker({ engines: [{ ...ELEVEN, bots: { sober: 1, lively: 2700, party: 1 } }] });
+  await press("Record a better voice");
+  const at = (field) => folded($(element, field));
+  const more = "fold more tts.eleven";
+  assert.deepEqual(["select[data-index]", "[data-do=_engine]", "[data-allow=limit]", "[data-do=_record]"].map(at), [null, null, null, null]);
+  const rare = ["[data-mood]", "select[data-model]", "[name=bots]", "[data-allow=names]", "[data-allow=shows]", "[data-allow=grows]"];
+  assert.deepEqual(rare.map(at), rare.map(() => more));
+  const line = (words) => $$(element, ".inside p").find((one) => one.textContent.includes(words));
+  assert.deepEqual(["Counts 6,400 characters", "Its provider may charge", "Your limit still leaves", "Later, every new name"].map((words) => folded(line(words))), [null, null, null, null]);
+  const word = () => $(element, `[data-focus="${more}"]`);
+  assert.deepEqual([word().textContent, word().getAttribute("aria-expanded")], ["More: moods, model, names, sentences", "false"]);
+  word().focus();
+  word().click();
+  assert.deepEqual([word().getAttribute("aria-expanded"), at("[data-mood]"), element.shadowRoot.activeElement === word()], ["true", null, true]);
+  // It stays open while the settings are drawn anew.
+  await change(allow(element, "limit"), "9000");
+  assert.equal(at("[data-mood]"), null);
+  word().click();
+  assert.equal(at("[data-mood]"), more);
+  // A number in there that is none comes into sight by itself.
+  change(allow(element, "shows"), true);
+  await change(allow(element, "show"), "two");
+  assert.match(line("Whole sentences").textContent, /at most two characters in an evening/);
+  await press("Record this voice");
+  assert.deepEqual([at("[data-allow=show]"), $(element, ".open .error, .error").textContent], [null, "Enter a whole number here. 0 means nothing."]);
+  assert.equal(element.shadowRoot.activeElement, allow(element, "show"));
+  element.remove();
+  // At home, there are only its moods, and of an engine without any, what it does with the names.
+  const home = await picker({ engines: [PIPER, CLOUD] });
+  await home.press("Record a better voice");
+  change($(home.element, "select[data-index]"), "0");
+  const words = () => $$(home.element, ".fold").map((one) => one.textContent);
+  assert.deepEqual(words(), ["More: moods", "More: names, sentences"]);
+  change($(home.element, "select[data-index]"), "1");
+  assert.deepEqual(words(), ["More: about this voice", "More: names, sentences"]);
+});
+
+test("one line says what counts later", async () => {
+  const { element, press } = await picker({ engines: [ELEVEN] });
+  await press("Record a better voice");
+  const later = () => allow(element, "limit").closest("div").lastElementChild.textContent;
+  const name = "Later, every new name counts once, up to about 120 characters.";
+  const whole = "Whole sentences with names count as well, at most 2,000 characters in an evening.";
+  assert.equal(later(), `${name} Anything else only when you tap.`);
+  change(allow(element, "shows"), true);
+  assert.equal(later(), `${name} ${whole} Anything else only when you tap.`);
+  change(allow(element, "grows", "yes"), true);
+  assert.equal(later(), `${name} ${whole} Missing calls come by themselves each month, up to the limit.`);
+  change(allow(element, "names"), false);
+  change(allow(element, "shows"), false);
+  change(allow(element, "grows", "no"), true);
+  assert.equal(later(), "Later, only what you tap yourself counts.");
+});
+
+test("nothing comes each month in a voice that is gone by the next one", async () => {
+  const [brian] = ELEVEN.voices;
+  const engine = {
+    ...ELEVEN,
+    account: { ...ELEVEN.account, resets: Date.UTC(2027, 0, 15) / 1000 },
+    budget: { ...nothing("tts.eleven"), limit: 9000, grows: true, names: true },
+  };
+  const name = "Later, every new name counts once, up to about 120 characters.";
+  const month = "Missing calls come by themselves each month, up to the limit.";
+  for (const [until, says, nameless] of [
+    ["2027-01-20", `${name} ${month}`, month],
+    ["2027-01-10", name, ""],
+  ]) {
+    const { element, press } = await picker({ engines: [{ ...engine, voices: [{ ...brian, until }] }] });
+    await press("Record a better voice");
+    const later = () => $$(element, ".inside > div p").filter((one) => /^Later,|^Missing/.test(one.textContent)).map((one) => one.textContent).join();
+    assert.equal(later(), says);
+    // Without the names, nothing is left to say, and no empty line stays.
+    change(allow(element, "names"), false);
+    assert.equal(later(), nameless);
+    assert.ok($$(element, "p").every((one) => one.textContent));
+    element.remove();
+  }
+});
+
+test("a voice whose price nobody has told may count more, and says so before a tap", async () => {
+  const [brian, anna] = ELEVEN.voices;
+  const says = "ElevenLabs hasn't said yet what this voice costs, so it may count more.";
+  const recorded = { model: "eleven_v4", characters: { sober: 0, lively: 0, party: 0 }, bots: NO_BOTS };
+  const { element, press } = await picker({ engines: [{ ...ELEVEN, voices: [{ ...brian, sure: false }, { ...anna, sure: true }, { ...anna, voice: "c1", sure: false, recorded }] }] });
+  await press("Record a better voice");
+  const costs = () => $(element, ".inside > div > p").textContent;
+  assert.match(costs(), new RegExp(`^Counts 6,400 characters, .* ${says}`));
+  change($(element, "select[data-index]"), "1");
+  assert.ok(!costs().includes(says));
+  // Of one that has everything, a sample may.
+  change($(element, "select[data-index]"), "2");
+  assert.match(costs(), new RegExp(`^This voice has everything already\\. .* ${says}`));
+});
+
+test("that the names of the players go to a provider stands right above the button", async () => {
+  const { element, press } = await picker({ engines: [PIPER, CLOUD, ELEVEN] });
+  await press("Record a better voice");
+  const above = $$(element, "[data-do=_record]").map((button) => button.previousElementSibling);
+  const says = "On the internet: the names of your players go to the provider.";
+  assert.deepEqual(above.map((one) => one?.matches("p.who") && one.textContent), [false, says, says]);
+  // It is no small print, and waits behind no word.
+  assert.ok(above.slice(1).every((one) => folded(one) !== "fold more tts.eleven" && !one.querySelector("small")));
+  assert.match($(element, "style").textContent, /\.who \{ color: var\(--primary-text-color\); \}/);
+});
+
+test("a sample and a name count what the model and the voice cost", async () => {
+  const voices = ELEVEN.voices.map((voice, number) => ({ ...voice, rate: number ? 3 : 1 }));
+  const budget = { engine: "tts.eleven", limit: 9000, spent: 0, grows: false, names: true, show: 0, missing: 0 };
+  const pack = { pack: "Anna en", sounds: 300, recorded: true, missing: 0, own: 0, budget: { ...budget, each: 3 } };
+  // Home Assistant may still have an earlier release that tells no price.
+  const { element, press } = await picker({ engines: [{ ...ELEVEN, voices, budget: { ...nothing("tts.eleven"), names: true } }], packs: [pack, { ...pack, pack: "Brian en", budget }] });
+  const name = (row) => allow(row, "names").closest("label").textContent;
+  for (const [of, most] of [["Anna en", 360], ["Brian en", 120]]) {
+    await press(`Limit of ${of}`);
+    assert.match(name(element), new RegExp(`up to about ${most} characters$`));
+    await press(`Limit of ${of}`);
+  }
+  await press("Record a better voice");
+  const says = () => $(element, ".engine .inside").textContent.replace(/\s+/g, " ");
+  const counts = (least, most, one) => {
+    assert.match(says(), new RegExp(`a sample about ${least} to ${most}\\.`));
+    assert.match(says(), new RegExp(`every new name counts once, up to about ${one} characters\\.`));
+    assert.match(name(element), new RegExp(`up to about ${one} characters$`));
+  };
+  counts(20, 70, 120);
+  change($(element, "select[data-model]"), "1");
+  counts(10, 35, 60);
+  change($(element, "select[data-index]"), "1");
+  counts(30, 105, 180);
+});
+
+test("a list that gets shorter begins anew, and a voice that is still there stays chosen", async () => {
+  const many = (count, spoken) => Array.from({ length: count }, (_, number) => ({ language: spoken, voice: `${spoken} ${number}`, name: `Voice ${number}`, moods: [] }));
+  let voices = many(8, "de");
+  const { element, press, asked } = await picker({ more: { "homedarts/voice_engines": () => ({ engines: [{ ...PIPER, voices }] }) } });
+  await press("Record a better voice");
+  const list = () => $(element, "select[data-index]");
+  const speaks = async (spoken) => {
+    change($(element, "select[name=language]"), spoken);
+    await task();
+    return list().selectedOptions[0]?.textContent;
+  };
+  change(list(), "7");
+  voices = many(3, "nl");
+  assert.equal(await speaks("nl"), "Voice 0 (nl)");
+  await press("Record this voice");
+  assert.equal(asked.filter(({ type }) => type === "homedarts/record_voice").at(-1).voice.voice, "nl 0");
+  // What somebody has listened to is what they pay for, wherever a new list has it.
+  await press("Record a better voice");
+  change(list(), "2");
+  voices = many(3, "nl").reverse();
+  assert.equal(await speaks("de"), "Voice 2 (nl)");
+  assert.equal(list().value, "0");
+});
+
+test("whether the rest comes by itself is a question only where a rest is left", async () => {
+  const records = (asked) => asked.filter(({ type }) => type === "homedarts/record_voice").map(({ budget }) => budget);
+  const { element, press, asked } = await picker({ engines: [ELEVEN] });
+  await press("Record a better voice");
+  // All of it fits: without an answer, nothing comes without a tap.
+  assert.equal(allow(element, "grows", "no").checked, true);
+  await press("Record this voice");
+  assert.deepEqual(records(asked), [{ limit: 7000, grows: false, names: true, show: 0 }]);
+  element.remove();
+  const [brian] = ELEVEN.voices;
+  const today = new Date();
+  const ends = (days) => new Date(today.getFullYear(), today.getMonth() + 1, days, 12).toISOString().slice(0, 10);
+  const account = (resets) => ({ ...ELEVEN.account, left: 500, resets });
+  const left = (row) => $(row, ".inside").textContent.replace(/\s+/g, " ");
+  for (const [until, resets, asks] of [
+    // It ends before its account is filled up again, or before the month is over.
+    ["2027-01-10", Date.UTC(2027, 0, 15) / 1000, false],
+    ["2027-01-20", Date.UTC(2027, 0, 15) / 1000, true],
+    [ends(-1), null, false],
+    [ends(3), null, true],
+  ]) {
+    const there = await picker({ engines: [{ ...ELEVEN, voices: [{ ...brian, until }], account: account(resets) }] });
+    await there.press("Record a better voice");
+    const words = left(there.element);
+    assert.match(words, /500 of that still fit into this month, the names and the scores first\./);
+    assert.equal(/By the next one, this voice is gone\./.test(words), !asks);
+    assert.equal(folded(allow(there.element, "grows")), asks ? null : "fold more tts.eleven");
+    await there.press("Record this voice");
+    assert.equal(records(there.asked).length, asks ? 0 : 1);
+    there.element.remove();
+  }
+});
+
 test("all names of the bot come with a tap, which says what they count", async () => {
   const budget = { engine: "tts.eleven", limit: 9000, spent: 100, grows: false, names: true, show: 0, missing: 0 };
   const brian = { pack: "Brian en", sounds: 300, recorded: true, missing: 0, own: 0, budget, bots: { names: 38, characters: 2600 } };
@@ -586,6 +817,73 @@ test("all names of the bot come with a tap, which says what they count", async (
   assert.deepEqual(asked.filter(({ type }) => type === record.type).at(-1), { ...record, pack: "Anna en" });
 });
 
+test("the dialogues with the second voice come with a tap of their own, which says what they count", async () => {
+  const budget = { engine: "tts.eleven", limit: 9000, spent: 100, grows: true, names: true, show: 0, missing: 0 };
+  const brian = { pack: "Brian en", sounds: 300, recorded: true, missing: 0, own: 0, budget, until: null, second: { sounds: 212, characters: 4803 } };
+  const anna = { ...brian, pack: "Anna en", until: "2026-12-31", budget: { ...budget, limit: null } };
+  const whole = { ...brian, pack: "Carl en", second: null };
+  const { element, press, asked, told } = await picker({ packs: [brian, anna, whole] });
+  const taps = () => $$(element, "[data-second]").map((one) => one.textContent);
+  assert.deepEqual(taps(), ["Record the dialogues: 212 calls (4,803 characters)", "Record the dialogues: 212 calls (4,803 characters)"]);
+  // Nobody pays for something without a word that it is for later, and how long it can be had.
+  const text = () => element.shadowRoot.textContent.replace(/\s+/g, " ");
+  assert.equal(text().match(/You don't hear dialogues of two commentators yet/g).length, 2);
+  assert.equal(text().match(/This voice can record them only until December 31, 2026/g).length, 1);
+  $$(element, "[data-second]")[0].click();
+  await settle();
+  // With the number that it has said: nobody pays more than that.
+  const record = { type: "homedarts/record_voice", language: "en", second: 4803 };
+  assert.deepEqual(asked.filter(({ type }) => type === record.type), [{ ...record, pack: "Brian en" }]);
+  told.tell({ pack: "Brian en", done: 1, total: 212, state: "recording", error: null });
+  await settle();
+  assert.deepEqual(taps(), []);
+  told.tell({ pack: "Brian en", done: 212, total: 212, state: "done", error: null });
+  await settle();
+  // Without a limit, somebody sets one first, and then the same comes.
+  $$(element, "[data-second]")[1].click();
+  await settle();
+  assert.equal(asked.filter(({ type }) => type === record.type).length, 1);
+  await change(allow(element, "limit"), "6000");
+  change(allow(element, "grows", "no"), true);
+  await press("Save limit and record");
+  assert.deepEqual(asked.filter(({ type }) => type === record.type).at(-1), { ...record, pack: "Anna en" });
+});
+
+test("a dialogue that has become dearer says so, and how much of it this month still has room for", async () => {
+  const budget = { engine: "tts.eleven", limit: 9000, spent: 5000, grows: true, names: true, show: 0, missing: 0 };
+  const brian = { pack: "Brian en", sounds: 300, recorded: true, missing: 0, own: 0, budget, until: null, second: { sounds: 212, characters: 4803 } };
+  const refuse = {};
+  const { element, asked, told } = await picker({ packs: [brian], refuse });
+  const text = () => element.shadowRoot.textContent.replace(/\s+/g, " ");
+  assert.match(text(), /4,000 characters of the dialogues still fit into this month/);
+  // Another board wants bolder ones by now, and this page hasn't heard of it.
+  told.packs = [{ ...brian, budget: { ...budget, spent: 0 }, second: { sounds: 320, characters: 7181 } }];
+  refuse["homedarts/record_voice"] = { message: "By now it would be 7181 characters instead of 4803." };
+  $(element, "[data-second]").click();
+  await settle();
+  assert.equal(asked.find(({ type }) => type === "homedarts/record_voice").second, 4803);
+  assert.match($(element, ".error").textContent, /instead of 4803/);
+  assert.equal($(element, "[data-second]").textContent, "Record the dialogues: 320 calls (7,181 characters)");
+  assert.doesNotMatch(text(), /still fit into this month/);
+});
+
+test("what a voice lacks is asked anew when a board wants bolder sayings", async () => {
+  const { element, asked, hass } = await picker({ packs: [] });
+  const times = () => asked.filter(({ type }) => type === "homedarts/voice_packs").length;
+  const practice = { entity_id: "sensor.practice", platform: "homedarts", translation_key: "practice_remaining" };
+  const says = (cheek) => ({ ...hass.states, "sensor.practice": { state: "501", attributes: { household: { sayings: { cheek, often: "often", children: false } } } } });
+  const entities = { ...hass.entities, "sensor.practice": practice };
+  element.hass = { ...hass, entities, states: says("nice") };
+  await settle();
+  const before = times();
+  element.hass = { ...hass, entities, states: says("nice") };
+  await settle();
+  assert.equal(times(), before);
+  element.hass = { ...hass, entities, states: says("unfiltered") };
+  await settle();
+  assert.equal(times(), before + 1);
+});
+
 test("a new voice says all names of the bot only where somebody wants them", async () => {
   const bots = { sober: 170, lively: 2700, party: 3400 };
   const [brian, ...others] = ELEVEN.voices;
@@ -594,13 +892,13 @@ test("a new voice says all names of the bot only where somebody wants them", asy
   const text = () => $(element, ".engine").textContent.replace(/\s+/g, " ");
   const tick = () => $(element, "input[name=bots]");
   assert.equal(tick().checked, false);
-  assert.match(text(), /All of it counts 12,800 characters\./);
+  assert.match(text(), /Counts 12,800 characters,/);
   assert.match(text(), /Record every name that the bot can have as well: 5,400 characters more/);
   await change(tick(), true);
   assert.equal(tick().checked, true);
-  assert.match(text(), /All of it counts 18,200 characters\./);
+  assert.match(text(), /Counts 18,200 characters,/);
   await change(tick(), false);
-  assert.match(text(), /All of it counts 12,800 characters\./);
+  assert.match(text(), /Counts 12,800 characters,/);
   await change(tick(), true);
   await change(allow(element, "limit"), "20000");
   change(allow(element, "grows", "no"), true);
@@ -774,25 +1072,25 @@ test("the number before a tap is that of what is still to be recorded", async ()
     return { element, text: () => $(element, ".engine").textContent.replace(/\s+/g, " ") };
   };
   const { element, text } = await shows(engine(left("eleven_v4", 900), { limit: 1000, spent: 400 }));
-  assert.match(text(), /What this voice still lacks counts 900 characters\. 600 characters of that still fit into this month: the names and the scores first/);
+  assert.match(text(), /What is still missing counts 900 characters, .* 600 of that still fit into this month, the names and the scores first/);
   // With another limit, all of it fits.
   await change(allow(element, "limit"), "1300");
   assert.doesNotMatch(text(), /still fit/);
   // One that is used up has no room, and no less than that.
   await change(allow(element, "limit"), "100");
-  assert.match(text(), /0 characters of that still fit/);
+  assert.match(text(), / 0 of that still fit/);
   // A pack of one feeling lacks more than one of another.
   change($(element, "input[value=party]"), true);
-  assert.match(text(), /What this voice still lacks counts 5,000 characters/);
+  assert.match(text(), /What is still missing counts 5,000 characters/);
   change($(element, "select[data-model]"), "1");
-  assert.match(text(), /All of it counts 3,550 characters/);
+  assert.match(text(), /Counts 3,550 characters/);
   const done = await shows(engine(left("eleven_v4", 0), {}));
-  assert.match(done.text(), /This voice has everything already\. Recording it once more counts nothing\./);
+  assert.match(done.text(), /This voice has everything already\. Recording it once more counts nothing, a sample about 20 to 70 characters\./);
   assert.equal(allow(done.element, "limit").value, "1000");
   // Nor does the limit begin with more than the account has in a month, and what it has left counts.
   const full = await shows({ ...engine(brian, {}), characters: { sober: 1, lively: 12_400, party: 1 }, bots: NO_BOTS });
   assert.equal(allow(full.element, "limit").value, "10000");
-  assert.match(full.text(), /All of it counts 12,400 characters\. 8,200 characters of that still fit into this month/);
+  assert.match(full.text(), /Counts 12,400 characters, .* 8,200 of that still fit into this month/);
 });
 
 test("an account that tells little, and an engine whose price nobody here knows", async () => {
@@ -802,10 +1100,11 @@ test("an account that tells little, and an engine whose price nobody here knows"
   const { element, press, asked } = await picker({ engines: [silent, undated, paid] });
   await press("Record a better voice");
   const [first, second, third] = $$(element, ".engine").map((engine) => engine.textContent);
+  assert.match(first, /Your limit still leaves 7,000 characters\. What your account has left is unknown\./);
   assert.match(first, /can stand here only once the key has the permission for User/);
   assert.match(second, /Your account has 5 of 10 left\. Once it is empty, your account goes on and costs extra\. HomeDarts stops before that\./);
   assert.doesNotMatch(second, /filled up/);
-  assert.match(third, /All of it counts 999 characters\. Its provider may charge/);
+  assert.match(third, /Counts 999 characters, .*Its provider may charge.*Your limit still leaves 1,000 characters\.\s/s);
   // One model is no choice.
   assert.equal($(element, "select[data-model]"), null);
   change($$(element, "[data-allow=grows][value=no]")[2], true);
@@ -1140,6 +1439,24 @@ test("a pack says where its whole sentences are, once nothing can be saved", asy
     assert.equal(/No whole sentences with your names right now/.test(row[1]), refused);
     element.remove();
   }
+});
+
+test("a pack of a voice without a price says that its numbers are only the least", async () => {
+  const budget = { ...nothing("tts.eleven"), limit: 5000, spent: 700, missing: 900 };
+  const of = { sounds: 300, recorded: true, own: 0, refused: false, until: null, missing: 57, voice_refused: null, budget };
+  const unsure = { ...budget, sure: false };
+  const packs = [
+    { pack: "Known", ...of, budget: { ...budget, sure: true } },
+    { pack: "Unknown", ...of, budget: unsure },
+    { pack: "Bot", ...of, missing: 0, bots: { names: 3, characters: 90 }, budget: unsure },
+    { pack: "Dialogues", ...of, missing: 0, second: { sounds: 212, characters: 4803 }, budget: unsure },
+    // Nothing more is to be said, or nothing more comes.
+    { pack: "Complete", ...of, missing: 0, bots: { names: 0, characters: 0 }, budget: unsure },
+    { pack: "Gone", ...of, voice_refused: "gone", budget: unsure },
+  ];
+  const { element } = await picker({ packs });
+  const says = $$(element, ".voice small").slice(1).map(({ textContent }) => /hasn't said yet what this voice costs, so it may count more/.test(textContent));
+  assert.deepEqual(says, [false, true, true, true, false, false]);
 });
 
 test("a pack whose voice is gone says so, stays, and asks once more with a tap", async () => {
@@ -2045,7 +2362,7 @@ test("a recipe says until when ElevenLabs has its voice, and that it is gone", a
   await press("Look at it");
   assert.deepEqual(words(element).slice(1, 3), [
     "German (Germany). It comes without sounds: your own ElevenLabs records them.",
-    "ElevenLabs has this voice only until December 31, 2026. What is recorded by then stays and goes on speaking, but no new names and sentences come after that.",
+    "ElevenLabs has this voice only until December 31, 2026. What is recorded stays and goes on speaking. It learns no new names and sentences after that.",
   ]);
   assert.ok(button("Record this voice"));
   element._seen = { ...element._seen, gone: true };

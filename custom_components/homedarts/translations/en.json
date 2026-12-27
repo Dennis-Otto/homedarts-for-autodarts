@@ -781,6 +781,7 @@
               "checkout_attempt": "Checkout attempt",
               "personal_best": "Personal best",
               "trick": "Trick",
+              "house_rule": "House rule fulfilled",
               "daily_goal_reached": "Daily goal reached",
               "bull_off_won": "Bull-off won",
               "tournament_started": "Tournament started",
@@ -990,6 +991,9 @@
     "voice_pack_any_double": {
       "message": "Any double"
     },
+    "voice_pack_single": {
+      "message": "Single {number}"
+    },
     "voice_pack_mark": {
       "message": "One mark"
     },
@@ -1073,6 +1077,21 @@
     },
     "voice_pack_level_one": {
       "message": "One leg each."
+    },
+    "voice_pack_fever_near": {
+      "message": "It's getting hot in here! The party meter is nearly full!"
+    },
+    "voice_pack_fever": {
+      "message": "Party fever! From the next dart on, sixty golden seconds!"
+    },
+    "voice_pack_countdown": {
+      "message": "Ten, Nine, Eight, Seven, Six, Five, Four, Three, Two, One"
+    },
+    "voice_pack_fever_over": {
+      "message": "Time! The fever's over. Everybody breathe!"
+    },
+    "voice_pack_bows": {
+      "message": "And now everybody back on stage! Applause!"
     },
     "voice_pack_name": {
       "message": "The voice pack {pack} has no valid folder name: up to 64 letters, digits, spaces, dots, dashes and underscores that start and end with a letter or a digit."
@@ -1197,11 +1216,23 @@
     "voice_pack_limit": {
       "message": "The limit of {limit} characters for this month is reached. What is recorded stays, and the rest waits until you record again, next month or with a higher limit."
     },
+    "voice_pack_limit_sooner": {
+      "message": "The limit of {limit} characters for this month is reached. What is recorded stays. The rest needs a higher limit before ElevenLabs switches this voice off: next month, it is gone."
+    },
     "voice_pack_limit_later": {
       "message": "The limit of {limit} characters for this month is reached. What is recorded stays, and the rest follows next month by itself."
     },
+    "voice_pack_no_price": {
+      "message": "ElevenLabs doesn't say right now what this voice costs. To be safe, HomeDarts keeps ten times as many characters free for each sentence, and that many are no longer left this month. What is recorded stays. You don't need a higher limit: record again later, and it goes on as soon as ElevenLabs names the price."
+    },
+    "voice_pack_no_price_later": {
+      "message": "ElevenLabs doesn't say right now what this voice costs. To be safe, HomeDarts keeps ten times as many characters free for each sentence, and that many are no longer left this month. What is recorded stays, and the rest follows by itself once ElevenLabs names the price. You don't need a higher limit."
+    },
     "voice_sample_limit": {
       "message": "This engine may say {limit} characters this month, and another sample no longer fits. What you have heard already plays again for nothing."
+    },
+    "voice_sample_no_price": {
+      "message": "ElevenLabs doesn't say right now what this voice costs, so this sample might count ten times as many characters as usual, and that many are no longer left this month. You don't need a higher limit: listen again later, once ElevenLabs names the price. What you have heard already plays again for nothing."
     },
     "voice_pack_no_limit": {
       "message": "This voice may cost money. Set a limit for the month first, so that HomeDarts never records more than you want."
@@ -1259,6 +1290,9 @@
     },
     "voice_make_sample": {
       "message": "Good evening, ladies and gentlemen! [shouts] One hundred and eighty! [whispers] Alex requires double twenty."
+    },
+    "voice_make_sample_expert": {
+      "message": "I have counted every dart. At some point, they were sheep. The dart has to go into the board. Nine years at university."
     },
     "voice_make_limit": {
       "message": "Your limit has no room for three proposals this month. Nothing was counted."
@@ -1352,6 +1386,9 @@
     },
     "no_rematch": {
       "message": "There is no finished match to play again."
+    },
+    "rematch_alone": {
+      "message": "Everybody else has gone home, so there is nobody to play a rematch against. Start a new game instead."
     },
     "not_in_match": {
       "message": "{name} does not play in this match."
@@ -2027,7 +2064,7 @@
         },
         "bot_name": {
           "name": "Bot name",
-          "description": "The first name of the bot in this game, such as Alex. The cards show it as \"Alex (Bot)\", and the caller says Alex. Without one, or with the name of a player, the bot gets a name of its own."
+          "description": "The first name of the bot in this game, such as Alex. The cards show it as \"Alex (Bot)\", and the caller says Alex. Without one, or with that of somebody who plays right now, the bot gets a name of its own."
         },
         "bot_level": {
           "name": "Bot level",

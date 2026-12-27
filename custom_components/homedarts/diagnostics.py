@@ -35,6 +35,8 @@ TO_REDACT = {
     "team_name",
     "previous_name",
     "nickname",
+    # The words of a house rule, which somebody wrote for their friends.
+    "text",
     # Goes by the names of the players.
     "evening",
     "granboard",
@@ -94,6 +96,7 @@ async def async_get_config_entry_diagnostics(
             "time": local.reports.report.time.isoformat(timespec="minutes"),
             "journal_sessions": len(local.reports.journal.sessions),
             "journal_matches": len(local.reports.journal.matches),
+            "nights": len(local.games.practice.evening.nights),
         },
         # Counts only: progress is kept per player name.
         "progress": _progress(local),

@@ -45,7 +45,7 @@ Your Home Assistant runs without apps, such as in a container of its own? The [p
 
 You describe whom you have in mind, and ElevenLabs turns it into a voice that nobody else has. The settings of the caller lead you through the same five steps, with a button for each page that you need: tap **Show me how** there.
 
-<img src="images/en/free-voice-steps.png" alt="The five steps in the settings of the caller: Account, Voice with six ideas such as Showmaster and Robot and the description to copy, Key, Connect and Record, each with the button that it needs" width="480">
+<img src="images/en/free-voice-steps.png" alt="The five steps in the settings of the caller: Account, Voice with seven ideas such as Showmaster and Robot and the description to copy, Key, Connect and Record, each with the button that it needs" width="480">
 
 ### 1. Create an account
 
@@ -58,7 +58,7 @@ You make the first voice on the website of ElevenLabs, as Home Assistant doesn't
 1. Copy one of the [descriptions](#descriptions-to-copy) below, or write your own.
 2. Open [Voice Design](https://elevenlabs.io/app/voice-lab?create=true&creationType=voiceDesign). By hand, you get there through **Voices**, **My Voices**, **Add a new voice** and **Voice Design**.
 3. Paste your description into the large field.
-4. The field **Text to preview** holds what the voice says as a sample. Take the sentence below. Each of its characters counts once, for all three proposals together.
+4. The field **Text to preview** holds what the voice says as a sample. Take [the sentence below](#the-sentence-for-the-sample), or for the dry expert [his own](#the-sentence-for-the-dry-expert). Each of its characters counts once, for all three proposals together.
 5. Select **Generate voice** and listen to the three voices.
 6. Choose the best one, give it a name and save it. You like none of them? Try once more.
 
@@ -81,7 +81,7 @@ In the settings of the caller, under **Record a better voice**, tap **Connect wi
 
 1. Go back to **Record a better voice**. Your voice is there now: tap **Listen**.
 2. Enter how many characters it may count in a month at most. `10000` is all that a free account has.
-3. The settings ask whether missing calls may be recorded by themselves each month. Answer **Yes**.
+3. Not all of the voice fits into one month, so the settings ask whether missing calls may be recorded by themselves each month. Answer **Yes**.
 4. Tap **Record this voice**. Done: your caller already speaks with everything that is there.
 
 ## Descriptions to copy
@@ -92,6 +92,12 @@ Just write whom you have in mind: a woman or a man, old or young, loud or gentle
 
 ```text
 A showmaster from television, about fifty, with a big, warm voice. Charming, quick-witted and always with a smile. He talks fast, pauses before the big moments and then shouts so loud that the whole hall joins in.
+```
+
+### Dry expert
+
+```text
+An expert commentator from sports television, about fifty-five, with a deep, calm, dry voice. Strictly factual, never excited and impressed by nothing. He speaks evenly, clearly and rather slowly, without a laugh and without enthusiasm. It is funny precisely because he is dead serious about everything.
 ```
 
 ### Stadium announcer
@@ -128,6 +134,14 @@ A friendly robot from an old science fiction film. Tinny, choppy and very precis
 
 ```text
 Good evening, ladies and gentlemen! [shouts] One hundred and eighty! [whispers] Alex requires double twenty.
+```
+
+### The sentence for the dry expert
+
+Somebody who never gets excited shouldn't shout in the sample either:
+
+```text
+I have counted every dart. At some point, they were sheep. The dart has to go into the board. Nine years at university.
 ```
 
 ## What you get for free

@@ -12,6 +12,7 @@ import {
   dartKey,
   visitCount,
 } from "../../custom_components/homedarts/frontend/homedarts-card.js";
+import { TEXT } from "../../custom_components/homedarts/frontend/texts.js";
 
 const dart = (number, multiplier) => ({ number, multiplier });
 const visit = (...darts) => ({ state: "0", attributes: { throws: darts } });
@@ -399,9 +400,29 @@ test("of visits that come together, only the last one is called dart by dart", (
   assert.deepEqual(said(all), [140, 26]);
 });
 
+test("a dart in a single is called by its name in every language, and a number on its own stays one", () => {
+  const words = (language, call) => callerText(call, (key) => TEXT[language][key]);
+  const dart = (key, by = "bed") => ({ kind: "dart", key, by });
+  assert.deepEqual(Object.fromEntries(Object.keys(TEXT).map((language) => [language, words(language, dart("S8"))])), {
+    en: "Single 8",
+    de: "Single 8",
+    es: "Simple 8",
+    fr: "Simple 8",
+    nl: "Single 8",
+  });
+  for (const language of Object.keys(TEXT)) {
+    assert.equal(words(language, dart("S8", "score")), "8");
+    assert.equal(words(language, dart("25")), "25");
+    assert.equal(words(language, { kind: "route", route: ["S8", "25"] }), "8, 25");
+    assert.match(words(language, { kind: "target", target: "S8" }), /\D: 8$/);
+    assert.match(words(language, { kind: "numbers", numbers: [8, 7] }), /\D 8, 7\D/);
+  }
+});
+
 test("a dart, a route and a target read like a caller in the card's language", () => {
   const t = (key) =>
     ({
+      say_dart_single: "Single {number}",
       say_dart_double: "Double {number}",
       say_dart_treble: "Treble {number}",
       say_dart_bull: "Bull",
@@ -415,7 +436,7 @@ test("a dart, a route and a target read like a caller in the card's language", (
   const beds = ["T20", "D16", "S5", "25", "BULL", "MISS"];
   assert.deepEqual(
     beds.map((key) => callerText({ kind: "dart", key, by: "bed" }, t)),
-    ["Treble 20", "Double 16", "5", "25", "Bull", "Miss"]
+    ["Treble 20", "Double 16", "Single 5", "25", "Bull", "Miss"]
   );
   assert.deepEqual(
     beds.map((key) => callerText({ kind: "dart", key, by: "score" }, t)),

@@ -21,6 +21,7 @@ import tomllib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 import yaml
@@ -326,7 +327,9 @@ def blueprint_screenshots():
     module = importlib.util.module_from_spec(spec)
     # Its dataclasses look their module up by name.
     sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
+    # It takes the rest of its package from the folder in which blueprint.py runs.
+    with patch.object(sys, "path", [str(ROOT / ".github"), *sys.path]):
+        spec.loader.exec_module(module)
     return module
 
 

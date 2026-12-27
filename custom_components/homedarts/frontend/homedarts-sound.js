@@ -9,6 +9,7 @@ import "./sound/css.js";
 import "./sound/demo.js";
 import "./sound/speed.js";
 import "./sound/spot.js";
+import "./sound/rules.js";
 import "./sound/pages.js";
 import { SoundSheet } from "./sound/sheet.js";
 import { SOUND_WORDS } from "./sound/words.js";

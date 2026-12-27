@@ -148,6 +148,10 @@
         'evening': '**REDACTED**',
         'fresh': False,
         'game': 501,
+        'house_rules': dict({
+          'changes': 0,
+          'hold': 0,
+        }),
         'household': dict({
           'everybody': True,
           'mood': None,
@@ -446,6 +450,7 @@
     'reports': dict({
       'journal_matches': 0,
       'journal_sessions': 0,
+      'nights': 0,
       'time': '00:00',
       'weekday': 0,
     }),
@@ -575,6 +580,10 @@
         'evening': '**REDACTED**',
         'fresh': False,
         'game': None,
+        'house_rules': dict({
+          'changes': 0,
+          'hold': 0,
+        }),
         'household': dict({
           'everybody': True,
           'mood': None,
@@ -741,6 +750,7 @@
     'reports': dict({
       'journal_matches': 0,
       'journal_sessions': 0,
+      'nights': 0,
       'time': '00:00',
       'weekday': 0,
     }),

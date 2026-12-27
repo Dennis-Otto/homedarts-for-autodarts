@@ -50,6 +50,7 @@ from .manual_coordinator import AutodartsManualCoordinator
 from .online import async_setup_bridge
 from .pack_recording import async_bring_back
 from .report import BoardReports
+from .rule_api import async_setup_rules
 from .runtime import AutodartsConfigEntry, AutodartsRuntimeData
 from .sensor import SYSTEM_SENSORS
 from .services import async_setup_services
@@ -84,6 +85,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_services(hass)
     async_setup_websocket(hass)
     await async_setup_speakers(hass)
+    async_setup_rules(hass)
     await async_bring_back(hass)
     async_clean_packs(hass)
     await async_install_blueprints(hass)

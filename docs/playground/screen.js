@@ -47,8 +47,9 @@ export class Screen {
   load(apart, guest = false) {
     this.wire = this.asked = null;
     this.frame.setAttribute("sandbox", apart || guest ? "allow-scripts" : "allow-scripts allow-same-origin");
-    // The full-screen button of the card shows a skin on the whole screen.
-    this.frame.allow = guest ? "" : "fullscreen";
+    // The full-screen button of the card shows a skin on the whole screen, and a skin sounds once somebody asks for it
+    // on the page.
+    this.frame.allow = guest ? "autoplay" : "fullscreen; autoplay";
     this.frame.src = guest ? "stage.html?guest" : "stage.html";
   }
 

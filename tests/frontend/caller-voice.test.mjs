@@ -217,6 +217,14 @@ test("a dart, a route and a target are the sounds of their beds, or nothing the 
     ["T20", "D16", "S5", "25", "BULL", "MISS"].map((key) => sounds(thrown(key), ...beds)),
     ["t20", "d16", "s5", "bull", "bullseye", "outside"].map((sound) => [{ sound }])
   );
+  // A single has a sound with its name. A pack from before has its number, and so has one of darts-caller.
+  assert.deepEqual(sounds(thrown("S5"), "single_5", ...beds), [{ sound: "single_5" }]);
+  assert.deepEqual(sounds(thrown("S5"), "single_15", ...beds), [{ sound: "s5" }]);
+  assert.deepEqual(sounds(thrown("S5", "score"), "single_5", ...beds), [{ sound: "5" }]);
+  // A route, a target and the numbers of Random Cricket are no darts.
+  assert.deepEqual(sounds({ kind: "route", route: ["S5"] }, "single_5", ...beds), [{ sound: "s5" }]);
+  assert.deepEqual(sounds({ kind: "target", target: "S5" }, "single_5", "bs_target_is", ...beds)[1], { sound: "s5" });
+  assert.deepEqual(sounds({ kind: "numbers", numbers: [5] }, "single_5", "numbers", "and_the_bull", ...beds)[1], { sound: "s5" });
   // A single without a sound of its own is its number; by its points, a dart is their sound.
   assert.deepEqual(sounds(thrown("S5"), "5"), [{ sound: "5" }]);
   assert.deepEqual(sounds(thrown("T20", "score"), ...beds), [{ sound: "60" }]);
@@ -385,6 +393,8 @@ test("a recorded pack says every call, also those that darts-caller has no sound
     [{ kind: "numbers", numbers: [20, 7] }, "numbers", "s20", "7", "and_the_bull"],
     [{ kind: "tournament_next", first: "Sam", second: "Kim" }, "next_match", "sam", "against", "kim"],
     [{ kind: "tournament_won", name: "Kim" }, "kim", "wins_tournament"],
+    [{ kind: "turn", players: 2, player: 1, name: "Kim" }, "kim_calm_end"],
+    [{ kind: "turn", players: 3, player: 2, place: 3, name: null }, "player_3"],
     [{ kind: "setup", leave: 32, players: 1 }, "leave_yourself", "32"],
     [{ kind: "setup", leave: 32, players: 2, player: 1, name: "Kim" }, "kim", "leave_yourself", "c_32"],
     // Players without a name, and the bot.
@@ -393,10 +403,11 @@ test("a recorded pack says every call, also those that darts-caller has no sound
   ]) {
     assert.deepEqual(sounds(call, ...keys), keys, JSON.stringify(call));
     // A pack without the sound of the call leaves it whole to the browser's voice.
-    const own = keys.filter((key) => !["sam", "kim", "player_2", "player_3"].includes(key));
-    assert.equal(sounds(call, ...keys.filter((key) => key !== own[0])), undefined, JSON.stringify(call));
+    const own = keys.filter((key) => !["sam", "kim", "kim_calm_end", "player_2", "player_3"].includes(key));
+    if (own.length) assert.equal(sounds(call, ...keys.filter((key) => key !== own[0])), undefined, JSON.stringify(call));
   }
   assert.deepEqual(sounds({ kind: "tournament_won", name: "Kim" }, "wins_tournament"), [{ text: "Kim" }, "wins_tournament"]);
+  assert.deepEqual(sounds({ kind: "turn", name: "Kim" }), [{ text: "Kim" }]);
   // The bot of a pack that lacks its name: "the bot" where nothing stands without somebody, and "Bot" nowhere.
   const nora = { name: "Nora", bot: true, player: 2, players: 2 };
   const lacks = { text: "Nora" };
@@ -409,6 +420,7 @@ test("a recorded pack says every call, also those that darts-caller has no sound
     [{ kind: "require", remaining: 40 }, lacks, "yr_40"],
     [{ kind: "game_on" }, "gameon"],
     [{ kind: "standing", legs: 2, to: 1 }, "the_bot_calm_on", "leg_leads", "2", "leg_to", "1"],
+    [{ kind: "turn" }, "the_bot_calm_on"],
   ]) {
     assert.deepEqual(sounds({ ...nora, ...call }, ...pack, ...keys), keys, call.kind);
   }
@@ -416,6 +428,7 @@ test("a recorded pack says every call, also those that darts-caller has no sound
   assert.deepEqual(named({ kind: "match" }, "matchshot"), ["matchshot", "nora"]);
   assert.deepEqual(named({ kind: "game_on" }, "first_to_throw", "gameon"), ["nora", "first_to_throw", "gameon"]);
   assert.deepEqual(named({ kind: "require", remaining: 40 }, "yr_40"), ["nora", "yr_40"]);
+  assert.deepEqual(named({ kind: "turn" }), ["nora"]);
   assert.deepEqual(named({ kind: "standing", legs: 2, to: 1 }, "leg_leads", "2", "leg_to", "1"), ["nora", "leg_leads", "2", "leg_to", "1"]);
   // Without a sound for either, nobody hears who leads.
   assert.equal(sounds({ ...nora, kind: "standing", legs: 2, to: 1 }, "leg_leads", "2", "leg_to", "1"), undefined);

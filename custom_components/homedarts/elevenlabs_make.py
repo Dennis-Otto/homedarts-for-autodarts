@@ -55,6 +55,12 @@ _NATIVE = {
     "nl": "Native Dutch, standard Dutch.",
 }
 _QUALITY = "Studio quality."
+# What the proposals say: a greeting, a shout and a whisper. Whoever never gets excited says
+# lines of their own instead, as a shout would make another voice of them.
+_SAMPLE = "voice_make_sample"
+_OWN_SAMPLES = {"expert": "voice_make_sample_expert"}
+# The ideas of the settings with such lines, see invent-voice.js.
+IDEAS = tuple(_OWN_SAMPLES)
 # How long a description may be: with the words before it, no longer than the 1,000 characters
 # that ElevenLabs takes.
 DESCRIBED = 800
@@ -143,28 +149,35 @@ async def async_makes(
     hass: HomeAssistant, engine: str, language: str
 ) -> dict[str, Any] | None:
     """What the settings say before anybody taps: how many characters three proposals count,
-    how long a description may be, and whether there are three already or on their way. None
-    where nobody can invent a voice."""
+    also of the ideas that count something else, how long a description may be, and whether
+    there are three already or on their way. None where nobody can invent a voice."""
     if await _tools(hass, engine) is None:
         return None
     shop = _workshop(hass, engine)
     return {
         "characters": len(await _sample(hass, language)),
+        "ideas": {idea: len(await _sample(hass, language, idea)) for idea in IDEAS},
         "longest": DESCRIBED,
         "there": shop.last is not None or shop.lock.locked(),
     }
 
 
-async def _sample(hass: HomeAssistant, language: str) -> str:
-    """What all three say, so that one can compare them: a greeting, a shout and a whisper."""
-    return (await phrases(hass, language))["voice_make_sample"]
+async def _sample(hass: HomeAssistant, language: str, idea: str | None = None) -> str:
+    """What all three say, so that one can compare them, for an idea or for any description."""
+    return (await phrases(hass, language))[_OWN_SAMPLES.get(idea or "", _SAMPLE)]
 
 
 async def async_invent(
-    hass: HomeAssistant, engine: str, words: str, language: str, limit: int | None
+    hass: HomeAssistant,
+    engine: str,
+    words: str,
+    language: str,
+    limit: int | None,
+    idea: str | None = None,
 ) -> dict[str, Any]:
-    """Three proposals for the voice that somebody describes, for a caller of a language. As
-    a recording, they need a limit, now or from before."""
+    """Three proposals for the voice that somebody describes, for a caller of a language, with
+    the lines of the idea that it comes from. As a recording, they need a limit, now or from
+    before."""
     tools, shop = await _ready(hass, engine)
     async with shop.lock:
         if limit is not None:
@@ -173,7 +186,7 @@ async def async_invent(
             raise refused("voice_pack_no_limit")
         words = printable(" ".join(words.split()))
         described = f"{_NATIVE[speaks(language)]} {_QUALITY} {words}"
-        sample = await _sample(hass, language)
+        sample = await _sample(hass, language, idea)
         proposals = await _made(hass, engine, tools, described, sample)
         shop.last = Invention(words, described, proposals)
         return shop.last.told()

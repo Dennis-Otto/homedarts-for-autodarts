@@ -254,6 +254,19 @@ test("what happened and what clears the stage come from the integration, or from
   assert.deepEqual(factsOf({ mode: "x01" }, { mode: "x01" }), []);
 });
 
+test("a film over the open menu ends with the first tap", async (t) => {
+  const page = await scoreboard(t, { films: [film("180.mp4", "180")] });
+  const menu = () => !$(page.card, ".menu").hidden;
+  click(page.card, ".menu-toggle");
+  assert.equal(menu(), true);
+  page.next();
+  assert.deepEqual([menu(), page.layer() !== null], [false, true]);
+  const layer = page.layer();
+  layer.dispatchEvent(new window.Event("pointerdown", { bubbles: true, composed: true }));
+  layer.click();
+  assert.equal(page.layer(), null);
+});
+
 test("a 180 between games plays its film as well", async (t) => {
   const page = await scoreboard(t, { films: [film("180.mp4", "180")], game: "none" });
   page.give(board(undefined, [T20, T20]));
@@ -360,6 +373,17 @@ test("with the sound on, one hears the tension, once for all scoreboards of the 
   assert.deepEqual([context.played.length, context.played[0].loop, $$(page.cards[1], ".tension").length], [1, true, 1]);
   page.next();
   assert.equal(context.played[0].source.stopped, true);
+});
+
+test("where the speaker has the heart for now, no scoreboard plays it", async (t) => {
+  const context = unlocked(t);
+  const page = await scoreboard(t, { game: "a dart decides the match", config: { tension: true } });
+  assert.equal(page.card._showtime.beatsAfar, false);
+  page.card._caller.speaker.beats = true;
+  t.mock.method(page.card._caller, "announce", () => {});
+  page.give(board(STATES["a dart decides the match"][0], [T20]));
+  await settled();
+  assert.deepEqual([context.played.length, $(page.card, ".tension").className], [0, "tension match"]);
 });
 
 test("a card that leaves the page while it asks for the films builds nothing any more", async (t) => {
@@ -523,6 +547,26 @@ test("a second screen shows nothing but the moments, with words where no film pl
   assert.deepEqual(card._showtime.named({ seats }), { 1: "Kim", 2: "Nora (Bot)", 3: "Bot" });
 });
 
+test("behind the button of the menu, the sound and the films are items with their words", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  const before = { ...callerAudio };
+  Object.assign(callerAudio, { unlocked: false, context: null });
+  t.after(() => Object.assign(callerAudio, before));
+  const page = await scoreboard(t, { films: [film("180.mp4", "180")] });
+  const items = $$(page.card, ".menu > .show-toggle");
+  assert.deepEqual(items.map((button) => [button.textContent, button.hidden]), [["Sound", false], ["Films", false]]);
+  assert.ok(items.every((button) => button.classList.contains("item")));
+  $(page.card, ".menu-toggle").click();
+  items[1].click();
+  assert.equal($(page.card, ".menu").hidden, true);
+  assert.equal($$(page.card, ".films-panel").length, 1);
+  // Its button tells whether their sound is on, and that a film needs a look.
+  const toggle = $(page.card, ".menu-toggle");
+  assert.deepEqual([toggle.textContent, toggle.classList.contains("wrong")], ["Menu, Sound: Off", false]);
+  const other = await scoreboard(t, { films: [film("180.gif", "180", { picture: true })], problems: [{ file: "winner.mp4", problem: "name" }] });
+  assert.deepEqual([$(other.card, ".menu-toggle").textContent, $(other.card, ".menu-toggle").classList.contains("wrong")], ["Menu", true]);
+});
+
 test("a card in another language, or with other settings, starts its show anew", async (t) => {
   const page = await scoreboard(t, { films: [film("180.mp4", "180")] });
   const { show } = page.card._showtime;
@@ -600,10 +644,19 @@ test("the panel lists the films with their moments, tries one, and says what is 
   press("Escape");
   assert.deepEqual([page.layer(), Boolean($(card, ".films-panel"))], [null, true]);
   press("Escape");
-  assert.deepEqual([$(card, ".films-panel"), card.shadowRoot.activeElement], [null, button]);
+  // Its button waits in the closed menu, where nothing can have the focus.
+  assert.deepEqual([$(card, ".films-panel"), card.shadowRoot.activeElement], [null, $(card, ".menu-toggle")]);
   button.click();
   click(card, "[data-close]");
   assert.equal($(card, ".films-panel"), null);
+});
+
+test("without the menu, the focus goes back to the button of the films", async (t) => {
+  const { card } = await scoreboard(t, { films: [film("180.mp4", "180")], config: { menu: false } });
+  const button = $(card, '.show-toggle[aria-label="Films"]');
+  button.click();
+  click(card, "[data-close]");
+  assert.deepEqual([$(card, ".films-panel"), card.shadowRoot.activeElement], [null, button]);
 });
 
 test("a film that starts too late says so, and stays a film", async (t) => {
@@ -951,7 +1004,7 @@ test("an administrator finds the way to the first film on the new game screen, a
     return seen;
   };
   // Nothing of the show loads before: the styles hide the button outside of the screen.
-  assert.deepEqual(await way({ admin: true }), [null, [false, "show-toggle first"]]);
+  assert.deepEqual(await way({ admin: true }), [null, [false, "show-toggle item first"]]);
   assert.deepEqual(await way({}), [null, null]);
   assert.deepEqual(await way({ admin: true, config: { moments: "light" } }), [null, null]);
 });

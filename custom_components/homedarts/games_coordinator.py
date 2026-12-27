@@ -53,6 +53,7 @@ from .const import (
 from .errors import ActionRefused
 from .evening import Seat, key_of
 from .games import Announcement, BoardGames, Event
+from .house_rules import Rule
 from .household import USUAL, VOICE_CHOSEN
 from .listeners import async_follow_listeners, heard, shown
 from .plans import Plan, own_plans, own_stored
@@ -62,7 +63,7 @@ from .quality import RECALIBRATE_RATE, RECOVERED_RATE
 from .report import BoardReports
 from .storage import BoardStore
 from .tournament import TournamentDirector
-from .voice_names import OWN_NAMES, greets
+from .voice_names import NAMES_THERE, OWN_NAMES, greets
 
 _LOGGER = logging.getLogger(__name__)
 # A tournament match that is due waits this long before it looks again whether
@@ -182,7 +183,11 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.games = BoardGames(self.reports, dt_util.now())
         self.games.practice.clock = dt_util.now
         self.games.practice.names_elsewhere = self._names_elsewhere
+        self.games.practice.playing_elsewhere = self._playing_elsewhere
         self.games.practice.nicknames.elsewhere = self._nickname_elsewhere
+        self.games.practice.sayings.past.elsewhere = lambda: [
+            other.sayings.past for other in self._practices_elsewhere()
+        ]
         self.games.key = entry.entry_id
         self.games.practice.room = self._room
         # The options flow checked them; a hand-edited store may hold anything.
@@ -232,19 +237,23 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         practice, language = self.games.practice, self.hass.config.language
         practice.bot_names.language = practice.nicknames.language = language
 
-    def _practices_elsewhere(self) -> list[PracticeGame]:
+    def _boards_elsewhere(self) -> list[BoardGames]:
         """The games of the other boards."""
         return [
-            other.games.practice
+            other.games
             for entry in self.hass.config_entries.async_loaded_entries(DOMAIN)
             if (other := entry.runtime_data.local) and other is not self
         ]
+
+    def _practices_elsewhere(self) -> list[PracticeGame]:
+        return [games.practice for games in self._boards_elsewhere()]
 
     def _names_elsewhere(self) -> list[str]:
         """The players and the bots of the other boards, for a name of the bot here, and
         whoever has said their own name for a voice."""
         return [
             *self.hass.data.get(OWN_NAMES, ()),
+            *self.hass.data.get(NAMES_THERE, ()),
             *(
                 name
                 for practice in self._practices_elsewhere()
@@ -252,6 +261,17 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if name
             ),
         ]
+
+    def _playing_elsewhere(self) -> list[str]:
+        """The names that the bot here doesn't even get where somebody chooses one: of
+        whoever plays at another board now, a bot as well, and of whoever has said their own
+        name for a voice, which nobody else is called with."""
+        names = [*self.hass.data.get(OWN_NAMES, ())]
+        for games in self._boards_elsewhere():
+            practice = games.practice
+            bot = [practice.bot_name] if practice.goes_on and practice.bot_name else []
+            names += [*practice.at_the_board(), *bot, *games.tournament.entrants()]
+        return names
 
     async def async_bot_makes_room(self) -> None:
         """The bot takes another name where somebody has said it for a voice by now."""
@@ -275,8 +295,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.games.restore(saved, dt_util.now())
         # What nobody wants to hear again holds for every board, also for one that was
         # away when somebody said so.
-        for entry in self.hass.config_entries.async_loaded_entries(DOMAIN):
-            self.games.sayings.banned |= entry.runtime_data.local.games.sayings.banned
+        for other in self._practices_elsewhere():
+            self.games.joins(other.sayings.settings)
 
     def _stored(self) -> dict[str, Any]:
         """What the training store holds."""
@@ -696,9 +716,13 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         children: bool | None = None,
         spared: dict[str, bool] | None = None,
         banned: dict[str, bool] | None = None,
+        tells: bool | None = None,
+        silent: dict[str, bool] | None = None,
+        forget: bool = False,
     ) -> None:
         """What the caller has to say besides the numbers, and what not, see
-        sayings.Settings; what isn't named stays as it is."""
+        sayings.Settings; what isn't named stays as it is. Of earlier evenings, he `tells`
+        or not, and nothing about whoever is `silent`; he can `forget` them all."""
         settings = self.games.sayings
         settings.often = often or settings.often
         settings.cheek = cheek or settings.cheek
@@ -707,6 +731,13 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             settings.spare(name, spare)
         for saying, ban in (banned or {}).items():
             settings.ban(saying, ban)
+        settings.memory.tells = settings.memory.tells if tells is None else tells
+        for name, keeps in (silent or {}).items():
+            settings.memory.spare(name, keeps)
+        if forget:
+            self.games.forget_evenings(dt_util.now())
+            # No undo brings them back.
+            await self._async_changed()
         await self._async_household_changed()
 
     async def async_set_household(
@@ -730,6 +761,16 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._async_household_changed()
         if "caller_voice" in (options or {}):
             async_dispatcher_send(self.hass, VOICE_CHOSEN)
+
+    async def async_keep_rule(self, rule: Rule) -> Rule:
+        """Keep a house rule, see BoardGames.keep_rule."""
+        kept = self.games.keep_rule(rule)
+        await self._async_household_changed()
+        return kept
+
+    async def async_remove_rule(self, number: int) -> None:
+        self.games.house_rules.remove(number)
+        await self._async_household_changed()
 
     async def _async_household_changed(self) -> None:
         """What the people at the board want to hear and see has changed."""
@@ -1062,6 +1103,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if games.leaves_last(name):
             await self.async_next_player()
             if games.practice.over:
+                games.practice.evening.leaves(name)
                 return
         with refusals():
             self._play(lambda: games.leave_match(name, dt_util.now()))

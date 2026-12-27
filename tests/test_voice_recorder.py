@@ -4,7 +4,7 @@ recording in the background, and the names of the players that follow the profil
 import asyncio
 import base64
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -25,9 +25,11 @@ from custom_components.homedarts import (
     voice_recorder,
     voices,
 )
+from custom_components.homedarts.ago import WORDS
 from custom_components.homedarts.bot_names import BOT_NAMES
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.moods import Feeling, Mood, Way
+from custom_components.homedarts.pack_calls import party_words
 from custom_components.homedarts.pack_files import (
     MARK,
     RECIPE,
@@ -62,8 +64,10 @@ from .test_voices import (
     words,
 )
 
-# What an English pack has, with the sayings that a board wants from the start.
-CALLS_TOLD = SOUNDS + len(recordings("en", NICE))
+# What an English pack has, with the sayings that a board wants from the start, and the
+# words for the time of an earlier evening, which come with them.
+TIMES = {f"when_{key}" for key in WORDS["en"]}
+CALLS_TOLD = SOUNDS + len(recordings("en", NICE)) + len(TIMES)
 CLOUD = "tts.cloud"
 MOODY = "en_GB-semaine-medium"
 # Its moods that sound different: it has four speakers.
@@ -74,6 +78,13 @@ PACK = "Alan low en-GB"
 
 # What the tests look for by its name.
 LOOKED_FOR = {"180", "60", "45", "gameshot", "draw", "leg_draw"}
+
+
+@pytest.fixture(autouse=True)
+def no_dialogues():
+    """Those with the second voice, which come by themselves, are in test_second_voice.py."""
+    with patch.object(pack_recording, "dialogue_calls", return_value=[]):
+        yield
 
 
 @pytest.fixture
@@ -229,6 +240,7 @@ async def test_the_settings_show_the_engines_and_their_voices(
     stays = {
         "announcer": False,
         "rate": 1,
+        "sure": True,
         "until": None,
         "successor": None,
         "needs_plan": False,
@@ -333,6 +345,7 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     complete |= {
         "borrowed": False,
         "bots": None,
+        "second": None,
         "mine": [],
         "people": [],
         "ahead": None,
@@ -508,6 +521,19 @@ async def test_a_recording_that_is_broken_off_goes_on_later(
     engine.wait = None
     await voice_recorder.async_keep_packs(hass)
     assert len(words(pack)) == len(engine.rendered) == CALLS_TOLD + 2
+
+
+async def test_whoever_has_the_beds_called_on_all_screens_gets_them_early(hass, board):
+    async def place(file: str) -> int:
+        voice, recipe = Voice(ENGINE, "de", "alan"), Recipe()
+        calls = await pack_recording.async_calls(hass, voice, recipe)
+        return [call.file for call in calls].index(file)
+
+    late = await place("single_8")
+    await board.local.async_set_household(options={"call_darts": "score"})
+    assert await place("single_8") == late > 100
+    await board.local.async_set_household(options={"call_darts": "bed"})
+    assert await place("single_8") < 20 < await place("60")
 
 
 async def test_the_action_cleans_up_what_a_restart_broke_off(
@@ -695,8 +721,11 @@ async def test_the_sayings_follow_what_somebody_wants_to_hear(
     for change, more in (({"often": OFTEN}, NICE), ({"cheek": CHEEKY}, CHEEKY)):
         await board.local.async_set_sayings(**change)
         await spoken(hass)
-        said = {file for file in words(board.folder / PACK) if file.startswith("say_")}
-        assert said == {one.key for one in recordings("en", more)}
+        of_sayings = ("say_", "when_")
+        said = {
+            file for file in words(board.folder / PACK) if file.startswith(of_sayings)
+        }
+        assert said == {one.key for one in recordings("en", more)} | TIMES
         assert len(engine.rendered) == len(said)
     # Nothing goes with a milder level, or while nobody wants to hear any: somebody may
     # want it back.
@@ -728,7 +757,12 @@ async def test_the_calls_of_an_update_come_by_themselves_while_nobody_plays(
     # As a release before 2.20 left it, but for a call of the user's own.
     said = recipe_of(pack)["sounds"]
     (pack / RECIPE).unlink()
-    later = [*pack.glob("*+*.mp3"), *pack.glob("c_*.mp3"), *pack.glob("say_*.mp3")]
+    party = party_words(defaultdict(str))
+    later = [
+        file
+        for files in ("*+*", "c_*", "say_*", "when_*", *party)
+        for file in pack.glob(f"{files}.mp3")
+    ]
     for file in later:
         file.unlink()
     for file, text in OLD.items():
@@ -751,6 +785,7 @@ async def test_the_calls_of_an_update_come_by_themselves_while_nobody_plays(
     await spoken(hass)
     now = words(pack)
     assert {file: now[file] for file in RENEWED} == RENEWED and now["draw"]
+    assert party.keys() <= now.keys()
     assert not (pack / "gameshot.mp3").exists() and (pack / "gameshot+2.mp3").exists()
     # Each once, and nothing whose words are the same. Some sayings share the words beside
     # a name, such as "gegen".

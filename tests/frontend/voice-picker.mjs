@@ -36,6 +36,12 @@ class FakeAudioContext {
   }
 }
 
+// What the page has brought into view, which jsdom has no way to.
+export const brought = [];
+window.HTMLElement.prototype.scrollIntoView = function ({ block }) {
+  brought.push([this, block]);
+};
+
 // What Home Assistant answered is chosen in a task of its own.
 export const task = () => new Promise((done) => setTimeout(done, 5));
 // Until a voice is chosen, however busy the machine is.
@@ -160,6 +166,7 @@ export const rows = (element) =>
 // Before each test, nobody has heard anything yet.
 export function freshVoice() {
   heard.length = 0;
+  brought.length = 0;
   callerAudio.context = null;
   callerVoice.sounds.clear();
   callerVoice.rest = 0;
@@ -175,6 +182,14 @@ export function change(field, value) {
   return field.type === "text" ? task() : null;
 }
 export const allow = (element, what, value = "") => $(element, `[data-allow=${what}]${value ? `[value=${value}]` : ""}`);
+
+// The names of the engines whose voices are in view, and whether something is among what waits
+// behind a word.
+export const inView = (element) =>
+  $$(element, ".engine")
+    .filter((row) => row.querySelector(":scope > .inside:not([hidden])"))
+    .map((row) => row.querySelector("strong").textContent);
+export const folded = (field) => field.closest("[hidden]")?.previousElementSibling.dataset.focus ?? null;
 
 export const samples = (asked) => asked.filter(({ type }) => type === "homedarts/voice_sample");
 

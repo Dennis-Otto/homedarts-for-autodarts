@@ -811,12 +811,14 @@ def _write(
         files = [path for path in there if path.parent == folder]
     else:
         # What HomeDarts has recorded, by its checksum: any other file by the name of a call
-        # is somebody's own, which has neither this voice nor its licence.
+        # is somebody's own, which has neither this voice nor its licence, and so is a
+        # dialogue that another voice has said.
+        whose = None, origin.recipe.who(Voice("", card.language, card.voice))
         files = [
             path
             for file, sound in (origin.recipe.sounds or {}).items()
             for path in (files_of(folder, file) if sounds and sound.audio else ())
-            if checksum(path.read_bytes()) == sound.audio
+            if sound.by in whose and checksum(path.read_bytes()) == sound.audio
         ]
     # Checked as whoever loads it will check it.
     read_card(card_text(replace(card, calls=0, engine=card.engine or "own")).encode())

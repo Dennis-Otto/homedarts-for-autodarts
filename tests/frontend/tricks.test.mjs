@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { $, loadCards, makeHass, mount, READY, update, window } from "./dom.mjs";
 import { Audio, browser, settled } from "./show.mjs";
 import { wholeScreen } from "../../custom_components/homedarts/frontend/show/stage.js";
-import { middleFor, placeFor } from "../../custom_components/homedarts/frontend/tricks/place.js";
+import { middleFor, placeFor, restIn } from "../../custom_components/homedarts/frontend/tricks/place.js";
 import { draw, PICTURES, STICKER_CSS } from "../../custom_components/homedarts/frontend/tricks/sticker.js";
 import { TITLES } from "../../custom_components/homedarts/frontend/tricks/titles.js";
 import { tune } from "../../custom_components/homedarts/frontend/tricks/tune.js";
@@ -170,6 +170,16 @@ test("then it takes the largest place that covers no score", () => {
   const small = placeFor(card, [board, board], 1.25);
   assert.deepEqual([small.height, small.y + small.height, small.x + small.width / 2].map(Math.round), [168, 600, 600]);
   assert.deepEqual(placeFor(card, [], 1.25), small);
+});
+
+test("where a skin says it, it rests in the middle of that place, as large as it fits", () => {
+  const card = { left: 100, top: 50, right: 1180, bottom: 1970 };
+  const place = { left: 700, top: 1500, right: 1100, bottom: 1700 };
+  const at = restIn(card, place, 1.25);
+  assert.deepEqual(at, { x: 675, y: 1450, width: 250, height: 200, free: true });
+  // One that is wider or higher than the sticker has room beside it, and a very large one no larger sticker than a gap has.
+  assert.equal(restIn(card, { ...place, bottom: 1900 }, 1.25).width, 400);
+  assert.equal(Math.round(restIn(card, card, 1.25).height), Math.round(placeFor(card, [[], []], 1.25).height));
 });
 
 test("a tune is made once for the page", () => {
@@ -339,7 +349,7 @@ test("where the next player finds no gap beside it, it goes", async (t) => {
   page.pull();
   await settled();
   assert.equal(page.title(), null);
-  // Nor does a skin say where its scores are.
+  // Nor does this skin say where its scores are, or where there is room.
   for (const part of page.card.shadowRoot.querySelectorAll(".big, .route")) part.remove();
   assert.deepEqual(page.card._showtime.show.kept(), []);
   // One that begins with the next player stays, small at the bottom.
@@ -347,6 +357,26 @@ test("where the next player finds no gap beside it, it goes", async (t) => {
   page.card._showtime.show.stage.tell();
   await settled();
   assert.equal(page.title(), "Hello, goodbye!");
+});
+
+test("in a skin that says where there is room, it rests there, also with the next player", async (t) => {
+  layout(t, { ".big": [0, 70, 1000, 430] });
+  const page = await scoreboard(t);
+  const place = { left: 600, top: 300, right: 900, bottom: 450 };
+  page.card._look = { rest: () => place, draw() {}, off() {} };
+  await page.say(told("ton"));
+  const sticker = () => $(page.card, ".show-layer:not(.going)").shadowRoot.querySelector(".sticker");
+  // Large at first, over everything. The chalkboard leaves no gap, but this place is free for the next player as well.
+  assert.ok(parseFloat(sticker().style.height) > 300);
+  page.pull();
+  await settled();
+  assert.equal(page.title(), "Right on the money!");
+  // One that begins with the next player is there at once.
+  page.early(1, told("first_dart_bust"));
+  page.card._showtime.show.stage.tell();
+  await settled();
+  const [left, top, width, height] = ["left", "top", "width", "height"].map((key) => parseFloat(sticker().style[key]));
+  assert.deepEqual([top, height, left + width / 2].map(Math.round), [300, 150, 750]);
 });
 
 test("a tap ends it and does what it was meant for", async (t) => {

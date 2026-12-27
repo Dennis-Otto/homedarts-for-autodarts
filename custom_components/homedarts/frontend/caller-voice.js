@@ -681,7 +681,7 @@ export function silenceCaller() {
 
 // The scoreboards on the page. With the last one, its game leaves the page, and the caller has
 // nothing more to say. One that is only put elsewhere, as when a tablet is turned, is back at once.
-const callers = new Set();
+export const callers = new Set();
 export function callerComes(caller) {
   callers.add(caller);
   window.addEventListener("storage", mutedElsewhere);

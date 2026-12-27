@@ -29,6 +29,7 @@ const practice = (names, attributes = {}, extra = () => ({})) => ({
       player: 1,
       winner: null,
       legs_to_win: 1,
+      sets_to_win: 1,
       match: 1,
       scores: names.map((name, index) => ({ player: index + 1, name, remaining: 501, legs: 0, sets: 0, ...extra(index) })),
       ...attributes,
@@ -99,6 +100,39 @@ test("a player leaves the match on the board, and the others play on", async () 
   assert.equal($(card, ".lobby"), null);
 });
 
+test("whoever has gone home from Killer has no seat in the next match", async () => {
+  const lives = [3, 0, 0, 1];
+  const killer = (gone, attributes) =>
+    practice(["Alex", "Sam", "Kim", "Lea"], { game: "killer", phase: "play", ...attributes }, (index) => ({
+      number: index + 5,
+      lives: lives[index],
+      killer: false,
+      ...(gone.includes(index) ? { gone: true } : {}),
+    }));
+  const four = { "select.practice_game": { state: "killer", attributes: { options: GAMES } }, "number.practice_players": "4" };
+  const names = ["Alex", "Sam", "Kim", "Lea"];
+  const { hass, card } = setup({ ...four, ...killer([1], { winner: 1 }) }, { names });
+  const players = () => $$(card, ".lobby-player .who").map((name) => name.textContent);
+  assert.equal(text(card, ".rematch"), "Rematch Kim starts");
+  $(card, ".again .rematch").click();
+  await settle();
+  assert.deepEqual(asked(hass)[0][1].players, ["Kim", "Lea", "Alex"]);
+  open(card);
+  assert.deepEqual(players(), ["Alex", "Kim", "Lea"]);
+  // Alone, nobody plays Killer: the next game is one tap away all the same.
+  const { card: alone } = setup({ ...four, ...killer([1, 2, 3], { winner: 1 }) }, { names });
+  assert.equal($(alone, ".again .rematch"), null);
+  assert.equal($(alone, ".lobby-toggle").hidden, false);
+  // Nor can they go once more, also while the others choose the numbers of the next leg.
+  const { card: next } = setup({ ...four, ...killer([1], { phase: "choose" }) }, { names });
+  open(next);
+  tap(next, "now", "leave");
+  assert.deepEqual(chips(next, "leave"), ["Alex", "Kim", "Lea"]);
+  const { card: two } = setup({ ...four, ...killer([1, 2], { phase: "choose" }) }, { names });
+  open(two);
+  assert.equal($(two, '[data-lobby="now"]'), null);
+});
+
 test("a guest keeps the number that they began the match with, in every place of the scoreboard", async () => {
   // Player 2 has gone home: Player 4 sits in the third seat.
   const place = (index) => (index === 2 ? { place: 4 } : {});
@@ -157,14 +191,24 @@ test("nobody is asked to leave where the game can't go on without them", () => {
   assert.equal($(card, '[data-lobby="now"]'), null);
   assert.deepEqual([chips(card, "end"), $(card, ".lobby-hint")], [["End game"], null]);
   assert.equal(leaving({ "select.practice_game": { state: "off", attributes: { options: GAMES } } }), null);
-  // The bot stays, and so does whoever is out of Killer already.
+  // The bot stays, and in Killer whoever is out is the most likely one to go.
   assert.deepEqual(leaving(practice(["Alex", "Sam", null], { bot: { player: 3, level: 60 } })), ["Alex", "Sam"]);
   const killer = { game: "killer", phase: "play" };
   assert.deepEqual(
     leaving(practice(["Alex", "Sam", "Kim"], killer, (index) => ({ number: index + 1, lives: index }))),
-    ["Sam", "Kim"]
+    ["Alex", "Sam", "Kim"]
   );
-  assert.equal(leaving(practice(["Alex", "Sam", "Kim"], killer, (index) => ({ lives: index === 0 ? 3 : 0 }))), null);
+  // The last one with a life has won, once the darts are pulled.
+  const lives = (...left) => (index) => ({ lives: Math.abs(left[index]), ...(left[index] < 0 ? { gone: true, lives: 0 } : {}) });
+  assert.deepEqual(leaving(practice(["Alex", "Sam", "Kim"], killer, lives(3, 0, 0))), ["Sam", "Kim"]);
+  // With two left, the other one wins the match, and as long as another leg follows both have to stay.
+  assert.deepEqual(leaving(practice(["Alex", "Sam", "Kim"], killer, lives(3, 2, -1))), ["Alex", "Sam"]);
+  for (const more of [{ legs_to_win: 2 }, { sets_to_win: 2 }]) {
+    assert.equal(leaving(practice(["Alex", "Sam", "Kim"], { ...killer, ...more }, lives(3, 2, -1))), null);
+    assert.deepEqual(leaving(practice(["Alex", "Sam", "Kim"], { ...killer, ...more }, lives(3, 2, 1))), ["Alex", "Sam", "Kim"]);
+  }
+  const last = (index) => ({ ...lives(3, 2, -1)(index), legs: 1 });
+  assert.deepEqual(leaving(practice(["Alex", "Sam", "Kim"], { ...killer, legs_to_win: 2 }, last)), ["Alex", "Sam"]);
 });
 
 test("ending the game takes a second tap beside what is played", () => {

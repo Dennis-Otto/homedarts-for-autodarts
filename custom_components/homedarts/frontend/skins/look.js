@@ -13,6 +13,7 @@ import { Pages } from "./pages.js";
 import { helpers, helpersWith, livingHelpers, SILENT } from "./helpers.js";
 import { Html, render } from "./html.js";
 import { CALM_CSS, filmOf, momentOf } from "./moment.js";
+import { LEVELS } from "./music.js";
 import { movesAlone, pictureHtml, pictureKind, picturesIn } from "./picture.js";
 import { settingsOf } from "./settings.js";
 import { planState, skinState } from "./state.js";
@@ -26,6 +27,8 @@ const MOST_RENEWED = 3;
 const TOLD = 20000;
 // Where a page notes that loading it again didn't bring the skin, so that it doesn't offer it for ever.
 const LOADED_AGAIN = "homedarts-look-loaded-again";
+// What a scene or a moment can ask of the music, see show/conductor.js.
+const CUES = ["drop", "break", "hush"];
 // A drawing that takes longer is worth a word to the author.
 const SLOW = 100;
 
@@ -448,6 +451,32 @@ export class Look {
     this.resized.observe(this.stage);
   }
 
+  // Where a small sticker of the card may rest over the scene that shows, in pixels of the page. Null where the skin
+  // says nothing of it.
+  rest() {
+    const { registry, shown, skin } = this;
+    const { rest } = skin?.parts ?? {};
+    if (!rest || shown?.state.scene !== "game") return null;
+    let place = rest;
+    if (typeof rest === "function") {
+      try {
+        place = registry.guarded(skin, () => rest(shown.state, this.helpers(skin)));
+      } catch (error) {
+        registry.complain(skin, `failed in rest (${error?.message ?? error})`, error);
+        return null;
+      }
+    }
+    if (place === null) return null;
+    const { x, y, width, height } = place ?? {};
+    if (!(x >= 0 && y >= 0 && width > 0 && height > 0 && x + width <= 1.001 && y + height <= 1.001)) {
+      registry.hint(skin, "rest is no place in the scene: x, y, width and height are parts of it, from 0 to 1");
+      return null;
+    }
+    const room = this.stage.getBoundingClientRect();
+    const [left, top] = [room.left + x * room.width, room.top + y * room.height];
+    return { left, top, right: left + width * room.width, bottom: top + height * room.height };
+  }
+
   // The width of the scene by its height, where the card has no height of its own.
   shape(shape) {
     for (const side of ["wide", "narrow"]) {
@@ -481,10 +510,10 @@ export class Look {
     return this.skin?.ready && show && !show.light && !show.slow && this.registry.graphics ? "full" : "light";
   }
 
-  // Tells the card whether the skin has moments of its own.
+  // Tells the card whether the skin has moments of its own, or music.
   bring(skin) {
     const { moment, sounds, prepare } = skin?.parts ?? {};
-    const own = skin && !skin.trouble && Boolean(moment || sounds || prepare);
+    const own = skin && !skin.trouble && Boolean(moment || sounds || prepare || skin.music);
     this.showtime.from(own ? this : null);
   }
 
@@ -529,6 +558,7 @@ export class Look {
         dressed: (root) => !this.card.containerQueries() && new this.card.LegacyContainers(root),
         guarded: (action) => registry.guarded(skin, action),
         sound: (name) => registry.sound(skin, name),
+        band: (signal) => this.band(skin, signal),
       });
     } catch (error) {
       complain(error);
@@ -536,10 +566,57 @@ export class Look {
     }
   };
 
+  // The music of the skin under the game, see music.js; null without any, and where its own switch is off.
+  get music() {
+    const { skin } = this;
+    if (!skin?.music || this.isOff(skin)) return null;
+    return { pieces: skin.music.pieces, hint: (text) => this.registry.hint(skin, text) };
+  }
+
+  isOff(skin) {
+    return this.helpers(skin).settings[skin.music.setting] === false;
+  }
+
+  // How much of it the skin wants to hear now, undefined where it leaves that to the card.
+  level() {
+    const { registry, skin } = this;
+    const state = skin.music.level && this.stateNow();
+    if (!state) return undefined;
+    try {
+      const asked = registry.guarded(skin, () => skin.music.level(state, this.helpers(skin))) ?? undefined;
+      if (asked === undefined || LEVELS.includes(asked)) return asked;
+      registry.hint(skin, `music.level gave ${JSON.stringify(asked)}, and not one of ${LEVELS.join(", ")}`);
+    } catch (error) {
+      registry.complain(skin, `failed in music.level() (${error?.message ?? error})`, error);
+    }
+    return undefined;
+  }
+
+  // What a scene or a moment does with it, for as long as it is there.
+  band(skin, signal) {
+    const { showtime } = this;
+    const isOff = () => this.isOff(skin);
+    const cue = (name) => {
+      if (!CUES.includes(name)) this.registry.hint(skin, `ui.music.cue() takes one of ${CUES.join(", ")}, not ${JSON.stringify(name)}`);
+      else if (!signal.aborted) showtime.show?.conductor.cue(showtime.show, name, signal);
+    };
+    return {
+      cue,
+      get beat() {
+        return showtime.show?.conductor.beat ?? null;
+      },
+      get state() {
+        if (!skin.music) return "none";
+        return isOff() ? "off" : showtime.band;
+      },
+    };
+  }
+
   // The sounds of a scene: each of them once at a time, and all of them end with it. What goes round
   // and round goes on, so a scene can ask for it with every update. Any other one begins anew, as
   // with a dart that lands right behind the last one. What goes round is music, and nothing else is,
-  // unless the skin says it: a crowd is none, and a short tune is.
+  // unless the skin says it: a crowd is none, and a short tune is. A skin that has its music for the
+  // conductor has said what is music.
   play(skin, sounds, name, options) {
     const before = sounds.get(name);
     if (before?.loop && !before.ended) return before;
@@ -548,7 +625,7 @@ export class Look {
     const { show } = this.showtime;
     const begin = (one) => {
       const begun = one.play(data, { ...options, key: `scene ${skin.id} ${name}` });
-      if (options?.music ?? begun.loop) this.showtime.music(begun);
+      if (options?.music ?? (begun.loop && !skin.music)) this.showtime.music(begun);
       return begun;
     };
     const played = !data ? SILENT : show ? begin(show) : options?.loop ? this.awaited(begin) : SILENT;
@@ -766,7 +843,8 @@ export class Look {
       }
     };
     const play = (name, options) => this.play(skin, sounds, name, options);
-    living.ui = livingHelpers(ui, this.room, ended.signal, run, { play, scene: eye });
+    const band = (signal) => this.band(skin, signal);
+    living.ui = livingHelpers(ui, this.room, ended.signal, run, { play, band, scene: eye });
     // A browser has few WebGL contexts and takes the oldest one away for a new one: a scene that
     // lost its own begins anew. One that loses it again and again gives it back itself, or sits on
     // a graphics card that can't: without its picture it makes room for the standard look then, and

@@ -24,18 +24,24 @@ from custom_components.homedarts.moods import (
 )
 from custom_components.homedarts.pack_calls import (
     CALLS,
+    COUNTDOWN,
     NEVER_OUT,
     NEVER_SCORED,
     Call,
     pack_calls,
     pack_words,
+    party_words,
 )
 from custom_components.homedarts.pack_files import Recipe, Sound
 from custom_components.homedarts.sayings import NICE, UNFILTERED, recordings
-from custom_components.homedarts.takes import DRAWN, LEG, TAKES
+from custom_components.homedarts.takes import DRAWN, LEG, PARTY_TAKES, TAKES
 
 INTEGRATION = Path(moods.__file__).parent
 EMOTIONAL = "de_DE-thorsten_emotional-medium"
+
+
+# What only a pack with sayings has.
+SAID = ("say_", "when_")
 
 
 def messages(language: str) -> dict[str, str]:
@@ -54,7 +60,7 @@ def test_a_pack_that_stops_at_the_limit_of_a_month_has_every_call():
     how = {"cheek": NICE}
     calls = pack_calls(messages("de"), "de", Feeling.LIVELY, **how)
     files = [call.file for call in calls]
-    sayings = [index for index, file in enumerate(files) if file.startswith("say_")]
+    sayings = [index for index, file in enumerate(files) if file.startswith(SAID)]
     first, last = sayings[0], sayings[-1]
     assert sayings == list(range(first, last + 1))
     # Behind them comes what nobody can score or has left, and the numbers for what is
@@ -63,7 +69,7 @@ def test_a_pack_that_stops_at_the_limit_of_a_month_has_every_call():
     never = {*map(str, NEVER_SCORED), *(f"yr_{left}" for left in NEVER_OUT)}
     assert behind == never
     # A free month of ElevenLabs has room for the calls and for what is heard most.
-    assert sum(len(call.text) for call in calls[:first]) < 6000
+    assert sum(len(call.text) for call in calls[:first]) < 7000
 
 
 # -- the voices ----------------------------------------------------------------------
@@ -149,14 +155,14 @@ def test_every_language_says_the_same_calls(language):
         files = [call.file for call in calls]
         assert len(files) == len(set(files)) and set(files) <= CALLS
         assert not [call for call in calls if not call.text or "{" in call.text]
-    # But the sayings, which are written in each language.
-    numbers = {file for file in CALLS if not file.startswith("say_")}
+    # But the sayings, which are written in each language, and when an evening was.
+    numbers = {file for file in CALLS if not file.startswith(SAID)}
     assert said(language, Feeling.PARTY).keys() == numbers
-    assert DRAWN[language].keys() >= {"180", "gameshot", LEG, "matchshot"}
-    takes = TAKES[language]
-    assert {key: len(found) for key, found in takes.items()} == {
-        key: len(found) for key, found in TAKES["de"].items()
-    }
+    assert DRAWN[language].keys() >= {"180", "gameshot", LEG, "matchshot", "fever"}
+    for takes in (TAKES, PARTY_TAKES):
+        assert {key: len(found) for key, found in takes[language].items()} == {
+            key: len(found) for key, found in takes["de"].items()
+        }
 
 
 def test_the_words_and_the_moods_of_a_lively_pack():
@@ -203,13 +209,93 @@ def test_an_engine_that_acts_draws_the_great_calls_out():
     assert said("en", Feeling.LIVELY, acts=True)["gameon"].text == "Gaaame on!"
 
 
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_party_has_calls_of_its_own(language):
+    """They come once a game has all of its calls and before the sayings, and each in full
+    before its further takes. Nobody says the same in two of them."""
+    order = list(said(language, Feeling.LIVELY, cheek=NICE))
+    words = party_words(messages(language))
+    party = [file for file in order if file.partition("+")[0] in words]
+    places = [order.index(file) for file in party]
+    assert places == list(range(places[0], places[-1] + 1))
+    assert order[places[-1] + 1].startswith("say_")
+    assert party[: len(words)] == list(words)
+    assert party[len(words)] == "fever+2" and "bows+3" in party
+    assert len(set(words.values())) == len(words)
+
+
+def test_the_last_seconds_of_a_fever_are_counted_down():
+    calls = said("de", Feeling.LIVELY)
+    down = [calls[f"count_{number}"] for number in range(COUNTDOWN, 0, -1)]
+    assert [call.text for call in down[:2]] == ["Zehn!", "Neun!"]
+    assert [call.mood for call in down] == [*[Mood.EXCITED] * 7, *[Mood.SHOUT] * 3]
+    # A language that lacks a number says none in the place of another one.
+    short = {**messages("de"), "voice_pack_countdown": "Zehn, Neun"}
+    assert [party_words(short)[f"count_{number}"] for number in (10, 9, 8, 1)] == [
+        *("Zehn", "Neun", "", ""),
+    ]
+
+
+def test_a_voice_that_acts_has_the_fever():
+    drawn = said("de", Feeling.LIVELY, acts=True)["fever"]
+    assert drawn.text.startswith("Paaarty-Fieber!") and drawn.mood is Mood.SHOUT
+
+
 def test_a_sober_pack_is_as_it_always_was():
     calls = said("de", Feeling.SOBER, acts=True)
     assert {file: call.text for file, call in calls.items()}.keys() == set(
         pack_words(messages("de"))
     )
     assert calls["180"] == Call("180", "180")
+    # A referee has nothing to say at a party.
+    assert calls.keys().isdisjoint(party_words(messages("de")))
     assert {call.mood for call in calls.values()} == {Mood.CALM}
+
+
+def test_a_dart_in_a_single_is_called_by_its_name():
+    """The number alone stays what a target, a route and Random Cricket say."""
+    singles = {}
+    for language in LANGUAGES:
+        calls = said(language, Feeling.LIVELY)
+        singles[language] = calls["single_8"].text
+        assert calls["s8"].text == "8" and calls["single_8"].mood is Mood.CALM
+        assert [f"single_{number}" in calls for number in (0, 1, 20, 21)] == [
+            *(False, True, True, False),
+        ]
+    assert singles == {
+        **dict.fromkeys(("en", "de"), "Single 8"),
+        **dict.fromkeys(("es", "fr"), "Simple 8"),
+        "nl": "Singel 8",
+    }
+
+
+def test_a_voice_from_before_lacks_the_singles_alone():
+    """They count like the new calls of any other version, and nothing is said anew."""
+    calls = pack_calls(messages("de"), "de", Feeling.LIVELY, cheek=NICE)
+    singles = [f"single_{number}" for number in range(1, 21)]
+    before = {
+        call.file: Sound(call.text, call.mood)
+        for call in calls
+        if call.file not in singles
+    }
+    lacks = Recipe(sounds=before).lacks(calls, before)
+    assert [call.file for call in lacks] == singles
+
+
+@pytest.mark.parametrize("feeling", Feeling)
+def test_whoever_has_the_darts_called_by_their_beds_gets_these_early(feeling):
+    usual = pack_calls(messages("de"), "de", feeling, cheek=NICE)
+    darts = pack_calls(messages("de"), "de", feeling, cheek=NICE, darts=True)
+    assert sorted(usual, key=lambda call: call.file) == sorted(
+        darts, key=lambda call: call.file
+    )
+    order = [call.file for call in darts]
+    beds = [
+        f"{ring}{number}" for ring in ("single_", "d", "t") for number in range(1, 21)
+    ]
+    assert order[0] == "180" and "0" in order[:7]
+    assert order[7:70] == [*beds, "bull", "bullseye", "outside"]
+    assert [call.file for call in usual].index("single_1") > 300
 
 
 def test_the_most_useful_calls_come_first():

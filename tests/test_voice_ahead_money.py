@@ -1,6 +1,7 @@
 """What whole sentences cost that are recorded ahead: what goes before them in the limit, which
 price somebody has said yes to, and until when a voice can be recorded."""
 
+import json
 from datetime import date, timedelta
 from types import SimpleNamespace
 
@@ -8,6 +9,7 @@ import pytest
 from homeassistant.util import dt as dt_util
 
 from custom_components.homedarts import voice_recorder
+from custom_components.homedarts.pack_files import MARK
 from custom_components.homedarts.voice_ahead import AHEAD, STORAGE_KEY, ahead
 from custom_components.homedarts.voice_budget import Refusal, books
 from custom_components.homedarts.voice_recorder import GUESTS, ONE_NAME, _months
@@ -108,6 +110,31 @@ async def test_every_voice_of_an_engine_wants_the_names_of_guests(
     other = await async_mark(hass, "New de")
     await books(hass).async_note(other.voice, other.recipe.model, Refusal.GONE)
     assert (await offer(page))["costs"]["guests"] == FREE
+
+
+async def test_a_pack_that_learns_no_names_keeps_no_room_for_guests(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    engine,  # noqa: F811
+):
+    """Such as one that came from elsewhere: the same rule holds for the pack that somebody
+    looks at and for the others of its engine."""
+    page = await hass_ws_client(hass)
+    await record(hass, page, voice=VOICE, budget=allows(50_000))
+    engine.voices["de"].append("new")
+    keeps(client, told("b1"), told("new", 2))
+    await record(hass, page, voice=VOICE | {"voice": "new", "name": "New"})
+
+    async def guests(pack: str) -> int:
+        return (await offer(page, pack))["costs"]["guests"]
+
+    assert (await guests(PACK), await guests("New de")) == (3 * FREE, 3 * FREE)
+    path = board.folder / PACK / MARK
+    kept = json.loads(path.read_text("utf-8"))
+    path.write_text(json.dumps({**kept, "adopted": True}), "utf-8")
+    assert (await guests(PACK), await guests("New de")) == (2 * FREE, 2 * FREE)
 
 
 async def test_without_credits_for_a_sentence_a_name_still_comes(
@@ -274,7 +301,9 @@ async def test_without_a_price_the_page_says_so(
     assert (await offer(page))["costs"]["sure"] is True
     keeps(client)
     answers(client)
-    assert (await offer(page))["costs"]["sure"] is False
+    costs = (await offer(page))["costs"]
+    # The names of guests keep the room of a dear one, as they do before the sentences.
+    assert (costs["sure"], costs["guests"]) == (False, 10 * FREE)
     client.asked.clear()
     before = await spent(hass)
     client.heads = lambda text: {}

@@ -302,13 +302,14 @@ export class Household {
     return this.said;
   }
 
-  // The same state stays the same object, by which the cards know that nothing is new.
+  // The same state stays the same object, by which the cards know that nothing is new. Nobody keeps house rules here,
+  // so their page isn't offered.
   over(states) {
     const state = states[this.sensor];
     if (!state) return states;
     if (this.state !== state || this.told?.attributes.household !== this.said) {
       this.state = state;
-      this.told = { ...state, attributes: { ...state.attributes, household: this.said } };
+      this.told = { ...state, attributes: { ...state.attributes, household: this.said, house_rules: null } };
     }
     return { ...states, [this.sensor]: this.told };
   }
@@ -368,7 +369,8 @@ const CARD_STYLE = `
     display: block;
     color: var(--primary-text-color);
     background: var(--ha-card-background, var(--card-background-color));
-    border: 1px solid var(--divider-color);
+    box-sizing: border-box;
+    border: var(--ha-card-border-width, 1px) solid var(--divider-color);
     border-radius: var(--ha-card-border-radius, 12px);
     box-shadow: var(--ha-card-box-shadow, none);
   }`;
