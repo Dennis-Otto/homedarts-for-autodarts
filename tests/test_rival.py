@@ -4,6 +4,7 @@ The legs of the duels have fixed seeds, so nothing here depends on chance; the r
 hold for other seeds as well.
 """
 
+import json
 import random
 
 import pytest
@@ -116,6 +117,14 @@ def test_it_has_good_and_bad_spells_that_it_doesnt_show():
     # They go both ways, and most of them are small.
     assert 38 < thrown[150] < 44 < thrown[1500] < 52 < 57 < thrown[-150] < 64
     assert thrown[0] >= 5 and thrown[-1] <= 120
+
+
+@pytest.mark.parametrize("average", [1, 500])
+def test_a_store_at_either_end_of_its_levels_loads_as_it_was_written(average):
+    saved = json.dumps(bot(average).stored())
+    again = Rival()
+    again.restore(json.loads(saved))
+    assert json.dumps(again.stored()) == saved
 
 
 def test_a_store_brings_it_back():
