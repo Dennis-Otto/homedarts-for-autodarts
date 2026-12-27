@@ -62,3 +62,7 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [1095](1095-the-bot-goes-along-with-its-players.md) | The bot goes along with its players | accepted |
 | [1097](1097-the-board-decides-what-the-caller-says.md) | The board decides what the caller says besides the numbers | accepted |
 | [1102](1102-elevenlabs-through-home-assistants-client.md) | ElevenLabs through Home Assistant's client, within a limit | accepted |
+| [1115](1115-the-bot-has-a-name-from-a-fixed-pool.md) | The bot has a name from a fixed pool | accepted |
+| [1123](1123-the-page-stages-the-end-of-a-match.md) | The page stages the end of a match | accepted |
+| [1124](1124-the-host-speaks-of-what-is-true.md) | The host speaks of what is true | accepted |
+| [1133](1133-a-sentence-with-a-name-is-one-take.md) | A sentence with a name is one take, said while the evening goes on | accepted |
