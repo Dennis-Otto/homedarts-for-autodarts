@@ -380,7 +380,9 @@ async def _fill(
     and only what the pack lacks, so that an automation pays for no sentence twice, not even
     after a recording that broke off. A limit that is there holds, whoever calls, and one of
     the call is kept where there is none. Without any, everything is said, as before there
-    were limits: whoever wrote that automation has said yes to it."""
+    were limits: whoever wrote that automation has said yes to it. A pack of that voice goes
+    on in its own way, with its model, and one of the settings with its feeling as well: else
+    the two would record it anew in turns."""
     book = books(hass)
     if (await book.async_of(voice.engine)).limit is None:
         if limit is None:
@@ -388,6 +390,13 @@ async def _fill(
         else:
             await book.async_allow(voice.engine, limit=limit)
     recipe = new_recipe(hass, voice, feeling)
+    path = packs_folder(hass) / pack
+    mark = await hass.async_add_executor_job(read_mark, path, await async_home(hass))
+    old = mark.recipe if mark and mark.voice == voice else None
+    if mark and old and old.feeling and old.platform == recipe.platform:
+        recipe = new_recipe(hass, voice, feeling, old.name, old.model)
+        if mark.names is not None or old.feeling is feeling:
+            recipe = old
     cap = math.inf if limit is None else limit
     purse = await async_purse(hass, voice, recipe.model, cap)
     await async_record_pack(

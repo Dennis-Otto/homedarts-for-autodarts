@@ -100,9 +100,18 @@ export function voiceElements(Base) {
       // The engine whose sample is on its way, and whether ElevenLabs is there without an answer.
       this._speaking = null;
       this._elevenOff = false;
+      // A tap that leaves a field changes the page between its press and its release, and what is
+      // drawn anew by then never hears of the tap. So nothing is drawn until it is over, or for a
+      // second at most, as nobody hears of the release elsewhere on the page.
+      this._pressed = null;
+      this._late = false;
+      this.shadowRoot.addEventListener("mousedown", () => this._press(1000));
+      this.shadowRoot.addEventListener("mouseup", () => this._press(0));
       this.shadowRoot.addEventListener("click", (event) => {
         const button = event.target.closest("button");
-        if (button) this[button.dataset.do](button.dataset);
+        if (!button) return;
+        this._release();
+        this[button.dataset.do](button.dataset);
       });
       this.shadowRoot.addEventListener("change", (event) => {
         const { name, value, checked, type, dataset } = event.target;
@@ -130,6 +139,17 @@ export function voiceElements(Base) {
       if (changed) this._loadEngines();
     }
 
+    _press(time) {
+      clearTimeout(this._pressed);
+      this._pressed = setTimeout(() => this._release(), time);
+    }
+
+    _release() {
+      clearTimeout(this._pressed);
+      this._pressed = null;
+      if (this._late) this._draw();
+    }
+
     _engineIds(hass) {
       return Object.keys(hass.states)
         .filter((id) => id.startsWith("tts."))
@@ -152,6 +172,8 @@ export function voiceElements(Base) {
     disconnectedCallback() {
       this._following?.then((stop) => stop());
       this._following = null;
+      clearTimeout(this._pressed);
+      this._pressed = null;
     }
 
     _t(key, values = {}) {
@@ -449,6 +471,8 @@ export function voiceElements(Base) {
 
     _draw() {
       if (!this._hass || !this.isConnected) return;
+      this._late = this._pressed !== null;
+      if (this._late) return;
       const root = this.shadowRoot;
       const { dataset: { focus } = {}, selectionStart: from, selectionEnd: to } = root.activeElement ?? {};
       const chosen = [...root.querySelectorAll("select")].map((select) => [select.dataset.focus, select.value]);
@@ -499,7 +523,8 @@ export function voiceElements(Base) {
       const words = [this._t(recorded ? "voice_recorded" : "voice_copied", { count: sounds })];
       if (budget && missing) {
         words.push(this._t("voice_lacks", this._numbers({ count: missing, characters: budget.missing })));
-        const fits = budget.limit === null ? null : this._fits(budget.missing, budget);
+        const { account } = this._engines?.find(({ engine }) => engine === budget.engine) ?? {};
+        const fits = budget.limit === null ? null : this._fits(budget.missing, budget, account);
         if (fits !== null) words.push(this._t("voice_lacks_later", this._numbers({ count: fits })));
       }
       if (budget?.grows && missing) words.push(this._t("voice_grows", this._numbers({ spent: budget.spent, limit: budget.limit })));

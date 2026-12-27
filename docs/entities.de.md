@@ -1250,8 +1250,8 @@ Nimmt ein [Voice-Pack](scoreboard.de.md#voice-packs) mit einer Text-to-Speech-En
 Im Einzelnen:
 
 - **`language`:** Die Ansagen sind in ihrer Sprache, Deutsch, Englisch, Niederländisch, Französisch oder Spanisch, und Englisch für jede andere.
-- **`limit`:** Das [Limit der Engine](scoreboard.de.md#elevenlabs), das gesetzt bleibt, und eines aus den Einstellungen gilt ebenso. Ganz ohne Limit nimmt die Aktion trotzdem auf, und ein Reparaturhinweis schlägt eines vor.
-- **Eine Engine, die etwas kosten kann,** sagt nur, was dem Pack fehlt oder seitdem andere Worte oder eine andere Stimme hat; dieselbe Aktion noch einmal kostet also nichts. Ist das Limit erreicht, bleibt im Pack, was aufgenommen ist, und die Aktion schlägt mit dem Grund fehl; ruf sie im nächsten Monat noch einmal auf.
+- **`limit`:** Das [Limit der Engine](scoreboard.de.md#elevenlabs), das gesetzt bleibt, und eines aus den Einstellungen gilt ebenso. Ganz ohne Limit nimmt die Aktion trotzdem auf, so weit das Guthaben des Kontos reicht, wo ElevenLabs es nennt, und ein Reparaturhinweis schlägt eines vor.
+- **Eine Engine, die etwas kosten kann,** sagt nur, was dem Pack fehlt oder seitdem andere Worte oder eine andere Stimme hat; dieselbe Aktion noch einmal kostet also nichts. Ein Pack aus den Einstellungen geht mit dem Modell und dem `feeling` weiter, die dort gewählt sind. Ist das Limit oder das Guthaben des Kontos aufgebraucht, bleibt im Pack, was aufgenommen ist, und die Aktion schlägt mit dem Grund fehl; ruf sie im nächsten Monat noch einmal auf.
 
 ```yaml
 action: homedarts.generate_voice_pack

@@ -108,6 +108,13 @@ class NoRoomError(PausedError):
         super().__init__(key, limit=str(round(limit)))
 
 
+class OutOfCreditsError(PausedError):
+    """The account has no credits left for the next sentence."""
+
+    def __init__(self) -> None:
+        super().__init__("voice_pack_no_credits")
+
+
 @dataclass(frozen=True)
 class Allowance:
     """What somebody allows an engine in a month, and what it has said. A `limit` of 0
@@ -152,17 +159,19 @@ class Receipt:
 
 @dataclass(frozen=True)
 class Terms:
-    """What a character costs, and when the month of the account turns, None where nobody
-    knows."""
+    """What a character costs, when the month of the account turns, and what it has left
+    until then, each None where nobody knows."""
 
     price: float = 1
     turns: float | None = None
+    left: float | None = None
 
 
 class Purse:
     """Pays for what one task has an engine say. `look` asks the account for its terms,
     `cap` is how far the month may go for this task, also where the limit is higher, and
-    `said` what its sentences have been counted with so far."""
+    `said` what its sentences have been counted with so far. What the account has left holds
+    as the limit does: one that goes on after that sends a bill for it."""
 
     def __init__(
         self,
@@ -178,6 +187,8 @@ class Purse:
         self._terms = Terms()
         # When the account was asked for its terms.
         self._looked = math.inf
+        # How far the month may go by what the account has left, and which month that is.
+        self._has, self._month = math.inf, -1
         self.said: float = 0
 
     async def _known(self) -> Terms:
@@ -186,9 +197,23 @@ class Purse:
         clock = dt_util.utcnow().timestamp()
         looked = self._looked <= clock < self._looked + _LOOK_AGAIN
         if self._look is not None and not looked:
+            before = await self.async_allowance()
+            # What the account may not know of yet, as it is on its way.
+            unknown = self._books.on_its_way(self._engine)
             self._terms = await self._look()
             self._looked = clock
+            await self._reach_of_account(before, unknown)
         return self._terms
+
+    async def _reach_of_account(self, before: Allowance, unknown: float) -> None:
+        """How far the month may go by what the account has left. It may count later than we
+        do, so the lower one of two answers counts."""
+        now = await self._books.async_of(self._engine, self._terms.turns)
+        spent = (before if now.month == before.month else now).spent - unknown
+        left = self._terms.left
+        has = math.inf if left is None else spent + left
+        self._has = min(has, self._has) if now.month == self._month else has
+        self._month = now.month
 
     async def async_allowance(self) -> Allowance:
         """What the engine may say right now."""
@@ -198,10 +223,10 @@ class Purse:
         """How many of some sentences the engine may say, as far as anybody knows before
         the first one."""
         terms, reached, cost = await self._known(), 0, 0.0
-        allowed = await self.async_allowance()
+        allowed = await self._books.async_of(self._engine, terms.turns)
         for words, why in sentences:
             cost += len(words) * terms.price
-            if cost > allowed.room(why, self._cap):
+            if cost > min(allowed.room(why, self._cap), self._has - allowed.spent):
                 break
             reached += 1
         return reached
@@ -214,13 +239,16 @@ class Purse:
             len(words) * terms.price,
             why,
             cap=self._cap,
+            has=self._has,
             turns=terms.turns,
         )
         self.said += receipt.characters
         return receipt
 
     async def async_settle(self, receipt: Receipt, cost: float | None) -> None:
-        """Count a sentence with what its provider says that it has cost, if it does."""
+        """A sentence is over: count it with what its provider says that it has cost, if it
+        does."""
+        self._books.arrived(receipt)
         if cost is not None:
             self.said += cost - receipt.characters
             await self._books.async_settle(receipt, cost)
@@ -240,15 +268,31 @@ class Books:
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
         self._lock = asyncio.Lock()
-        self._store: Store[dict[str, Any]] = Store(
-            hass, 1, STORAGE_KEY, private=True, atomic_writes=True
-        )
+        self._store = self._disk()
         self._engines: dict[str, Allowance] | None = None
+        # What was counted for sentences that the engines are saying right now.
+        self._open: list[Receipt] = []
 
-    async def async_of(self, engine: str) -> Allowance:
-        """What an engine may say, and what it has said this month."""
+    @callback
+    def on_its_way(self, engine: str) -> float:
+        """What was counted for the sentences that an engine is saying right now."""
+        key = self._key(engine)
+        return sum(one.characters for one in self._open if one.key == key)
+
+    @callback
+    def arrived(self, receipt: Receipt) -> None:
+        """A sentence was said, or failed."""
+        self._open = [one for one in self._open if one is not receipt]
+
+    def _disk(self) -> Store[dict[str, Any]]:
+        return Store(self._hass, 1, STORAGE_KEY, private=True, atomic_writes=True)
+
+    async def async_of(self, engine: str, turns: float | None = None) -> Allowance:
+        """What an engine may say, and what it has said this month. `turns` is when the month
+        of the account ends, where it tells."""
         async with self._lock:
-            return _turned((await self._known()).get(self._key(engine), Allowance()))
+            known = (await self._known()).get(self._key(engine), Allowance())
+            return _turned(known, turns)
 
     async def async_allow(self, engine: str, **changes: Any) -> None:
         """Change what an engine may say, from its next sentence on. What it has said this
@@ -279,17 +323,22 @@ class Books:
         why: Why,
         *,
         cap: float = math.inf,
+        has: float = math.inf,
         turns: float | None = None,
     ) -> Receipt:
-        """Count a sentence that an engine is about to hear, or refuse it. `turns` is when
-        the month of the account ends, where it tells."""
+        """Count a sentence that an engine is about to hear, or refuse it. `has` is how far
+        the credits of the account reach, and `turns` when its month ends, where it tells."""
         async with self._lock:
             key = self._key(engine)
             now = _turned((await self._known()).get(key, Allowance()), turns)
             if characters > now.room(why, cap):
                 raise NoRoomError(why, now.bound(why, cap))
+            if characters > has - now.spent:
+                raise OutOfCreditsError
             await self._keep(key, replace(now, spent=now.spent + characters))
-            return Receipt(key, characters, now.month)
+            receipt = Receipt(key, characters, now.month)
+            self._open.append(receipt)
+            return receipt
 
     async def async_settle(self, receipt: Receipt, cost: float) -> None:
         """Count a sentence with what its provider says that it has cost."""
@@ -307,12 +356,17 @@ class Books:
         return entity.id if entity else engine
 
     async def _keep(self, key: str, now: Allowance) -> None:
-        """In mind first: whatever ends the writing, nothing is said twice for one count."""
+        """In mind first: whatever ends the writing, nothing is said twice for one count.
+        Home Assistant only logs a disk that takes nothing, so what is there is read again:
+        nobody says what a restart would forget."""
         engines = await self._known()
         engines[key] = now
-        await self._store.async_save(
-            {one: asdict(allowance) for one, allowance in engines.items()}
-        )
+        count = {one: asdict(allowance) for one, allowance in engines.items()}
+        await self._store.async_save(count)
+        if await self._disk().async_load() != count:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="voice_pack_not_counted"
+            )
 
     async def _known(self) -> dict[str, Allowance]:
         if self._engines is None:

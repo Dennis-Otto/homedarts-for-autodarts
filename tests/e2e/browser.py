@@ -4769,11 +4769,12 @@ def grows(page: Page, voice: Locator) -> None:
     eleven.locator("[data-mood=whisper]").click()
     eleven.locator("select[data-model]").select_option(index=1)
     limit = eleven.locator("[data-allow=limit]")
-    limit.fill("300")
-    limit.press("Tab")
-    # Whether it goes on each month, nobody but the user says.
+    # The tap that leaves the field counts, on the button and on an answer.
+    limit.fill("200")
     eleven.locator("[data-do=_record]").click()
-    expect(eleven.locator(".open")).to_contain_text("at most 300 characters?")
+    # Whether it goes on each month, nobody but the user says.
+    expect(eleven.locator(".open")).to_contain_text("at most 200 characters?")
+    limit.fill("300")
     eleven.locator("[data-allow=grows][value=yes]").check()
     eleven.locator("[data-do=_record]").click()
     said = voice.locator("p[role=status]")

@@ -387,7 +387,7 @@ def _sounds(sounds: Mapping[str, Sound]) -> dict[str, dict[str, Any]]:
     return {
         file: {
             key: value
-            for key, value in asdict(sound).items()
+            for key, value in vars(sound).items()
             if value is not None and (key != "audio" or sound.say)
         }
         for file, sound in sounds.items()

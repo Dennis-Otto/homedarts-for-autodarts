@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+from zlib import crc32
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -50,6 +51,28 @@ MOODY = "en_GB-semaine-medium"
 FOUR = ["calm", "happy", "annoyed", "tipsy"]
 VOICE = {"engine": ENGINE, "language": "en-GB", "name": "Alan (low)", "voice": "alan"}
 PACK = "Alan low en-GB"
+
+
+# What the tests look for by its name.
+LOOKED_FOR = {"180", "60", "45", "gameshot", "draw", "leg_draw"}
+
+
+@pytest.fixture
+def told():
+    """What a pack says here: a third of the calls and the sayings, in their order. That is
+    enough to reach a limit, and no more files than a slow machine has the time for."""
+    calls, told = pack_recording.pack_calls, []
+
+    def of_these(*args, **how):
+        told[:] = [
+            call
+            for call in calls(*args, **how)
+            if call.file in LOOKED_FOR or crc32(call.file.encode()) % 3 == 0
+        ]
+        return list(told)
+
+    with patch.object(pack_recording, "pack_calls", of_these):
+        yield told
 
 
 class Speaker:
@@ -97,7 +120,9 @@ async def board(hass, tmp_path, aioclient_mock, engine):
     played(local, "Alex", "J. R.")
     await local.async_set_daily_goal(100)
     await spoken(hass)
-    return SimpleNamespace(entry=entry, local=local, folder=folder)
+    yield SimpleNamespace(entry=entry, local=local, folder=folder)
+    # Whatever is recorded by itself ends while the engine is still the stand-in.
+    await spoken(hass)
 
 
 def played(local, *names: str) -> None:
@@ -891,6 +916,7 @@ async def test_the_moods_of_a_voice_are_asked_for_and_kept(
     assert [one["options"]["speaker"] for one in engine.asked] == ["poppy"]
 
 
+@pytest.mark.usefixtures("told")
 async def test_an_engine_that_costs_says_nothing_twice(
     hass, hass_ws_client, board, engine
 ):

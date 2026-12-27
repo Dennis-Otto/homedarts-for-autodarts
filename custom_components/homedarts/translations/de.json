@@ -1097,6 +1097,9 @@
     "voice_pack_key": {
       "message": "ElevenLabs nimmt den Schlüssel nicht mehr an, den Home Assistant hat. Gib unter Einstellungen, Geräte & Dienste, ElevenLabs einen neuen ein."
     },
+    "voice_pack_not_counted": {
+      "message": "Home Assistant konnte nicht aufschreiben, was die nächste Ansage kostet. Deshalb wird nichts mehr aufgenommen. Sieh nach, ob der Speicher voll ist."
+    },
     "unknown_person": {
       "message": "Es gibt keine Person {person} in Home Assistant."
     },

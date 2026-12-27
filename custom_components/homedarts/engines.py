@@ -164,14 +164,14 @@ async def async_purse(
     hass: HomeAssistant, voice: Voice, model: str | None, cap: float = math.inf
 ) -> Purse | None:
     """What pays for the sentences of a voice, None for one that nobody pays for. ElevenLabs
-    itself tells what a character costs and when its month turns."""
+    itself tells what a character costs, when its month turns and what is left until then."""
     engine = voice.engine
     if not await async_may_cost(hass, engine):
         return None
 
     async def look() -> Terms:
         account = await async_account(hass, engine)
-        return Terms(price_of(account, model), account.resets)
+        return Terms(price_of(account, model), account.resets, account.left)
 
     tells = platform_of(hass, engine) == ELEVENLABS
     return Purse(hass, engine, look if tells else None, cap)
@@ -193,12 +193,15 @@ async def async_say(
     if purse is None:
         return (await _async_say(voice.engine, speak))[:2]
     receipt = await purse.async_pay(way.tagged(text), why)
+    cost = None
     try:
         said = await _async_say(voice.engine, speak)
+        cost = said.cost
     except HomeAssistantError as err:
-        await purse.async_settle(receipt, cost_of(err))
+        cost = cost_of(err)
         raise
-    await purse.async_settle(receipt, said.cost)
+    finally:
+        await purse.async_settle(receipt, cost)
     return said[:2]
 
 

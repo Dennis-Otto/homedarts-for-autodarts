@@ -1097,6 +1097,9 @@
     "voice_pack_key": {
       "message": "ElevenLabs accepteert de sleutel van Home Assistant niet meer. Vul een nieuwe in bij Instellingen, Apparaten & diensten, ElevenLabs."
     },
+    "voice_pack_not_counted": {
+      "message": "Home Assistant kon niet opschrijven wat de volgende call kost, dus er wordt niets meer opgenomen. Kijk of de opslag vol is."
+    },
     "unknown_person": {
       "message": "Er is geen persoon {person} in Home Assistant."
     },

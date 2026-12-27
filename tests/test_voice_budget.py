@@ -15,6 +15,7 @@ import pytest
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from custom_components.homedarts import engines, voice_recorder, voices
@@ -33,6 +34,7 @@ from custom_components.homedarts.voice_budget import (
     Allowance,
     Books,
     NoRoomError,
+    OutOfCreditsError,
     Purse,
     Terms,
     Why,
@@ -448,6 +450,149 @@ async def test_a_limit_of_zero_is_zero(
     assert client.asked == [] and list(board.folder.iterdir()) == []
 
 
+# -- what the account has left ----------------------------------------------------------------
+
+
+OUT = "Bei ElevenLabs reicht das Guthaben nicht"
+
+
+class Counting:
+    """An account that counts what it hears, as the real one does, and goes on for money."""
+
+    character_limit = 10_000
+    max_credit_limit_extension = 50_000
+
+    def __init__(self, client, engine, left: int, turns: str) -> None:  # noqa: F811
+        self._heard = lambda: said_in_all(client, engine)
+        self.fills(left, turns)
+        client.account = self
+
+    def fills(self, left: int, turns: str) -> None:
+        self._before = self.character_limit - left - self._heard()
+        self.next_character_count_reset_unix = int(when(turns))
+
+    @property
+    def character_count(self) -> int:
+        return self._before + self._heard()
+
+    @property
+    def left(self) -> int:
+        return self.character_limit - self.character_count
+
+
+@pytest.mark.freeze_time("2026-12-27 12:00:00+00:00")
+async def test_no_account_gets_a_bill_for_more_than_it_has(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    engine,  # noqa: F811
+    freezer,
+):
+    """Also one that goes on for money once it is empty, whatever the limit has room for."""
+    account = Counting(client, engine, SOME, "2027-01-05")
+    socket = await hass_ws_client(hass)
+    end = await record(hass, socket, voice=VOICE, budget=allows(10_000))
+    assert end["state"] == "paused"
+    assert end["error"].startswith(OUT)
+    assert SOME - 50 < said(client) == await spent(hass) <= SOME
+    # Another tap, a restart, a sample, a new name and an automation get nothing more.
+    voice = {key: VOICE[key] for key in ("engine", "language", "voice", "model")}
+    long = {"voice": voice, "say": [{"text": "x" * (account.left + 1), "mood": "calm"}]}
+    for _ in range(2):
+        assert (await record(hass, socket, pack=PACK))["state"] == "paused"
+        answer = await ask(socket, "voice_sample", language="de", **long)
+        assert answer["error"]["message"].startswith(OUT)
+        with pytest.raises(HomeAssistantError) as error:
+            await generate(hass, **ACTION)
+        assert error.value.translation_key == "voice_pack_no_credits"
+        restart(hass)
+        assert account.left >= 0
+    # The account is full again, and so is the month.
+    freezer.move_to("2027-01-06 12:00:00+00:00")
+    account.fills(10_000, "2027-02-05")
+    assert (await record(hass, socket, pack=PACK))["state"] == "done"
+    assert len(words(board.folder / PACK)) == SOUNDS + 2
+
+
+@pytest.mark.freeze_time("2026-12-27 12:00:00+00:00")
+async def test_what_the_account_has_is_asked_again(hass, freezer):
+    """Somebody may use it elsewhere meanwhile, and it may count a little later than we do:
+    the lower answer counts, and none at all leaves the last one."""
+    told = [Terms(left=100), Terms(left=100), Terms(left=30), Terms(), Terms(left=90)]
+
+    async def look() -> Terms:
+        return told.pop(0)
+
+    await books(hass).async_allow(ELEVEN, limit=1_000)
+    purse = Purse(hass, ELEVEN, look)
+    receipt = await purse.async_pay("x" * 40, Why.TAP)
+    freezer.tick(61)
+    # The account hasn't counted the 40 yet.
+    assert await purse.async_reach([("x" * 30, Why.TAP)] * 3) == 2
+    with pytest.raises(OutOfCreditsError):
+        await purse.async_pay("x" * 61, Why.TAP)
+    await purse.async_settle(receipt, None)
+    for _ in range(2):
+        freezer.tick(61)
+        assert await purse.async_reach([("x" * 10, Why.TAP)] * 9) == 3
+    # A month of its own has what it has.
+    freezer.move_to("2027-01-02 12:00:00+00:00")
+    assert await purse.async_reach([("x" * 10, Why.TAP)] * 20) == 9
+    assert told == []
+
+
+async def test_what_is_on_its_way_counts_for_the_account_as_well(hass):
+    """The account doesn't know of it yet, and tells another task that it has more."""
+
+    async def look() -> Terms:
+        return Terms(left=100)
+
+    await books(hass).async_allow(ELEVEN, limit=1_000)
+    first, other = Purse(hass, ELEVEN, look), Purse(hass, ELEVEN, look)
+    receipt = await first.async_pay("x" * 60, Why.TAP)
+    assert await other.async_reach([("x" * 10, Why.TAP)] * 9) == 4
+    await first.async_settle(receipt, 60)
+    assert books(hass).on_its_way(ELEVEN) == 0
+
+
+async def test_an_account_that_tells_nothing_leaves_the_limit(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    client.account = None
+    socket = await hass_ws_client(hass)
+    end = await record(hass, socket, voice=VOICE, budget=allows(SOME))
+    assert end["error"].startswith(f"Das Limit von {SOME}")
+    assert SOME - 100 < said(client) <= SOME
+
+
+async def test_a_disk_that_takes_no_count_gets_nothing_said(
+    hass,
+    hass_storage,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """Home Assistant only logs it, and a restart would forget what was spent."""
+    socket = await hass_ws_client(hass)
+    await record(hass, socket, voice=VOICE, budget=allows(SOME))
+    first, kept = len(client.asked), await spent(hass)
+    more = {"language": "de", "pack": PACK, "budget": allows(20_000)}
+    assert (await ask(socket, "voice_budget", **more))["success"]
+    with patch.object(Store, "async_save"):
+        end = await record(hass, socket, pack=PACK)
+        assert end["state"] == "failed"
+        assert "konnte nicht aufschreiben" in end["error"]
+        answer = await ask(socket, "voice_budget", **more | {"budget": allows(9)})
+        assert not answer["success"]
+    assert len(client.asked) == first
+    [disk] = hass_storage[STORAGE_KEY]["data"].values()
+    assert disk["spent"] == kept
+
+
 # -- the action ------------------------------------------------------------------------------
 
 
@@ -497,6 +642,36 @@ async def test_the_action_never_passes_the_limit_of_somebody(
     assert {pack["budget"]["limit"] for pack in packs} == {SOME}
     # The names of the pack are still those of the recording.
     assert {"alex", "j. r_"} & words(board.folder / PACK).keys()
+
+
+async def test_the_action_and_the_settings_pay_for_a_pack_once(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    engine,  # noqa: F811
+):
+    """An automation over a pack of the settings goes on with its model and its feeling, and
+    over one of its own with the model that somebody has chosen for it since."""
+    socket = await hass_ws_client(hass)
+    await record(hass, socket, voice=VOICE, budget=allows(90_000), feeling="party")
+    pack = board.folder / PACK
+    before = recipe_of(pack)
+    (pack / "draw.mp3").unlink()
+    client.asked.clear()
+    for _ in range(2):
+        await generate(hass, **ACTION | {"pack": PACK})
+    assert len(client.asked) == 1 and engine.rendered == []
+    assert client.asked[0]["model_id"] == "eleven_v4"
+    assert recipe_of(pack) == before
+    await record(hass, socket, voice=VOICE, feeling="party")
+    assert len(client.asked) == 1
+    # Another feeling for a pack of its own: only what sounds otherwise then.
+    await generate(hass, **ACTION)
+    engine.rendered.clear()
+    await generate(hass, **ACTION | {"feeling": "sober"})
+    await generate(hass, **ACTION | {"feeling": "sober"})
+    assert 0 < len(engine.rendered) < SOUNDS
 
 
 async def test_the_action_with_another_voice_leaves_nothing_of_the_one_before(
@@ -949,8 +1124,13 @@ async def test_only_administrators_see_what_a_voice_costs(
 class Bill:
     """What the provider bills, with a clock of its own, and what somebody allowed."""
 
-    def __init__(self, client, engine, chance: random.Random, tells: bool) -> None:  # noqa: F811
-        self.client, self.chance, self.tells = client, chance, tells
+    def __init__(self, client, engine, chance: random.Random, tells: str) -> None:  # noqa: F811
+        self.client, self.chance, self.tells = client, chance, tells == "account"
+        # An account with little in it, which goes on for money once that is used up.
+        self.little = tells == "credits"
+        if self.little:
+            client.account.character_limit = 4 * SOME
+            client.account.character_count = 0
         self.heard = 0
         self.over: list[tuple] = []
         self.now = dt_util.utcnow().timestamp()
@@ -973,7 +1153,7 @@ class Bill:
         while the clock is wrong: then nobody could know."""
         self.client.account.next_character_count_reset_unix = int(self.turn.timestamp())
         quiet = not (self.silent or self.wrong) and self.chance.random() < 0.2
-        self.silent = not self.tells or quiet
+        self.silent = not self.little and (not self.tells or quiet)
         self.client.user.subscription.get = (
             self.nothing if self.silent else self.client.get
         )
@@ -987,13 +1167,19 @@ class Bill:
         while self.now >= self.turn.timestamp():
             self.turn = (self.turn + timedelta(days=31)).replace(day=self.turn.day)
             self.month += 1
+            self.client.account.character_count = 0
+        if self.little and self.chance.random() < 0.2:
+            # Somebody uses it for something else as well.
+            has = self.client.account
+            left = has.character_limit - has.character_count
+            has.character_count += self.chance.randrange(max(1, left - 100))
         self.account()
         freezer.move_to(datetime.fromtimestamp(self.now + wrong, UTC))
 
     def of_now(self) -> object:
         """The month of a sentence: that of the account, or by the clock of Home Assistant,
         in which no month comes back."""
-        if self.tells:
+        if self.tells or self.little:
             return self.month
         local = dt_util.now()
         self.newest = max(self.newest, (local.year, local.month))
@@ -1009,6 +1195,10 @@ class Bill:
         month, limit = self.paid.get()
         self.sums[month] = self.sums.get(month, 0) + cost
         self.heard += 1
+        self.client.account.character_count += cost
+        used = self.client.account.character_count
+        if used > self.client.account.character_limit:
+            self.over.append((month, used, "more than the account had"))
         # An error in here would only be one more of the engine.
         if self.sums[month] > max(limit, self.limit):
             self.over.append((month, self.sums[month], limit, self.limit))
@@ -1033,7 +1223,7 @@ class Bill:
 
 
 @pytest.mark.freeze_time("2026-12-20 12:00:00+00:00")
-@pytest.mark.parametrize("tells", [True, False], ids=["account", "calendar"])
+@pytest.mark.parametrize("tells", ["account", "calendar", "credits"])
 @pytest.mark.parametrize("seed", range(5))
 async def test_whatever_happens_the_bill_stays_within_the_limit(
     hass,

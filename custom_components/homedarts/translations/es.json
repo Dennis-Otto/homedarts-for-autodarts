@@ -1097,6 +1097,9 @@
     "voice_pack_key": {
       "message": "ElevenLabs ya no acepta la clave que tiene Home Assistant. Introduce una nueva en Ajustes, Dispositivos y servicios, ElevenLabs."
     },
+    "voice_pack_not_counted": {
+      "message": "Home Assistant no ha podido anotar lo que cuesta la siguiente locución, así que no se graba nada más. Mira si el almacenamiento está lleno."
+    },
     "unknown_person": {
       "message": "No hay ninguna persona {person} en Home Assistant."
     },

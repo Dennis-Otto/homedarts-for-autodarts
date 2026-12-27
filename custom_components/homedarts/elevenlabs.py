@@ -34,7 +34,7 @@ from homeassistant.helpers import entity_registry as er
 from .const import DOMAIN
 from .moods import ELEVENLABS, EXPRESSIVE
 from .pack_files import Voice
-from .voice_budget import PausedError, counted
+from .voice_budget import OutOfCreditsError, PausedError, counted
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -53,13 +53,6 @@ _ANNOUNCER = re.compile(
     r"energetic|dramatic|booming|powerful|epic|loud|trailer|entertain",
     re.IGNORECASE,
 )
-
-
-class OutOfCreditsError(PausedError):
-    """The account has no credits left for the next sentence."""
-
-    def __init__(self) -> None:
-        super().__init__("voice_pack_no_credits")
 
 
 class OddClientError(Exception):

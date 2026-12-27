@@ -21,7 +21,6 @@ from custom_components.homedarts import elevenlabs, voice_recorder
 from custom_components.homedarts.elevenlabs import OutOfCreditsError, explained
 from custom_components.homedarts.moods import EXPRESSIVE, Mood, ways
 from custom_components.homedarts.pack_files import MARK, read_recipe
-from custom_components.homedarts.sayings import NICE, recordings
 from custom_components.homedarts.voice_budget import books
 
 from .test_voice_recorder import (
@@ -33,8 +32,9 @@ from .test_voice_recorder import (
     played,
     record,
     spoken,
+    told,  # noqa: F401
 )
-from .test_voices import SOUNDS, recipe_of, words
+from .test_voices import recipe_of, words
 
 ELEVEN = "tts.elevenlabs"
 SOURCE = Path(homeassistant.components.__path__[0]) / "elevenlabs"
@@ -46,8 +46,6 @@ VOICE = {
     "model": "eleven_v4",
 }
 PACK = "Brian de"
-# With what the caller has to say besides.
-CALLS_TOLD = SOUNDS + len(recordings("de", NICE))
 
 
 def allows(limit: int, *, grows: bool = False, names: bool = True) -> dict:
@@ -74,7 +72,7 @@ class Client:
         self.asked: list[dict] = []
         self.credits: float | None = None
         self.account = SimpleNamespace(
-            character_limit=10_000,
+            character_limit=100_000,
             character_count=1_800,
             next_character_count_reset_unix=1_800_000_000,
             max_credit_limit_extension=0,
@@ -239,8 +237,8 @@ async def test_the_settings_show_what_the_account_has(hass, hass_ws_client, clie
             {"id": "eleven_v4", "name": "Eleven v4", "price": 1.0},
             {"id": "eleven_v4_turbo", "name": "Eleven v4 Turbo", "price": 0.4},
         ],
-        "left": 8_200,
-        "limit": 10_000,
+        "left": 98_200,
+        "limit": 100_000,
         "resets": 1_800_000_000,
         "extends": False,
     }
@@ -316,12 +314,18 @@ async def test_elevenlabs_without_an_answer_is_off(hass, hass_ws_client, client)
     assert answer["result"]["elevenlabs_off"] is True
 
 
-async def test_each_call_has_settings_of_its_own(hass, hass_ws_client, board, client):  # noqa: F811
+async def test_each_call_has_settings_of_its_own(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,
+    told,  # noqa: F811
+):
     socket = await hass_ws_client(hass)
     end = await record(hass, socket, voice=VOICE, budget=allows(20_000))
     pack = board.folder / PACK
     assert (end["pack"], end["state"]) == (PACK, "done")
-    assert len(words(pack)) == CALLS_TOLD + 2
+    assert len(words(pack)) == len(told) + 2
     asked = {one["text"]: one for one in client.asked}
     great = asked["[shouts] Einhunderrrt... aaachtzig!"]
     assert great == {
@@ -393,6 +397,7 @@ async def test_a_pack_grows_within_the_limit_of_each_month(
     board,  # noqa: F811
     client,
     freezer,
+    told,  # noqa: F811
 ):
     """The most useful calls first, and the rest next month by itself."""
     client.account.next_character_count_reset_unix = 1_798_840_800  # 2027-01-01 22:00
@@ -407,7 +412,7 @@ async def test_a_pack_grows_within_the_limit_of_each_month(
     assert sum(map(len, client.texts)) <= 700
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
     assert listed["budget"]["limit"] == 700 and 650 < listed["budget"]["spent"] <= 700
-    assert listed["missing"] == CALLS_TOLD + 2 - len(said)
+    assert listed["missing"] == len(told) + 2 - len(said)
     # Nothing more this month, not even with a tap.
     before = len(client.asked)
     await voice_recorder.async_keep_packs(hass)
@@ -424,7 +429,7 @@ async def test_a_pack_grows_within_the_limit_of_each_month(
     assert len(more) > len(said) and sum(map(len, client.texts[before:])) <= 700
     # More is allowed, and it goes on from there: nothing is said twice.
     end = await record(hass, socket, voice=VOICE, budget=allows(50_000))
-    assert end["state"] == "done" and len(client.texts) == CALLS_TOLD + 2
+    assert end["state"] == "done" and len(client.texts) == len(told) + 2
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
     assert (listed["missing"], listed["budget"]["limit"]) == (0, 50_000)
     # A new player costs what the name costs.
@@ -434,7 +439,13 @@ async def test_a_pack_grows_within_the_limit_of_each_month(
     assert client.texts[-1] == "Kim" and names_of(pack)["kim"] == "kim"
 
 
-async def test_a_cheaper_model_reaches_further(hass, hass_ws_client, board, client):  # noqa: F811
+async def test_a_cheaper_model_reaches_further(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,
+    told,  # noqa: F811
+):
     """What a character costs is what the account says, whatever a page thinks."""
     client.heads = lambda text: {}
     socket = await hass_ws_client(hass)
@@ -445,7 +456,7 @@ async def test_a_cheaper_model_reaches_further(hass, hass_ws_client, board, clie
     # The better model says everything anew.
     client.asked.clear()
     await record(hass, socket, voice=VOICE, budget=allows(90_000))
-    assert len(client.texts) == CALLS_TOLD + 2
+    assert len(client.texts) == len(told) + 2
     assert recipe_of(board.folder / PACK)["model"] == "eleven_v4"
 
 
@@ -455,6 +466,7 @@ async def test_without_credits_what_is_there_stays(
     board,  # noqa: F811
     client,
     freezer,
+    told,  # noqa: F811
 ):
     """And nobody asks again and again: at the earliest half a day later, or with a tap."""
     client.credits = 500
@@ -475,7 +487,7 @@ async def test_without_credits_what_is_there_stays(
     assert len(client.asked) == asked + 1
     freezer.tick(13 * 3600)
     await voice_recorder.async_keep_packs(hass)
-    assert len(words(pack)) == CALLS_TOLD + 2
+    assert len(words(pack)) == len(told) + 2
 
 
 async def test_without_credits_from_the_start_there_is_no_pack(
@@ -518,12 +530,13 @@ async def test_a_client_that_doesnt_tell_the_cost_still_acts(
     hass_ws_client,
     board,  # noqa: F811
     client,
+    told,  # noqa: F811
 ):
     """The way that Home Assistant itself uses the client in."""
     client.text_to_speech = SimpleNamespace(convert=client.text_to_speech.convert)
     socket = await hass_ws_client(hass)
     end = await record(hass, socket, voice=VOICE, budget=allows(20_000))
-    assert end["state"] == "done" and len(client.asked) == CALLS_TOLD + 2
+    assert end["state"] == "done" and len(client.asked) == len(told) + 2
 
 
 async def test_a_client_that_goes_away_midway_costs_nothing_twice(
@@ -532,6 +545,7 @@ async def test_a_client_that_goes_away_midway_costs_nothing_twice(
     board,  # noqa: F811
     client,
     engine,  # noqa: F811
+    told,  # noqa: F811
 ):
     """Such as when somebody enters a new key meanwhile: the rest comes through the
     engine."""
@@ -547,7 +561,7 @@ async def test_a_client_that_goes_away_midway_costs_nothing_twice(
     socket = await hass_ws_client(hass)
     end = await record(hass, socket, voice=VOICE, budget=allows(50_000))
     assert end["state"] == "done" and len(client.asked) == 11
-    assert len(engine.rendered) == CALLS_TOLD + 2 - 11
+    assert len(engine.rendered) == len(told) + 2 - 11
 
 
 def test_the_errors_of_elevenlabs_in_its_words():
@@ -589,6 +603,7 @@ def test_a_model_that_doesnt_act_is_none_of_a_recipe():
     assert read_recipe({"model": "eleven_multilingual_v2"}).model is None
 
 
+@pytest.mark.usefixtures("told")
 async def test_a_pack_that_shall_not_grow_waits_for_a_tap(
     hass,
     hass_ws_client,
@@ -615,6 +630,7 @@ async def test_a_pack_that_shall_not_grow_waits_for_a_tap(
     assert len(client.asked) == 2
 
 
+@pytest.mark.usefixtures("told")
 async def test_a_limit_can_be_changed_later(
     hass,
     hass_ws_client,

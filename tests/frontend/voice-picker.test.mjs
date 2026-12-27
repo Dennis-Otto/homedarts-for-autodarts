@@ -654,6 +654,65 @@ test("before anything is spent, the settings say how much, and somebody sets the
   });
 });
 
+test("the tap that leaves a field counts, with whatever it was pressed", async (t) => {
+  const { element, press, asked } = await picker({ packs: [], engines: [ELEVEN] });
+  await press("Record a better voice");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const down = (target) => target.dispatchEvent(new window.Event("mousedown", { bubbles: true }));
+  const up = (target) => target.dispatchEvent(new window.Event("mouseup", { bubbles: true }));
+  const limit = allow(element, "limit");
+  // As browsers do it: the press leaves the field, which tells its change, and then comes the click.
+  const no = allow(element, "grows", "no");
+  down(no);
+  change(limit, "6000");
+  assert.equal(no.isConnected, true);
+  up(no);
+  no.click();
+  change(no, true);
+  t.mock.timers.tick(0);
+  assert.equal(allow(element, "grows", "no").checked, true);
+  assert.match($(element, "legend + .chips").parentElement.parentElement.textContent, /6,000/);
+  const record = $(element, "[data-do=_record]");
+  down(record);
+  change(allow(element, "limit"), "7000");
+  assert.equal(record.isConnected, true);
+  up(record);
+  record.click();
+  t.mock.timers.reset();
+  await settle();
+  assert.equal(asked.at(-1).budget.limit, 7000);
+});
+
+test("beside a voice stands what its account still has room for", async () => {
+  const budget = { engine: "tts.eleven", limit: 7000, spent: 0, grows: false, names: true, missing: 900 };
+  const packs = [{ pack: "Brian en", sounds: 300, recorded: true, missing: 90, own: 0, budget }];
+  const account = { ...ELEVEN.account, left: 400 };
+  const { element, press } = await picker({ packs, engines: [{ ...ELEVEN, account }] });
+  const says = () => $$(element, ".voice small").some(({ textContent }) => /400/.test(textContent));
+  assert.equal(says(), false);
+  await press("Record a better voice");
+  assert.equal(says(), true);
+});
+
+test("a press that ends elsewhere holds the page for a second only", async (t) => {
+  const { element, press } = await picker({ packs: [], engines: [ELEVEN] });
+  await press("Record a better voice");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const down = () => element.shadowRoot.querySelector("p").dispatchEvent(new window.Event("mousedown", { bubbles: true }));
+  down();
+  change(allow(element, "limit"), "6000");
+  const asks = () => element.shadowRoot.textContent.includes("6,000");
+  assert.equal(asks(), false);
+  t.mock.timers.tick(999);
+  assert.equal(asks(), false);
+  t.mock.timers.tick(1);
+  assert.equal(asks(), true);
+  // Nothing is left of it once the page has gone.
+  down();
+  element.remove();
+  t.mock.timers.tick(1000);
+});
+
 test("a limit that somebody is typing outlives whatever comes meanwhile", async () => {
   const { element, press, told } = await picker({ engines: [ELEVEN] });
   await press("Record a better voice");
@@ -720,7 +779,7 @@ test("an account that tells little, and an engine whose price nobody here knows"
   await press("Record a better voice");
   const [first, second, third] = $$(element, ".engine").map((engine) => engine.textContent);
   assert.match(first, /can stand here only once the key has the permission for User/);
-  assert.match(second, /Your account has 5 of 10 left\. Once it is empty, your account goes on all the same, and that costs extra\./);
+  assert.match(second, /Your account has 5 of 10 left\. Once it is empty, your account goes on and costs extra\. HomeDarts stops before that\./);
   assert.doesNotMatch(second, /filled up/);
   assert.match(third, /All of it counts 999 characters\. Its provider may charge/);
   // One model is no choice.

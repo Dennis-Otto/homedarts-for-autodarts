@@ -1097,6 +1097,9 @@
     "voice_pack_key": {
       "message": "ElevenLabs n'accepte plus la clé que possède Home Assistant. Saisissez-en une nouvelle sous Paramètres, Appareils et services, ElevenLabs."
     },
+    "voice_pack_not_counted": {
+      "message": "Home Assistant n'a pas pu noter ce que coûte l'annonce suivante, donc rien d'autre n'est enregistré. Vérifiez si le stockage est plein."
+    },
     "unknown_person": {
       "message": "Il n'existe aucune personne {person} dans Home Assistant."
     },
