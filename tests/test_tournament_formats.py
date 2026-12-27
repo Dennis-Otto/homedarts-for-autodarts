@@ -457,19 +457,17 @@ DEMO_TOURNAMENTS = [
 DEMO_WINNERS = [int(match % 3 == 2) for match in range(64)]
 
 
-@settings(max_examples=30)
-@given(
-    big=st.sampled_from(DEMO_TOURNAMENTS),
-    winners=st.lists(st.integers(0, 1), min_size=64, max_size=64),
-)
-@example(big=DEMO_TOURNAMENTS[0], winners=DEMO_WINNERS)
-@example(big=DEMO_TOURNAMENTS[1], winners=DEMO_WINNERS)
+# A case for each and for both ways that its first match can go, so that none takes long.
+@pytest.mark.parametrize("first", [0, 1])
+@pytest.mark.parametrize(("fmt", "options"), DEMO_TOURNAMENTS)
+@settings(max_examples=7)
+@given(winners=st.lists(st.integers(0, 1), min_size=63, max_size=63))
+@example(winners=DEMO_WINNERS[1:])
 def test_the_big_tournaments_of_the_demo_find_their_champion_whatever_the_results(
-    big, winners
+    fmt, options, first, winners
 ):
-    fmt, options = big
     tournament, practice = director(32, fmt=fmt, **options)
-    sides = iter(winners)
+    sides = iter([first, *winners])
     events = play_out(tournament, practice, winner=lambda names: next(sides))
     kinds = [kind for kind, _ in events]
     played = kinds.count("tournament_match_finished")

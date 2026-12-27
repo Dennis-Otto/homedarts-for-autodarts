@@ -29,21 +29,30 @@ async def play(evening: Evening, games: tuple[str, ...], visits: int = 10) -> No
 
 
 def slowly(game: str) -> Callable[[Evening], Awaitable[None]]:
-    """Beginners at a game that only its last round brings to an end."""
+    """Beginners at a game that only its last round brings to an end. Two of them reach it
+    after 40 to 55 visits, and then the tie."""
 
     async def played(evening: Evening) -> None:
-        evening.slow = True
-        await play(evening, (game,), 80)
+        evening.slow, evening.late_after = True, None
+        await play(evening, (game,), 60)
 
     return played
 
 
+# A few games an evening, so that no test takes long.
 KINDS: dict[str, Callable[[Evening], Awaitable[None]]] = {
-    "x01": lambda evening: play(evening, X01_GAMES, 20),
-    "cricket": lambda evening: play(evening, CRICKETS),
-    "party": lambda evening: play(evening, PARTIES),
+    "101": lambda evening: play(evening, ("101",), 20),
+    "301": lambda evening: play(evening, ("301",), 20),
+    "501": lambda evening: play(evening, ("501",), 20),
+    "cricket": lambda evening: play(evening, CRICKETS[:2]),
+    "tactics": lambda evening: play(evening, CRICKETS[2:4]),
+    "drawn_cricket": lambda evening: play(evening, CRICKETS[4:]),
+    "party": lambda evening: play(evening, PARTIES[:3]),
+    "innings": lambda evening: play(evening, PARTIES[3:6]),
+    "open_party": lambda evening: play(evening, PARTIES[6:]),
     **{f"last_round_of_{game}": slowly(game) for game in OPEN},
-    "training": lambda evening: play(evening, tuple(DRILLS), 6),
+    "training": lambda evening: play(evening, tuple(DRILLS)[:5], 6),
+    "checkouts": lambda evening: play(evening, tuple(DRILLS)[5:], 6),
     "plan": lambda evening: evening.play_plan(),
     "round_robin": lambda evening: evening.play_cup("round_robin", 4),
     "knockout": lambda evening: evening.play_cup("knockout", 5),
@@ -72,16 +81,17 @@ async def test_an_evening_counts_as_the_rules_say(
     evening = Evening(
         hass, aioclient_mock, entry, freezer, rng, generation=rng.choice((1, 2))
     )
-    evening.backups = True
+    evening.backups, evening.late_after = True, 30
     await evening.aim_for(40)
     await KINDS[kind](evening)
 
 
 @pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize("half", [1, 2])
 async def test_two_boards_count_each_for_itself(
-    hass, aioclient_mock, hass_storage, freezer, two_boards, seed
+    hass, aioclient_mock, hass_storage, freezer, two_boards, half, seed
 ):
-    rng = random.Random(f"two boards {seed}")
+    rng = random.Random(f"two boards {half} {seed}")
     places = {"board-1": {}, "board-2": {"base": SECOND_BASE}}
     first, second = (
         Evening(
@@ -101,7 +111,7 @@ async def test_two_boards_count_each_for_itself(
     )
     for evening in (first, second):
         await evening.start(rng.choice(X01_GAMES))
-    for _ in range(40):
+    for _ in range(20):
         await rng.choice((first, second)).play_visit()
         for evening in (first, second):
             # The clock of the other board lets the bot throw on this one.

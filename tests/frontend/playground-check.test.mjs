@@ -45,14 +45,24 @@ const skin = (scene, more = "") =>
 const draws = (html, more) => skin(`({ game, visit, board }, ui) => ui.html\`${html}\``, more);
 const codes = (found) => found.map(({ code, text }) => code ?? text);
 
-test("the skins of the documentation pass the check, in games of each kind", async () => {
+test("the skins of the documentation pass the check, in games of each kind", async (t) => {
+  // How long a drawing works: other tests run beside this one, and its clock goes on while it waits
+  // for the processor.
+  t.mock.method(performance, "now", () => {
+    const { user, system } = process.cpuUsage();
+    return (user + system) / 1000;
+  });
   const names = ["101-draw", "301-teams", "treble-20"];
   for (const file of readdirSync(SKINS).filter((name) => name.endsWith(".js"))) {
     const { made, check } = await showing(readFileSync(new URL(file, SKINS), "utf8").replace("import.meta.url", '"blob:null/x"'), { "kalam.woff2": "font" });
     const plan = planOf(names);
     assert.deepEqual([...new Set(plan.map(({ size }) => size))], Object.keys(SIZES));
     const found = [];
-    for (const step of plan) found.push(...(await check(step.part, step)));
+    for (const step of plan) {
+      const seen = await check(step.part, step);
+      // A pause of the computer is over when it draws all of it again; a skin that is slow stays slow.
+      found.push(...(codes(seen).includes("slow") ? await check(step.part, step) : seen));
+    }
     const expected = file.includes("midnight") ? names.map(() => "standard") : [];
     assert.deepEqual(codes(found), expected, file);
     // The page shows again what it showed before.

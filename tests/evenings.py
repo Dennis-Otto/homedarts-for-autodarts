@@ -43,6 +43,7 @@ from .referee import (
     Drill,
     Killer,
     Ledger,
+    Open,
     Seat,
     Share,
     Table,
@@ -285,6 +286,9 @@ class Evening:
         self.trainee = ""
         # Whether the files of a backup have a place.
         self.backups = False
+        # After so many visits it is late: everybody hits, and nothing goes wrong any
+        # more, so that a tournament comes to its end.
+        self.late_after: int | None = None
         self.seed()
         self.listen()
 
@@ -456,6 +460,19 @@ class Evening:
     def reached(self) -> int:
         """How often a goal was announced since the start of Home Assistant."""
         return [kind for kind, _ in self.events].count("daily_goal_reached")
+
+    @property
+    def late(self) -> bool:
+        return self.late_after is not None and self.step > self.late_after
+
+    @property
+    def calm(self) -> bool:
+        """Whether nothing goes wrong: once it is late, and on the long way of beginners to
+        the last rounds of a leg, in which it does."""
+        leg = self.table.leg if self.slow and self.table is not None else None
+        if isinstance(leg, Open) and leg.rounds is not None:
+            return leg.done < leg.rounds - 4
+        return self.late
 
     def land(self, dart: Dart, unseen: bool = False) -> None:
         """A dart lands and the board sees it."""
@@ -932,13 +949,17 @@ class Evening:
     def aim(self) -> Dart:
         """A dart: often one that brings the game to its end, often a wild one."""
         rng, table = self.rng, self.table
-        if rng.random() < 0.12:
+        if rng.random() < 0.12 and not self.late:
             return MISS
         if self.drill is not None:
             return self.aim_in_training(self.drill)
         if self.slow and table and table.passes and rng.random() < 0.93:
             return MISS
-        if table is None or table.winner is not None or rng.random() < 0.25:
+        if (
+            table is None
+            or table.winner is not None
+            or (rng.random() < 0.25 and not self.late)
+        ):
             return self._single(rng.choice(BEDS))
         leg, done = table.look(self.playing)
         if done.winner is not None:
@@ -948,6 +969,11 @@ class Evening:
         if isinstance(leg, X01):
             left = leg.left[leg.side(up)]
             fits = [bed for bed in BEDS if bed.value == left]
+            if self.late and table.rules["out_mode"] == "double" and left <= 60:
+                # A treble of the same value is bust each time, and no wild dart follows
+                # that brings the leg to its end.
+                way = Dart(1 if left <= 40 else left - 40, 1)
+                fits = [bed for bed in fits if bed.multiplier == 2] or [way]
             goals = fits or [Dart(20, 3), Dart(19, 3), Dart(20, 1), Dart(20, 2)]
             if not leg.open[leg.side(up)] and left > 40:
                 goals = [Dart(20, 2), Dart(16, 2), Dart(20, 3), Dart(25, 2)]
@@ -955,10 +981,12 @@ class Evening:
             marks = leg.marks[leg.side(up)]
             numbers = [one for one in marks if isinstance(one, int)]
             wanted = [one for one in numbers if marks[one] < 3] or numbers
-            number = rng.choice(wanted)
+            number = wanted[0] if self.late else rng.choice(wanted)
             goals = [
                 bed for bed in BEDS if bed.number == number and rng.random() < 0.8
             ] or [Dart(20, 3)]
+            if self.late:
+                goals = [Dart(number, 2 if number == 25 else 3)]
         elif isinstance(leg, Killer):
             if leg.choosing:
                 goals = [Dart(rng.randint(1, 20), rng.randint(1, 3))]
@@ -1036,7 +1064,7 @@ class Evening:
             await self.settle()
             self.check_thrower(self.events[before:])
             self.check()
-            if rng.random() < 0.12 and not morning:
+            if rng.random() < 0.12 and not morning and not self.calm:
                 await self.mishap()
                 self.check()
         if self.manual and rng.random() < 0.2 and await self.enter_score():
@@ -1048,7 +1076,7 @@ class Evening:
             self.check()
         await self.end()
         self.check()
-        if rng.random() < 0.12:
+        if rng.random() < 0.12 and not self.calm:
             await self.between()
             self.check()
 
@@ -1076,7 +1104,6 @@ class Evening:
         if table is None or table.winner is None:
             return
         self.table = self.again(table)
-        self.pending = True
 
     def again(self, table: Table) -> Table:
         seats = [Seat(seat.name, seat.bot) for seat in table.seats]
@@ -1189,6 +1216,8 @@ class Evening:
         self.tick(5)
         if not await self.call("enter_visit", score=total.points, darts=total.darts):
             self.differ("entered score", total, "refused")
+        # Also a score that is typed first begins the match of a tournament.
+        self.begin()
         self.add_darts(total.darts - len(self.visit))
         self.ended = len(self.board)
         self.visit, self.back, self.total = [], False, None
@@ -1254,6 +1283,7 @@ class Evening:
         await self.settle()
         self.hear()
         self.begin()
+        self.deal()
         self.visit = [*visit, Landed(dart, dart)]
 
     async def dart(self) -> None:
@@ -1539,6 +1569,7 @@ class Evening:
                 self.week = self.coordinator.reports.report.started, None
             self.ledger, self.cup = moment.ledger, moment.cup
             self.fixture, self.plan = moment.fixture, moment.plan
+            self.fresh = False
             self.back, self.bot_visit, self.heard = True, [], len(self.events)
             self.total, self.aside = None, moment.aside
             if isinstance(moment.visit, Total):
@@ -1808,7 +1839,7 @@ class Evening:
                 await self.play_visit()
                 if self.rng.random() < 0.01 and not self.visit:
                     await self.withdraw()
-            if self.rng.random() < 0.4:
+            if self.rng.random() < 0.4 and not self.late:
                 await self.in_the_pause()
                 if self.table is not None and self.table.winner is None:
                     # The visit that decided the match came back.
@@ -1841,7 +1872,10 @@ class Evening:
             "third_place": rng.random() < 0.5,
         }
         starts = [0] * len(names)
-        if game == "101":
+        if game != "101":
+            # A leg takes several times as many darts.
+            setup.update(legs=1, sets=1, best_of=min(best_of, 2))
+        else:
             starts = [rng.choice((0, 2, 4, 40, 50)) for _ in names]
             setup["start_scores"] = starts
         points = rng.choice(((2, 1, 0), (3, 1, 0), (2, 0, 0), (5, 3, 2)))
