@@ -305,6 +305,8 @@ def _forget(hass: HomeAssistant, name: str) -> None:
     _, stay = players(hass)
     if stay is not None and key not in {one.strip().lower() for one in stay}:
         hass.async_create_task(async_forget_name(hass, name))
+        # Nothing at the board tells that the list of names has changed.
+        keep_up(hass)
 
 
 @callback
@@ -1079,15 +1081,16 @@ async def async_keep_packs(hass: HomeAssistant) -> None:
 
 @callback
 def _goes_on(hass: HomeAssistant, pack: str, calls: bool) -> bool:
-    """Whether what a pack gets by itself may go on after a sound: a tap comes first, and
-    what no game needs yet waits for a game and for a new name."""
+    """Whether what a pack gets by itself may go on after a sound: a tap comes first, what no
+    game needs yet waits for a game, and once the players change, all of it begins anew with
+    those of now, as nobody pays for the name of somebody who has left."""
     keeping = hass.data.setdefault(KEEPING, Keeping())
     if _tapped(hass):
         keeping.aside = True
         return False
-    if keeping.leaves == pack:
+    if keeping.leaves == pack or keeping.changed:
         return False
-    return not calls or (_quiet(hass) and not keeping.changed)
+    return not calls or _quiet(hass)
 
 
 @callback

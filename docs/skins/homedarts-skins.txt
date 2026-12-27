@@ -2407,7 +2407,7 @@ const chalk = {
 
 # The state of every game
 
-Each player stands once, in game.players. "= game.players[0]" means: the same object. The evening, and the board and the room where they are the same, stand with the first game alone.
+Each player stands once, in game.players. "= game.players[0]" means: the same object, and "= the match of x01": the same as there, with the players of this game. The evening, and the board and the room where they are the same, stand with the first game alone.
 
 ### x01 (101): the leg won, the darts still in the board
 
@@ -2549,18 +2549,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 
 {
  "scene": "game",
- "match": {
-  "legsToWin": 2,
-  "setsToWin": 1,
-  "leg": 1,
-  "starter": "= game.players[0]",
-  "fresh": false,
-  "stakes": null,
-  "stakesBeds": [],
-  "result": {"decides": "leg", "winners": ["= game.players[0]"], "draw": false, "final": false},
-  "lastLeg": null,
-  "tournament": null
- },
+ "match": "= the match of x01",
  "darts": [
   {"bed": "BULL", "number": 25, "multiplier": 2, "points": 50, "worth": {"value": 2, "unit": "marks", "words": "2 marks"}, "x": 0, "y": 0.2, "dead": false},
   {"bed": "25", "number": 25, "multiplier": 1, "points": 25, "worth": {"value": 1, "unit": "marks", "words": "1 mark"}, "x": 0.1, "y": 0.2, "dead": false}
@@ -2665,7 +2654,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 
 {
  "scene": "game",
- "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
+ "match": "= the match of cut_throat",
  "darts": [],
  "visit": {"id": 3, "points": 0, "scored": null, "marks": 0, "worth": null, "great": 0, "bust": false, "done": false, "events": []},
  "game": {
@@ -2714,7 +2703,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 
 {
  "scene": "game",
- "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
+ "match": "= the match of cut_throat",
  "darts": [
   {"bed": "S15", "number": 15, "multiplier": 1, "points": 15, "worth": {"value": 1, "unit": "marks", "words": "1 mark"}, "x": 0, "y": 0.2, "dead": false},
   {"bed": "S15", "number": 15, "multiplier": 1, "points": 15, "worth": {"value": 1, "unit": "marks", "words": "1 mark"}, "x": 0.1, "y": 0.2, "dead": false},
@@ -2782,7 +2771,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 
 {
  "scene": "game",
- "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
+ "match": "= the match of cut_throat",
  "darts": [
   {"bed": "T9", "number": 9, "multiplier": 3, "points": 27, "worth": {"value": 3, "unit": "marks", "words": "3 marks"}, "x": 0, "y": 0.2, "dead": false}
  ],
@@ -2830,7 +2819,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 
 {
  "scene": "game",
- "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
+ "match": "= the match of cut_throat",
  "darts": [
   {"bed": "S14", "number": 14, "multiplier": 1, "points": 14, "worth": {"value": 1, "unit": "marks", "words": "1 mark"}, "x": 0, "y": 0.2, "dead": false}
  ],
@@ -2947,7 +2936,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 
 {
  "scene": "game",
- "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
+ "match": "= the match of cut_throat",
  "darts": [
   {"bed": "S16", "number": 16, "multiplier": 1, "points": 16, "worth": {"value": 16, "unit": "points", "words": "16"}, "x": 0, "y": 0.2, "dead": false}
  ],
@@ -2997,7 +2986,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 
 {
  "scene": "game",
- "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
+ "match": "= the match of cut_throat",
  "darts": [
   {"bed": "D9", "number": 9, "multiplier": 2, "points": 18, "worth": {"value": 1, "unit": "lives", "words": "1 life"}, "x": 0, "y": 0.2, "dead": false},
   {"bed": "D13", "number": 13, "multiplier": 2, "points": 26, "worth": {"value": 1, "unit": "lives", "words": "1 life"}, "x": 0.1, "y": 0.2, "dead": false}
@@ -3066,7 +3055,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 
 {
  "scene": "game",
- "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
+ "match": "= the match of cut_throat",
  "darts": [
   {"bed": "S17", "number": 17, "multiplier": 1, "points": 17, "worth": {"value": 4, "unit": "strokes", "words": "4 strokes"}, "x": 0, "y": 0.2, "dead": false}
  ],
@@ -3160,7 +3149,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 
 {
  "scene": "game",
- "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
+ "match": "= the match of cut_throat",
  "darts": [
   {"bed": "D2", "number": 2, "multiplier": 2, "points": 4, "worth": {"value": 2, "unit": "runs", "words": "2 runs"}, "x": 0, "y": 0.2, "dead": false}
  ],
@@ -3210,7 +3199,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 
 {
  "scene": "game",
- "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
+ "match": "= the match of cut_throat",
  "darts": [
   {"bed": "S5", "number": 5, "multiplier": 1, "points": 5, "worth": {"value": 5, "unit": "points", "words": "5"}, "x": 0, "y": 0.2, "dead": false}
  ],
@@ -3262,7 +3251,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 
 {
  "scene": "game",
- "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
+ "match": "= the match of cut_throat",
  "darts": [
   {"bed": "S20", "number": 20, "multiplier": 1, "points": 20, "worth": {"value": 0, "unit": "points", "words": "0"}, "x": 0, "y": 0.2, "dead": false}
  ],
@@ -3312,7 +3301,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 
 {
  "scene": "game",
- "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
+ "match": "= the match of cut_throat",
  "darts": [
   {"bed": "S4", "number": 4, "multiplier": 1, "points": 4, "worth": {"value": 1, "unit": "hits", "words": "1 hit"}, "x": 0, "y": 0.2, "dead": false}
  ],
@@ -3361,7 +3350,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 
 {
  "scene": "game",
- "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
+ "match": "= the match of cut_throat",
  "darts": [
   {"bed": "T20", "number": 20, "multiplier": 3, "points": 60, "worth": {"value": 60, "unit": "points", "words": "60"}, "x": 0, "y": 0.2, "dead": false}
  ],

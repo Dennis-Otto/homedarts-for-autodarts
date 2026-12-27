@@ -2,6 +2,7 @@
 as the game begins, all of them come by themselves only where nobody pays, and no name is
 paid twice. No sentence ever reaches ElevenLabs here: its client is a stand-in."""
 
+import asyncio
 import re
 from unittest.mock import patch
 
@@ -301,6 +302,49 @@ async def test_a_new_voice_that_breaks_off_leaves_them_for_a_tap(
     before = await spent(hass)
     await allow(hass, limit=9_000)
     assert not {"Frida", "Emil"} & set(client.texts) and await spent(hass) == before
+
+
+@pytest.mark.parametrize("left", ["deleted", "renamed"])
+@pytest.mark.parametrize("tapped", [False, True])
+async def test_nobody_pays_for_the_name_of_somebody_who_has_left(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    tapped,
+    left,
+):
+    """Somebody deletes a player while the voice learns the name: it ends with the tone that
+    is on its way, and nothing of it stays. A recording that somebody has tapped says what
+    the settings have counted, and the name goes after it."""
+    socket = await hass_ws_client(hass)
+    await record(hass, socket, voice=CLOUD_VOICE, budget=allows(9_000))
+    client.asked.clear()
+    heads = client.heads
+    leaves: list[asyncio.Task] = []
+
+    def second(text: str) -> dict[str, str]:
+        if len(client.texts) == 2:
+            local = board.local
+            leaves.append(
+                hass.async_create_task(
+                    local.async_delete_player("Toni")
+                    if left == "deleted"
+                    else local.async_rename_player("Toni", "Robin")
+                )
+            )
+        return heads(text)
+
+    client.heads = second
+    played(board.local, "Toni")
+    await (record(hass, socket, pack=CLOUD_PACK) if tapped else allow(hass))
+    await asyncio.gather(*leaves)
+    await spoken(hass)
+    said = [text for text in client.texts if "Toni" in text]
+    assert len(said) == (len(TONES) if tapped else 2)
+    names = names_of(board.folder / CLOUD_PACK)
+    assert "toni" not in names and ("robin" in names) == (left == "renamed")
+    assert not list((board.folder / CLOUD_PACK).glob("toni*"))
 
 
 async def test_guests_come_before_the_bot(

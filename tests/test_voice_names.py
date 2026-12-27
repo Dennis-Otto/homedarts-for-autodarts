@@ -223,6 +223,22 @@ async def test_a_deleted_player_leaves_no_name_behind(
     assert kept() == ["Kim"]
 
 
+async def test_a_name_that_is_only_typed_in_goes_with_its_player_at_once(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+):
+    """Also where nothing else has changed at the board: the list of names has."""
+    client = await hass_ws_client(hass)
+    await record(hass, client, voice=VOICE)
+    await keep(hass, client, "Toni")
+    assert "toni" in names_of(board.folder / PACK)
+    played(board.local, "Toni")
+    await board.local.async_delete_player("Toni")
+    await spoken(hass)
+    assert "toni" not in names_of(board.folder / PACK)
+
+
 async def test_each_player_is_told_with_the_boards_that_can_delete_them(
     hass,
     hass_ws_client,
