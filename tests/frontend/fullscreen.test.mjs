@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { $, READY, loadCards, makeHass, mount, settle, window, withLanguage } from "./dom.mjs";
+import { popovers, visibility, wakeLock } from "./fullscreen.mjs";
 
 await loadCards();
 
@@ -54,84 +55,6 @@ function fullscreen(t, { refuse = false } = {}) {
     delete prototype.requestFullscreen;
   });
   return { calls, escape };
-}
-
-// A browser with popovers but without full screen, as an iPad that opens the page from its
-// home screen: a popover lies above everything else on the page.
-function popovers(t) {
-  const shown = new Set();
-  const { prototype } = window.HTMLElement;
-  prototype.showPopover = function showPopover() {
-    shown.add(this);
-  };
-  prototype.hidePopover = function hidePopover() {
-    assert.ok(this.isConnected, "a browser throws for a card that left the page");
-    shown.delete(this);
-  };
-  t.after(() => {
-    delete prototype.showPopover;
-    delete prototype.hidePopover;
-  });
-  return shown;
-}
-
-// The screen wake lock of a browser in a secure context. Each request waits for an
-// answer: grant() gives the lock, refuse() says no, as with the battery saver on.
-function wakeLock(t) {
-  const asked = [];
-  const locks = [];
-  Object.defineProperty(window.navigator, "wakeLock", {
-    configurable: true,
-    value: {
-      request(type) {
-        return new Promise((resolve, reject) => asked.push({ type, resolve, reject }));
-      },
-    },
-  });
-  t.after(() => delete window.navigator.wakeLock);
-  // Only a request without an answer gets one, as in a browser.
-  const waiting = () => {
-    const ask = asked.at(-1);
-    assert.equal(ask.answered, undefined, "the card asked for a lock");
-    ask.answered = true;
-    return ask;
-  };
-  const lock = () => {
-    const sentinel = {
-      type: "screen",
-      released: false,
-      release() {
-        sentinel.released = true;
-        return Promise.resolve();
-      },
-    };
-    locks.push(sentinel);
-    return sentinel;
-  };
-  return {
-    asked,
-    locks,
-    held: () => locks.filter((sentinel) => !sentinel.released).length,
-    grant: async () => {
-      waiting().resolve(lock());
-      await settle();
-    },
-    refuse: async () => {
-      waiting().reject(new window.DOMException("Battery saver", "NotAllowedError"));
-      await settle();
-    },
-  };
-}
-
-// The page goes to the background and comes back, as when the tablet switches apps.
-function visibility(t) {
-  let state = "visible";
-  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
-  t.after(() => delete document.visibilityState);
-  return (next) => {
-    state = next;
-    document.dispatchEvent(new window.Event("visibilitychange"));
-  };
 }
 
 test("the button is there only where the browser offers full screen and the settings want it", (t) => {
@@ -385,12 +308,13 @@ test("without the setting the scoreboard asks for no lock", (t) => {
 test("once, where the browser can't keep the screen on, a hint says how to keep it on", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   fullscreen(t);
-  // Over plain HTTP the browser has no wake lock.
+  // No wake lock, as over plain HTTP, and no video that would hold the screen instead.
   const card = setup();
   const hint = $(card, ".awake-hint");
   // A row of the header, so the grid of the keypad layout keeps its areas.
   assert.equal(hint.parentElement.tagName, "HEADER");
   button(card).click();
+  await settle();
   assert.equal(hint.hidden, false);
   assert.match(hint.textContent, /This browser can't keep the screen on here/);
   const link = hint.querySelector("a");
@@ -406,6 +330,7 @@ test("once, where the browser can't keep the screen on, a hint says how to keep 
   // Leaving full screen takes a hint along that still shows.
   const other = setup();
   button(other).click();
+  await settle();
   assert.equal($(other, ".awake-hint").hidden, false);
   button(other).click();
   assert.equal($(other, ".awake-hint").hidden, true);
@@ -447,6 +372,7 @@ test("the top bar with the button and the hint pass axe-core's WCAG 2.1 A and AA
   window.eval(readFileSync(new URL("../../node_modules/axe-core/axe.min.js", import.meta.url), "utf8"));
   const card = setup();
   button(card).click();
+  await settle();
   const result = await window.axe.run($(card, ".scoreboard"), {
     runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
   });

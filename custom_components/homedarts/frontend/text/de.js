@@ -352,7 +352,7 @@ export default {
   "chosen_over": "Auf der Seite „Ton & Show“ der Anzeigetafel gewählt und stärker als das, was du hier einstellst: {names}.",
   "chosen_back": "Wieder nach dem Dashboard richten",
   "keep_awake": "Bildschirm im Vollbild eingeschaltet lassen",
-  "keep_awake_helper": "Wo der Browser es einer Seite erlaubt: unter einer https://-Adresse, etwa mit Home Assistant Cloud, im Browser wie in der Companion-App.",
+  "keep_awake_helper": "Klappt in Chrome, Edge und Firefox unter jeder Adresse. Safari und alle Browser auf iPhone und iPad können es nur unter einer https://-Adresse, etwa mit Home Assistant Cloud.",
   "fullscreen": "Vollbild",
   "fullscreen_hint": "Die Anzeigetafel allein auf dem ganzen Bildschirm zeigen; die Taste, Escape oder zweimal Tippen beendet das Vollbild",
   "keypad_toggle": "Tastenfeld",

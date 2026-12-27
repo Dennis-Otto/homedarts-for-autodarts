@@ -2017,6 +2017,17 @@ TABLET_LAYOUT = f"""
   }};
 }}
 """
+# What holds the screen on where the browser has no wake lock: one video, silent and out of
+# the way, that plays the only picture of a canvas.
+SCREEN_HELD = """
+() => {
+  const videos = [...document.querySelectorAll('body > video')];
+  return videos.length === 1 && videos.every((video) => !video.paused
+    && video.readyState === 4 && video.muted && video.videoWidth === 2
+    && video.srcObject.getAudioTracks().length === 0
+    && getComputedStyle(video).opacity === '0');
+}
+"""
 # The fitted scoreboard: its height against the screen and its own room, where the
 # start of the new game screen sits, and the pad beside the scores.
 TABLET_FIT = f"""
@@ -2159,9 +2170,8 @@ def tablet_screen(browser: Browser) -> None:
         and pad["top"] < main["bottom"],
         f"The pad is not beside the scores: {fit}",
     )
-    # Full screen: the keypad layout still fills exactly one screen, with the hint of a
-    # browser that can't keep the screen on over plain HTTP in the header, and the button
-    # brings the configured height back.
+    # Full screen: the keypad layout still fills exactly one screen, and the button brings
+    # the configured height back.
     toggle = page.locator(f"{card} .fullscreen-toggle")
 
     def pressed(value: str, message: str) -> None:
@@ -2177,7 +2187,8 @@ def tablet_screen(browser: Browser) -> None:
     from_menu(toggle).click()
     page.wait_for_function("() => !!document.fullscreenElement", timeout=15000)
     pressed("true", "The full-screen button is not pressed in full screen")
-    page.locator(f"{card} header .awake-hint").wait_for(timeout=15000)
+    # Over plain HTTP the browser has no wake lock: a silent video holds the screen on.
+    page.wait_for_function(SCREEN_HELD, timeout=15000)
     fits("The keypad in full screen")
     fills("The keypad in full screen")
     check(
@@ -2188,6 +2199,19 @@ def tablet_screen(browser: Browser) -> None:
     page.wait_for_function("() => !document.fullscreenElement", timeout=15000)
     pressed("false", "The full-screen button stays pressed after full screen")
     fills("The keypad after full screen")
+    check(
+        page.locator("body > video").count() == 0,
+        "The screen is held on after full screen",
+    )
+    # A browser that can't hold it says so in the header, and the layout still fits.
+    page.evaluate("() => { HTMLCanvasElement.prototype.captureStream = undefined; }")
+    from_menu(toggle).click()
+    page.locator(f"{card} header .awake-hint").wait_for(timeout=15000)
+    fits("The keypad in full screen with the hint")
+    fills("The keypad in full screen with the hint")
+    from_menu(toggle).click()
+    page.wait_for_function("() => !document.fullscreenElement", timeout=15000)
+    pressed("false", "The full-screen button stays pressed after the hint")
     page.evaluate(CALL_SERVICE, ["switch", "turn_off", "practice_manual_entry"])
     game_off()
 

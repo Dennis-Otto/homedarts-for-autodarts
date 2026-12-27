@@ -120,6 +120,7 @@ import { idlePanels } from "./idle.js";
 import { loadLooks, LOOK_WAIT, lookAhead, looksSoon, wears } from "./looks.js";
 import { askDarts, closeDresser, DART_CSS, dressButton, keepDart, openDresser } from "./dresser.js";
 import { callerState, celebrationHtml, celebrationOf, factsOf } from "./caller.js";
+import { holdScreen } from "./awake.js";
 import { wakeCaller } from "./caller-voice.js";
 import { CALLER_CSS, CardCaller } from "./card-caller.js";
 import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
@@ -2127,9 +2128,8 @@ export function scoreboardCard(PadCard) {
       if (counts && double) this._toggleFullscreen();
     }
 
-    // While the scoreboard fills the screen, the screen stays on where the browser lets a
-    // page hold it on: over HTTPS, as with Home Assistant Cloud, and in the Companion app.
-    // The browser lets go of it while the page is hidden, so it is held again when the
+    // While the scoreboard fills the screen, the screen stays on, see awake.js. Nobody sees a
+    // hidden page, and the browser lets go of its lock then, so the screen is held again when the
     // page shows.
     _keepAwake = () => {
       const wanted = Boolean(this._fullscreen && this._config.keep_awake);
@@ -2141,14 +2141,9 @@ export function scoreboardCard(PadCard) {
       }
       // Held, or asked for: a lock that the browser let go of is asked for again.
       if (this._awake && !this._awake.lock?.released) return;
-      const wakeLock = window.navigator.wakeLock;
-      if (typeof wakeLock?.request !== "function") {
-        this._awakeHint();
-        return;
-      }
       const hold = { lock: null };
       this._awake = hold;
-      wakeLock.request("screen").then(
+      holdScreen().then(
         (lock) => {
           // Left full screen while the browser answered.
           if (this._awake !== hold) {

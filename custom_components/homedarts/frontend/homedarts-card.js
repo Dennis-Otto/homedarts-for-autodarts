@@ -53,6 +53,7 @@ export * from "./texts.js";
 export * from "./board.js";
 export * from "./entities.js";
 export * from "./page.js";
+export * from "./awake.js";
 export * from "./styles.js";
 export * from "./signs.js";
 export * from "./training.js";

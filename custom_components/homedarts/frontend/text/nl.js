@@ -352,7 +352,7 @@ export default {
   "chosen_over": "Gekozen op de pagina ‘Geluid & show’ van het scorebord en sterker dan wat je hier instelt: {names}.",
   "chosen_back": "Weer het dashboard volgen",
   "keep_awake": "Scherm aan laten bij volledig scherm",
-  "keep_awake_helper": "Waar de browser een pagina dat toestaat: op een https://-adres, zoals met Home Assistant Cloud, in de browser en in de Companion-app.",
+  "keep_awake_helper": "Werkt in Chrome, Edge en Firefox op elk adres. Safari en alle browsers op een iPhone of iPad kunnen het alleen op een https://-adres, zoals met Home Assistant Cloud.",
   "fullscreen": "Volledig scherm",
   "fullscreen_hint": "Toon alleen het scorebord op het hele scherm; de knop, Escape of dubbeltikken sluit het",
   "keypad_toggle": "Toetsenblok",

@@ -352,7 +352,7 @@ export default {
   "chosen_over": "Elegido en la página «Sonido y espectáculo» del marcador y más fuerte que lo que ajustes aquí: {names}.",
   "chosen_back": "Volver a lo que dice el panel",
   "keep_awake": "Mantener la pantalla encendida en pantalla completa",
-  "keep_awake_helper": "Donde el navegador se lo permite a una página: en una dirección https://, como con Home Assistant Cloud, tanto en el navegador como en la app Companion.",
+  "keep_awake_helper": "Funciona en Chrome, Edge y Firefox en cualquier dirección. Safari y todos los navegadores de un iPhone o iPad solo pueden en una dirección https://, como con Home Assistant Cloud.",
   "fullscreen": "Pantalla completa",
   "fullscreen_hint": "Mostrar solo el marcador en toda la pantalla; el botón, Escape o un doble toque la cierra",
   "keypad_toggle": "Teclado",

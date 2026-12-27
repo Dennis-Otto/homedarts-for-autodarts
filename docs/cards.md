@@ -436,7 +436,7 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `show_status` | boolean | `true` | Show the board status |
 | `fullscreen_button` | boolean | `true` | Show the [full-screen button](scoreboard.md#full-screen) in the menu, where the browser offers full screen or can fill the page: the scoreboard alone on the screen, without the browser's bars and Home Assistant's header and sidebar |
 | `menu` | boolean | `true` | [One *Menu* button](scoreboard.md#the-menu-at-the-top) at the top right: it holds *Caller*, *Sound & show* and *Full screen*, and says how the running game is played. *New game* and the keypad stay beside it, one tap away. `false` brings each button back to the top |
-| `keep_awake` | boolean | `true` | Keep the screen on while the scoreboard is in full screen, where the browser allows it: at an `https://` address, in the browser and in the Companion app alike |
+| `keep_awake` | boolean | `true` | Keep the screen on while the scoreboard is in full screen, where the browser allows it: Chrome, Edge and Firefox at every address, Safari only at an `https://` address, see [full screen](scoreboard.md#full-screen) |
 | `sound_button` | boolean | `true` | Show the button [Sound & show](scoreboard.md#sound-and-show) in the menu: one page for the caller, the volume, the mood of the evening, the voice, the sayings, the effects and the look |
 | `caller` | boolean | `false` | Switch the caller on: the screen announces visits, what a player requires, busts and game shots |
 | `call_scores` | boolean | `true` | Call the score of every visit (Cricket: its marks) |

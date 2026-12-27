@@ -36,6 +36,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `board.js` | The dartboard: its geometry, its beds as shapes, its styles and the colours that every card shares |
 | `entities.js` | The options of every card with their defaults, the entities that a card reads, and what those say of the darts, the status of the board and the people behind the players |
 | `page.js` | The page around the cards: light or dark, the overlay of a stream, full screen, the focus and what scrolls |
+| `awake.js` | What [holds the screen on](#how-the-screen-stays-on) in full screen: the wake lock of the browser, or a silent video |
 | `styles.js` | The [building blocks](#ui-building-blocks): shared styles and icons |
 | `training.js`, `form.js`, `games.js` | What the entities tell of the training, of the form of a player and of the game being played |
 | `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, the keypad, the idle mode |
@@ -115,6 +116,20 @@ The page decides what is said and when, as it does for its own sound, and Home A
 - **What a page alone has, it brings:** the sounds of a skin. Home Assistant names them by their hash and keeps them, and a page that hears `unknown_sound` brings them again. Every other sound is a file that ships with the integration, `desk-*.mp3` and `crowd-*.mp3`, and goes by its name.
 - **The words come in any case.** A sound that isn't there 0.4 seconds before the play has to begin is left out (`WITHOUT` in `speaker.js`, `_WITHOUT` in `speakers.py`), and the page hears of it as `missing`.
 - **`DELAYS` in `speakers.py`** says how late a kind of player is until somebody measures it. A better number is a change of one line, with its source in [the table for users](speakers.md#how-late-is-it).
+
+### How the screen stays on
+
+`holdScreen()` in `awake.js` gives the scoreboard in full screen a lock with `released` and `release()`. Browsers have a screen wake lock for that, but only in a secure context, and many people open Home Assistant at an address with `http://`. There the lock is a video that plays, as browsers hold the screen on for one by themselves. Each has rules of its own for which video counts:
+
+| Browser | A video counts when | Where that stands |
+| --- | --- | --- |
+| Chromium | it comes from a `MediaStream`, or it has a sound that isn't muted, or it covers more than a fifth of the page. Older versions, such as 85 to 130, want a `MediaStream` within sight too | `ShouldBeActive()` in `video_wake_lock.cc` |
+| Firefox | it comes from a `MediaStream`, or it has a sound track | `ShouldCreateVideoWakeLock()` in `HTMLVideoElement.cpp` |
+| Safari and WebKit | it has a sound that isn't muted, and it doesn't loop | `shouldDisableSleep()` in `HTMLMediaElement.cpp` |
+
+So the video is the stream of a canvas with a single picture, two pixels wide, see-through and in the corner of the page. The usual trick, a small muted file in a loop, holds nothing in either of the first two. Without a sound track there is nothing to duck, no media session, no media key that could pause it, and no tap that it needs, so it is back by itself after the page was loaded again. A sound would hold the screen of an iPad as well, but it would stop the music of other apps, so Safari gets the hint in place of a video.
+
+The wake lock and the video reach the same place in the system. To see it on Linux, own the name `org.freedesktop.ScreenSaver` on a session bus of D-Bus and write down each `Inhibit` and `UnInhibit`: Chromium says *Blink Wake Lock* for the first and *Video Wake Lock* for the second. Without a desktop, it suspends the screen saver of X11 itself.
 
 ### How a trick is found and shown
 

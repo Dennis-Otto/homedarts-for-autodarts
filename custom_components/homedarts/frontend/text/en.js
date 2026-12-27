@@ -355,7 +355,7 @@ export default {
   "chosen_over": "Chosen on the scoreboard’s page “Sound & show” and stronger than what you set here: {names}.",
   "chosen_back": "Go by the dashboard again",
   "keep_awake": "Keep the screen on in full screen",
-  "keep_awake_helper": "Where the browser lets a page do it: at an https:// address, such as with Home Assistant Cloud, in the browser and in the Companion app alike.",
+  "keep_awake_helper": "Works in Chrome, Edge and Firefox at every address. Safari and every browser on an iPhone or iPad do it only at an https:// address, such as with Home Assistant Cloud.",
   "fullscreen": "Full screen",
   "fullscreen_hint": "Show the scoreboard alone on the whole screen; the button, Escape or a double tap leaves full screen",
   "keypad_toggle": "Keypad",

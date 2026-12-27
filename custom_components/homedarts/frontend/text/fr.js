@@ -352,7 +352,7 @@ export default {
   "chosen_over": "Choisi sur la page « Son et spectacle » du tableau des scores et plus fort que ce que vous réglez ici\u00a0: {names}.",
   "chosen_back": "Revenir au tableau de bord",
   "keep_awake": "Garder l'écran allumé en plein écran",
-  "keep_awake_helper": "Là où le navigateur le permet à une page\u00a0: à une adresse https://, comme avec Home Assistant Cloud, dans le navigateur comme dans l'application Companion.",
+  "keep_awake_helper": "Fonctionne dans Chrome, Edge et Firefox à toute adresse. Safari et tous les navigateurs d'un iPhone ou d'un iPad ne le peuvent qu'à une adresse https://, comme avec Home Assistant Cloud.",
   "fullscreen": "Plein écran",
   "fullscreen_hint": "Afficher le tableau des scores seul sur tout l'écran\u00a0; le bouton, Échap ou un double appui le quitte",
   "keypad_toggle": "Pavé",

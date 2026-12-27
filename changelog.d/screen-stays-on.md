@@ -1,0 +1,3 @@
+### Features
+
+- **The screen stays on during a game at an `http://` address too:** until now, the scoreboard in full screen could keep the screen on only at an address with `https://`, and a kiosk or a tablet went dark in the middle of a match. In Chrome, Edge and Firefox it now stays on at every address, without a setting. The caller and your music sound as before. On an iPhone or iPad, and in Safari, it still takes `https://`, and the scoreboard says so once. What works where, and how a kiosk of your own never goes dark, is in the guide under [Full screen](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#full-screen).
