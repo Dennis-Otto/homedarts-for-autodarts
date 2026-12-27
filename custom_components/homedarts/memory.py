@@ -5,7 +5,9 @@ is proven: by the matches of the last year, which the calendar has anyway, see j
 by who won against whom, see profiles.py, by the bests of the board, see records.py, and by
 the few lines that an evening leaves behind, see Evening.nights. Where two of them disagree,
 where a row could be longer than anybody knows, or where no words for the time fit
-everybody, he says nothing. "Earlier" is always before this evening began.
+everybody, he says nothing. "Earlier" is always before this evening began. A house can have
+more boards than this one, and whoever plays at two of them knows better: what the others
+know adds nothing to what he tells here, but he tells only what is the same with it.
 
 A memory is what is true, whom it is about and what a line can say of it, as everything else
 that the host knows, see host.py. So a dart, a correction and an undo do to it what they do
@@ -13,7 +15,8 @@ to all sayings. He has at most a few of them in an evening, never two in a row, 
 comes back before some evenings are over, unless it has something new to tell.
 
 Who doesn't want to hear of it has a switch, everybody for themselves and all together, and
-an administrator can have him forget all of it. He never says that he leaves something out.
+an administrator can have him forget all of it; for whom he keeps quiet and what he has
+forgotten is the same at every board. He never says that he leaves something out.
 """
 
 from __future__ import annotations
@@ -56,8 +59,13 @@ EARLIER = MEMORIES | {
     *("maximum", "finisher", "winless", "regular", "away"),
 }
 
-# So many matches make a row, evenings one and weeks one, and so many show how it stands.
-IN_A_ROW, EVENINGS, IN_WEEKS, TOGETHER = 3, 3, 4, 5
+# What somebody hears of who has lost, and for how many evenings two players then hear
+# nothing like it: every week the same is no joke any more.
+DEFEATS, PAUSE = frozenset({MET, ROW, STANDS}), 2
+
+# So many matches make a row, evenings one and weeks one, and so many show how it stands. One
+# win alone has no plural.
+IN_A_ROW, EVENINGS, IN_WEEKS, TOGETHER, SEVERAL = 3, 3, 4, 5, 2
 # Whoever loses so often before the first win has waited for it.
 BEFORE = 3
 # A best is worth a word after so long, one that nobody can beat never. And from so many
@@ -72,6 +80,9 @@ SAME_NIGHT = timedelta(hours=12)
 # So long the journal goes back, and so many matches it holds, less a day and one: there, it
 # may have forgotten something.
 REACH, HOLDS = timedelta(days=364), 2999
+# He has forgotten nothing that is still to come: a clock was wrong. What is less than a day
+# ahead can be one that is still late, right after a power failure.
+AHEAD = timedelta(days=1)
 # So many memories in an evening, and so many more for whoever wants to hear a lot.
 AT_MOST = {"sometimes": 3, "often": 5, "always": 5}
 # The drills whose best finish can be higher than that of a match.
@@ -79,13 +90,23 @@ FINISHING = ("checkout", "checkout_121")
 
 
 class Played(NamedTuple):
-    """A match of the journal: when it ended, who played it, by the keys of their names, who
-    of them won it, and whether it was only these, each for themselves."""
+    """A match of the journal: when it ended and on which evening, who played it, by the keys
+    of their names, who of them won it, and whether it was only these, each for themselves."""
 
     ended: datetime
+    day: date
     players: frozenset[str]
     winners: frozenset[str]
     duel: bool
+
+
+class View(NamedTuple):
+    """What some boards of a house know, the first of which is this one: its matches, and
+    those of all of them, both the newest first."""
+
+    boards: tuple[Past, ...]
+    ours: list[Played]
+    played: list[Played]
 
 
 class Duel(NamedTuple):
@@ -162,6 +183,11 @@ class Discretion:
     def guard(self, other: Discretion) -> None:
         """Takes over whatever others chose to be left out of."""
         self.tells = self.tells and other.tells
+        self.joins(other)
+
+    def joins(self, other: Discretion) -> None:
+        """What holds at every board of a house: of whom he says nothing, and what he has
+        forgotten."""
         self.spared = {**other.spared, **self.spared}
         when = [one for one in (self.forgotten, other.forgotten) if one is not None]
         self.forgotten = max(when, default=None)
@@ -185,6 +211,12 @@ class Discretion:
         when = parse_moment(data.get("forgotten"))
         self.forgotten = when if when and when.tzinfo else None
 
+    def catches_up(self, now: datetime) -> None:
+        """Somebody had him forget everything while the clock was ahead, which is right by
+        now: he would remember nothing until then."""
+        if self.forgotten and self.forgotten - now > AHEAD:
+            self.forgotten = now
+
 
 class Past:
     """The evenings before this one, as the board knows them."""
@@ -196,18 +228,19 @@ class Past:
         self.matches: Callable[[], Sequence[dict[str, Any]]] = tuple
         self.profiles: Callable[[], Profiles] = Profiles
         self.bests: Callable[[], Mapping[str, dict[str, Any]]] = dict
+        # The evening at the board, for the other boards of the house, and theirs.
+        self.evening: Callable[[], Evening] = Evening
+        self.elsewhere: Callable[[], Iterable[Past]] = tuple
 
     # -- what there is ---------------------------------------------------------------
 
     def evenings(self, now: datetime) -> int:
         """How many he remembers: the days with a match."""
-        return len(
-            {evening_of(one.ended, now) for one in self._remembered(self._read())}
-        )
+        return len({one.day for one in self._remembered(self._read(now))})
 
-    def _read(self) -> list[Played]:
+    def _read(self, now: datetime) -> list[Played]:
         """The matches, the newest first."""
-        return [_played(entry) for entry in reversed(self.matches())]
+        return [_played(entry, now) for entry in reversed(self.matches())]
 
     def _remembered[Match: (Played, Duel)](
         self, matches: Iterable[Match]
@@ -227,28 +260,64 @@ class Past:
             for key in keys
         )
 
-    def _duels(self, keys: Sequence[str], now: datetime) -> list[Duel]:
+    def _proven(
+        self, tell: Callable[[View], list[Memory | None]], now: datetime
+    ) -> list[Memory]:
+        """What this board can tell, and the whole house in the very same words."""
+        ours, others = self._read(now), [*self.elsewhere()]
+        found = [*filter(None, tell(View((self,), ours, ours)))]
+        if not found or not others:
+            return found
+        theirs = [one for other in others for one in other._read(now)]
+        played = sorted([*ours, *theirs], key=lambda one: one.ended, reverse=True)
+        house = tell(View((self, *others), ours, played))
+        return [memory for memory in found if memory in house]
+
+    def _began(self, evening: Evening, now: datetime) -> datetime | None:
+        """When this evening began, at whichever board; None where it does now."""
+        tonight = (evening, *(other.evening() for other in self.elsewhere()))
+        begun = [one.began for one in tonight if one.began and not one.new(now)]
+        return min(begun, default=None)
+
+    def _duels(self, keys: Sequence[str], now: datetime, view: View) -> list[Duel]:
         """The matches of these two, the newest first, also those that he has to forget: what
-        he tells may not contradict them. With others only those that one of the two won."""
-        played, both = self._read(), frozenset(keys)
-        if not self._sure(keys, played):
+        he tells may not contradict them. With others only those that one of the two won.
+        None from before another board has forgotten some, which has more than it holds."""
+        both = frozenset(keys)
+        if not self._sure(keys, view.ours):
             return []
-        found = []
-        for one in played:
+        found, full = [], _full(view.boards[1:])
+        for one in view.played:
+            if full and one.ended <= full:
+                break
             winners = one.winners & both
             if both <= one.players and (one.duel or len(winners) == 1):
                 winner = min(winners, default="")
-                day = evening_of(one.ended, now)
-                found.append(Duel(one.ended, day, winner, one.duel))
+                found.append(Duel(one.ended, one.day, winner, one.duel))
         return found
 
-    def _wins(self, one: str, other: str) -> tuple[int, int]:
-        """How often each has ever won against the other one, in all games."""
-        profiles = self.profiles()
+    def _wins(
+        self, one: str, other: str, boards: Iterable[Past] = ()
+    ) -> tuple[int, int]:
+        """How often each has ever won against the other one, in all games, at these
+        boards."""
         first, second = sorted((one, other))
         pair = f"{first}\x00{second}"
-        wins = profiles.head_to_head.get(pair, (0, 0))
-        return (wins[0], wins[1]) if one == first else (wins[1], wins[0])
+        each = [
+            board.profiles().head_to_head.get(pair, (0, 0))
+            for board in boards or (self,)
+        ]
+        wins = sum(two[0] for two in each), sum(two[1] for two in each)
+        return wins if one == first else wins[::-1]
+
+    def apart(self, first: str, second: str, now: datetime) -> bool:
+        """Whether no other board of the house knows of a match of these two."""
+        one, two = key_of(first), key_of(second)
+        return all(
+            other._wins(one, two) == (0, 0)
+            and not any({one, two} <= match.players for match in other._read(now))
+            for other in self.elsewhere()
+        )
 
     # -- before a match ----------------------------------------------------------------
 
@@ -257,18 +326,24 @@ class Past:
     ) -> list[Memory]:
         """What there is to tell those who begin a match."""
         people = [seat for seat in seats if not seat.bot]
-        found = self._bests(people, now)
-        found += [self._own(seat, now) for seat in people]
-        new = evening.new(now)
+        alone = self._bests(people, now)
+        alone += [self._own(seat, now) for seat in people]
+        new, began = evening.new(now), self._began(evening, now)
         if new:
-            found += [self._weekly(people, now), self._blank(evening)]
+            alone.append(self._blank(evening))
         keys = _two(seats)
-        if keys and not teams and (duels := self._duels(keys, now)):
-            began = None if new else evening.began
-            earlier = [duel for duel in duels if began is None or duel.ended < began]
-            found += [self._met(keys, earlier, now), self._row(keys, duels)]
-            found.append(self._stands(keys, duels))
-        return [memory for memory in found if memory]
+
+        def tell(view: View) -> list[Memory | None]:
+            found = [self._weekly(people, now, view)] if new else []
+            if keys and not teams and (duels := self._duels(keys, now, view)):
+                earlier = [
+                    duel for duel in duels if began is None or duel.ended < began
+                ]
+                found += [self._met(keys, earlier, now), self._row(keys, duels, view)]
+                found.append(self._stands(keys, duels, view))
+            return found
+
+        return [*filter(None, alone), *self._proven(tell, now)]
 
     def _met(
         self, keys: list[str], earlier: Sequence[Duel], now: datetime
@@ -297,16 +372,21 @@ class Past:
             return Memory(DREW, (1, 2), places, much)
         return Memory(MET, _order(keys, winner), places, much)
 
-    def _row(self, keys: list[str], duels: Sequence[Duel]) -> Memory | None:
+    def _row(self, keys: list[str], duels: Sequence[Duel], view: View) -> Memory | None:
         """One of them has won all of their last matches, on more than one evening."""
         winner = next((duel.winner for duel in duels if duel.alone), "")
-        won = self._in_a_row(keys, duels, winner) if winner else 0
+        won = self._in_a_row(keys, duels, winner, view) if winner else 0
         if not won:
             return None
         return Memory(ROW, _order(keys, winner), {"row": str(won)}, won)
 
     def _in_a_row(
-        self, keys: list[str], duels: Sequence[Duel], winner: str, since: int = 0
+        self,
+        keys: list[str],
+        duels: Sequence[Duel],
+        winner: str,
+        view: View,
+        since: int = 0,
     ) -> int:
         """How many of these matches in a row somebody has won, and not one more that nobody
         knows of any longer; 0 where that is no row over evenings. The other one has won so
@@ -321,11 +401,12 @@ class Past:
         if any(one.winner == loser and one.ended > row[-1].ended for one in duels):
             return 0
         whole = len(row) < len(alone)
-        return (
-            len(row) if whole or self._wins(winner, loser) == (len(row), since) else 0
-        )
+        wins = self._wins(winner, loser, view.boards)
+        return len(row) if whole or wins == (len(row), since) else 0
 
-    def _stands(self, keys: list[str], duels: Sequence[Duel]) -> Memory | None:
+    def _stands(
+        self, keys: list[str], duels: Sequence[Duel], view: View
+    ) -> Memory | None:
         """How often each of them has won, where the matches of the year say the same as the
         profiles: then no team, no third player and no lost year is in it."""
         ahead = _ahead(keys, duels)
@@ -334,9 +415,10 @@ class Past:
         order = _order(keys, ahead)
         behind = keys[order[1] - 1]
         wins, losses = _won(duels, ahead), _won(duels, behind)
-        if (wins, losses) != self._wins(ahead, behind) or wins + losses < TOGETHER:
+        known = self._wins(ahead, behind, view.boards)
+        if (wins, losses) != known or wins + losses < TOGETHER:
             return None
-        if not losses or wins > SAYABLE:
+        if losses < SEVERAL or wins > SAYABLE:
             return None
         return Memory(STANDS, order, {"wins": str(wins), "losses": str(losses)})
 
@@ -354,6 +436,7 @@ class Past:
             others = [one.place + 1 for one in people if one is not seat]
             about = (seat.place + 1, *(others if len(others) == 1 else ()))
             holds = key and key == key_of(finish.get("name") or "")
+            holds = holds and not self._beaten(points, "highest_checkout", *FINISHING)
             if holds and max(drills) <= points < HIGHEST_OUT:
                 found.append(self._old(FINISH, about, points, day, now))
             # Nobody has written down whose visit it is: whoever alone had as many, and that
@@ -364,15 +447,28 @@ class Past:
                 if one.highest_visit == highest
             ]
             theirs = profiles.players[key].highest_on if same == [key] else None
+            if self._beaten(highest, "highest_visit"):
+                continue
             if BIG_VISIT <= highest < MOST_POINTS and _same_day(on, theirs, now):
                 found.append(self._old(VISIT, about, highest, on, now))
         return found
 
+    def _beaten(self, points: float, *kinds: str) -> bool:
+        """Whether another board of the house has a best of these kinds that is as good."""
+        return any(
+            (other.bests().get(kind, {}).get("value") or 0) >= points
+            for other in self.elsewhere()
+            for kind in kinds
+        )
+
     def _own(self, seat: Seat, now: datetime) -> Memory | None:
         """The best visit in the statistics of somebody, which is a while ago."""
-        profiles = self.profiles()
-        profile = profiles.players.get(key_of(seat.name or ""))
+        key = key_of(seat.name or "")
+        profile = self.profiles().players.get(key)
         if profile is None or not GOOD_VISIT <= profile.highest_visit < MOST_POINTS:
+            return None
+        there = [other.profiles().players.get(key) for other in self.elsewhere()]
+        if any(one and one.highest_visit >= profile.highest_visit for one in there):
             return None
         about, points = (seat.place + 1,), profile.highest_visit
         return self._old(OWN, about, points, profile.highest_on, now)
@@ -395,22 +491,24 @@ class Past:
         best = int(points)
         return Memory(what, about, {"best": str(best), "when": when}, best)
 
-    def _weekly(self, people: Sequence[Seat], now: datetime) -> Memory | None:
+    def _weekly(
+        self, people: Sequence[Seat], now: datetime, view: View
+    ) -> Memory | None:
         """Two of those who are here have come on this day of the week for some weeks in a
         row, and on no other one."""
-        today, played = evening_of(now, now), self._read()
+        today = evening_of(now, now)
         hides, forgotten = self._settings.memory.hides, self._settings.memory.forgotten
         keys = [key_of(one.name) for one in people if one.name and not hides(one.name)]
-        keys = [key for key in keys if self._sure([key], played)]
+        keys = [key for key in keys if self._sure([key], view.ours)]
         if today != now.date():
             return None
         # Whoever threw before that is forgotten, or can be.
-        edges = [now - REACH, *([played[-1].ended] if len(played) >= HOLDS else [])]
-        edge = evening_of(max([*edges, *([forgotten] if forgotten else [])]), now)
+        edges = [now - REACH, _full(view.boards), forgotten]
+        edge = evening_of(max(filter(None, edges)), now)
         came: dict[str, set[date]] = {key: set() for key in keys}
-        for one in self._remembered(played):
+        for one in self._remembered(view.played):
             for key in one.players & came.keys():
-                came[key].add(evening_of(one.ended, now))
+                came[key].add(one.day)
         best = 0
         for first, second in combinations(keys, 2):
             days, last = came[first] & came[second], today
@@ -422,13 +520,16 @@ class Past:
         return Memory(WEEKLY, (), {"weeks": str(best)}) if best >= IN_WEEKS else None
 
     def _blank(self, evening: Evening) -> Memory | None:
-        """Nobody has ever played here."""
-        profiles = self.profiles()
-        quiet = evening.last_at is None and not evening.nights
-        if not quiet or self._settings.memory.forgotten:
-            return None
-        played = any(one.matches_played for one in profiles.players.values())
-        return None if played or self.matches() else Memory(BLANK)
+        """Nobody has ever played here, or at another board of the house."""
+        others = [(other, other.evening()) for other in self.elsewhere()]
+        known = self._settings.memory.forgotten or any(
+            tonight.last_at
+            or tonight.nights
+            or board.matches()
+            or any(one.matches_played for one in board.profiles().players.values())
+            for board, tonight in [(self, evening), *others]
+        )
+        return None if known else Memory(BLANK)
 
     # -- after a match and at the end of an evening ------------------------------------
 
@@ -438,21 +539,29 @@ class Past:
         """What the match that is over has changed, which the player in this seat, from 1,
         has won."""
         keys, began = _two(seats), evening.began
-        duels = self._duels(keys, now) if keys and winner and began else []
-        if not duels or not duels[0].alone:
+        if not keys or not winner or began is None:
             return []
         won, lost = keys[winner - 1], keys[2 - winner]
-        if began is None or duels[0].winner != won or duels[0].ended < began:
-            return []
-        order, found = _order(keys, won), []
-        if row := self._in_a_row(keys, duels[1:], lost, 1):
-            found.append(Memory(BROKE, order, {"row": str(row)}, row))
-        known = _won(duels, won), _won(duels, lost)
-        if len(self._remembered(duels)) < len(duels):
+
+        def tell(view: View) -> list[Memory | None]:
+            duels = self._duels(keys, now, view)
+            newest = next(iter(duels), None)
+            if newest is None or not newest.alone:
+                return []
+            if newest.winner != won or newest.ended < began:
+                return []
+            order, found = _order(keys, won), list[Memory | None]()
+            if row := self._in_a_row(keys, duels[1:], lost, view, 1):
+                found.append(Memory(BROKE, order, {"row": str(row)}, row))
+            known = _won(duels, won), _won(duels, lost)
+            if len(self._remembered(duels)) < len(duels):
+                return found
+            ever = self._wins(won, lost, view.boards)
+            if known == ever and known[0] == 1 and known[1] >= BEFORE:
+                found.append(Memory(MAIDEN, order))
             return found
-        if known == self._wins(won, lost) and known[0] == 1 and known[1] >= BEFORE:
-            found.append(Memory(MAIDEN, order))
-        return found
+
+        return self._proven(tell, now)
 
     def good_night(
         self, seats: Sequence[Seat], evening: Evening, now: datetime
@@ -474,10 +583,27 @@ class Past:
             # Or nobody has written down how many there were before.
             return []
         begins = [evening.began or now, *(one for one, _ in row)]
-        won = len(begins)
-        if won < EVENINGS or len({evening_of(one, now) for one in begins}) < won:
+        won, days = len(begins), {evening_of(one, now) for one in begins}
+        if won < EVENINGS or len(days) < won:
+            return []
+        # Whoever wins at another board meanwhile, or on another day, knows better.
+        there = [night for other in self.elsewhere() for night in other._won_by(now)]
+        if any(
+            day >= min(days) and (day not in days or who != best) for day, who in there
+        ):
             return []
         return [Memory(NIGHTS, (seat.place + 1,), {"nights": str(won)}, won)]
+
+    def _won_by(self, now: datetime) -> list[tuple[date, str]]:
+        """Who has won each evening of the board, also the one that is running."""
+        evening = self.evening()
+        nights = [
+            (datetime.fromisoformat(night["began"]), night["won"])
+            for night in evening.nights
+        ]
+        if evening.began and evening.matches:
+            nights.append((evening.began, evening.best()))
+        return [(evening_of(began, now), key_of(won)) for began, won in nights]
 
     # -- which one ---------------------------------------------------------------------
 
@@ -506,29 +632,39 @@ class Past:
         now: datetime,
     ) -> Memory | None:
         """One of them, where somebody wants to hear it."""
-        settings = self._settings
         tonight = () if evening.new(now) else evening.recalled
-        rests = {
-            told for night in evening.before(now) for told in night.get("told", ())
-        }
+        nights = [night.get("told", ()) for night in evening.before(now)]
+        rests = {told for night in nights for told in night}
+        lately = [*tonight, *(told for night in nights[-PAUSE:] for told in night)]
+        sore = {told[2:] for told in lately if told[0] in DEFEATS}
         fitting = []
         for memory in found:
             told = told_of(memory.what, memory.much, memory.about, seats)
             whom = _whom(memory.what, memory.about, seats)
-            hidden = any(settings.memory.hides(name) for name in whom)
-            # Neither children nor somebody who is spared hear how often they have lost.
-            kind = memory.what == ROW and (
-                settings.nice or key_of(whom[-1] or "") in settings.spared
+            hidden = any(self._settings.memory.hides(name) for name in whom)
+            hurts = memory.what in DEFEATS and (
+                told[2:] in sore or self._hurts(memory, whom)
             )
             again = any(_same(told, other) for other in tonight)
-            if not (hidden or kind or again or told in rests):
+            if not (hidden or hurts or again or told in rests):
                 fitting.append(memory)
         if not fitting:
             return None
         return luck.choices(fitting, [WORTH[memory.what] for memory in fitting])[0]
 
+    def _hurts(self, memory: Memory, whom: Sequence[str | None]) -> bool:
+        """Whether whoever wants only the nice ones would hear how often they have lost: no
+        row of defeats, and children and those who are spared only a score that is close."""
+        settings = self._settings
+        spared = [key_of(name or "") in settings.spared for name in whom]
+        if memory.what == ROW:
+            return settings.gentle or spared[-1]
+        if memory.what == MET or not (settings.nice or any(spared)):
+            return False
+        return 2 * int(memory.places["losses"]) < int(memory.places["wins"])
 
-def _played(entry: Mapping[str, Any]) -> Played:
+
+def _played(entry: Mapping[str, Any], now: datetime) -> Played:
     """A match of the journal; the bot, a guest and somebody deleted are nobody, but
     there."""
     players, won = entry["players"], entry["winner"]
@@ -544,9 +680,16 @@ def _played(entry: Mapping[str, Any]) -> Played:
     }
     named = frozenset(key for key in keys if key)
     duel = len(players) == len(named) == 2
-    return Played(
-        datetime.fromisoformat(entry["ended"]), named, frozenset(winners), duel
-    )
+    ended = datetime.fromisoformat(entry["ended"])
+    return Played(ended, evening_of(ended, now), named, frozenset(winners), duel)
+
+
+def _full(boards: Iterable[Past]) -> datetime | None:
+    """Until when one of these boards can have forgotten a match, as it has more than it
+    holds."""
+    full = [every for board in boards if len(every := board.matches()) >= HOLDS]
+    ended = (datetime.fromisoformat(every[0]["ended"]) for every in full)
+    return max(ended, default=None)
 
 
 def _two(seats: Sequence[Seat]) -> list[str]:

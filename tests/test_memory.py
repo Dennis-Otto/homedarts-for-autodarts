@@ -12,7 +12,7 @@ import pytest
 from homeassistant.util import dt as dt_util
 
 from custom_components.homedarts import ago, host
-from custom_components.homedarts.const import LANGUAGES
+from custom_components.homedarts.const import DOMAIN, LANGUAGES
 from custom_components.homedarts.evening import NIGHTS as MOST_NIGHTS
 from custom_components.homedarts.evening import Evening, Seat, key_of
 from custom_components.homedarts.games import BoardGames
@@ -21,6 +21,7 @@ from custom_components.homedarts.memory import (
     BLANK,
     BROKE,
     DREW,
+    EARLIER,
     FINISH,
     MAIDEN,
     MET,
@@ -36,12 +37,19 @@ from custom_components.homedarts.memory import (
     Past,
 )
 from custom_components.homedarts.moments import stamp
-from custom_components.homedarts.moods import Feeling
+from custom_components.homedarts.moods import Feeling, Mood
 from custom_components.homedarts.pack_calls import _sayings, pack_calls
 from custom_components.homedarts.profiles import Profile, Profiles
-from custom_components.homedarts.sayings import PLACES, SAYINGS, Settings
+from custom_components.homedarts.sayings import (
+    CHEEK,
+    EVERY,
+    PLACES,
+    SAYINGS,
+    Settings,
+)
 
 from .local_helpers import board, setup_local
+from .test_manual_board import setup_manual
 from .test_moods import messages
 from .test_random_memories import Calendar
 
@@ -628,6 +636,7 @@ ALL = [
 
 def test_the_rarest_one_comes_first():
     board, luck = Board(), Luck()
+    board.settings.cheek = "cheeky"
     assert board.past.choose(ALL, (KIM, ALEX), board.evening, luck, NOW) == ALL[0]
     assert luck.saw == {memory.what: WORTH[memory.what] for memory in ALL}
     assert choose(board) is None
@@ -635,29 +644,76 @@ def test_the_rarest_one_comes_first():
 
 def test_the_same_one_rests_unless_it_has_something_new():
     board = Board()
-    told = [("row", 3, "alex", "kim")]
-    row = Memory(ROW, (1, 2), {}, 3)
+    board.settings.cheek = "cheeky"
+    told = [("broke", 3, "alex", "kim")]
+    broke = Memory(BROKE, (1, 2), {}, 3)
     # On this evening, whatever the number, and on the last four with the same one.
     board.evening.begin(NOW)
     board.evening.recalled = (*told,)
-    assert choose(board, row) is None
-    assert choose(board, Memory(ROW, (1, 2), {}, 4)) is None
-    assert choose(board, row, seats=(KIM, SAM._replace(place=1))) == row
+    assert choose(board, broke) is None
+    assert choose(board, Memory(BROKE, (1, 2), {}, 4)) is None
+    assert choose(board, broke, seats=(KIM, SAM._replace(place=1))) == broke
     board.evening.recalled = ()
     board.evening.nights = ({"began": "", "won": "", "told": (*told,)},)
-    assert choose(board, row) is None
-    assert choose(board, Memory(ROW, (1, 2), {}, 4)).much == 4
+    assert choose(board, broke) is None
+    assert choose(board, Memory(BROKE, (1, 2), {}, 4)).much == 4
+
+
+@pytest.mark.parametrize("before", [MET, ROW, STANDS])
+@pytest.mark.parametrize("now", [MET, ROW, STANDS])
+def test_whoever_loses_every_week_hears_of_it_now_and_then(before, now):
+    """After one of them, the same two have two evenings without, whatever the number is and
+    whoever has won: what is new every week is no joke any more."""
+    board = Board()
+    board.settings.cheek = "cheeky"
+    told, quiet = ((before, 3, "alex", "kim"),), {"began": "", "won": ""}
+    fresh = Memory(now, (2, 1), {}, 4)
+    board.evening.begin(NOW)
+    board.evening.recalled = told
+    assert choose(board, fresh) is None
+    # Others are somebody else, and good news are welcome at any time.
+    assert choose(board, fresh, seats=(KIM, SAM._replace(place=1))) == fresh
+    assert choose(board, Memory(BROKE, (1, 2), {}, 4)) is not None
+    board.evening.recalled = ()
+    for since, tells in ((0, False), (1, False), (2, True)):
+        nights = ({**quiet, "told": told}, *[{**quiet, "told": ()}] * since)
+        board.evening.nights = nights
+        assert (choose(board, fresh) is not None) == tells, since
 
 
 def test_nobody_hears_how_often_they_lost_who_wants_no_teasing():
     board = Board()
+    board.settings.cheek = "cheeky"
     row = Memory(ROW, (1, 2), {}, 3)
+    assert choose(board, row) == row
     board.settings.spare("Alex", True)
     assert choose(board, row) is None
     assert choose(board, Memory(ROW, (2, 1), {}, 3)) is not None
     board = Board()
-    board.settings.children = True
+    board.settings.cheek, board.settings.children = "unfiltered", True
     assert choose(board, row, ALL[0]) == ALL[0]
+    # And nobody where he is nice to everybody.
+    board = Board()
+    assert board.settings.cheek == "nice"
+    assert choose(board, row, ALL[0]) == ALL[0]
+
+
+@pytest.mark.parametrize("minds", ["children", "Kim", "Alex"])
+def test_how_it_stands_is_for_children_only_where_it_is_close(minds):
+    board = Board()
+
+    def stands(wins, losses):
+        places = {"wins": str(wins), "losses": str(losses)}
+        return choose(board, Memory(STANDS, (1, 2), places))
+
+    assert stands(12, 2) is not None
+    if minds == "children":
+        board.settings.children = True
+    else:
+        board.settings.spare(minds, True)
+    assert stands(12, 2) is None
+    assert stands(7, 3) is None
+    assert stands(6, 3) is not None
 
 
 @pytest.mark.parametrize(
@@ -686,6 +742,7 @@ def test_so_many_in_an_evening_and_never_two_in_a_row(often, most):
 
 def test_a_switch_for_everybody_and_one_for_each():
     board = Board()
+    board.settings.cheek = "cheeky"
     memory, both = board.settings.memory, {memory.what for memory in ALL}
     memory.spare("alex", True)
     assert memory.hides("Alex") and not memory.hides("Kim") and not memory.hides(None)
@@ -712,8 +769,8 @@ def test_whoever_comes_every_week_and_wants_no_word_of_it():
 @pytest.mark.parametrize("what", [MET, ROW, STANDS, WEEKLY, OWN, FINISH, NIGHTS])
 def test_what_he_had_to_forget_never_comes_back(what):
     """Everything is there one moment before, and gone with the switch."""
-    matches = [*in_a_row(7, 14, 21), days_ago(28, won=2), days_ago(35)]
-    board = Board(*matches, bests={"highest_checkout": best(100)})
+    lost = [days_ago(days, won=2) for days in (28, 29)]
+    board = Board(*in_a_row(7, 14, 21), *lost, bests={"highest_checkout": best(100)})
     kim = board.profiles.players["kim"]
     kim.highest_visit, kim.highest_on = 90, (NOW - timedelta(days=30)).isoformat()
     board.evening.best = lambda: "Kim"
@@ -824,6 +881,20 @@ def test_broken_switches_are_new_ones(saved):
     assert memory == Discretion()
 
 
+@pytest.mark.parametrize(
+    ("ahead", "back"),
+    [(timedelta(days=900), True), (timedelta(hours=2), False), (-timedelta(1), False)],
+)
+def test_he_forgot_while_the_clock_was_ahead(freezer, ahead, back):
+    """Until then he would remember nothing at all. A clock that is a little late right after
+    a power failure takes nothing back."""
+    freezer.move_to(NOW)
+    games = BoardGames(Calendar(), NOW, Luck())
+    games.sayings.memory.forgotten = NOW + ahead
+    games.restore(json.loads(json.dumps(games.stored())), NOW)
+    assert games.sayings.memory.forgotten == (NOW if back else NOW + ahead)
+
+
 def test_two_boards_of_a_tournament_guard_whatever_either_of_them_does():
     one = Discretion(spared={"kim": "Kim"}, forgotten=NOW)
     other = Discretion(tells=False, spared={"sam": "Sam"})
@@ -837,17 +908,218 @@ def test_two_boards_of_a_tournament_guard_whatever_either_of_them_does():
     assert fresh == Discretion()
 
 
+# -- more than one board in a house ---------------------------------------------------------
+
+
+def house(*boards):
+    """Boards that know of each other."""
+    for one in boards:
+        one.past.evening = lambda one=one: one.evening
+        others = [other.past for other in boards if other is not one]
+        one.past.elsewhere = lambda others=others: others
+    return boards
+
+
+@pytest.mark.parametrize(
+    ("there", "told"),
+    [
+        # Nobody played there, or only others.
+        ((), {MET, ROW, STANDS}),
+        ((days_ago(7, "Kim", "Sam"),), {MET, ROW, STANDS}),
+        # The other one won there, on that very evening: they met more often than this
+        # board knows, and it stands otherwise.
+        ((days_ago(7, won=2),), set()),
+        # So they did where the same one won, and nobody can say how often in a row.
+        ((days_ago(7),), {MET}),
+        # A later evening is their last one, and none to speak of here.
+        ((days_ago(3, won=2),), set()),
+        # They have a row for all that is known, but not how it stands.
+        ((days_ago(200, won=2),), {MET, ROW}),
+    ],
+)
+def test_he_tells_what_is_the_same_at_every_board_of_the_house(there, told):
+    ours = [*in_a_row(7, 14, 15, 16), days_ago(100, won=2), days_ago(101, won=2)]
+    here, _ = house(Board(*ours), Board(*there))
+    assert here.before().keys() & {MET, DREW, ROW, STANDS} == told
+
+
+def test_a_row_that_never_broke_here_may_have_broken_elsewhere():
+    """The calendar of the other board has forgotten it, and its statistics have not."""
+    here, there = house(Board(*in_a_row(7, 14, 15)), Board())
+    assert ROW in here.before()
+    there.beats("alex", "kim")
+    assert here.before().keys() & {MET, ROW, STANDS} == {MET}
+
+
+def test_what_another_board_may_have_forgotten(monkeypatch):
+    """Its calendar is full, and begins after the evening of which he would tell."""
+    here, there = house(
+        Board(*in_a_row(21, 28), days_ago(35, won=2)),
+        Board(*(days_ago(days, "Sam", "Lea") for days in (1, 2, 3, 4))),
+    )
+    assert MET in here.before()
+    monkeypatch.setattr("custom_components.homedarts.memory.HOLDS", 4)
+    assert MET not in here.before()
+    there.matches = there.matches[1:]
+    assert MET in here.before()
+
+
+def test_the_evening_begins_at_the_first_board_of_the_house():
+    """They play here now and have played there an hour ago: that was no earlier evening."""
+    here, there = house(Board(days_ago(7)), Board(match(NOW - timedelta(hours=1))))
+    there.evening.begin(NOW - timedelta(hours=2))
+    there.evening.last_at = NOW - timedelta(hours=1)
+    assert here.before()[MET].places == {"when": "week"}
+    # An evening of yesterday is over.
+    there.evening.last_at = there.evening.began = NOW - timedelta(days=1)
+    assert MET not in here.before()
+
+
+def test_every_week_is_every_week_at_all_boards():
+    weeks = [days_ago(7 * week) for week in range(1, 6)]
+    here, there = house(Board(*weeks), Board(*weeks))
+    # The same evenings, at two boards.
+    assert here.before()[WEEKLY].places == {"weeks": "6"}
+    # On another day as well, or for longer than this board knows.
+    for day in (10, 42):
+        here, there = house(Board(*weeks), Board(days_ago(day)))
+        assert WEEKLY not in here.before(), day
+    there.matches = []
+    assert WEEKLY in here.before()
+
+
+def test_a_first_evening_is_the_first_one_of_the_house():
+    here, there = house(Board(), Board())
+    assert BLANK in here.before()
+    there.evening.last_at = NOW - timedelta(minutes=5)
+    assert here.before() == {}
+    there.evening.last_at = None
+    there.profiles.players["sam"] = Profile("Sam", matches_played=1)
+    assert here.before() == {}
+    here, there = house(Board(), Board(days_ago(7, "Sam", None)))
+    assert here.before() == {}
+
+
+@pytest.mark.parametrize(
+    ("kind", "points", "told"),
+    [
+        ("highest_visit", 100, {VISIT, OWN, FINISH}),
+        ("highest_visit", 140, {OWN, FINISH}),
+        ("highest_checkout", 99, {VISIT, OWN, FINISH}),
+        ("highest_checkout", 100, {VISIT, OWN}),
+        ("checkout_121", 121, {VISIT, OWN}),
+    ],
+)
+def test_a_best_is_the_best_of_the_house(kind, points, told):
+    ours = {"highest_visit": best(140), "highest_checkout": best(100)}
+    here, _ = house(
+        Board(bests=ours), Board(bests={kind: {"value": points, "date": None}})
+    )
+    long_ago = best(140)["date"]
+    here.profiles.players["kim"] = Profile(
+        "Kim", highest_visit=140, highest_on=long_ago
+    )
+    assert here.before().keys() & {VISIT, OWN, FINISH} == told
+
+
+@pytest.mark.parametrize(("points", "told"), [(100, True), (140, False), (180, False)])
+def test_the_best_of_somebody_is_so_at_every_board(points, told):
+    here, there = house(Board(), Board())
+    long_ago = best(140)["date"]
+    here.profiles.players["kim"] = Profile(
+        "Kim", highest_visit=140, highest_on=long_ago
+    )
+    there.profiles.players["kim"] = Profile("Kim", highest_visit=points)
+    assert (OWN in here.before()) == told
+
+
+def test_what_a_match_ends_is_so_at_every_board():
+    """A row of three breaks, and it is the very first win, unless they played there."""
+    ours = [*in_a_row(7, 14, 15, won=2), match(NOW)]
+    here, there = house(Board(*ours), Board())
+    assert here.after().keys() == {BROKE, MAIDEN}
+    there.beats("kim", "alex")
+    assert here.after().keys() == set()
+    here, _ = house(Board(*ours), Board(days_ago(7)))
+    assert here.after() == {}
+    here, _ = house(Board(*ours), Board(days_ago(7, won=2)))
+    assert here.after().keys() == {MAIDEN}
+
+
+@pytest.mark.parametrize(
+    ("there", "told"),
+    [
+        ((), True),
+        # The same one won there on the same day, or nobody plays there tonight.
+        (nights("Kim"), True),
+        # Somebody else did, or on a day that this board knows nothing of.
+        (nights("Alex"), False),
+        (nights("Kim", first=0)[:1], True),
+        (nights("Sam", first=5), True),
+    ],
+)
+def test_somebody_who_wins_every_evening_does_so_at_every_board(there, told):
+    here, other = house(Board(), Board())
+    here.evening.best = lambda: "Kim"
+    here.evening.began = NOW - timedelta(hours=2)
+    here.evening.nights = nights("Kim", "Kim", "Alex")
+    other.evening.nights = there
+    good = here.past.good_night((KIM, ALEX), here.evening, NOW)
+    assert bool(good) == told
+    # And tonight as well, where somebody has won a match by now.
+    other.evening.nights = ()
+    other.evening.best, other.evening.began = lambda: "Alex", NOW
+    assert here.past.good_night((KIM, ALEX), here.evening, NOW)
+    other.evening.matches = 1
+    assert here.past.good_night((KIM, ALEX), here.evening, NOW) == []
+
+
+def test_an_evening_between_two_of_a_row_was_elsewhere():
+    here, there = house(Board(), Board())
+    here.evening.best = lambda: "Kim"
+    here.evening.began = NOW - timedelta(hours=2)
+    here.evening.nights = nights("Kim", "", "Kim", "Alex")[:2] + nights("Kim")
+    assert here.past.good_night((KIM, ALEX), here.evening, NOW)
+    there.evening.nights = nights("", "Kim")[:1]
+    assert here.past.good_night((KIM, ALEX), here.evening, NOW) == []
+
+
+def test_two_who_met_at_another_board_are_no_strangers():
+    here, there = house(Board(), Board())
+    assert here.past.apart("Kim", "Alex", NOW)
+    there.beats("alex", "kim")
+    assert not here.past.apart("KIM", "Alex", NOW)
+    # A draw is only in the calendar.
+    here, there = house(Board(), Board(days_ago(7, won=0)))
+    assert not here.past.apart("Kim", "Alex", NOW)
+    assert here.past.apart("Kim", "Sam", NOW)
+    seats = (KIM, ALEX)
+    party = SimpleNamespace(evening=Evening(), settings=here.settings, past=here.past)
+    party.again = lambda seats: False
+    known = SimpleNamespace(
+        seasoned=lambda name: True,
+        strangers=lambda one, other: True,
+        unknown=lambda name: False,
+    )
+    assert "never" not in host.opening(seats, party, known, NOW)
+    party.past.elsewhere = tuple
+    assert "never" in host.opening(seats, party, known, NOW)
+
+
 # -- the lines ------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_every_memory_has_words_for_everybody(language):
-    """In each language, and one that is nice: whoever hears nothing else gets it, too."""
+    """In each language, and one that is nice: whoever hears nothing else gets it, too. But
+    nobody hears of a row of defeats who wants only those, and no voice records it for
+    them."""
     for moment, memories in host.RECALLS.items():
         lines = SAYINGS[language][moment]
         for what in memories:
             own = [line for line in lines if what in line.when.split()]
-            assert any(line.cheek == "nice" for line in own), (language, moment, what)
+            nice = any(line.cheek == "nice" for line in own)
+            assert own and nice == (what != ROW), (language, moment, what)
     assert set().union(*host.RECALLS.values()) == set(WORTH)
 
 
@@ -902,6 +1174,12 @@ def test_an_evening_leaves_a_few_lines_behind():
     evening.begin(later + timedelta(days=365))
     evening.matches = 1
     assert len(evening.before(later + timedelta(days=500))) == 1
+    evening.nights, evening.champion = nights("Kim", "Sam"), "Kim"
+    evening.forget_nights(NOW - timedelta(days=2))
+    assert (evening.nights, evening.champion) == (nights("Kim"), "Kim")
+    evening.forget_nights(NOW - timedelta(days=1))
+    assert (evening.nights, evening.champion) == ((), "")
+    evening.nights, evening.champion = nights("Kim"), "Kim"
     evening.forget_nights()
     assert (evening.nights, evening.champion) == ((), "")
 
@@ -999,8 +1277,12 @@ def test_a_deleted_player_leaves_matches_of_nobody():
     fresh = TrainingJournal()
     fresh.restore(json.loads(json.dumps(journal.stored())))
     assert [one.get("deleted") for one in fresh.matches[0]["players"]] == [True, None]
-    # Whoever gets another name takes only their own matches along.
-    assert fresh.matches[0]["players"][0]["name"] == "Kim"
+    # Whoever has this name now and gets another one takes only their own matches along.
+    fresh.matches.append({**match(NOW), "game": 501})
+    assert fresh.rename("Kim", "Lea")
+    names = [[one["name"] for one in entry["players"]] for entry in fresh.matches]
+    assert names == [["Kim", "Alex"], ["Sam", None], ["Lea", "Alex"]]
+    assert not fresh.rename("Kim", "Bea")
 
 
 @pytest.mark.parametrize(
@@ -1025,14 +1307,39 @@ def test_the_best_visit_of_two_who_are_one(ours, theirs, day):
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_a_voice_has_a_sound_for_each_time(language):
-    """With a comma, as the sentence goes on, and only where it has sayings."""
-    calls = {call.file: call for call in _sayings(language, "nice")}
+    """With a comma, as the sentence goes on, and only where it has sayings: a calm one, and
+    a lively one for the lines that tease or cheer, where its voice knows the difference."""
+    calls = {call.file: call for call in _sayings(language, "nice", moody=True)}
+    plain = {call.file: call for call in _sayings(language, "nice", moody=False)}
     for key, words in ago.WORDS[language].items():
-        assert calls[f"when_{key}"].text == f"{words},"
+        calm, lively = calls[f"when_{key}"], calls[f"when_{key}_warm"]
+        assert calm.text == lively.text == f"{words},"
+        assert (calm.mood, lively.mood) == (Mood.CALM, Mood.HAPPY)
+        assert plain[f"when_{key}"] == calm
+    assert calls.keys() - plain.keys() == {
+        f"when_{key}_warm" for key in ago.WORDS[language]
+    }
     say = messages(language)
     assert "when_week" not in {
         call.file for call in pack_calls(say, language, Feeling.LIVELY)
     }
+
+
+@pytest.mark.parametrize("cheek", CHEEK)
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_voice_that_stops_halfway_has_the_times_before_their_lines(language, cheek):
+    """Without them, those lines are paid for and never heard."""
+    files = [call.file for call in _sayings(language, cheek, moody=True)]
+    times = [place for place, file in enumerate(files) if file.startswith("when_")]
+    assert len(times) == 2 * len(ago.KEYS)
+    asks = [
+        place
+        for place, file in enumerate(files)
+        if "{when}" in getattr(EVERY.get(file[4:].rpartition("_")[0]), "say", "")
+    ]
+    assert max(times) + 1 == min(asks)
+    # And the most useful ones of all others come first all the same.
+    assert files[0].startswith("say_") and min(times) > 100
 
 
 async def test_whoever_forgets_can_take_no_visit_back(hass, aioclient_mock):
@@ -1089,6 +1396,153 @@ async def test_what_he_told_goes_with_the_switch(hass, aioclient_mock, freezer):
     assert told() == []
 
 
+async def test_two_boards_of_a_house_know_of_each_other(
+    hass, aioclient_mock, hass_ws_client, device_registry
+):
+    """At one of them, Alex was better on that evening, at the other one Kim: neither says
+    who has won. And what one of them has to forget, the other one does as well."""
+    entry = await setup_local(hass, aioclient_mock)
+    here, there = (one.runtime_data.local for one in (entry, await setup_manual(hass)))
+    week = dt_util.now() - timedelta(days=7)
+
+    def seen(local, *matches):
+        entries = [{**one, "game": 501} for one in matches]
+        local.reports.journal.restore({"matches": entries})
+        for name in ("Kim", "Alex"):
+            profile = Profile(name, matches_played=len(matches))
+            local.games.practice.profiles.players[name.casefold()] = profile
+
+    async def told() -> list[str]:
+        await there.async_start_game(501, names=["Kim", "Alex"])
+        facts = there.games.practice.facts.told
+        found = [one["memory"][0] for one in facts if "memory" in one]
+        there.games.practice.facts.told = ()
+        return found
+
+    seen(there, match(week))
+    await there.async_set_sayings(often="always", banned=dict.fromkeys(OTHERS, True))
+    assert await told() == [MET]
+    earlier = [match(week - timedelta(minutes=20 * one), won=2) for one in (1, 2, 3)]
+    seen(here, *earlier)
+    assert await told() == []
+    seen(here, *(match(week - timedelta(minutes=20 * one)) for one in (1, 2, 3)))
+    assert await told() == [MET]
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, here.board_id), entry.entry_id
+    )
+    client = await hass_ws_client(hass)
+    for change in ({"silent": {"Kim": True}}, {"silent": {"Kim": False}}):
+        message = {"type": "homedarts/set_sayings", "device_id": device.id, **change}
+        await client.send_json_auto_id(message)
+        assert (await client.receive_json())["success"]
+        assert await told() == ([] if change["silent"]["Kim"] else [MET])
+    there.games.practice.evening.nights = nights("Kim")
+    await client.send_json_auto_id({**message, "forget": True})
+    assert (await client.receive_json())["success"]
+    assert await told() == []
+    assert there.games.practice.evening.nights == ()
+
+
+def test_whoever_walks_on_is_known_for_nothing_that_he_had_to_forget(freezer):
+    """Not for what is in the statistics either, as that is from before."""
+    freezer.move_to(NOW)
+    tonight = Tonight(freezer)
+    practice = tonight.practice
+    practice.sayings.settings.banned = set()
+    for name, won in (("Kim", 60), ("Alex", 0)):
+        practice.profiles.players[key_of(name)] = Profile(
+            name,
+            matches_played=60,
+            matches_won=won,
+            highest_visit=180,
+            highest_checkout=120,
+            last_played=(NOW - timedelta(days=20)).isoformat(),
+        )
+
+    def known() -> set[str]:
+        walks = [
+            walk
+            for visit in range(60)
+            for walk in host.walk_ons(
+                *(practice.sayings, practice.profiles, (KIM, ALEX), visit, NOW)
+            )
+        ]
+        lines = [line for walk in walks for line in walk["say"].values()]
+        return host.asked_for(lines) & EARLIER
+
+    assert {"maximum", "finisher", "winless", "regular"} <= known()
+    tonight.games.forget_evenings(NOW)
+    assert known() == set()
+    # Who has won since then is no secret.
+    practice.evening.nights = (
+        {"began": stamp(NOW + timedelta(hours=1)), "won": "Kim"},
+    )
+    practice.evening.began = practice.evening.last_at = None
+    practice.evening.champion = "Kim"
+    assert known() == {"champion"}
+
+
+def lines_of(told: dict) -> set[str]:
+    return host.asked_for(told["say"].values())
+
+
+def test_a_voice_of_before_has_something_to_say_as_well(freezer):
+    """What he would have said without a memory comes along, for a voice that was recorded
+    before he remembered anything."""
+    tonight = Tonight(freezer)
+    tonight.games.sayings.banned = set()
+    tonight.practice.profiles.players["kim"].matches_played = 40
+    tonight.begins()
+    [told] = [one for one in tonight.practice.facts.told if "memory" in one]
+    other = told["instead"]
+    assert lines_of(told) & WORTH.keys() and not lines_of(other) & WORTH.keys()
+    assert other["say"].keys() == set(LANGUAGES)
+    assert other.keys() <= {"seat", "other", "teases", "places", "say"}
+    # It is the very one that he says where he may tell nothing.
+    quiet = Tonight(freezer)
+    quiet.games.sayings.banned = set()
+    quiet.games.sayings.memory.tells = False
+    quiet.practice.profiles.players["kim"].matches_played = 40
+    quiet.begins()
+    [plain] = [one for one in quiet.practice.facts.told if one["type"] == "saying"]
+    assert plain["say"] == other["say"] and "instead" not in plain
+    # Nobody has heard it but there, so nobody can answer it either; a bot waits for both.
+    evening = tonight.practice.evening
+    tonight.throws(*[("T1", 1, 3)] * 3)
+    assert set(told["say"].values()) <= evening.said.keys()
+    assert evening.said.keys().isdisjoint(other["say"].values())
+    longest = max((*told["say"].values(), *other["say"].values()), key=length)
+    assert host.takes(host.either(told)) == host.takes([longest])
+    # And it goes with a level or a ban as any other.
+    allows = tonight.practice.sayings.allows
+    assert allows(told, (KIM, ALEX), ())
+    tonight.games.sayings.ban(other["say"]["de"], True)
+    assert not allows(told, (KIM, ALEX), ())
+
+
+def length(line: str) -> int:
+    return len(EVERY[line].say)
+
+
+def test_whoever_leaves_takes_only_their_own_lines_along(freezer):
+    """What he says of somebody else stays, with the seats that moved up."""
+    tonight = Tonight(freezer)
+    tonight.games.start_game(501, names=["Sam", "Kim", "Alex"])
+    facts = tonight.practice.facts
+    entry = {"id": 1, "visit": tonight.practice.visit_id, "type": "saying"}
+    say = {"say": {}, "teases": False}
+
+    def left(seat: int, other: dict) -> dict:
+        facts.told = ({**entry, **say, "seat": 3, "instead": {**say, **other}},)
+        facts.leave(seat, 0)
+        [told] = facts.told
+        assert told["seat"] == 2
+        return told.get("instead")
+
+    assert left(1, {"seat": 2, "other": 3}) == {**say, "seat": 1, "other": 2}
+    assert left(2, {"seat": 1, "other": 2}) is None
+
+
 class Tonight:
     """A board on the evening after another one, at which Kim and Alex begin a match, and
     where the host has nothing else to say."""
@@ -1101,6 +1555,7 @@ class Tonight:
         reports.follow(self.games)
         reports.journal.matches = [days_ago(7)]
         self.practice, self.data = self.games.practice, {}
+        self.practice.tricks.seed = 7
         self.games.sayings.often = "always"
         self.games.sayings.banned = set(OTHERS)
         for name in ("Kim", "Alex"):

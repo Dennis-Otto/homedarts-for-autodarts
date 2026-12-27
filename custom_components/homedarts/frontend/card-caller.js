@@ -781,13 +781,16 @@ export class CardCaller {
     const { call_sayings: wanted, teasing } = this.config;
     followConnection(this.card._hass.connection);
     const told = wanted && typeof this.card._hass.callWS === "function" && sayingOf(news, this.card._hass.states);
-    if (!told || (told.teases && teasing === false)) return null;
+    // What he remembers of an earlier evening comes with what he would have said without it: for whoever wants
+    // no teasing, and for a voice from before he remembered anything, see wordsOf().
+    const [first, instead] = [told, told?.instead].filter((one) => one && !(one.teases && teasing === false));
+    if (!first) return null;
     // Whoever corrects a dart or sets up a game is there.
     if (ASKING.includes(told.moment) && (this.card._pick || this.card._lobby)) return null;
     const kind = OPENING.includes(told.moment) ? "opening" : "saying";
     const nameOf = (seat) => seats.find(({ player }) => player === seat)?.name ?? "";
     const stays = STAYING.includes(told.moment);
-    const who = { name: nameOf(told.seat), other: nameOf(told.other), ...told.places };
+    const line = ({ say, seat, other, places }) => ({ say, who: { name: nameOf(seat), other: nameOf(other), ...places } });
     // Whoever wants no teasing walks on with the name alone, and whoever has gone home since doesn't.
     const walks = (this.shows ? (told.walks ?? []) : [])
       .map(({ seat, say, teases, here, nick, brief }, index) => ({
@@ -799,25 +802,33 @@ export class CardCaller {
         say: teases && teasing === false ? {} : say,
       }))
       .filter(({ player }) => player);
-    return { kind, stays, say: told.say, who, fact: told.id, walks };
+    return { kind, stays, ...line(first), instead: instead && line(instead), whole: first === told, fact: told.id, walks };
   }
 
   // A saying in the language that the pack speaks, or the browser's voice, and its sounds where the
   // pack `plays`; null where nobody knows it, or a film or a skin has sounds of its own for the
   // moment. A pack says it in its own voice or not at all, see `spoken`: as one sentence, where
   // that is there by now, or else in its parts.
-  async wordsOf({ say, who, take: coming, told }, plays) {
+  async wordsOf({ say, who, instead, take: coming, told }, plays) {
     const saying = await this.sentence(say);
-    if (!saying || callerVoice.sounded >= this.landed) return null;
-    // Nobody waits longer than that since it was told.
-    const take = await orNothing(coming, Math.max(0, told + TAKE_WAIT - Date.now()));
     if (callerVoice.sounded >= this.landed) return null;
+    // Nobody waits longer than that since it was told.
+    const take = saying && (await orNothing(coming, Math.max(0, told + TAKE_WAIT - Date.now())));
+    if (callerVoice.sounded >= this.landed) return null;
+    const words = saying && this.partsIn(saying, who, take, plays);
+    // A voice that lacks one of these sounds says what it has always had.
+    return !words?.spoken && instead ? ((await this.wordsOf({ ...instead, told }, plays)) ?? words) : words;
+  }
+
+  // The words of a saying and their sounds, whether the voice has them all.
+  partsIn(saying, who, take, plays) {
     const { voice } = this;
     const has = (key) => voice.sounds.has(key);
     const sounds = voice && plays ? sayingSounds(saying, who, has) : [];
-    const spoken = Boolean(take) || sounds.every(({ sound }) => has(sound));
-    const parts = spoken ? sounds.map(({ sound, ...rest }) => ({ url: soundUrl(voice.sounds.get(sound)), ...rest })) : [];
-    return { saying, spoken, plan: take ? [{ url: take }] : parts, words: sayingWords(saying, who), even: voice?.recorded };
+    const whole = sounds.every(({ sound }) => has(sound));
+    // A sentence in one go needs none of the sounds, also where the voice lacks one of them.
+    const parts = whole && !take ? sounds.map(({ sound, ...rest }) => ({ url: soundUrl(voice.sounds.get(sound)), ...rest })) : [];
+    return { saying, spoken: Boolean(take) || whole, plan: take ? [{ url: take }] : parts, words: sayingWords(saying, who), even: voice?.recorded };
   }
 
   // What the crowd does: it may clap for a throw of which the pack says nothing, but it never laughs or groans
@@ -883,8 +894,8 @@ export class CardCaller {
 
   // A saying as one sentence, where a name would stand between its parts; null where there is none, and then
   // the parts speak.
-  async take({ say, who, fact }, place) {
-    if (!this.voice?.names) return null;
+  async take({ say, who, fact, whole }, place) {
+    if (!this.voice?.names || !whole) return null;
     const saying = await this.sentence(say).catch(() => null);
     return saying && sayingSounds(saying, who, () => false).length > 1 ? this.asks(fact, place) : null;
   }

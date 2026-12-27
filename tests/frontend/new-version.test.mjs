@@ -170,8 +170,9 @@ test("a game or a tournament that nobody has gone on with for hours was left, an
   for (const more of [RUNNING, { "sensor.tournament": { state: "group", attributes: { status: "waiting" } } }]) {
     const { card, waits, shows } = await page(t, home(), { more });
     const [id] = Object.keys(more);
-    shows({ [id]: { ...more[id], last_updated: new Date().toISOString() } });
-    await waits(6 * 60 - 0.2);
+    // All but the last ten minutes of the six hours are over already.
+    shows({ [id]: { ...more[id], last_updated: new Date(Date.now() - 350 * MINUTE).toISOString() } });
+    await waits(10 - 0.2);
     assert.equal(loaded, 0, id);
     await waits(0.4);
     assert.equal(loaded, 1, id);

@@ -15,7 +15,7 @@ from .ago import WORDS
 from .const import LANGUAGES
 from .moods import Feeling, Mood, felt, pointed
 from .practice import MAX_LEGS, MAX_PLAYERS
-from .sayings import UNFILTERED, dialogue_recordings, recordings
+from .sayings import EVERY, UNFILTERED, WHEN, dialogue_recordings, recordings
 from .spelling import spelled, well_said
 from .takes import DRAWN, LEG, PARTY_TAKES, TAKEN_LEGS, TAKES, Take
 
@@ -285,17 +285,30 @@ def _party(say: dict[str, str], language: str) -> list[Call]:
     return [*first, *_takes(say, PARTY_TAKES[language])]
 
 
-def _sayings(language: str, cheek: str) -> list[Call]:
+# When an earlier evening was, by what the name of its file ends with: calm, and lively for
+# the lines that tease or cheer, see timeSound in joints.js.
+_TIMES = {"": Mood.CALM, "_warm": Mood.HAPPY}
+
+
+def _sayings(language: str, cheek: str, *, moody: bool) -> list[Call]:
     """What the caller has to say besides the numbers, up to a level, see sayings.py, and
-    when an earlier evening was, see ago.py: with a comma, as the sentence goes on."""
+    when an earlier evening was, see ago.py: with a comma, as the sentence goes on, and
+    before the first line that is nothing without it. A voice that isn't `moody` says each
+    of these times once."""
     said = [
         Call(one.key, one.text, Mood(one.mood)) for one in recordings(language, cheek)
     ]
-    times = WORDS[language].items()
-    return [
-        *said,
-        *(Call(f"when_{key}", f"{words},", Mood.CALM) for key, words in times),
+    times = [
+        Call(f"when_{key}{tone}", f"{words},", mood)
+        for tone, mood in _TIMES.items()
+        for key, words in WORDS[language].items()
+        if moody or mood is Mood.CALM
     ]
+    asks = {f"say_{one.id}" for one in EVERY.values() if WHEN in one.say}
+    first = next(
+        place for place, call in enumerate(said) if call.file.rpartition("_")[0] in asks
+    )
+    return [*said[:first], *times, *said[first:]]
 
 
 def pack_calls(
@@ -304,19 +317,21 @@ def pack_calls(
     feeling: Feeling,
     *,
     acts: bool = False,
+    moody: bool = True,
     cheek: str | None = None,
     voice: str | None = None,
     darts: bool = False,
 ) -> list[Call]:
     """Everything that a pack says, the most useful first: `say` are the messages of the
     integration in the `language` of the voice, `acts` is whether its engine makes
-    something of drawn words, and `cheek` is how far its sayings go, None without any. The
-    words are spelled for the engine, and for the `voice` that it speaks with. `darts` is
-    whether somebody has every dart called by its bed, which then come early."""
+    something of drawn words, `moody` whether calm and happy are two in its voice, and
+    `cheek` is how far its sayings go, None without any. The words are spelled for the
+    engine, and for the `voice` that it speaks with. `darts` is whether somebody has every
+    dart called by its bed, which then come early."""
     calls = _first_takes(say, language, darts)
     if feeling is not Feeling.SOBER:
         useful, never = len(_by_worth(darts)), len(calls) - len(_never())
-        sayings = _sayings(language, cheek) if cheek else []
+        sayings = _sayings(language, cheek, moody=moody) if cheek else []
         takes = _takes(say, TAKES[language])
         # An engine may stop at the limit of a month: without a call the caller falls
         # silent in a game, and without a saying nobody misses anything.

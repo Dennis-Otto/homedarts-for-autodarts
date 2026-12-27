@@ -374,10 +374,14 @@ Mit `call_sayings: false` sagt ein einzelner Bildschirm keine, und mit `teasing:
 Von früheren Abenden erzählt der Caller von Anfang an. In den Einstellungen änderst du das unter **Was er sich merkt**:
 
 - **Von früheren Abenden erzählen** schaltet es für alle aus.
-- **Nichts von früher über** lässt einzelne Spieler aus. Er sagt dann weder, wie ihre letzten Matches ausgingen, noch, dass sie den letzten Abend gewonnen haben, und erwähnt auch nie, dass er etwas auslässt. Die Preise und Witze von heute bleiben.
-- **Frühere Abende vergessen** lässt ihn neu anfangen: Er erzählt nur noch von dem, was ab jetzt geschieht. Das kann nur ein Administrator, und nichts bringt ihm die Abende zurück. Der Kalender und die Statistik bleiben, wie sie sind.
+- **Nichts von früher über** lässt einzelne Spieler aus, an allen Boards im Haus. Er sagt dann weder, wie ihre letzten Matches ausgingen, noch, dass sie den letzten Abend gewonnen haben, und erwähnt auch nie, dass er etwas auslässt. Die Preise und Witze von heute bleiben.
+- **Frühere Abende vergessen** lässt ihn neu anfangen, auch das an allen Boards: Er erzählt nur noch von dem, was ab jetzt geschieht, und wer einmarschiert, ist für nichts von früher bekannt. Die aufgenommenen Sätze, die von einem früheren Abend erzählen, werden gelöscht. Das kann nur ein Administrator, und nichts bringt ihm die Abende zurück, auch keine ältere Sicherung. Der Kalender und die Statistik bleiben, wie sie sind.
 
-Die Matches des letzten Jahres kennt er aus dem Trainingskalender, er erinnert sich also auch an Abende von vor dieser Version. Wo Kalender und Statistik nicht zusammenpassen, etwa weil den Namen vorher jemand anderes hatte, sagt er nichts. Wen du [löschst](entities.de.md#spielerprofil-löschen-homedartsdelete_player), den vergisst er sofort, und wer später unter diesem Namen spielt, erbt nichts davon.
+Die Matches des letzten Jahres kennt er aus dem Trainingskalender, er erinnert sich also auch an Abende von vor dieser Version. Wo Kalender und Statistik nicht zusammenpassen, etwa weil den Namen vorher jemand anderes hatte, sagt er nichts. Spielt ihr an zwei Boards, erzählt er nur, was für beide zusammen stimmt. Wen du [löschst](entities.de.md#spielerprofil-löschen-homedartsdelete_player), den vergisst er sofort, und wer später unter diesem Namen spielt, erbt nichts davon.
+
+Wer jede Woche verliert, muss es nicht jede Woche hören: Hat er gesagt, wer letztes Mal gewonnen hat, wer wie oft in Folge gewonnen hat oder wie es steht, haben dieselben zwei danach zwei Abende Ruhe davon. Nur mit den netten Sprüchen, mit Kindern und bei Spielern, die er nicht neckt, zählt er nie jemandem die Niederlagen in Folge vor; mit Kindern und solchen Spielern sagt er auch nur, wie es steht, wenn es knapp ist.
+
+Eine Stimme, die du vor dieser Version aufgenommen hast, sagt stattdessen, was sie schon immer gesagt hat, bis sie die neuen Sätze hat.
 
 ### Vor dem Match: der Einmarsch
 
@@ -496,10 +500,10 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 | --- | --- |
 | **Sachlich**, nur was ein Schiedsrichter sagt | 5.200 |
 | **Lebendig**, ohne Sprüche | 8.500 |
-| mit den netten Sprüchen | 30.000 |
+| mit den netten Sprüchen | 30.500 |
 | auch mit den frechen | 38.500 |
-| ohne Filter | 42.500 |
-| **Party** statt **Lebendig**, dazu | 1.700 |
+| ohne Filter | 43.000 |
+| **Party** statt **Lebendig**, dazu | 2.100 |
 | Die netten Gespräche von zwei Kommentatoren, dazu | 5.300 |
 | die netten und die frechen | 7.900 |
 | alle, auch die ohne Filter | 9.800 |

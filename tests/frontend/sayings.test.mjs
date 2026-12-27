@@ -778,6 +778,62 @@ test("when an evening was has words for the screen and a sound of its own", () =
   assert.deepEqual(sounds("{row} in a row, {when}!", "happy"), [{ sound: "4", pause: 0 }, { sound: "say_a_1", pause: COMMA }, { sound: "when_friday" }]);
 });
 
+test("the time is lively where the saying is, in a voice that knows the difference", () => {
+  const time = (mood, ...has) => sayingSounds({ id: "a", say: "{when} it was.", mood }, { when: "friday" }, (key) => has.includes(key))[0].sound;
+  const [calm, lively] = ["when_friday", "when_friday_warm"];
+  for (const mood of ["happy", "teasing", "excited"]) {
+    assert.equal(time(mood, calm, lively), lively);
+    assert.equal(time(mood, calm), calm);
+  }
+  for (const mood of ["calm", "whisper"]) assert.equal(time(mood, calm, lively), calm);
+});
+
+// He remembers an earlier evening, and what he would have said without it comes along.
+const MET = { ...saying(100, "host_match", { en: "en_host_match_40" }), other: 2, places: { when: "friday" }, memory: ["met", 1] };
+const REMEMBERS = { ...MET, instead: { seat: 2, other: 1, teases: false, say: { en: "en_host_match_01" } } };
+const media = (...sounds) => Object.fromEntries(sounds.map((sound) => [sound, [`/media/${sound}.mp3`]]));
+const OF_BEFORE = media("alex", "sam", "say_en_host_match_01_1", "say_en_host_match_01_2");
+const OF_NOW = { ...OF_BEFORE, ...media("when_friday", "say_en_host_match_40_1", "say_en_host_match_40_2") };
+
+test("a voice from before he remembered anything says what it always has", async () => {
+  const says = async (sounds, told) => {
+    anew();
+    const { card, shows } = await scoreboard({}, { pack: { ...NAMED, names: false, sounds } });
+    await shows(x01([told]));
+    card.remove();
+    return heard[0];
+  };
+  assert.equal(await says(OF_NOW, REMEMBERS), "when_friday.mp3");
+  const { when_friday: _, ...without } = OF_NOW;
+  for (const sounds of [OF_BEFORE, without]) assert.equal(await says(sounds, REMEMBERS), "sam.mp3");
+  // Where it can say neither, nobody hears half of one; nor where a board of before sends no other line, or
+  // sends one that this screen doesn't know.
+  assert.equal(await says(media("alex"), REMEMBERS), undefined);
+  assert.equal(await says(OF_BEFORE, MET), undefined);
+  assert.equal(await says(OF_BEFORE, { ...REMEMBERS, instead: { ...REMEMBERS.instead, say: { en: "en_gone_01" } } }), undefined);
+});
+
+test("what he remembers comes in one go from any voice that says whole sentences", async () => {
+  const { asked, shows } = await scoreboard({}, { pack: { ...NAMED, sounds: OF_BEFORE }, take: () => ({ url: "/media/take.mp3" }) });
+  await shows(x01([REMEMBERS]));
+  for (let turn = 0; turn < 6; turn += 1) await settle();
+  assert.deepEqual(heard, ["take.mp3"]);
+  assert.equal(asked.filter(({ type }) => type === "homedarts/voice_take").length, 1);
+});
+
+test("whoever wants no teasing hears what he says without his memory", async () => {
+  const teases = { ...REMEMBERS, teases: true };
+  const { asked, card, shows } = await scoreboard({ teasing: false }, { pack: { ...NAMED, sounds: OF_NOW }, take: () => ({ url: "/media/take.mp3" }) });
+  await shows(x01([teases]));
+  assert.equal(heard[0], "sam.mp3");
+  // The whole sentence would be the other one.
+  assert.equal(asked.filter(({ type }) => type === "homedarts/voice_take").length, 0);
+  heard.length = 0;
+  await shows(x01([teases, { ...teases, id: 101, instead: { ...teases.instead, teases: true } }]));
+  assert.deepEqual(heard, []);
+  card.remove();
+});
+
 test("the host tells of an earlier evening in the words of this screen", async () => {
   const { card, shows } = await scoreboard();
   const told = { ...saying(100, "host_match", { en: "en_host_match_40" }), other: 2, places: { when: "weeks_3" }, memory: ["met", 1] };

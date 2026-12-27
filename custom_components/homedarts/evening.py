@@ -447,9 +447,14 @@ class Evening:
         """The evenings before the one of a dart at this time."""
         return self._with_night() if self.over(at) else self.nights
 
-    def forget_nights(self) -> None:
-        """Nobody remembers an evening before this one."""
-        self.nights, self.champion = (), ""
+    def forget_nights(self, until: datetime | None = None) -> None:
+        """Nobody remembers an evening before this one, or none that had begun by then."""
+        self.nights = tuple(
+            night
+            for night in self.nights
+            if until and datetime.fromisoformat(night["began"]) > until
+        )
+        self.champion = self.champion if self.nights else ""
 
     def lately(self, at: datetime) -> set[str]:
         """What the host has said on the last ones, by the identifiers."""

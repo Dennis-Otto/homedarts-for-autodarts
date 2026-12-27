@@ -362,6 +362,8 @@ class Moments:
         gone with them, like the facts of the matches before."""
 
         def without(key: str, value: Any) -> Any:
+            if key == "instead":
+                return {one: without(one, there) for one, there in value.items()}
             if key == "walks":
                 stay = [walk for walk in value if walk["seat"] != seat]
                 return [
@@ -369,11 +371,17 @@ class Moments:
                 ]
             return seats_without(value, seat) if key in SEATS else value
 
+        def names(entry: dict[str, Any]) -> bool:
+            return any(names_seat(entry.get(key), seat) for key in SEATS)
+
         self.told = tuple(
-            {key: without(key, value) for key, value in entry.items()}
+            {
+                key: without(key, value)
+                for key, value in entry.items()
+                if key != "instead" or not names(value)
+            }
             for entry in self.told
-            if entry["visit"] >= since
-            and not any(names_seat(entry.get(key), seat) for key in SEATS)
+            if entry["visit"] >= since and not names(entry)
         )
 
     @only_talks(dict)
@@ -1364,6 +1372,12 @@ class Teller(Moments):
         told = host.speak(sayings, moment, stage, visit, evening, self._wanted())
         if told and memory and memory.what in host.asked_for(told["say"].values()):
             told["memory"] = [memory.what, memory.much]
+            # What he says without it, for a voice that was recorded before he remembered.
+            plain = replace(step, memories=())
+            if other := self._host(moment, plain, visit, now, chances, evening):
+                told["instead"] = {
+                    key: value for key, value in other.items() if key != "moment"
+                }
         return told
 
     def _remembers(
@@ -1721,7 +1735,9 @@ class Teller(Moments):
         self._add(told, now)
         seats, lines = match.seats_taken, told["say"].values()
         match.sayings.heard(self.told[-1], seats, evening)
-        self.spoken = now + timedelta(seconds=host.takes(lines) + host.BREATH)
+        self.spoken = now + timedelta(
+            seconds=host.takes(host.either(told)) + host.BREATH
+        )
         if moment == host.CEREMONY and told["teases"]:
             match.evening.roasted.append(told["places"]["name"])
         if moment == host.BYE:

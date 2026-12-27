@@ -185,6 +185,9 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.games.practice.names_elsewhere = self._names_elsewhere
         self.games.practice.playing_elsewhere = self._playing_elsewhere
         self.games.practice.nicknames.elsewhere = self._nickname_elsewhere
+        self.games.practice.sayings.past.elsewhere = lambda: [
+            other.sayings.past for other in self._practices_elsewhere()
+        ]
         self.games.key = entry.entry_id
         self.games.practice.room = self._room
         # The options flow checked them; a hand-edited store may hold anything.
@@ -292,8 +295,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.games.restore(saved, dt_util.now())
         # What nobody wants to hear again holds for every board, also for one that was
         # away when somebody said so.
-        for entry in self.hass.config_entries.async_loaded_entries(DOMAIN):
-            self.games.sayings.banned |= entry.runtime_data.local.games.sayings.banned
+        for other in self._practices_elsewhere():
+            self.games.joins(other.sayings.settings)
 
     def _stored(self) -> dict[str, Any]:
         """What the training store holds."""

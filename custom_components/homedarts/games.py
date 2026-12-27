@@ -42,6 +42,7 @@ from .progress import Pending, Progress
 from .quality import DetectionQuality
 from .rating import fair_starts, team_averages
 from .records import LEG_RECORDS, PersonalRecords, points_counted
+from .sayings import Settings
 from .scoring import BULL_25_50
 from .tournament import (
     FINISHED,
@@ -251,6 +252,8 @@ class BoardGames:
         self.plans.restore(stored.get("plan"), self.practice, now)
         self.life.restore(stored.get("lifecycle"))
         self.sayings.restore(stored.get("sayings"))
+        self.sayings.memory.catches_up(now)
+        self._forget_again()
         self.household.restore(stored.get("household"))
         self.house_rules.restore(stored.get("house_rules"))
         if isinstance(saved, dict) and "lifecycle" not in saved:
@@ -680,6 +683,17 @@ class BoardGames:
         """The caller forgets the evenings before; the calendar and the statistics stay."""
         self.sayings.memory.forgotten = now
         self.practice.evening.forget_nights()
+
+    def joins(self, house: Settings) -> None:
+        """This board comes into a house where another one is, whose caller keeps this to
+        himself."""
+        self.sayings.joins(house)
+        self._forget_again()
+
+    def _forget_again(self) -> None:
+        """What comes back, such as with a backup, is gone all the same."""
+        if until := self.sayings.memory.forgotten:
+            self.practice.evening.forget_nights(until)
 
     def break_silence(self, now: datetime) -> bool:
         """The caller asks for them, if it is still time; whether there is news."""

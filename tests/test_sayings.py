@@ -1721,10 +1721,14 @@ async def test_the_words_and_what_is_wanted_of_them(
 
     kept = (await ask(tells=False, silent={"Kim": True}))["result"]["memory"]
     assert kept == {"tells": False, "spared": ["Kim"], "forgotten": None}
+    # Of whom he says nothing holds for every board as well, and so does what he forgets.
+    others = there.games.sayings.memory
+    assert (others.tells, others.spared) == (True, {"kim": "Kim"})
     kept = (await ask(forget=True, silent={"Kim": False}))["result"]["memory"]
     assert (kept["tells"], kept["spared"]) == (False, [])
     assert kept["forgotten"] and here.games.sayings.memory.forgotten
-    assert there.games.sayings.memory.tells
+    assert (others.tells, others.spared) == (True, {})
+    assert others.forgotten
 
     await ask(children=True)
     # A tablet on the wall is no administrator: it can lock, and not unlock.
@@ -1810,10 +1814,19 @@ async def test_a_board_that_comes_later_knows_what_nobody_wants_to_hear(
     hass, aioclient_mock
 ):
     here = (await setup_local(hass, aioclient_mock)).runtime_data.local
-    await here.async_set_sayings(banned={"de_low_01": True}, cheek=UNFILTERED)
+    await here.async_set_sayings(
+        banned={"de_low_01": True},
+        cheek=UNFILTERED,
+        tells=False,
+        silent={"Kim": True},
+        forget=True,
+    )
     there = (await setup_manual(hass)).runtime_data.local
     assert there.games.sayings.banned == {"de_low_01"}
     assert there.games.sayings.cheek == NICE
+    ours, theirs = (one.games.sayings.memory for one in (here, there))
+    assert (theirs.tells, theirs.spared) == (True, {"kim": "Kim"})
+    assert theirs.forgotten == ours.forgotten is not None
 
 
 async def test_a_pack_has_the_sayings_that_some_board_wants(hass, aioclient_mock):

@@ -4,7 +4,7 @@
  * words of it, in the language that this screen or its voice pack speaks.
  */
 
-import { nameSound, pauseOf, SENTENCE } from "./joints.js";
+import { nameSound, pauseOf, SENTENCE, timeSound } from "./joints.js";
 
 // The words of a language by the identifiers of the sayings, once for all scoreboards of the page.
 // They come with the first saying: a caller who has nothing to say needs none.
@@ -114,7 +114,7 @@ export function sayingSounds({ id, say, mood }, who, has) {
   let spoken = 0;
   const found = sentenceParts(say).map(({ place, marks }) => {
     if (!place) return { sound: `say_${id}_${(spoken += 1)}`, marks };
-    return { ...(place === WHEN ? { sound: `when_${who.when}` } : { name: who[place] ?? "" }), marks };
+    return { ...(place === WHEN ? { sound: timeSound(who.when, mood, has) } : { name: who[place] ?? "" }), marks };
   });
   const last = found.length - 1;
   const said = found.map(({ name, sound, marks }, index) => sound ?? nameSound(name, mood, index < last && pauseOf(marks) !== SENTENCE, has));

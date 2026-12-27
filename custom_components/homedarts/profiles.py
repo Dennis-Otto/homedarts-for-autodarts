@@ -110,13 +110,14 @@ def _key(name: str) -> str:
 
 def renamed_seats(players: list[Any], names: Iterable[str], name: str) -> list[Any]:
     """The players of a stored match, with the new name for those named one of
-    these names, in any upper and lower case."""
+    these names, in any upper and lower case. Whoever is deleted was somebody else."""
     keys = {_key(other) for other in names}
     return [
         {**player, "name": name}
         if isinstance(player, dict)
         and isinstance(player.get("name"), str)
         and _key(player["name"]) in keys
+        and not player.get("deleted")
         else player
         for player in players
     ]

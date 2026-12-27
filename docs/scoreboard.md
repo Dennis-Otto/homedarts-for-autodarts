@@ -374,10 +374,14 @@ What he says is about the throwing, never about you. How much of it you want to 
 The caller talks about earlier evenings from the start. Three things in the settings, under **What he remembers**, change that:
 
 - **Talk about earlier evenings** switches it off for everybody.
-- **Nothing about the past of** leaves single players out. He then says neither how their last matches went nor that they won the last evening, and never mentions that he leaves something out. The prizes and jokes of tonight stay.
-- **Forget the earlier evenings** makes him begin anew: he talks only about what happens from then on. Only an administrator can do that, and nothing brings the evenings back to him. The calendar and the statistics stay as they are.
+- **Nothing about the past of** leaves single players out, at every board of the house. He then says neither how their last matches went nor that they won the last evening, and never mentions that he leaves something out. The prizes and jokes of tonight stay.
+- **Forget the earlier evenings** makes him begin anew, at every board as well: he talks only about what happens from then on, and somebody who walks on is known for nothing from before. The recorded sentences that tell of an earlier evening are deleted. Only an administrator can do that, and nothing brings the evenings back to him, not even an older backup. The calendar and the statistics stay as they are.
 
-He knows the matches of the last year from the training calendar, so he remembers evenings from before this version as well. Where the calendar and the statistics don't agree, for example because somebody else had the name before, he says nothing. A player whom you [delete](entities.md#delete-a-player-profile-homedartsdelete_player) is gone from his memory at once, and whoever plays under that name later inherits nothing.
+He knows the matches of the last year from the training calendar, so he remembers evenings from before this version as well. Where the calendar and the statistics don't agree, for example because somebody else had the name before, he says nothing. If you play at two boards, he tells only what is true at both together. A player whom you [delete](entities.md#delete-a-player-profile-homedartsdelete_player) is gone from his memory at once, and whoever plays under that name later inherits nothing.
+
+Whoever loses every week needn't hear it every week: once he has said who won last time, who has won how many in a row or how it stands, the same two have two evenings without any of it. With the nice sayings alone, with children, and for a player whom he doesn't tease, he never counts somebody's defeats in a row; with children and with such a player, he says how it stands only when it is close.
+
+A voice that you recorded before this version says what it has always said instead, until it has the new sentences.
 
 ### Before a match: everybody walks on
 
@@ -497,9 +501,9 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | **Plain**, only what a referee says | 4,800 |
 | **Lively**, without sayings | 8,100 |
 | with the nice sayings | 28,000 |
-| with the cheeky ones as well | 34,500 |
-| with no filter | 38,500 |
-| **Party** instead of **Lively**, on top | 1,600 |
+| with the cheeky ones as well | 35,000 |
+| with no filter | 39,000 |
+| **Party** instead of **Lively**, on top | 2,000 |
 | The nice dialogues of two commentators, on top | 5,000 |
 | the nice and the cheeky ones | 7,500 |
 | all of them, also those with no filter | 9,300 |

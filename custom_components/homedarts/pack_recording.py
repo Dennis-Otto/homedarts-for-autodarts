@@ -60,7 +60,7 @@ from .engines import (
     voice_ways,
 )
 from .export import ExportFolderError, export_folder
-from .moods import EXPRESSIVE, Feeling, Mood, Way
+from .moods import EXPRESSIVE, Feeling, Mood, Way, felt
 from .own_takes import bring_back_names, put_away
 from .pack_calls import CALLS, Call, dialogue_calls, pack_calls, pack_words
 from .pack_files import (
@@ -277,8 +277,15 @@ async def async_calls(
     if part is Part.SECOND:
         return talks
     say = await phrases(hass, language)
-    beds = _calls_beds(hass)
-    calls = pack_calls(say, language, feeling, darts=beds, **says.keywords)
+    calm, happy = (recipe.way(felt(mood, feeling)) for mood in (Mood.CALM, Mood.HAPPY))
+    calls = pack_calls(
+        say,
+        language,
+        feeling,
+        darts=_calls_beds(hass),
+        moody=calm != happy,
+        **says.keywords,
+    )
     return [*calls, *talks]
 
 

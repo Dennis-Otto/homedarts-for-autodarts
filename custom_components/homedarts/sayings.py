@@ -291,6 +291,8 @@ IDS = frozenset(EVERY)
 # Who a saying is about. The host has more places in his words, such as {room} or a number
 # like {visit}: each has a sound of its own in a voice pack, as a name does.
 NAME, OTHER = "{name}", "{other}"
+# How long ago an evening was, see ago.py.
+WHEN = "{when}"
 PLACES = re.compile(r"\{(\w+)\}")
 # What is true in few evenings, matches or legs. An engine may stop at the limit of a month,
 # and then the pack lacks what asks for it before anything else.
@@ -317,7 +319,8 @@ HOST = "host_"
 
 def said_in(told: Mapping[str, Any]) -> list[str]:
     """Every saying of a fact, in all languages: its own, and those with which the players
-    walk on."""
+    walk on. Not what a voice says that lacks its own: most of them never do, so nobody has
+    asked the question of an evening in it, and nobody can answer."""
     each = (told, *told.get("walks", ()))
     return [saying for one in each for saying in one["say"].values()]
 
@@ -426,6 +429,11 @@ class Settings:
         """Whether children play along, so that there is nothing but the nice ones."""
         return self.children or self.mood == CHILDREN
 
+    @property
+    def gentle(self) -> bool:
+        """Whether nobody hears anything but the nice ones."""
+        return self.nice or self.cheek == NICE
+
     @only_talks(lambda: NICE)
     def level(self, seats: Sequence[Seat], seat: int) -> str:
         """How far a saying to the player in a seat, from 1, may go. While somebody plays
@@ -456,6 +464,12 @@ class Settings:
         self.spared = {**other.spared, **self.spared}
         self.banned |= other.banned
         self.memory.guard(other.memory)
+
+    def joins(self, other: Settings) -> None:
+        """What holds at every board of a house: what nobody wants to hear again, of whom he
+        doesn't tell what was before, and what he has forgotten of it."""
+        self.banned |= other.banned
+        self.memory.joins(other.memory)
 
     def spare(self, name: str, spared: bool) -> None:
         self.spared.pop(key_of(name), None)
@@ -860,6 +874,7 @@ class Sayings:
         self.company: Callable[[], Iterable[str]] = tuple
         # The evenings before this one, see memory.py.
         self.past = Past(self.settings)
+        self.past.evening = lambda: self.evening
         self.match = -1
         self.tales: list[Tale] = []
         # How many legs each seat was behind in the match, at most.
@@ -972,7 +987,7 @@ class Sayings:
     ) -> bool:
         """Whether a saying that was told may still be said: in every language, as each
         screen speaks its own."""
-        settings = self.settings
+        settings, instead = self.settings, told.get("instead", {"say": {}})
         level = CHEEK.index(self.level(told["moment"], seats, told["seat"], others))
         if "memory" in told and not self.past.allows(told, seats):
             return False
@@ -980,7 +995,7 @@ class Sayings:
             saying in EVERY
             and CHEEK.index(EVERY[saying].cheek) <= level
             and saying not in settings.banned
-            for saying in said_in(told)
+            for saying in (*said_in(told), *said_in(instead))
         )
 
     def _enough(

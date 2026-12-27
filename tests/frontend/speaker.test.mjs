@@ -1562,7 +1562,10 @@ test("without a pack, the engine says it, and a crowd that the speaker doesn't p
 });
 
 // A pack that knows the players, and a sentence that Home Assistant says in one go, once the test wants it.
-const BOOK = [{ id: "en_leg_01", moment: "leg", mood: "happy", say: "That leg belongs to {name}." }];
+const BOOK = [
+  { id: "en_leg_01", moment: "leg", mood: "happy", say: "That leg belongs to {name}." },
+  { id: "en_leg_02", moment: "leg", mood: "happy", say: "{name} won here before." },
+];
 const PARTS = { ...VOICE, legshot: ["/media/legshot.mp3"], say_en_leg_01_1: ["/media/belongs.mp3"] };
 async function named(t, { told: more = {}, sound = false, sounds = PARTS } = {}) {
   clock(t);
@@ -1591,6 +1594,17 @@ async function named(t, { told: more = {}, sound = false, sounds = PARTS } = {})
     files: () => home.played.splice(0).map(({ voice }) => voice.map(({ file, text }) => file?.split("/").pop() ?? text)),
   };
 }
+
+test("the speaker says it without the memory in a voice from before", async (t) => {
+  const { card, shows, files } = await named(t, { sounds: { ...PARTS, alex: ["/media/alex.mp3"] } });
+  const remembers = (id, more) => ({ ...joke(id, "en_leg_02"), memory: ["met", 1], ...more });
+  await shows(told([remembers(5000201, { instead: { seat: 1, teases: false, say: { en: "en_leg_01" } } })], { visit_id: 3 }));
+  await passes(t, 2500);
+  assert.deepEqual(files(), [["belongs.mp3", "alex.mp3"]]);
+  await passes(t, 3000);
+  assert.equal($(card, ".saying-ban").hidden, false);
+  card.remove();
+});
 
 test("a sentence with a name comes from the speaker in one go", async (t) => {
   const { card, takes, wins, files } = await named(t);

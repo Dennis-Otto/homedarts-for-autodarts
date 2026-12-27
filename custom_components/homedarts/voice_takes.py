@@ -53,9 +53,10 @@ from .engines import (
 from .evening import Seat
 from .export import ExportFolderError, export_folder
 from .highlights import media_folder
+from .host import OF_BEFORE
 from .moods import Mood, Way, felt, pointed
 from .pack_files import AUDIO_TYPES, Mark, Voice
-from .sayings import EVERY, HOST, PLACES
+from .sayings import EVERY, HOST, PLACES, WHEN
 from .spelling import plain, spelled
 from .voice_budget import PausedError, Purse, VoiceRefusedError, Why, books, counted
 
@@ -97,6 +98,8 @@ class Line:
     acted: str = ""
     # Whether a bot is named, which is called otherwise the next time.
     bot: bool = False
+    # Whether it tells of an earlier evening, which somebody can have the host forget.
+    before: bool = False
 
 
 def line_of(
@@ -133,14 +136,15 @@ def line_of(
     if not all(said.values()) or not said:
         return None
     if when := names.get("when"):
-        before = saying.say.partition("{when}")[0]
+        before = saying.say.partition(WHEN)[0]
         said["when"] = said_where(WORDS[language][when], before)
     text = PLACES.sub(lambda place: said[place[1]], saying.say)
     bots = [place for place, one in people.items() if one.bot]
     whose = tuple(
         _key(names[place]) for place in at_board if place in names and place not in bots
     )
-    return Line(text, Mood(saying.mood), whose, bot=bool(bots))
+    earlier = not OF_BEFORE.isdisjoint(saying.when.split())
+    return Line(text, Mood(saying.mood), whose, bot=bool(bots), before=earlier)
 
 
 def walk_on_of(
@@ -187,20 +191,23 @@ def _key(name: str) -> str:
 
 @dataclass(frozen=True)
 class Take:
-    """The file of a sentence, whose names are in it, when it was last heard, and which
-    sentences it is among those that are recorded ahead: two players may be said alike."""
+    """The file of a sentence, whose names are in it, when it was last heard, which
+    sentences it is among those that are recorded ahead: two players may be said alike, and
+    whether it tells of an earlier evening."""
 
     file: str
     names: tuple[str, ...]
     used: float
     of: tuple[str, ...] = ()
+    before: bool = False
 
 
 @dataclass(frozen=True)
 class Asked:
     """A sentence of a pack that isn't there yet: its key, its folder, its words as the engine
     gets them, the way in which it says them, whose names are in it, whether a bot is
-    named, and which sentence it is where it is recorded ahead."""
+    named, which sentence it is where it is recorded ahead, and whether it tells of an
+    earlier evening."""
 
     key: str
     folder: Path
@@ -211,6 +218,7 @@ class Asked:
     names: tuple[str, ...]
     bot: bool
     of: tuple[str, ...] = ()
+    before: bool = False
 
     @property
     def tagged(self) -> str:
@@ -288,7 +296,10 @@ class Takes:
         ]
         what = json.dumps(asked, sort_keys=True)
         key = hashlib.sha256(what.encode()).hexdigest()[:32]
-        return Asked(key, found[1], mark, voice, way, words, line.names, line.bot)
+        return Asked(
+            *(key, found[1], mark, voice, way, words, line.names, line.bot),
+            before=line.before,
+        )
 
     async def async_there(self, asked: Iterable[Asked]) -> dict[str, str]:
         """Where the takes are that are there already, by their keys."""
@@ -501,6 +512,31 @@ class Takes:
             if gone or self._is_news(stay):
                 await self._save(stay)
 
+    async def async_forget(self) -> None:
+        """The host forgets the evenings before, and the sentences in which he has told of
+        them go: those of which nobody knows what they tell as well, as somebody has taken
+        that away, or an older version has kept them. Those that were recorded ahead tell of
+        a game."""
+        found = media_folder(self._hass, FOLDER)
+        async with self._lock:
+            there = await self._known()
+            stay = {key: one for key, one in there.items() if one.of or not one.before}
+            if self._left and self._left[0].before:
+                self._left = None
+            if found is None:
+                return
+            named = {take.file for take in stay.values()}
+            gone = [one.file for key, one in there.items() if key not in stay]
+            try:
+                await self._hass.async_add_executor_job(
+                    _remove, found[1], gone, named, math.inf
+                )
+            except OSError as err:
+                _LOGGER.debug("The folder of the takes stays: %s", err)
+                return
+            if gone:
+                await self._save(stay)
+
     async def async_remove(self) -> None:
         """The last board is gone, and every take and what is known of them go with it. An
         engine that is saying one just now may take its time, and nobody waits for that."""
@@ -536,7 +572,8 @@ class Takes:
         known, used = self._takes or {}, USED.total_seconds()
         return any(
             (before := known.get(key)) is None
-            or (take.of, take.names) != (before.of, before.names)
+            or (take.of, take.names, take.before)
+            != (before.of, before.names, before.before)
             or take.used - before.used > used
             for key, take in there.items()
         )
@@ -575,7 +612,8 @@ def _now() -> float:
 def _taken(file: str, asked: Asked, known: Take | None) -> Take:
     """What is kept of a take that is there, which counts as heard right now."""
     of = known.of if known else ()
-    return Take(file, asked.names, _now(), tuple(dict.fromkeys((*of, *asked.of))))
+    of = tuple(dict.fromkeys((*of, *asked.of)))
+    return Take(file, asked.names, _now(), of, asked.before)
 
 
 def _read(kept: Any) -> Take | None:
@@ -586,7 +624,12 @@ def _read(kept: Any) -> Take | None:
     if not plain or Path(file).name != file or not isinstance(names, list | tuple):
         return None
     of = of if isinstance(of, list | tuple) else ()
-    return Take(file, tuple(map(str, names)), counted(used) or 0, tuple(map(str, of)))
+    # Up to version 2.29, nobody has written down what it tells.
+    before = kept.get("before") is not False
+    return Take(
+        *(file, tuple(map(str, names)), counted(used) or 0, tuple(map(str, of))),
+        before=before,
+    )
 
 
 def _keep(hass: HomeAssistant, folder: Path, file: str, audio: bytes) -> None:

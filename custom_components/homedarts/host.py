@@ -113,6 +113,8 @@ LONG_LEG, QUICK, SLOW = 301, 75, 30
 QUESTION, ANSWERS = "champion", {"stopped", "defended", "beaten"}
 # These are for whoever has heard the question: its answers, and that it is still open.
 ASKED = {*ANSWERS, "open"}
+# What names somebody for what was on an evening before.
+OF_BEFORE = EARLIER | ASKED
 BREAKFASTS = "twenty_six"
 
 # What is true so often that it makes a line no better, and what makes it much better: with
@@ -277,7 +279,8 @@ def opening(
     if sayings.again(seats):
         true["same"] = two
         true |= _last(seats, evening)
-    if profiles.strangers(*names):
+    first, second = (name or "" for name in names)
+    if profiles.strangers(first, second) and sayings.past.apart(first, second, now):
         true["never"] = two
     return true
 
@@ -373,7 +376,8 @@ def walk_ons(
         if settings.memory.hides(seat.name):
             true -= EARLIER
         elif settings.memory.forgotten:
-            true -= {"away"}
+            # Who has won since then is asked above; the rest can be from before.
+            true -= EARLIER - {"champion"}
         say = {}
         for language in LANGUAGES if seat in told else ():
             fitting = [
@@ -484,6 +488,11 @@ def _asked_in(lines: Iterable[str]) -> set[str]:
     }
 
 
+def either(told: Mapping[str, Any]) -> list[str]:
+    """What he says, in every language, and what a voice says that lacks it."""
+    return [*told["say"].values(), *told.get("instead", {"say": {}})["say"].values()]
+
+
 def takes(lines: Iterable[str]) -> float:
     """For how many seconds the host says this, in the language that takes longest."""
     return BEGINS + _lasts(lines)
@@ -495,13 +504,13 @@ def lasts(told: Mapping[str, Any], shows: Collection[int], late: float = 0) -> f
     of their own, which begins so many seconds `late`, see SpeakerTurns in speaker.js."""
     walks = [walk for walk in told.get("walks", ()) if walk["seat"] in shows]
     sounds = 1 + sum(not walk.get("here") for walk in walks)
-    said = min(WAITS, takes(told["say"].values()))
+    said = min(WAITS, takes(either(told)))
     return said + sum(map(_walks, walks)) + late * sounds
 
 
 def named(told: Mapping[str, Any]) -> list[tuple[int, float]]:
     """Whose name is called with this, by the seat, and after how many seconds."""
-    at, found = takes(told["say"].values()), []
+    at, found = takes(either(told)), []
     for walk in told.get("walks", ()):
         at += _walks(walk)
         found.append((walk["seat"], at))

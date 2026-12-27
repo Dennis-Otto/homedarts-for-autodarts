@@ -4,7 +4,7 @@ board added again, and merged into another board."""
 import json
 import os
 from copy import deepcopy
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -34,6 +34,7 @@ from custom_components.homedarts.backup import (
 )
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.journal import TrainingJournal
+from custom_components.homedarts.moments import stamp
 from custom_components.homedarts.profiles import Profile, Profiles
 from custom_components.homedarts.progress import (
     WEEK,
@@ -717,6 +718,49 @@ async def test_a_backup_does_not_make_the_caller_swear(
             "forgotten": None,
         },
     }
+
+
+async def test_a_backup_brings_no_evening_back_that_he_had_to_forget(
+    hass, aioclient_mock, media, freezer
+):
+    """The one of before comes back with the evenings, and he has forgotten them; those of
+    after it stay, and everything else of the evening."""
+    now = dt_util.now()
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    local = entry.runtime_data.local
+    before = [
+        {"began": stamp(now - timedelta(days=days)), "won": won}
+        for days, won in ((9, "Sam"), (2, "Kim"))
+    ]
+    evening = {"nights": before, "champion": "Kim", "legs": 3, "later": "kept"}
+
+    async def restored(data) -> dict:
+        training = {"version": 1, "minor_version": 1, "data": data}
+        back = await backup._async_guard(hass, backup._stores(hass, entry)[0], training)
+        return back["data"]
+
+    data = {"practice": {"evening": evening, "rules": 1}, "total_darts": 7}
+    assert (await restored(data))["practice"] == data["practice"]
+    local.games.sayings.memory.forgotten = now - timedelta(days=5)
+    await local.store.async_save()
+    kept = await restored(data)
+    assert kept["practice"]["rules"] == 1 and kept["total_darts"] == 7
+    assert kept["practice"]["evening"] == {
+        **evening,
+        "nights": [before[1]],
+    }
+    local.games.sayings.memory.forgotten = now
+    await local.store.async_save()
+    kept = await restored(data)
+    assert kept["practice"]["evening"] == {**evening, "nights": [], "champion": ""}
+    # A backup without an evening, or with a broken one, brings none.
+    for broken in ({}, {"practice": 3}, {"practice": {"evening": 3}}):
+        kept = await restored(broken)
+        assert kept["sayings"]["memory"]["forgotten"]
+        assert "nights" not in str(kept.get("practice")).replace("'nights': []", "")
+    # And not on the board either, whoever wrote it there.
+    local.games.restore({**data, "sayings": local.games.sayings.stored()}, now)
+    assert local.games.practice.evening.nights == ()
 
 
 @pytest.mark.expected_errors

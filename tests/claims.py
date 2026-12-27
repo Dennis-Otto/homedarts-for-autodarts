@@ -214,16 +214,21 @@ def names_day(words: str, day: date, today: date) -> bool:
 
 
 def then(case: Case, at: datetime) -> bool:
+    """Whether the words for the time mean this moment, which he hasn't had to forget."""
+    return (case.forgotten is None or at > case.forgotten) and means(case, at)
+
+
+def means(case: Case, at: datetime) -> bool:
     """Whether the words for the time mean this moment, also for whoever calls the day
     after midnight a new one."""
     now, words = case.now, case.told["places"]["when"]
     days = {now.date(), evening_of(now, now)}
-    kept = case.forgotten is None or at > case.forgotten
-    return kept and all(names_day(words, evening_of(at, now), day) for day in days)
+    return all(names_day(words, evening_of(at, now), day) for day in days)
 
 
 def could_mean(case: Case, at: datetime) -> bool:
-    """Whether anybody can take the words for this evening, however they count."""
+    """Whether anybody can take the words for this evening, however they count: nobody but
+    the host has forgotten one."""
     now, words = case.now, case.told["places"]["when"]
     day = evening_of(at, now)
     if words in MONTHS:
@@ -237,7 +242,7 @@ def could_mean(case: Case, at: datetime) -> bool:
         weeks = int(words.removeprefix("weeks_"))
         about = 7 * weeks - 3, 7 * weeks + 3
     days = {(today - day).days for today in (now.date(), evening_of(now, now))}
-    return any(about[0] <= one <= about[1] for one in days) or then(case, at)
+    return any(about[0] <= one <= about[1] for one in days) or means(case, at)
 
 
 def ever(case: Case) -> list[Any]:
@@ -386,7 +391,7 @@ def weekly(case: Case) -> bool:
         kept
         and weeks > 3
         and any(
-            {day for day in days if first - timedelta(days=7) <= day} == wanted
+            {day for day in days if first - timedelta(days=7) <= day < today} == wanted
             for days in (
                 came.get(one, set()) & came.get(other, set())
                 for one, other in combinations(here, 2)
@@ -874,13 +879,13 @@ def enters(case: Case) -> list[str]:
     return found
 
 
-def wrong_of_before(case: Case) -> list[str]:
-    """What a line says of earlier evenings that isn't true."""
+def wrong_of_before(case: Case, words: Iterable[str] = EARLIER) -> list[str]:
+    """What a line says of earlier evenings that isn't true, of these words."""
     found = []
     for line in case.told["say"].values():
         for word in LINES[line].get("when", "").split():
             what, _, value = word.partition("=")
-            if what not in EARLIER:
+            if what not in words:
                 continue
             if not (VALUES[what](case, value) if value else HOST[what](case)):
                 found.append(f"{line} {word}: {LINES[line]['say']}")

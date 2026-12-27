@@ -1140,10 +1140,11 @@ def ws_sayings(
 async def ws_set_sayings(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """What the caller of a board has to say, and what nobody wants to hear again, which
-    holds for every board. For every user who may control the board; only an administrator
-    takes the lock for children off or has him forget the evenings before, and nobody
-    chooses worse words while children play."""
+    """What the caller of a board has to say, and what holds for every board: what nobody
+    wants to hear again, and what he keeps to himself of the evenings before. For every
+    user who may control the board; only an administrator takes the lock for children off
+    or has him forget the evenings before, and nobody chooses worse words while children
+    play."""
     board = _board(hass, msg["device_id"])
     if board is None:
         no_board(connection, msg)
@@ -1178,10 +1179,13 @@ async def ws_set_sayings(
         "forget",
     )
     await board.async_set_sayings(**{key: msg[key] for key in named if key in msg})
+    house = {key: msg[key] for key in ("banned", "silent", "forget") if key in msg}
     for entry in hass.config_entries.async_loaded_entries(DOMAIN):
         other: AutodartsGamesCoordinator | None = entry.runtime_data.local
-        if other is not None and other is not board and "banned" in msg:
-            await other.async_set_sayings(banned=msg["banned"])
+        if other is not None and other is not board and house:
+            await other.async_set_sayings(**house)
+    if "forget" in msg:
+        await takes(hass).async_forget()
     connection.send_result(msg["id"], settings.stored())
 
 
