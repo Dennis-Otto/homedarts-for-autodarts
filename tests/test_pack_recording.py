@@ -5,15 +5,19 @@ has made."""
 import asyncio
 import json
 import struct
+from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
 from unittest.mock import patch
 
+import aiohttp
+import httpx
 import pytest
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.homedarts import (
+    engines,
     pack_files,
     pack_recording,
     voice_recorder,
@@ -72,7 +76,10 @@ def few():
     def of_these(*args, **how):
         return [call for call in calls(*args, **how) if call.file in FEW]
 
-    with patch.object(pack_recording, "pack_calls", of_these):
+    with (
+        patch.object(pack_recording, "pack_calls", of_these),
+        patch.object(pack_recording, "BREATH", 0),
+    ):
         yield
 
 
@@ -638,32 +645,179 @@ async def test_new_names_cost_no_more_than_somebody_allowed(
     assert engine.rendered == []
 
 
-async def test_only_a_name_that_was_said_has_cost_something(
+def budget_of(pack: Path) -> dict:
+    return json.loads((pack / MARK).read_text("utf-8"))["budget"]
+
+
+def fails(engine, error: Exception, times: int = 1000):  # noqa: F811
+    """The engine is asked for something, and fails so many times; how often it was asked."""
+    audio, asked = engine.audio, []
+
+    async def failing(hass, media_id):
+        asked.append(media_id)
+        if len(asked) <= times:
+            raise error
+        return await audio(hass, media_id)
+
+    engine.module.async_get_media_source_audio = failing
+    return asked
+
+
+def provider_says(status: int) -> HomeAssistantError:
+    """The error of an engine whose provider answers with a status."""
+    return passed_on(ProviderError(status))
+
+
+def passed_on(cause: Exception) -> HomeAssistantError:
+    """An error of a provider as Home Assistant's integrations pass it on."""
+    error = HomeAssistantError(str(cause))
+    error.__cause__ = cause
+    return error
+
+
+class ProviderError(Exception):
+    def __init__(self, status: int) -> None:
+        super().__init__(f"HTTP {status}")
+        self.status_code = status
+
+
+async def comes(hass, board, *names: str) -> None:  # noqa: F811
+    """These players have finished a leg."""
+    played(board.local, *names)
+    board.local.async_set_updated_data(board.local.data)
+    voice_recorder._keep_packs(hass)
+    await spoken(hass)
+
+
+@pytest.fixture
+async def costly(
     hass,
     hass_ws_client,
     board,  # noqa: F811
     engine,  # noqa: F811
-):
-    """An engine that is off for a while doesn't use up what names may cost."""
+) -> Path:
+    """A recorded pack of an engine that may cost."""
     speaks_at(hass, CLOUD, "elevenlabs", "unknown")
     client = await hass_ws_client(hass)
     await record(hass, client, voice={"engine": CLOUD, "language": "en", "name": "B"})
-    pack = board.folder / "B en"
-    engine.fail_at = len(engine.rendered)
-    for goal in (200, 300, 400):
-        played(board.local, "Maximilian")
-        await board.local.async_set_daily_goal(goal)
-        await spoken(hass)
+    return board.folder / "B en"
 
-    def spent() -> int:
-        return json.loads((pack / MARK).read_text("utf-8"))["budget"]["spent"]
 
-    assert spent() == 0
-    engine.fail_at = None
-    played(board.local, "Maximilian")
-    await board.local.async_set_daily_goal(500)
+async def test_a_name_that_fails_counts_and_waits_half_a_day(
+    hass,
+    board,  # noqa: F811
+    engine,  # noqa: F811
+    costly,
+    freezer,
+):
+    """Nobody knows whether the provider bills it, so it doesn't come again and again."""
+    freezer.move_to("2026-12-26 12:00:00")
+    asked = fails(engine, HomeAssistantError("Out of order"), 2)
+    await comes(hass, board, "Maximilian")
+    # Once in its mood and once more without: it knows no other way.
+    tried = len(asked)
+    assert budget_of(costly)["spent"] == tried * len("Maximilian") > 0
+    for name in ("Kim", "Robin", "Sam"):
+        await comes(hass, board, name)
+    freezer.move_to("2026-12-26 23:59:00")
+    await comes(hass, board, "Alex")
+    assert len(asked) == tried and "maximilian" not in words(costly)
+    freezer.move_to("2026-12-27 00:01:00")
+    fails(engine, HomeAssistantError("Out of order"), 0)
+    await comes(hass, board, "Alex")
+    assert {"maximilian", "kim", "robin", "sam"} <= words(costly).keys()
+    assert budget_of(costly)["spent"] == tried * 10 + 10 + 3 + 5 + 3
+
+
+async def test_the_name_of_somebody_who_is_gone_goes_also_while_the_engine_waits(
+    hass,
+    board,  # noqa: F811
+    engine,  # noqa: F811
+    costly,
+):
+    """A provider that is out of order for half a day is no reason to keep it."""
+    await comes(hass, board, "Kim")
+    asked = fails(engine, provider_says(503))
+    await comes(hass, board, "Robin")
+    tried = len(asked)
+    assert "kim" in words(costly) and hass.data[voice_recorder.FAILED]
+    await board.local.async_delete_player("Kim")
     await spoken(hass)
-    assert (pack / "maximilian.mp3").is_file() and spent() == len("Maximilian")
+    assert not list(costly.rglob("*kim*")) and "kim" not in names_of(costly)
+    assert len(asked) == tried
+
+
+async def test_an_engine_that_is_off_makes_no_name_wait(
+    hass,
+    board,  # noqa: F811
+    costly,
+):
+    """What was never asked for has cost nothing, such as right after a start."""
+    speaks_at(hass, CLOUD, "elevenlabs", "unavailable")
+    await comes(hass, board, "Maximilian")
+    assert budget_of(costly)["spent"] == 0 and not hass.data[voice_recorder.FAILED]
+    speaks_at(hass, CLOUD, "elevenlabs", "unknown")
+    await comes(hass, board, "Alex")
+    assert "maximilian" in words(costly)
+
+
+async def test_a_power_failure_forgets_no_character(
+    hass,
+    board,  # noqa: F811
+    engine,  # noqa: F811
+    costly,
+):
+    """The count is on the disk before the engine hears a word."""
+    audio, counted = engine.audio, []
+
+    async def said(hass, media_id):
+        counted.append(budget_of(costly)["spent"])
+        return await audio(hass, media_id)
+
+    engine.module.async_get_media_source_audio = said
+    await comes(hass, board, "Kim", "Maximilian")
+    assert counted == [3, 13]
+
+
+async def test_a_name_that_fails_takes_the_room_of_the_next_one(
+    hass,
+    board,  # noqa: F811
+    engine,  # noqa: F811
+    costly,
+):
+    pack_files.count(costly, Budget(25, pack_recording.this_month(), 0))
+    asked = fails(engine, provider_says(503), 1)
+    await comes(hass, board, "Maximilian", "Bob")
+    # Twice Maximilian are 20, and the 3 of Bob have room; then a name of 3 has none.
+    assert (len(asked), budget_of(costly)["spent"]) == (3, 23)
+    fails(engine, provider_says(503), 1)
+    await comes(hass, board, "Al")
+    # The one attempt has filled the month, and the next one is not even asked for.
+    assert budget_of(costly)["spent"] == 25 and "al" not in words(costly)
+
+
+async def test_a_full_month_takes_no_mood_away(
+    hass,
+    board,  # noqa: F811
+    nabu,
+    costly,
+):
+    """The name was refused in its mood and said calmly, and then there was no room to ask
+    a second time: nobody knows yet that the voice can't say it so."""
+    speaks_at(hass, CLOUD, NABU, "unknown")
+    mark = read_mark(costly, await pack_recording.async_home(hass))
+    mood = Way({"voice": "Conrad||cheerful"})
+    performer = pack_recording.Performer(
+        hass,
+        Voice(CLOUD, "de-DE", "Conrad"),
+        replace(mark.recipe, ways={Mood.HAPPY: mood}),
+        pack_recording.Purse(hass, costly, Budget(10, "", 0)),
+    )
+    fails(nabu, provider_says(400), 1)
+    call = pack_recording.Call("kim", "Maxim", Mood.HAPPY)
+    assert (await performer.say(call))[1].endswith(b"Maxim")
+    assert performer.recipe.ways == {Mood.HAPPY: mood}
+    assert budget_of(costly)["spent"] == 10
 
 
 def test_the_budget_of_new_names():
@@ -671,6 +825,110 @@ def test_the_budget_of_new_names():
     assert budget.pays("Al", "2026-12") == Budget(10, "2026-12", 10)
     assert budget.pays("Kim", "2026-12") is None
     assert budget.pays("Kim", "2027-01") == Budget(10, "2027-01", 3)
+    # A clock that goes back, as after a power failure, opens no month a second time.
+    assert budget.pays("Kim", "2026-11") is None
+    assert budget.pays("Al", "2026-11") == Budget(10, "2026-12", 10)
+
+
+def test_a_month_that_is_none_holds_nothing_back(tmp_path):
+    mark = Mark(Voice("tts.a", "en"), {}, "here", budget=Budget(10, "zzzz", 9))
+    remember(tmp_path, mark)
+    assert read_mark(tmp_path, "here").budget == Budget(10, "", 9)
+
+
+# -- an engine that is busy --------------------------------------------------------------
+
+
+def test_an_error_that_caused_itself_says_no_more_than_once():
+    """Whoever looks for the status of its provider would look for ever."""
+    error = HomeAssistantError("Out of order")
+    error.__cause__ = error
+    assert engines.says_no(error) is True
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        provider_says(429),
+        provider_says(503),
+        TimeoutError(),
+        # A connection that was too slow, refused or lost.
+        passed_on(httpx.ReadTimeout("")),
+        passed_on(httpx.ConnectError("")),
+        passed_on(httpx.RemoteProtocolError("Server disconnected")),
+        passed_on(aiohttp.ServerDisconnectedError()),
+        passed_on(aiohttp.ClientPayloadError()),
+        passed_on(ConnectionResetError()),
+    ],
+    ids=lambda error: type(error.__cause__ or error).__name__,
+)
+async def test_an_engine_that_is_busy_keeps_its_moods(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    nabu,
+    error,
+):
+    """However often it says so: "not now" says nothing about a mood."""
+    client = await hass_ws_client(hass)
+    asked = fails(nabu, error, 1)
+    end = await record(hass, client, voice=CONRAD)
+    pack = board.folder / end["pack"]
+    assert end["state"] == "done"
+    # The same way once more, and nothing else.
+    assert asked[0] == asked[1] and len(asked) == len(set(asked)) + 1
+    assert "happy" in recipe_of(pack)["moods"]
+    # Still busy a moment later: the recording ends, and goes on from there.
+    (pack / "180.mp3").unlink()
+    asked = fails(nabu, error, 2)
+    end = await record(hass, client, pack=pack.name)
+    assert end["state"] == "failed" and len(asked) == 2
+    assert "happy" in recipe_of(pack)["moods"]
+    fails(nabu, error, 0)
+    nabu.rendered.clear()
+    end = await record(hass, client, pack=pack.name)
+    assert end["state"] == "done" and len(nabu.rendered) == 1
+
+
+@pytest.mark.parametrize(
+    ("answers", "keeps"),
+    [
+        # A connection that is lost, back for the calm way, and lost once more.
+        ((None, 200, None), True),
+        # Refused, said calmly, and then: refused again, busy, or said after all.
+        ((400, 200, 400), False),
+        ((400, 200, 429), True),
+        ((400, 200, 200), True),
+        # Refused, and busy when it is asked for the calm way.
+        ((400, 429), True),
+    ],
+)
+async def test_only_a_refusal_takes_a_mood_away(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    nabu,
+    answers,
+    keeps,
+):
+    client = await hass_ws_client(hass)
+    end = await record(hass, client, voice=CONRAD)
+    pack = board.folder / end["pack"]
+    (pack / "180.mp3").unlink()
+    audio, left = nabu.audio, list(answers)
+
+    async def answer(hass, media_id):
+        status = left.pop(0) if left else 200
+        if status is None:
+            raise passed_on(httpx.RemoteProtocolError("Server disconnected"))
+        if status != 200:
+            raise provider_says(status)
+        return await audio(hass, media_id)
+
+    nabu.module.async_get_media_source_audio = answer
+    end = await record(hass, client, pack=pack.name)
+    assert end["state"] == ("failed" if answers == (400, 429) else "done")
+    assert ("happy" in recipe_of(pack)["moods"]) is keeps
 
 
 # -- whoever taps goes first -----------------------------------------------------------

@@ -11,6 +11,7 @@
  *   for a player who throws while the caller speaks, or as fast as if nobody spoke.
  * - What the player at the board needs to know before the next throw, such as the score they
  *   require and the bed to aim at, is over with that throw, even in the middle of a word.
+ * - A saying only fills a silence: the next dart ends it, and so does any call that comes.
  *
  * Whatever waited for a quarter of a minute is no news any more, as after a tablet slept.
  *
@@ -24,12 +25,16 @@
 const throwing = ({ mode, match, leg, player, booked, visit, remaining, target }) =>
   mode === "idle" ? [mode, booked, visit] : [mode, match, leg, player, visit, remaining, target];
 const drawn = ({ match, leg, numbers }) => [match, leg, numbers];
+// The newest dart that somebody threw, or the visit that was entered as its score. The darts that
+// are pulled change nothing: the walk to the board is the time for a saying.
+const landed = ({ match, told }) => [match, Math.max(0, ...(told?.facts ?? []).filter(({ type }) => LANDS.includes(type)).map(({ id }) => id))];
+const LANDS = ["dart", "visit"];
 
 // The calls that only prepare a throw. Whoever throws doesn't wait for the rest of them.
 const ADVICE = ["standing", "game_on", "numbers", "require", "setup", "route", "target"];
 // The calls for a moment of the game, and by what it is over as long as they wait. The numbers that
 // a leg drew are worth saying as long as it lasts.
-const PASSING = { ...Object.fromEntries([...ADVICE, "dart"].map((kind) => [kind, throwing])), numbers: drawn };
+const PASSING = { ...Object.fromEntries([...ADVICE, "dart"].map((kind) => [kind, throwing])), numbers: drawn, saying: landed };
 
 // Which facts of the integration a call tells, see `moments` in facts.py.
 const TOLD_BY = {
@@ -45,10 +50,13 @@ const TOLD_BY = {
   limit_match: "match_won",
   draw: "match_drawn",
   tie: "leg_tied",
+  saying: "saying",
 };
+// What only fills a silence.
+const fills = (item) => item?.call.kind === "saying";
 
 // What a visit or a leg brought, which takes the place of the dart that brought it.
-const brought = ({ kind }) => kind !== "dart" && kind in TOLD_BY;
+const brought = ({ kind }) => !["dart", "saying"].includes(kind) && kind in TOLD_BY;
 
 // After a call that was cut off, a breath, in which it fades out, see CUT in caller-voice.js: a
 // browser that is told to stop and to speak in the same moment may do only the first.
@@ -58,6 +66,8 @@ export const BREATH = 120;
 const QUICK = 2500;
 // After so long a wait, in milliseconds, nobody knows any more what a call is about.
 const OLD = 15_000;
+// And a saying is no joke any more after so long.
+const FLAT = 6000;
 
 // Whether a call is only for a moment of the game, and gone with it.
 export const passes = (kind) => kind in PASSING;
@@ -71,7 +81,8 @@ const visitEnded = ({ darts, voided, won, winner }) => darts > 2 || Boolean(void
 
 // Whether a call that is being said ends for what the board shows now: advice with the throw, and
 // a dart with the last one of its visit.
-const ends = (item, now) => passes(item.call.kind) && moved(item, now, throwing) && (ADVICE.includes(item.call.kind) || visitEnded(now));
+const ends = (item, now) =>
+  fills(item) ? passed(item, now) : passes(item.call.kind) && moved(item, now, throwing) && (ADVICE.includes(item.call.kind) || visitEnded(now));
 
 // Whether somebody throws already in the visit after a leg whose winner everybody saw.
 const thrownPast = ({ state, call }, now) => call.seen === true && now.darts > 0 && now.told?.visit > state.told?.visit;
@@ -114,6 +125,7 @@ export class CallerQueue {
     // they hear what the visit brought.
     const quick = this.quick(state, calls) || this.speaking || this.waiting.length;
     const behind = quick && visitEnded(state) && calls.some(brought);
+    if (calls.length) this.make();
     this.waiting = this.waiting.filter((item) => !here(item) || !passed(item, state));
     for (const item of this.waiting) if (here(item) && thrownPast(item, state)) item.call = { ...item.call, name: undefined };
     for (const call of calls) {
@@ -128,6 +140,12 @@ export class CallerQueue {
     this.next();
   }
 
+  // Makes room for a call: whatever only fills a silence goes.
+  make() {
+    this.waiting = this.waiting.filter((item) => !fills(item));
+    if (fills(this.speaking)) this.cut();
+  }
+
   // Whether a dart landed right after the one before it in the same visit.
   quick({ visit }, calls) {
     if (!calls.some(({ kind }) => kind === "dart")) return false;
@@ -138,6 +156,7 @@ export class CallerQueue {
 
   // A call that no state of a game brings, such as "Caller on".
   add(call, say) {
+    this.make();
     this.waiting.push({ board: null, state: null, call, facts: [], say, at: Date.now() });
     this.next();
   }
@@ -146,7 +165,7 @@ export class CallerQueue {
   // within the tap that switched the sound on.
   next() {
     if (this.speaking || this.breath) return;
-    this.waiting = this.waiting.filter(({ at }) => Date.now() - at < OLD);
+    this.waiting = this.waiting.filter((item) => Date.now() - item.at < (fills(item) ? FLAT : OLD));
     if (!this.waiting.length) {
       for (const listener of this.listeners.splice(0)) listener();
       return;

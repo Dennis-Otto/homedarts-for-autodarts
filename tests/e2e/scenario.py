@@ -1709,14 +1709,16 @@ class Scenario:
         and loaded without a resource, from the folder of one version with the card
         module. That one holds every other file of the cards, with the texts of every
         language, and is compressed but on no page yet. Three modules beside it hold what
-        draws the skins, what plays at the big moments and the pictures of party fun. The
-        small module is a dashboard resource too, which Home Assistant Cast loads from its
-        own origin."""
+        draws the skins, what plays at the big moments and the pictures of party fun, and
+        the sounds of the crowd are files of their own. The small module is a dashboard
+        resource too, which Home Assistant Cast loads from its own origin."""
         version = json.loads(await asyncio.to_thread(MANIFEST.read_text))["version"]
         files = {
             path.relative_to(FRONTEND).as_posix(): path.read_bytes()
-            for path in FRONTEND.rglob("*.js")
+            for path in FRONTEND.rglob("*")
+            if path.suffix in (".js", ".mp3")
         }
+        sounds = {name for name in files if name.endswith(".mp3")}
         content = b"".join(files[name] for name in sorted(files))
         folder = f"/homedarts/{version}-{hashlib.sha256(content).hexdigest()[:8]}"
         url = f"{folder}/homedarts-card.js"
@@ -1736,7 +1738,14 @@ class Scenario:
                     f"{address} served as {response.headers.get('Content-Type')}",
                 )
         source = sources[url]
-        for name in files.keys() - {"homedarts-strategy.js"}:
+        for name in sounds:
+            async with self.session.get(f"{HA}{folder}/{name}") as response:
+                told = response.headers.get("Content-Type")
+                check(
+                    await response.read() == files[name] and told == "audio/mpeg",
+                    f"{name} served as {told}: HTTP {response.status}",
+                )
+        for name in files.keys() - {"homedarts-strategy.js"} - sounds:
             home = next(
                 (
                     address

@@ -1,0 +1,526 @@
+// What the caller says besides the numbers: when a scoreboard says it and when not, in whose voice,
+// with which crowd, and the thumb that bans it. Which saying it is, the integration decides.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { beforeEach, test } from "node:test";
+
+import { $, loadCards, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
+
+const { BREATH, callerAudio, CallerQueue, callerVoice, clearsMoments, forgetBooks, react, sayingOf, sayingSounds, sayingWords, silenceCaller, TONES } = await loadCards();
+
+const sleep = (time) => new Promise((done) => setTimeout(done, time));
+const WORDS = [
+  { id: "en_bust_01", moment: "bust", cheek: "nice", mood: "calm", say: "As you were." },
+  { id: "en_bust_02", moment: "bust", cheek: "nice", mood: "whisper", say: "Hush now.", crowd: "groan" },
+  { id: "en_good_01", moment: "good", cheek: "nice", mood: "excited", say: "Lovely stuff!", crowd: "applause" },
+  { id: "en_wait_01", moment: "wait", cheek: "nice", mood: "teasing", say: "{name}? It's your throw." },
+];
+const GERMAN = [{ id: "de_bust_01", moment: "bust", cheek: "nice", mood: "calm", say: "Einmal alles zurück, bitte." }];
+
+// What is heard: the words of the browser's voice and the sounds, in their order.
+const heard = [];
+class Utterance {
+  constructor(words) {
+    this.text = words;
+  }
+}
+const speech = {
+  speaking: false,
+  getVoices: () => [{ name: "Anna", lang: "en-US", voiceURI: "anna", localService: true }],
+  speak(utterance) {
+    heard.push(utterance.text);
+    speech.last = utterance;
+  },
+  cancel: () => heard.push("cancel"),
+};
+const ends = async () => {
+  speech.last.onend();
+  await settle();
+};
+class Context {
+  state = "running";
+  currentTime = 0;
+  destination = {};
+  async resume() {}
+  addEventListener() {}
+  createGain() {
+    return { gain: { value: 1, setTargetAtTime() {} }, connect() {} };
+  }
+  createBufferSource() {
+    const source = { playbackRate: {}, connect() {} };
+    source.start = () => {
+      heard.push(source.buffer.file);
+      Context.last = source;
+    };
+    source.stop = () => heard.push(`stop ${source.buffer.file}`);
+    return source;
+  }
+  async decodeAudioData({ file }) {
+    return { file, sampleRate: 1000, length: 500, numberOfChannels: 1, getChannelData: () => [0, 0.5, 0] };
+  }
+}
+const file = (url) => ({ ok: true, arrayBuffer: async () => ({ file: String(url).split("/").pop().split("?")[0], slice: (from) => from }) });
+
+// A page on which nobody has switched the caller on yet.
+function anew() {
+  silenceCaller();
+  forgetBooks();
+  heard.length = 0;
+  Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
+  Object.assign(callerVoice, { crowd: Promise.resolve(null), cheering: null, sounded: 0 });
+  callerVoice.sounds.clear();
+  callerVoice.files.clear();
+  window.localStorage.clear();
+  window.AudioContext = Context;
+  window.speechSynthesis = speech;
+  window.fetch = async (url) => file(url);
+  globalThis.SpeechSynthesisUtterance = Utterance;
+}
+beforeEach(anew);
+
+const SCORES = [
+  { player: 1, name: "Alex", remaining: 501, legs: 0, sets: 0 },
+  { player: 2, name: "Sam", remaining: 501, legs: 0, sets: 0 },
+];
+const x01 = (moments, attributes = {}) => ({
+  "sensor.practice_remaining": {
+    state: "501",
+    attributes: { game: 501, player: 1, name: "Alex", scores: SCORES, remaining: 501, visit: [], visit_id: 1, match: 1, leg: 1, starter: 1, moments, ...attributes },
+  },
+});
+const saying = (id, moment, say, { seat = 1, teases = false } = {}) => ({ id, visit: 1, seat, type: "saying", dart: null, moment, teases, say });
+const LOVELY = saying(100, "good", { en: "en_good_01", de: "de_good_01" });
+const AS_YOU_WERE = saying(100, "bust", { en: "en_bust_01", de: "de_bust_01" }, { teases: true });
+const dart = (id) => ({ id, visit: 1, seat: 1, type: "dart", dart: 1, bed: "S5", points: 5 });
+
+// A scoreboard whose caller is on, with the answers of Home Assistant and what it was asked.
+async function scoreboard(config = {}, { pack = null, words = { en: WORDS, de: GERMAN }, refuse = false } = {}) {
+  const asked = [];
+  const hass = {
+    ...makeHass({ states: { ...READY, ...x01([]) } }),
+    fetchWithAuth: async (url) => file(url),
+    callWS: async (message) => {
+      if (message.type.includes("saying")) asked.push(message);
+      if (refuse) throw new Error("away");
+      if (message.type === "homedarts/voice_pack") return pack;
+      if (message.type === "homedarts/sayings") return { language: message.language, settings: {}, sayings: words[message.language] };
+      return {};
+    },
+  };
+  const card = mount("homedarts-scoreboard-card", hass, { caller: true, ...(pack ? { caller_voice: "mine" } : {}), ...config });
+  $(card, ".caller-toggle").click();
+  await settle();
+  await ends();
+  await settle();
+  heard.length = 0;
+  return {
+    card,
+    asked,
+    ban: $(card, ".saying-ban"),
+    shows: async (states) => {
+      card.hass = update(card._hass, states);
+      for (let turn = 0; turn < 6; turn += 1) await settle();
+    },
+  };
+}
+
+test("a saying of the board is said in the browser's voice, as its mood wants it", async () => {
+  const { card, asked, shows } = await scoreboard();
+  await shows(x01([AS_YOU_WERE]));
+  assert.deepEqual(heard, ["As you were."]);
+  const { rate, pitch, volume } = speech.last;
+  assert.deepEqual({ rate, pitch, volume }, { ...TONES.calm, volume: 1 });
+  assert.deepEqual(asked, [{ type: "homedarts/sayings", device_id: card._deviceId, language: "en" }]);
+  await ends();
+  // The next one needs no other answer, and a whisper is quieter.
+  await shows(x01([AS_YOU_WERE, saying(101, "bust", { en: "en_bust_02" })]));
+  await sleep(550);
+  assert.deepEqual(heard.slice(1), ["crowd-groan.mp3", "Hush now."]);
+  assert.equal(speech.last.volume, TONES.whisper.volume);
+  assert.equal(asked.length, 1);
+  card.remove();
+});
+
+test("the bot is called by its first name, without the word behind it", async () => {
+  const words = { en: [...WORDS, { ...WORDS[0], id: "en_bot_up_01", say: "Wake up, {name}." }] };
+  const { card, shows } = await scoreboard({}, { words });
+  const bot = { ...SCORES[1], name: null, bot: true, bot_name: "Nora" };
+  const says = (seat) => saying(99 + seat, "bot_up", { en: "en_bot_up_01" }, { seat });
+  await shows(x01([says(2)], { scores: [SCORES[0], bot] }));
+  assert.equal(heard[0], "Wake up, Nora.");
+  card.remove();
+});
+
+test("the crowd claps once he has said it", async () => {
+  const { card, shows } = await scoreboard();
+  await shows(x01([LOVELY]));
+  assert.deepEqual(heard, ["Lovely stuff!"]);
+  await ends();
+  await settle();
+  assert.deepEqual(heard, ["Lovely stuff!", "crowd-applause.mp3"]);
+  assert.equal(callerVoice.cheering.aside, true);
+  // The next dart is another matter.
+  await shows(x01([LOVELY, dart(101)], { visit: ["S5"] }));
+  assert.ok(heard.includes("stop crowd-applause.mp3"));
+  card.remove();
+});
+
+test("of three jokes, one gets a laugh", async (t) => {
+  const dice = t.mock.method(Math, "random", () => 0.4);
+  const { card, shows } = await scoreboard({}, { words: { en: [{ ...WORDS[0], crowd: "laugh" }] } });
+  await shows(x01([AS_YOU_WERE]));
+  await ends();
+  await settle();
+  assert.deepEqual(heard, ["As you were."]);
+  dice.mock.mockImplementation(() => 0.2);
+  await shows(x01([AS_YOU_WERE, saying(101, "bust", { en: "en_bust_01" })]));
+  await ends();
+  await settle();
+  assert.deepEqual(heard.slice(1), ["As you were.", "crowd-laugh.mp3"]);
+  card.remove();
+});
+
+test("whoever laughs late, or after the next dart, isn't heard", async (t) => {
+  const { card, shows } = await scoreboard();
+  const crowd = () => heard.filter((one) => one.startsWith("crowd"));
+  // The sounds are there before the first joke, and only for whoever hears jokes.
+  assert.deepEqual(
+    [...callerVoice.sounds.keys()].map((url) => url.split("/").pop().split("?")[0]),
+    ["crowd-laugh.mp3", "crowd-groan.mp3", "crowd-applause.mp3", "crowd-hush.mp3"]
+  );
+  let comes;
+  const slowly = () => {
+    callerVoice.sounds.clear();
+    callerVoice.files.clear();
+    window.fetch = (url) => new Promise((done) => (comes = () => done(file(url))));
+  };
+  const now = t.mock.method(Date, "now", () => 1000);
+  slowly();
+  let reacts = react("groan", 1);
+  now.mock.mockImplementation(() => 2500);
+  comes();
+  await reacts;
+  assert.deepEqual(crowd(), []);
+  now.mock.restore();
+  slowly();
+  reacts = react("groan", 1);
+  await shows(x01([dart(101)], { visit: ["S5"] }));
+  comes();
+  await reacts;
+  assert.deepEqual(crowd(), []);
+  slowly();
+  reacts = react("groan", 1);
+  comes();
+  await reacts;
+  assert.deepEqual(crowd(), ["crowd-groan.mp3"]);
+  card.remove();
+  anew();
+  const { card: other } = await scoreboard({ call_sayings: false });
+  assert.equal(callerVoice.sounds.size, 0);
+  other.remove();
+});
+
+test("no crowd without the sounds of the crowd, and none over another one", async () => {
+  const { card, shows } = await scoreboard({ call_sounds: false });
+  await shows(x01([LOVELY]));
+  await ends();
+  await settle();
+  assert.deepEqual(heard, ["Lovely stuff!"]);
+  card.remove();
+  const crowd = () => heard.filter((one) => one.startsWith("crowd"));
+  callerVoice.cheering = { quiet() {}, stop() {} };
+  await react("laugh", 1);
+  assert.deepEqual(crowd(), []);
+  callerVoice.cheering = null;
+  // Nor where a sound doesn't come.
+  callerVoice.sounds.clear();
+  window.fetch = async () => ({ ok: false, status: 404 });
+  await react("laugh", 1);
+  callerAudio.context = null;
+  await react("laugh", 1);
+  assert.deepEqual(crowd(), []);
+});
+
+test("a card that doesn't want it says nothing, nor teases whoever is not to be teased", async () => {
+  for (const [config, fact] of [
+    [{ call_sayings: false }, LOVELY],
+    [{ teasing: false }, AS_YOU_WERE],
+  ]) {
+    anew();
+    const { card, asked, shows } = await scoreboard(config);
+    await shows(x01([fact]));
+    assert.deepEqual([heard, asked], [[], []]);
+    card.remove();
+  }
+  anew();
+  const { card, shows } = await scoreboard({ teasing: false });
+  await shows(x01([LOVELY]));
+  assert.deepEqual(heard, ["Lovely stuff!"]);
+  card.remove();
+});
+
+test("nobody is asked for who corrects a dart or sets up a game", async () => {
+  const wait = saying(100, "wait", { en: "en_wait_01" }, { seat: 2 });
+  for (const [busy, words] of [
+    [{ _pick: { dart: 1 } }, []],
+    [{ _lobby: { players: [], games: [] } }, []],
+    [{}, ["Sam? It's your throw."]],
+  ]) {
+    anew();
+    const { card, shows } = await scoreboard();
+    // What the card draws for it is not the matter here.
+    card._caller.card = Object.assign(Object.create(card), busy, { _hass: card._hass });
+    await shows(x01([wait]));
+    assert.deepEqual(heard, words);
+    card.remove();
+  }
+});
+
+test("a film or a skin with sounds of its own takes the place of it", async () => {
+  const { card, shows } = await scoreboard();
+  card._caller.landed = 0;
+  const { say } = card._caller;
+  card._caller.say = (call) => {
+    callerVoice.sounded = Date.now() + 1;
+    return say.call(card._caller, call);
+  };
+  await shows(x01([LOVELY]));
+  assert.deepEqual(heard, []);
+  card.remove();
+});
+
+test("the sound of a film ends what he says", async () => {
+  const { card, shows } = await scoreboard();
+  await shows(x01([LOVELY]));
+  card._showtime.sound();
+  await settle();
+  assert.deepEqual(heard, ["Lovely stuff!", "cancel"]);
+  card.remove();
+});
+
+test("after a gap in the connection, nothing old is said", async () => {
+  const { card, shows } = await scoreboard();
+  const later = (facts) => shows(x01(facts, { visit_id: 3 }));
+  const of = (fact, visit) => ({ ...fact, visit });
+  // Two visits came while the tablet was away: the saying belongs to the first one.
+  await later([dart(99), LOVELY, of(dart(200), 2)]);
+  assert.deepEqual(heard, []);
+  // Its own visit may still go on, but whoever was called has thrown.
+  const wait = saying(300, "wait", { en: "en_wait_01" });
+  await later([wait, dart(301)]);
+  assert.deepEqual(heard, []);
+  await later([saying(400, "at_last", { en: "en_good_01" }), dart(401)]);
+  assert.deepEqual(heard, ["Lovely stuff!"]);
+  card.remove();
+});
+
+test("a call from ten minutes ago is none for now, whatever the tablet's clock says", async () => {
+  const at = Date.parse("2026-12-26T20:00:00Z");
+  const others = (seconds) => ({ "sun.sun": { state: "up", last_updated: new Date(at + seconds * 1000).toISOString() } });
+  for (const [seconds, words] of [
+    [600, []],
+    [16, []],
+    [2, ["Alex? It's your throw."]],
+  ]) {
+    const { card, shows } = await scoreboard();
+    await shows({ ...x01([saying(at, "wait", { en: "en_wait_01" })]), ...others(seconds) });
+    assert.deepEqual(heard, words);
+    card.remove();
+    heard.length = 0;
+  }
+});
+
+const PACK = {
+  recorded: true,
+  names: true,
+  language: "de",
+  sounds: Object.fromEntries(["180", "say_de_bust_01"].map((key) => [key, [`/media/homedarts/voices/mine/${key}.mp3`]])),
+};
+
+test("a voice pack says it in its own voice and language", async () => {
+  const { card, asked, shows } = await scoreboard({}, { pack: PACK });
+  heard.length = 0;
+  await shows(x01([AS_YOU_WERE]));
+  assert.deepEqual(heard, ["say_de_bust_01.mp3"]);
+  assert.equal(asked.at(-1).language, "de");
+  Context.last.onended();
+  await settle();
+  card.remove();
+});
+
+test("what a pack lacks no other voice says: the crowd may clap, and laughs at nobody", async () => {
+  const { card, shows } = await scoreboard({}, { pack: { ...PACK, language: null } });
+  await shows(x01([LOVELY]));
+  assert.deepEqual(heard, ["crowd-applause.mp3"]);
+  heard.length = 0;
+  callerVoice.cheering = null;
+  await shows(x01([LOVELY, saying(101, "bust", { en: "en_bust_02" })]));
+  await sleep(550);
+  assert.deepEqual(heard, []);
+  card.remove();
+});
+
+test("the thumb bans what he said", async () => {
+  const { card, asked, ban, shows } = await scoreboard();
+  assert.equal(ban.hidden, true);
+  await shows(x01([saying(100, "wait", { en: "en_wait_01" })]));
+  assert.deepEqual([ban.hidden, ban.title, ban.getAttribute("aria-label")], [false, "Never again: …? It's your throw.", ban.title]);
+  assert.deepEqual(heard, ["Alex? It's your throw."]);
+  ban.click();
+  // Here, it ends in the middle of the word.
+  assert.deepEqual(heard, ["Alex? It's your throw.", "cancel"]);
+  await settle();
+  assert.deepEqual(asked.at(-1), { type: "homedarts/set_sayings", device_id: card._deviceId, banned: { en_wait_01: true } });
+  assert.deepEqual([ban.textContent, $(card, ".said").textContent], ["✓", "You won't hear that one again."]);
+  // Once is enough, and with the next dart it is gone.
+  ban.click();
+  await settle();
+  assert.equal(asked.length, 2);
+  await shows(x01([dart(101)], { visit: ["S5"] }));
+  assert.equal(ban.hidden, true);
+  card.remove();
+});
+
+test("the thumb is there for a while only", async (t) => {
+  const { card, ban, shows } = await scoreboard();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  await shows(x01([LOVELY], { scores: [{ ...SCORES[0], name: null }] }));
+  t.mock.timers.tick(9000);
+  assert.equal(ban.hidden, false);
+  t.mock.timers.tick(1500);
+  assert.equal(ban.hidden, true);
+  t.mock.timers.reset();
+  card.remove();
+});
+
+test("a thumb that Home Assistant doesn't hear says so", async () => {
+  const { card, ban, shows } = await scoreboard();
+  await shows(x01([LOVELY]));
+  card._hass = { ...card._hass, callWS: async () => Promise.reject(new Error("away")) };
+  ban.click();
+  await settle();
+  assert.deepEqual([ban.textContent, $(card, ".said").textContent], ["✗", "That didn't work. Home Assistant doesn't answer."]);
+  card.remove();
+});
+
+test("without an answer nothing is said, and the next one asks again", async () => {
+  const { card, asked, shows } = await scoreboard({}, { refuse: true });
+  await shows(x01([LOVELY]));
+  await shows(x01([LOVELY, saying(101, "bust", { en: "en_bust_01" })]));
+  assert.deepEqual([heard, asked.length], [[], 2]);
+  card.remove();
+  // One that this release doesn't know has no words.
+  forgetBooks();
+  const { card: other, shows: next } = await scoreboard();
+  await next(x01([saying(100, "good", { en: "en_good_99" })]));
+  assert.deepEqual(heard, []);
+  other.remove();
+});
+
+test("what is over while the crowd groans isn't said any more", async () => {
+  const { card, shows } = await scoreboard();
+  await shows(x01([saying(100, "bust", { en: "en_bust_02" })]));
+  $(card, ".caller-toggle").click();
+  await sleep(550);
+  assert.ok(!heard.includes("Hush now."));
+  card.remove();
+});
+
+// -- whose turn it is -----------------------------------------------------------------------------
+
+function queue() {
+  const said = [];
+  const turns = new CallerQueue(() => said.push("cut"));
+  const say = (call) => {
+    said.push(call.kind);
+    return new Promise((done) => (turns.done = done));
+  };
+  const state = (facts, more = {}) => ({ mode: "x01", match: 1, leg: 1, player: 1, visit: "", remaining: 501, darts: 0, told: { visit: 1, facts }, ...more });
+  const shows = (now, calls, news = now.told.facts) => turns.follow("board", now, { news, calls, say });
+  return { said, turns, state, shows };
+}
+const FILLS = { kind: "saying", say: {} };
+
+test("a saying waits until the calls are said, and ends with the next dart", async () => {
+  const { said, turns, state, shows } = queue();
+  const third = state([dart(1), LOVELY], { darts: 3, visit: "S5 S5 S5" });
+  shows(third, [{ kind: "score", score: 15 }, FILLS]);
+  assert.deepEqual(said, ["score"]);
+  turns.done();
+  await settle();
+  assert.deepEqual(said, ["score", "saying"]);
+  // The darts are pulled, and somebody else is up: that is the time for it.
+  shows(state([dart(1), LOVELY], { player: 2 }), []);
+  assert.deepEqual(said, ["score", "saying"]);
+  shows(state([dart(1), LOVELY, dart(200)], { player: 2, darts: 1, visit: "S5" }), []);
+  assert.deepEqual(said, ["score", "saying", "cut"]);
+  // And with the game.
+  await sleep(BREATH + 20);
+  shows(state([dart(1), LOVELY]), [FILLS], []);
+  shows({ ...state([]), mode: "idle", told: undefined }, [], null);
+  assert.deepEqual(said, ["score", "saying", "cut", "saying", "cut"]);
+  turns.clear();
+});
+
+test("a call that comes takes its place", async () => {
+  const { said, turns, state, shows } = queue();
+  shows(state([LOVELY]), [FILLS]);
+  shows(state([LOVELY], { player: 2 }), [{ kind: "require", remaining: 40 }]);
+  assert.deepEqual(said, ["saying", "cut"]);
+  await sleep(BREATH + 20);
+  assert.deepEqual(said, ["saying", "cut", "require"]);
+  // Also while it waits, and for a call that no game brings.
+  shows(state([LOVELY], { player: 2 }), [FILLS]);
+  turns.add({ kind: "on" }, () => said.push("on"));
+  turns.done();
+  await settle();
+  assert.deepEqual(said, ["saying", "cut", "require", "on"]);
+});
+
+test("one that an undo took back, or that waited for too long, is not said", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const { said, turns, state, shows } = queue();
+  shows(state([dart(1), LOVELY]), [{ kind: "score", score: 60 }, FILLS]);
+  t.mock.timers.tick(7000);
+  turns.done();
+  await settle();
+  assert.deepEqual(said, ["score"]);
+  shows(state([dart(1), LOVELY]), [FILLS]);
+  assert.deepEqual(said, ["score", "saying"]);
+  shows(state([dart(1)]), [], []);
+  assert.deepEqual(said, ["score", "saying", "cut"]);
+  turns.clear();
+});
+
+test("a saying that is taken back leaves the film of its visit alone", () => {
+  const at = (facts) => ({ mode: "x01", visit: "S5", darts: 1, told: { visit: 1, last: 100, facts } });
+  assert.equal(clearsMoments(at([dart(99), LOVELY]), at([dart(99)])), false);
+  assert.equal(clearsMoments(at([dart(99), LOVELY]), at([LOVELY])), true);
+});
+
+// -- the words -----------------------------------------------------------------------------------
+
+const PYTHON = new URL("../../custom_components/homedarts/sayings/", import.meta.url);
+const sayings = ["de", "en", "es", "fr", "nl"].flatMap((lang) => JSON.parse(readFileSync(new URL(`${lang}.json`, PYTHON), "utf8")));
+
+test("every mood of the sayings has a tone, and every crowd a sound", () => {
+  assert.deepEqual(new Set(sayings.map(({ mood }) => mood)), new Set(Object.keys(TONES)));
+  for (const { crowd } of sayings.filter((one) => one.crowd)) {
+    assert.ok(readFileSync(new URL(`../../custom_components/homedarts/frontend/crowd-${crowd}.mp3`, import.meta.url)).length < 25_000);
+  }
+});
+
+test("the name of a player is a sound of its own between the parts", () => {
+  const of = (id, say) => sayingSounds({ id, say }, "Sam B.");
+  assert.deepEqual(of("a", "As you were."), ["say_a"]);
+  assert.deepEqual(of("b", "{name}? It's your throw."), ["sam b.", "say_b_1"]);
+  assert.deepEqual(of("c", "Final call: {name}!"), ["say_c_1", "sam b."]);
+  assert.deepEqual(of("d", "Hey {name}, wake up."), ["say_d_1", "sam b.", "say_d_2"]);
+  assert.equal(sayingWords({ say: "Hey {name}, wake up." }, "$&"), "Hey $&, wake up.");
+});
+
+test("only the newest saying is news", () => {
+  assert.equal(sayingOf(null), null);
+  assert.equal(sayingOf([dart(1)], {}), null);
+  assert.equal(sayingOf([LOVELY, dart(1), AS_YOU_WERE], {}), AS_YOU_WERE);
+});

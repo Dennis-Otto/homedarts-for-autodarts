@@ -89,9 +89,11 @@ export function clearsMoments(previous, current) {
   const news = newsOf(previous, current);
   if (!news) return current.visit !== previous.visit && current.darts > 0;
   const thrown = (fact) => fact.corrected === true || fact.type === "dart" || (fact.type === "visit" && fact.beds.includes(null));
-  // The third dart of a visit that is taken back leaves the first two where they are.
+  // The third dart of a visit that is taken back leaves the first two where they are. A saying that
+  // nobody wants to hear is taken back as well, and shows nowhere.
   const { visit, facts } = previous.told ?? { facts: [] };
-  const gone = facts.some((fact) => fact.visit === current.told.visit && !current.told.facts.some(({ id }) => id === fact.id));
+  const shown = facts.filter(({ type }) => type !== "saying");
+  const gone = shown.some((fact) => fact.visit === current.told.visit && !current.told.facts.some(({ id }) => id === fact.id));
   return current.told.visit < visit || gone || news.some(thrown);
 }
 
@@ -523,7 +525,7 @@ export function voicePack(result) {
     const urls = Array.isArray(files) ? files.filter((url) => typeof url === "string" && url.startsWith("/media/")) : [];
     if (urls.length) sounds.set(key, urls);
   }
-  return sounds.size ? { sounds, recorded: result.recorded === true, names: result.names === true } : null;
+  return sounds.size ? { sounds, recorded: result.recorded === true, names: result.names === true, language: result.language ?? null } : null;
 }
 
 // The sounds of a bed in darts-caller's packs, the first one a pack has counting: t20, d16,

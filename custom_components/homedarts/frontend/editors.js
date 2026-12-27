@@ -20,6 +20,7 @@ import { OVERLAY_LAYOUTS, OVERLAY_MODES } from "./page.js";
 import { gameName, KNOWN_GAMES } from "./games.js";
 import { profileNames } from "./players.js";
 import { DART_CALLS } from "./caller.js";
+import { SAYINGS_FIELD_TYPE } from "./sayings-picker.js";
 import { VOICE_FIELD_TYPE } from "./voice-picker.js";
 import { MOMENT_KINDS, MOMENT_LEVELS, momentsOf, TRICK_LEVELS } from "./showtime.js";
 
@@ -53,6 +54,8 @@ const colorField = (name, defaultColor) => ({
 const accentField = colorField("accent_color", "primary");
 // The voice of the caller: the browser's, a voice pack, or one to record.
 const voiceField = { name: "caller_voice", type: VOICE_FIELD_TYPE };
+// What the caller has to say besides the numbers: the board keeps it, the form nothing.
+const sayingsField = { name: "caller_sayings", type: SAYINGS_FIELD_TYPE, context: { device: "device_id", pack: "caller_voice" } };
 const volumeField = {
   name: "caller_volume",
   selector: { number: { min: 0, max: 100, step: 5, mode: "slider", unit_of_measurement: "%" } },
@@ -131,7 +134,7 @@ const formFields = (schema) => schema.flatMap((field) => (field.schema ? formFie
 // The editor form of a card: its fields in the page language, labels and help,
 // and a check that sends options the form cannot show to the code editor.
 export function cardForm(schema, defaults) {
-  // The voice has an element of its own instead of a selector.
+  // The voice and the sayings have elements of their own instead of a selector.
   const fields = formFields(schema).filter((field) => field.selector);
   const options = new Map(
     fields
@@ -274,12 +277,13 @@ export const FORMS = {
       flatten: true,
       schema: [
         toggles(
-          ["call_scores", "call_checkouts", "call_results", "call_match", "call_sounds", "call_route", "call_target"],
+          ["call_scores", "call_checkouts", "call_results", "call_match", "call_sounds", "call_sayings", "call_route", "call_target"],
           SCOREBOARD_DEFAULTS
         ),
         dartCallsField(),
         voiceField,
         volumeField,
+        sayingsField,
       ],
     },
     {
@@ -390,7 +394,8 @@ export const strategyForm = (hass) => [
       voiceField,
       volumeField,
       dartCallsField(),
-      toggles(["call_match", "call_route", "call_target"], SCOREBOARD_DEFAULTS),
+      toggles(["call_match", "call_sayings", "call_route", "call_target"], SCOREBOARD_DEFAULTS),
+      sayingsField,
       { name: "lobby_games", selector: { select: { multiple: true, mode: "dropdown", options: gameOptions(hass) } } },
       {
         name: "idle_panels",

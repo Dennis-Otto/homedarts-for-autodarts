@@ -146,7 +146,7 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 
 - Eine Anzeigetafel für Tablet oder Fernseher, auch über Chromecast, lesbar vom Abwurf aus, mit einer [Vollbild-Taste](https://dennis-otto.github.io/homedarts-for-autodarts/de/scoreboard.html#vollbild), die den Bildschirm anlässt
 - Eine Spielauswahl, um Spiel, Spieler und Format direkt am Board zu wählen oder ein Turnier zu starten
-- Ein Caller, der das Spiel über den Browser des Bildschirms ansagt, auch mit den aufgenommenen Voice-Packs von darts-caller oder einer Stimme, die du mit Piper aufnimmst, und für blinde und sehbehinderte Spieler jeden Dart, den Checkout-Weg und das nächste Ziel
+- Ein Caller, der das Spiel über den Browser des Bildschirms ansagt und auch außer den Zahlen etwas zu sagen hat, von nett bis ohne Filter, auch mit den aufgenommenen Voice-Packs von darts-caller oder einer Stimme, die du mit Piper aufnimmst, und für blinde und sehbehinderte Spieler jeden Dart, den Checkout-Weg und das nächste Ziel
 - Ein Ruhemodus mit Bestenliste, Bestleistungen, den Darts von heute und einer Uhr
 - [Eigene Filme](https://dennis-otto.github.io/homedarts-for-autodarts/de/films.html) für die 180, den Game Shot oder das Match, über den ganzen Bildschirm wie im Bowlingcenter, und ein zweiter Bildschirm dafür
 - [Partyspaß](https://dennis-otto.github.io/homedarts-for-autodarts/de/tricks.html) für jeden: ein kleines bewegtes Bild für drei Doppel, für die nächste 26 oder für die beste Aufnahme bisher, für Anfänger so oft wie für starke Spieler

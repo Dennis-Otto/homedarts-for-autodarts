@@ -184,6 +184,18 @@ def no_tricks():
 
 
 @pytest.fixture(autouse=True)
+def no_sayings():
+    """Nor does the caller have anything to say; the tests of the sayings let him, see
+    test_sayings.py."""
+    module = "custom_components.homedarts"
+    with (
+        patch(f"{module}.sayings.Sayings.of", lambda self, scene: None),
+        patch(f"{module}.facts.Teller.due", lambda self, now: None),
+    ):
+        yield
+
+
+@pytest.fixture(autouse=True)
 def custom_integration(enable_custom_integrations):
     """Enable discovery of the real integration from this repository."""
 

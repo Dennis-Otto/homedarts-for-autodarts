@@ -4,8 +4,9 @@ the players card, the sounds of a voice pack for the caller of the scoreboard an
 its settings need to record one, the films for its big moments and the clips of the
 highlights for its replay, the own training plans of a board for the editor of the training
 card, the darts of the players as they dress them, the name of the bot in the next match,
-the power and the light of a board for the Board view of the automatic dashboard, and which
-cards Home Assistant serves for a page that stays open."""
+the sayings of the caller and what the people at a board want to hear of them, the power
+and the light of a board for the Board view of the automatic dashboard, and which cards
+Home Assistant serves for a page that stays open."""
 
 from __future__ import annotations
 
@@ -45,6 +46,7 @@ from .plans import (
 )
 from .practice import PARTY_PLAYERS
 from .profiles import NAME_LENGTH, clean_name
+from .sayings import CHEEK, IDS, OFF, PACE, SAYINGS
 from .voice_recorder import (
     RECORDING_CHANGED,
     async_complete_voice,
@@ -86,30 +88,14 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_darts)
     websocket_api.async_register_command(hass, ws_dress_dart)
     websocket_api.async_register_command(hass, ws_bot_name)
+    websocket_api.async_register_command(hass, ws_sayings)
+    websocket_api.async_register_command(hass, ws_set_sayings)
 
 
 def _no_board(connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     connection.send_error(
         msg["id"], websocket_api.ERR_NOT_FOUND, "No loaded Autodarts board"
     )
-
-
-def _looks_on(
-    hass: HomeAssistant,
-    connection: websocket_api.ActiveConnection,
-    msg: dict[str, Any],
-    board: AutodartsGamesCoordinator,
-) -> bool:
-    """Whether the user may not control the games of the board, and is told so."""
-    game = er.async_get(hass).async_get_entity_id(
-        "select", DOMAIN, f"{board.board_id}_practice_game"
-    )
-    if connection.user.permissions.check_entity(game or "", POLICY_CONTROL):
-        return False
-    connection.send_error(
-        msg["id"], websocket_api.ERR_UNAUTHORIZED, "This user only looks on"
-    )
-    return True
 
 
 def _board(hass: HomeAssistant, device_id: str) -> AutodartsGamesCoordinator | None:
@@ -142,6 +128,25 @@ def ws_cards(
             "running": hass.state is CoreState.running,
         },
     )
+
+
+def _controls(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    board: AutodartsGamesCoordinator,
+) -> bool:
+    """Whether the user may control the board, as a tablet on the wall does; an error for
+    one who only looks on."""
+    game = er.async_get(hass).async_get_entity_id(
+        "select", DOMAIN, f"{board.board_id}_practice_game"
+    )
+    if connection.user.permissions.check_entity(game or "", POLICY_CONTROL):
+        return True
+    connection.send_error(
+        msg["id"], websocket_api.ERR_UNAUTHORIZED, "This user only looks on"
+    )
+    return False
 
 
 @websocket_api.websocket_command(
@@ -549,7 +554,7 @@ async def ws_dress_dart(
     if board is None:
         _no_board(connection, msg)
         return
-    if _looks_on(hass, connection, msg, board):
+    if not _controls(hass, connection, msg, board):
         return
     dart, name = valid(msg["dart"] or {}), clean_name(msg.get("name", "")) or None
     if dart is None or ("name" in msg and not name):
@@ -570,6 +575,84 @@ async def ws_dress_dart(
         if key_of(name) in other.games.practice.profiles.players:
             await other.async_dress(name, 0, dart)
     connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/sayings",
+        vol.Required("device_id"): str,
+        vol.Required("language"): LANGUAGE,
+    }
+)
+@callback
+def ws_sayings(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Every saying of the caller in a language, for the scoreboard that says them and
+    the list in its settings, and what the people at the board chose."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        _no_board(connection, msg)
+        return
+    language = speaks(msg["language"])
+    connection.send_result(
+        msg["id"],
+        {
+            "language": language,
+            "settings": board.games.sayings.stored(),
+            "sayings": [
+                {key: value for key, value in saying._asdict().items() if value}
+                for sayings in SAYINGS[language].values()
+                for saying in sayings
+            ],
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/set_sayings",
+        vol.Required("device_id"): str,
+        # What isn't named stays as it is.
+        vol.Optional("often"): vol.In([OFF, *PACE]),
+        vol.Optional("cheek"): vol.In(CHEEK),
+        vol.Optional("children"): bool,
+        vol.Optional("spared"): {vol.All(str, vol.Length(min=1, max=100)): bool},
+        vol.Optional("banned"): {vol.In(IDS): bool},
+    }
+)
+@websocket_api.async_response
+async def ws_set_sayings(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """What the caller of a board has to say, and what nobody wants to hear again, which
+    holds for every board. For every user who may control the board; only an administrator
+    takes the lock for children off."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        _no_board(connection, msg)
+        return
+    if not _controls(hass, connection, msg, board):
+        return
+    unlocks = msg.get("children") is False and board.games.sayings.children
+    if unlocks and not connection.user.is_admin:
+        connection.send_error(
+            msg["id"],
+            websocket_api.ERR_UNAUTHORIZED,
+            "Only an administrator unlocks it",
+        )
+        return
+    wanted = {
+        key: msg[key]
+        for key in ("often", "cheek", "children", "spared", "banned")
+        if key in msg
+    }
+    await board.async_set_sayings(**wanted)
+    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+        other: AutodartsGamesCoordinator | None = entry.runtime_data.local
+        if other is not None and other is not board and "banned" in msg:
+            await other.async_set_sayings(banned=msg["banned"])
+    connection.send_result(msg["id"], board.games.sayings.stored())
 
 
 @websocket_api.websocket_command(
@@ -637,7 +720,7 @@ def ws_bot_name(
     if board is None:
         _no_board(connection, msg)
         return
-    if not _looks_on(hass, connection, msg, board):
+    if _controls(hass, connection, msg, board):
         name = board.offer_bot_name(msg["players"], msg["another"])
         connection.send_result(msg["id"], {"name": name})
 
