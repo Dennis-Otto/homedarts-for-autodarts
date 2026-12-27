@@ -298,7 +298,8 @@ Leave the calibration button empty when the board's *Calibrate on start* setting
 | Bull-off throw | empty | Said when the next player throws for the bull; `{{ call }}` says "Sam, throw for the bull". The first player of the bull-off is not called. |
 | Bull-off won | empty | Said when the bull-off decides who starts, in one call with the first call of the match; `{{ bull_off_call }}` says "Sam to throw first. Game on!". Empty stays silent. |
 | Word for a player without a name | `Player` | Makes "Player 2" in `who` of your own messages, in a match without names. |
-| Word for the bot | empty | A word for the practice game's [bot](entities.md#bot) in `who` of your own messages. Empty, it is the bot's first name, for example "Nora, you require 40". |
+| Word for the bot | Bot | The word for the practice game's [bot](entities.md#bot) in `who` of your own messages, for example "Bot, you require 40". |
+| Call the bot by its name | off | Says the first name that the bot has in this match, for example "Nora, you require 40". Every match brings another name and with it new sentences: a voice that you pay for by the character says about three times as many as without. |
 
 In detail:
 
@@ -611,7 +612,7 @@ The practice caller's messages are templates with these variables:
 | `call` | What the caller says, in the language of Home Assistant, as the defaults say it: "Sam, you require 81", "No score" or "Game shot, and the leg, Sam!" |
 | `bull_off_call` | What the caller says when the bull-off is won, in *Bull-off won*: "Sam to throw first. Game on!" |
 | `score`, `visit_call`, `thrower` | In *Score of a visit*: what the visit took off the score, the same in a caller's words, such as "No score", and who threw it, empty without a name |
-| `who` | The player's name, the first name of the [bot](entities.md#bot) (see *Word for the bot*), "Player 2" in a match without names, empty when you play alone |
+| `who` | The player's name, "Bot" for the [bot](entities.md#bot) (see *Word for the bot* and *Call the bot by its name*), "Player 2" in a match without names, empty when you play alone |
 | `team` | The team of the player in a [team match](entities.md#teams-and-start-scores), for example `Alex & Kim` when both partners have a name; empty otherwise |
 | `remaining` | The score left |
 | `checkout` | The route when a checkout is possible, for example `T20 T20 BULL`; in *Leg won*, the score checked out, for example `121` |
@@ -648,7 +649,7 @@ For example, in words of your own:
 
 ### Calls in the language of Home Assistant
 
-Home Assistant translates no blueprint, so the integration gives each event that a caller speaks the words for it, in the language of Home Assistant, and the callers say them by default: `call` on the events of the dart caller and the practice caller, `title` and `summary` on the weekly report, the `summary` attribute of the *Training darts* sensor for the training report, and the `reminder` attributes of the *Darts today* and *Training streak* sensors for the training reminder, both of which run on a timer. They follow a new language of Home Assistant at once, in English, German, Dutch, French and Spanish; a regional variant such as `de-CH` speaks its language, and another language English. Where an engine of the language would read the English words of a call wrong, as a German one "Game shot", the event has `spoken` besides `call`: the same call as the engine has to get it, which the callers say. The words are those of the [scoreboard's caller](scoreboard.md#the-caller) and of the voice packs that `homedarts.generate_voice_pack` records.
+Home Assistant translates no blueprint, so the integration gives each event that a caller speaks the words for it, in the language of Home Assistant, and the callers say them by default: `call` on the events of the dart caller and the practice caller, with `named` beside it where it has the name of the bot, `title` and `summary` on the weekly report, the `summary` attribute of the *Training darts* sensor for the training report, and the `reminder` attributes of the *Darts today* and *Training streak* sensors for the training reminder, both of which run on a timer. They follow a new language of Home Assistant at once, in English, German, Dutch, French and Spanish; a regional variant such as `de-CH` speaks its language, and another language English. Where an engine of the language would read the English words of a call wrong, as a German one "Game shot", the event has `spoken` besides `call`: the same call as the engine has to get it, which the callers say. The words are those of the [scoreboard's caller](scoreboard.md#the-caller) and of the voice packs that `homedarts.generate_voice_pack` records.
 
 | Event | `call` in English | `call` in German |
 | --- | --- | --- |
@@ -661,7 +662,7 @@ Home Assistant translates no blueprint, so the integration gives each event that
 | `visit_thrown`, `visit_completed` | "One hundred and eighty!", "No score" for 0, otherwise the score | "Einhundertachtzig!", "Keine Punkte" |
 | `dart_detected` | "Treble 20", "Double 16", "5", "25", "Bull", "Miss" | "Triple 20", "Doppel 16", "5", "25", "Bull", "Fehlwurf" |
 
-The default calls name the bot by its first name, and a player without a name in the integration's words too, such as "Spieler 2" in German; *Word for the bot* and *Word for a player without a name* apply to your own messages. Pick a *Voice* that speaks the language of Home Assistant, or leave *Language* empty: an English voice reads German or French words badly. To keep the English calls in a Home Assistant of another language, enter the English examples of the [practice caller messages](#practice-caller-messages) as your messages.
+The default calls name the bot "Bot" and a player without a name in the integration's words too, such as "Spieler 2" in German; *Word for the bot* and *Word for a player without a name* apply to your own messages. Pick a *Voice* that speaks the language of Home Assistant, or leave *Language* empty: an English voice reads German or French words badly. To keep the English calls in a Home Assistant of another language, enter the English examples of the [practice caller messages](#practice-caller-messages) as your messages.
 
 A message of your own keeps its words in every language. An automation set up before calls in your language once the [update of the integration](#updates-of-the-blueprints) brings the new blueprint, unless it saved a message, such as the English default of before: replace that with `{{ call }}`, or the title of the weekly report with `{{ week_title }}`. With an older version of the integration, the events have no words, and the blueprints say them in English.
 
@@ -1380,7 +1381,7 @@ The darts of the [bot](entities.md#bot) fire the usual events with `bot: true` a
 
 - The visit score and the light show leave the bot out; turn on *Also for the bot* to include it.
 - The highlight photo takes no photo of the bot's darts, which are not in the board.
-- The callers call the bot by its first name, such as Nora, and the score display shows *Nora (Bot)* like the scoreboard; your own messages call it so too, unless you set a *Word for the bot*. In a [voice pack](#voice-packs-of-the-callers) without a sound for its name, the scoreboard plays `bot`.
+- The practice caller says "Bot"; with *Call the bot by its name*, it says Nora. The scoreboard says Nora, and in a [voice pack](#voice-packs-of-the-callers) without a sound for its name, `bot` where a call needs somebody: a game shot is called without it. The score display shows *Nora (Bot)* like the scoreboard, also in your own messages, unless you set a *Word for the bot*.
 
 An automation made from a blueprint takes no conditions of its own unless you take control of it, so use these settings there. To celebrate only your own visits in an automation of your own, add a condition:
 

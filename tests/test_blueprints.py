@@ -640,8 +640,8 @@ async def test_blueprints_follow_the_real_board_events(
             await visit(hass, coordinator, S1, S1, S1)
             await bot_visit(hass)
     assert spoken(speak)[heard:] == [
-        "Nora, you require 141",
-        "Game shot, and the match, Nora!",
+        "Bot, you require 141",
+        "Game shot, and the match, Bot!",
     ]
     assert (len(light), len(celebrate), len(snapshots)) == shown
 
@@ -692,7 +692,7 @@ async def test_blueprints_follow_the_real_board_events(
             kinds.add("visit_completed")
         assert kinds <= payloads.keys(), path.stem
         # The words for an engine come where it reads those of the screen wrong.
-        available = {"spoken"}.union(*(payloads[kind] for kind in kinds))
+        available = {"spoken", "named"}.union(*(payloads[kind] for kind in kinds))
         assert read_attributes(path) <= available, path.stem
     # The practice caller reads the score to leave and the darts of a setup.
     assert {"leave", "route"} <= setups
@@ -1534,9 +1534,14 @@ async def test_practice_caller_names_the_bot_like_the_scoreboard(hass):
                 "practice_caller",
                 {**VOICE, "speakers": ["media_player.kitchen"], "bot_label": "Robo"},
             ),
+            (
+                "practice_caller",
+                {**VOICE, "speakers": ["media_player.bar"], "bot_by_name": True},
+            ),
         ],
     )
     bot = {"game": 501, "players": 2, "player": 2, "name": None, "bot": True}
+    bot["bot_name"] = "Nora"
     await fire_all(
         hass,
         [
@@ -1558,6 +1563,12 @@ async def test_practice_caller_names_the_bot_like_the_scoreboard(hass):
             "Robo, you require 40",
             "No score",
             "Game shot, and the match, Robo!",
+        ],
+        # Only who switched it on pays for a new sentence with every new name.
+        "media_player.bar": [
+            "Nora, you require 40",
+            "No score",
+            "Game shot, and the match, Nora!",
         ],
     }
 

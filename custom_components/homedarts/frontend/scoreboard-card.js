@@ -1042,6 +1042,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
       font-size: clamp(18px, min(24cqi, 72cqh), 64px);
     }
     .scoreboard.full .player :is(.route, .members, .details) { display: none; }
+    /* The name of the bot needs the room more than how strong it is. */
+    .scoreboard.full .player .badge.bot { display: none; }
   }
   .scoreboard.full .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi), 420px); }
   .scoreboard.full .single .big.long { font-size: clamp(36px, min(11cqi, 100cqh - 13cqi), 200px); }

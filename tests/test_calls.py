@@ -42,18 +42,6 @@ ENGLISH = [
     ),
     (
         "turn_changed",
-        {
-            "player": 2,
-            "players": 2,
-            "bot": True,
-            "bot_name": "Nora",
-            "remaining": 40,
-            "checkout": "D20",
-        },
-        "Nora, you require 40",
-    ),
-    (
-        "turn_changed",
         {"player": 2, "players": 3, "name": None, "remaining": 32, "checkout": "D16"},
         "Player 2, you require 32",
     ),
@@ -115,6 +103,21 @@ async def test_the_english_calls_are_those_the_blueprints_said(
     hass, kind, attributes, call
 ):
     assert (await caller(hass, "en")).words(kind, attributes) == {"call": call}
+
+
+async def test_the_bot_is_the_bot_and_its_name_comes_beside_it(hass):
+    """Its name changes with every match, and some engines cost by the sentence."""
+    nora = {"player": 2, "players": 2, "bot": True, "bot_name": "Nora"}
+    english, german = await caller(hass, "en"), await caller(hass, "de")
+    turn = {**nora, "remaining": 40, "checkout": "D20"}
+    assert english.words("turn_changed", turn) == {
+        "call": "Bot, you require 40",
+        "named": "Nora, you require 40",
+    }
+    # As an engine has to read it, where that isn't what the screen says.
+    won = german.words("match_won", nora)
+    assert won["named"] == "Gehm schott, und das Mätsch, Nora!" != won["call"]
+    assert english.words("bust", nora) == {"call": "No score"}
 
 
 async def test_a_turn_calls_the_next_player_as_a_caller_does(hass):

@@ -592,12 +592,14 @@ export function callerSounds(call, has, t) {
   const one = (key) => (has(key) ? [{ sound: key }] : null);
   // A name; the bot without a sound for its own is "Bot", where the pack says that.
   const name = (words) => sound(soundName(words)) ?? (call.bot && sound("bot")) ?? { text: words };
+  // Who won, after the call that says so: the bot only by its own name, as "Game shot, and the match" is enough.
+  const winner = () => (call.name && (!call.bot || has(soundName(call.name))) ? [name(call.name)] : []);
   // The player a call is for: unnamed players are sounds of their own.
   const player = () => (!call.name && !call.bot && sound(`player_${call.player}`)) || name(said(call, t));
   // The sound of a call and the name after it.
   const called = (key) => {
     const words = one(key);
-    return words && call.name ? [...words, name(call.name)] : words;
+    return words && [...words, ...winner()];
   };
   // Every part the first of its sounds that the pack has; without one for each part, none.
   const parts = (choices) => {
@@ -617,9 +619,7 @@ export function callerSounds(call, has, t) {
     // "Game shot, and the second leg" is one sound or two; without its number, the leg is a leg.
     const leg = call.set ? one("gameshot_set") : (one(`gameshot_l${call.number}_n`) ?? parts([["gameshot"], [`leg_${call.number}`]]));
     const words = leg ?? one("gameshot");
-    if (!words || !call.name) return words;
-    const who = name(call.name);
-    return call.seen && who.text ? words : [...words, who];
+    return words && [...words, ...winner().filter((who) => !call.seen || who.sound)];
   }
   if (call.kind === "game_on") {
     const on = one(call.match && has("matchon") ? "matchon" : "gameon") ?? [];

@@ -124,6 +124,7 @@ function x01Players(practice, ui) {
       html: nameHtml(ui, score, match),
       // The bot shows who it is or its level; players their own start score.
       badge: score.bot && practice.bot ? botBadge(practice.bot, t) : starts && score.start ? String(score.start) : "",
+      badgeKind: score.bot ? "bot" : "",
       trend: score.bot ? botTrend(practice.bot, ui) : "",
       value: String(score.remaining),
       state: practice.winner === score.player ? "winner" : active && match ? "active" : "",

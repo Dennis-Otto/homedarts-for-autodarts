@@ -33,7 +33,7 @@ from .bot import (
     steps,
     valid_level,
 )
-from .bot_names import BotName, plain
+from .bot_names import BotName, called
 from .cricket import CRICKET_GAMES, CRICKET_NUMBERS
 from .darts import EARLY, HOT, LATE, ROBOT, apart, shown
 from .doubles import DoubleHits, DoubleStats
@@ -342,6 +342,8 @@ class PracticeGame:
         self.rival = Rival()
         # Its first name, another one in every match, see bot_names.py.
         self.bot_names = BotName()
+        # The players and the bots of the other boards, which the coordinator knows.
+        self.names_elsewhere: Callable[[], Iterable[str]] = tuple
         # The visits in a row in which the bot got nowhere, for the steps closer to the
         # board, and whether a player did since its last one.
         self.bot_tries = 0
@@ -1227,10 +1229,16 @@ class PracticeGame:
         return None if self.bot_seat is None else self.bot_names.name
 
     def taken_names(self, players: Iterable[str] = ()) -> set[str]:
-        """The names that the bot can't have, as `plain` writes them: those of the
-        players of the game and of `players`, and of everybody with a profile."""
-        profiles = (profile.name for profile in self.profiles.players.values())
-        return {plain(name) for name in (*self.names, *profiles, *players) if name}
+        """The names that the bot can't have, as `called` writes them: those of the
+        players of the game and of `players`, and of everybody with a profile, here and
+        on the other boards, with the bots there."""
+        around = (*self.known_names, *self.names_elsewhere(), *players)
+        return {called(name) for name in around if name}
+
+    @property
+    def known_names(self) -> list[str]:
+        """The players of the game and everybody with a profile."""
+        return [*self.names, *(one.name for one in self.profiles.players.values())]
 
     def name_bot(self) -> None:
         """Another name for the bot that plays, see BotName.meet."""
@@ -2174,8 +2182,10 @@ class PracticeGame:
 
     def _booked_ahead(self, now: datetime) -> PracticeGame:
         """A scratch copy of the game that has booked the visit on the board."""
-        # The copy must not touch the profiles and doubles of the players.
+        # The copy must not touch the profiles and doubles of the players, nor copy the
+        # other boards.
         memo: dict[int, Any] = {
+            id(self.names_elsewhere): tuple,
             id(self.profiles): Profiles(),
             id(self.doubles): DoubleStats(),
             id(self.double_hits): DoubleHits(),

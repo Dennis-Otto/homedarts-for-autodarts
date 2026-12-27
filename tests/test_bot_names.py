@@ -10,6 +10,7 @@ from custom_components.homedarts.bot_names import (
     BOT_NAMES,
     REMEMBERED,
     BotName,
+    called,
     names_of,
     plain,
 )
@@ -20,6 +21,7 @@ from custom_components.homedarts.practice import PracticeGame
 
 from .local_helpers import NOW, dart, setup_local, throw
 from .test_leaving_a_match import games_of
+from .test_manual_board import setup_manual
 
 
 def bot(language: str = "en", seed: int = 1) -> BotName:
@@ -81,6 +83,12 @@ def test_a_player_keeps_the_own_name():
     two = everybody - {"luna", "nico"}
     rolled = [one.offer(two, another=True) for _ in range(6)]
     assert set(rolled[::2]) != set(rolled[1::2]) and len(set(rolled)) == 2
+    # Where only the first name is the same, both would be called alike.
+    for player in ("Nora K.", "nora-marie", "NORA2"):
+        assert called(player) == "nora"
+        for _ in range(60):
+            assert one.offer({called(player)}, another=True) != "Nora"
+    assert called("Émile Zola") == "emile" and called("7") == "7"
     # Where every name is a player's, the bot is just the bot.
     one.stays(everybody)
     assert one.name is None and one.offer(everybody) is None
@@ -157,6 +165,9 @@ def test_the_bot_makes_room_for_a_player_with_its_name():
     made.rename_player("Lea", name, NOW)
     assert practice.bot_name not in {name, "Robin"}
     assert practice.offer_bot_name([], True) not in {name, "Robin"}
+    # And for somebody with a second name.
+    practice.rename(0, f"{practice.bot_name} K.")
+    assert called(practice.names[0]) != plain(practice.bot_name)
     # Without the bot, there is nobody to make room.
     practice.set_bot(0)
     practice.rename(0, "Kim")
@@ -237,3 +248,18 @@ async def test_the_new_game_screen_asks_for_a_name(
     guest = await hass_ws_client(hass, hass_read_only_access_token)
     assert (await ask(guest, another=True))["error"]["code"] == "unauthorized"
     assert board.games.practice.bot_names.next == fourth
+
+
+async def test_two_boards_never_have_the_same_name(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock)
+    other = await setup_manual(hass)
+    here, there = (one.runtime_data.local.games for one in (entry, other))
+    there.start_game(501, names=["Kim"], bot_level=60, bot_name="Nora")
+    there.practice.profiles.link("Leo B.", "person.leo")
+    taken = here.practice.taken_names()
+    assert {"nora", "kim", "leo"} <= taken and called(here.practice.names[0]) == ""
+    here.start_game(501, names=["Tom"], bot_level=60, bot_name="Nora")
+    assert here.practice.bot_name not in {None, "Nora", "Kim", "Leo"}
+    # The own bot is in nobody's way here.
+    assert plain(here.practice.bot_name) not in here.practice.taken_names()
+    assert plain(here.practice.bot_name) in there.practice.taken_names()

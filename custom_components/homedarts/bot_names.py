@@ -4,13 +4,15 @@ The screens write "Alex (Bot)", so nobody takes it for a person, and the callers
 "Alex". The names come from a fixed pool in the language of Home Assistant, so a recorded
 voice pack can hold every one of them. They are short, easy to say for a voice and to
 read from the oche, and none is that of a player: neither in the game nor with a profile,
-in any upper and lower case and with or without accents. A name comes back once all the
+in any upper and lower case, with or without accents, and also where only the first name
+is the same. A name comes back once all the
 others had their turn.
 """
 
 from __future__ import annotations
 
 import random
+import re
 import unicodedata
 from collections.abc import Collection
 from dataclasses import dataclass, field
@@ -43,7 +45,7 @@ BOT_NAMES: dict[str, tuple[str, ...]] = {
     ),
     "fr": (
         *("Adèle", "Alex", "Alice", "Anna", "Arthur", "Axel", "Camille", "Chloé"),
-        *("Clara", "Élise", "Emma", "Fanny", "Gabin", "Hugo", "Inès", "Jade", "Jeanne"),
+        *("Clara", "Élise", "Emma", "Flora", "Gabin", "Hugo", "Inès", "Jade", "Jeanne"),
         *("Jules", "Léa", "Léo", "Lina", "Lola", "Louis", "Louise", "Lucas", "Lucie"),
         *("Manon", "Marie", "Mathis", "Nina", "Noé", "Paul", "Romain", "Rose"),
         *("Sacha", "Simon", "Théo", "Tom", "Victor", "Zoé"),
@@ -52,7 +54,7 @@ BOT_NAMES: dict[str, tuple[str, ...]] = {
         *("Alex", "Anna", "Anouk", "Bas", "Bram", "Daan", "Eva", "Femke", "Finn"),
         *("Fleur", "Gijs", "Guus", "Jesse", "Joost", "Julia", "Koen", "Lars", "Lieke"),
         *("Lotte", "Luuk", "Maud", "Mees", "Milan", "Nina", "Nora", "Olivia"),
-        *("Puck", "Roos", "Ruben", "Sanne", "Sem", "Sofie", "Stijn", "Suze", "Sven"),
+        *("Puck", "Renske", "Ruben", "Sanne", "Sem", "Sofie", "Stijn", "Suze", "Sven"),
         *("Tess", "Teun", "Thijs", "Tijn", "Wout"),
     ),
 }
@@ -73,6 +75,13 @@ def plain(name: str) -> str:
     return "".join(letter for letter in letters if not unicodedata.combining(letter))
 
 
+def called(name: str) -> str:
+    """The first word of a name, which tells two players apart when they are called: Nora
+    K. is Nora, and so is Nora-Marie."""
+    words = re.search(r"[^\W\d_]+", plain(name))
+    return words[0] if words else plain(name)
+
+
 @dataclass
 class BotName:
     """The name of the bot in the match, the one that waits for its next match, and
@@ -88,8 +97,8 @@ class BotName:
 
     def stays(self, taken: Collection[str]) -> None:
         """The same bot goes on, by another name where it has none or one of `taken`,
-        the names of the players as `plain` writes them."""
-        if self.name is None or plain(self.name) in taken:
+        the names of the players as `called` writes them."""
+        if self.name is None or called(self.name) in taken:
             self.meet(taken)
 
     def meet(self, taken: Collection[str]) -> None:
@@ -98,7 +107,7 @@ class BotName:
         by that of a player. Its successor waits from now on, so that a visit that is
         undone and thrown again brings the same one."""
         for name in (self.wanted, self.next):
-            if name and plain(name) not in taken:
+            if name and called(name) not in taken:
                 break
         else:
             name = self._draw(taken)
@@ -118,7 +127,7 @@ class BotName:
     def offer(self, taken: Collection[str], another: bool = False) -> str | None:
         """The name for the next match, which stays until it is played, or another one,
         as from a roll of the die."""
-        if self.next is None or another or plain(self.next) in taken:
+        if self.next is None or another or called(self.next) in taken:
             self._remember(self.next)
             self.next = self._draw(taken)
         return self.next
@@ -126,7 +135,7 @@ class BotName:
     def _draw(self, taken: Collection[str]) -> str | None:
         """A name that is free and had no turn yet or, once all of them had theirs, one
         of the quarter that waits the longest; none where all of them are taken."""
-        free = [name for name in names_of(self.language) if plain(name) not in taken]
+        free = [name for name in names_of(self.language) if called(name) not in taken]
         turns = [plain(name) for name in (*self.past, self.name, self.next) if name]
         last = {name: turn for turn, name in enumerate(turns)}
         new = [name for name in free if plain(name) not in last]

@@ -254,6 +254,8 @@ export const BASE_CSS = `
   .bot-name { display: inline-flex; max-width: 100%; vertical-align: bottom; white-space: nowrap; }
   .bot-name > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .bot-name > :last-child { flex: none; margin-inline-start: .28em; }
+  /* In a narrow column of Cricket, it stands below the name, as a long name has two lines too. */
+  .cricket .bot-name { flex-wrap: wrap; justify-content: center; }
   /* The bot that adapts speeds up or slackens. */
   .bot-trend { font-size: .7em; vertical-align: .12em; }
   .bot-trend.up { color: var(--ad-ok-text); }

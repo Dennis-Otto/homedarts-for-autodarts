@@ -374,6 +374,21 @@ test("a recorded pack says every call, also those that darts-caller has no sound
     assert.equal(sounds(call, ...keys.filter((key) => key !== own[0])), undefined, JSON.stringify(call));
   }
   assert.deepEqual(sounds({ kind: "tournament_won", name: "Kim" }, "wins_tournament"), [{ text: "Kim" }, "wins_tournament"]);
+  // The bot of a pack that lacks its name: "Bot" only where the call needs somebody, and never "Game shot, Bot!".
+  const nora = { name: "Nora", bot: true, player: 2, players: 2 };
+  for (const [call, ...keys] of [
+    [{ kind: "match" }, "matchshot"],
+    [{ kind: "leg" }, "gameshot"],
+    [{ kind: "leg", set: true, seen: true }, "gameshot_set"],
+    [{ kind: "limit_leg" }, "limit_leg"],
+    [{ kind: "require", remaining: 40 }, "bot", "yr_40"],
+    [{ kind: "game_on" }, "bot", "first_to_throw", "gameon"],
+    [{ kind: "standing", legs: 2, to: 1 }, "bot", "leg_leads", "2", "leg_to", "1"],
+  ]) {
+    assert.deepEqual(sounds({ ...nora, ...call }, "bot", ...keys), keys, call.kind);
+    const named = keys[0] === "bot" ? ["nora", ...keys.slice(1)] : [...keys, "nora"];
+    assert.deepEqual(sounds({ ...nora, ...call }, "bot", "nora", ...keys), named, call.kind);
+  }
   assert.equal(callerText({ kind: "on" }, (key) => key), "caller_on");
 });
 
