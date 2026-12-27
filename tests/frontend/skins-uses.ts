@@ -8,6 +8,7 @@ import type {
   LivingMoment,
   LivingScene,
   Moment,
+  PlanResult,
   Scene,
   Side,
   Skin,
@@ -46,6 +47,20 @@ export const night: Skin = {
   scenes: { game: (state, ui) => (state.game.mode === "x01" ? canvas : (scenes[state.game.kind]?.(state, ui) ?? null)) },
 };
 window.homedartsSkins?.push(night);
+
+// What a training plan brought: in HTML, and as a scene that draws by itself.
+const plan: LivingScene<PlanResult> = {
+  mount: (root, { steps }) => ({
+    update: ({ next, room }, { cause }) => root.append(`${cause} ${steps.length} ${next?.name} ${room.width}`),
+  }),
+};
+export const trained: Skin = {
+  ...base,
+  scenes: {
+    planResult: ({ player, note, steps }, ui) =>
+      steps.length > 8 ? plan : ui.html`${player?.name} ${note} ${steps.map((step) => ui.html`<b>${step.name} ${ui.number(step.value)} ${step.best}</b>`)}`,
+  },
+};
 
 // What to show for one who waits, and a note where there is little room for it.
 export const waits: Scene<GameState> = ({ game }, ui) =>
@@ -93,6 +108,10 @@ export function words(event: GameEvent): string {
       return event.owner.name;
     case "trick":
       return `${event.trick === "breakfast" ? event.value : event.mood} ${Math.floor(event.dice * 3)}`;
+    case "bot_pace":
+      return `${event.trend === "up" ? "+" : "-"} ${event.level - event.before} ${event.player.rival?.mood}`;
+    case "bot_closer":
+      return String(event.player.rival?.closer);
     case "target_done":
       return `${event.target} ${event.hits}`;
     default:

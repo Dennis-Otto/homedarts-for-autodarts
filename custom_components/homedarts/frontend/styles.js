@@ -250,6 +250,10 @@ export const BASE_CSS = `
   }
   .note { font-weight: 800; color: var(--ad-secondary); }
   .note.won { color: var(--ad-ok-text); }
+  /* The bot that adapts speeds up or slackens. */
+  .bot-trend { font-size: .7em; vertical-align: .12em; }
+  .bot-trend.up { color: var(--ad-ok-text); }
+  .bot-trend.down { color: var(--ad-error-text); }
   .note.bust { color: var(--ad-error-text); }
   .note.rethrow { color: var(--ad-warn-text); }
   .message { padding: 18px; color: var(--ad-secondary); }
@@ -359,7 +363,9 @@ export const PAD_CSS = `
   .pad button[aria-pressed="true"] {
     color: #fff; background: var(--ad-accent-fill); border-color: var(--ad-accent-fill);
   }
-  .pad .multiplier { min-width: 56px; }
+  /* The letter as the beds have it, and below it what it stands for. */
+  .pad .multiplier { display: grid; align-content: center; justify-items: center; min-width: 56px; padding: 0 4px; line-height: 1.1; }
+  .pad .multiplier small { font-size: max(.62em, 11px); font-weight: 600; }
   .pad .zoom {
     display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%;
     background: var(--ad-own-tile, var(--ha-card-background, var(--card-background-color, #fff)));
@@ -409,6 +415,9 @@ export const PAD_CSS = `
     stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
   }
   .pad .segmented.view svg .dots { fill: currentColor; stroke: none; }
+  /* On a phone up to 389 pixels wide, the names of the views stand closer together: beside S, D
+     and T with their words they would take a second row, whose height the scores would lose. */
+  @container (max-width: 389px) { .pad .pad-head .segmented.view button { padding: 0 4px; } }
   /* A pad narrower than S, D, T and the three names of the views, as on a 360 pixel
      phone, shows the views as icons. */
   @container (max-width: 369px) {

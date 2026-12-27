@@ -1851,7 +1851,7 @@ class TournamentDirector:
             )
         practice.hold = False
         # Tournaments are for the players: the bot sits them out.
-        practice.bot_level = 0
+        practice.bot_adapts, practice.bot_level = False, 0
         practice.set_players(len(names))
         practice.set_format(tournament.legs_to_win, tournament.sets_to_win)
         practice.draws = tournament.draws_in(tournament.matches[index])

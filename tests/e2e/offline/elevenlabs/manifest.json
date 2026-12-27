@@ -1,0 +1,12 @@
+{
+  "domain": "elevenlabs",
+  "name": "ElevenLabs",
+  "after_dependencies": ["stand_in_voice"],
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/tests/e2e/README.md",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "1.0.0"
+}

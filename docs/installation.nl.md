@@ -85,13 +85,13 @@ De integratie leest het ID van het bord uit de Board Manager. Ze weigert adresse
 
 ### 4. Een dartbord zonder Autodarts
 
-Kies **Dartbord zonder Autodarts: elke dart zelf invoeren** en geef het bord een naam, zoals *Garage*. Je voert de darts in op het toetsenblok van de livekaart en het scorebord, en de spellen, de training en de statistieken werken zoals met Autodarts; [Play without Autodarts](without-autodarts.md) legt alles uit. Je kunt er meerdere hebben, naast Autodarts-borden, en elk kan later [zijn Autodarts-bord krijgen](without-autodarts.md#autodarts-later).
+Kies **Dartbord zonder Autodarts** en geef het bord een naam, zoals *Garage*. Je voert de darts in op het toetsenblok van de livekaart en het scorebord, en de spellen, de training en de statistieken werken zoals met Autodarts; [Play without Autodarts](without-autodarts.md) legt alles uit. Je kunt er meerdere hebben, naast Autodarts-borden, en elk kan later [zijn Autodarts-bord krijgen](without-autodarts.md#autodarts-later).
 
 <img src="images/en/setup-manual.png" alt="Het formulier voor een dartbord zonder Autodarts, met de naam Dartboard ingevuld" width="580">
 
 ### 5. Een dartbord via Bluetooth
 
-Zet het bord aan. Home Assistant vindt het vanzelf en biedt het aan onder **Instellingen → Apparaten en diensten → Ontdekt**: selecteer **Voeg toe**. Kies anders **Dartbord via Bluetooth (experimenteel)** en dan het bord. Home Assistant heeft een Bluetooth-adapter of een Bluetooth-proxy van ESPHome binnen bereik van het bord nodig, en de app van de fabrikant mag niet met het bord verbonden zijn. [Dartboards over Bluetooth](bluetooth.md) noemt de borden en laat de rest zien.
+Zet het bord aan. Home Assistant vindt het vanzelf en biedt het aan onder **Instellingen → Apparaten en diensten → Ontdekt**: selecteer **Voeg toe**. Kies anders **Dartbord via Bluetooth** en dan het bord. Home Assistant heeft een Bluetooth-adapter of een Bluetooth-proxy van ESPHome binnen bereik van het bord nodig, en de app van de fabrikant mag niet met het bord verbonden zijn. [Dartboards over Bluetooth](bluetooth.md) noemt de borden en laat de rest zien.
 
 ### Na het instellen
 

@@ -12,7 +12,7 @@ A skin gives the [scoreboard](scoreboard.md) another look: other colors, or a wh
 
 **You want one of your own?** In the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html), one runs in your browser already: change something, and you see it at once. [Your first skin in ten minutes](first-skin.md) leads you from there to your scoreboard, by yourself or with an AI.
 
-**On this page:** [Two to begin with](#two-to-begin-with) · [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Big moments](#big-moments) · [Settings, fonts and files](#settings-fonts-and-files) · [Check it](#check-it) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
+**On this page:** [Two to begin with](#two-to-begin-with) · [Choose a look](#choose-a-look) · [Install a skin](#install-a-skin) · [If something is off](#if-something-is-off) · [Make your own](#make-your-own) · [A scene](#a-scene) · [The result of a training plan](#the-result-of-a-training-plan) · [Colors](#colors) · [Scenes that live](#scenes-that-live) · [Big moments](#big-moments) · [Settings, fonts and files](#settings-fonts-and-files) · [Check it](#check-it) · [Test it](#test-it) · [Publish it](#publish-it) · [What you can rely on](#what-you-can-rely-on)
 
 ## Two to begin with
 
@@ -163,7 +163,7 @@ Everything else is there when you want it. A few of the fields:
 - **`evening`** remembers what came before, over all games of the evening: who has won how many legs and matches (`players`), who leads (`leaders`), and the surprises (`tricks`) and big moments that this scoreboard has seen, each with who and how often, the newest last. For a finale, take `evening.tricks`: those are the figures that people know. `key` finds a player again for the whole evening, also a guest in another seat, and `lastVisit` says whether the evening still goes on. There is nothing to store: it survives a reload and a restart, and is the same on every screen. This part is new and can still change.
 
 - **`game.next`** is who throws after this visit, and **`game.maxPlayers`** how many can play: 4 in X01 and Cricket, 8 in the party games. A layout for that many always fits.
-- **`game.noteKind`** says what the note is about: `aim`, `bust`, `won` or `info`. **`game.shortNote`** is the same in few letters, `Bust` in place of `Bust – the score stays`.
+- **`game.noteKind`** says what the note is about: `aim`, `bust`, `won` or `info`. **`game.shortNote`** is the same in few letters, `Bust` in place of `Bust: no final double`.
 
 **The card keeps its title above and the darts of the visit with their sum below:** you don't need to draw them, and a scene can't reach them. Only [`colors`](#colors) can, also as a function of the game: the tiles turn red after a bust, for example. A keypad stands beside the scene or below it.
 
@@ -189,6 +189,17 @@ These are real rooms, in pixels, alone and with the *Keys* or the *Board* of the
 | TV, 1280 × 720 | 1220 × 350 | 720 × 380 | 720 × 380 |
 
 A result above it, such as *Alex wins the match*, takes some 50 more: a phone on its side then leaves 810 × 140. A scene never gets less than 96 of height.
+
+## The result of a training plan
+
+`scenes.planResult` is a second scene, for what a [training plan](games.md#training-plans) brought. It gets a state of its own: `name` and `note` say in words which plan it was and how it ended, `steps` has a row for each step with its `value`, the `best` before it and `newBest`, and `next` says what to practise next. A scene for up to twelve steps always fits:
+
+```js
+planResult: ({ steps }, ui) =>
+  ui.html`<div>${steps.map((step) => ui.html`<p class=${step.newBest ? "best" : ""}>${step.name} <b>${ui.number(step.value)}</b></p>`)}</div>`,
+```
+
+The card keeps its title and that sentence above the scene, and its buttons for the next training and a new game below it. Without this scene, or where it returns `null`, the result has the standard look in your colors. This part is new and can still change.
 
 ## Colors
 
@@ -291,6 +302,7 @@ const moment = (event, state, ui) => {
 - **`highlight`** is an event of its own, for whoever wants a [replay](films.md#a-replay-from-a-camera): the clip of a camera is recorded, some seconds after the 180. It has the `player` and the `points` or the `checkout`. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
 - **`ui.alone`** is `true` on a [second screen](films.md#a-second-screen), where no scene is to be seen. What your scene shows by itself needs a moment there.
 - **`trick`** is a small surprise for everybody, such as three doubles or 26 once more: `event.trick` is its [name](tricks.md#the-tricks), `event.mood` says whether it cheers, jokes or teases, `event.timesAll` how often it has come this evening, so that a gag can grow, and `` ui.t(`trick_${event.trick}`) `` is its title in the language of the user. Chance and the [settings of the user](tricks.md#how-often) have decided already: what reaches you is wanted. Where you return `undefined`, the sticker of the card shows, so begin with the few that fit your world.
+- **The bot goes along with its players.** `player.rival` says who the bot is, whether it adapts and in which mood, whether it has just sped up or slackened, and whether it stands a step closer to the board; `player.bot` is the level that it plays now. The events `bot_pace` and `bot_closer` tell when that changes: small ones, for a wink of your scene and no moment of their own.
 - **A best of the board belongs to the visit or the leg that sets it.** `state.visit.events` has a `personal_best` beside the 180, so say both in one line and answer with `best: true`. Without that, the card shows a small line behind your moment. Once the next player is at the board, nobody is asked for a best any more.
 - **The films of a user come first.** Somebody who has a [film for the 180](films.md) sees that one, with every skin.
 
@@ -367,5 +379,5 @@ Only take pictures, fonts and logos that you may pass on.
 - **Everything that [homedarts-skin.d.ts](skins/homedarts-skin.d.ts) names keeps its name and its meaning** as long as `api` is 1. New fields, events and games can come at any time. Return `null` for a game that you don't know, or draw it with the three fields.
 - **What isn't in that file isn't promised,** even if you find it: classes, elements, entities.
 - **A new `api` comes only with a major version of HomeDarts,** which then runs the old one for six months more.
-- `scenes.game`, `colors`, `moment`, `prepare` and `sounds` are new and can still change until the first skins have run with them through one release.
+- `scenes`, `colors`, `moment`, `prepare` and `sounds` are new and can still change until the first skins have run with them through one release.
 - **A mistake costs nobody the game:** the card shows the standard look in its place, and says in the console what is wrong and where.

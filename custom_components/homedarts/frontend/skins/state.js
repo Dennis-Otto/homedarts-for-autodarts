@@ -94,6 +94,7 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui }) {
       seat: player,
       named: name !== null,
       bot: seat.bot === true ? (whole(attributes.bot?.level) ?? 0) : null,
+      rival: seat.bot === true ? rivalOf(attributes.bot) : null,
       avatar: ui.avatar(shown),
       dart: dartFor(attributes.darts_worn?.[player - 1]),
       team: whole(seat.team),
@@ -107,6 +108,17 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui }) {
       ...(score && !bullOff ? { ...values(score), ...own(score) } : {}),
     };
   });
+}
+
+// The bot as an opponent: who it is, and how it goes along with its players.
+function rivalOf(bot) {
+  return {
+    figure: text(bot?.figure),
+    adapts: bot?.adapts === true,
+    mood: text(bot?.mood),
+    trend: text(bot?.trend),
+    closer: bot?.closer === true,
+  };
 }
 
 // A side for each player, or for each of the two teams, with what both partners share.
@@ -143,32 +155,35 @@ const say = (kind, words, short = words) => ({ kind, words, short });
 const SILENCE = say(null, "");
 const setupNote = ({ route, leave }, ui) =>
   say("aim", `${beds(route, ui)} ${ui.fill(ui.t("setup_leave"), { leave })}`, beds(route, ui));
-const bustNote = (ui) => say("bust", ui.t("bust"), ui.t("bust_short"));
+const bustNote = (game, ui, { bustText }) => say("bust", bustText(game, ui), ui.t("bust_short"));
+const wonNote = (game, ui, { shotKey }) => say("won", ui.t(shotKey(game)), ui.t("game_shot"));
 
 // What the card says to the player at the board: the words that it has in the tile of the
 // player, of a training game in its middle, where the target is the big number. tests/frontend/skin-state.test.mjs compares both.
 const NOTES = {
-  x01(game, ui, { highestCheckout }) {
-    if (game.won) return say("won", ui.t("game_shot"));
-    if (game.bust) return bustNote(ui);
+  x01(game, ui, card) {
+    if (game.won) return wonNote(game, ui, card);
+    if (game.bust) return bustNote(game, ui, card);
     if (game.route.length) return say("aim", beds(game.route, ui));
     if (!game.opened) {
       return game.inMode === "master" ? say("aim", ui.t("master_in_needed"), "D/T") : say("aim", ui.t("double_in_needed"), ui.t("any_double"));
     }
     if (game.setup) return setupNote(game.setup, ui);
-    return game.remaining <= highestCheckout(game) ? say("info", ui.t("no_checkout"), ui.t("no_checkout_short")) : SILENCE;
+    return game.remaining <= card.highestCheckout(game) ? say("info", ui.t("no_checkout"), ui.t("no_checkout_short")) : SILENCE;
   },
-  cricket(game, ui, { targetText }) {
-    if (game.won) return say("won", ui.t("game_shot"));
-    return game.target === null ? SILENCE : say("aim", targetText(ui, game.target));
+  cricket(game, ui, card) {
+    if (game.won) return wonNote(game, ui, card);
+    return game.target === null ? SILENCE : say("aim", card.targetText(ui, game.target));
   },
-  party(game, ui, { targetText }) {
+  party(game, ui, card) {
     const { kind, phase, taken, target } = game;
-    if (game.won) return say("won", ui.t("game_shot"));
+    const { targetText } = card;
+    if (game.won) return wonNote(game, ui, card);
     if (phase === "choose" && kind === "killer") {
-      if (!taken) return say("aim", ui.t("killer_choose"), ui.t("killer_choose_short"));
-      const words = (key) => ui.fill(ui.t(key), { number: taken });
-      return say("aim", words("killer_taken"), words("killer_taken_short"));
+      const words = (key, number) => ui.fill(ui.t(key), { number });
+      if (taken) return say("aim", `${words("killer_taken", taken)} · ${card.killerStep(game, ui)}`, words("killer_taken_short", taken));
+      const picked = card.pickedNumber(game);
+      return picked ? say("aim", words("killer_yours", picked)) : say("aim", ui.t("killer_choose"), ui.t("killer_choose_short"));
     }
     if (target) return say("aim", targetText(ui, target));
     const current = game.scores.find((score) => score.player === game.player);
@@ -177,7 +192,7 @@ const NOTES = {
     }
     return current?.killer ? say("aim", ui.t("killer_hunt"), ui.t("party_killer")) : SILENCE;
   },
-  drill(drill, ui, { targetText }) {
+  drill(drill, ui, card) {
     if (drill.kind === "bobs_27" && drill.finished && !drill.completed) {
       return say("info", ui.t("drill_bobs_lost"), ui.t("drill_bobs_lost_short"));
     }
@@ -186,11 +201,11 @@ const NOTES = {
       return say("info", ui.fill(ui.t(key), { [unit]: value }), ui.fill(ui.t(`unit_${unit}`), { value }));
     }
     if (drill.won) return say("won", ui.t("game_shot"));
-    if (drill.bust) return bustNote(ui);
+    if (drill.bust) return bustNote(drill, ui, card);
     if (drill.route.length) return say("aim", beds(drill.route, ui));
     if (drill.setup) return setupNote(drill.setup, ui);
     // The target of a checkout is a score, which is the big number already.
-    return drill.target && drill.remaining === null ? say("aim", targetText(ui, drill.target)) : SILENCE;
+    return drill.target && drill.remaining === null ? say("aim", card.targetText(ui, drill.target)) : SILENCE;
   },
   // The line above the scene says that the closest dart starts, or that it was a tie.
   bulloff: (_, ui) => say("aim", ui.label("BULL")),
@@ -430,6 +445,27 @@ function eveningOf(evening, players, ui) {
 
 // How many can play: in the party games more than in X01 and Cricket (practice.py).
 const [MOST_IN_MATCH, MOST_IN_PARTY] = [4, 8];
+
+// What a training plan brought (plans.py), for scenes.planResult: no game is on the board then.
+const STEP_WORDS = { darts: "darts", hits: "hits", successes: "checkouts", score: "points" };
+export function planState(card, { result, offer, ui, room }) {
+  const { title: name, banner: note } = card.planResultWords(result, ui);
+  const next = offer && card.planOfferWords(offer, ui);
+  return frozen({
+    scene: "planResult",
+    name,
+    note,
+    player: result.player === null ? null : { name: result.player, avatar: ui.avatar(result.player) },
+    completed: result.completed,
+    darts: result.darts,
+    minutes: result.minutes,
+    streak: result.streak,
+    count: result.count,
+    steps: result.steps.map(({ drill, unit, ...step }) => ({ kind: drill, name: ui.t(`drill_${drill}`), unit: STEP_WORDS[unit], ...step })),
+    next: next && { name: next.label, note: next.line },
+    room,
+  });
+}
 
 // `card` holds the functions of the cards, `input` what the scoreboard knows. Null where
 // there is no game that can be played.

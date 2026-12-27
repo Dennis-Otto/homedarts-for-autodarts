@@ -8,7 +8,7 @@ import { settingFault, wordsOf } from "./settings.js";
 
 const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "moment", "prepare", "sounds"];
 const FIELDS = ["id", "name", "version", "api", "issues", "settings", "from", "file", ...PARTS];
-const SCENES = ["game"];
+const SCENES = ["game", "planResult"];
 const API = 1;
 // What draws WebGL with the processor, by the names that browsers have for it.
 const PROCESSOR = /swiftshader|llvmpipe|softpipe|software|basic render/i;

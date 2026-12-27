@@ -43,13 +43,13 @@ Ist HomeDarts installiert, dauert der Rest keine Minute:
 
    [![Home Assistant öffnen und HomeDarts for Autodarts einrichten.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
-   Wähle **Boards im Netzwerk suchen** oder **Board-Adresse eingeben** und bestätige. Eine eingeschaltete Dartscheibe mit Bluetooth erscheint auch unter **Entdeckt**, oder du wählst **Dartscheibe über Bluetooth (experimentell)**. Für jede andere wählst du **Dartscheibe ohne Autodarts: jeden Dart selbst eingeben**.
+   Wähle **Boards im Netzwerk suchen** oder **Board-Adresse eingeben** und bestätige. Eine eingeschaltete Dartscheibe mit Bluetooth erscheint auch unter **Entdeckt**, oder du wählst **Dartscheibe über Bluetooth**. Für jede andere wählst du **Dartscheibe ohne Autodarts**.
 
 3. **Karten hinzufügen.** Erzeuge in einem Schritt ein komplettes Dashboard:
 
    [![Home Assistant öffnen und deine Dashboards anzeigen.](https://my.home-assistant.io/badges/lovelace_dashboards.svg)](https://my.home-assistant.io/redirect/lovelace_dashboards/)
 
-   Die Schaltfläche öffnet **Einstellungen → Dashboards**. Wähle dort **Dashboard hinzufügen → HomeDarts**, gib ihm einen Titel und wähle **Erstellen**. Oder bearbeite ein Dashboard, wähle **Karte hinzufügen** und suche nach *HomeDarts*.
+   Die Schaltfläche öffnet **Einstellungen → Dashboards**. Wähle dort **Dashboard hinzufügen** und ganz unten **HomeDarts**, gib ihm einen Titel und wähle **Erstellen**; danach findest du es in der Seitenleiste. Oder bearbeite ein Dashboard, wähle **Karte hinzufügen** und suche nach *HomeDarts*.
 
 Neu bei Home Assistant? [Von null bis zur Anzeigetafel](https://dennis-otto.github.io/homedarts-for-autodarts/de/getting-started.html) führt dich von null bis zur Anzeigetafel neben deinem Board. Die [Installationsanleitung](https://dennis-otto.github.io/homedarts-for-autodarts/de/installation.html) beschreibt die manuelle Installation, die Neukonfiguration, Updates und das Entfernen.
 
@@ -85,7 +85,7 @@ Du kommst von Autodarts Local, einer anderen Integration für Autodarts oder dar
 <summary>Matches, der Bot, Korrekturen und mehr</summary>
 
 - Matches mit bis zu vier Spielern, Legs und Sätzen, zwei Teams zu zwei, Startpunkten als Handicap und Ausbullen, und eine Zusammenfassung jedes Matches
-- Ein Bot mit Stärke 20 bis 120 als Gegner bei X01 und Cricket
+- Ein Bot als Gegner bei X01 und Cricket: einer, der sich dir anpasst, oder ein Spieler von *Zum allerersten Mal* bis *Profi*
 - Ein Tipp korrigiert einen falsch erkannten Dart; ein Tastenfeld gibt Darts von Hand ein, auch an einem Autodarts-Board [noch ohne Kameras](https://dennis-otto.github.io/homedarts-for-autodarts/de/faq.html#mein-autodarts-board-hat-noch-keine-kameras-kann-ich-die-darts-von-hand-eingeben), und die letzte Aufnahme lässt sich zurücknehmen
 - Kein Autodarts? Jede Dartscheibe spielt mit, jeder Dart auf dem Tastenfeld eingegeben oder über [Bluetooth](https://dennis-otto.github.io/homedarts-for-autodarts/de/bluetooth.html) gesendet, von einem Unicorn Smartboard, einem Granboard oder einem anderen Board mit Bluetooth *(die meisten experimentell)*
 - Stellwürfe, wo kein Checkout möglich ist, etwa T20 T20 S17 für Rest 32

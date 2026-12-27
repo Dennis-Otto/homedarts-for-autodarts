@@ -1405,6 +1405,26 @@ async def test_the_bot_and_the_names_in_sentences_of_ones_own(hass):
         ), text
 
 
+@pytest.mark.parametrize("bot", ["adaptive", "first_time"])
+async def test_who_the_bot_is_can_be_chosen(hass, bot):
+    """The bot of a sentence is one of the players that it can be; without the bot in
+    the sentence, nobody plays against it."""
+    assert await async_setup_component(hass, "homeassistant", {})
+    assert await async_setup_component(hass, "conversation", {})
+    await setup_manual(hass)
+    await automate_all(hass, [("start_game_by_voice", {"bot_player": bot})])
+    calls = async_capture_events(hass, EVENT_CALL_SERVICE)
+    await say(hass, "Start 501 for Alex against the bot")
+    assert actions(calls) == [
+        ("start_game", {"game": 501, "bot": bot, "players": ["Alex"]})
+    ]
+    calls.clear()
+    await say(hass, "Start 501 for Alex and Sam")
+    assert actions(calls) == [
+        ("start_game", {"game": 501, "bot_level": 0, "players": ["Alex", "Sam"]})
+    ]
+
+
 async def test_a_player_with_a_name_of_two_words_plays_by_voice(hass):
     """Assist hears words, and nothing tells it which of them make one name: a
     player who has a profile, or a seat, is found by all the words of the name."""

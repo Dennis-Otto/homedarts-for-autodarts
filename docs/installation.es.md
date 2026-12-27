@@ -85,13 +85,13 @@ La integración lee el ID de la diana del Board Manager. Rechaza las direcciones
 
 ### 4. Una diana sin Autodarts
 
-Elige **Diana sin Autodarts: introduce tú cada dardo** y dale un nombre a la diana, como *Garaje*. Introduces sus dardos en el teclado numérico de la tarjeta en directo y del marcador, y los juegos, el entrenamiento y las estadísticas funcionan como con Autodarts; [Play without Autodarts](without-autodarts.md) lo explica todo. Puedes tener varias, junto a dianas Autodarts, y cada una puede [recibir más tarde su diana Autodarts](without-autodarts.md#autodarts-later).
+Elige **Diana sin Autodarts** y dale un nombre a la diana, como *Garaje*. Introduces sus dardos en el teclado numérico de la tarjeta en directo y del marcador, y los juegos, el entrenamiento y las estadísticas funcionan como con Autodarts; [Play without Autodarts](without-autodarts.md) lo explica todo. Puedes tener varias, junto a dianas Autodarts, y cada una puede [recibir más tarde su diana Autodarts](without-autodarts.md#autodarts-later).
 
 <img src="images/en/setup-manual.png" alt="El formulario de una diana sin Autodarts, con el nombre Dartboard rellenado" width="580">
 
 ### 5. Una diana por Bluetooth
 
-Enciende la diana. Home Assistant la encuentra solo y la ofrece en **Configuración → Dispositivos y servicios → Descubierto**: selecciona **Añadir**. Si no, elige **Diana por Bluetooth (experimental)** y luego la diana. Home Assistant necesita un adaptador Bluetooth o un proxy Bluetooth de ESPHome a su alcance, y la aplicación del fabricante no debe estar conectada a la diana. [Dartboards over Bluetooth](bluetooth.md) nombra las dianas y muestra el resto.
+Enciende la diana. Home Assistant la encuentra solo y la ofrece en **Configuración → Dispositivos y servicios → Descubierto**: selecciona **Añadir**. Si no, elige **Diana por Bluetooth** y luego la diana. Home Assistant necesita un adaptador Bluetooth o un proxy Bluetooth de ESPHome a su alcance, y la aplicación del fabricante no debe estar conectada a la diana. [Dartboards over Bluetooth](bluetooth.md) nombra las dianas y muestra el resto.
 
 ### Después de la configuración
 

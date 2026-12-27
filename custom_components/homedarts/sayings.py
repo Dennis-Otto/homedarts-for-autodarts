@@ -159,6 +159,29 @@ MOMENTS = {
     "slow": Moment(3, teases=True, clock=True),
 }
 
+# Of a hundred sayings, how many each moment brings: measured with players of tests/test_sayings.py
+# whose averages go from 25 to 70, over sixty evenings of 120 visits; what the clock, a bot and
+# the first visit bring is a guess. Every other moment brings one or two. A voice pack that is
+# recorded over some months begins with what is heard most.
+HEARD = {
+    "good": 28,
+    "twenty_six": 15,
+    "leg": 11,
+    "close": 9,
+    "hot": 8,
+    "first": 5,
+    "bust": 4,
+    "doubles": 4,
+    "leads": 4,
+    "won": 3,
+    "comeback": 3,
+    "great": 3,
+    "wait": 3,
+    "bot_good": 3,
+    "bot_next": 3,
+    "low": 2,
+}
+
 
 def _read(language: str) -> dict[str, tuple[Saying, ...]]:
     entries = json.loads((FOLDER / f"{language}.json").read_text(encoding="utf-8"))
@@ -180,16 +203,18 @@ NAME = "{name}"
 
 
 def recordings(language: str, cheek: str = NICE) -> list[Recording]:
-    """What a voice pack records of a language up to a level, the most useful first: one
-    saying for each moment, then the second ones, and so on. A saying with a name in it
-    is made of the parts around the name, which has a sound of its own."""
+    """What a voice pack records of a language up to a level, what is heard most first: a
+    moment that comes often has several sayings before a rare one has its first. A saying
+    with a name in it is made of the parts around the name, which has a sound of its own."""
     allowed = CHEEK[: CHEEK.index(cheek) + 1]
     ranked = [
-        (place, sayings)
-        for moments in SAYINGS[language].values()
-        for place, sayings in enumerate(one for one in moments if one.cheek in allowed)
+        (HEARD.get(moment, 1) / place, saying)
+        for moment, sayings in SAYINGS[language].items()
+        for place, saying in enumerate(
+            (one for one in sayings if one.cheek in allowed), 1
+        )
     ]
-    ranked.sort(key=lambda one: one[0])
+    ranked.sort(key=lambda one: one[0], reverse=True)
     return [
         Recording(key, text, saying.mood)
         for _, saying in ranked

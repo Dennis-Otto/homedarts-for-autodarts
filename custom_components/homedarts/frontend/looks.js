@@ -8,28 +8,34 @@
 import { containerQueries, LegacyContainers, styles } from "./older-browsers.js";
 import { cssColor, documentation, fill, formatNumber, formatPercent, language, pageText, translate } from "./texts.js";
 import { dartKey, dartPoints, visitThrows } from "./entities.js";
-import { onCast } from "./page.js";
+import { brightness, onCast, onDark } from "./page.js";
 import { tileWords } from "./styles.js";
 import { hitLabel } from "./training.js";
 import {
   aimBeds,
   bullOffLeaders,
+  bustText,
   dartWorths,
   deadDarts,
   gameName,
   greatOf,
   highestCheckout,
+  killerStep,
   over,
+  pickedNumber,
+  shotKey,
   targetText,
   WORLD_TARGETS,
   worthText,
   worthView,
 } from "./games.js";
-import { planName } from "./plans.js";
+import { planName, planOfferWords, planResultWords } from "./plans.js";
 
 const LOOK_TOOLS = {
   aimBeds,
+  brightness,
   bullOffLeaders,
+  bustText,
   containerQueries,
   cssColor,
   dartKey,
@@ -44,12 +50,18 @@ const LOOK_TOOLS = {
   greatOf,
   highestCheckout,
   hitLabel,
+  killerStep,
   language,
   LegacyContainers,
   onCast,
+  onDark,
   over,
   pageText,
+  pickedNumber,
   planName,
+  planOfferWords,
+  planResultWords,
+  shotKey,
   styles,
   targetText,
   tileWords,

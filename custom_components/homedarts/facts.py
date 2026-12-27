@@ -417,7 +417,7 @@ class Teller(Moments):
         last = self.last
         self.hour = now.hour
         at = self.land(match.visit_id, len(match._thrown()), now)
-        self.clock = self.clock.of(match.visit_id)
+        self.watch(now)
         self.clock.follow(len(match._thrown()), now)
         facts, _, _ = self._facts(at, ended=False)
         self.tell(
@@ -430,6 +430,14 @@ class Teller(Moments):
             aimed=self._aimed,
         )
         return self._tricks(last)
+
+    def watch(self, now: datetime) -> None:
+        """Whoever is up now has their own clock, also where no dart has told of it, as in
+        a new game: nobody has waited for them yet, however long the last one stood still."""
+        match = self._match
+        if match.visit_id != self.clock.visit:
+            self.clock = self.clock.of(match.visit_id)
+            self.clock.follow(len(match._thrown()), now)
 
     def _tricks(self, last: int) -> list[tuple[str, dict[str, Any]]]:
         """The tricks told since the fact with this id, as events of the board: each
@@ -545,6 +553,16 @@ class Teller(Moments):
         if leg:
             seat = self._match.legs[0]["player"]
         self.tell_best(visit, seat, best, now)
+
+    def tell_of_bot(
+        self, seat: int, kind: str, details: dict[str, Any], now: datetime
+    ) -> None:
+        """What the visit booked last did to the bot in this seat: it speeds up or
+        slackens with its players, or steps closer to the board."""
+        assert self._booked is not None
+        visit, _ = self._booked
+        entry = {"id": self._next(now), "visit": visit, "seat": seat, "type": kind}
+        self._keep(list(self.told), [{**entry, "dart": None, **details}])
 
     def complete(self) -> dict[str, Any] | None:
         """The visit on the board as it was told, once nothing more can be thrown in it;

@@ -109,7 +109,7 @@ Everything else is there when you want it. A few of the fields:
 - **`evening`** remembers what came before, over all games of the evening: who has won how many legs and matches (`players`), who leads (`leaders`), and the surprises (`tricks`) and big moments that this scoreboard has seen, each with who and how often, the newest last. For a finale, take `evening.tricks`: those are the figures that people know. `key` finds a player again for the whole evening, also a guest in another seat, and `lastVisit` says whether the evening still goes on. There is nothing to store: it survives a reload and a restart, and is the same on every screen. This part is new and can still change.
 
 - **`game.next`** is who throws after this visit, and **`game.maxPlayers`** how many can play: 4 in X01 and Cricket, 8 in the party games. A layout for that many always fits.
-- **`game.noteKind`** says what the note is about: `aim`, `bust`, `won` or `info`. **`game.shortNote`** is the same in few letters, `Bust` in place of `Bust – the score stays`.
+- **`game.noteKind`** says what the note is about: `aim`, `bust`, `won` or `info`. **`game.shortNote`** is the same in few letters, `Bust` in place of `Bust: no final double`.
 
 **The card keeps its title above and the darts of the visit with their sum below:** you don't need to draw them, and a scene can't reach them. Only `colors` can, also as a function of the game: the tiles turn red after a bust, for example. A keypad stands beside the scene or below it.
 
@@ -135,6 +135,17 @@ These are real rooms, in pixels, alone and with the *Keys* or the *Board* of the
 | TV, 1280 × 720 | 1220 × 350 | 720 × 380 | 720 × 380 |
 
 A result above it, such as *Alex wins the match*, takes some 50 more: a phone on its side then leaves 810 × 140. A scene never gets less than 96 of height.
+
+## The result of a training plan
+
+`scenes.planResult` is a second scene, for what a training plan brought. It gets a state of its own: `name` and `note` say in words which plan it was and how it ended, `steps` has a row for each step with its `value`, the `best` before it and `newBest`, and `next` says what to practise next. A scene for up to twelve steps always fits:
+
+```js
+planResult: ({ steps }, ui) =>
+  ui.html`<div>${steps.map((step) => ui.html`<p class=${step.newBest ? "best" : ""}>${step.name} <b>${ui.number(step.value)}</b></p>`)}</div>`,
+```
+
+The card keeps its title and that sentence above the scene, and its buttons for the next training and a new game below it. Without this scene, or where it returns `null`, the result has the standard look in your colors. This part is new and can still change.
 
 ## Colors
 
@@ -237,6 +248,7 @@ const moment = (event, state, ui) => {
 - **`highlight`** is an event of its own, for whoever wants a replay: the clip of a camera is recorded, some seconds after the 180. It has the `player` and the `points` or the `checkout`. `ui.film(event.film)` plays it, also in a frame of yours; with `undefined`, the card plays it.
 - **`ui.alone`** is `true` on a second screen, where no scene is to be seen. What your scene shows by itself needs a moment there.
 - **`trick`** is a small surprise for everybody, such as three doubles or 26 once more: `event.trick` is its name, `event.mood` says whether it cheers, jokes or teases, `event.timesAll` how often it has come this evening, so that a gag can grow, and `` ui.t(`trick_${event.trick}`) `` is its title in the language of the user. Chance and the settings of the user have decided already: what reaches you is wanted. Where you return `undefined`, the sticker of the card shows, so begin with the few that fit your world.
+- **The bot goes along with its players.** `player.rival` says who the bot is, whether it adapts and in which mood, whether it has just sped up or slackened, and whether it stands a step closer to the board; `player.bot` is the level that it plays now. The events `bot_pace` and `bot_closer` tell when that changes: small ones, for a wink of your scene and no moment of their own.
 - **A best of the board belongs to the visit or the leg that sets it.** `state.visit.events` has a `personal_best` beside the 180, so say both in one line and answer with `best: true`. Without that, the card shows a small line behind your moment. Once the next player is at the board, nobody is asked for a best any more.
 - **The films of a user come first.** Somebody who has a film for the 180 sees that one, with every skin.
 
@@ -282,7 +294,7 @@ node check-skin.mjs dist --pictures pictures
 - **Everything that homedarts-skin.d.ts names keeps its name and its meaning** as long as `api` is 1. New fields, events and games can come at any time. Return `null` for a game that you don't know, or draw it with the three fields.
 - **What isn't in that file isn't promised,** even if you find it: classes, elements, entities.
 - **A new `api` comes only with a major version of HomeDarts,** which then runs the old one for six months more.
-- `scenes.game`, `colors`, `moment`, `prepare` and `sounds` are new and can still change until the first skins have run with them through one release.
+- `scenes`, `colors`, `moment`, `prepare` and `sounds` are new and can still change until the first skins have run with them through one release.
 - **A mistake costs nobody the game:** the card shows the standard look in its place, and says in the console what is wrong and where.
 
 
@@ -408,6 +420,14 @@ export interface Scenes {
    * @preview
    */
   game?: Scene<GameState>;
+  /**
+   * What a training plan brought: from its last step until the next dart, game or plan, or until somebody
+   * closes it. The card keeps its title and `note` above the scene, and below it the buttons for what to
+   * practise next and for a new game.
+   * `colors` and `shape` get no state here, as no game is on the board.
+   * @preview
+   */
+  planResult?: Scene<PlanResult>;
 }
 
 /** One text for everybody, or one for each language, with `en` for all others. */
@@ -629,7 +649,7 @@ export interface Change {
   cause: "first" | "dart" | "visit" | "correction" | "undo" | "size" | "settings" | "other";
   /** What happened since the last call, in its order. Empty for `first`, `undo`, `size` and `settings`. A correction brings only a won or drawn leg or match. */
   events: GameEvent[];
-  /** The state of the last call; `null` for `first`. */
+  /** The state of the last call; `null` for `first`, and always in a scene of anything but the game. */
   before: GameState | null;
   /** Whether to move there. `false`: be there at once, for everything but a dart, a visit and `other`, and where the device asks for less motion or nobody sees the page. */
   animate: boolean;
@@ -820,7 +840,7 @@ interface GameBase {
    * @open Treat a value that you don't know as `info`.
    */
   noteKind: "aim" | "bust" | "won" | "info" | null;
-  /** The note in few letters, for little room: `Bust` for `Bust – the score stays`. The same as `note` where that is short already. A route stays whole. */
+  /** The note in few letters, for little room: `Bust` for `Bust: no final double`. The same as `note` where that is short already. A route stays whole. */
   shortNote: string;
   /** The beds to aim at next, as the card marks them: the next bed of the route, every bed of a number, the doubles that a killer hunts. Empty where there is nothing to aim at. */
   aim: Bed[];
@@ -875,14 +895,33 @@ export interface Player extends Standing {
   seat: number;
   /** Whether somebody gave the name. `false` for a guest without one and for the bot. */
   named: boolean;
-  /** The 3-dart average that the bot plays with; `null` for a person. */
+  /** The 3-dart average that the bot plays with now; `null` for a person. One that adapts to its players changes it with their visits. */
   bot: number | null;
+  /** The bot as an opponent; `null` for a person. */
+  rival: Rival | null;
   /** The address of the picture of the person whom the player is linked to. */
   avatar: string | null;
   /** The little dart of the player, for the figures of your scenes. */
   dart: HeroDart;
   /** 1 or 2 in a team match. */
   team: 1 | 2 | null;
+}
+
+/** Who the bot is, and how it goes along with its players. */
+export interface Rival {
+  /**
+   * The player that it is: somebody who throws for the first time, a beginner, one of the pub, of a club, or a pro.
+   * `null` for one that adapts, and for a level between them. @open Show the level of a figure that you don't know.
+   */
+  figure: "first_time" | "beginner" | "pub" | "club" | "pro" | null;
+  /** It plays about as well as its players do now, and goes along with them after every visit. */
+  adapts: boolean;
+  /** How it plays against them, where it adapts: it lets them win more often, plays even, or challenges them. */
+  mood: "kind" | "even" | "tough" | null;
+  /** It has sped up or slackened with the last visit of a player. Show it small: a skin of your own draws its own arrow. */
+  trend: "up" | "down" | null;
+  /** Nobody gets anywhere, so it has taken a step closer to the board. The card says that its players may, too. */
+  closer: boolean;
 }
 
 /**
@@ -1146,6 +1185,61 @@ export interface Room {
   screen: "card" | "full" | "cast";
   /** In the card editor and the card picker. */
   preview: boolean;
+}
+
+/* --- A training plan --------------------------------------------------------------------------- */
+
+/** What a training plan brought: everything that a scene of its result can know. */
+export interface PlanResult {
+  /** Which scene the state is for. @open */
+  scene: "planResult";
+  /** The name of the plan, in the language of the user where it comes with HomeDarts. */
+  name: string;
+  /** How it ended, in the language of the user: `Alex has done the training!`, or `2 of 4 steps done!`. */
+  note: string;
+  /** Who trained; `null` without a name. */
+  player: { name: string; avatar: string | null } | null;
+  /** Whether it was played to its end. */
+  completed: boolean;
+  /** Darts thrown in the whole plan. */
+  darts: number;
+  /** How long it took, without the pauses; `null` for less than half a minute. */
+  minutes: number | null;
+  /** On how many days in a row the player has trained, with today. */
+  streak: number;
+  /** The steps of the plan. `steps` has those that were played or skipped, 1 to 12. */
+  count: number;
+  steps: PlanStep[];
+  /** What to practise next, as the button of the card says it: the training and why. `null` where the card offers none. */
+  next: { name: string; note: string } | null;
+  room: Room;
+}
+
+export interface PlanStep {
+  /** The training game, such as `doubles`. */
+  kind: TrainingGame["kind"];
+  /** Its name, in the language of the user. */
+  name: string;
+  /** The number that tells how good the step was, and what it counts. With `darts`, fewer are better. */
+  value: number;
+  unit: "darts" | "hits" | "checkouts" | "points";
+  /** With `checkouts`, how many finishes were tried; else `null`. */
+  attempts: number | null;
+  /** The best before this step, in the same unit; `null` where there was none. */
+  best: number | null;
+  /** Whether that is the best of the board, as nothing is known of the player. */
+  boardBest: boolean;
+  /** Whether the value is better than that. */
+  newBest: boolean;
+  /** The player has never played this training game before. */
+  first: boolean;
+  /** Darts thrown in the step. */
+  darts: number;
+  /** How many of them hit, in percent; `null` in a game that doesn't count that. */
+  hitRate: number | null;
+  /** It was skipped, or the plan was stopped in the middle of it: neither compares with a best. */
+  skipped: boolean;
+  stopped: boolean;
 }
 
 /* --- X01 --------------------------------------------------------------------------------------- */
@@ -1572,7 +1666,9 @@ export type GameEvent =
   | CheckoutAttemptEvent
   | DrillFinishedEvent
   | PersonalBestEvent
-  | TrickEvent;
+  | TrickEvent
+  | BotPaceEvent
+  | BotCloserEvent;
 
 /**
  * The clip that a camera made of a highlight of this game, such as a 180, is recorded: only `moment` hears of it, some
@@ -1815,6 +1911,22 @@ export interface TrickEvent extends EventBase {
 }
 
 /**
+ * The bot that adapts speeds up or slackens, as a player has just thrown better or worse than before. `player` is the
+ * bot, and `before` the level at which it last did so: it comes about every third visit, so no moment for the whole screen.
+ */
+export interface BotPaceEvent extends EventBase {
+  type: "bot_pace";
+  trend: "up" | "down";
+  before: number;
+  level: number;
+}
+
+/** A weak bot takes the first step closer to the board, as it has got nowhere for some visits. `player` is the bot. */
+export interface BotCloserEvent extends EventBase {
+  type: "bot_closer";
+}
+
+/**
  * The names of the tricks; the documentation says when each comes. Some are missing here on purpose: they are for people
  * to find. `ui.t("trick_breakfast")` is the title of a trick in the language of the user, a joke of its own in each, and a
  * name that this card doesn't know reads as a surprise. `trick_breakfast_2` and `trick_breakfast_3` are those of the second and
@@ -2007,6 +2119,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -2028,6 +2141,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -2133,6 +2247,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -2150,6 +2265,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -2242,6 +2358,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -2262,6 +2379,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -2339,6 +2457,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -2359,6 +2478,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#8b5cf6", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -2379,6 +2499,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 3,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "grumpy", "hat": "cowboy", "now": [], "earned": []},
         "team": null,
@@ -2448,6 +2569,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -2468,6 +2590,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": false,
         "bot": 80,
+        "rival": {"figure": null, "adapts": false, "mood": null, "trend": null, "closer": false},
         "avatar": null,
         "dart": {"color": "#9aa7ba", "face": "robot", "hat": "antenna", "now": [], "earned": []},
         "team": null,
@@ -2556,6 +2679,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -2576,6 +2700,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -2652,6 +2777,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -2672,6 +2798,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -2748,6 +2875,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -2768,6 +2896,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -2857,6 +2986,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -2875,6 +3005,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -2891,7 +3022,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "maxPlayers": 8,
     "up": "= game.players[0]",
     "next": null,
-    "note": "Game shot!",
+    "note": "Game shot and the match!",
     "noteKind": "won",
     "shortNote": "Game shot!",
     "aim": [],
@@ -2943,6 +3074,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -2961,6 +3093,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -3041,6 +3174,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -3062,6 +3196,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#2a9d5b", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -3083,6 +3218,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 3,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "grumpy", "hat": "cowboy", "now": [], "earned": []},
         "team": null,
@@ -3104,6 +3240,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 4,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#8b5cf6", "face": "starry", "hat": "crown", "now": [], "earned": []},
         "team": null,
@@ -3125,6 +3262,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 5,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#ff6fae", "face": "grumpy", "hat": "chef", "now": [], "earned": []},
         "team": null,
@@ -3146,6 +3284,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 6,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#e5383b", "face": "moustache", "hat": "propeller", "now": [], "earned": []},
         "team": null,
@@ -3167,6 +3306,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 7,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#ff8a3d", "face": "cyclops", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -3188,6 +3328,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 8,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#ffc21a", "face": "starry", "hat": "chef", "now": [], "earned": []},
         "team": null,
@@ -3261,6 +3402,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": ["hot"], "earned": []},
         "team": null,
@@ -3280,6 +3422,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#ff6fae", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -3299,6 +3442,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 3,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "grumpy", "hat": "cowboy", "now": [], "earned": []},
         "team": null,
@@ -3318,6 +3462,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 4,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#8b5cf6", "face": "starry", "hat": "crown", "now": ["hot"], "earned": []},
         "team": null,
@@ -3387,6 +3532,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -3406,6 +3552,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -3476,6 +3623,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -3494,6 +3642,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#8b5cf6", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -3512,6 +3661,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 3,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "grumpy", "hat": "cowboy", "now": [], "earned": []},
         "team": null,
@@ -3580,6 +3730,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -3598,6 +3749,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -3664,6 +3816,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -3683,6 +3836,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -3755,6 +3909,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": ["plaster"], "earned": []},
         "team": null,
@@ -3774,6 +3929,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 2,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": null,
         "dart": {"color": "#12a5a5", "face": "amazed", "hat": "cap", "now": [], "earned": []},
         "team": null,
@@ -3853,6 +4009,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -3926,6 +4083,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -4002,6 +4160,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": ["plaster"], "earned": []},
         "team": null,
@@ -4017,7 +4176,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "maxPlayers": 1,
     "up": "= game.players[0]",
     "next": null,
-    "note": "Bust – the score stays",
+    "note": "Bust: 40 too many",
     "noteKind": "bust",
     "shortNote": "Bust",
     "aim": ["D10"],
@@ -4074,6 +4233,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -4148,6 +4308,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -4219,6 +4380,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -4289,6 +4451,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -4359,6 +4522,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -4430,6 +4594,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
         "seat": 1,
         "named": true,
         "bot": null,
+        "rival": null,
         "avatar": "/alex.jpg",
         "dart": {"color": "#3a86ff", "face": "cheeky", "hat": "viking", "now": [], "earned": []},
         "team": null,
@@ -4454,6 +4619,26 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   }
 }
 
+
+# What a training plan brought, for scenes.planResult
+
+{
+  "scene": "planResult",
+  "name": "Doubles day",
+  "note": "Alex has done the training!",
+  "player": {"name": "Alex", "avatar": "/alex.jpg"},
+  "completed": true,
+  "darts": 90,
+  "minutes": 14,
+  "streak": 3,
+  "count": 2,
+  "steps": [
+    {"kind": "doubles", "name": "Doubles training", "unit": "hits", "value": 18, "attempts": null, "best": 14, "boardBest": false, "newBest": true, "first": false, "darts": 60, "hitRate": 30, "skipped": false, "stopped": false},
+    {"kind": "checkout", "name": "Checkout training", "unit": "checkouts", "value": 4, "attempts": 10, "best": null, "boardBest": false, "newBest": false, "first": true, "darts": 30, "hitRate": null, "skipped": false, "stopped": false}
+  ],
+  "next": {"name": "Plan of the day: Checkout day", "note": "Checkout training"},
+  "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false}
+}
 
 # What a living scene hears of a change
 

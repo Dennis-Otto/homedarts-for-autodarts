@@ -29,6 +29,8 @@ import {
 import {
   AWAKE_HINT,
   chooseKeypad,
+  closedPlan,
+  closePlan,
   DOUBLE_TAP,
   focusable,
   FULLSCREEN_CONTROLS,
@@ -51,12 +53,13 @@ import {
   gameState,
   gameView,
   planOffers,
+  planResultView,
   worthParts,
   worthSign,
   worthText,
   worthView,
 } from "./games.js";
-import { offeredPlan, planButtons, planOfferHtml } from "./plans.js";
+import { offeredPlan, planButtons, planOfferHtml, planResultHtml, planResultWords } from "./plans.js";
 import { scoreboardHtml } from "./game-panels.js";
 import { bestsView, newBestHtml, playersView } from "./players.js";
 import {
@@ -75,6 +78,7 @@ import {
   tournamentStartData,
   tournamentView,
 } from "./tournament.js";
+import { botName } from "./bot-picker.js";
 import {
   lobbyAverages,
   lobbyChange,
@@ -98,7 +102,7 @@ import { callerState, celebrationHtml, celebrationOf, factsOf } from "./caller.j
 import { wakeCaller } from "./caller-voice.js";
 import { CALLER_CSS, CardCaller } from "./card-caller.js";
 import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
-import { cardComes, loadNewCards, scoreboardLeaves, shownBefore } from "./new-version.js";
+import { cardComes, keepShown, loadNewCards, scoreboardLeaves, shownBefore } from "./new-version.js";
 
 // What a running game waits for: the milliseconds until the band over the scoreboard says so, and
 // the texts below the status there and on its button. What belongs to a normal game never gets
@@ -159,19 +163,39 @@ export const SURFACES = {
     const board = scoreboardHtml(view, ui);
     return { ...board, taps: plan ? planButtons(ui, ui.confirm) : "" };
   },
-  // The board without a game, with what a tap can start. Side by side, the two take the room
-  // of one.
-  board: ({ view, offer, opens }, ui) => {
-    const board = scoreboardHtml(view, ui);
-    const open = opens
-      ? `<button type="button" class="lobby-cta" data-lobby="open" data-focus="open">${escapeHtml(ui.t("lobby_open"))}</button>`
-      : "";
-    const taps = planOfferHtml(offer, ui) + open;
-    return { ...board, taps: taps && `<div class="idle-actions">${taps}</div>` };
-  },
+  // The board without a game, with what a tap can start.
+  board: ({ view, offer, opens }, ui) => ({ ...scoreboardHtml(view, ui), taps: startsHtml(offer, opens, ui) }),
+  // What a training plan brought, with what to practise next.
+  plan: ({ result, offer, opens }, ui) => ({
+    ...planResultWords(result, ui),
+    main: planResultHtml(result, ui),
+    taps: startsHtml(
+      offer,
+      opens,
+      ui,
+      `<button type="button" class="plan-close" data-plan="close" data-value="${escapeHtml(result.ended)}"` +
+        ` data-focus="plan:close">${escapeHtml(ui.t("lobby_close"))}</button>`
+    ),
+  }),
   // The overlay between games, when the picture belongs to the stream.
   nothing: () => ({ title: "", meta: "", main: "" }),
 };
+
+// How long what a training plan brought stays at least, in seconds, before the new game screen
+// opens by itself: there is more to read than after one game.
+const PLAN_STAYS = 60;
+
+// What a skin can draw in the middle, by the names of its scenes.
+const DRAWN_SURFACES = { game: "game", plan: "planResult" };
+
+// The training on offer and a new game. Side by side, the two take the room of one.
+function startsHtml(offer, opens, ui, more = "") {
+  const open = opens
+    ? `<button type="button" class="lobby-cta" data-lobby="open" data-focus="open">${escapeHtml(ui.t("lobby_open"))}</button>`
+    : "";
+  const taps = planOfferHtml(offer, ui) + open + more;
+  return taps && `<div class="idle-actions">${taps}</div>`;
+}
 
 // What a visit is worth without its words, in a tile that is too narrow for them.
 const NUMBER_ALONE = (words) => `
@@ -321,6 +345,12 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .scoreboard > header.keypad-switch > .heading { margin-inline-end: auto; }
   .scoreboard > header.keypad-switch > .keypad-toggle { margin-inline-start: auto; }
   .scoreboard > header.keypad-switch > .header-actions { flex-grow: 0; }
+  /* On a phone that lies down, the line below the title breaks beside the buttons instead of
+     sending them into a row of their own, which would take the height from the scores. */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .scoreboard > header:not(.keypad-switch) > .heading { flex: 1 1 0; min-width: 10em; }
+    .scoreboard > header:not(.keypad-switch) > .header-actions { flex: 0 1 auto; }
+  }
   /* On a phone, the button for full screen stays in the title's row as well, at the height of its
      first line: so the game, the sound and the status have the row below for themselves. */
   @container (max-width: 430px) {
@@ -351,6 +381,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   }
   .outcome.offers .banner { font-size: clamp(17px, 2.8cqi, 44px); }
   .banner.rethrow { color: var(--ad-warn-text); background: color-mix(in srgb, ${STATUS_COLORS.takeout} 18%, var(--ad-own-tile, transparent)); }
+  .banner.closer { color: var(--ad-accent-text); background: color-mix(in srgb, var(--ad-accent) 16%, var(--ad-own-tile, transparent)); }
   .main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 0; }
   /* At full height the scores are a container of the room left: what is in it sizes by
      that room, and a long table scrolls inside instead of the page. "safe" keeps the
@@ -578,7 +609,6 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .dart.bot { background: color-mix(in srgb, var(--ad-accent) 10%, var(--ad-own-tile, transparent)); }
   /* A dart that counted nothing in a Cricket game. */
   .dart.dead .segment { color: var(--ad-muted-text); text-decoration: line-through clamp(2px, 2cqi, 4px); }
-  .lobby-player.bot .bot-icon { font-size: 1.3em; }
   .sum .muted { color: inherit; }
   .sum .value { font-size: clamp(22px, 4.2cqi, 72px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
   /* What the visit is worth, with its word, keeps to its tile: a long word makes the number smaller,
@@ -618,6 +648,38 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     min-height: 56px; max-width: 100%; padding: 4px clamp(16px, 3cqi, 40px); border-radius: 28px;
     font: inherit; line-height: 1.15; cursor: pointer; touch-action: manipulation;
     color: var(--ad-accent-text); border: 1px solid var(--ad-accent); background: none;
+  }
+  .plan-close {
+    min-height: 44px; padding: 0 16px; border: none; background: none; color: var(--ad-muted-text);
+    font: inherit; font-size: clamp(14px, 1.6cqi, 20px); font-weight: 700; cursor: pointer; touch-action: manipulation;
+  }
+  /* What a training plan brought: a row for each step, with the number large enough for the oche. */
+  .plan-results {
+    flex: none; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: clamp(16px, 3cqi, 60px); align-items: start;
+    font-size: clamp(16px, 3cqi, 34px);
+  }
+  .plan-result { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .plan-result :is(th, td) { padding: .16em .4em; line-height: 1.15; text-align: center; vertical-align: middle; }
+  .plan-result th { width: 42%; font-size: max(12px, .8em); font-weight: 700; text-align: left; color: var(--ad-text); overflow-wrap: anywhere; }
+  .plan-result td { font-weight: 800; color: var(--ad-accent-text); }
+  .plan-result .compare { width: 32%; font-size: max(11px, .72em); font-weight: 700; color: var(--ad-muted-text); }
+  .plan-result small { display: block; font-size: max(11px, .55em); font-weight: 600; color: var(--ad-muted-text); }
+  .plan-result th small { font-size: max(11px, .69em); }
+  .plan-result .compare small { font-size: max(11px, .76em); }
+  .plan-result small:empty { display: none; }
+  .plan-result tr + tr > *, .plan-result + .plan-result tr > * { border-top: 1px solid var(--ad-line, rgba(127,127,127,.2)); }
+  .plan-result .new-best > * { background: color-mix(in srgb, ${STATUS_COLORS.ready} 16%, transparent); }
+  .plan-result .new-best .compare { color: var(--ad-text); }
+  @container (min-width: 760px) {
+    .plan-results.two { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: clamp(14px, 2cqi, 34px); }
+    .plan-result + .plan-result tr:first-child > * { border-top: none; }
+  }
+  /* What comes next stays in reach while the steps of a long plan scroll beneath it, as the
+     start of a game does. */
+  .plan-results ~ .idle-actions {
+    --ad-card-fill: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+    position: sticky; bottom: 0; z-index: 1; padding-block: 4px;
+    background: var(--ad-own-background, linear-gradient(var(--ad-card-fill), var(--ad-card-fill)), var(--primary-background-color, #111));
   }
   .plan-offer-name { font-size: clamp(14px, 1.8cqi, 22px); font-weight: 700; }
   .plan-offer-games { font-size: clamp(12px, 1.2cqi, 15px); }
@@ -678,7 +740,29 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .lobby-start.own b { color: var(--ad-accent-text); }
   .lobby-player .lobby-start button { min-width: 40px; }
   .lobby-from { font-size: .85em; font-weight: 400; color: var(--ad-muted-text); font-variant-numeric: tabular-nums; }
-  .lobby-player .bot-match { padding: 0 12px; }
+  /* Who the bot is: a tile for each, the one that adapts across the whole width. */
+  .bot-picture { flex: none; width: 44px; height: 44px; margin: -6px 0; }
+  .bot-picture :is(.line, .way) { fill: none; stroke-width: 3; stroke-linecap: round; }
+  .bot-picture .way { stroke-width: 4.5; }
+  .bot-is { font-size: .8em; font-weight: 400; color: var(--ad-muted-text); }
+  .bot-picker { display: grid; gap: 8px; margin-top: 16px; }
+  .bot-picker .section-label { margin-bottom: 0; }
+  /* The last ones share what is left of their row. */
+  .bot-figures { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lobby .bot-figure {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px; text-align: left; line-height: 1.25; font-weight: 400;
+  }
+  .bot-figures .bot-figure { flex: 1 1 9.5em; flex-direction: column; align-items: flex-start; gap: 6px; justify-content: flex-start; }
+  .bot-figure .bot-picture { width: 52px; height: 52px; margin: 0; }
+  .bot-who { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+  .bot-who b { display: block; font-size: 1.1em; }
+  .bot-who > span { font-size: .85em; color: var(--ad-muted-text); }
+  .lobby [aria-pressed="true"] .bot-who > span { color: inherit; }
+  .bot-moods { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bot-tips { margin: 0; font-size: .85em; line-height: 1.4; }
+  .bot-by-number { justify-self: start; }
+  .bot-number { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: clamp(16px, 2cqi, 24px); }
+  .bot-number .muted { flex: 1 1 12em; font-size: .75em; }
   .suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   .lobby .suggestion { display: inline-flex; align-items: center; border-radius: 999px; }
   .suggestion .home { margin-left: 6px; color: var(--ad-ok-text); }
@@ -1016,6 +1100,16 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
       font-size: clamp(18px, min(24cqi, 72cqh), 64px);
     }
     .scoreboard.full .player :is(.route, .members, .details) { display: none; }
+    /* Why the visit counts nothing, and that the leg is won, take the place of the name until
+       the darts are pulled: the tile is marked, and nothing moves. */
+    .scoreboard.full .player .sheet > .name { grid-area: 1 / 1; }
+    .scoreboard.full .player .sheet > .big { grid-area: 1 / 2; }
+    .scoreboard.full .player .sheet:has(.note:is(.bust, .won, .taken)) > .name { visibility: hidden; }
+    .scoreboard.full .player .route:has(.note:is(.bust, .won, .taken)) {
+      display: block; grid-area: 1 / 1; align-self: center; font-size: clamp(11px, min(8cqi, 25cqh), 22px); line-height: 1.15; text-align: left;
+    }
+    .scoreboard.full .player .route:has(.note:is(.bust, .won, .taken)) > .route-line { min-height: 0; justify-content: flex-start; }
+    .scoreboard.full .player .route-line > .note:is(.bust, .won, .taken) { font-size: 1em; }
   }
   .scoreboard.full .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi), 420px); }
   .scoreboard.full .single .big.long { font-size: clamp(36px, min(11cqi, 100cqh - 13cqi), 200px); }
@@ -1040,6 +1134,29 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
   .scoreboard.full .summary thead th { font-size: clamp(12px, min(2.6cqi, 5cqh), 48px); }
   .scoreboard.full .summary:is(.n3, .n4) thead th { padding-inline: 1px; }
   .scoreboard.full .summary.n2 thead th { font-size: clamp(12px, min(3.6cqi, 5cqh), 48px); }
+  /* All steps of a plan in sight, above the row of what comes next. */
+  .scoreboard.full .plan-results { font-size: clamp(12px, min(4.6cqi, (100cqh - 140px) / var(--steps) / 2.9), 60px); }
+  @container (min-width: 760px) {
+    .scoreboard.full .plan-results.two { font-size: clamp(12px, min(2.4cqi, (100cqh - 90px) / var(--rows) / 2.4), 60px); }
+  }
+  /* A phone with the keypad: the buttons leave the height to the steps. */
+  @container (max-height: 340px) {
+    .scoreboard.full .plan-results ~ .idle-actions :is(.plan-offer, .lobby-cta) { min-height: 44px; }
+    .scoreboard.full .plan-results ~ .idle-actions .plan-offer-games { display: none; }
+  }
+  /* A phone lying down has one line for each step, and one for the buttons. */
+  @container (max-height: 240px) {
+    .scoreboard.full .plan-results { font-size: clamp(12px, min(3cqi, (100cqh - 64px) / var(--steps) / 1.6), 26px); }
+    .scoreboard.full .plan-result th small { display: none; }
+    .scoreboard.full .plan-result td { white-space: nowrap; }
+    .scoreboard.full .plan-result td small:not(:empty) { display: inline; margin-inline-start: .4em; }
+    .scoreboard.full .plan-result th { width: 30%; }
+    .scoreboard.full .plan-result .compare { width: 42%; }
+    .scoreboard.full .plan-results ~ .idle-actions { flex-wrap: nowrap; }
+    .scoreboard.full .plan-results ~ .idle-actions button { min-width: 0; padding-inline: 12px; }
+    .scoreboard.full .plan-results ~ .idle-actions :is(.lobby-cta, .plan-close) { flex: none; }
+    .scoreboard.full .plan-offer-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
   .scoreboard.full .summary tr.result td { font-size: clamp(16px, min(5.6cqi, 7.5cqh), 96px); }
   .scoreboard.full .slot { font-size: clamp(12px, min(2cqi, 3.3cqh), 26px); }
   /* What the header, the next match and the labels leave of the height, shared by the matches one above the other. */
@@ -1092,6 +1209,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
       grid-template-rows: auto auto auto minmax(0, 1fr) auto;
       grid-template-areas: "header header" "waits waits" "banner banner" "main pad" "visit pad";
     }
+    /* What a training plan brought always has a banner, beside which the keys need the height. */
+    .scoreboard.full.with-pad:has(> .main > .plan-results) { grid-template-areas: "header header" "banner pad" "main pad" "visit pad"; }
     .scoreboard.full.with-pad > .waits { grid-area: waits; }
     .scoreboard.full.with-pad > .main { grid-area: main; }
     .scoreboard.full.with-pad > .visit { grid-area: visit; }
@@ -1124,6 +1243,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALL
     .scoreboard.full .pad-head .section-label { flex-basis: 100%; }
     .scoreboard.full :is(.pad, .pad-numbers, .pad-score) { gap: 4px; }
     .scoreboard.full .pad button { min-height: 42px; padding: 0 6px; }
+    .scoreboard.full .pad .multiplier { padding: 0 2px; }
     .scoreboard.full .pad-extra { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.2em, 1fr)); gap: 4px; }
     .scoreboard.full .pad-extra button { line-height: 1.1; }
   }
@@ -1516,6 +1636,7 @@ export function scoreboardCard(PadCard) {
     // Back on the screen counts as a look at it: the idle time starts again.
     connectedCallback() {
       cardComes(this);
+      this._followTheme();
       this._caller.come();
       if (!this._el) return;
       this._showAsBefore();
@@ -1557,12 +1678,11 @@ export function scoreboardCard(PadCard) {
       else if (this._fullscreen) this._fullscreenChanged();
     }
 
-    // After the page loaded itself again for new cards, or Home Assistant built the dashboard anew
-    // as its connection came back, the scoreboard shows as before: in idle mode at once, and over
-    // the whole page. The browser gives the whole screen only for a tap, which any one on the
-    // scoreboard is, see _touch().
+    // After the page was loaded again, or Home Assistant built the dashboard anew, the scoreboard
+    // shows as before: in idle mode at once, and over the whole page. The browser gives the whole
+    // screen only for a tap, which any one on the scoreboard is, see _touch().
     _showAsBefore() {
-      const { full, idle } = shownBefore();
+      const { full, idle } = shownBefore(this);
       this._rests = idle === true;
       if (!full || typeof this.showPopover !== "function") return;
       this._fill(true);
@@ -1612,6 +1732,7 @@ export function scoreboardCard(PadCard) {
       this._fullscreen = this._filled === true || (this.isConnected && this.getRootNode().fullscreenElement === this);
       this._showFullscreen();
       this._keepAwake();
+      keepShown(this);
     };
 
     // In full screen the scoreboard fills the screen, as at full height, without the room
@@ -1877,7 +1998,11 @@ export function scoreboardCard(PadCard) {
         const tournament = event.target.closest("[data-tournament]");
         if (tournament && !this.preview) this._tournamentAction(tournament.dataset.tournament);
         const plan = event.target.closest("[data-plan]");
-        if (plan) this._planAction(plan.dataset.plan, plan.dataset.value, plan.dataset.player);
+        if (plan?.dataset.plan === "close") {
+          if (!this.preview) closePlan(this._deviceId, plan.dataset.value);
+          this._openLobbyLater();
+          this._update();
+        } else if (plan) this._planAction(plan.dataset.plan, plan.dataset.value, plan.dataset.player);
       });
       this._el.main.addEventListener("input", (event) => {
         if (this._lobby && event.target.classList.contains("lobby-name")) this._lobby.draft = event.target.value;
@@ -1894,6 +2019,8 @@ export function scoreboardCard(PadCard) {
       });
       // Every tap and key at the screen ends idle mode and starts the idle time again.
       for (const kind of ["click", "keydown"]) this._el.board.addEventListener(kind, () => this._touch());
+      // While Home Assistant starts, the card may be on the page before its board is there.
+      if (this.isConnected && !this._place) this._showAsBefore();
     }
 
     // A big moment shows at once, with or without the caller; a new one starts afresh. A film
@@ -1976,6 +2103,8 @@ export function scoreboardCard(PadCard) {
         draw_points: this._number("tournamentDrawPoints"),
         loss_points: this._number("tournamentLossPoints"),
         bot: this._number("botLevel"),
+        bot_kind: this._state("botKind")?.state,
+        bot_mood: this._state("botMood")?.state,
       };
     }
 
@@ -2144,7 +2273,7 @@ export function scoreboardCard(PadCard) {
         const name = choice.players[index] || `${this._t("score_player")} ${index + 1}`;
         return `${name} ${choice.starts[index] || choice.game}`;
       }
-      return action === "bot" && choice.bot ? `${this._t("bot")} ${choice.bot}` : "";
+      return action === "bot" && choice.bot ? `${this._t("bot")} ${botName(choice, (key) => this._t(key))}` : "";
     }
 
     _say(text) {
@@ -2499,10 +2628,17 @@ export function scoreboardCard(PadCard) {
       if (this._el && this.isConnected) this._update();
     }
 
+    // What the last training plan brought, until a dart lands or somebody closes it here.
+    _planResult(view, visit) {
+      if (view.mode !== "idle" || visitThrows(visit).length) return null;
+      const result = planResultView(this._state("practice"));
+      return result && result.ended !== closedPlan(this._deviceId) ? result : null;
+    }
+
     // Idle mode -----------------------------------------------------------------
 
     // What happened since the last update: darts, and a game that started or ended.
-    _follow(visit, view, summary = null) {
+    _follow(visit, view, summary = null, result = null) {
       const state = gameState(view);
       const { match } = view;
       const darts = visitThrows(visit);
@@ -2520,17 +2656,24 @@ export function scoreboardCard(PadCard) {
       const started = another && state === "running" && !darts.length;
       if (previous && darts.length > previous.darts && this._lobby?.auto) this._lobby = null;
       if (started) this._lobby = null;
-      // The summary of a match comes first: the screen opens by itself only after it.
+      // The summary of a match comes first: the screen opens by itself only after it. What a
+      // training plan brought stays for a while, and a dart takes its place.
       const summaryEnded = Boolean(this._summaryShown && !summary);
+      const resultGone = Boolean(this._resultShown && !result);
       this._summaryShown = Boolean(summary);
-      if (state === "running" || summary) {
-        clearTimeout(this._lobbyTimer);
-      } else if ((previous?.state === "running" || summaryEnded) && !this.preview && this.isConnected) {
-        clearTimeout(this._lobbyTimer);
-        const seconds = Math.min(Number(this._config.lobby_after) || 0, 600);
-        if (seconds > 0) this._lobbyTimer = setTimeout(() => this._openLobby(true), seconds * 1000);
-      }
+      this._resultShown = Boolean(result);
+      if (state === "running" || summary || (resultGone && darts.length)) clearTimeout(this._lobbyTimer);
+      else if (previous?.state === "running" || summaryEnded) this._openLobbyLater(result ? PLAN_STAYS : 0);
       this._scheduleIdle(state);
+      keepShown(this);
+    }
+
+    // The new game screen opens by itself some seconds after a game, as the settings say.
+    _openLobbyLater(least = 0) {
+      if (this.preview || !this.isConnected) return;
+      clearTimeout(this._lobbyTimer);
+      const seconds = Math.min(Number(this._config.lobby_after) || 0, 600);
+      if (seconds > 0) this._lobbyTimer = setTimeout(() => this._openLobby(true), Math.max(seconds, least) * 1000);
     }
 
     _scheduleIdle(state) {
@@ -2593,8 +2736,15 @@ export function scoreboardCard(PadCard) {
       this._caller.touch();
       wakeCaller();
       if (this._wantsScreen) {
+        // Home Assistant may put another scoreboard here before the browser answers.
+        this._asksScreen = true;
         this._fill(false);
-        this.requestFullscreen().catch(() => this._fill(true));
+        this.requestFullscreen()
+          .catch(() => this.isConnected && this._fill(true))
+          .finally(() => {
+            this._asksScreen = false;
+            keepShown(this);
+          });
       }
       if (this._idle) {
         this._idleOff();
@@ -2604,6 +2754,7 @@ export function scoreboardCard(PadCard) {
       } else if (this._followed) {
         this._scheduleIdle(this._followed.state);
       }
+      keepShown(this);
     }
 
     // The idle panels with something to show.
@@ -2640,8 +2791,8 @@ export function scoreboardCard(PadCard) {
 
     // Which surface the middle shows, with its data and the helpers that draw it: the new game
     // screen above all, then the idle panel that is due, a tournament between its matches, the
-    // summary of a match, the game, and without one the board.
-    _surface({ view, summary, tournament, games }) {
+    // summary of a match, the game, and without one what a training plan brought, or the board.
+    _surface({ view, summary, result, tournament, games }) {
       const overlay = this._overlay;
       const ui = { ...this._ui(), name: this._deviceName(), stats: this._stats(), confirm: this._confirm };
       if (this._lobby) return this._lobbySurface(view, summary, games, ui);
@@ -2671,7 +2822,9 @@ export function scoreboardCard(PadCard) {
       if (overlay) return { surface: "nothing", data: { label }, ui };
       // While the result of a tournament match still shows, the tournament says what comes next.
       const offer = label ? null : offeredPlan(planOffers(this._state("practice")), this._config);
-      return { surface: "board", data: { view, label, offer, opens: !label && games.length > 0 }, ui };
+      const opens = !label && games.length > 0;
+      if (result) return { surface: "plan", data: { view, result, offer, opens }, ui };
+      return { surface: "board", data: { view, label, offer, opens }, ui };
     }
 
     // The new game screen and the game that it lies over, whose banner stays.
@@ -2722,15 +2875,17 @@ export function scoreboardCard(PadCard) {
       el.banner.hidden = !banner;
       // The result stays on one line: 3 : 1.
       this._text(el.banner, banner.replaceAll(" : ", "\u00a0:\u00a0"));
-      el.banner.classList.toggle("rethrow", bannerKind === "rethrow");
+      for (const kind of ["rethrow", "closer"]) el.banner.classList.toggle(kind, bannerKind === kind);
       // The same idle panel with a new minute or number keeps its element, so it does not fade in again.
       const shown = el.main.firstElementChild;
       if (surface === "panel" && shown?.dataset.panel === data.panel) {
         this._setHtml(shown, data.html);
         el.main._adHtml = main;
-      } else if (this._look && surface === "game") {
-        // A look draws the game once everything around it has its place, see _update().
+      } else if (this._look && surface in DRAWN_SURFACES) {
+        // A look draws the game, or what a training plan brought, once everything around it has
+        // its place, see _update().
         return {
+          scene: DRAWN_SURFACES[surface],
           data,
           ui,
           main,
@@ -2782,12 +2937,13 @@ export function scoreboardCard(PadCard) {
       const summary = this._matchSummary(view);
       const tournament = this._tournamentState(view);
       this._announce(visit, view, tournament.tournament);
-      this._follow(visit, view, summary);
+      const result = this._planResult(view, visit);
+      this._follow(visit, view, summary, result);
       const games = this._lobbyGames();
       if (!games.length) this._lobby = null;
       // Another view of the dashboard, such as that of the live card, asks for a new game.
       else if (this.isConnected && !this.preview && !overlay && newGameAsked()) this._openLobby(false);
-      const { surface, data, ui } = this._surface({ view, summary, tournament, games });
+      const { surface, data, ui } = this._surface({ view, summary, result, tournament, games });
       this._wear();
       const middle = this._draw(surface, data, ui);
       const lobby = surface === "lobby";
@@ -2799,6 +2955,8 @@ export function scoreboardCard(PadCard) {
       // The hints of the new game screen are read out when they change; what is typed stays.
       const hints = lobby ? [this._lobbyError, ...lobbyHints(data.choice, ui)].filter(Boolean).join(" ") : "";
       if (hints !== this._hints) this._say(hints);
+      // They go with the screen, unless something else has been said since.
+      if (!hints && el.said.textContent === this._hints) el.said.textContent = "";
       this._hints = hints;
       const field = lobby ? el.main.querySelector(".lobby-name") : null;
       if (field && field !== this.shadowRoot.activeElement) field.value = this._lobby.draft;
@@ -2812,10 +2970,11 @@ export function scoreboardCard(PadCard) {
         this._tournamentTick = counting ? setInterval(() => this._update(), 1000) : null;
       }
       // The new game screen, the idle panels, the match summary and the tournament need the room of the
-      // visit; an overlay between games shows none.
+      // visit; an overlay between games shows none. What a training plan brought leaves the keypad
+      // where it is, whose next dart takes its place.
       const away = !["game", "board"].includes(surface);
       const darts = visitThrows(visit).slice(-3);
-      const pad = this.preview || away ? null : this._pad(view, darts);
+      const pad = this.preview || (away && surface !== "plan") ? null : this._pad(view, darts);
       this._showWaits(!away && !this.preview && !overlay && gameState(view) === "running");
       el.pad.hidden = !pad;
       el.board.classList.toggle("with-pad", Boolean(pad));

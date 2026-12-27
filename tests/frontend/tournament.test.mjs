@@ -955,7 +955,7 @@ test("ending the game during a tournament stops the tournament too", () => {
   $(card, ".lobby-toggle").click();
   assert.equal(text(card, '[data-lobby="end"]'), "Stop tournament");
   lobbyTap(card, "end");
-  assert.equal(text(card, '[data-lobby="end"]'), "Confirm?");
+  assert.equal(text(card, '[data-lobby="end"]'), "Really stop the tournament?");
   lobbyTap(card, "end");
   assert.deepEqual(
     hass.calls.map(([domain, service, data]) => [domain, service, data.entity_id]),
@@ -1082,7 +1082,7 @@ test("a new tournament stops the one being played once it would start, after a s
     ["A tournament is being played: the start stops it first, after a second tap."]
   );
   lobbyTap(card, "start");
-  assert.equal(text(card, ".lobby .start"), "Confirm?");
+  assert.equal(text(card, ".lobby .start"), "Really stop the tournament?");
   assert.deepEqual(started(hass), []);
   // Without the second tap, the start goes back to what it was.
   context.mock.timers.tick(4000);

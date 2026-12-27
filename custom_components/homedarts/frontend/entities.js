@@ -302,6 +302,8 @@ export const SCOREBOARD_KEYS = {
   threeInABed: "switch.practice_three_in_a_bed",
   // The bot for the new game screen, and whether darts can be entered by hand.
   botLevel: "number.practice_bot_level",
+  botKind: "select.practice_bot",
+  botMood: "select.practice_bot_mood",
   manualEntry: "switch.practice_manual_entry",
   ...BLUETOOTH_KEYS,
   // Profiles with their pictures, records and the last match for the idle panels.

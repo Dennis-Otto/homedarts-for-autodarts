@@ -38,7 +38,7 @@ test("Bermuda aims at the bullseye alone in its last round", () => {
   assert.deepEqual(aimBeds(view(last)), ["Bull"]);
   const html = board(last);
   assert.equal(html.title, "party_bermuda");
-  assert.equal(html.meta, "drill_round 13/13");
+  assert.equal(html.meta, "drill_round 13/13 · target_hint");
   assert.match(html.main, /<span class="bed">bullseye_target<\/span>/);
   // The round before, both bulls count, as in Halve-It.
   assert.deepEqual(aimBeds(view(party("bermuda", { target: "25", scores: [] }))), ["Bull", "25"]);
@@ -85,6 +85,9 @@ test("Gotcha shows the points to go and calls a visit that went too far", () => 
     [21, 201]
   );
   const html = board(gotcha);
+  // What the last dart has to be stands with it, once the game asks for more than any.
+  const meta = (outMode) => board(party("gotcha", { scored: 60, visit: ["T20"], scores, out_mode: outMode })).meta;
+  assert.deepEqual(["straight", "double", "master"].map(meta), ["gotcha_hint", "gotcha_double_hint", "gotcha_master_hint"]);
   // The player at the board sees it in the note, the others beside their names.
   assert.match(html.main, /21 to go/);
   assert.match(html.main, /201 to go/);

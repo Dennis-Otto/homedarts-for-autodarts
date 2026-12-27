@@ -45,31 +45,61 @@ const PACKS = [
   { pack: 'by "me" <b>', sounds: 419, recorded: true, missing: 57, own: 0 },
   { pack: "russ-bray", sounds: 600, recorded: false, missing: 0, own: 0 },
 ];
+// Free for whoever has it.
+const FREE = { costs: false, characters: null, account: null, more: null, budget: null };
+// What an engine that may cost may say, before somebody has said anything.
+const nothing = (engine) => ({ engine, limit: null, spent: 0, grows: false, names: false });
 const PIPER = {
   engine: "tts.piper",
   name: "Piper",
+  platform: "wyoming",
   at_home: true,
   voices: [
     { language: "en_GB", voice: "alan", name: "Alan", moods: ["calm", "shout"] },
     { language: "en_US", voice: "amy", name: "Amy", moods: [] },
   ],
-  costs: false,
-  more: null,
+  ...FREE,
 };
 const PLAIN = { language: "en", voice: null, name: null, moods: [] };
-const CLOUD = { engine: "tts.cloud", name: "Cloud <i>", at_home: false, costs: true, voices: [PLAIN], more: null };
+const CLOUD = { engine: "tts.cloud", name: "Cloud <i>", platform: "cloud", at_home: false, voices: [PLAIN], ...FREE, costs: true, characters: { sober: 4100, lively: 5200, party: 5600 }, budget: nothing("tts.cloud") };
+const ELEVEN = {
+  engine: "tts.eleven",
+  name: "ElevenLabs",
+  platform: "elevenlabs",
+  at_home: false,
+  voices: [
+    { language: "en", voice: "b1", name: "Brian", moods: ["calm", "shout"], announcer: true },
+    { language: "en", voice: "a1", name: "Anna", moods: ["calm", "shout"], announcer: false },
+  ],
+  costs: true,
+  characters: { sober: 4100, lively: 6400, party: 7100 },
+  account: {
+    models: [
+      { id: "eleven_v4", name: "Eleven v4", price: 1 },
+      { id: "eleven_v4_turbo", name: "Eleven v4 Turbo", price: 0.5 },
+    ],
+    left: 8200,
+    limit: 10000,
+    resets: 1800000000,
+    extends: false,
+  },
+  more: null,
+  budget: nothing("tts.eleven"),
+};
 const PLAYERS = {
   entities: { "sensor.players": { entity_id: "sensor.players", platform: "homedarts", translation_key: "player_profiles" } },
   states: { "sensor.players": { state: "2", attributes: { players: [{ name: "Sam" }, { name: "Robin" }] } } },
 };
 
 // The element as the form of Home Assistant shows it, with the answers of the integration.
-async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLOUD], recording = null, components = [], refuse = {}, players = true, sounds = {} } = {}) {
+async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLOUD], recording = null, components = [], refuse = {}, players = true, sounds = {}, off = false } = {}) {
   const asked = [];
   const told = { tell: null, stopped: 0, packs };
   const answers = {
     "homedarts/voice_packs": () => ({ packs: told.packs }),
-    "homedarts/voice_engines": () => ({ engines }),
+    "homedarts/voice_engines": () => ({ engines, elevenlabs_off: off }),
+    "homedarts/voice_budget": () => null,
+    "homedarts/stop_recording": () => null,
     "homedarts/record_voice": (message) => ({ pack: message.pack ?? "Alan en_GB" }),
     "homedarts/voice_pack": ({ pack }) => ({ pack, sounds, recorded: true }),
     // Each sentence comes back as it is.
@@ -178,6 +208,14 @@ test("without sound in the browser, a sample stays silent", async () => {
   assert.deepEqual(heard, []);
 });
 
+// A field of the settings changed by hand.
+function change(field, value) {
+  if (["checkbox", "radio"].includes(field.type)) field.checked = value;
+  else field.value = value;
+  field.dispatchEvent(new window.Event("change", { bubbles: true }));
+}
+const allow = (element, what, value = "") => $(element, `[data-allow=${what}]${value ? `[value=${value}]` : ""}`);
+
 const samples = (asked) => asked.filter(({ type }) => type === "homedarts/voice_sample");
 
 test("an engine says a sample, with a real name only at home", async () => {
@@ -219,7 +257,7 @@ test("a sample that never comes says so, and the next tap asks again", async () 
   const { element, press, asked } = await picker({ refuse });
   await press("Record a better voice");
   await press("Listen to Piper");
-  assert.equal($(element, ".error").textContent, "The engine gave no sample. Look whether it runs, and try again.");
+  assert.equal($(element, ".error").textContent, "The engine gave no sample. Look whether it runs, and try again. away");
   await press("Listen to Piper");
   assert.equal(samples(asked).length, 2);
   assert.deepEqual(heard, []);
@@ -275,21 +313,31 @@ test("a voice that may cost says so, and whether it says new names by itself", a
   const [piper, cloud] = $$(element, ".engine");
   assert.doesNotMatch(piper.textContent, /charge/);
   assert.match(cloud.textContent, /Its provider may charge money or credits for every call and every sample\./);
-  const names = $(element, "input[name=names]");
-  assert.match(names.closest("label").textContent, /at most 500 a month/);
+  const names = allow(element, "names");
+  assert.match(names.closest("label").textContent, /each costs a few characters, which count to the limit above/);
   assert.equal(names.checked, true);
-  names.checked = false;
-  names.dispatchEvent(new window.Event("change", { bubbles: true }));
+  change(names, false);
+  change(allow(element, "grows", "no"), true);
   await press("Shouts");
-  assert.equal($(element, "input[name=names]").checked, false);
+  assert.equal(allow(element, "names").checked, false);
+  assert.equal(allow(element, "grows", "no").checked, true);
   $$(element, "[data-do=_record]")[1].click();
   await settle();
-  assert.equal(asked.at(-1).new_names, false);
+  assert.deepEqual(asked.at(-1).budget, { limit: 6000, grows: false, names: false });
   element.remove();
-  // Whoever switched it off for a voice finds it off the next time.
-  const again = await picker({ packs: [{ ...PACKS[0], new_names: false }] });
+  // Whoever has a voice of it without new names finds them off the next time.
+  const again = await picker({ packs: [{ ...PACKS[0], budget: CLOUD.budget }] });
   await again.press("Record a better voice");
-  assert.equal($(again.element, "input[name=names]").checked, false);
+  assert.equal(allow(again.element, "names").checked, false);
+  again.element.remove();
+  // And what somebody has said holds for the next voice of the same engine.
+  const known = { ...CLOUD, budget: { engine: "tts.cloud", limit: 1234, spent: 300, grows: false, names: false } };
+  const next = await picker({ engines: [known] });
+  await next.press("Record a better voice");
+  assert.equal(allow(next.element, "limit").value, "1234");
+  assert.match(next.element.shadowRoot.textContent, /Counted this month: 300 characters\./);
+  await next.press("Record this voice");
+  assert.deepEqual(next.asked.at(-1).budget, { limit: 1234, grows: false, names: false });
 });
 
 test("files of somebody's own in a recorded pack are said to stay", async () => {
@@ -348,6 +396,7 @@ test("one tap records a voice, chooses it and shows how far it is", async () => 
   assert.match($(element, ".box").textContent, /close the page if you like: the recording goes on/);
   // Meanwhile, nothing else can be recorded.
   assert.equal($$(element, "button").some((button) => /Record/.test(button.textContent)), false);
+  assert.equal($(element, "[data-do=_stop]").textContent, "Stop");
   const bar = $(element, "progress");
   assert.equal($(element, ".state").textContent, "Alan en_GB: about to begin");
   told.tell({ pack: "Alan en_GB", state: "recording", done: 0, total: 0 });
@@ -363,12 +412,34 @@ test("one tap records a voice, chooses it and shows how far it is", async () => 
   assert.equal($(element, "progress"), null);
 });
 
+test("a recording can be stopped, and says so until the last sound is there", async () => {
+  const { element, press, asked, told } = await picker({ data: "Alan en_GB" });
+  const recording = { pack: "Alan en_GB", state: "recording", done: 5, total: 476, stopped: false };
+  told.tell(recording);
+  await press("Stop");
+  assert.deepEqual(asked.at(-1), { type: "homedarts/stop_recording" });
+  told.tell({ ...recording, stopped: true });
+  const stop = $(element, "[data-do=_stop]");
+  assert.deepEqual([stop.textContent, stop.disabled], ["Stopping …", true]);
+  const error = "You stopped the recording.";
+  told.tell({ ...recording, stopped: true, state: "paused", done: 6, error });
+  await settle();
+  assert.equal($(element, "p[role=status]").textContent, error);
+  assert.equal($(element, ".error"), null);
+  element.remove();
+  // Whoever is no administrator sees how far it is, and leaves it alone.
+  const guest = await picker({ admin: false, recording });
+  assert.equal($(guest.element, "progress").value, 5);
+  assert.equal($(guest.element, "[data-do=_stop]"), null);
+});
+
 test("an engine without voices records with its own name", async () => {
-  const { press, asked } = await picker({ engines: [CLOUD] });
+  const { element, press, asked } = await picker({ engines: [CLOUD] });
   await press("Record a better voice");
+  change(allow(element, "grows", "no"), true);
   await press("Record this voice");
   assert.deepEqual(asked.at(-1).voice, { engine: "tts.cloud", language: "en", name: "Cloud <i>" });
-  assert.equal(asked.at(-1).new_names, true);
+  assert.equal(asked.at(-1).budget.names, true);
 });
 
 test("an earlier pack gets its new calls with a tap", async () => {
@@ -473,8 +544,9 @@ test("the engine that Home Assistant starts with is no reason to hide the better
   ]) {
     const { element, press } = await picker({ engines });
     await press("Record a better voice");
-    assert.equal($$(element, ".engine").length, engines.length);
-    assert.equal($$(element, ".box a").length, ways);
+    // ElevenLabs stands there as well, to connect with.
+    assert.equal($$(element, ".engine").length, engines.length + 1);
+    assert.equal($$(element, ".box a").length, ways + 1);
     assert.equal(element.shadowRoot.textContent.includes("There are two ways to a voice that sounds more like a person"), ways > 0);
     document.body.replaceChildren();
   }
@@ -487,10 +559,311 @@ test("without an engine, the settings show the two ways to one", async () => {
   ]) {
     const { element, press } = await picker({ engines: [], components });
     await press("Record a better voice");
-    assert.deepEqual($$(element, ".box a").map((link) => link.getAttribute("href")), links);
-    assert.deepEqual($$(element, ".box a").map((link) => link.textContent), ["Open Piper", "Open Home Assistant Cloud"]);
+    assert.deepEqual($$(element, ".box a").map((link) => link.getAttribute("href")), [...links, CONNECT]);
+    assert.deepEqual($$(element, ".box a").map((link) => link.textContent), ["Open Piper", "Open Home Assistant Cloud", "Connect with ElevenLabs"]);
     element.remove();
   }
+});
+
+const CONNECT = "/config/integrations/dashboard/add?domain=elevenlabs";
+
+test("ElevenLabs is there before it is connected, and its voices come by themselves", async () => {
+  const engines = [PIPER];
+  const { element, press, asked, hass } = await picker({ engines });
+  await press("Record a better voice");
+  const link = $(element, ".engine a");
+  assert.equal(link.getAttribute("href"), CONNECT);
+  assert.match(link.closest(".engine").textContent, /The key stays with Home Assistant/);
+  engines.push(ELEVEN);
+  const looks = () => asked.filter(({ type }) => type === "homedarts/voice_engines").length;
+  // The states of a dart are no reason to look again.
+  element.hass = { ...hass };
+  await settle();
+  assert.equal(looks(), 1);
+  element.hass = { ...hass, states: { ...hass.states, "tts.eleven": { state: "unknown" } } };
+  await settle();
+  await settle();
+  assert.equal(looks(), 2);
+  assert.equal($(element, ".engine a"), null);
+  assert.deepEqual([...$(element, 'select[data-index="1"]').options].map((option) => option.textContent), ["Announcer: Brian (en)", "Anna (en)"]);
+  // Nobody looks while the engines aren't shown.
+  await press("Record a better voice");
+  element.hass = hass;
+  await settle();
+  assert.equal(looks(), 2);
+});
+
+test("ElevenLabs that doesn't answer is looked after, not connected once more", async () => {
+  const { element, press } = await picker({ off: true });
+  await press("Record a better voice");
+  const link = $(element, ".engine a");
+  assert.equal(link.getAttribute("href"), "/config/integrations/integration/elevenlabs");
+  assert.match(link.closest(".engine").textContent, /is set up in Home Assistant, but doesn't answer/);
+  assert.doesNotMatch(element.shadowRoot.textContent, /API key/);
+});
+
+test("before anything is spent, the settings say how much, and somebody sets the limit", async () => {
+  const { element, press, asked } = await picker({ engines: [ELEVEN] });
+  await press("Record a better voice");
+  const text = () => $(element, ".engine").textContent.replace(/\s+/g, " ");
+  assert.match(text(), /All of it counts 6,400 characters\. Its provider may charge money .* Your account has 8,200 of 10,000 left\. It is filled up again on 01\/15/);
+  assert.doesNotMatch(text(), /goes on all the same/);
+  const limit = () => allow(element, "limit");
+  // Enough for all of it, until somebody says otherwise.
+  assert.equal(limit().value, "7000");
+  const model = $(element, "select[data-model]");
+  assert.deepEqual([...model.options].map((option) => option.textContent), ["Eleven v4", "Eleven v4 Turbo, at 50% of the price"]);
+  change(model, "1");
+  assert.match(text(), /All of it counts 3,200 characters/);
+  assert.equal(limit().value, "4000");
+  assert.equal($(element, "select[data-model]").value, "1");
+  change(limit(), "1500");
+  assert.equal(limit().value, "1500");
+  // Whether it goes on each month is a question, which nobody but the user answers.
+  assert.match(text(), /Record missing calls by itself each month, at most 1,500 characters\?/);
+  assert.deepEqual($$(element, "[data-allow=grows]").map(({ checked }) => checked), [false, false]);
+  const before = asked.length;
+  await press("Record this voice");
+  assert.equal(asked.length, before);
+  assert.equal($(element, ".open .error").textContent, "Answer this question first, then it begins.");
+  assert.equal(element.shadowRoot.activeElement, allow(element, "grows", "yes"));
+  change(allow(element, "grows", "yes"), true);
+  assert.equal($(element, ".open"), null);
+  // An empty field is no limit, and nobody guesses one.
+  for (const wrong of ["", "12.5", "-1"]) {
+    change(limit(), wrong);
+    const count = asked.length;
+    await press("Record this voice");
+    assert.equal(asked.length, count);
+    assert.equal($(element, ".error").textContent, "Enter a whole number here. 0 means nothing.");
+    assert.equal(element.shadowRoot.activeElement, limit());
+    assert.equal(limit().getAttribute("aria-invalid"), "true");
+  }
+  change(limit(), "1500");
+  assert.equal($(element, ".error"), null);
+  await press("Shouts");
+  const voice = { engine: "tts.eleven", language: "en", voice: "b1", model: "eleven_v4_turbo" };
+  assert.deepEqual(asked.at(-1).voice, voice);
+  await press("Record this voice");
+  assert.deepEqual(asked.at(-1), {
+    type: "homedarts/record_voice",
+    language: "en",
+    voice: { ...voice, name: "Brian" },
+    feeling: "lively",
+    budget: { limit: 1500, grows: true, names: true },
+  });
+});
+
+test("the tap that leaves a field counts, with whatever it was pressed", async (t) => {
+  const { element, press, asked } = await picker({ packs: [], engines: [ELEVEN] });
+  await press("Record a better voice");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const down = (target) => target.dispatchEvent(new window.Event("mousedown", { bubbles: true }));
+  const up = (target) => target.dispatchEvent(new window.Event("mouseup", { bubbles: true }));
+  const limit = allow(element, "limit");
+  // As browsers do it: the press leaves the field, which tells its change, and then comes the click.
+  const no = allow(element, "grows", "no");
+  down(no);
+  change(limit, "6000");
+  assert.equal(no.isConnected, true);
+  up(no);
+  no.click();
+  change(no, true);
+  t.mock.timers.tick(0);
+  assert.equal(allow(element, "grows", "no").checked, true);
+  assert.match($(element, "legend + .chips").parentElement.parentElement.textContent, /6,000/);
+  const record = $(element, "[data-do=_record]");
+  down(record);
+  change(allow(element, "limit"), "7000");
+  assert.equal(record.isConnected, true);
+  up(record);
+  record.click();
+  t.mock.timers.reset();
+  await settle();
+  await task();
+  assert.equal(asked.at(-1).budget.limit, 7000);
+});
+
+test("beside a voice stands what its account still has room for", async () => {
+  const budget = { engine: "tts.eleven", limit: 7000, spent: 0, grows: false, names: true, missing: 900 };
+  const packs = [{ pack: "Brian en", sounds: 300, recorded: true, missing: 90, own: 0, budget }];
+  const account = { ...ELEVEN.account, left: 400 };
+  const { element, press } = await picker({ packs, engines: [{ ...ELEVEN, account }] });
+  const says = () => $$(element, ".voice small").some(({ textContent }) => /400/.test(textContent));
+  assert.equal(says(), false);
+  await press("Record a better voice");
+  assert.equal(says(), true);
+});
+
+test("a press that ends elsewhere holds the page for a second only", async (t) => {
+  const { element, press } = await picker({ packs: [], engines: [ELEVEN] });
+  await press("Record a better voice");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const down = () => element.shadowRoot.querySelector("p").dispatchEvent(new window.Event("mousedown", { bubbles: true }));
+  down();
+  change(allow(element, "limit"), "6000");
+  const asks = () => element.shadowRoot.textContent.includes("6,000");
+  assert.equal(asks(), false);
+  t.mock.timers.tick(999);
+  assert.equal(asks(), false);
+  t.mock.timers.tick(1);
+  assert.equal(asks(), true);
+  // Nothing is left of it once the page has gone.
+  down();
+  element.remove();
+  t.mock.timers.tick(1000);
+});
+
+test("a limit that somebody is typing outlives whatever comes meanwhile", async () => {
+  const { element, press, told } = await picker({ engines: [ELEVEN] });
+  await press("Record a better voice");
+  const typed = () => allow(element, "limit");
+  typed().focus();
+  typed().value = "30";
+  typed().setSelectionRange(1, 2);
+  typed().dispatchEvent(new window.Event("input", { bubbles: true }));
+  const before = typed();
+  told.tell({ pack: "Alan en_GB", state: "recording", done: 5, total: 40 });
+  told.tell({ pack: "Alan en_GB", state: "done", done: 40, total: 40 });
+  await settle();
+  assert.notEqual(typed(), before);
+  assert.equal(typed().value, "30");
+  // As people write it.
+  for (const thousands of ["7.000", "7,000", "7 000"]) {
+    change(typed(), thousands);
+    assert.match($(element, ".engine").textContent, /each month, at most 7,000 characters/);
+    change(typed(), "30");
+  }
+  // Also the place where they were, while the settings only draw something anew.
+  typed().focus();
+  typed().setSelectionRange(1, 2);
+  await press("Listen to ElevenLabs");
+  assert.deepEqual([typed().value, typed().selectionStart, typed().selectionEnd], ["30", 1, 2]);
+});
+
+test("the number before a tap is that of what is still to be recorded", async () => {
+  const [brian, ...others] = ELEVEN.voices;
+  const left = (model, lively) => ({ ...brian, recorded: { model, characters: { sober: 0, lively, party: 5000 } } });
+  const engine = (voice, budget) => ({ ...ELEVEN, voices: [voice, ...others], budget: { ...nothing("tts.eleven"), ...budget } });
+  const shows = async (one) => {
+    const { element, press } = await picker({ engines: [one] });
+    await press("Record a better voice");
+    return { element, text: () => $(element, ".engine").textContent.replace(/\s+/g, " ") };
+  };
+  const { element, text } = await shows(engine(left("eleven_v4", 900), { limit: 1000, spent: 400 }));
+  assert.match(text(), /What this voice still lacks counts 900 characters\. 600 characters of that still fit into this month: the names and the scores first/);
+  // With another limit, all of it fits.
+  change(allow(element, "limit"), "1300");
+  assert.doesNotMatch(text(), /still fit/);
+  // One that is used up has no room, and no less than that.
+  change(allow(element, "limit"), "100");
+  assert.match(text(), /0 characters of that still fit/);
+  // A pack of one feeling lacks more than one of another.
+  change($(element, "input[value=party]"), true);
+  assert.match(text(), /What this voice still lacks counts 5,000 characters/);
+  change($(element, "select[data-model]"), "1");
+  assert.match(text(), /All of it counts 3,550 characters/);
+  const done = await shows(engine(left("eleven_v4", 0), {}));
+  assert.match(done.text(), /This voice has everything already\. Recording it once more counts nothing\./);
+  assert.equal(allow(done.element, "limit").value, "1000");
+  // Nor does the limit begin with more than the account has in a month, and what it has left counts.
+  const full = await shows({ ...engine(brian, {}), characters: { sober: 1, lively: 12_400, party: 1 } });
+  assert.equal(allow(full.element, "limit").value, "10000");
+  assert.match(full.text(), /All of it counts 12,400 characters\. 8,200 characters of that still fit into this month/);
+});
+
+test("an account that tells little, and an engine whose price nobody here knows", async () => {
+  const silent = { ...ELEVEN, account: { models: [ELEVEN.account.models[0]], left: null, limit: null, resets: null } };
+  const undated = { ...ELEVEN, engine: "tts.other", budget: nothing("tts.other"), account: { ...silent.account, left: 5, limit: 10, extends: true } };
+  const paid = { ...CLOUD, engine: "tts.paid", budget: nothing("tts.paid"), platform: "openai_conversation", characters: { sober: 1, lively: 999, party: 3 } };
+  const { element, press, asked } = await picker({ engines: [silent, undated, paid] });
+  await press("Record a better voice");
+  const [first, second, third] = $$(element, ".engine").map((engine) => engine.textContent);
+  assert.match(first, /can stand here only once the key has the permission for User/);
+  assert.match(second, /Your account has 5 of 10 left\. Once it is empty, your account goes on and costs extra\. HomeDarts stops before that\./);
+  assert.doesNotMatch(second, /filled up/);
+  assert.match(third, /All of it counts 999 characters\. Its provider may charge/);
+  // One model is no choice.
+  assert.equal($(element, "select[data-model]"), null);
+  change($$(element, "[data-allow=grows][value=no]")[2], true);
+  $$(element, "[data-do=_record]")[2].click();
+  await settle();
+  const [recorded] = asked.filter(({ type }) => type === "homedarts/record_voice");
+  assert.deepEqual(recorded.budget, { limit: 1000, grows: false, names: true });
+  assert.equal(recorded.voice.model, undefined);
+});
+
+test("a pack that has said what it may this month is no failure, and grows on", async () => {
+  const packs = [{ pack: "Brian en", sounds: 300, recorded: true, missing: 290, budget: { engine: "tts.eleven", limit: 7000, spent: 6950, grows: true, names: true, missing: 3400 } }];
+  const { element, press, told, values } = await picker({ data: "russ-bray", engines: [ELEVEN], packs });
+  assert.deepEqual(rows(element)[1], ["Brian en", "300 calls, recorded by HomeDarts. 290 calls are missing, which count about 3,400 characters. 50 characters of that still fit into this month. Still growing: 6,950 of 7,000 characters this month", false]);
+  await press("Record a better voice");
+  change(allow(element, "grows", "yes"), true);
+  await press("Record this voice");
+  const error = "The limit of 7000 characters for this month is reached.";
+  told.tell({ pack: "Alan en_GB", state: "recording", done: 5, total: 40 });
+  told.tell({ pack: "Alan en_GB", state: "paused", done: 5, total: 40, error });
+  await task();
+  assert.deepEqual(values, ["Alan en_GB"]);
+  assert.equal($(element, ".error"), null);
+  assert.equal($(element, "p[role=status]").textContent, error);
+});
+
+test("whoever changes their mind changes the limit of a voice", async () => {
+  const budget = { engine: "tts.eleven", limit: 7000, spent: 6950, grows: true, names: true };
+  const packs = [
+    { pack: "Brian en", sounds: 300, recorded: true, missing: 290, own: 0, budget },
+    // One of an automation, for which nobody has said anything.
+    { pack: "Old", sounds: 300, recorded: true, missing: 0, own: 0, budget: nothing("tts.cloud") },
+    { pack: "Home", sounds: 300, recorded: true, missing: 0, own: 0, budget: null },
+  ];
+  const { element, press, asked, hass } = await picker({ packs });
+  assert.equal($$(element, "[data-do=_limit]").length, 2);
+  await press("Limit of Brian en");
+  assert.deepEqual([allow(element, "limit").value, allow(element, "grows", "yes").checked, allow(element, "names").checked], ["7000", true, true]);
+  // Nothing at all is a limit as well.
+  change(allow(element, "limit"), "0");
+  change(allow(element, "grows", "no"), true);
+  change(allow(element, "names"), false);
+  await press("Save limit");
+  const message = { type: "homedarts/voice_budget", language: "en", pack: "Brian en", budget: { limit: 0, grows: false, names: false } };
+  assert.deepEqual(asked.at(-2), message);
+  assert.equal(allow(element, "limit"), null);
+  // Whoever has said nothing is asked, also here.
+  await press("Limit of Old");
+  assert.deepEqual([allow(element, "limit").value, allow(element, "grows", "no").checked, allow(element, "names").checked], ["5000", false, false]);
+  await press("Save limit");
+  assert.equal($(element, ".error").textContent, "Answer this question first, then it begins.");
+  change(allow(element, "limit"), "900");
+  // Another tap closes it and forgets what was not kept, and what Home Assistant refuses stays open.
+  await press("Limit of Old");
+  assert.equal(allow(element, "limit"), null);
+  await press("Limit of Old");
+  assert.equal(allow(element, "limit").value, "5000");
+  change(allow(element, "grows", "no"), true);
+  const { callWS } = hass;
+  hass.callWS = (sent) => (sent.type === "homedarts/voice_budget" ? Promise.reject(new Error("Busy")) : callWS(sent));
+  await press("Save limit");
+  assert.equal($(element, ".error").textContent, "Busy");
+  assert.equal(allow(element, "limit").value, "5000");
+});
+
+test("a pack without a limit gets one before its new calls", async () => {
+  const packs = [{ pack: "show", sounds: 300, recorded: true, missing: 234, own: 0, budget: nothing("tts.eleven") }];
+  const { element, press, asked } = await picker({ packs, engines: [ELEVEN] });
+  await press("Record a better voice");
+  const count = asked.length;
+  await press("Record 234 new calls");
+  assert.equal(asked.length, count);
+  assert.match($(element, ".box [role=status], .box p").textContent, /This voice may cost money\. Set a limit first/);
+  assert.equal(element.shadowRoot.activeElement, allow(element, "limit"));
+  change(allow(element, "limit"), "300");
+  change(allow(element, "grows", "no"), true);
+  await press("Save limit and record");
+  const kinds = asked.slice(count).map(({ type }) => type.split("/")[1]);
+  assert.deepEqual(kinds, ["voice_budget", "voice_engines", "voice_packs", "record_voice"]);
+  assert.deepEqual(asked[count].budget, { limit: 300, grows: false, names: false });
+  assert.deepEqual(asked.at(-1), { type: "homedarts/record_voice", language: "en", pack: "show" });
 });
 
 test("only administrators record, and everybody chooses", async () => {

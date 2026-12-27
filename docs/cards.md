@@ -252,7 +252,7 @@ show_system: false
 
 <img src="images/en/scoreboard.webp" alt="Animation: the scoreboard during a 501 match. The turn passes between Alex and Sam after every visit, and Alex checks out 141 with T20 T19 D12 to win the match" width="760">
 
-- **Training plans:** with no game on the board, the [plan of the day](games.md#training-plans) waits behind one tap, or first the training for your weakest skill, once it is known. During a plan, the header says the step, such as *Step 2 of 4: Bob's 27*, with *Skip* and *Stop*. The live card shows the same step and buttons.
+- **Training plans:** with no game on the board, the [plan of the day](games.md#training-plans) waits behind one tap, or first the training for your weakest skill, once it is known. During a plan, the header says the step, such as *Step 2 of 4: Bob's 27*, with *Skip* and *Stop*, and after it the scoreboard shows [what the plan brought](games.md#training-plans): each step with its number, your best before it and every new record. The live card shows the same step and buttons.
 - **X01:** a tile for every player with the remaining score, legs, sets and average. The player at the board is outlined and gets the checkout route, a bust or the game shot; where no checkout exists, the [setup](entities.md#setup-hints) with the score it leaves, such as *T20 T20 S17 leaves 32*. Players with a [start score](games.md#start-scores-handicap) of their own show it beside the name, and the [bot](entities.md#bot) its level.
 - **Teams:** in a team match, two team tiles such as *Alex & Kim* against *Sam & Lea*, with the shared score, the average of each partner and the partner at the board in bold. The banner names the winning team.
 - **Cricket:** a large chalkboard with the marks of every player, the points and the marks per round; the next open number is shown in its top-left corner, above the numbers, and in a match the column of the player at the board frames where a dart scores in green and what to close in amber. Tactics fills it from 20 down to 10 in smaller type, Wild Mouse adds rows for doubles, triples and 3 in a bed, Cut-Throat Cricket reminds that the fewest points win, Random Cricket shows the numbers the leg drew, Hidden Cricket a question mark for every number no dart has found yet, and a team match has a column per team.
@@ -305,7 +305,7 @@ Choose the next game at the board, without a phone: tap **New game** below the s
     - **Choosing:** Tap a name to add the player, ▲ and ▼ to move them, ✕ to remove them. The names come from the player profiles and the player name fields; players [linked to a person](entities.md#link-a-player-to-a-person-homedartslink_player) who is at home come first, with their picture and ⌂.
     - **A new name or a guest:** Type a new name, or add a guest without one; a typed name goes in as the integration keeps it, without curly brackets, percent or number signs (*Tom #2* plays as *Tom 2*), and once in any upper and lower case (*WEISS* is *Weiß*). A name that is in the list already stays in the field, with the reason above the start. With nobody chosen, one player without a name throws.
     - **A dart of their own:** A tap on the small dart beside a name, or beside a guest, [dresses it](tricks.md#your-own-dart).
-    - **The bot:** In X01 and the Cricket games, *+ Bot* seats the [bot](entities.md#bot) after the players, at level 60; − and + change its level in steps of 10, from 20 to 120, and ✕ sends it home. With the bot, up to three players play.
+    - **The bot:** In X01 and the Cricket games, *+ Bot* seats the [bot](entities.md#bot) after the players, and ✕ sends it home. Below the players you choose who it is: one that [adapts to you](games.md#playing-against-the-bot), with its mood, or a player from *First time ever* to *Pro*. *Set the average yourself* opens its level as a number, with − and + in steps of 10, and of 5 below 20. With the bot, up to three players play.
     - **By game:** Killer needs two players; training games take the first player only. In X01, − and + beside a player set a [start score](games.md#start-scores-handicap) of their own in steps of 100, from 101 to 1001.
 - **Format:** legs to win a set and sets to win, for a match of several players. For a tournament, a sentence says how the chosen format is played, and how many matches it has with these players.
 - **Options:** for X01 the in and out mode, *Straight*, *Double* or *Master*, the bull mode *25/50* or *50/50* and *Max rounds* in steps up to 50, a tournament straight or double in and out alone; and the bull-off for a match, with bull-off by distance where the board offers it. With four players of X01 or a Cricket game, *Teams* plays 1 and 3 against 2 and 4. In X01, *Fair start* works the [start scores](games.md#fair-start) out from the averages.
@@ -313,7 +313,7 @@ Choose the next game at the board, without a phone: tap **New game** below the s
 
 The screen never opens in the preview of the card editor.
 
-<img src="images/en/lobby-bot.png" alt="The new game screen with 501 chosen: Alex and the bot at level 70 with − and + to change it" width="760">
+<img src="images/en/lobby-bot.png" alt="The new game screen with 501 chosen: Alex and the bot, and below them who the bot is: one that adapts, chosen and with its three moods, and the players from First time ever to Pro, each with a picture and a line" width="760">
 
 <img src="images/en/scoreboard-lobby.png" alt="The new game screen on a landscape tablet: the games by group with 501 chosen, Alex and Sam with their pictures, Sam starting from 301, three legs to win a set, double out and the start button" width="760">
 
@@ -446,7 +446,7 @@ Panels with nothing to show are skipped. A dart, a new game or a tap anywhere en
 | `caller_volume` | number, 0–100 | `100` | How loud the caller and the cheer are, in percent, beside the volume of the device |
 | `lobby` | boolean | `true` | Offer the [new game screen](#new-game-screen) and the [plan of the day](games.md#training-plans) |
 | `lobby_games` | list of games | every game | The games the new game screen offers, for example `["501", cricket, killer]`; the plan of the day is offered only if all its games are among them |
-| `lobby_after` | seconds, 0–600 | `8` | How long the result of a game stays before the new game screen opens by itself; `0` keeps it until you tap **New game** |
+| `lobby_after` | seconds, 0–600 | `8` | How long the result of a game stays before the new game screen opens by itself, that of a training plan at least a minute; `0` keeps it until you tap **New game** |
 | `idle` | boolean | `true` | Switch [idle mode](#idle-mode) on |
 | `idle_after` | seconds, 10–3600 | `180` | Time without darts and taps before idle mode starts |
 | `idle_interval` | seconds, 3–120 | `10` | Time each panel shows |
@@ -649,13 +649,14 @@ The **Board** view:
 
 The game settings also have *Bull-off by distance* among the practice rules and *Tournament summary duration* among the tournament settings. Most games need none of them: the scoreboard's [new game screen](#new-game-screen) sets the game, the players and the rules.
 
-In YAML, the whole dashboard is one line; `device_id`, `title`, `scoreboard` and `overlay_view` are optional. `scoreboard` sets options of the scoreboard view's card: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moment_rules`, `tricks`, `teasing`, `moments_screen`, `moments_sound`, `tension`, `replay`, and `skin` with the settings of a [skin](skins.md), as described for the [scoreboard card](#scoreboard-card). `overlay_view` sets `overlay`, `overlay_layout` and `overlay_color` of the stream overlay. Options you leave out keep the card's defaults; the stream overlay is see-through.
+In YAML, the whole dashboard is one line; `device_id`, `title`, `theme`, `scoreboard` and `overlay_view` are optional. `theme` names a theme of Home Assistant for the views of this dashboard alone; the bar with the tabs, the stream overlay and everything else keep their look. A theme of two modes is light or dark as your Home Assistant is, so one that only has a dark mode does nothing while Home Assistant is light. `scoreboard` sets options of the scoreboard view's card: `caller`, `keypad`, `corrections`, `idle`, `lobby_games`, `idle_panels`, `fullscreen_button`, `keep_awake`, `moments`, `moment_rules`, `tricks`, `teasing`, `moments_screen`, `moments_sound`, `tension`, `replay`, and `skin` with the settings of a [skin](skins.md), as described for the [scoreboard card](#scoreboard-card). `overlay_view` sets `overlay`, `overlay_layout` and `overlay_color` of the stream overlay. Options you leave out keep the card's defaults; the stream overlay is see-through.
 
 ```yaml
 strategy:
   type: custom:homedarts
   device_id: 0123456789abcdef   # only this board
   title: Darts
+  theme: Midnight   # one of your themes
   scoreboard:
     caller: true
     keypad: true
@@ -665,7 +666,7 @@ strategy:
     overlay_layout: corner
 ```
 
-To choose the board, the title or the scoreboard's options later, select the pencil at the top right of the dashboard, on a phone its menu (⋮) → **Edit dashboard**. Home Assistant shows the dashboard's own editor, with the scoreboard's options in the section *Scoreboard view* and those of the stream overlay in *Stream overlay view*:
+To choose the board, the title, the theme or the scoreboard's options later, select the pencil at the top right of the dashboard, on a phone its menu (⋮) → **Edit dashboard**. Home Assistant shows the dashboard's own editor, with the scoreboard's options in the section *Scoreboard view* and those of the stream overlay in *Stream overlay view*:
 
 <img src="images/en/strategy-editor.png" alt="The editor of the automatic dashboard with the board and the title" width="608">
 

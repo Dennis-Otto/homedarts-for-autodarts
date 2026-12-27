@@ -98,7 +98,7 @@ HomeDarts for Autodarts is een onofficieel communityproject, niet verbonden aan 
 
     ---
 
-    Toernooien van drie tot 32 spelers, als iedereen tegen iedereen met een stand, als knock-out, als dubbele knock-out of als groepen en knock-out, aan één bord of op meerdere borden tegelijk, en een bot van niveau 20 tot 120 om X01 en Cricket tegen te spelen.
+    Toernooien van drie tot 32 spelers, als iedereen tegen iedereen met een stand, als knock-out, als dubbele knock-out of als groepen en knock-out, aan één bord of op meerdere borden tegelijk, en een bot om X01 en Cricket tegen te spelen die zich aan jou aanpast.
 
     [:octicons-arrow-right-24: Tournaments](games.md#tournaments) · [The bot](games.md#playing-against-the-bot)
 

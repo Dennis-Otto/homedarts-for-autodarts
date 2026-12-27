@@ -1415,18 +1415,22 @@ def bot_scoreboard(page: Page) -> None:
 
 
 def lobby_bot(page: Page) -> None:
-    """The new game screen with the bot seated after Alex."""
+    """The new game screen with the bot seated after Alex, and who it can be."""
     pull_darts()
     game(page, "off")
     page.evaluate(SET_NAME, [0, "Alex"])
     players(page, 1)
     page.evaluate(
-        CALL_SERVICE, ["number", "set_value", "practice_bot_level", {"value": 70}]
+        CALL_SERVICE,
+        ["select", "select_option", "practice_bot", {"option": "adaptive"}],
     )
     board = tablet(page)
     wait_card(board, "!!r.querySelector('.lobby-cta')", SCOREBOARD, 60000)
     board.locator(SCOREBOARD).locator(".lobby-cta").click()
-    wait_card(board, "!!r.querySelector('.lobby-player.bot')", SCOREBOARD)
+    wait_card(board, "!!r.querySelector('.bot-picker')", SCOREBOARD)
+    board.locator(SCOREBOARD).locator(".bot-picker").evaluate(
+        "(picker) => picker.scrollIntoView({ block: 'center' })"
+    )
     board.wait_for_timeout(1000)
     page_shot(board, "lobby-bot")
     board.close()
@@ -3860,8 +3864,8 @@ async ([path, device]) => {
 }
 """
 MANUAL_MENU = {
-    "en": "Dartboard without Autodarts: enter every dart yourself",
-    "de": "Dartscheibe ohne Autodarts: jeden Dart selbst eingeben",
+    "en": "Dartboard without Autodarts",
+    "de": "Dartscheibe ohne Autodarts",
 }
 MANUAL_TITLE = {"en": "Dartboard without Autodarts", "de": "Dartscheibe ohne Autodarts"}
 

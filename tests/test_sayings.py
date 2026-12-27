@@ -25,6 +25,7 @@ from custom_components.homedarts.sayings import (
     CHEEK,
     CHEEKY,
     FOLDER,
+    HEARD,
     IDS,
     MOMENTS,
     NAME,
@@ -151,15 +152,31 @@ def test_some_things_are_never_a_joke(language):
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_a_voice_pack_records_the_most_useful_first(language):
+def test_a_voice_pack_records_what_is_heard_most_first(language):
     nice, everything = recordings(language), recordings(language, UNFILTERED)
     assert len({one.key for one in everything}) == len(everything)
     assert {one.key for one in nice} < {one.key for one in everything}
     assert len(recordings(language, CHEEKY)) < len(everything)
-    # With as many sounds as there are moments, each of them has one.
-    first = {re.sub(r"_\d\d(_\d)?$", "", one.key) for one in nice[: len(MOMENTS) + 3]}
-    assert first == {f"say_{language}_{moment}" for moment in MOMENTS}
+    # The moments that come most often have several before a rare one has its first.
+    of = [re.sub(r"^say_.._|_\d\d(_\d)?$", "", one.key) for one in nice]
+    before = of[: of.index("rematch")]
+    assert before.count("good") > 2 and set(HEARD) <= set(before)
+    assert set(of) == set(MOMENTS)
     assert {one.mood for one in everything} <= MOODS
+
+
+def test_a_third_of_the_sounds_says_most_of_an_evening():
+    """So a voice that is recorded over some months has soon most of what is heard."""
+    sounds = [one.key for one in recordings("de", CHEEKY)]
+    first = {re.sub(r"(_\d\d)_\d$", r"\1", key) for key in sounds[: len(sounds) // 3]}
+    said = []
+    for levels in ([30, 45], [55, 50]):
+        evening = Evening(legs_to_win=2)
+        evening.settings.often, evening.settings.cheek = OFTEN, CHEEKY
+        evening.game.tricks.seed = sum(levels) / 1000
+        told = throw_like_the_bot(evening, levels, 120)
+        said += [f"say_{one['say']['de']}" for one in told if one]
+    assert sum(key in first for key in said) > 0.6 * len(said)
 
 
 def test_a_name_is_said_between_recorded_parts():
@@ -411,6 +428,14 @@ def test_a_bot_that_goes_along_with_the_players_is_noticed(fact, moment):
     facts._keep(list(facts.told), [{**told, **fact}])
     evening.game._first_visit = evening.game.visit_id
     assert evening.after("S20 S15 S7") is None
+
+
+def test_the_bot_that_adapts_is_noticed_in_a_game():
+    """The same from the bot itself: it speeds up after a good visit of a stranger."""
+    evening = Evening("501", players=1, bot_level=30)
+    evening.game.adapt_bot()
+    quietly(evening, FORTY, FORTY)
+    assert heard(evening.after(TON, FORTY)) == ("bot_up", 2)
 
 
 def test_a_match_that_the_last_round_decides():
@@ -1162,6 +1187,25 @@ def test_who_is_up_and_does_not_throw_is_called_twice_and_then_left_alone():
         if fact["type"] == "saying" and fact["visit"] == visit
     ]
     assert said == ["wait", "wait_more", "at_last"]
+
+
+@pytest.mark.parametrize("begins", ["game", "leg"])
+def test_nobody_has_waited_for_a_dart_of_a_new_game(begins):
+    table = Table()
+    for _ in range(3):
+        table.round()
+    table.wait(20)
+    if begins == "game":
+        table.games.start_game(501, names=["Alex", "Sam"])
+    else:
+        table.games.practice.new_leg()
+    table.games.changed([], table.now)
+    # They get all the time again, from now on, and no greeting for a wait before that.
+    due = table.games.silence(table.now)
+    assert due is not None and (due - table.now).total_seconds() == 30
+    table.visit(5)
+    told = [fact.get("moment") for fact in table.games.practice.facts.told]
+    assert not {"wait", "at_last"} & set(told)
 
 
 def test_who_stops_the_call_is_not_greeted():

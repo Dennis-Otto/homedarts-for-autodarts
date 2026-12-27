@@ -9,8 +9,15 @@
           "takeover": "De borden van de integratie Autodarts overnemen",
           "discover": "Borden zoeken in dit netwerk",
           "local": "Bordadres invoeren",
-          "manual": "Dartbord zonder Autodarts: elke dart zelf invoeren",
-          "bluetooth_board": "Dartbord via Bluetooth (experimenteel)"
+          "manual": "Dartbord zonder Autodarts",
+          "bluetooth_board": "Dartbord via Bluetooth"
+        },
+        "menu_option_descriptions": {
+          "takeover": "Ze houden hun geschiedenis, statistieken en dashboards.",
+          "discover": "Vraagt de zoekdienst van Autodarts welke borden er bij jou zijn.",
+          "local": "Het IP-adres van de pc waarop Board Manager draait.",
+          "manual": "Je voert elke dart zelf in.",
+          "bluetooth_board": "Experimenteel: het bord meldt zijn darts zelf, zonder Autodarts."
         }
       },
       "reconfigure": {
@@ -93,8 +100,8 @@
       }
     },
     "error": {
-      "invalid_host": "Voer alleen een IP-adres of hostnaam in.",
-      "cannot_connect_local": "De lokale Board Manager is niet bereikbaar of geeft een ongeldig antwoord.",
+      "invalid_host": "Voer alleen een IP-adres of hostnaam in, bijvoorbeeld 192.168.1.50.",
+      "cannot_connect_local": "Op dit adres antwoordt geen Board Manager. Staat de bord-pc aan en draait Board Manager? Het adres klopt als je browser het opent met de poort erachter, bijvoorbeeld 192.168.1.50:3180.",
       "board_not_configured": "Er is geen bord-ID ingesteld in Board Manager. Rond daar eerst het instellen van het bord af.",
       "no_boards_found": "Er zijn automatisch geen nieuwe borden gevonden. Voer in plaats daarvan het bordadres in.",
       "discovery_failed": "Het zoeken naar borden is momenteel niet beschikbaar. Voer in plaats daarvan het bordadres in.",
@@ -115,7 +122,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "Het bord is ingesteld. Voor een kant-en-klaar dashboard met scorebord, training en statistieken open je [Instellingen → Dashboards](/config/lovelace/dashboards), selecteer je **Voeg dashboard toe** en kies je **HomeDarts**."
+      "default": "Het bord is ingesteld. Nu komt het dashboard met scorebord, training en statistieken: open [Instellingen → Dashboards](/config/lovelace/dashboards), selecteer **Voeg dashboard toe** en helemaal onderaan **HomeDarts**. Daarna vind je het in de zijbalk."
     }
   },
   "options": {
@@ -571,6 +578,27 @@
           "friday": "Vrijdag",
           "saturday": "Zaterdag",
           "sunday": "Zondag"
+        }
+      },
+      "practice_bot": {
+        "name": "Oefenspel bot",
+        "state": {
+          "off": "Geen bot",
+          "adaptive": "Past zich aan jou aan",
+          "first_time": "Allereerste keer",
+          "beginner": "Beginner",
+          "pub": "Kroegspeler",
+          "club": "Clubspeler",
+          "pro": "Prof",
+          "level": "Eigen niveau"
+        }
+      },
+      "practice_bot_mood": {
+        "name": "Oefenspel bothumeur",
+        "state": {
+          "kind": "Laat me vaker winnen",
+          "even": "Gelijk op",
+          "tough": "Daag me uit"
         }
       },
       "practice_golf_holes": {
@@ -1070,6 +1098,36 @@
     "voice_pack_failed": {
       "message": "Het stempakket {pack} kon niet worden gemaakt: {error}"
     },
+    "voice_pack_limit": {
+      "message": "De limiet van {limit} tekens voor deze maand is bereikt. Wat opgenomen is blijft, en de rest wacht tot je weer opneemt, volgende maand of met een hogere limiet."
+    },
+    "voice_pack_limit_later": {
+      "message": "De limiet van {limit} tekens voor deze maand is bereikt. Wat opgenomen is blijft, en de rest volgt volgende maand vanzelf."
+    },
+    "voice_sample_limit": {
+      "message": "Deze engine mag deze maand {limit} tekens zeggen, en een nieuw fragment past er niet meer in. Wat je al gehoord hebt, speelt gratis opnieuw."
+    },
+    "voice_pack_no_limit": {
+      "message": "Deze stem kan geld kosten. Stel eerst een limiet voor de maand in, dan neemt HomeDarts nooit meer op dan jij wilt."
+    },
+    "voice_pack_no_credits": {
+      "message": "ElevenLabs heeft niet genoeg tegoed voor de volgende tekst. Wat opgenomen is blijft, en de rest wacht tot je weer opneemt."
+    },
+    "voice_pack_no_credits_later": {
+      "message": "ElevenLabs heeft niet genoeg tegoed voor de volgende tekst. Wat opgenomen is blijft, en de rest volgt vanzelf zodra je account weer tegoed heeft."
+    },
+    "voice_pack_stopped": {
+      "message": "Je hebt de opname gestopt. Wat opgenomen is blijft, en de rest wacht tot je weer opneemt."
+    },
+    "voice_pack_stopped_later": {
+      "message": "Je hebt de opname gestopt. Wat opgenomen is blijft, en de rest volgt vanzelf terwijl niemand speelt."
+    },
+    "voice_pack_key": {
+      "message": "ElevenLabs accepteert de sleutel van Home Assistant niet meer. Vul een nieuwe in bij Instellingen, Apparaten & diensten, ElevenLabs."
+    },
+    "voice_pack_not_counted": {
+      "message": "Home Assistant kon niet opschrijven wat de volgende call kost, dus er wordt niets meer opgenomen. Kijk of de opslag vol is."
+    },
     "unknown_person": {
       "message": "Er is geen persoon {person} in Home Assistant."
     },
@@ -1194,7 +1252,7 @@
       "message": "Er is geen beurt om ongedaan te maken. Ongedaan maken neemt de laatste afgeronde beurt terug zolang er geen dart in het bord zit en het spel en de trainingssessie sindsdien niet zijn veranderd."
     },
     "invalid_bot_level": {
-      "message": "Het botniveau is 0 (geen bot) of een 3-dart-gemiddelde van 20 tot 120."
+      "message": "Het botniveau is 0 (geen bot) of een 3-dart-gemiddelde van 5 tot 120."
     },
     "bot_seat": {
       "message": "Met de bot spelen maximaal drie spelers: de bot neemt de vierde plaats in."
@@ -1658,6 +1716,10 @@
           }
         }
       }
+    },
+    "voice_unlimited": {
+      "title": "Een stem van {engine} wordt zonder limiet opgenomen",
+      "description": "Een automatisering of een script neemt met {engine} een stempakket op. Die stem kan geld kosten, en niemand heeft gezegd hoeveel. Stel een limiet voor de maand in: in het veld **Limiet** van de actie *Stempakket maken* of naast het pakket in de instellingen van de caller. HomeDarts neemt dan in een maand nooit meer tekens op."
     }
   },
   "services": {
@@ -1757,9 +1819,17 @@
           "name": "Gotcha-doelscore",
           "description": "De score waartot Gotcha telt, 101 tot 1001; de out-modus bepaalt hoe het eindigt."
         },
+        "bot": {
+          "name": "Bot",
+          "description": "Tegen wie je speelt in X01 en de Cricket-spellen: tegen een bot die zich aan jou aanpast en na elke beurt ongeveer zo goed speelt als jij, of tegen een speler, van iemand die voor het allereerst gooit tot een prof. Niet samen met het botniveau."
+        },
+        "bot_mood": {
+          "name": "Bothumeur",
+          "description": "Hoe de bot die zich aanpast tegen jou speelt: hij laat je vaker winnen, speelt gelijk op of daagt je uit. Dat blijft zo voor de volgende spellen."
+        },
         "bot_level": {
           "name": "Botniveau",
-          "description": "Speel tegen de bot in X01 en de Cricket-spellen: het 3-dart-gemiddelde waarop hij speelt, 20 tot 120; bij 0 speel je zonder bot. De bot neemt de plaats na de spelers in."
+          "description": "Speel tegen de bot in X01 en de Cricket-spellen: het 3-dart-gemiddelde waarop hij speelt, 5 tot 120; bij 0 speel je zonder bot. De bot neemt de plaats na de spelers in. Niet samen met Bot."
         }
       }
     },
@@ -1937,7 +2007,7 @@
     },
     "generate_voice_pack": {
       "name": "Stempakket maken",
-      "description": "Neemt een stempakket voor de caller op met een tekst-naar-spraakengine, zoals Piper voor een stem die thuis blijft: elke score van 0 tot 180, geen score, de game shot en de wedstrijd, wat een speler nog nodig heeft en elke dart, met de bestandsnamen van de stempakketten van darts-caller in homedarts/voices van de mediamap. Het duurt een paar minuten, één pakket tegelijk, en vervangt een pakket dat de actie eerder maakte, nooit een dat je daar zelf hebt neergezet. Alleen voor beheerders; automatiseringen kunnen de actie ook gebruiken.",
+      "description": "Neemt een stempakket voor de caller op met een tekst-naar-spraakengine, zoals Piper voor een stem die thuis blijft: elke score van 0 tot 180, geen score, de game shot en de wedstrijd, wat een speler nog nodig heeft en elke dart, met de bestandsnamen van de stempakketten van darts-caller in homedarts/voices van de mediamap. Het duurt een paar minuten, één pakket tegelijk, en vervangt een pakket dat de actie eerder maakte, nooit een dat je daar zelf hebt neergezet. Alleen voor beheerders; automatiseringen kunnen de actie ook gebruiken. Met een engine die geld kan kosten, zoals ElevenLabs, neemt hij alleen op wat het pakket mist, binnen de limiet van de maand, en antwoordt hij hoeveel tekens hij heeft geteld.",
       "fields": {
         "tts_entity": {
           "name": "Tekst-naar-spraakengine",
@@ -1958,6 +2028,10 @@
         "feeling": {
           "name": "Gevoel",
           "description": "Optioneel. Hoe de teksten klinken: zakelijk zoals vroeger, levendig met de stemmingen van de grote momenten en meerdere versies daarvan, of zoals op een feest, waar elke tekst nog iets meer heeft."
+        },
+        "limit": {
+          "name": "Limiet",
+          "description": "Optioneel, voor een engine die geld kan kosten, zoals ElevenLabs. Hoeveel tekens hij in een maand mag zeggen, met al zijn stemmen. Een limiet die er al is geldt ook, en bij 0 wordt niets opgenomen."
         }
       }
     },
@@ -2303,6 +2377,24 @@
         "jdc_challenge": "JDC Challenge",
         "singles": "Singletraining",
         "treble_20": "99 op triple 20"
+      }
+    },
+    "bot": {
+      "options": {
+        "off": "Geen bot",
+        "adaptive": "Past zich aan jou aan",
+        "first_time": "Allereerste keer",
+        "beginner": "Beginner",
+        "pub": "Kroegspeler",
+        "club": "Clubspeler",
+        "pro": "Prof"
+      }
+    },
+    "bot_mood": {
+      "options": {
+        "kind": "Laat me vaker winnen",
+        "even": "Gelijk op",
+        "tough": "Daag me uit"
       }
     },
     "world_order": {

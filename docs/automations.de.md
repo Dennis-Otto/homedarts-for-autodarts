@@ -469,7 +469,8 @@ Eine leere Meldung bleibt stumm. Der Punktestand kann `remaining`, `checkout` (d
 | Rematch | In fünf Sprachen | Sätze, die das gerade beendete Match noch einmal spielen. |
 | A player leaves | In fünf Sprachen | Sätze, die einen Spieler, `{player}`, aus dem Match oder dem Turnier nehmen. |
 | A player joins the tournament | In fünf Sprachen | Sätze, die einen Spieler, `{player}`, ins laufende Turnier holen. |
-| Bot level | 60 | Der 3-Dart-Average, den der Bot spielt, wenn ein Satz auf „Bot“ endet. |
+| Bot | The bot level below | Wer der [Bot](games.de.md#gegen-den-bot-spielen) ist, wenn ein Satz auf „Bot“ endet: *Adapts to you*, der sich dir anpasst, oder ein Spieler von *First time ever* (zum allerersten Mal) bis *Pro* (Profi). |
+| Bot level | 60 | Der 3-Dart-Average, den der Bot spielt, wenn ein Satz auf „Bot“ endet, mit *The bot level below* als Bot. |
 | Board | | Das Board, auf dem gespielt wird. Nur bei mehr als einem Board nötig. |
 
 Sag zum Beispiel:

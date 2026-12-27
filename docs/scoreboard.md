@@ -114,14 +114,14 @@ The scoreboard adapts to the shape of the screen. With `full_height: true` it is
 
 After a match, **Rematch** beside the result plays it once more with one tap: the same game, players and settings, and the player whose name the button says begins, the next one in the order. After a game of one player it says **Play again**. A bot keeps throwing after the players, and with a bull-off the bull decides who begins.
 
-For another game, tap **New game** below the score between games, or at the top right during a game. The screen also opens by itself a few seconds after a training game or a party game ends, with the last choice ready; a dart thrown instead closes it again. `lobby_after` sets how many seconds that takes, and `0` keeps the result on the screen instead. On the *Live* view of the [automatic dashboard](cards.md#automatic-dashboard), **New game** below the visit opens it too, from a phone in the hand for example. A game that starts elsewhere, by voice, by an automation or on another screen, closes it too, also when you opened it yourself.
+For another game, tap **New game** below the score between games, or at the top right during a game. The screen also opens by itself a few seconds after a training game or a party game ends, with the last choice ready; a dart thrown instead closes it again. `lobby_after` sets how many seconds that takes, and `0` keeps the result on the screen instead. What a [training plan](games.md#training-plans) brought stays for at least a minute. On the *Live* view of the [automatic dashboard](cards.md#automatic-dashboard), **New game** below the visit opens it too, from a phone in the hand for example. A game that starts elsewhere, by voice, by an automation or on another screen, closes it too, also when you opened it yourself.
 
 Beside **New game**, one tap starts the training for [your weakest skill](statistics.md#are-you-getting-better), once it is known, or the [plan of the day](games.md#training-plans). While a plan runs, the header says which step you are on, and **Skip** and **Stop** below the score leave the step or end the plan, each after a second tap.
 
 <img src="images/en/lobby.webp" alt="Animation: on the tablet, New game opens the screen, Cricket is chosen, Sam joins Alex, the legs to win a set go up to three and the game starts on the scoreboard" width="760">
 
 1. **Game:** X01, the Cricket games, the party games and the training games, grouped. `lobby_games` limits the choice to the games you play. Below the games, *How to play* explains the chosen game in a sentence or two, for guests who have never played it, and *All rules* opens its rules on the documentation website.
-2. **Players:** tap a name to add the player, ▲ and ▼ to change the order, ✕ to remove them. Players [linked to a person](statistics.md#players-and-persons) who is at home come first, with their picture. Type a new name, or add a guest without one. In X01, − and + beside a player set a [start score](games.md#start-scores-handicap) of their own, and **Fair start** among the options works them out from the [averages](games.md#fair-start). In X01 and the Cricket games, **+ Bot** seats the [bot](games.md#playing-against-the-bot) after the players; − and + beside it change its level, and *At my level* sets it to the players' average.
+2. **Players:** tap a name to add the player, ▲ and ▼ to change the order, ✕ to remove them. Players [linked to a person](statistics.md#players-and-persons) who is at home come first, with their picture. Type a new name, or add a guest without one. In X01, − and + beside a player set a [start score](games.md#start-scores-handicap) of their own, and **Fair start** among the options works them out from the [averages](games.md#fair-start). In X01 and the Cricket games, **+ Bot** seats the [bot](games.md#playing-against-the-bot) after the players, and below them you choose who it is: one that adapts to you, or a player from *First time ever* to *Pro*.
 3. **Format and options:** legs to win a set and sets to win; double out and double in for X01; the [bull-off](games.md#bull-off); *Teams* for four players of X01 or Cricket; *Three in a bed* for [Wild Mouse](games.md#wild-mouse).
 4. **Start.** The scoreboard shows the game at once. If detection is stopped, the start switches it on, and the screen says so above the button beforehand, as it does while the board reports an error. The start button stays at the bottom of the screen while the page scrolls. While a game runs, the top of the screen ends it with *End game* and a second tap, or lets a player go home.
 
@@ -138,6 +138,8 @@ The scoreboard always shows what is being played, and the player at the board is
 - **Party games:** The round and the target, every player's points, in Killer their number beside the name and their lives, in Golf and Baseball a scorecard of every hole or inning
 - **Bull-off:** The bed of every player's dart and its distance from the center, the dart that leads, and *Tie – throw again* when a tie throws again
 - **Training games:** The target in large type with the round, the points or the hit rate
+
+Nobody has to know the game: below the title of a party game, a Cricket game or a training game, one line says what it is about, such as *The last player with a life wins*. A bust says why, such as *Bust: no final double*, and Killer says what to do next, such as *Now pull your dart*.
 
 Along the bottom it shows the three darts of the current visit and [what they are worth](cards.md#what-the-visit-is-worth) in the game, such as *6 marks* in Cricket, and while the board is empty the last visit; a tap on a dart [corrects it](#correct-and-enter-darts). Nothing moves while you play: the tiles keep their height from the first dart to the game shot. Big moments are celebrated on top, without moving anything and gone after two seconds and a half: confetti and a golden glow for a 180, confetti for a game shot and the match, and a glow for a visit of 100 or more, in Cricket for one of five marks or more. In place of them, the scoreboard plays [films of your own](films.md), such as a clip of a few seconds for the 180. *Celebrate with: Nothing* in the card's settings switches all of it off, and with reduced motion in the system it stays away. When a match is decided, a banner names the winner with the result, for example *Alex wins the match 3 : 2!*, and after an X01 or Cricket match the [match summary](games.md#match-summary) takes the place of the players: averages, checkout rate, highest checkout, 180s and the best leg of everybody.
 
@@ -261,7 +263,7 @@ What he says is about the throwing, never about you. How much of it you want to 
 
 **Heard enough of one?** The 👎 beside the button of the caller shows for some seconds after he has said something. Tap it, and the caller falls silent at once and never says that one again, on any board; in the list, you can switch it on again.
 
-`call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices. When HomeDarts records it, the sayings that your settings allow are part of it; if you make the caller cheekier later, the new ones come by themselves once nobody plays, or with a tap where the voice may cost something. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
+`call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices. When HomeDarts records it, the sayings that your settings allow are part of it; if you make the caller cheekier later, the new ones come by themselves once nobody plays, or with a tap where the voice may cost something, and the number of characters stands beside it. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
 
 ### For blind and low-vision players
 
@@ -305,10 +307,11 @@ The browser's voice sounds different on every device, and like a robot on many, 
 
 - **No engine yet?** The settings show the two ways to one: [Piper](https://www.home-assistant.io/integrations/piper/) is free and speaks at home, [Home Assistant Cloud](https://www.nabucasa.com/) is a subscription with the most natural voices.
 - **The names of your players** belong to the recording, so "Alex, you require 40" is one voice. A new player is recorded as the first game begins, and the first call with the name waits a moment for it; a call that comes before the sound is there leaves the name out. A renamed one is recorded anew, and the name of a deleted one goes. Names are personal: only the engine that you chose for this voice ever gets them, and the settings say whether it speaks at home or on the internet. The sample of an engine on the internet has an invented name.
-- **When a recording breaks off,** as when the engine ends or Home Assistant starts anew, what is there stays and speaks. A voice at home gets the rest by itself while nobody plays, any other with a tap on **Record … new calls**.
+- **When a recording breaks off,** as when the engine ends or Home Assistant starts anew, what is there stays and speaks. A voice at home gets the rest by itself while nobody plays, and one that [grows within a limit](#elevenlabs) as well, any other with a tap on **Record … new calls**.
 - **Files of your own stay.** Put your own `180.mp3` into a recorded voice, and no recording, no update and no other choice ever replaces it. The settings say how many there are. A recording from before version 2.21 didn't keep what it had recorded itself: what it replaces lies in the hidden folder `.before` of the voice, in case something of yours is among it.
 - **Who may record:** administrators. Everybody else chooses among the voices that are there and listens to them.
-- **New calls of a later release** come into your recording by themselves after the update, while nobody plays, and so does a call that has got better words since. **Record … new calls** beside a voice does it at once. A voice whose provider may charge for it waits for this tap. The settings say of which voice that may be true, and whether it records the names of new players by itself is a switch there: each costs a few characters, and never more than 500 a month for each voice. A name that fails counts as well, as its provider may charge for it too, and the voice then waits half a day before it tries again. A pack that the action recorded waits for that tap; it has no names and stays without them, as nobody has chosen its engine for them; record a voice here to have them.
+- **New calls of a later release** come into your recording by themselves after the update, while nobody plays, and so does a call that has got better words since. **Record … new calls** beside a voice does it at once. A voice whose provider may charge for it waits for this tap, unless you let it [grow within a limit](#elevenlabs), and the settings say of which voice that may be true. A pack that the action recorded has no names and stays without them, as nobody has chosen its engine for them; record a voice here to have them.
+- **If a sentence fails,** HomeDarts waits a moment and asks once more. A voice whose provider may charge for it then waits half a day, or until you tap again, and what failed counts, as the provider may charge for it too.
 
 ### Moods and party
 
@@ -324,12 +327,43 @@ How well a voice does that depends on the voice. Below a voice that has moods, t
 
 - **Piper**, free and at home, has a German voice with seven moods, *thorsten_emotional*, and an English one, *semaine*, whose four moods are four people. They stand first in the list. If yours are missing, update Piper.
 - **Home Assistant Cloud** has a cheerful Conrad in German, and in English many voices that shout, whisper and grumble, such as Aria.
+- **ElevenLabs** plays every mood, and speaks on the internet: see [below](#elevenlabs).
 - **Google Gemini** plays every mood, from Home Assistant 2026.12 on. Its free plan says only a few sentences a day, though, far fewer than a recording has.
 - **Any other voice** calls a little livelier where there is an exclamation mark, and still has all the takes.
 
 A recording of the same voice with another choice changes that recording. One from before version 2.21 gets the takes by itself, but its moods only when you record the voice once more: until then, it speaks as it always did.
 
 What was recorded, with which voice and in which mood, stands in `recipe.json` beside the sounds, so that the voice can be completed in the same way later. It has no names of players and no keys.
+
+### ElevenLabs
+
+[ElevenLabs](https://elevenlabs.io/) has voices that act. It is a service on the internet with a free account of 10,000 characters a month. A whole voice counts more or less, depending on **How to call** and on how cheeky his [sayings](#more-than-numbers-sayings) may be; in English about:
+
+| What he says | Characters |
+| --- | --- |
+| **Plain**, only what a referee says | 4,400 |
+| **Lively**, without sayings | 6,600 |
+| with the nice sayings | 12,000 |
+| with the cheeky ones as well | 15,700 |
+| with no filter | 18,000 |
+
+So a free account has the names, all scores and many sayings in the first month, and the rest in the months after.
+
+1. Under **Record a better voice**, tap **Connect with ElevenLabs**. It opens the setup of [Home Assistant's own integration](https://www.home-assistant.io/integrations/elevenlabs), which asks for an API key.
+2. Create the key at ElevenLabs, under *Developers*, *API Keys*, with the permissions for *Text to Speech*, *Speech to Text*, *Voices* and *Models*, and for *User*, so that the settings can say how many characters you have left. You can give the key a limit there as well. It stays with Home Assistant: HomeDarts never sees it.
+3. Go back to the settings. The voices are there by themselves, those for announcers first. Tap the moods to hear one.
+4. Set the limit: how many characters ElevenLabs may count in a month. Answer whether missing calls are recorded by themselves each month, and tap **Record this voice**.
+
+- **Before anything is spent,** the settings say how many characters are still to be recorded, how many of them fit into the month, and how many your account has left. A voice that is there in part counts only what it lacks. The cheaper model, *Turbo*, counts half.
+- **The limit is a promise.** Every sentence counts before ElevenLabs hears it, also a sample and also one that fails, and what no longer fits is never asked for. The limit holds for ElevenLabs as a whole: for all its voices together, for names, samples, new calls and automations. Its month is that of your account, where ElevenLabs tells it.
+- **Nothing beyond your account.** Recordings also stop at what your account has left, even where your limit is higher and even where your account goes on after that and charges extra. HomeDarts asks ElevenLabs before each recording, and once a minute while it runs. A key without the permission for *User* can't answer that; then your limit alone counts, and the settings say so.
+- **When the limit or your credits are used up,** what is there stays and speaks, and that is most of a game: the names come first, then the scores and the calls of the great moments, then the sayings, with what you hear most in front. If you said yes, the rest follows by itself, next month or once your account has credits again. If you said no, it waits for a tap.
+- **Changed your mind?** **Limit** beside the voice has all of it: the limit, the monthly recording and the names of new players. It holds from the next sentence on, also while a recording goes on, and with 0, nothing is said any more. **Stop** ends a recording, and what is there stays.
+- **Without a limit,** nothing is recorded in the settings. Samples together with the names of new players then count at most 500 characters a month. Whoever removes ElevenLabs from Home Assistant and adds it again starts without a limit.
+- **A recorded voice goes on speaking without the account.** Whether you may share it depends on your plan and on the voice; ask ElevenLabs before you publish one.
+- **Voices of the library** of ElevenLabs need a paid plan. The voices that every account has are enough to begin with.
+
+Any other voice on the internet that may cost something, such as one of OpenAI, asks for a limit in the same way. Each provider has its own.
 
 ### Voice packs
 
@@ -376,7 +410,8 @@ A dart, a new game or a tap anywhere ends idle mode; a new game screen you had o
 A screen that stays on gets the cards of a new version by itself. After the update and the restart of Home Assistant, every page with a card of HomeDarts notices that there are other cards than its own, and loads itself again once nobody misses it:
 
 - **When:** as idle mode begins, or five minutes after the last tap and the last dart. A running game or tournament holds the page, unless nobody has gone on with it for six hours; so does everything that you edit, such as the dashboard, its settings while a voice is recorded, or a field that you type in, and a tab behind others.
-- **How it comes back:** in idle mode, if it was in it, with the game and its scores, and in full screen: the scoreboard fills the page at once, without Home Assistant's header and sidebar, and takes the whole screen with the first tap, as browsers want one for it. The sound of the [caller](#the-caller) comes back as after every reload. When only the connection to Home Assistant was away, full screen comes back in the same way.
+- **How it comes back:** in idle mode, if it was in it, with the game and its scores, and in full screen: the scoreboard fills the page at once, without Home Assistant's header and sidebar, and takes the whole screen with the first tap, as browsers want one for it. The sound of the [caller](#the-caller) comes back as after every reload.
+- **The same whenever Home Assistant puts the scoreboard on the page anew:** once the connection is back, however long a slow server takes for the dashboard, when you add or rename a device or an area and the automatic dashboard follows, and when Home Assistant loads the page again after an update of its own. A screen on the wall shows what it showed before, until somebody taps it or opens another page.
 - **When the old cards come again,** from the cache of the browser or of a proxy in front of Home Assistant, the page tries it once and then says so to whoever taps it. Empty that cache and load the page again; in the Home Assistant app, use *Settings → Companion app → Debugging → Reset frontend cache*.
 
 The TV of [Home Assistant Cast](#on-a-tv-with-home-assistant-cast) keeps its cards until you cast the dashboard again.

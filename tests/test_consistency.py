@@ -20,6 +20,7 @@ import yaml
 
 from custom_components.homedarts.achievements import ACHIEVEMENTS
 from custom_components.homedarts.binary_sensor import MOTION_SENSORS
+from custom_components.homedarts.bot import FIGURES
 from custom_components.homedarts.calls import DECIMAL_MARKS
 from custom_components.homedarts.const import LANGUAGES as INTEGRATION_LANGUAGES
 from custom_components.homedarts.drills import DRILLS
@@ -40,6 +41,7 @@ from custom_components.homedarts.practice import (
     MAX_PLAYERS,
     MAX_SETS,
 )
+from custom_components.homedarts.rival import DOWN, MOODS, UP
 from custom_components.homedarts.sayings import MOMENTS
 from custom_components.homedarts.sensor import LOCAL_STATES
 from custom_components.homedarts.services import (
@@ -122,6 +124,12 @@ def states(platform: str, key: str, language: str = "en") -> set[str]:
 
 def test_english_translation_is_the_source_strings():
     assert TRANSLATIONS["en"] == STRINGS, SYNC
+
+
+def test_every_way_to_set_up_a_board_says_what_it_does():
+    """The setup menu has one line for a name, which a phone cuts, and more below it."""
+    menu = STRINGS["config"]["step"]["user"]
+    assert list(menu["menu_option_descriptions"]) == list(menu["menu_options"])
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
@@ -381,6 +389,9 @@ def test_card_texts_exist_in_every_language(language):
 CARD_TEXT_FAMILIES = (
     ("achievement_", ""),
     ("achievement_", "_goal"),
+    ("bot_", ""),
+    ("bot_about_", ""),
+    ("bot_mood_", ""),
     ("call_darts_", ""),
     ("cricket_", ""),
     ("cricket_aim_", ""),
@@ -475,7 +486,11 @@ def test_every_family_of_card_texts_is_still_built():
 
 # Families whose values come from one list of the integration: a key of such a
 # family counts only for a value of that list, not for any word of the code.
+BOTS = frozenset(("adaptive", "adaptive_many", *FIGURES))
 CARD_TEXT_SOURCES = {
+    ("bot_", ""): BOTS | {UP, DOWN},
+    ("bot_about_", ""): BOTS,
+    ("bot_mood_", ""): frozenset(MOODS),
     ("achievement_", ""): frozenset(ACHIEVEMENTS),
     ("achievement_", "_goal"): frozenset(ACHIEVEMENTS),
     ("drill_", ""): frozenset(DRILLS),

@@ -21,6 +21,8 @@ import pytest
 from custom_components.homedarts.board import BULL_MM, RADIUS_MM
 from custom_components.homedarts.plans import PRESETS, PlanRunner
 from custom_components.homedarts.practice import GAME_OPTIONS, PracticeGame
+from custom_components.homedarts.progress import Progress
+from custom_components.homedarts.records import PersonalRecords
 from custom_components.homedarts.sensor import AutodartsPracticeSensor
 
 from .local_helpers import NOW, dart, throw
@@ -110,7 +112,7 @@ def level(kind: str, *leg: str) -> PracticeGame:
 def planned() -> tuple[PracticeGame, dict[str, Any]]:
     """The first step of a training plan."""
     game = at("around_the_clock", names=["Alex"])
-    runner = PlanRunner(NOW.date())
+    runner = PlanRunner(NOW.date(), PersonalRecords(), Progress())
     runner.start(PRESETS["warm_up"], game, NOW)
     game.track([dart("S1"), dart("S5")], now=NOW)
     plan = runner.snapshot()
@@ -140,6 +142,26 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
         "901",
         "against the bot",
         at("901", "T20 T20 S20", names=["Alex"], before=rules(bot=60)),
+    )
+    yield one(
+        "501",
+        "a bot that adapts speeds up",
+        at(
+            "501",
+            *("S20 S20 S20", "S20 S5 S1", "T20 T20 S20"),
+            names=["Alex"],
+            before=PracticeGame.adapt_bot,
+        ),
+    )
+    yield one(
+        "301",
+        "a beginner of a bot stands closer",
+        at(
+            "301",
+            *("S1 S1 S1", "MISS MISS MISS") * 5,
+            names=["Alex"],
+            before=rules(bot=8, starts=(301, 32)),
+        ),
     )
     yield one(
         "1001",

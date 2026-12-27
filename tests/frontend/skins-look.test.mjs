@@ -6,12 +6,13 @@ import { beforeEach, mock, test } from "node:test";
 
 import { $, makeHass, mount, READY, settle, text, update, window } from "./dom.mjs";
 import { browser, frame, ISSUES, look, media, observers, resize, wishes } from "./skins-browser.mjs";
-import { MOMENTS, recorded, throwsOf } from "./skins.mjs";
+import { MOMENTS, PLAN_RESULT, recorded, throwsOf } from "./skins.mjs";
 
 const { registry, register } = look;
 const said = [];
 for (const kind of ["info", "warn"]) mock.method(console, kind, (words) => said.push(words));
 beforeEach(() => {
+  window.localStorage.clear();
   said.length = 0;
   resize(800, 450);
 });
@@ -612,12 +613,77 @@ test("colors hold for the whole card, and only what a color is", async () => {
   }
 });
 
+const planned = (result = PLAN_RESULT) => ({
+  ...NOTHING,
+  "sensor.practice_remaining": { state: "unknown", attributes: { plan_result: result } },
+  "sensor.local_visit_score": { state: "0", attributes: { throws: [], recent_visits: [] } },
+});
+
+test("a scene of its own draws the result of a training plan, with the buttons of the card below it", async () => {
+  const planResult = ({ note, steps, room }, ui) => ui.html`<b>${note} ${steps.length} ${room.width}</b>`;
+  const asked = [];
+  const colors = (state) => asked.push(state) && { accent: "gold" };
+  const card = play(register({ colors, shape: () => ({ narrow: 0.5 }), scenes: { game: () => ({ html: "" }), planResult } }), planned());
+  await settle();
+  assert.equal(inScene(card), "<b>Alex has done the training! 2 800</b>");
+  // The colors of a skin get no state, as with every surface but the game.
+  assert.deepEqual(asked, [null]);
+  assert.match($(card, ".scene-buttons").innerHTML, /data-plan="close"/);
+  assert.match(text(card, ".main > .visually-hidden"), /Doubles training.*18/);
+  // Closed, the board without a game shows as ever.
+  $(card, ".plan-close").click();
+  assert.equal(scene(card), null);
+  assert.notEqual($(card, ".single"), null);
+});
+
+test("without its scene, or where that fails, the result of a plan looks standard", async () => {
+  const game = (_, ui) => ui.html`<i></i>`;
+  const failing = () => {
+    throw new Error("no plan");
+  };
+  for (const planResult of [undefined, () => null, failing]) {
+    const card = play(register({ scenes: { game, ...(planResult ? { planResult } : {}) } }), planned());
+    await settle();
+    assert.equal(scene(card), null);
+    assert.notEqual($(card, ".plan-result"), null);
+  }
+  assert.match(said.join(), /planResult.*no plan/);
+});
+
+test("a living scene goes from the game to the result of a plan and hears of what changes there", async () => {
+  const seen = [];
+  const living = (name) => ({
+    mount: (root, state) => {
+      seen.push(`${name} ${state.scene}`);
+      return { update: (now, { cause, events, before, animate }) => seen.push([now.scene, cause, events.length, before === null, animate]) };
+    },
+  });
+  const [game, planResult] = [living("game"), living("plan")];
+  const card = play(register({ shape: () => null, scenes: { game: () => game, planResult: () => planResult } }));
+  await settle();
+  next(card, planned());
+  assert.deepEqual(seen.splice(0), ["game game", ["game", "first", 0, true, false], "plan planResult", ["planResult", "first", 0, true, false]]);
+  next(card, planned({ ...PLAN_RESULT, streak: 4 }));
+  resize(400, 300);
+  frame();
+  wishes.reduce = true;
+  card._update();
+  frame();
+  wishes.reduce = false;
+  assert.deepEqual(seen, [
+    ["planResult", "other", 0, true, false],
+    ["planResult", "size", 0, true, false],
+    ["planResult", "settings", 0, true, false],
+  ]);
+});
+
 test("a scene knows whether it lies on light or dark, however a color is written", async () => {
   let ui;
   // happy-dom knows no color() and no lab(), which a browser reads as they are.
-  const read = mock.method(window, "getComputedStyle", () => ({ color: read.color }));
+  const read = mock.method(window, "getComputedStyle", ({ style }) => ({ color: read.color ?? style.color, getPropertyValue: () => "" }));
   const schemeOf = async (colors) => {
-    [read.color] = Object.values(colors);
+    const [only, ...more] = Object.values(colors);
+    read.color = more.length ? null : only;
     play(register({ colors, scenes: { game: (_, given) => (ui = given) && ui.html`<i></i>` } }));
     await settle();
     return ui.scheme;
@@ -630,11 +696,35 @@ test("a scene knows whether it lies on light or dark, however a color is written
   assert.equal(await schemeOf({ text: "oklch(0.9 0.1 100)" }), "dark");
   assert.equal(await schemeOf({ text: "lab(20 1 1)" }), "light");
   assert.equal(await schemeOf({ text: "canvastext" }), "light");
+  // A text that is no bright one, on a ground that is darker still; on a pattern, the tile is its ground.
+  assert.equal(await schemeOf({ text: "rgb(255, 48, 48)", background: "rgb(0, 0, 0)" }), "dark");
+  assert.equal(await schemeOf({ text: "rgb(255, 48, 48)", background: "rgb(255, 255, 255)" }), "light");
+  assert.equal(await schemeOf({ text: "rgb(255, 48, 48)", background: "linear-gradient(red, blue)", tile: "rgb(0, 0, 0)" }), "dark");
   // Without a word of the skin, the dashboard says it, or the device.
   assert.equal(await schemeOf({ accent: "gold" }), "light");
   wishes.dark = true;
   assert.equal(await schemeOf({ accent: "gold" }), "dark");
   wishes.dark = false;
+  read.mock.restore();
+});
+
+test("a dashboard with a dark theme of its own is dark, also in a light Home Assistant", async () => {
+  let [ui, words] = [null, "rgb(255, 237, 207)"];
+  // What the browser says of the card: the text of the theme of its view, and the same as a color.
+  const read = mock.method(window, "getComputedStyle", ({ style }) => ({
+    color: style.color,
+    getPropertyValue: (name) => (name === "--primary-text-color" ? ` ${words}` : ""),
+  }));
+  const card = play(register({ scenes: { game: (_, given) => (ui = given) && ui.html`<i></i>` } }));
+  await settle();
+  assert.equal(ui.scheme, "dark");
+  // Another theme, and the other way round: a light one in a dark Home Assistant.
+  wishes.dark = true;
+  words = "rgb(33, 33, 33)";
+  card._update();
+  frame();
+  wishes.dark = false;
+  assert.equal(ui.scheme, "light");
   read.mock.restore();
 });
 

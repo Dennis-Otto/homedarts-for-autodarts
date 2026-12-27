@@ -27,7 +27,7 @@ Installiere zuerst die Integration: Die Schritte 1 bis 3 von [Vom Start bis zur 
 [![Öffne deine Home-Assistant-Instanz und beginne mit der Einrichtung von HomeDarts for Autodarts.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=homedarts)
 
 1. Wähle den Knopf oben, oder öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen → HomeDarts for Autodarts**.
-2. Wähle **Dartscheibe ohne Autodarts: jeden Dart selbst eingeben**.
+2. Wähle **Dartscheibe ohne Autodarts**.
 3. Gib dem Board einen Namen, etwa *Keller*, und wähle **OK**. Die Integration legt ein Gerät mit diesem Namen an, mit den Entitäten der Spiele, des Trainings und der Statistiken.
 4. Lege das Dashboard an: **Einstellungen → Dashboards → Dashboard hinzufügen → HomeDarts**. Seine Ansichten *Live* und *Anzeigetafel* haben das Tastenfeld.
 
