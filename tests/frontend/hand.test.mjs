@@ -8,7 +8,7 @@ import { Hand } from "../../custom_components/homedarts/frontend/hand.js";
 
 const { document } = window;
 const PAGE =
-  `<button>+</button><input type="text"><input type="range"><input type="color"><input type="checkbox"><select><option>a</option></select><div class="more"></div>`;
+  `<button>+</button><input type="text"><input type="time"><input type="range"><input type="color"><input type="checkbox"><select><option>a</option></select><div class="more"></div>`;
 
 // A root with something of each kind, and one inside of it that nobody told the hand of.
 function page(t) {
@@ -168,6 +168,22 @@ test("a field that somebody types in stays until they leave it or its text count
   types();
   field.remove();
   assert.deepEqual(comes(), [1, 1]);
+  end();
+});
+
+test("a time stays from its hours to its minutes", (t) => {
+  const { part, does, comes, passes, drawn, end } = page(t);
+  const time = part("[type=time]");
+  time.focus();
+  does(time, "input");
+  does(time, "change");
+  assert.deepEqual(comes(1000), [0, 0]);
+  does(time, "input");
+  does(time, "change");
+  assert.deepEqual(comes(1000), [0, 0]);
+  part("[type=text]").focus();
+  passes(0);
+  assert.equal(drawn(), 1);
   end();
 });
 

@@ -62,8 +62,11 @@ async function picker(t, { boards = [DEVICE], context, admin = true, settings = 
   const taps = async (...waits) => {
     for (const wait of waits) {
       t.mock.timers.tick(wait);
-      $(element, ".taps").dispatchEvent(new window.Event("pointerdown", { bubbles: true }));
+      const spot = $(element, ".taps");
+      spot.dispatchEvent(new window.Event("pointerdown", { bubbles: true }));
+      spot.dispatchEvent(new window.Event("click", { bubbles: true }));
       await settle();
+      t.mock.timers.tick(0);
     }
   };
   const says = (selector = "fieldset") => $$(element, selector).map((one) => one.textContent.replace(/\s+/g, " ").trim());
@@ -100,6 +103,33 @@ test("each choice goes to the board at once", async (t) => {
   assert.deepEqual(last, { quiet: ["21:30", "07:00"] });
   assert.deepEqual(await changes("quiet", "on", false), { quiet: null });
   assert.equal($(element, '[name="from"]'), null);
+});
+
+test("an answer waits for the next tap, and for a time that somebody types", async (t) => {
+  const { element, asked, changes } = await picker(t, { settings: { speakers: [SONOS.entity_id], quiet: ["22:00", "08:00"] } });
+  const presses = (target, ...types) => types.forEach((type) => target.dispatchEvent(new window.PointerEvent(type, { bubbles: true, composed: true })));
+  const [, second] = $$(element, '[name="speaker"]');
+  $(element, '[name="everything"][value="no"]').click();
+  presses(second, "pointerdown");
+  await settle();
+  assert.equal(second.isConnected, true);
+  presses(second, "pointerup");
+  second.click();
+  t.mock.timers.tick(0);
+  await settle();
+  assert.deepEqual([asked.at(-1).speakers, second.isConnected], [[], false]);
+  await changes("speaker", SONOS.entity_id);
+  // The hours count at once, and the minutes find the same field.
+  const from = $(element, '[name="from"]');
+  from.focus();
+  presses(from, "input");
+  assert.deepEqual(await changes("from", "07:00"), { quiet: ["07:00", "08:00"] });
+  presses(from, "input");
+  assert.deepEqual(await changes("from", "07:30"), { quiet: ["07:30", "08:00"] });
+  assert.equal(from.isConnected, true);
+  from.blur();
+  t.mock.timers.tick(0);
+  assert.deepEqual([from.isConnected, $(element, '[name="from"]').value], [false, "07:30"]);
 });
 
 test("the list says what comes from there, by the slowest speaker", async (t) => {

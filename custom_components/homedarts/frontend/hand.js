@@ -30,7 +30,8 @@ export class Hand {
     const leaves = (field) => field === this.field && setTimeout(() => this.leaves(field));
     hear("pointerdown", (target, { button }) => !button && this.begins(target));
     hear("input", (field) => this.moves(field));
-    hear("change", leaves);
+    // A time counts with each of its parts, and whoever typed the hours goes on with the minutes.
+    hear("change", (field) => field.type !== "time" && leaves(field));
     hear("focusout", leaves);
     // The focus can also go from one field to the next in a root that nobody told of.
     hear("keydown", () => this.field && setTimeout(() => this.looks()));

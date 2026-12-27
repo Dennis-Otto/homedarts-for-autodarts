@@ -7,6 +7,7 @@
  */
 
 import { voicePackName } from "./caller.js";
+import { Hand } from "./hand.js";
 import { FAST, USUAL } from "./speaker.js";
 import { escapeHtml, fill, language, translate, voiceLanguage } from "./texts.js";
 import { VOICE_CSS } from "./voice-picker.js";
@@ -65,6 +66,9 @@ export function speakerElements(Base) {
       // The speaker that beeps now, with the taps so far, and what the last test told.
       this._beat = null;
       this._result = "";
+      // An answer that comes during the next tap waits for it.
+      this._hand = new Hand();
+      this._hand.watch(this.shadowRoot);
       this.shadowRoot.addEventListener("click", ({ target }) => {
         const { test, forget } = target.closest("button")?.dataset ?? {};
         if (test) this._test(test);
@@ -208,7 +212,8 @@ export function speakerElements(Base) {
 
     // -- what it looks like ------------------------------------------------------
 
-    _draw() {
+    _draw = () => {
+      if (this._hand.waits(this._draw)) return;
       const root = this.shadowRoot;
       const boards = boardsAtHome(this._hass);
       const chosen = this._device;
@@ -226,7 +231,7 @@ export function speakerElements(Base) {
         `${choice}${this._told ? this._settingsHtml(this._told, t) : ""}${error}</fieldset>`;
       [...root.querySelectorAll("[data-key]")].find(({ dataset }) => dataset.key === focused)?.focus();
       if (this._beat) root.querySelector(".beat").focus();
-    }
+    };
 
     _item(value, name, chosen) {
       return `<option value="${escapeHtml(value)}"${chosen ? " selected" : ""}>${escapeHtml(name)}</option>`;

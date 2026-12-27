@@ -4816,7 +4816,7 @@ async (picker) => {
   for (const beep of beeps) {
     await new Promise((done) => setTimeout(done, began + beep + 700 - Date.now()));
     const button = picker.shadowRoot.querySelector('.beat');
-    button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+    for (const type of ['pointerdown', 'pointerup', 'click']) button.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true }));
   }
 }
 """
