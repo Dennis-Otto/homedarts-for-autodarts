@@ -37,6 +37,8 @@ from .test_practice_bot import plain_bot
 from .test_practice_setup import select_game, set_number
 from .test_x01_rules_setup import select
 
+S1 = ("S1", 1, 1)
+
 
 async def pass_time(hass, freezer, seconds: float) -> None:
     """Exactly this much time, without the half second of other tests."""
@@ -124,6 +126,122 @@ async def test_a_player_throwing_early_ends_the_bots_visit(
     alex = events[-1][1]
     assert alex["name"] == "Alex" and "bot" not in alex and alex["dart_index"] == 1
     assert coordinator.games.practice.snapshot()["visit"] == ["S20"]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_player_throwing_early_waits_for_every_leg_that_the_bot_begins(
+    hass, aioclient_mock
+):
+    """The bot wins the leg, the next one, which it begins, and with it the set, and
+    then the first leg of the next set, which is its turn to begin as well."""
+    entry, coordinator = await against_the_bot(
+        hass, aioclient_mock, "101", legs=2, sets=2
+    )
+    # Its darts land where it aims: it checks out with every visit.
+    with patch.object(coordinator.games.bot.rng, "gauss", return_value=0):
+        receive(coordinator, board(S1), board())
+        receive(coordinator, board(S20))
+    await hass.async_block_till_done()
+    snapshot = coordinator.games.practice.snapshot()
+    alex, bot = snapshot["scores"]
+    assert (bot["sets"], bot["legs"]) == (1, 1)
+    # The dart is Alex's, in the leg that Alex begins, and it is there once.
+    assert (snapshot["name"], snapshot["visit"]) == ("Alex", ["S20"])
+    assert alex["remaining"] == 81
+    assert coordinator.games.training.snapshot()["darts"] == 2
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_new_darts_without_an_empty_board_wait_for_the_bots_visit(
+    hass, aioclient_mock, freezer
+):
+    """The board never said that it was empty between the darts of Alex and the next."""
+    entry, coordinator = await against_the_bot(hass, aioclient_mock)
+    events = record(hass, coordinator)
+    receive(coordinator, board(T20, S20), board(S1))
+    await hass.async_block_till_done()
+    visits = [one for kind, one in events if kind == "visit_completed"]
+    assert [one.get("bot", False) for one in visits] == [False, True]
+    assert visits[0]["score"] == 80 and visits[1]["darts"] == 3
+    # The dart is Alex's, whose turn it is, and the bot doesn't throw in it.
+    dart = [one for kind, one in events if kind == "dart_detected"][-1]
+    assert (dart["name"], dart["segment"]) == ("Alex", "S1")
+    await pass_time(hass, freezer, 5)
+    assert len(bot_darts(events)) == 3
+    snapshot = coordinator.games.practice.snapshot()
+    assert snapshot["name"] == "Alex" and snapshot["visit"] == ["S1"]
+    assert snapshot["remaining"] == 301 - 80 - 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_dart_misread_while_it_is_pulled_is_nobodys(hass, aioclient_mock):
+    """Fewer darts, one of them another one: in a takeout, it is no missed one."""
+    entry, coordinator = await against_the_bot(hass, aioclient_mock)
+    events = record(hass, coordinator)
+    receive(coordinator, board(T20, S20))
+    receive(coordinator, board(S1, status="Takeout", event="Takeout started"))
+    await hass.async_block_till_done()
+    assert kinds(events).count("dart_detected") == 2
+    assert coordinator.games.practice.bot_up
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_darts_after_a_gap_count_for_nobody(hass, aioclient_mock):
+    """While the board was out of sight, the visit ended, and other darts landed."""
+    entry, coordinator = await against_the_bot(hass, aioclient_mock)
+    events = record(hass, coordinator)
+    receive(coordinator, board(T20, S20))
+    coordinator._suspend_tracking()
+    receive(coordinator, board(S1))
+    await hass.async_block_till_done()
+    assert "visit_completed" in kinds(events)
+    assert kinds(events).count("dart_detected") == 2
+    assert coordinator.games.training.snapshot()["darts"] == 2
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def bot_plays(hass, freezer, coordinator) -> None:
+    """The bot throws its darts, one after the other, and its visit ends."""
+    while coordinator.games.practice.bot_up:
+        await pass_time(hass, freezer, 1.1)
+
+
+async def test_darts_of_who_left_before_the_bot_count_for_nobody(
+    hass, aioclient_mock, freezer
+):
+    entry, coordinator = await against_the_bot(hass, aioclient_mock)
+    await start(hass, "301", players=["Alex", "Kim", "Lea"], bot_level=120)
+    receive(coordinator, *[board(T20), board()] * 2, board(S20))
+    events = record(hass, coordinator)
+    await act(hass, "withdraw_player", player="Lea")
+    # The bot takes its time, as nobody throws in its turn, and then Alex is up.
+    assert coordinator.games.practice.bot_up and not bot_darts(events)
+    await bot_plays(hass, freezer, coordinator)
+    assert len(bot_darts(events)) == 3
+    receive(coordinator, board())
+    await hass.async_block_till_done()
+    snapshot = coordinator.games.practice.snapshot()
+    assert (snapshot["name"], snapshot["remaining"]) == ("Alex", 241)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_darts_from_before_a_leg_that_the_bot_begins_count_for_nobody(
+    hass, aioclient_mock, freezer
+):
+    entry, coordinator = await against_the_bot(hass, aioclient_mock, "101", legs=3)
+    receive(coordinator, board(S1), board())
+    await bot_plays(hass, freezer, coordinator)
+    receive(coordinator, board(S20))
+    events = record(hass, coordinator)
+    button = {"entity_id": entity_id(hass, "button", "practice_new_leg")}
+    await hass.services.async_call("button", "press", button, blocking=True)
+    assert coordinator.games.practice.bot_up and not bot_darts(events)
+    await bot_plays(hass, freezer, coordinator)
+    assert len(bot_darts(events)) == 3
+    receive(coordinator, board())
+    await hass.async_block_till_done()
+    snapshot = coordinator.games.practice.snapshot()
+    assert (snapshot["name"], snapshot["remaining"]) == ("Alex", 101)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

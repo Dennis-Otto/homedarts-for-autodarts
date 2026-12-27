@@ -412,12 +412,12 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @callback
     def _after_change(self, ends_visit: bool = False) -> None:
         """A change of the game or the session ends a visit with darts of Home
-        Assistant's, entered by hand, undone or the bot's. A setting that leaves
-        both as they are, such as the daily goal or the pause of the bot, leaves
-        the visit too. The bot's next dart waits anew."""
+        Assistant's, entered by hand, undone or the bot's, and one whose darts are
+        left over. A setting that leaves both as they are, such as the daily goal or
+        the pause of the bot, leaves the visit too. The bot's next dart waits anew."""
         self._cancel_bot()
         games = self.games
-        if games.manual.extras and (ends_visit or games.practice.set_aside):
+        if (games.manual.extras and ends_visit) or games.left_over:
             games.manual.end_visit()
             self._refresh("manual")
         self._schedule_bot()
@@ -885,8 +885,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         with refusals():
             self._play(lambda: games.leave_match(name, dt_util.now()))
         self._cancel_bot()
-        if games.manual.extras and games.practice.set_aside:
-            # Darts entered by hand for the player who left.
+        if games.left_over:
             games.manual.end_visit()
         self._refresh("manual")
 

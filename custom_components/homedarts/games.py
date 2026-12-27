@@ -69,8 +69,9 @@ LIVE = "websocket"
 RESULT_EVENTS = ("leg_won", "match_won", "match_drawn")
 # How many visits the bot throws at once when a player throws while it is up: its
 # dart of the bull-off or the visit that ends a leg, and then the first visit of
-# the match or the leg, when it starts that as well.
-BOT_VISITS = 2
+# the match or the leg, when it starts that as well. If that one wins the set, it can
+# start the next set, too.
+BOT_VISITS = 3
 # Options that start the match anew, see BoardGames.set_practice_option.
 NEW_MATCH_OPTIONS = ("double_in", "bull_off", "teams")
 
@@ -295,6 +296,14 @@ class BoardGames:
         self.manual.reread(state)
         return self.practice.bot_up and bool(self.manual.board_darts(state))
 
+    @property
+    def left_over(self) -> bool:
+        """Whether the darts on the board count for nobody and have to make way: those
+        of Home Assistant's, which nobody pulls, and all of them before the bot's turn,
+        where they would be the darts of a player who throws too early."""
+        practice = self.practice
+        return practice.set_aside and (bool(self.manual.extras) or practice.bot_up)
+
     def follow_visit(
         self, data: dict[str, Any], state: dict[str, Any], source: str, now: datetime
     ) -> list[Announcement]:
@@ -306,6 +315,9 @@ class BoardGames:
         """
         # The board's darts show, should the games fail.
         data.pop("throws", None)
+        if not self.training.resuming and self.manual.missed_takeout(state):
+            # The visit before ends first: with it, the bot may be at the board.
+            self._track(data, self.manual.apply(self.manual.held(state)), source, now)
         visits = BOT_VISITS
         while visits and self.interrupts_bot(state):
             self._finish_bot(data, state, now)
@@ -372,10 +384,12 @@ class BoardGames:
                 # A visit entered as its score announces itself, not its made-up darts.
                 continue
             if kind in PLAY_EVENTS:
+                # The last dart of a visit says whose it is.
+                last = attributes.get("dart_index") or attributes["darts"]
                 attributes = {
                     **attributes,
                     "game": self.practice.kind,
-                    "name": self.practice.thrower,
+                    "name": self.practice.thrower_of(last),
                 }
             if kind == "visit_completed":
                 # The game still has the visit as it followed it last.

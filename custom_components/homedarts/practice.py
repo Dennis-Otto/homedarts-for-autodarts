@@ -421,6 +421,9 @@ class PracticeGame:
         self._places = [1]
         # Darts of the current visit thrown before the leg began.
         self._skip = 0
+        # Who threw them, where a player left with darts in the board: the name, or ""
+        # for a guest.
+        self._gone: str | None = None
         self._announced: str | None = None
 
     def _luck(self, visit: int) -> random.Random:
@@ -1197,7 +1200,7 @@ class PracticeGame:
             self.rival.leg()
         self.bot_tries, self._moved = 0, False
         self.current = self.starter
-        self._skip = len(self._visit)
+        self._skip, self._gone = len(self._visit), None
         self._announced = None
 
     # -- play ------------------------------------------------------------------
@@ -1345,6 +1348,13 @@ class PracticeGame:
         if not self.mode.playing:
             return None
         return self._name(self.up)
+
+    def thrower_of(self, dart: int) -> str | None:
+        """The name of who threw this dart of the visit, from 1: also of a player who
+        has left the match since then."""
+        if self._gone is not None and dart <= self._skip:
+            return self._gone or None
+        return self.thrower
 
     def lineup(self) -> dict[str, Any]:
         """The game set up on the board as game_started tells it: the game, the
@@ -1609,7 +1619,9 @@ class PracticeGame:
         if not self.bot_up:
             self.double_hits.record(self._thrown())
         played = self.drill is not None or (self.mode.playing and not self.over)
-        booked = played and bool(self._thrown() or (empty and self.passes()))
+        # The last one of Killer wins with the darts of those who left.
+        ends = bool(self._thrown()) or self.last_one or (empty and self.passes())
+        booked = played and ends
         # What the visit says of its player has to be asked before it is booked.
         seat, ending = self.up, self.mode.ending()
         effort = self.mode.effort() if booked and not self.bulling else None
@@ -1625,6 +1637,7 @@ class PracticeGame:
         elif effort:
             self._player_threw(seat, effort, ending, now)
         self._visit, self._skip, self._announced = [], 0, None
+        self._gone = None
         return self._summarized(events, True, now)
 
     def _bot_threw(self, effort: Effort, goes_on: bool, now: datetime) -> None:
@@ -1804,6 +1817,7 @@ class PracticeGame:
         players = len(self.players)
         who = {"game": self.mode.kind, "name": self._name(seat), "player": seat + 1}
         up = self.up == seat
+        gone = (self._name(self.up) or "") if self._thrown() else self._gone
         if self.mode.leave(seat):
             # The name stays in the first seat that nobody plays from now on.
             self.names.insert(players - 1, self.names.pop(seat))
@@ -1823,14 +1837,13 @@ class PracticeGame:
                 # Who throws first is decided anew among those who stay.
                 self.bulling = BullOff(list(range(players - 1)))
                 up = True
-            if up:
-                self._skip = len(self._visit)
-                self.visit_id += 1
-        elif up and not self._thrown():
+        elif up:
+            # Out of Killer. The last one has won once the darts are pulled.
             assert self.party is not None
             self.current = self.party.next(seat)
-            self.visit_id += 1
         if up:
+            self._skip, self._gone = len(self._visit), gone
+            self.visit_id += 1
             # What another player's darts have won or bust is announced already.
             self._announced = None
         events: Events = [("player_left", {**who, "players": len(self.players)})]
@@ -2233,8 +2246,10 @@ class PracticeGame:
 
     def stored_visit(self) -> dict[str, Any]:
         """What the game knows of the visit on the board besides its darts: how
-        many of them were there when the leg or the training game began."""
-        return {"on_board": self._skip, **self.mode.checkpoint()}
+        many of them were there when the leg or the training game began, and who threw
+        those before leaving."""
+        gone = {} if self._gone is None else {"gone": self._gone}
+        return {"on_board": self._skip, **gone, **self.mode.checkpoint()}
 
     def resume_visit(
         self,
@@ -2246,7 +2261,9 @@ class PracticeGame:
         """The visit that was on the board when the game was stored, thrown
         again. Darts that counted for no visit then count for none now."""
         on_board = bounded_count(saved.get("on_board"), 0, len(visit), 0)
+        gone = saved.get("gone")
         self._visit, self._skip = [], on_board
+        self._gone = gone if isinstance(gone, str) else None
         self._announced = None
         self.mode.rewind(saved)
         self.track(visit, positions, now=now)
