@@ -182,6 +182,7 @@ export function cardBases(Base) {
       this._hideHint();
       clearTimeout(this._confirmTimer);
       this._confirm = null;
+      this._passed();
       this._confirmChanged();
       clearTimeout(this._summaryTimer);
     }
@@ -463,7 +464,7 @@ export function cardBases(Base) {
     // over, one tap does. A second one before Home Assistant has answered is a double tap: it
     // would take the turn of the next player as well.
     _passes() {
-      if (!this._visitFull) return this._confirmed("next");
+      if (!this._oneTap) return this._confirmed("next");
       if (this._passing) return false;
       clearTimeout(this._confirmTimer);
       this._confirm = null;
@@ -672,10 +673,12 @@ export function cardBases(Base) {
       // and the pad shows it. A bust takes no score either: only the next player or an undo.
       const state = (name) => this._state(name);
       const [full, bust] = [visitOver(state), visitBust(state)];
-      Object.assign(this, { _visitFull: full, _visitBust: bust });
-      if (!full) this._passed();
+      // In Golf the last dart counts, so to keep an early one is as good a choice as to throw on.
+      const kept = view.party?.kind === "golf" && view.party.visit.length > 0;
+      Object.assign(this, { _visitFull: full, _visitBust: bust, _oneTap: full || kept });
+      if (!this._oneTap) this._passed();
       // The question goes when the third dart comes: one tap is enough from then on.
-      const confirm = full && extra.confirm === "next" ? null : extra.confirm;
+      const confirm = this._oneTap && extra.confirm === "next" ? null : extra.confirm;
       const up = this._nextUp(view, next);
       return { dart: null, multiplier: this._multiplier, disabled, full, bust, scoreable: Boolean(entry), score, next, up, ...extra, confirm, ...base };
     }

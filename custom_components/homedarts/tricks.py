@@ -6,18 +6,25 @@ before, and at most one trick of it is told, as a fact like every other one, see
 facts.py. The scoreboard shows a picture for it, a skin its own, and automations hear
 of it.
 
-A trick that came every time would be a rule and no surprise. So chance decides, and
-the longer a player had none, the surer comes the next one: whoever plays gets about
-as many, a beginner as many as a strong player. A rare trick always comes the first
-time in a match. The chance is thrown here, once for each visit, so every screen shows
-the same, and an undo, a correction or a restart can't throw it again.
-
 `level` says to whom a trick is told: `rare` to everybody who wants tricks at all,
 `normal` and `party` to those who want more of them, who see all the others as well.
-Each level has a memory of its own, which lasts for the evening, see evening.py, and a
-trick is told only where it keeps the rules for everybody who sees it: never the same
-one twice in a row for a player in a match, never two in a row that tease, and more
-cheers than teasing.
+
+- A party wants one for every visit that has something in it, without chance: of
+  several, the one that nobody has seen for longest.
+- Normal is told each trick the first time that it comes in an evening, whoever throws
+  it: the first 26 is what everybody waits for. From then on, one that came every time
+  would be a rule and no surprise. So chance decides, and the longer a player had none,
+  the surer comes the next one: whoever plays gets about as many, a beginner as many as
+  a strong player. Never the same one twice in a row, never two in a row that tease,
+  unless it is a first time, and more cheers than teasing.
+- A rare trick comes the first time in a match for everybody, unless it teases somebody
+  who was teased last.
+- Nobody is teased three times in a row, whatever they want to see: where nothing else
+  fits, they are comforted, and a first time waits for its next visit.
+
+The chance is thrown here, once for each visit, so every screen shows the same, and an
+undo, a correction or a restart can't throw it again. What came before is remembered for
+the evening, see evening.py.
 """
 
 from __future__ import annotations
@@ -50,14 +57,20 @@ if TYPE_CHECKING:
 CHEER, FAIL, FUNNY = "cheer", "fail", "funny"
 # To whom a trick is told, from those who want the fewest to those who want the most.
 RARE, NORMAL, PARTY = LEVELS = ("rare", "normal", "party")
-# How fast a level comes to its next trick: the chance grows with the cube of the visits
+# How fast Normal comes to its next trick: the chance grows with the cube of the visits
 # without one, so whoever has few reasons for a trick doesn't wait much longer than
 # whoever has one with every visit. One of rarity 2 is twice as likely as one of
 # rarity 1. Measured, see tests/test_tricks.py.
-PACE = {RARE: math.inf, NORMAL: 2200, PARTY: 180}
+PACE = 70
 # What a cheer is worth and what teasing costs: nobody is teased whose account is below
 # zero, so there are three cheers for two that tease.
 PRAISE, COST = 2, 3
+# So many that tease in a row are enough for a player.
+ENOUGH = 2
+# One that is more than this part of what an evening has brought lets every other one go
+# first: a hole that is missed or a score that is halved comes with every second visit of
+# a beginner.
+MUCH = 1 / 4
 # One in twenty comes in gold.
 GOLD = 0.05
 
@@ -211,6 +224,8 @@ class Seen:
     # visit just before by somebody else, -1 for none.
     own: Story = field(default_factory=Story)
     evening: Share = field(default_factory=Share)
+    # What it brought all of them together.
+    together: Share = field(default_factory=Share)
     rival: int = -1
     # The visit is the first one of a new day, which began in the middle of a match.
     past_midnight: bool = False
@@ -664,6 +679,9 @@ TRICKS: dict[str, Trick] = {
 
 # The one that comes because it went wrong: neither a cheer nor teasing.
 COMFORT = "cheer_up"
+# The one that everybody at a board waits for: the first of an evening gives way to no
+# other one that is as rare.
+CLASSIC = "breakfast"
 
 
 def found(seen: Seen) -> list[str]:
@@ -722,6 +740,7 @@ class Tricks:
         return {
             "own": self.story(match, seat.place + 1),
             "evening": self.evening.share(seat, now),
+            "together": self.evening.everybody(now),
             "rival": self.last_points
             if going and self.last_seat != seat.place + 1
             else -1,
@@ -730,40 +749,89 @@ class Tricks:
 
     def of(self, seen: Seen) -> dict[str, Any] | None:
         """The trick that a visit brings, as its fact tells it, or None."""
-        own = seen.own
         rolls = self.rolls(seen.visit)
-        names = found(seen)
-        # The one that the player had least often; chance decides between equals.
-        chance = random.Random(rolls.pick)
-        order = {name: (own.told.get(name, 0), chance.random()) for name in names}
-        names.sort(key=lambda name: (-TRICKS[name].rarity, order[name]))
-        for name in names:
-            level = self._level(seen, name, rolls.chance)
-            if level:
-                return self._told(seen, name, level, rolls)
-        return None
+        fits = found(seen)
+        if not fits:
+            return None
+        names = [name for name in fits if not self._enough(seen, name)]
+        if not names:
+            # Whoever would be teased once too often is comforted instead.
+            level = NORMAL if seen.evening.teased.get(NORMAL, 0) >= ENOUGH else PARTY
+            return self._told(seen, COMFORT, level, rolls)
+        names = self._in_order(seen, names, random.Random(rolls.pick))
+        name = names[0]
+        fair = all(self._fair(seen, name, level) for level in (RARE, NORMAL))
+        if fair and self._fresh(seen, name):
+            return self._told(seen, name, RARE, rolls)
+        for one in names:
+            if one not in seen.together.came:
+                return self._told(seen, one, NORMAL, rolls)
+        waited = seen.evening.quiet.get(NORMAL, 2) + 1
+        for one in names:
+            due = rolls.chance < TRICKS[one].rarity * waited**3 / PACE
+            if due and self._suits(seen, one):
+                return self._told(seen, one, NORMAL, rolls)
+        return self._told(seen, name, PARTY, rolls)
 
-    def _level(self, seen: Seen, name: str, chance: float) -> str | None:
-        """Who is told of this trick now: the level that wants the fewest and gets it.
-        Those who want more see it as well, so it has to suit each of them."""
-        trick, fits = TRICKS[name], None
-        new = trick.rarity == 3 and name not in seen.own.told
-        for level in reversed(LEVELS):
-            if not self._suits(seen, name, level, new):
-                break
-            waited = seen.evening.quiet.get(level, 2) + 1
-            if new or chance < trick.rarity * waited**3 / PACE[level]:
-                fits = level
-        return fits
+    @staticmethod
+    def _enough(seen: Seen, name: str) -> bool:
+        """Whether a trick would tease somebody once too often in a row, as anybody counts
+        it who would see it: a first time, whoever wants Normal as well."""
+        levels = (PARTY,) if name in seen.together.came else (NORMAL, PARTY)
+        row = max(seen.evening.teased.get(level, 0) for level in levels)
+        return TRICKS[name].mood == FAIL and row >= ENOUGH
 
-    def _suits(self, seen: Seen, name: str, level: str, new: bool) -> bool:
-        """Whether a trick keeps the rules for who sees the tricks up to this level."""
-        last, kind = seen.evening.last.get(level), seen.evening.kind.get(level)
-        if name in (last, kind) and not new:
-            return False
+    def _in_order(
+        self, seen: Seen, names: list[str], chance: random.Random
+    ) -> list[str]:
+        """These tricks of a visit, the best one to tell first: a rare one for the first
+        time in the match, one that the evening hasn't seen, and then the one that
+        everybody has waited for longest. The last one on the screens comes again only
+        where there is no other, one that fills the evening goes behind the others, and
+        somebody who was teased is teased again only then."""
+        came = seen.together.came
+        last_seen = {name: at for at, name in enumerate(came, 1)}
+        much = MUCH * sum(came.values())
+
+        def place(name: str) -> tuple[float, ...]:
+            return (
+                not self._fresh(seen, name),
+                name == seen.together.last.get(PARTY),
+                name in last_seen,
+                came.get(name, 0) > much,
+                name in last_seen and not self._fair(seen, name, PARTY),
+                last_seen.get(name, 0),
+                -TRICKS[name].rarity,
+                name != CLASSIC,
+                chance.random(),
+            )
+
+        return sorted(names, key=place)
+
+    @staticmethod
+    def _fresh(seen: Seen, name: str) -> bool:
+        """A rare trick that the match hasn't brought its player yet."""
+        return TRICKS[name].rarity == 3 and not seen.own.told.get(name)
+
+    @staticmethod
+    def _fair(seen: Seen, name: str, level: str) -> bool:
+        """Whether a trick teases nobody who was teased last, or more than cheered, as
+        whoever sees the tricks up to this level counts it."""
         # Where the last one was not the last kind one, it teased as well.
+        last, kind = seen.evening.last.get(level), seen.evening.kind.get(level)
         fair = last == kind and seen.evening.account.get(level, 0) >= 0
         return fair or TRICKS[name].mood != FAIL
+
+    def _suits(self, seen: Seen, name: str) -> bool:
+        """Whether Normal can have a trick once more: not the one that its player or the
+        screen had last, whether or not somebody wants to be teased, and fairly."""
+        before = (
+            seen.evening.last.get(NORMAL),
+            seen.evening.kind.get(NORMAL),
+            seen.together.last.get(PARTY),
+            seen.together.last.get(NORMAL),
+        )
+        return name not in before and self._fair(seen, name, NORMAL)
 
     def _told(self, seen: Seen, name: str, level: str, rolls: Rolls) -> dict[str, Any]:
         trick, own = TRICKS[name], seen.own
@@ -816,15 +884,22 @@ class Tricks:
         if told:
             name, mood = told["trick"], told["mood"]
             for one in (evening, together):
-                one.came[name] = one.came.get(name, 0) + 1
-            own.told[name] = own.told.get(name, 0) + 1
+                # The one that came last is the last one in it, see _in_order.
+                one.came[name] = one.came.pop(name, 0) + 1
+            # Comfort for somebody who was teased twice, which not everybody sees, takes
+            # nothing from the one after three weak visits.
+            counts = name != COMFORT or told["level"] == RARE
+            own.told[name] = own.told.get(name, 0) + counts
             own.dice[name] = told["dice"]
             worth = {CHEER: PRAISE, FAIL: -COST}.get(mood, 0) * (name != COMFORT)
             for level in LEVELS[LEVELS.index(told["level"]) :]:
                 evening.quiet[level], evening.last[level] = 0, name
+                together.last[level] = name
                 evening.account[level] = evening.account.get(level, 0) + worth
-                if mood != FAIL:
-                    evening.kind[level] = name
+                if mood == FAIL:
+                    evening.teased[level] = evening.teased.get(level, 0) + 1
+                else:
+                    evening.kind[level], evening.teased[level] = name, 0
 
     def _play(self, own: Story, seen: Seen, weak: bool) -> None:
         """What a visit was, for those that come after it."""

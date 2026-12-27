@@ -538,13 +538,14 @@ async def test_blueprints_follow_the_real_board_events(
     assert [(call.data["moment"], call.data["who"]) for call in light] == [
         ("bull_off", "Dennis"),
         ("daily_goal", ""),
+        # The 140 that busts is no highest visit, but Lea's 101 is one.
         ("bust", "Dennis"),
-        ("personal_best", ""),
         ("match", "Lea"),
         # Lea's checkout of 101, first leg and first match unlock achievements.
         ("achievement", "Lea"),
         ("achievement", "Lea"),
         ("achievement", "Lea"),
+        ("personal_best", ""),
         ("maximum", ""),
         ("personal_best", ""),
         ("match", "Dennis"),

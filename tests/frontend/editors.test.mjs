@@ -311,12 +311,12 @@ test("the big moments have a section of their own, and stay off where they were 
   assert.match(form.computeHelper(level), /^Default: Films, glow and confetti\. The films are your own: files such as 180\.mp4/);
   assert.equal(form.computeLabel(tricks), "Party fun");
   assert.deepEqual(labels(tricks), [
-    "Party: about every fourth visit",
-    "Normal: about every eighth visit",
+    "Party: every visit with something special in it",
+    "Normal: about every third visit",
     "Rare: only for rare darts",
     "Off",
   ]);
-  assert.match(form.computeHelper(tricks), /^Default: Normal: about every eighth visit\. Three doubles, 26 once more/);
+  assert.match(form.computeHelper(tricks), /^Default: Normal: about every third visit\. Three doubles, 26 once more/);
   assert.throws(() => form.assertConfig({ tricks: "always" }), /The option tricks does not accept "always"/);
   // The heartbeat and the second screen are off.
   assert.deepEqual(

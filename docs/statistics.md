@@ -70,7 +70,7 @@ Home Assistant keeps the best value of every record and fires `personal_best` wh
 
 | Record | From |
 | --- | --- |
-| Highest visit | Any visit of up to three darts |
+| Highest visit | A visit of up to three darts, by the points that its game counts: none in Cricket |
 | Highest checkout | Won X01 legs with double out, also in a team match, for the player who checked out |
 | Fewest darts for 101 to 1001 | Won X01 legs with double out, not in a team match, counted from the leg's own start score |
 | Best Cricket marks per round | Won Cricket legs, not in a team match |

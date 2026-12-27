@@ -102,7 +102,7 @@ Everything else is there when you want it. A few of the fields:
 - **`game.aim`** has the beds to aim at next, for a board that you draw. **`darts`** has the darts in the board with the place where they landed.
 - **`match`** has the format, the leg, who won, what the next dart can decide (`stakes`) and with which beds (`stakesBeds`). It is `null` in a training game.
 - **`game.up`** is who throws, and `null` once the game is over. A scene that always shows somebody takes `match?.result?.winners[0]` then.
-- **`visit`** has the points of the visit, whether it bust, and in `events` all that it did, such as a life that was lost.
+- **`visit`** has what the visit is worth in the game, whether it bust, and in `events` all that it did, such as a life that was lost. Say `visit.worth.words`: it is *6 marks* in Cricket, *1 stroke* in Golf and *26* in X01, in the language of the user. The `points` of the beds are 122 for six marks, and for three darts in Cricket that count nothing they can be more than 100.
 - **`room`** is the size of the scene in pixels, and whether a keypad stands beside it.
 - **`side.lead`** says from 0 to 1 how far a side is ahead, in every game alike: 0 is level or behind, 1 is five good visits. **`game.progress`** says from 0 to 1 how close the leg is to its end. So a picture can lean towards whoever leads and music can grow, without a rule of any game in your skin. Both change with a dart, never because the darts are pulled, but for a leg that its last round decides, and each leg begins with 0. How they are worked out
 - **`player.dart`** is the little dart that the player has dressed: `color`, `face` and `hat`, what the evening does to it just now (`hot`, `plaster`, `sleepy`) and the cape that it has earned. Make it the hero of your scenes, or take only the color: without a choice, no two players of a game have the same.
@@ -213,7 +213,7 @@ const styles = `
 
 ```js
 const moment = (event, state, ui) => {
-  if (event.type === "visit" && event.points === 180) return ui.html`<div class="big">180!<small>${event.player.name}</small></div>`;
+  if (event.type === "visit" && event.great === 3) return ui.html`<div class="big">${event.worth.words}!<small>${event.player.name}</small></div>`;
   if (event.type === "match_won") return ui.film("champion.mp4");
 };
 ```
@@ -227,6 +227,7 @@ const moment = (event, state, ui) => {
 | `null` | Nothing at all |
 | `undefined`, or no `return` | The standard glow and confetti |
 
+- **A great visit** says so itself: `event.great` is 3 for a 180 and for nine marks in Cricket, 2 from 140 points or seven marks on, 1 from 100 points or five marks, and else 0. Go by it, and by `event.worth.words` for what you write: the `points` of a visit can be 122 where the game counts six marks, or nothing.
 - **It comes behind the score.** Your scene draws the new state first, and your moment begins with the picture after it, so building something large costs nobody the score. The state that you get has it already.
 - **You never have to end it.** The next dart does, a tap, an undo or the clock, and picture and sound fade out. Everything that you started with `ui.frame`, `ui.play` and `ui.signal` ends with it.
 - **`ui.effects`** is `"full"` or `"light"`. With `light`, answer with a little HTML: somebody wants it calm, the device is slow or has no graphics card, or the large files aren't there yet.
@@ -1044,6 +1045,29 @@ export type BoardNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 
 /** What a game wants to be hit: any bed of a number (`"20"`), any of a kind, or one bed (`"D16"`, `"BULL"` for the bullseye alone). `ui.target` writes it, and `game.aim` has the beds. */
 export type Target = `${BoardNumber}` | "any_bull" | "any_double" | "any_treble" | "three_in_a_bed" | Bed;
 
+/**
+ * What a visit or a dart is worth in the game that is played, whatever its beds are: a treble 18, a single 18 and the
+ * bull are 122 points on the board, but six marks in Cricket. Say `words`, and it is right in every game.
+ */
+export interface Worth {
+  /** How many. Below 0 for a visit that halves the score or costs a double, and for the own life that a killer hits. */
+  value: number;
+  /**
+   * What the game counts:
+   *
+   * - `points`: X01, Count-Up, Halve-It and all others that go by points; 0 for a bust, and before the opening double
+   * - `marks`: every game of Cricket, only those that closed a number or scored
+   * - `strokes`: Golf, where the last dart counts. `runs`: Baseball
+   * - `lives`: Killer, what a killer took from the others; the own life only where nothing else was hit. Before that `killer`,
+   *   1 for the dart that makes one, and while the numbers are chosen `number`, the number that the dart picked, or 0
+   * - `hits`: the targets done in Round the World, Around the Clock and the doubles training
+   * @open Say `words` for one that you don't know.
+   */
+  unit: "points" | "marks" | "strokes" | "runs" | "lives" | "killer" | "number" | "hits";
+  /** The same in the language of the card, as its tile *Visit* says it: `6 marks`, `1 stroke`, `No runs`, `Killer`. Points are their number alone: `26`. */
+  words: string;
+}
+
 export interface Dart {
   /** `null` for a dart of a visit that was entered as its score: only the points of the visit are known. */
   bed: Bed | null;
@@ -1053,6 +1077,8 @@ export interface Dart {
   multiplier: 0 | 1 | 2 | 3;
   /** What the bed is worth, whether or not the game counts it. 50 for the outer bull with the bull mode 50/50. */
   points: number;
+  /** What it is worth in the game, as the card says it below the bed. `null` for a dart that was thrown before the game began. */
+  worth: Worth | null;
   /**
    * Where it landed, seen from the front: 0, 0 is the middle, `y` grows towards the 20 and `x` towards
    * the 6. 1 is the outer edge of the double ring, so a miss lies beyond it. `null` where nobody
@@ -1078,6 +1104,13 @@ export interface Visit {
   scored: number | null;
   /** The marks in Cricket; `null` elsewhere. */
   marks: number | null;
+  /** What it is worth in the game so far: say this wherever you say what a visit was. `null` before its first dart and in the bull-off. */
+  worth: Worth | null;
+  /**
+   * How great it is by what it is worth, for what you celebrate: 3 for the most there is, a 180 or nine marks, 2 from 140 points or
+   * seven marks on, 1 from 100 points or five marks, else 0. Points that the game doesn't count are never great.
+   */
+  great: 0 | 1 | 2 | 3;
   /** It went too far and counts nothing: X01, Gotcha and the checkout trainings. */
   bust: boolean;
   /** Nothing more can be thrown in it; the darts wait to be pulled. */
@@ -1591,6 +1624,9 @@ export interface VisitEvent extends EventBase {
   points: number;
   scored: number | null;
   marks: number | null;
+  /** As in {@link Visit}: `event.worth.words` is what a moment of it says, and `event.great` whether it is one. `null` in the bull-off. */
+  worth: Worth | null;
+  great: 0 | 1 | 2 | 3;
   bust: boolean;
 }
 
@@ -1725,7 +1761,7 @@ export interface DrillFinishedEvent extends EventBase {
  * The player beat the best of this board so far. The board keeps one best for each record, whoever
  * threw it, so `previous` is often somebody else's: write "the best on this board", not "your best".
  * `record` is one of the names in the documentation, such as `bobs_27` or `highest_checkout`. The
- * record `highest_visit` comes from 100 points on. It is told with the dart that sets it, beside the visit or
+ * record `highest_visit` comes from 100 points on, where the game counts them. It is told with the dart that sets it, beside the visit or
  * the leg: say it in one line with them, as a second moment would cover the next player. Several can come with one leg. @open
  */
 export interface PersonalBestEvent extends EventBase {
@@ -1924,18 +1960,23 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "lastLeg": null,
     "tournament": null
   },
-  "darts": [{"bed": "T17", "number": 17, "multiplier": 3, "points": 51, "x": 0, "y": 0.2, "dead": false}, {"bed": "BULL", "number": 25, "multiplier": 2, "points": 50, "x": 0.1, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "T17", "number": 17, "multiplier": 3, "points": 51, "worth": {"value": 51, "unit": "points", "words": "51"}, "x": 0, "y": 0.2, "dead": false},
+    {"bed": "BULL", "number": 25, "multiplier": 2, "points": 50, "worth": {"value": 50, "unit": "points", "words": "50"}, "x": 0.1, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 2,
     "points": 101,
     "scored": 101,
     "marks": null,
+    "worth": {"value": 101, "unit": "points", "words": "101"},
+    "great": 1,
     "bust": false,
     "done": true,
     "events": [
       {"id": 1790884800000, "visit": 2, "type": "dart", "dart": 1, "bed": "T17", "points": 51, "target": "T17", "player": "= game.players[0]"},
       {"id": 1790884800001, "visit": 2, "type": "dart", "dart": 2, "bed": "BULL", "points": 50, "target": "BULL", "player": "= game.players[0]"},
-      {"id": 1790884800002, "visit": 2, "type": "visit", "dart": null, "beds": ["T17", "BULL"], "points": 101, "scored": 101, "marks": null, "bust": false, "player": "= game.players[0]"},
+      {"id": 1790884800002, "visit": 2, "type": "visit", "dart": null, "beds": ["T17", "BULL"], "points": 101, "scored": 101, "marks": null, "bust": false, "worth": {"value": 101, "unit": "points", "words": "101"}, "great": 1, "player": "= game.players[0]"},
       {"id": 1790884800003, "visit": 2, "type": "leg_won", "dart": 2, "winners": ["= game.players[0]"], "decides": "leg", "how": "darts", "checkout": 101, "darts": 2, "player": "= game.players[0]"}
     ]
   },
@@ -2056,17 +2097,21 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": null, "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
-  "darts": [{"bed": "25", "number": 25, "multiplier": 1, "points": 25, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "25", "number": 25, "multiplier": 1, "points": 25, "worth": {"value": 25, "unit": "points", "words": "25"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 3,
     "points": 25,
     "scored": null,
     "marks": null,
+    "worth": null,
+    "great": 0,
     "bust": false,
     "done": true,
     "events": [
       {"id": 1790884800002, "visit": 3, "type": "dart", "dart": 1, "bed": "25", "points": 25, "target": "any_bull", "player": "= game.players[1]"},
-      {"id": 1790884800003, "visit": 3, "type": "visit", "dart": null, "beds": ["25"], "points": 25, "scored": null, "marks": null, "bust": false, "player": "= game.players[1]"}
+      {"id": 1790884800003, "visit": 3, "type": "visit", "dart": null, "beds": ["25"], "points": 25, "scored": null, "marks": null, "bust": false, "worth": null, "great": 0, "player": "= game.players[1]"}
     ]
   },
   "board": {"name": "Board", "status": "ready", "byHand": false},
@@ -2147,19 +2192,24 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "lastLeg": null,
     "tournament": null
   },
-  "darts": [{"bed": "BULL", "number": 25, "multiplier": 2, "points": 50, "x": 0, "y": 0.2, "dead": false}, {"bed": "25", "number": 25, "multiplier": 1, "points": 25, "x": 0.1, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "BULL", "number": 25, "multiplier": 2, "points": 50, "worth": {"value": 2, "unit": "marks", "words": "2 marks"}, "x": 0, "y": 0.2, "dead": false},
+    {"bed": "25", "number": 25, "multiplier": 1, "points": 25, "worth": {"value": 1, "unit": "marks", "words": "1 mark"}, "x": 0.1, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 6,
     "points": 75,
     "scored": null,
     "marks": 3,
+    "worth": {"value": 3, "unit": "marks", "words": "3 marks"},
+    "great": 0,
     "bust": false,
     "done": true,
     "events": [
       {"id": 1790884800018, "visit": 6, "type": "dart", "dart": 1, "bed": "BULL", "points": 50, "target": "any_bull", "player": "= game.players[0]"},
       {"id": 1790884800019, "visit": 6, "type": "dart", "dart": 2, "bed": "25", "points": 25, "target": "any_bull", "player": "= game.players[0]"},
       {"id": 1790884800020, "visit": 6, "type": "number_closed", "dart": 2, "row": 6, "target": "any_bull", "dead": false, "player": "= game.players[0]"},
-      {"id": 1790884800021, "visit": 6, "type": "visit", "dart": null, "beds": ["BULL", "25"], "points": 75, "scored": null, "marks": 3, "bust": false, "player": "= game.players[0]"},
+      {"id": 1790884800021, "visit": 6, "type": "visit", "dart": null, "beds": ["BULL", "25"], "points": 75, "scored": null, "marks": 3, "bust": false, "worth": {"value": 3, "unit": "marks", "words": "3 marks"}, "great": 0, "player": "= game.players[0]"},
       {"id": 1790884800022, "visit": 6, "type": "leg_won", "dart": 2, "winners": ["= game.players[0]"], "decides": "leg", "how": "darts", "checkout": null, "darts": 8, "player": "= game.players[0]"}
     ]
   },
@@ -2245,12 +2295,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
-  "darts": [{"bed": "S20", "number": 20, "multiplier": 1, "points": 20, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "S20", "number": 20, "multiplier": 1, "points": 20, "worth": {"value": 1, "unit": "marks", "words": "1 mark"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 4,
     "points": 20,
     "scored": null,
     "marks": 1,
+    "worth": {"value": 1, "unit": "marks", "words": "1 mark"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800010, "visit": 4, "type": "dart", "dart": 1, "bed": "S20", "points": 20, "target": "20", "player": "= game.players[2]"}]
@@ -2359,7 +2413,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
   "darts": [],
-  "visit": {"id": 3, "points": 0, "scored": null, "marks": 0, "bust": false, "done": false, "events": []},
+  "visit": {"id": 3, "points": 0, "scored": null, "marks": 0, "worth": null, "great": 0, "bust": false, "done": false, "events": []},
   "board": {"name": "Board", "status": "ready", "byHand": false},
   "room": {"width": 800, "height": 450, "keypad": null, "screen": "card", "preview": false},
   "game": {
@@ -2447,12 +2501,18 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
-  "darts": [{"bed": "S15", "number": 15, "multiplier": 1, "points": 15, "x": 0, "y": 0.2, "dead": false}, {"bed": "S15", "number": 15, "multiplier": 1, "points": 15, "x": 0.1, "y": 0.2, "dead": false}, {"bed": "S15", "number": 15, "multiplier": 1, "points": 15, "x": 0.2, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "S15", "number": 15, "multiplier": 1, "points": 15, "worth": {"value": 1, "unit": "marks", "words": "1 mark"}, "x": 0, "y": 0.2, "dead": false},
+    {"bed": "S15", "number": 15, "multiplier": 1, "points": 15, "worth": {"value": 1, "unit": "marks", "words": "1 mark"}, "x": 0.1, "y": 0.2, "dead": false},
+    {"bed": "S15", "number": 15, "multiplier": 1, "points": 15, "worth": {"value": 2, "unit": "marks", "words": "2 marks"}, "x": 0.2, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 2,
     "points": 45,
     "scored": null,
     "marks": 4,
+    "worth": {"value": 4, "unit": "marks", "words": "4 marks"},
+    "great": 0,
     "bust": false,
     "done": true,
     "events": [
@@ -2461,7 +2521,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"id": 1790884800002, "visit": 2, "type": "dart", "dart": 3, "bed": "S15", "points": 15, "target": "20", "player": "= game.players[0]"},
       {"id": 1790884800003, "visit": 2, "type": "number_closed", "dart": 3, "row": 5, "target": "15", "dead": false, "player": "= game.players[0]"},
       {"id": 1790884800004, "visit": 2, "type": "number_closed", "dart": 3, "row": 9, "target": "three_in_a_bed", "dead": false, "player": "= game.players[0]"},
-      {"id": 1790884800005, "visit": 2, "type": "visit", "dart": null, "beds": ["S15", "S15", "S15"], "points": 45, "scored": null, "marks": 4, "bust": false, "player": "= game.players[0]"}
+      {"id": 1790884800005, "visit": 2, "type": "visit", "dart": null, "beds": ["S15", "S15", "S15"], "points": 45, "scored": null, "marks": 4, "bust": false, "worth": {"value": 4, "unit": "marks", "words": "4 marks"}, "great": 0, "player": "= game.players[0]"}
     ]
   },
   "board": {"name": "Board", "status": "ready", "byHand": false},
@@ -2549,12 +2609,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
-  "darts": [{"bed": "T9", "number": 9, "multiplier": 3, "points": 27, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "T9", "number": 9, "multiplier": 3, "points": 27, "worth": {"value": 3, "unit": "marks", "words": "3 marks"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 3,
     "points": 27,
     "scored": null,
     "marks": 3,
+    "worth": {"value": 3, "unit": "marks", "words": "3 marks"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800005, "visit": 3, "type": "dart", "dart": 1, "bed": "T9", "points": 27, "target": "18", "player": "= game.players[1]"}, {"id": 1790884800006, "visit": 3, "type": "number_closed", "dart": 1, "row": 3, "target": "9", "dead": false, "player": "= game.players[1]"}]
@@ -2641,12 +2705,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
-  "darts": [{"bed": "S14", "number": 14, "multiplier": 1, "points": 14, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "S14", "number": 14, "multiplier": 1, "points": 14, "worth": {"value": 1, "unit": "marks", "words": "1 mark"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 3,
     "points": 14,
     "scored": null,
     "marks": 1,
+    "worth": {"value": 1, "unit": "marks", "words": "1 mark"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800006, "visit": 3, "type": "dart", "dart": 1, "bed": "S14", "points": 14, "target": "18", "player": "= game.players[1]"}, {"id": 1790884800007, "visit": 3, "type": "number_shown", "dart": 1, "row": 1, "target": "14", "player": "= game.players[1]"}]
@@ -2744,19 +2812,25 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
     "lastLeg": null,
     "tournament": null
   },
-  "darts": [{"bed": "S1", "number": 1, "multiplier": 1, "points": 1, "x": 0, "y": 0.2, "dead": false}, {"bed": "D1", "number": 1, "multiplier": 2, "points": 2, "x": 0.1, "y": 0.2, "dead": false}, {"bed": "T1", "number": 1, "multiplier": 3, "points": 3, "x": 0.2, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "S1", "number": 1, "multiplier": 1, "points": 1, "worth": {"value": 1, "unit": "points", "words": "1"}, "x": 0, "y": 0.2, "dead": false},
+    {"bed": "D1", "number": 1, "multiplier": 2, "points": 2, "worth": {"value": 2, "unit": "points", "words": "2"}, "x": 0.1, "y": 0.2, "dead": false},
+    {"bed": "T1", "number": 1, "multiplier": 3, "points": 3, "worth": {"value": 3, "unit": "points", "words": "3"}, "x": 0.2, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 2,
     "points": 6,
     "scored": 6,
     "marks": null,
+    "worth": {"value": 6, "unit": "points", "words": "6"},
+    "great": 0,
     "bust": false,
     "done": true,
     "events": [
       {"id": 1790884800000, "visit": 2, "type": "dart", "dart": 1, "bed": "S1", "points": 1, "target": "1", "player": "= game.players[0]"},
       {"id": 1790884800001, "visit": 2, "type": "dart", "dart": 2, "bed": "D1", "points": 2, "target": "1", "player": "= game.players[0]"},
       {"id": 1790884800002, "visit": 2, "type": "dart", "dart": 3, "bed": "T1", "points": 3, "target": "1", "player": "= game.players[0]"},
-      {"id": 1790884800003, "visit": 2, "type": "visit", "dart": null, "beds": ["S1", "D1", "T1"], "points": 6, "scored": 6, "marks": null, "bust": false, "player": "= game.players[0]"},
+      {"id": 1790884800003, "visit": 2, "type": "visit", "dart": null, "beds": ["S1", "D1", "T1"], "points": 6, "scored": 6, "marks": null, "bust": false, "worth": {"value": 6, "unit": "points", "words": "6"}, "great": 0, "player": "= game.players[0]"},
       {"id": 1790884800004, "visit": 2, "type": "leg_won", "dart": 3, "winners": ["= game.players[0]"], "decides": "match", "how": "shanghai", "checkout": null, "darts": 3, "player": "= game.players[0]"},
       {"id": 1790884800005, "visit": 2, "type": "match_won", "dart": 3, "winners": ["= game.players[0]"], "player": "= game.players[0]"}
     ]
@@ -2832,12 +2906,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
-  "darts": [{"bed": "S16", "number": 16, "multiplier": 1, "points": 16, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "S16", "number": 16, "multiplier": 1, "points": 16, "worth": {"value": 16, "unit": "points", "words": "16"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 4,
     "points": 16,
     "scored": 16,
     "marks": null,
+    "worth": {"value": 16, "unit": "points", "words": "16"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800010, "visit": 4, "type": "dart", "dart": 1, "bed": "S16", "points": 16, "target": "16", "player": "= game.players[0]"}]
@@ -2914,12 +2992,17 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
-  "darts": [{"bed": "D9", "number": 9, "multiplier": 2, "points": 18, "x": 0, "y": 0.2, "dead": false}, {"bed": "D13", "number": 13, "multiplier": 2, "points": 26, "x": 0.1, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "D9", "number": 9, "multiplier": 2, "points": 18, "worth": {"value": 1, "unit": "lives", "words": "1 life"}, "x": 0, "y": 0.2, "dead": false},
+    {"bed": "D13", "number": 13, "multiplier": 2, "points": 26, "worth": {"value": 1, "unit": "lives", "words": "1 life"}, "x": 0.1, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 18,
     "points": 44,
     "scored": null,
     "marks": null,
+    "worth": {"value": 2, "unit": "lives", "words": "2 lives"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [
@@ -3139,12 +3222,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
-  "darts": [{"bed": "S17", "number": 17, "multiplier": 1, "points": 17, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "S17", "number": 17, "multiplier": 1, "points": 17, "worth": {"value": 4, "unit": "strokes", "words": "4 strokes"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 66,
     "points": 17,
     "scored": 4,
     "marks": null,
+    "worth": {"value": 4, "unit": "strokes", "words": "4 strokes"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800144, "visit": 66, "type": "dart", "dart": 1, "bed": "S17", "points": 17, "target": "17", "player": "= game.players[0]"}]
@@ -3263,12 +3350,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
-  "darts": [{"bed": "D2", "number": 2, "multiplier": 2, "points": 4, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "D2", "number": 2, "multiplier": 2, "points": 4, "worth": {"value": 2, "unit": "runs", "words": "2 runs"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 4,
     "points": 4,
     "scored": 2,
     "marks": null,
+    "worth": {"value": 2, "unit": "runs", "words": "2 runs"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800008, "visit": 4, "type": "dart", "dart": 1, "bed": "D2", "points": 4, "target": "2", "player": "= game.players[0]"}]
@@ -3347,12 +3438,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
-  "darts": [{"bed": "S5", "number": 5, "multiplier": 1, "points": 5, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "S5", "number": 5, "multiplier": 1, "points": 5, "worth": {"value": 5, "unit": "points", "words": "5"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 5,
     "points": 5,
     "scored": 5,
     "marks": null,
+    "worth": {"value": 5, "unit": "points", "words": "5"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800006, "visit": 5, "type": "dart", "dart": 1, "bed": "S5", "points": 5, "target": null, "player": "= game.players[0]"}]
@@ -3448,12 +3543,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
-  "darts": [{"bed": "S20", "number": 20, "multiplier": 1, "points": 20, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "S20", "number": 20, "multiplier": 1, "points": 20, "worth": {"value": 0, "unit": "points", "words": "0"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 4,
     "points": 20,
     "scored": 0,
     "marks": null,
+    "worth": {"value": 0, "unit": "points", "words": "0"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800006, "visit": 4, "type": "dart", "dart": 1, "bed": "S20", "points": 20, "target": "13", "player": "= game.players[0]"}]
@@ -3530,12 +3629,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
-  "darts": [{"bed": "S4", "number": 4, "multiplier": 1, "points": 4, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "S4", "number": 4, "multiplier": 1, "points": 4, "worth": {"value": 1, "unit": "hits", "words": "1 hit"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 4,
     "points": 4,
     "scored": 4,
     "marks": null,
+    "worth": {"value": 1, "unit": "hits", "words": "1 hit"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800012, "visit": 4, "type": "dart", "dart": 1, "bed": "S4", "points": 4, "target": "4", "player": "= game.players[0]"}, {"id": 1790884800013, "visit": 4, "type": "target_done", "dart": 1, "target": "4", "hits": 1, "player": "= game.players[0]"}]
@@ -3612,18 +3715,22 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": {"legsToWin": 1, "setsToWin": 1, "leg": 1, "starter": "= game.players[0]", "fresh": false, "stakes": null, "stakesBeds": [], "result": null, "lastLeg": null, "tournament": null},
-  "darts": [{"bed": "T20", "number": 20, "multiplier": 3, "points": 60, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "T20", "number": 20, "multiplier": 3, "points": 60, "worth": {"value": 60, "unit": "points", "words": "60"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 4,
     "points": 60,
     "scored": 0,
     "marks": null,
+    "worth": {"value": 0, "unit": "points", "words": "0"},
+    "great": 0,
     "bust": true,
     "done": true,
     "events": [
       {"id": 1790884800006, "visit": 4, "type": "dart", "dart": 1, "bed": "T20", "points": 60, "target": null, "player": "= game.players[0]"},
       {"id": 1790884800007, "visit": 4, "type": "bust", "dart": 1, "player": "= game.players[0]"},
-      {"id": 1790884800008, "visit": 4, "type": "visit", "dart": null, "beds": ["T20"], "points": 60, "scored": 0, "marks": null, "bust": true, "player": "= game.players[0]"}
+      {"id": 1790884800008, "visit": 4, "type": "visit", "dart": null, "beds": ["T20"], "points": 60, "scored": 0, "marks": null, "bust": true, "worth": {"value": 0, "unit": "points", "words": "0"}, "great": 0, "player": "= game.players[0]"}
     ]
   },
   "board": {"name": "Board", "status": "ready", "byHand": false},
@@ -3699,12 +3806,18 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": null,
-  "darts": [{"bed": "S1", "number": 1, "multiplier": 1, "points": 1, "x": 0, "y": 0.2, "dead": false}, {"bed": "S5", "number": 5, "multiplier": 1, "points": 5, "x": 0.1, "y": 0.2, "dead": false}, {"bed": "T2", "number": 2, "multiplier": 3, "points": 6, "x": 0.2, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "S1", "number": 1, "multiplier": 1, "points": 1, "worth": {"value": 1, "unit": "hits", "words": "1 hit"}, "x": 0, "y": 0.2, "dead": false},
+    {"bed": "S5", "number": 5, "multiplier": 1, "points": 5, "worth": {"value": 0, "unit": "hits", "words": "No hit"}, "x": 0.1, "y": 0.2, "dead": false},
+    {"bed": "T2", "number": 2, "multiplier": 3, "points": 6, "worth": {"value": 1, "unit": "hits", "words": "1 hit"}, "x": 0.2, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 2,
     "points": 12,
     "scored": null,
     "marks": null,
+    "worth": {"value": 2, "unit": "hits", "words": "2 hits"},
+    "great": 0,
     "bust": false,
     "done": true,
     "events": [
@@ -3713,7 +3826,7 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
       {"id": 1790884800002, "visit": 2, "type": "dart", "dart": 2, "bed": "S5", "points": 5, "target": "2", "player": "= game.players[0]"},
       {"id": 1790884800003, "visit": 2, "type": "dart", "dart": 3, "bed": "T2", "points": 6, "target": "2", "player": "= game.players[0]"},
       {"id": 1790884800004, "visit": 2, "type": "target_done", "dart": 3, "target": "2", "hits": 1, "player": "= game.players[0]"},
-      {"id": 1790884800005, "visit": 2, "type": "visit", "dart": null, "beds": ["S1", "S5", "T2"], "points": 12, "scored": null, "marks": null, "bust": false, "player": "= game.players[0]"}
+      {"id": 1790884800005, "visit": 2, "type": "visit", "dart": null, "beds": ["S1", "S5", "T2"], "points": 12, "scored": null, "marks": null, "bust": false, "worth": {"value": 2, "unit": "hits", "words": "2 hits"}, "great": 0, "player": "= game.players[0]"}
     ]
   },
   "board": {"name": "Board", "status": "ready", "byHand": false},
@@ -3770,12 +3883,17 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": null,
-  "darts": [{"bed": "D1", "number": 1, "multiplier": 2, "points": 2, "x": 0, "y": 0.2, "dead": false}, {"bed": "S2", "number": 2, "multiplier": 1, "points": 2, "x": 0.1, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "D1", "number": 1, "multiplier": 2, "points": 2, "worth": {"value": 1, "unit": "hits", "words": "1 hit"}, "x": 0, "y": 0.2, "dead": false},
+    {"bed": "S2", "number": 2, "multiplier": 1, "points": 2, "worth": {"value": 0, "unit": "hits", "words": "No hit"}, "x": 0.1, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 2,
     "points": 4,
     "scored": null,
     "marks": null,
+    "worth": {"value": 1, "unit": "hits", "words": "1 hit"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [
@@ -3838,18 +3956,22 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": null,
-  "darts": [{"bed": "T20", "number": 20, "multiplier": 3, "points": 60, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "T20", "number": 20, "multiplier": 3, "points": 60, "worth": {"value": 60, "unit": "points", "words": "60"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 3,
     "points": 60,
     "scored": null,
     "marks": null,
+    "worth": {"value": 0, "unit": "points", "words": "0"},
+    "great": 0,
     "bust": true,
     "done": true,
     "events": [
       {"id": 1790884800002, "visit": 3, "type": "dart", "dart": 1, "bed": "T20", "points": 60, "target": "D10", "player": "= game.players[0]"},
       {"id": 1790884800003, "visit": 3, "type": "bust", "dart": 1, "player": "= game.players[0]"},
-      {"id": 1790884800004, "visit": 3, "type": "visit", "dart": null, "beds": ["T20"], "points": 60, "scored": null, "marks": null, "bust": true, "player": "= game.players[0]"}
+      {"id": 1790884800004, "visit": 3, "type": "visit", "dart": null, "beds": ["T20"], "points": 60, "scored": null, "marks": null, "bust": true, "worth": {"value": 0, "unit": "points", "words": "0"}, "great": 0, "player": "= game.players[0]"}
     ]
   },
   "board": {"name": "Board", "status": "ready", "byHand": false},
@@ -3910,12 +4032,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": null,
-  "darts": [{"bed": "S20", "number": 20, "multiplier": 1, "points": 20, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "S20", "number": 20, "multiplier": 1, "points": 20, "worth": {"value": 20, "unit": "points", "words": "20"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 3,
     "points": 20,
     "scored": null,
     "marks": null,
+    "worth": {"value": 20, "unit": "points", "words": "20"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800004, "visit": 3, "type": "dart", "dart": 1, "bed": "S20", "points": 20, "target": "T20", "player": "= game.players[0]"}]
@@ -3978,12 +4104,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": null,
-  "darts": [{"bed": "S3", "number": 3, "multiplier": 1, "points": 3, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "S3", "number": 3, "multiplier": 1, "points": 3, "worth": {"value": 3, "unit": "points", "words": "3"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 3,
     "points": 3,
     "scored": null,
     "marks": null,
+    "worth": {"value": 3, "unit": "points", "words": "3"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800002, "visit": 3, "type": "dart", "dart": 1, "bed": "S3", "points": 3, "target": "S1", "player": "= game.players[0]"}]
@@ -4048,12 +4178,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": null,
-  "darts": [{"bed": "D2", "number": 2, "multiplier": 2, "points": 4, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "D2", "number": 2, "multiplier": 2, "points": 4, "worth": {"value": 4, "unit": "points", "words": "4"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 3,
     "points": 4,
     "scored": null,
     "marks": null,
+    "worth": {"value": 4, "unit": "points", "words": "4"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800005, "visit": 3, "type": "dart", "dart": 1, "bed": "D2", "points": 4, "target": "D2", "player": "= game.players[0]"}]
@@ -4115,12 +4249,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": null,
-  "darts": [{"bed": "D1", "number": 1, "multiplier": 2, "points": 2, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "D1", "number": 1, "multiplier": 2, "points": 2, "worth": {"value": 50, "unit": "points", "words": "50"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 8,
     "points": 2,
     "scored": null,
     "marks": null,
+    "worth": {"value": 50, "unit": "points", "words": "50"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800018, "visit": 8, "type": "dart", "dart": 1, "bed": "D1", "points": 2, "target": "D1", "player": "= game.players[0]"}, {"id": 1790884800019, "visit": 8, "type": "target_done", "dart": 1, "target": "D1", "hits": 1, "player": "= game.players[0]"}]
@@ -4181,12 +4319,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": null,
-  "darts": [{"bed": "T2", "number": 2, "multiplier": 3, "points": 6, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "T2", "number": 2, "multiplier": 3, "points": 6, "worth": {"value": 3, "unit": "points", "words": "3"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 3,
     "points": 6,
     "scored": null,
     "marks": null,
+    "worth": {"value": 3, "unit": "points", "words": "3"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800005, "visit": 3, "type": "dart", "dart": 1, "bed": "T2", "points": 6, "target": "2", "player": "= game.players[0]"}]
@@ -4247,12 +4389,16 @@ Each player stands once, in game.players. "= game.players[0]" means: the same ob
 {
   "scene": "game",
   "match": null,
-  "darts": [{"bed": "T20", "number": 20, "multiplier": 3, "points": 60, "x": 0, "y": 0.2, "dead": false}],
+  "darts": [
+    {"bed": "T20", "number": 20, "multiplier": 3, "points": 60, "worth": {"value": 60, "unit": "points", "words": "60"}, "x": 0, "y": 0.2, "dead": false}
+  ],
   "visit": {
     "id": 3,
     "points": 60,
     "scored": null,
     "marks": null,
+    "worth": {"value": 60, "unit": "points", "words": "60"},
+    "great": 0,
     "bust": false,
     "done": false,
     "events": [{"id": 1790884800004, "visit": 3, "type": "dart", "dart": 1, "bed": "T20", "points": 60, "target": "T20", "player": "= game.players[0]"}]

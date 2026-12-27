@@ -85,11 +85,13 @@ test("the settings of earlier releases keep their meaning, and a second screen a
 });
 
 test("every moment is a big one, a small surprise or something that goes wrong", () => {
-  const visit = (points, more = {}) => ({ type: "visit", points, scored: points, marks: null, ...more });
+  const visit = (value, unit = "points") => ({ type: "visit", points: 122, worth: value === null ? null : { value, unit } });
   const kinds = (facts) => facts.map(kindOfMoment);
   assert.deepEqual(kinds([visit(180), visit(100), visit(99), visit(26)]), ["big", "big", "small", "small"]);
-  assert.deepEqual(kinds([visit(60, { scored: null, marks: 9 }), visit(140, { scored: null, marks: 5 })]), ["big", "big"]);
-  assert.deepEqual(kinds([visit(40, { scored: null, marks: 6 }), { type: "leg_won" }, { type: "match_won" }]), ["small", "big", "big"]);
+  // In Cricket the marks say it, and elsewhere what the game counts: never the points of the beds alone.
+  assert.deepEqual(kinds([visit(9, "marks"), visit(5, "marks"), visit(4, "marks"), visit(0, "marks")]), ["big", "big", "small", "small"]);
+  assert.deepEqual(kinds([visit(1, "strokes"), visit(9, "runs"), visit(3, "lives"), visit(null)]), ["small", "small", "small", "small"]);
+  assert.deepEqual(kinds([{ type: "leg_won" }, { type: "match_won" }]), ["big", "big"]);
   assert.deepEqual(kinds([{ type: "bust" }, { type: "score_halved" }, { type: "sent_back" }]), ["fails", "fails", "fails"]);
   // One that this release doesn't know is no big one.
   assert.deepEqual(kinds([{ type: "dart" }, { type: "number_closed" }, { type: "of tomorrow" }]), ["small", "small", "small"]);
@@ -236,7 +238,16 @@ test("what happened and what clears the stage come from the integration, or from
   const idle = (visit, count = null) => ({ mode: "idle", visit, darts: visit ? visit.split(" ").length : 0, count, booked: 7 });
   const [two, three] = [idle("T20 T20"), idle("T20 T20 T20", { kind: "score", score: 180 })];
   assert.deepEqual(factsOf(two, three), [
-    { id: "between games 7", type: "visit", seat: null, beds: ["T20", "T20", "T20"], points: 180, scored: 180, bust: false },
+    {
+      id: "between games 7",
+      type: "visit",
+      seat: null,
+      beds: ["T20", "T20", "T20"],
+      points: 180,
+      scored: 180,
+      bust: false,
+      worth: { value: 180, unit: "points" },
+    },
   ]);
   assert.deepEqual([clearsMoments(two, three), clearsMoments(three, three), clearsMoments(three, idle(""))], [true, false, false]);
   // States of before the moments, as those of the demo, tell nothing of a game.
@@ -726,7 +737,7 @@ test("a third dart that is taken back ends the film of the 180, and leaves the t
   const [{ state, attributes }] = STATES["a 180 entered as its score"];
   const at = { visit: 9, seat: 1 };
   const dart = (n) => ({ ...at, id: 100 + n, type: "dart", dart: n, bed: "T20", points: 60 });
-  const visit = { ...at, id: 104, type: "visit", dart: 3, beds: ["T20", "T20", "T20"], points: 180, scored: 180, marks: null, bust: false };
+  const visit = { ...at, id: 104, type: "visit", dart: 3, beds: ["T20", "T20", "T20"], points: 180, worth: { value: 180, unit: "points" }, bust: false };
   const give = (...moments) => page.give(board({ state, attributes: { ...attributes, visit_id: 9, moments } }));
   give(dart(1), dart(2));
   give(dart(1), dart(2), dart(3), visit);

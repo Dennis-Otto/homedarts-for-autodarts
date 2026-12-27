@@ -216,12 +216,19 @@ def _restored_visit(saved: object) -> dict[str, Any] | None:
         return None
     if not all(isinstance(name, str) for name in names):
         return None
+    worth = saved.get("worth")
+    known = (
+        isinstance(worth, dict)
+        and type(worth.get("value")) is int
+        and isinstance(worth.get("unit"), str)
+    )
     return {
         "time": time,
         "score": _count(saved.get("score")),
         "darts": _count(saved.get("darts")),
         "segments": list(names),
         **{flag: True for flag in ("manual", "total") if saved.get(flag) is True},
+        **({"worth": worth} if known else {}),
     }
 
 
@@ -481,6 +488,12 @@ class TrainingSession:
                 del self.recent_visits[RECENT_VISITS:]
                 self._last.append(last)
         self._rest([])
+
+    def weigh(self, worth: dict[str, Any] | None) -> None:
+        """What the visit booked last was worth in the game that was played, which its
+        beds don't say: 0 after a bust. None without a game."""
+        if worth is not None:
+            self.recent_visits[0]["worth"] = worth
 
     def _before_commit(self) -> dict[str, Any]:
         """What booking the current visit adds to the session, to take it back."""
