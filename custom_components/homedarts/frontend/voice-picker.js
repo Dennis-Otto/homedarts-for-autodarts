@@ -108,12 +108,16 @@ export function voiceElements(Base) {
         const { name, value, checked, type, dataset } = event.target;
         if (dataset.allow) {
           const given = type === "checkbox" ? checked : type === "radio" ? value === "yes" : value;
-          this._allowed.set(dataset.of, { ...this._allowed.get(dataset.of), [dataset.allow]: given });
+          this._allow(dataset.of, { [dataset.allow]: given });
         }
         if (name === "voice") this._choose(value);
         if (name === "feeling") this._feeling = value;
         // The moods are those of the voice in the list, and the price that of the model.
         this._draw();
+      });
+      // A number that somebody is still typing stays, whatever else comes meanwhile.
+      this.shadowRoot.addEventListener("input", ({ target: { value, dataset } }) => {
+        if (dataset.allow === "limit") this._allow(dataset.of, { limit: value });
       });
     }
 
@@ -357,7 +361,9 @@ export function voiceElements(Base) {
     // a whole voice needs. Nothing answers for them whether it goes on by itself, until they have.
     _allows({ engine, limit, grows, names }, enough) {
       const said = this._allowed.get(engine) ?? {};
-      const asked = String(said.limit ?? limit ?? enough).trim();
+      const typed = String(said.limit ?? limit ?? enough).trim();
+      // Also as people write a thousand: 7.000, 7,000 or 7 000.
+      const asked = /^\d{1,3}([.,\s]\d{3})+$/.test(typed) ? typed.replace(/\D/g, "") : typed;
       // Whoever has a pack of it without new names doesn't get them without a word.
       const known = limit !== null || names || this._packs?.some(({ budget }) => budget?.engine === engine);
       return {
@@ -366,6 +372,10 @@ export function voiceElements(Base) {
         grows: said.grows ?? (limit === null ? null : grows),
         names: said.names ?? (known ? names : true),
       };
+    }
+
+    _allow(engine, said) {
+      this._allowed.set(engine, { ...this._allowed.get(engine), ...said });
     }
 
     // What to send of it, or null while a question is open, which then says so.
@@ -440,7 +450,7 @@ export function voiceElements(Base) {
     _draw() {
       if (!this._hass || !this.isConnected) return;
       const root = this.shadowRoot;
-      const focus = root.activeElement?.dataset.focus;
+      const { dataset: { focus } = {}, selectionStart: from, selectionEnd: to } = root.activeElement ?? {};
       const chosen = [...root.querySelectorAll("select")].map((select) => [select.dataset.focus, select.value]);
       const html = this._html();
       if (html === this._drawn) return;
@@ -450,7 +460,10 @@ export function voiceElements(Base) {
         const select = root.querySelector(`[data-focus="${name}"]`);
         if (select) select.value = value;
       }
-      root.querySelector(`[data-focus="${focus}"]`)?.focus();
+      const active = root.querySelector(`[data-focus="${focus}"]`);
+      active?.focus();
+      // Whoever is typing goes on where they were.
+      if (typeof from === "number") active?.setSelectionRange(from, to);
     }
 
     _html() {
@@ -639,8 +652,8 @@ export function voiceElements(Base) {
       const noAnswer = asks && valid && grows === null;
       const hints = [this._t("voice_limit_hint")];
       if (budget.spent) hints.push(this._t("voice_counted", this._numbers({ spent: budget.spent })));
-      const number = `inputmode="numeric" min="0" step="1" value="${escapeHtml(limit)}"${noNumber ? ' aria-invalid="true"' : ""}`;
-      return `<label class="limit${noNumber ? " open" : ""}"><span>${escapeHtml(this._t("voice_limit"))}</span>${field("limit", "number", number)}</label>
+      const number = `inputmode="numeric" autocomplete="off" value="${escapeHtml(limit)}"${noNumber ? ' aria-invalid="true"' : ""}`;
+      return `<label class="limit${noNumber ? " open" : ""}"><span>${escapeHtml(this._t("voice_limit"))}</span>${field("limit", "text", number)}</label>
         ${noNumber ? wrong("voice_limit_number") : ""}<p>${escapeHtml(hints.join(" "))}</p>
         <fieldset class="feeling${noAnswer ? " open" : ""}"><legend>${escapeHtml(this._t("voice_grow_ask", this._numbers({ limit: valid ? Number(limit) : 0 })))}</legend>
           <div class="chips">${answer(true)}${answer(false)}</div>${noAnswer ? wrong("voice_grow_first") : ""}</fieldset>

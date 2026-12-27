@@ -654,6 +654,33 @@ test("before anything is spent, the settings say how much, and somebody sets the
   });
 });
 
+test("a limit that somebody is typing outlives whatever comes meanwhile", async () => {
+  const { element, press, told } = await picker({ engines: [ELEVEN] });
+  await press("Record a better voice");
+  const typed = () => allow(element, "limit");
+  typed().focus();
+  typed().value = "30";
+  typed().setSelectionRange(1, 2);
+  typed().dispatchEvent(new window.Event("input", { bubbles: true }));
+  const before = typed();
+  told.tell({ pack: "Alan en_GB", state: "recording", done: 5, total: 40 });
+  told.tell({ pack: "Alan en_GB", state: "done", done: 40, total: 40 });
+  await settle();
+  assert.notEqual(typed(), before);
+  assert.equal(typed().value, "30");
+  // As people write it.
+  for (const thousands of ["7.000", "7,000", "7 000"]) {
+    change(typed(), thousands);
+    assert.match($(element, ".engine").textContent, /each month, at most 7,000 characters/);
+    change(typed(), "30");
+  }
+  // Also the place where they were, while the settings only draw something anew.
+  typed().focus();
+  typed().setSelectionRange(1, 2);
+  await press("Listen to ElevenLabs");
+  assert.deepEqual([typed().value, typed().selectionStart, typed().selectionEnd], ["30", 1, 2]);
+});
+
 test("the number before a tap is that of what is still to be recorded", async () => {
   const [brian, ...others] = ELEVEN.voices;
   const left = (model, lively) => ({ ...brian, recorded: { model, characters: { sober: 0, lively, party: 5000 } } });
