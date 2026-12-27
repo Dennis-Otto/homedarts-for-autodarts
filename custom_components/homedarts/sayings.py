@@ -193,9 +193,10 @@ MOMENTS = {
 }
 
 # Of a hundred sayings, how many each moment brings: measured with players of tests/test_sayings.py
-# whose averages go from 25 to 70, over sixty evenings of 120 visits; what the clock, a bot and
-# the first visit bring is a guess. Every other moment brings one or two. A voice pack that is
-# recorded over some months begins with what is heard most.
+# whose averages go from 25 to 70, over sixty evenings of 120 visits, and what the host brings with
+# twelve evenings of twenty legs; what the clock, a bot and the first visit bring is a guess.
+# Every other moment brings one or two. A voice pack that is recorded over some months begins
+# with what is heard most.
 HEARD = {
     "good": 28,
     "host_between": 16,
@@ -215,6 +216,7 @@ HEARD = {
     "wait": 3,
     "host_welcome": 2,
     "host_bye": 2,
+    "host_crowd": 2,
     "bot_good": 3,
     "bot_next": 3,
     "low": 2,

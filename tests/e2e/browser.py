@@ -4427,8 +4427,18 @@ SECONDS_OF = """async (part) => {
 }"""
 
 
-def sayings_of_a_voice(browser: Browser, pack: str) -> None:
-    """A recorded voice has the sayings, too: the browser really plays them."""
+# The lines about who plays whom that name nobody.
+NAMELESS = f"""async () => {{
+  const {{ hass }} = document.querySelector('home-assistant');
+  const asked = {{ type: 'homedarts/sayings', device_id: ({SCOREBOARD_CARDS})()[0]._deviceId, language: 'en' }};
+  const {{ sayings }} = await hass.callWS(asked);
+  return sayings.filter(({{ moment, say }}) => moment === 'host_match' && !say.includes('{{name}}')).map(({{ id }}) => id);
+}}"""
+
+
+def sayings_of_a_voice(browser: Browser, pack: str, entry: str) -> None:
+    """A recorded voice has the sayings, too: the browser really plays them. One with the
+    names of the players is said as a whole by its engine, whose `entry` goes afterwards."""
     page, problems = open_view(
         browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=PLAYED_SOUNDS
     )
@@ -4446,11 +4456,6 @@ def sayings_of_a_voice(browser: Browser, pack: str) -> None:
         CALL_ACTION, ["start_game", {"game": "501", "players": ["Alex", "Sam"]}]
     )
     expect_state([page], {"practice_game": "501"})
-    # A visit without a word first: whoever was missed in the game before would hear of it with
-    # their first dart, and the next dart ends that.
-    page.evaluate(SET_SAYINGS, {"often": "off"})
-    thrown([page], [aimed("S20")] * 3)
-    pulled([page])
     page.evaluate(SET_SAYINGS, {"often": "always"})
     page.locator("homedarts-scoreboard-card .caller-toggle").click()
     # He greets in the voice of the pack as soon as the page knows its sounds; until then the
@@ -4476,7 +4481,25 @@ def sayings_of_a_voice(browser: Browser, pack: str) -> None:
         arg=lasts,
         timeout=15000,
     )
-    page.evaluate(SET_SAYINGS, {"often": "off"})
+    pulled([page])
+    nameless = page.evaluate(NAMELESS)
+    page.evaluate(SET_SAYINGS, {"banned": dict.fromkeys(nameless, True)})
+    page.evaluate(
+        CALL_ACTION, ["start_game", {"game": "301", "players": ["Alex", "Sam"]}]
+    )
+    page.wait_for_function(
+        "() => __sounds.some((url) => url.includes('/homedarts/takes/'))", timeout=20000
+    )
+    (lasts,) = page.evaluate(SECONDS_OF, "/homedarts/takes/")
+    page.wait_for_function(
+        "(lasts) => __played.some((played) => Math.abs(played - lasts) < 0.01)",
+        arg=lasts,
+        timeout=15000,
+    )
+    page.evaluate(REMOVE_VOICE, entry)
+    page.evaluate(
+        SET_SAYINGS, {"often": "off", "banned": dict.fromkeys(nameless, False)}
+    )
     page.evaluate(
         CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
     )
@@ -5373,13 +5396,41 @@ def better_voice(browser: Browser) -> None:
     check(max(loudness) < 1.15 * min(loudness), f"The sounds are as loud as {loudness}")
     # Every call, and the names of the players of the demo.
     check(measured["sounds"] > 500, f"The pack has {measured['sounds']} sounds")
-    page.evaluate(REMOVE_VOICE, entry)
+    names_ahead(page, voice, pack)
     grows(page, voice)
     page.keyboard.press("Escape")
     errors = page_errors(page, [])
     check(not errors, f"Console problems: {errors}")
     page.close()
-    sayings_of_a_voice(browser, pack)
+    sayings_of_a_voice(browser, pack, entry)
+
+
+# Whether a pack has a sound for a name by now.
+KNOWS_NAME = """
+async ([pack, name]) => {
+  const { hass } = document.querySelector('home-assistant');
+  const { sounds } = await hass.callWS({ type: 'homedarts/voice_pack', pack });
+  return name in sounds;
+}
+"""
+
+
+def names_ahead(page: Page, voice: Locator, pack: str) -> None:
+    """A name that somebody types in is there in the recorded voice before anybody plays,
+    and somebody spells it for the voices."""
+    voice.locator("[data-act=toggle]").click()
+    voice.locator("[data-names]").fill("Toni, Siobhan")
+    voice.locator("[data-act=typed]").click()
+    expect(voice.locator("p[role=status]")).to_contain_text("Saved.")
+    spoken = voice.locator('input[data-name="Siobhan"]')
+    spoken.fill("Shiv awn")
+    spoken.press("Tab")
+    voice.locator('[data-act=listen][data-name="Siobhan"]').click()
+    wait_for([page], KNOWS_NAME, [pack, "siobhan"], what="the name in the pack")
+    check(voice.locator(".error").count() == 0, "The names show an error")
+    voice.locator('[data-act=drop][data-name="Toni"]').click()
+    expect(voice.locator('input[data-name="Toni"]')).to_have_count(0)
+    voice.locator("[data-act=toggle]").click()
 
 
 def grows(page: Page, voice: Locator) -> None:

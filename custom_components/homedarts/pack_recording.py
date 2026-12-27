@@ -69,7 +69,9 @@ from .pack_files import (
     remember,
 )
 from .sayings import CHEEK, NICE, OFF
+from .spelling import plain
 from .voice_budget import PausedError, Purse, Why, books
+from .voice_names import spoken_as
 from .voices import (
     async_home,
     pack_name_error,
@@ -96,28 +98,53 @@ class RecordedPackError(Exception):
 
 @dataclass(frozen=True)
 class Names:
-    """The names of players for a pack: how each is written, and its file, by the key of
+    """The names of players for a pack: how a voice says each, and its file, by the key of
     its sound."""
 
-    spelling: dict[str, str]
+    texts: dict[str, str]
     files: dict[str, str]
 
     @classmethod
-    def of(cls, players: Iterable[str]) -> Names:
-        spelling = {name.strip().lower(): name for name in players}
-        return cls(spelling, name_files(spelling.values(), CALLS))
+    def of(cls, players: Iterable[str], spoken: Mapping[str, str]) -> Names:
+        """The names as they are written, or as they are `spoken`, by the key."""
+        names = {name.strip().lower(): name for name in players}
+        said = {key: plain(spoken.get(key, name)) for key, name in names.items()}
+        # Of one without anything to say, there is no sound.
+        texts = {key: text for key, text in said.items() if text}
+        return cls(texts, name_files(texts, CALLS))
 
-    def without(self, sounds: Mapping[str, object]) -> Names:
-        """Those that have no sound yet."""
-        new = {key: file for key, file in self.files.items() if key not in sounds}
-        return Names(self.spelling, new)
+    def only(self, files: Mapping[str, str]) -> Names:
+        return Names(self.texts, dict(files))
+
+    def ours(self, sounds: Mapping[str, object], named: Mapping[str, str]) -> Names:
+        """Those that a recording may say: not one whose sound is there although no
+        recording has it among its names, as somebody has put it there."""
+        return self.only(
+            {
+                key: file
+                for key, file in self.files.items()
+                if key not in sounds or key in named
+            }
+        )
+
+    def without(self, sounds: Mapping[str, object], mark: Mark | None) -> Names:
+        """Those that have no sound yet, or one that says the name otherwise, by what was
+        recorded into each file. A pack of an earlier release doesn't know that: there, a
+        name was said as it is written."""
+        named = (mark and mark.names) or {}
+        heard = mark.spoken if mark else {}
+
+        def new(key: str, file: str) -> bool:
+            said = heard[file].say if file in heard else key
+            return key not in sounds or said.lower() != self.texts[key].lower()
+
+        ours = self.ours(sounds, named).files
+        return self.only({key: file for key, file in ours.items() if new(key, file)})
 
     def calls(self, feeling: Feeling | None) -> list[Call]:
         """What the engine says for them."""
         mood = felt(NAME_MOOD, feeling or Feeling.LIVELY)
-        return [
-            Call(file, self.spelling[key], mood) for key, file in self.files.items()
-        ]
+        return [Call(file, self.texts[key], mood) for key, file in self.files.items()]
 
 
 def _lock(hass: HomeAssistant) -> asyncio.Lock:
@@ -458,10 +485,10 @@ async def async_names(
 ) -> Names:
     """The names that a pack gets with its next recording: those that it lacks, or all of
     them where a `new` recipe asks for them in another way."""
-    names = _ours(Names.of(players), sounds, mark.names or {})
+    names = Names.of(players, spoken_as(hass))
     if new is None or new.asks_like(await _known(hass, voice, mark)):
-        return names.without(sounds)
-    return names
+        return names.without(sounds, mark)
+    return names.ours(sounds, mark.names or {})
 
 
 def price(recipe: Recipe, calls: Iterable[Call]) -> int:
@@ -641,11 +668,11 @@ async def async_record_pack(
             named = before.names if before else None
             names = None
             if players is not None:
-                names = _ours(Names.of(players), sounds, named or {})
+                names = Names.of(players, spoken_as(hass)).ours(sounds, named or {})
                 named = {**(named or {}), **names.files}
                 if not anew and recipe.asks_like(old):
                     # Whoever pays for a name gets it once.
-                    names = names.without(sounds)
+                    names = names.without(sounds, before)
             mark = Mark(
                 voice,
                 named,
@@ -734,7 +761,7 @@ async def async_complete_voice_pack(
             ) or {}
             names = None
             if mark.names is not None and say_names:
-                names = Names.of(players).without(sounds)
+                names = Names.of(players, spoken_as(hass)).without(sounds, mark)
             return await _complete(
                 hass,
                 folder,
@@ -751,19 +778,6 @@ async def async_complete_voice_pack(
             raise
         except (HomeAssistantError, OSError, ValueError) as err:
             raise failed(pack, err) from err
-
-
-def _ours(
-    names: Names, sounds: Mapping[str, object], named: Mapping[str, str]
-) -> Names:
-    """The names that a recording may say: not one whose sound is there although no
-    recording knows it, as somebody has put it there."""
-    files = {
-        key: file
-        for key, file in names.files.items()
-        if key not in sounds or key in named
-    }
-    return Names(names.spelling, files)
 
 
 async def _forget(
@@ -923,7 +937,7 @@ async def _not_own(
     left = {key: file for key, file in names.files.items() if file not in own}
     ours = {key: file for key, file in (mark.names or {}).items() if file not in own}
     spoken = {file: sound for file, sound in mark.spoken.items() if file not in own}
-    return Names(names.spelling, left), replace(mark, names=ours, spoken=spoken)
+    return names.only(left), replace(mark, names=ours, spoken=spoken)
 
 
 def _require_same(hass: HomeAssistant, engine: str, recipe: Recipe) -> None:

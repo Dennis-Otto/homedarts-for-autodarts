@@ -11,6 +11,7 @@ in a voice of a cloud as well: docs/development.md says how to compare them.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 # By the word in lower case. "on" is a word of French, so it counts after "game" alone.
 SPELLINGS = {
@@ -43,6 +44,21 @@ _WORDS = {
     language: re.compile(rf"\b(?:{'|'.join(words)})\b", re.IGNORECASE)
     for language, words in SPELLINGS.items()
 }
+
+
+# What engines take for a stage direction, such as [shouts], or for a tag, such as <break>.
+_MARKS = "[]<>\uff3b\uff3d\uff1c\uff1e"
+
+
+def plain(name: str) -> str:
+    """A name as an engine may get it: whoever types one gives the voice no stage
+    directions with it, and nothing that nobody sees."""
+    seen = [
+        " " if char in _MARKS or char.isspace() else char
+        for char in name
+        if char.isspace() or not unicodedata.category(char).startswith("C")
+    ]
+    return " ".join("".join(seen).split())
 
 
 def spelled(text: str, language: str) -> str:

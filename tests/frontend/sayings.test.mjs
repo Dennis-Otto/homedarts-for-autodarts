@@ -63,7 +63,10 @@ class Context {
     return { file, sampleRate: 1000, length: 500, numberOfChannels: 1, getChannelData: () => [0, 0.5, 0] };
   }
 }
-const file = (url) => ({ ok: true, arrayBuffer: async () => ({ file: String(url).split("/").pop().split("?")[0], slice: (from) => from }) });
+const file = (url) => {
+  const bytes = { file: String(url).split("/").pop().split("?")[0], slice: () => bytes };
+  return { ok: true, arrayBuffer: async () => bytes };
+};
 
 // A page on which nobody has switched the caller on yet.
 function anew() {
@@ -98,15 +101,16 @@ const AS_YOU_WERE = saying(100, "bust", { en: "en_bust_01", de: "de_bust_01" }, 
 const dart = (id) => ({ id, visit: 1, seat: 1, type: "dart", dart: 1, bed: "S5", points: 5 });
 
 // A scoreboard whose caller is on, with the answers of Home Assistant and what it was asked.
-async function scoreboard(config = {}, { pack = null, words = { en: WORDS, de: GERMAN }, refuse = false } = {}) {
+async function scoreboard(config = {}, { pack = null, words = { en: WORDS, de: GERMAN }, refuse = false, take = () => ({ url: null }) } = {}) {
   const asked = [];
   const hass = {
     ...makeHass({ states: { ...READY, ...x01([]) } }),
     fetchWithAuth: async (url) => file(url),
     callWS: async (message) => {
-      if (message.type.includes("saying")) asked.push(message);
+      if (message.type.includes("saying") || message.type.endsWith("take")) asked.push(message);
       if (refuse) throw new Error("away");
       if (message.type === "homedarts/voice_pack") return pack;
+      if (message.type === "homedarts/voice_take") return take();
       if (message.type === "homedarts/sayings") return { language: message.language, settings: {}, sayings: words[message.language] };
       return {};
     },
@@ -394,6 +398,86 @@ test("a voice pack says it in its own voice and language", async () => {
   Context.last.onended();
   await settle();
   card.remove();
+});
+
+// A pack that was recorded here, with the parts of a saying around the name, and what Home Assistant
+// answers when it is asked for the whole sentence.
+const PARTS = Object.fromEntries(["say_en_wait_01_1", "alex"].map((sound) => [sound, [`/media/${sound}.mp3`]]));
+const NAMED = { sounds: PARTS, recorded: true, names: true, language: "en" };
+const YOURS = saying(100, "wait", { en: "en_wait_01" });
+
+test("a saying with a name is one sentence where Home Assistant has it", async () => {
+  const { card, asked, shows } = await scoreboard({}, { pack: NAMED, take: () => ({ url: "/media/take.mp3" }) });
+  await shows(x01([YOURS]));
+  assert.deepEqual(heard, ["take.mp3"]);
+  assert.deepEqual(asked.find(({ type }) => type === "homedarts/voice_take"), { type: "homedarts/voice_take", device_id: card._deviceId, pack: "mine", fact: 100 });
+});
+
+test("without the whole sentence its parts are heard, also where it takes too long or fails", async (t) => {
+  for (const take of [() => ({ url: null }), () => Promise.reject(new Error("away")), () => new Promise(() => {})]) {
+    anew();
+    const { shows } = await scoreboard({}, { pack: NAMED, take });
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    await shows(x01([YOURS]));
+    t.mock.timers.tick(3000);
+    for (let turn = 0; turn < 6; turn += 1) await settle();
+    t.mock.timers.reset();
+    assert.deepEqual(heard.slice(0, 2), ["alex.mp3", "say_en_wait_01_1.mp3"]);
+  }
+});
+
+test("a whole sentence whose file is gone leaves its place to the parts", async () => {
+  const { card, shows } = await scoreboard({}, { pack: NAMED, take: () => ({ url: "/media/gone.mp3" }) });
+  const { fetchWithAuth } = card._hass;
+  card._hass.fetchWithAuth = async (url) => (String(url).includes("gone") ? { ok: false, status: 404 } : fetchWithAuth(url));
+  await shows(x01([YOURS]));
+  assert.deepEqual(heard.slice(0, 2), ["alex.mp3", "say_en_wait_01_1.mp3"]);
+});
+
+test("nobody talks into a film that begins while he waits, and pays for no sentence in one", async () => {
+  let answer;
+  const { asked, shows } = await scoreboard({}, { pack: NAMED, take: () => new Promise((done) => (answer = done)) });
+  await shows(x01([YOURS]));
+  callerVoice.sounded = Date.now() + 1;
+  answer({ url: "/media/take.mp3" });
+  for (let turn = 0; turn < 6; turn += 1) await settle();
+  assert.deepEqual(heard, []);
+  callerVoice.sounded = Infinity;
+  asked.length = 0;
+  await shows(x01([YOURS, { ...YOURS, id: 101 }]));
+  assert.deepEqual(asked, []);
+  assert.deepEqual(heard, []);
+});
+
+test("the whole sentence is on its way while he still says what comes before it", async (t) => {
+  // It needs longer than anybody waits, and is there all the same when its turn comes.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
+  let answer;
+  const { asked, shows } = await scoreboard({}, { pack: { ...NAMED, sounds: { ...PARTS, 140: ["/media/140.mp3"] } }, take: () => new Promise((done) => (answer = done)) });
+  const visit = { id: 90, visit: 0, seat: 1, type: "visit", beds: ["T20", "T20", "S20"], scored: 140, marks: null, bust: false };
+  await shows(x01([visit, YOURS]));
+  assert.deepEqual(heard, ["140.mp3"]);
+  assert.equal(asked.filter(({ type }) => type === "homedarts/voice_take").length, 1);
+  t.mock.timers.setTime(1_003_500);
+  answer({ url: "/media/take.mp3" });
+  await settle();
+  Context.last.onended();
+  for (let turn = 0; turn < 6; turn += 1) {
+    t.mock.timers.tick(400);
+    await settle();
+  }
+  assert.deepEqual(heard.slice(0, 2), ["140.mp3", "take.mp3"]);
+});
+
+test("a sentence that comes after the next dart is not said", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let answer;
+  const { shows } = await scoreboard({}, { pack: NAMED, take: () => new Promise((done) => (answer = done)) });
+  await shows(x01([YOURS]));
+  await shows(x01([YOURS, dart(200)]));
+  answer({ url: "/media/take.mp3" });
+  await settle();
+  assert.equal(heard.includes("take.mp3"), false);
 });
 
 test("what a pack lacks no other voice says: the crowd may clap, and laughs at nobody", async () => {

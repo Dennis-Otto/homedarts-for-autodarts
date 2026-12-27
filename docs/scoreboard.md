@@ -381,7 +381,7 @@ So a free account has the names, all scores and many sayings in the first month,
 
 - **Before anything is spent,** the settings say how many characters are still to be recorded, how many of them fit into the month, and how many your account has left. A voice that is there in part counts only what it lacks. The cheaper model, *Turbo*, counts half.
 - **The limit is a promise.** Every sentence counts before ElevenLabs hears it, also a sample and also one that fails, and what no longer fits is never asked for. The limit holds for ElevenLabs as a whole: for all its voices together, for names, samples, new calls and automations. Its month is that of your account, where ElevenLabs tells it.
-- **Nothing beyond your account.** Recordings also stop at what your account has left, even where your limit is higher and even where your account goes on after that and charges extra. HomeDarts asks ElevenLabs before each recording, and once a minute while it runs. A key without the permission for *User* can't answer that; then your limit alone counts, and the settings say so.
+- **Nothing beyond your account.** Recordings also stop at what your account has left, even where your limit is higher and even where your account goes on after that and charges extra. HomeDarts asks ElevenLabs before each recording, and once a minute while it runs, so credits that you buy count a few minutes later. A key without the permission for *User* can't answer that; then your limit alone counts, and the settings say so.
 - **When the limit or your credits are used up,** what is there stays and speaks, and that is most of a game: the names come first, then the scores and the calls of the great moments, then the sayings, with what you hear most in front. If you said yes, the rest follows by itself, next month or once your account has credits again. If you said no, it waits for a tap.
 - **Changed your mind?** **Limit** beside the voice has all of it: the limit, the monthly recording and the names of new players. It holds from the next sentence on, also while a recording goes on, and with 0, nothing is said any more. **Stop** ends a recording, and what is there stays.
 - **Without a limit,** nothing is recorded in the settings. Samples together with the names of new players then count at most 500 characters a month. Whoever removes ElevenLabs from Home Assistant and adds it again starts without a limit.
@@ -389,6 +389,28 @@ So a free account has the names, all scores and many sayings in the first month,
 - **Voices of the library** of ElevenLabs need a paid plan. The voices that every account has are enough to begin with.
 
 Any other voice on the internet that may cost something, such as one of OpenAI, asks for a limit in the same way. Each provider has its own.
+
+### Names and words
+
+Whoever plays gets a sound for their name as their first game begins. **Names and words**, below the voices, takes names before anybody plays, for people who will come sooner or later and for nicknames:
+
+- **Type them in,** with commas or one per line, or tap a person of Home Assistant or a player who is there already. Every voice that you recorded learns them at once, and every one that you record later knows them from the start. They stay although nobody has a profile with them, until you remove them.
+- **A name sounds wrong?** Write beside it what it sounds like, such as *Shiv awn* for Siobhan, and tap ▶ to hear it in the voice that you chose. Only the voices get this spelling: the scoreboard writes the name as it is.
+- **Names are personal.** The list stays in Home Assistant, and a name goes only to the engines that you chose for your voices. Where a voice may cost something, all of it counts: each new name, each new spelling and each ▶. What stands in square or angle brackets is no stage direction for a voice: it gets a name without them. With a player whom you delete, the name and its spelling go from this list as well.
+
+The caller needn't speak the language of the dashboard: **Language of the caller**, under **Record a better voice**, has voices of every language of HomeDarts, so a German home can have an English caller. A call that such a voice lacks is said by the browser's voice, in the language of the dashboard.
+
+### Sentences with your names in one go
+
+A recorded voice has a sound for every name and for the words around it, so it can say anything at once. You hear where they are glued together. While nobody throws, there is time for more: before a match, between two legs and after the last dart, the engine of the voice says such a sentence as a whole, with your names in the middle of it.
+
+> "Alex against Sam. We've had that one today already!"
+
+- **It never holds you up.** The scoreboard asks for the sentence while the calls before it are still being said, and waits three seconds for it at most, else you hear the recorded parts, as before. The next dart ends either of them.
+- **A voice at home does it by itself.** One that may cost something only does it once you say yes: tick **Say sentences with your names in one go** under **Limit** beside the voice, and say how many characters one evening may have, 2,000 to begin with. They count to the limit of the month, which holds as well. An evening ends at six in the morning.
+- **No sentence is paid twice.** Each is kept in the folder `homedarts/takes` of the media folder and is there at once the next time. It goes after 30 days in which nobody has heard it, and with the profile of a player whose name is in it; one with the name of a guest who never finished a leg stays for this evening. It never becomes part of the voice pack, so a pack that you share has nothing of your evenings in it.
+- **Is the engine off or slow?** After three sentences in a row that didn't come in time, nobody waits for it any more, and the recorded parts speak at once. Every ten minutes, it says one sentence to show whether it is quicker by now. What came too late is kept for the next time.
+- **Is the media folder full?** Then no engine is asked, as nobody should pay for what can't be kept, and the line of the voice in the settings says so.
 
 ### Voice packs
 

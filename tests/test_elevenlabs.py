@@ -643,7 +643,7 @@ async def test_a_limit_can_be_changed_later(
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
     known = {name: listed["budget"][name] for name in ("spent", "missing")}
     assert known["spent"] <= 700 < known["missing"]
-    assert listed["budget"] == allows(700) | {"engine": ELEVEN} | known
+    assert listed["budget"] == allows(700) | {"engine": ELEVEN, "show": 0} | known
     asked = len(client.asked)
     change = {"language": "de", "pack": PACK}
     more = allows(1_000, grows=True, names=False)

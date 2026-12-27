@@ -381,7 +381,7 @@ Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und viele 
 
 - **Bevor etwas verbraucht wird,** sagen die Einstellungen, wie viele Zeichen noch aufzunehmen sind, wie viele davon in den Monat passen und wie viele dein Konto noch hat. Eine Stimme, die zum Teil schon da ist, zählt nur, was ihr fehlt. Das günstigere Modell, *Turbo*, zählt die Hälfte.
 - **Das Limit ist ein Versprechen.** Jeder Satz zählt, bevor ElevenLabs ihn hört, auch eine Hörprobe und auch einer, der misslingt, und was nicht mehr hineinpasst, wird nie angefragt. Das Limit gilt für ElevenLabs als Ganzes: für alle seine Stimmen zusammen, für Namen, Hörproben, neue Ansagen und Automationen. Sein Monat ist der deines Kontos, wo ElevenLabs ihn nennt.
-- **Nie mehr, als dein Konto hat.** Aufgenommen wird auch nur, was dein Konto noch hat, selbst wenn dein Limit höher ist und selbst wenn dein Konto danach weiterläuft und extra kostet. HomeDarts fragt ElevenLabs vor jeder Aufnahme danach und währenddessen jede Minute. Ein Schlüssel ohne das Recht für *User* kann das nicht beantworten; dann zählt nur dein Limit, und die Einstellungen sagen das.
+- **Nie mehr, als dein Konto hat.** Aufgenommen wird auch nur, was dein Konto noch hat, selbst wenn dein Limit höher ist und selbst wenn dein Konto danach weiterläuft und extra kostet. HomeDarts fragt ElevenLabs vor jeder Aufnahme danach und währenddessen jede Minute; gekauftes Guthaben zählt also ein paar Minuten später. Ein Schlüssel ohne das Recht für *User* kann das nicht beantworten; dann zählt nur dein Limit, und die Einstellungen sagen das.
 - **Ist das Limit oder dein Guthaben aufgebraucht,** bleibt, was da ist, und spricht. Das ist das meiste eines Spiels: Zuerst kommen die Namen, dann die Punkte und die Ansagen der großen Momente, dann die Sprüche, die du am häufigsten hörst, vor den seltenen. Hast du ja gesagt, kommt der Rest von selbst, nächsten Monat oder sobald dein Konto wieder Guthaben hat. Hast du nein gesagt, wartet er auf einen Tipp.
 - **Anders überlegt?** **Limit** neben der Stimme hat alles davon: das Limit, das Aufnehmen jeden Monat und die Namen neuer Spieler. Es gilt ab dem nächsten Satz, auch während einer Aufnahme, und mit 0 wird nichts mehr gesagt. **Anhalten** beendet eine Aufnahme, und was da ist, bleibt.
 - **Ohne Limit** wird in den Einstellungen nichts aufgenommen. Hörproben und die Namen neuer Spieler zählen dann zusammen höchstens 500 Zeichen im Monat. Wer ElevenLabs aus Home Assistant entfernt und neu hinzufügt, fängt ohne Limit an.
@@ -389,6 +389,28 @@ Ein kostenloses Konto hat also im ersten Monat die Namen, alle Punkte und viele 
 - **Stimmen aus der Bibliothek** von ElevenLabs brauchen ein bezahltes Abo. Die Stimmen, die jedes Konto hat, reichen für den Anfang.
 
 Jede andere Stimme im Internet, die etwas kosten kann, etwa eine von OpenAI, fragt genauso nach einem Limit. Jeder Anbieter hat sein eigenes.
+
+### Namen und Wörter
+
+Wer spielt, bekommt mit seinem ersten Spiel einen Sound für den Namen. **Namen und Wörter**, unter den Stimmen, nimmt Namen schon vorher, für Leute, die irgendwann mitspielen, und für Spitznamen:
+
+- **Tippe sie ein,** mit Komma oder jeden in einer Zeile, oder tippe auf eine Person von Home Assistant oder einen Spieler, den es schon gibt. Jede Stimme, die du aufgenommen hast, lernt sie sofort, und jede, die du später aufnimmst, kennt sie von Anfang an. Sie bleiben, obwohl niemand ein Profil mit ihnen hat, bis du sie entfernst.
+- **Ein Name klingt falsch?** Schreib daneben, wie er sich anhört, etwa *Schiwohn* für Siobhan, und tippe auf ▶, um ihn in der gewählten Stimme zu hören. Nur die Stimmen bekommen diese Schreibweise: Die Anzeigetafel schreibt den Namen, wie er ist.
+- **Namen sind persönlich.** Die Liste bleibt in Home Assistant, und ein Name geht nur an die Sprachausgaben, die du für deine Stimmen gewählt hast. Kann eine Stimme etwas kosten, zählt alles davon: jeder neue Name, jede neue Schreibweise und jedes ▶. Was in eckigen oder spitzen Klammern steht, ist für keine Stimme eine Regieanweisung: Sie bekommt einen Namen ohne die Klammern. Mit einem Spieler, den du löschst, verschwinden der Name und seine Schreibweise auch aus dieser Liste.
+
+Der Caller muss nicht die Sprache des Dashboards sprechen: **Sprache des Callers**, unter **Bessere Stimme aufnehmen**, hat Stimmen in jeder Sprache von HomeDarts, sodass auch hier ein englischer Caller rufen kann. Eine Ansage, die einer solchen Stimme fehlt, sagt die Stimme des Browsers in der Sprache des Dashboards.
+
+### Sätze mit euren Namen am Stück
+
+Eine aufgenommene Stimme hat für jeden Namen einen Sound und für die Worte drumherum weitere, damit sie alles sofort sagen kann. Man hört, wo sie zusammengeklebt sind. Solange niemand wirft, ist Zeit für mehr: Vor einem Match, zwischen zwei Legs und nach dem letzten Dart spricht die Engine der Stimme so einen Satz als Ganzes, mit euren Namen mittendrin.
+
+> „Alex gegen Sam. Das hatten wir heute schon einmal!“
+
+- **Es hält euch nie auf.** Die Anzeigetafel fragt nach dem Satz, während die Ansagen davor noch laufen, und wartet höchstens drei Sekunden darauf, sonst hörst du wie bisher die aufgenommenen Teile. Der nächste Dart beendet beides.
+- **Eine Stimme zu Hause macht das von selbst.** Eine, die etwas kosten kann, macht es erst, wenn du ja sagst: Hake unter **Limit** neben der Stimme **Sätze mit euren Namen am Stück sprechen** an und gib an, wie viele Zeichen ein Abend haben darf, am Anfang 2.000. Sie zählen zum Limit des Monats, das ebenso gilt. Ein Abend endet um sechs Uhr morgens.
+- **Kein Satz wird zweimal bezahlt.** Jeder bleibt im Ordner `homedarts/takes` des Medienordners und ist beim nächsten Mal sofort da. Er verschwindet, wenn ihn 30 Tage niemand gehört hat, und mit dem Profil eines Spielers, dessen Name darin vorkommt; einer mit dem Namen eines Gasts, der nie ein Leg beendet hat, bleibt für diesen Abend. Teil des Voice-Packs wird er nie, also steckt in einem Pack, das du weitergibst, nichts von euren Abenden.
+- **Ist die Engine aus oder langsam?** Nach drei Sätzen hintereinander, die nicht rechtzeitig kamen, wartet niemand mehr auf sie, und die aufgenommenen Teile sprechen sofort. Alle zehn Minuten spricht sie einen Satz und zeigt so, ob sie inzwischen schneller ist. Was zu spät kam, bleibt für das nächste Mal.
+- **Ist der Medienordner voll?** Dann wird keine Engine gefragt, denn niemand soll für etwas bezahlen, das sich nicht aufheben lässt, und die Zeile der Stimme in den Einstellungen sagt es.
 
 ### Voice-Packs
 

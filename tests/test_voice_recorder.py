@@ -5,6 +5,7 @@ import asyncio
 import base64
 import json
 from collections import Counter
+from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -204,7 +205,7 @@ async def test_the_settings_show_the_engines_and_their_voices(
     british = {"language": "en_GB", "moods": [], "announcer": False}
     free = {"costs": False, "characters": None, "account": None, "more": None}
     free |= {"budget": None}
-    unlimited = {"limit": None, "spent": 0, "grows": False, "names": False}
+    unlimited = {"limit": None, "spent": 0, "grows": False, "names": False, "show": 0}
     characters = answer["result"]["engines"][2]["characters"]
     assert answer["result"]["engines"] == [
         {
@@ -293,7 +294,7 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     assert answer["result"]["language"] == "en"
     assert answer["result"]["recorded"] is True
     assert answer["result"]["sounds"]["j. r."][0].endswith(f"/{odd}.mp3")
-    complete = {"missing": 0, "own": 0, "budget": None}
+    complete = {"missing": 0, "own": 0, "budget": None, "refused": False}
     assert (await ask(client, "voice_packs"))["result"] == {
         "packs": [
             {"pack": PACK, "sounds": total, "recorded": True} | complete,
@@ -610,11 +611,17 @@ async def test_a_name_comes_as_soon_as_its_player_takes_part(
     await board.local.async_play(0)
     await spoken(hass)
     assert (pack / "anatoli.mp3").is_file()
-    # Somebody who has only looked in goes with the game.
+    # Somebody who has only looked in stays for the evening.
     await board.local.async_set_player_name(0, "Kim")
     await board.local.async_play(501)
     await spoken(hass)
     assert (pack / "kim.mp3").is_file()
+    await board.local.async_play(0)
+    await spoken(hass)
+    assert (pack / "kim.mp3").is_file()
+    hass.data[voice_recorder.KEEPING].day -= timedelta(days=1)
+    await board.local.async_set_player_name(0, "Alex")
+    await board.local.async_play(501)
     await board.local.async_play(0)
     await spoken(hass)
     assert not (pack / "kim.mp3").exists()

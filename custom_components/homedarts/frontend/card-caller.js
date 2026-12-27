@@ -30,6 +30,7 @@ import {
   hushCrowd,
   loadAhead,
   loadReactions,
+  loadSound,
   nextSound,
   playCall,
   react,
@@ -55,6 +56,8 @@ const VOICE_AGAIN = 60_000;
 // How long the first call with the name of a new player waits for its sound, in milliseconds:
 // Home Assistant records it as the game begins. A dart ends the wait as it ends the call.
 const NAME_WAIT = 1500;
+// And how long a saying waits for its sentence in one go: nobody throws then.
+const TAKE_WAIT = 3000;
 // How long the crowd is alone before the caller speaks, and how long the thumb stays that bans what
 // he said, in milliseconds.
 const CROWD_AHEAD = 500;
@@ -93,6 +96,13 @@ export const CALLER_CSS = `
     flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; font: inherit; font-size: 1.4em; cursor: pointer; color: inherit; background: none;
   }
 `;
+
+// What comes in time, null for what doesn't.
+function orNothing(coming, wait = TAKE_WAIT) {
+  let late;
+  const waits = new Promise((done) => (late = setTimeout(done, wait, null)));
+  return Promise.race([coming, waits]).finally(() => clearTimeout(late));
+}
 
 export class CardCaller {
   constructor(card) {
@@ -424,9 +434,12 @@ export class CardCaller {
     }
     const plays = ({ begun, mode, darts }) => [begun, mode, mode === "idle" && darts > 0].join();
     if (previous && plays(previous) !== plays(current)) this.ahead();
+    const fresh = unsaid(board, this.card._hass.states, calls);
+    // The sentence in one go is on its way while he still says what comes before it.
+    if (fresh.includes(saying)) Object.assign(saying, { take: this.take(saying), told: Date.now() });
     callerTurns.follow(board, current, {
       news,
-      calls: this.staged(unsaid(board, this.card._hass.states, calls), current),
+      calls: this.staged(fresh, current),
       say: (call) => this.say(call),
     });
   }
@@ -497,42 +510,69 @@ export class CardCaller {
     if (ASKING.includes(told.moment) && (this.card._pick || this.card._lobby)) return null;
     const kind = OPENING.includes(told.moment) ? "opening" : "saying";
     const nameOf = (seat) => seats.find(({ player }) => player === seat)?.name ?? "";
-    return { kind, say: told.say, who: { name: nameOf(told.seat), other: nameOf(told.other), ...told.places } };
+    return { kind, say: told.say, who: { name: nameOf(told.seat), other: nameOf(told.other), ...told.places }, fact: told.id };
   }
 
   // Says something besides the numbers, with the crowd. Nothing where a film or a skin has sounds of
   // its own for the moment. A pack says it in its own voice or not at all: then the crowd may still
   // clap for a throw, but nobody laughs or groans at a player without a joke, and nothing that the
   // host says is anything without his words.
-  async aside({ say, who }) {
+  async aside({ say, who, take: coming, told }) {
     const { voice, volume } = this;
     const { context } = callerAudio;
     const { round } = callerVoice;
-    const { _hass: hass, _deviceId: device } = this.card;
-    // The words of the language that the pack speaks, or the browser's voice.
-    const speaks = voice?.language ?? language(hass);
-    const saying = (await sayingBook(hass, device, speaks)).get(say[speaks]);
-    if (!saying || round !== callerVoice.round || callerVoice.sounded >= this.landed) return;
+    // A film may begin while he waits, also for the crowd: he doesn't talk into it.
+    const over = () => round !== callerVoice.round || callerVoice.sounded >= this.landed;
+    const saying = await this.sentence(say);
+    if (!saying || over()) return;
     const reacts = this.config.call_sounds && (saying.crowd !== "laugh" || Math.random() < LAUGHS);
     const sounds = voice && context ? sayingSounds(saying, who) : [];
-    const spoken = sounds.every((sound) => voice?.sounds.has(sound));
+    // Nobody waits longer than that since it was told.
+    const take = await orNothing(coming, Math.max(0, told + TAKE_WAIT - Date.now()));
+    if (over()) return;
+    const spoken = take || sounds.every((sound) => voice?.sounds.has(sound));
     const claps = saying.crowd === "applause" && !saying.moment.startsWith("host_");
     const crowd = reacts && (spoken || claps) ? saying.crowd : null;
     const first = CROWD_FIRST.includes(crowd);
     if (first) {
       react(crowd, volume);
       await new Promise((done) => setTimeout(done, CROWD_AHEAD));
-      if (round !== callerVoice.round) return;
+      if (over()) return;
     }
     if (spoken) {
       this.offer(saying);
       const words = sayingWords(saying, who);
       const { volume: level = 1, ...tone } = TONES[saying.mood];
-      const plan = sounds.map((sound) => ({ url: soundUrl(voice.sounds.get(sound)) }));
+      const plan = take ? [{ url: take }] : sounds.map((sound) => ({ url: soundUrl(voice.sounds.get(sound)) }));
       const how = { round, lang: this.lang, fetch: this.fetch, context, even: voice?.recorded, volume };
       await (sounds.length ? playCall(plan, "", how) : sayWords(words, this.lang, volume * level, tone));
     }
     if (crowd && !first && round === callerVoice.round) react(crowd, volume);
+  }
+
+  // A saying in the language that the pack speaks, or the browser's voice.
+  async sentence(say) {
+    const { _hass: hass, _deviceId: device } = this.card;
+    const speaks = this.voice?.language ?? language(hass);
+    return (await sayingBook(hass, device, speaks)).get(say[speaks]);
+  }
+
+  // The address of a saying as one sentence, where a name would stand between its parts. Home
+  // Assistant has said it now or keeps it from another evening, and its sound is here already; null
+  // where there is none, and then the parts speak.
+  async take({ say, who, fact }) {
+    const { voice, pack } = this;
+    const { context } = callerAudio;
+    const { _hass: hass, _deviceId: device_id } = this.card;
+    try {
+      const saying = voice?.names && context && (await this.sentence(say));
+      if (!saying || sayingSounds(saying, who).length < 2 || callerVoice.sounded >= this.landed) return null;
+      const { url } = await hass.callWS({ type: "homedarts/voice_take", device_id, pack, fact });
+      if (url) await loadSound(url, this.fetch, context);
+      return url;
+    } catch {
+      return null;
+    }
   }
 
   // The thumb that bans a saying shows for a while, or no longer.

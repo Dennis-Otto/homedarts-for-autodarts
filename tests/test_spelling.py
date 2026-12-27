@@ -8,7 +8,7 @@ import pytest
 
 from custom_components.homedarts import spelling
 from custom_components.homedarts.const import LANGUAGES
-from custom_components.homedarts.spelling import SPELLINGS, spelled
+from custom_components.homedarts.spelling import SPELLINGS, plain, spelled
 
 INTEGRATION = Path(spelling.__file__).parent
 
@@ -31,6 +31,22 @@ INTEGRATION = Path(spelling.__file__).parent
 )
 def test_the_english_words_sound_english(language, text, said):
     assert spelled(text, language) == said
+
+
+@pytest.mark.parametrize(
+    ("name", "said"),
+    [
+        ("J. R. O'Neill-Süß", "J. R. O'Neill-Süß"),
+        ("[shouts] Sam", "shouts Sam"),
+        ('Kim<break time="5s"/>', 'Kim break time="5s"/'),
+        ("\uff3bshouts\uff3d \uff1cSam\uff1e", "shouts Sam"),
+        # What nobody sees: a bell, a space without a width and a change of direction.
+        ("A\x07l\u200be\u202ex\n Kim", "Alex Kim"),
+        ("<[]>", ""),
+    ],
+)
+def test_a_name_has_nothing_that_an_engine_obeys(name, said):
+    assert plain(name) == said
 
 
 @pytest.mark.parametrize("language", sorted(SPELLINGS))

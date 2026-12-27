@@ -43,7 +43,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .calls import Caller
-from .const import CONF_PLANS, DOMAIN, event_signal
+from .const import CONF_PLANS, DOMAIN, PLAYER_DELETED, event_signal
 from .errors import ActionRefused
 from .games import Announcement, BoardGames, Event
 from .listeners import heard
@@ -612,6 +612,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         with refusals():
             deleted = self.games.delete_player(name)
         if deleted:
+            # The voices forget the name with the others, see voice_recorder.py.
+            async_dispatcher_send(self.hass, PLAYER_DELETED, name)
             await self._async_changed()
         return deleted
 
