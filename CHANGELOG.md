@@ -4,6 +4,13 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.29.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.28.0...v2.29.0) (2026-12-27)
+
+### Features
+
+- **Whole sentences for those who play often: with a voice that ElevenLabs switches off on December 31, 2026, record them before that day.** After it, nothing new comes in that voice, and what is recorded goes on speaking. So "Alex, you require 40" comes in one go, without a seam. Tap **Whole sentences** beside a recorded voice, choose for whom and how many, and see what that costs before you say yes, and how much of it still fits by then.
+- **They cost what you have seen, and once.** They are recorded while nobody plays, within your limit. Calls and names that the voice still lacks go first, and there is always room for the names of four new guests. A sentence that fails holds up no other one, and one that is recorded stays and speaks, also after an update that words it otherwise.
+
 ## [2.28.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.27.0...v2.28.0) (2026-12-27)
 
 ### Features
