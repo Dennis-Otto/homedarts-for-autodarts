@@ -17,7 +17,9 @@ const TRY = 10000;
 const SURPRISE = 5000;
 // A tap on the volume is heard once nobody taps any more.
 const HEARD = 500;
-const FIELDS = { voice: "ha-form-homedarts_voice", sayings: "ha-form-homedarts_sayings", speakers: "ha-form-homedarts_speaker" };
+const FIELDS = { voice: "ha-form-homedarts_voice", second: "ha-form-homedarts_second", sayings: "ha-form-homedarts_sayings", speakers: "ha-form-homedarts_speaker" };
+// What costs money, or concerns the speakers of the home, is for administrators, whatever everybody may change.
+const FOR_ADMINS = ["second", "speakers"];
 const NOTHING = { mood: null, options: {}, everybody: true };
 
 const stepped = (volume, step) => Math.min(100, Math.max(LOWEST, volume + Number(step)));
@@ -149,7 +151,7 @@ export class SoundSheet {
   }
 
   get volume() {
-    return Math.round(this.card._caller.volume * 100);
+    return Math.round(this.card._caller.level * 100);
   }
 
   // The music of the look: whether this screen can play it, what holds for it, and whether one hears it now.
@@ -195,9 +197,21 @@ export class SoundSheet {
     return told.muted ? this.t("sound_speakers_off", { names }) : this.html(names);
   }
 
+  // Whether he says nothing besides the numbers, and so talks to nobody either.
+  get terse() {
+    const { often = "off" } = this.household.sayings ?? {};
+    return often === "off" || this.lasting().call_sayings === false;
+  }
+
+  // Who answers the host, as far as this screen knows the voice.
+  secondWords() {
+    const { answers } = this.card._caller;
+    return this.t(answers && this.recorded ? `second_says_${answers}` : "second_row");
+  }
+
   sayingsWords() {
-    const { often, cheek, children } = this.household.sayings ?? {};
-    if (!often || often === "off" || this.lasting().call_sayings === false) return this.t("sayings_off");
+    if (this.terse) return this.t("sayings_off");
+    const { often, cheek, children } = this.household.sayings;
     return `${this.t(`sayings_${children ? "nice" : cheek}`)} · ${this.t(`sayings_${often}`)}`;
   }
 
@@ -317,8 +331,8 @@ export class SoundSheet {
   // just come.
   get news() {
     const { admin, household, rules, sounds, speaks, tuneful } = this;
-    const { gone, slow, told: { chosen, names, muted, on } } = this.card._caller;
-    return JSON.stringify([admin, household, speaks, tuneful, sounds, gone, slow, chosen, names, muted, on, rules.board]);
+    const { answers, gone, slow, told: { chosen, names, muted, on } } = this.card._caller;
+    return JSON.stringify([admin, household, speaks, tuneful, sounds, answers, gone, slow, chosen, names, muted, on, rules.board]);
   }
 
   // The card has news, or the speakers of the board: only some of it changes this page.
@@ -334,8 +348,7 @@ export class SoundSheet {
     // Somebody has a hand on what is here. What they choose wins over what came meanwhile.
     if (this.card._hand.waits(this.draw)) return;
     const { title, draw, wide } = SOUND_PAGES[this.page];
-    // The speakers of the home are for administrators, whatever everybody may change.
-    if (this.page !== "home" && !(this.page === "speakers" ? this.admin : this.may)) {
+    if (this.page !== "home" && !(FOR_ADMINS.includes(this.page) ? this.admin : this.may)) {
       this.open("home");
       return;
     }
@@ -377,7 +390,7 @@ export class SoundSheet {
     if (!FIELDS[this.page]) return null;
     const field = (this.fields[this.page] ??= document.createElement(FIELDS[this.page]));
     const { caller_voice: pack } = this.lasting();
-    if (this.page === "voice") field.data = pack;
+    if (["voice", "second"].includes(this.page)) field.data = pack;
     field.context = { device: this.card._deviceId, pack };
     field.hass = this.card._hass;
     return field;

@@ -20,13 +20,14 @@ from custom_components.homedarts.evening import Seat, Share
 from custom_components.homedarts.facts import CALLED
 from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.memory import MEMORIES
-from custom_components.homedarts.pack_recording import _cheek
+from custom_components.homedarts.pack_recording import cheek_of
 from custom_components.homedarts.sayings import (
     ALWAYS,
     BEHIND,
     CHEEK,
     CHEEKY,
     CHILDREN,
+    EVERY,
     FOLDER,
     HEARD,
     HOST,
@@ -41,6 +42,7 @@ from custom_components.homedarts.sayings import (
     RARELY,
     SAYINGS,
     SOMETIMES,
+    TALKS,
     UNFILTERED,
     Settings,
     Tale,
@@ -133,7 +135,8 @@ def test_the_words_of_a_language_can_be_said(language):
 
 
 def test_no_identifier_is_given_twice():
-    assert len(IDS) == sum(len(some) for some in WORDS.values())
+    assert len(EVERY) == sum(len(some) for some in WORDS.values())
+    assert EVERY.keys() | TALKS.keys() == IDS and not EVERY.keys() & TALKS.keys()
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
@@ -497,6 +500,24 @@ def test_a_match_that_the_last_round_decides():
     quietly(evening, TON)
     evening.throw("S20 S5 S1")
     assert [fact["moment"] for fact in evening.facts()] == ["twenty_six"]
+
+
+def test_a_visit_that_the_last_round_ends_counts_for_the_evening():
+    """He has spoken of the 26 before anybody knew that it ends the leg, so the next one
+    is the second of the evening, and the host has counted both."""
+    evening = Evening("501", legs_to_win=2, max_rounds=1)
+    quietly(evening, TON)
+    evening.throw("S20 S5 S1")
+    share = evening.game.evening
+    assert share.together.moments["twenty_six"] == 1
+    assert share.of(Seat(2, "Sam")).moments["twenty_six"] == 1
+    # And the leg is one all the same.
+    assert share.together.moments["leg"] == 1
+    # A leg that a dart wins is no other visit.
+    evening = Evening("101", legs_to_win=2)
+    quietly(evening, "T20 S1 S14", LOW)
+    evening.throw("S20 S2 D2")
+    assert "twenty_six" not in evening.game.evening.together.moments
 
 
 def test_a_draw_is_nobodys_moment():
@@ -1830,19 +1851,19 @@ async def test_a_board_that_comes_later_knows_what_nobody_wants_to_hear(
 
 
 async def test_a_pack_has_the_sayings_that_some_board_wants(hass, aioclient_mock):
-    assert _cheek(hass) is None
+    assert cheek_of(hass) is None
     here = (await setup_local(hass, aioclient_mock)).runtime_data.local
     there = (await setup_manual(hass)).runtime_data.local
-    assert _cheek(hass) == NICE
+    assert cheek_of(hass) == NICE
     await here.async_set_sayings(cheek=UNFILTERED)
-    assert _cheek(hass) == UNFILTERED
+    assert cheek_of(hass) == UNFILTERED
     await here.async_set_sayings(children=True)
-    assert _cheek(hass) == NICE
+    assert cheek_of(hass) == NICE
     await there.async_set_sayings(cheek=CHEEKY)
-    assert _cheek(hass) == CHEEKY
+    assert cheek_of(hass) == CHEEKY
     for one in (here, there):
         await one.async_set_sayings(often=OFF)
-    assert _cheek(hass) is None
+    assert cheek_of(hass) is None
 
 
 async def test_a_thumb_takes_the_saying_from_every_screen(hass, aioclient_mock):

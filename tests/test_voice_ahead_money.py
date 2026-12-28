@@ -9,6 +9,7 @@ import pytest
 from homeassistant.util import dt as dt_util
 
 from custom_components.homedarts import voice_recorder
+from custom_components.homedarts.elevenlabs import PRICES, TOOK, async_account
 from custom_components.homedarts.pack_files import MARK
 from custom_components.homedarts.voice_ahead import AHEAD, STORAGE_KEY, ahead
 from custom_components.homedarts.voice_budget import Refusal, books
@@ -163,9 +164,8 @@ async def test_without_credits_for_a_sentence_a_name_still_comes(
     assert not any("brauchst" in text for text in client.texts)
     freezer.tick(timedelta(hours=13))
     await again(hass)
-    # The one that failed has counted as well, so that much is missing in the end.
-    some = await there(page)
-    assert some["done"] > OFTEN - 3 and some["done"] + some["failed"] == OFTEN
+    # The one that failed has cost nothing, so none is missing in the end.
+    assert await there(page) == {"done": OFTEN, "total": OFTEN}
 
 
 async def test_the_account_keeps_room_for_a_name_as_the_limit_does(
@@ -234,9 +234,11 @@ async def test_a_voice_that_gets_dearer_waits_for_another_yes(
     freezer.move_to("2027-01-20 12:00:00+00:00")
     await books(hass).async_allow(ELEVEN, limit=20_000)
     client.asked.clear()
-    # While nobody tells the price, nobody is asked for anything either.
+    # While nobody tells the price, nobody is asked for anything either, such as after a
+    # restart, which forgets what its answers have said.
     keeps(client)
     answers(client)
+    del hass.data[TOOK]
     await again(hass)
     assert client.asked == []
     assert await there(page) == {"done": some, "total": OFTEN}
@@ -266,8 +268,9 @@ async def test_an_account_that_does_not_answer_makes_nothing_dearer(
     client,  # noqa: F811
     freezer,
 ):
-    """The cheap model costs less here than what we would guess. While nobody tells that,
-    nothing is recorded, and nobody hears that it costs more."""
+    """The cheap model costs less here than what we would guess: it counts with what the
+    account has told last. After a restart nobody knows that, so nothing is recorded, and
+    nobody hears that it costs more."""
     page = await hass_ws_client(hass)
     turbo = VOICE | {"model": "eleven_v4_turbo"}
     await record(hass, page, voice=turbo, budget=allows(20_000))
@@ -277,12 +280,15 @@ async def test_an_account_that_does_not_answer_makes_nothing_dearer(
     client.asked.clear()
     client.told = None
     client.heads = lambda text: {"character-cost": str(round(len(text) * 0.4))}
+    del hass.data[PRICES]
     freezer.tick(timedelta(minutes=5))
     await board.local.async_play(0)
     await again(hass)
     assert client.asked == []
     assert await there(page) == {"done": 0, "total": OFTEN}
     client.told = models
+    await async_account(hass, ELEVEN)
+    client.told = None
     freezer.tick(timedelta(minutes=5))
     await again(hass)
     assert await there(page) == {"done": OFTEN, "total": OFTEN}
@@ -301,6 +307,9 @@ async def test_without_a_price_the_page_says_so(
     assert (await offer(page))["costs"]["sure"] is True
     keeps(client)
     answers(client)
+    # Its answers have told it, until a restart.
+    assert (await offer(page))["costs"]["sure"] is True
+    del hass.data[TOOK]
     costs = (await offer(page))["costs"]
     # The names of guests keep the room of a dear one, as they do before the sentences.
     assert (costs["sure"], costs["guests"]) == (False, 10 * FREE)

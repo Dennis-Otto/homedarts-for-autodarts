@@ -8,6 +8,13 @@ const WORDS_OF_SOUND = {
   sound_back: ["Back", "Zurück", "Atrás", "Retour", "Terug"],
   sound_close: ["Close", "Schließen", "Cerrar", "Fermer", "Sluiten"],
   sound_here: ["This screen", "Dieser Bildschirm", "Esta pantalla", "Cet écran", "Dit scherm"],
+  sound_night: [
+    "It is a quiet hour: this screen is softer now, and nothing flashes.",
+    "Es ist Ruhezeit: Dieser Bildschirm ist jetzt leiser und blitzt nicht.",
+    "Es hora de silencio: esta pantalla suena ahora más bajo y no destella.",
+    "C'est une heure calme\u00a0: cet écran est moins fort et rien ne clignote.",
+    "Het is een stil uur: dit scherm is nu zachter en er flitst niets.",
+  ],
   sound_caller_on: ["Caller is on", "Caller ist an", "Locutor activado", "Annonceur activé", "Caller staat aan"],
   sound_caller_off: ["Caller is off", "Caller ist aus", "Locutor desactivado", "Annonceur désactivé", "Caller staat uit"],
   sound_softer: ["Quieter", "Leiser", "Más bajo", "Moins fort", "Zachter"],

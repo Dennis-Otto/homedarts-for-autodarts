@@ -13,6 +13,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { boom, button, drumroll, joy, march, tight } from "./band.mjs";
+import { birthday } from "./birthday.mjs";
 import { BEAT, heart, PAUSE } from "../../custom_components/homedarts/frontend/show/heart.js";
 import { master, RATE, Track } from "./dsp.mjs";
 import { anthem, shuffle, triumph } from "./victory.mjs";
@@ -42,6 +43,8 @@ export const SOUNDS = {
   triumph: { make: triumph, level: -17, rate: 80 },
   shuffle: { make: shuffle, level: -17, rate: 80 },
   anthem: { make: anthem, level: -17, rate: 80 },
+  // For whoever has a birthday, before the match.
+  birthday: { make: birthday, level: -17, rate: 80 },
   // The walk-on of the players. The hit and the crowd come together, as loud as the voice before them.
   march: { make: march, level: -21, rate: 64, loop: true },
   roll: { make: drumroll, level: -19, rate: 64 },

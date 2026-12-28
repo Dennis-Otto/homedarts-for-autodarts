@@ -29,6 +29,8 @@ test("what a skin says wrong is told to its author, with the word that was meant
   for (const [parts, words] of [
     [{ scene: {} }, /^HomeDarts: the skin Test 1\.0: scene is no part of a skin, did you mean scenes\?$/],
     [{ blinkenlights: 1 }, /blinkenlights is no part of a skin$/],
+    [{ draws: "meter" }, null],
+    [{ draws: ["meter", "board"] }, /draws takes meter, not "board"$/],
     [{ scenes: { lobby: 1 } }, /scenes\.lobby is no scene of this HomeDarts$/],
     [{ scenes: { games: 1 } }, /scenes\.games is no scene of this HomeDarts, did you mean game\?/],
     [{ name: undefined }, null],

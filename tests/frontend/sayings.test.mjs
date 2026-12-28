@@ -6,7 +6,7 @@ import { beforeEach, test } from "node:test";
 
 import { $, loadCards, makeHass, mount, READY, settle, update, window } from "./dom.mjs";
 
-const { BREATH, callerAudio, CallerQueue, callerVoice, clearsMoments, COMMA, forgetBooks, react, sayingOf, sayingSounds, sayingWords, SENTENCE, silenceCaller, TONES } = await loadCards();
+const { asSaying, BREATH, callerAudio, CallerQueue, callerVoice, clearsMoments, COMMA, forgetBooks, react, sayingOf, sayingSounds, sayingWords, SENTENCE, silenceCaller, TONES } = await loadCards();
 
 const sleep = (time) => new Promise((done) => setTimeout(done, time));
 const WORDS = [
@@ -104,7 +104,7 @@ const AS_YOU_WERE = saying(100, "bust", { en: "en_bust_01", de: "de_bust_01" }, 
 const dart = (id) => ({ id, visit: 1, seat: 1, type: "dart", dart: 1, bed: "S5", points: 5 });
 
 // A scoreboard whose caller is on, with the answers of Home Assistant and what it was asked.
-async function scoreboard(config = {}, { pack = null, words = { en: WORDS, de: GERMAN }, refuse = false, take = () => ({ url: null }) } = {}) {
+async function scoreboard(config = {}, { pack = null, words = { en: WORDS, de: GERMAN }, dialogues, refuse = false, take = () => ({ url: null }) } = {}) {
   const asked = [];
   const hass = {
     ...makeHass({ states: { ...READY, ...x01([]) } }),
@@ -114,7 +114,7 @@ async function scoreboard(config = {}, { pack = null, words = { en: WORDS, de: G
       if (refuse) throw new Error("away");
       if (message.type === "homedarts/voice_pack") return pack;
       if (message.type === "homedarts/voice_take") return take();
-      if (message.type === "homedarts/sayings") return { language: message.language, settings: {}, when: WHEN, sayings: words[message.language] };
+      if (message.type === "homedarts/sayings") return { language: message.language, settings: {}, when: WHEN, sayings: words[message.language], dialogues };
       return {};
     },
   };
@@ -840,6 +840,80 @@ test("the host tells of an earlier evening in the words of this screen", async (
   await shows(x01([told]));
   assert.equal(heard[0], "Three weeks ago, Alex beat Sam. I saw it.");
   card.remove();
+});
+
+// He talks to somebody else between the legs, and what he would have said alone comes along.
+const DUO = {
+  id: "en_duo_between_01",
+  moment: "host_between",
+  cheek: "nice",
+  crowd: "laugh",
+  turns: [{ who: "host", mood: "excited", say: "What a leg!" }, { who: "expert", mood: "calm", say: "It was a leg." }, { who: "host", mood: "calm", say: "Thank you." }],
+};
+const TALK = { ...saying(100, "host_between", { en: "en_duo_between_01" }), instead: { seat: 1, teases: false, say: { en: "en_host_next_01" } } };
+const HOSTS = media("say_en_host_next_01", "say_en_duo_between_01_1", "say_en_duo_between_01_3");
+const BOTH = { ...HOSTS, ...media("expert_en_duo_between_01_2") };
+const ALONE = { ...HOSTS, ...media("say_en_duo_between_01_2") };
+
+test("each turn of a dialogue is a sound, and without a second voice the host answers himself, a bit deeper", () => {
+  const sounds = (has) => sayingSounds(asSaying(DUO), {}, (key) => key in has);
+  const [first, last] = [{ sound: "say_en_duo_between_01_1", pause: 0.35 }, { sound: "say_en_duo_between_01_3" }];
+  assert.deepEqual(sounds(BOTH), [first, { sound: "expert_en_duo_between_01_2", pause: 0.35 }, last]);
+  for (const has of [ALONE, HOSTS]) assert.deepEqual(sounds(has), [first, { sound: "say_en_duo_between_01_2", deep: true, pause: 0.35 }, last]);
+  assert.deepEqual([asSaying(DUO).say, asSaying(DUO).mood], ["What a leg! – It was a leg. – Thank you.", "excited"]);
+});
+
+test("a dialogue is heard in both voices, one thumb bans all of it, and nobody asks for it as one sentence", async (t) => {
+  t.mock.method(Math, "random", () => 0.1);
+  const { card, asked, ban, shows } = await scoreboard({}, { pack: { ...NAMED, sounds: BOTH }, dialogues: [DUO] });
+  assert.equal(card._caller.answers, "voice");
+  await shows(x01([TALK]));
+  assert.deepEqual(heard, ["say_en_duo_between_01_1.mp3", "expert_en_duo_between_01_2.mp3", "say_en_duo_between_01_3.mp3"]);
+  assert.equal(ban.title, "Never again: What a leg! – It was a leg. – Thank you.");
+  assert.ok(!asked.some(({ type }) => type === "homedarts/voice_take"));
+  // The crowd laughs once both have said all of it.
+  Context.last.onended();
+  await settle();
+  assert.equal(heard.at(-1), "crowd-laugh.mp3");
+  ban.click();
+  await settle();
+  assert.deepEqual(asked.at(-1).banned, { en_duo_between_01: true });
+  card.remove();
+});
+
+test("the host answers himself where nobody has chosen a second voice", async () => {
+  const { card, shows } = await scoreboard({}, { pack: { ...NAMED, sounds: ALONE }, dialogues: [DUO] });
+  assert.equal(card._caller.answers, "host");
+  const speeds = [];
+  const { createBufferSource } = Context.prototype;
+  Context.prototype.createBufferSource = function () {
+    const source = createBufferSource.call(this);
+    speeds.push(source.playbackRate);
+    return source;
+  };
+  await shows(x01([TALK]));
+  Context.prototype.createBufferSource = createBufferSource;
+  assert.deepEqual([heard, speeds.map(({ value }) => value)], [["say_en_duo_between_01_1.mp3", "say_en_duo_between_01_2.mp3", "say_en_duo_between_01_3.mp3"], [undefined, 0.88, undefined]]);
+  card.remove();
+});
+
+test("nobody hears half a dialogue: he then says what he says alone", async () => {
+  const says = async (options, told = TALK) => {
+    anew();
+    const { card, shows } = await scoreboard({}, { dialogues: [DUO], ...options });
+    await shows(x01([told]));
+    const said = [[...heard], card._caller.answers];
+    card.remove();
+    return said;
+  };
+  // A turn is missing, as somebody has deleted it since, or the integration of before knows none.
+  assert.deepEqual(await says({ pack: { ...NAMED, sounds: HOSTS } }), [["say_en_host_next_01.mp3"], "host"]);
+  assert.deepEqual(await says({ pack: { ...NAMED, sounds: BOTH }, dialogues: undefined }), [["say_en_host_next_01.mp3"], "voice"]);
+  // The browser has one voice.
+  assert.deepEqual(await says({}), [["One more?"], null]);
+  // A board that sends no other line is silent.
+  const { instead: _, ...bare } = TALK;
+  assert.deepEqual(await says({}, bare), [[], null]);
 });
 
 test("a name comes in the tone of its saying, and pauses as the marks behind it say", () => {

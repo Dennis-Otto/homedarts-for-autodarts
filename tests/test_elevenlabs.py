@@ -4,6 +4,7 @@ limit. No sentence ever reaches ElevenLabs here: its client is a stand-in."""
 
 import ast
 import json
+import math
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -57,6 +58,12 @@ def allows(limit: int, *, grows: bool = False, names: bool = True) -> dict:
     return {"limit": limit, "grows": grows, "names": names}
 
 
+def in_all(counts: dict[str, int]) -> int:
+    """How many characters some sentences have, of which the page gets how many there are of
+    each length."""
+    return sum(int(length) * many for length, many in counts.items())
+
+
 class ApiError(Exception):
     """An error of its client, with what the server says."""
 
@@ -107,8 +114,14 @@ class Client:
             yield part
 
     def heads(self, text: str) -> dict[str, str]:
-        """The head of an answer, with what the sentence has cost."""
-        return {"content-type": "audio/mpeg", "character-cost": str(len(text))}
+        """The head of an answer, with what the sentence has cost: as much as the account
+        says of its model."""
+        models = {one.model_id: one for one in self.told or ()}
+        model = models.get(self.asked[-1]["model_id"]) if self.asked else None
+        rates = getattr(model, "model_rates", None)
+        each = getattr(rates, "character_cost_multiplier", 1)
+        cost = math.ceil(round(each * len(text), 6))
+        return {"content-type": "audio/mpeg", "character-cost": str(cost)}
 
     @asynccontextmanager
     async def convert_raw(self, voice_id: str, **how):
@@ -263,7 +276,7 @@ async def test_the_settings_show_what_the_account_has(hass, hass_ws_client, clie
         ("a1", False),
     ]
     assert eleven["voices"][0]["moods"] == list(Mood)
-    costs = eleven["characters"]
+    costs = {one: in_all(counts) for one, counts in eleven["characters"].items()}
     assert 4_000 < costs["sober"] < costs["lively"] < costs["party"] < 16_000
     # Nobody asked it to say anything.
     assert client.asked == []
@@ -679,7 +692,7 @@ async def test_a_limit_can_be_changed_later(
     [listed] = (await ask(socket, "voice_packs"))["result"]["packs"]
     known = {name: listed["budget"][name] for name in ("spent", "missing")}
     assert known["spent"] <= 700 < known["missing"]
-    shown = {"engine": ELEVEN, "show": 0, "sure": True, "each": 1}
+    shown = {"engine": ELEVEN, "show": 0, "sure": True, "each": 1, "dearer": False}
     assert listed["budget"] == allows(700) | shown | known
     asked = len(client.asked)
     change = {"language": "de", "pack": PACK}

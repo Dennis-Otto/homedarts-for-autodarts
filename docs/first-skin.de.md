@@ -78,6 +78,7 @@ An deinem Board siehst du deine Spiele. **Wähle *Prüfe meinen Skin***, weiter 
 
 5. **Lade die Seite deiner Anzeigetafel neu,** und wähle deinen Skin unter **Aussehen**:
 
+    - Auf der Anzeigetafel selbst öffnest du **Menü → [Ton & Show](scoreboard.de.md#ton-und-show) → Aussehen** und wählst *Neon*. **10 Sekunden ausprobieren** zeigt ihn, bevor du dich entscheidest.
     - Im [automatischen Dashboard](cards.de.md#automatisches-dashboard) wählst du oben rechts den Stift, auf einem Handy das Menü (⋮) → **Dashboard bearbeiten**. Öffne *Ansicht Anzeigetafel*, wähle *Neon* unter *Aussehen*, und dann **Speichern**.
     - In einem eigenen Dashboard steht *Aussehen* im Editor der Anzeigetafel-Karte.
 

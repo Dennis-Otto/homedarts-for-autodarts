@@ -135,6 +135,7 @@ EVENT_TYPES = [
     "personal_best",
     "trick",
     "house_rule",
+    "party_fever",
     "daily_goal_reached",
     "bull_off_won",
     "weekly_report",

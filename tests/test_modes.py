@@ -177,6 +177,8 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     # The name of the bot.
     assert stored.pop("bot_names") == BotName().stored()
     assert stored.pop("nicknames") == Nicknames().stored()
+    # Who celebrates by hand, and what of it they have had.
+    assert stored.pop("birthdays") == {"by_hand": {}, "feasts": {}}
     for number in ("visit_id", "first_visit", "leg"):
         assert stored.pop(number) == 1
     assert json.dumps(stored) == saved

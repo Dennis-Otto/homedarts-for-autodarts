@@ -247,6 +247,9 @@ test("players have a name to show, a seat, a picture and a key; the bot has its 
   const called = recorded("901", "against the bot");
   const nicked = called.practice.attributes.scores.map((score, index) => ({ ...score, nickname: index ? "" : "Lightning Lisa" }));
   assert.deepEqual(made(changed(called, { scores: nicked })).state.game.players.map((player) => player.nickname), ["Lightning Lisa", null]);
+  // Whoever celebrates a birthday tonight, and nothing of the day.
+  const party = called.practice.attributes.scores.map((score, index) => ({ ...score, ...(index ? {} : { celebrates: true }) }));
+  assert.deepEqual(made(changed(called, { scores: party })).state.game.players.map((player) => player.celebrates), [true, false]);
   const guests = state("701", "after the first visit").game.players;
   assert.deepEqual(pick(guests[1], "name", "named"), ["Player 2", false]);
   assert.equal(state("around_the_clock", "without a name").game.players[0].name, "Player 1");
@@ -574,8 +577,14 @@ test("every player has the dart that the integration says", () => {
   assert.ok(state("around_the_clock", "two numbers hit").game.players[0].dart.hat);
 });
 
+test("the evening has the meter of the party and its fever, in milliseconds", () => {
+  const evening = { players: [], meter: 1, fever: { began: "2026-12-23T21:00:00Z", until: "2026-12-23T21:01:00Z" } };
+  const told = made(changed(recorded("501", "a visit under way"), { evening })).state.evening;
+  assert.deepEqual([told.meter, told.fever], [1, { began: Date.UTC(2026, 11, 23, 21), until: Date.UTC(2026, 11, 23, 21, 1) }]);
+});
+
 test("without an evening there is an empty one", () => {
-  const empty = { began: null, lastVisit: null, legs: 0, matches: 0, players: [], leaders: [], tricks: [], moments: [] };
+  const empty = { began: null, lastVisit: null, legs: 0, matches: 0, players: [], leaders: [], tricks: [], moments: [], meter: 0, fever: null };
   for (const said of [undefined, {}, { began: null, players: null }]) {
     assert.deepEqual(made(changed(recorded("501", "a visit under way"), { evening: said })).state.evening, empty);
   }

@@ -87,7 +87,8 @@ import {
 } from "./tournament.js";
 import { askBotName, botShown, lineupKey, rollDie, rolled } from "./bot-picker.js";
 import { optionSaid } from "./lobby-options.js";
-import { askNicknames, closeNickname, NICK_CSS, openNickname, quoted, sameSeats, seatsKey } from "./nicknames.js";
+import { askBirthday } from "./birthday-field.js";
+import { askNicknames, closeNickname, guestsOf, NICK_CSS, openNickname, quoted, sameSeats, seatsKey } from "./nicknames.js";
 import {
   lastChoice,
   lobbyAverages,
@@ -296,6 +297,9 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     }
   }
   @media (prefers-reduced-motion: reduce) { .moment { display: none; } }
+  /* In the quiet hours, a dim glow is all. */
+  .by-night > .celebrate { opacity: .5; }
+  .by-night > .celebrate i { display: none; }
   /* A new best of the board, in one line on the edge between the scores and the darts. Nothing
      moves for it, and what lies below it can be tapped. */
   .best {
@@ -1314,8 +1318,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     font-size: clamp(14px, min(170cqi / var(--letters, 12), 11cqh), 72px); line-height: 1.15; min-height: 1.15em;
   }
   /* What to throw next is as large as its beds let it be: three of them, or two and what they leave,
-     fill the line of a narrow tile, and fewer leave room for larger type. The line keeps its height;
-     three beds and what they leave take a second one. */
+     fill the line of a narrow tile, and fewer leave room for larger type. The line keeps its height. Three
+     beds and what they leave take a second one where the points leave room for it, and share one elsewhere. */
   .scoreboard.full .player .route { font-size: clamp(13px, min(14cqi, 12cqh), 104px); }
   .scoreboard.full .player .route-line { column-gap: min(.4em, 3cqi); min-height: 1.6em; font-size: 1em; }
   .scoreboard.full .player .route-line > * { font-size: min(.85em, 10cqi); }
@@ -1324,7 +1328,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .scoreboard.full .player .route-line:has(> .bed:nth-child(3)) > .bed { font-size: min(1em, 10.2cqi - 1.4px); }
   .scoreboard.full .player .route-line > .setup { font-size: min(1em, 11.6cqi); }
   .scoreboard.full .player .route-line > .setup:has(> .bed:nth-child(2)) { font-size: min(1em, 9cqi); }
-  .scoreboard.full .player .route-line > .setup:has(> .bed:nth-child(3)) { font-size: min(1em, 10cqi); }
+  .scoreboard.full .player .route-line > .setup:has(> .bed:nth-child(3)) { font-size: min(1em, 10cqi, max(7.2cqi, 8.5cqh, 23.5cqh - 12.6cqi)); }
   .scoreboard.full .player .members { font-size: clamp(12px, min(4.4cqi, 7cqh), 44px); }
   .scoreboard.full .player :is(.route, .members, .details) { align-self: end; justify-self: stretch; }
   .scoreboard.full .player .details { font-size: clamp(11px, min(6.4cqi, 7cqh), 44px); line-height: 1.3; }
@@ -1882,6 +1886,11 @@ export function scoreboardCard(PadCard) {
       this._dashboard = config;
       this._layers = null;
       super.setConfig(showConfig(overlayConfig(config)));
+    }
+
+    // Whether it is quiet at night on this screen, see night.py: the show is light and dim, and all of it soft.
+    get _night() {
+      return !this.preview && this._household?.night === true;
     }
 
     // Lays what people chose on the page "Sound & show" over the settings, see moods.js. The
@@ -2539,6 +2548,7 @@ export function scoreboardCard(PadCard) {
       const current = callerState(visit, view, this._callerState, this._state("practice"));
       const previous = this._callerState;
       this._callerState = current;
+      this._showtime.notes(previous, current);
       this._news = [previous, current];
       const followed = tournamentCallState(tournament);
       const before = this._tournamentCall;
@@ -2747,7 +2757,21 @@ export function scoreboardCard(PadCard) {
     }
     _openNick(index) {
       const { players, nicks } = this._lobby;
-      openNickname(this, { shown: this._atSeat(index), nick: nicks[index], guest: !players[index], change: (wanted) => this._callPlayer(index, wanted), closed: () => this._lobby && this._lobbyFocus(`nick:${index}`) });
+      openNickname(this, {
+        shown: this._atSeat(index),
+        nick: nicks[index],
+        guest: !players[index],
+        change: (wanted) => this._callPlayer(index, wanted),
+        birthday: (wanted) => this._wishDay(index, wanted),
+        closed: () => this._lobby && this._lobbyFocus(`nick:${index}`),
+      });
+    }
+    // The birthday of a player, and the hat in the row after a change of it.
+    async _wishDay(index, wanted) {
+      const { players, nicks } = this._lobby;
+      const told = await askBirthday(this, { players, guests: guestsOf(players, nicks), seat: index + 1 }, wanted);
+      if (Object.keys(wanted).length) await this._nicknames().catch(() => null);
+      return told;
     }
 
     // The editor of a dart. The integration keeps the choice of whoever it knows; that of a new name, and of a guest
@@ -3643,6 +3667,8 @@ export function scoreboardCard(PadCard) {
       const view = gameView((name) => this._state(name));
       const summary = this._matchSummary(view);
       const tournament = this._tournamentState(view);
+      // The caller speaks of the party as it is now.
+      this._showtime.party.follow();
       this._announce(visit, view, tournament.tournament);
       const result = this._planResult(view, visit);
       // An example of a game is none that runs.
@@ -3705,9 +3731,11 @@ export function scoreboardCard(PadCard) {
       this._showKeypadToggle();
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : "");
       if (el.visit) this._showVisit(view, visit, darts, away);
+      el.board.classList.toggle("by-night", this._night);
       if (this._look) this._look.draw(middle && { ...middle, pad }, { data: { view, label: tournament.label }, ui, pad });
       else this._showTurn(Boolean(pad));
       this._showtime.hum(this._news);
+      this._showtime.show?.party.draw();
       // The game shows before anything lies over it.
       if (this._news) this._thenCelebrate(this._news);
       this._news = null;

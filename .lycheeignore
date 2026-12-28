@@ -6,3 +6,9 @@
 # its merge, and tests/test_docs_links.py checks in every pull request that each of
 # these addresses leads to a file of the repository.
 ^https://raw\.githubusercontent\.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/
+
+# The page of redzer-irl, whom the changelog thanks for the Menu button: since December
+# 2026, GitHub shows this account to nobody but itself, though his commits still name him.
+# Only this address, so any other page that goes still fails. Drop this line once
+# https://github.com/redzer-irl answers again.
+^https://github\.com/redzer-irl/?$

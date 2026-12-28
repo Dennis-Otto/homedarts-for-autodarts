@@ -30,7 +30,13 @@ from .test_games import Reports
 LATER = NOW + timedelta(hours=1)
 # How it is before anybody has chosen.
 SAYINGS = {"often": "sometimes", "cheek": "nice", "children": False}
-PLAIN = {"mood": None, "options": {}, "everybody": True, "sayings": SAYINGS}
+PLAIN = {
+    "mood": None,
+    "options": {},
+    "everybody": True,
+    "night": False,
+    "sayings": SAYINGS,
+}
 
 
 def games_at(now=NOW) -> BoardGames:
@@ -138,6 +144,7 @@ def test_the_choices_are_stored_and_what_is_broken_is_left_out():
         "mood": CHILDREN,
         "options": chosen,
         "everybody": False,
+        "night": False,
         "sayings": SAYINGS,
     }
     assert again.household.ends() == NOW + QUIET
@@ -262,6 +269,7 @@ async def test_who_may_change_what(
         "mood": CHILDREN,
         "options": {"skin": "pixel", "tricks": "off"},
         "everybody": True,
+        "night": False,
         "sayings": SAYINGS,
     }
     for wrong in (

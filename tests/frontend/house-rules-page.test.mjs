@@ -42,7 +42,18 @@ const SAYINGS = { often: "sometimes", cheek: "cheeky", children: false };
 // A board that keeps the rules as rule_api.py does, and the page with them.
 async function board({ rules = [], admin = true, mood = null, nice = mood === "children", more = 0, voice = null, language = "en", config = {}, house = { hold: rules.length, changes: 1 }, everybody = true } = {}) {
   const made = { asked: [], refuses: null, rules: rules.map((one, index) => ({ number: index + 1, event: "bust", text: "Oh.", language, points: null, kids: null, ready: null, on: true, own: false, lacks: 0, ...one })), voice, house, more, most: 30, slow: null };
-  const answer = (number = null) => ({ language, nice, rules: made.rules, more: made.more, number, ready: READY_RULES[language], first: FIRST, most: made.most, longest: 120, voice: made.voice, lacks: made.rules.filter(({ on }) => on).reduce((sum, { lacks = 0 }) => sum + lacks, 0) });
+  // What one tap records: as many of the rules that are on as there is room for.
+  const tap = () => {
+    const { room = null, why = null } = made.voice ?? {};
+    const told = { room: made.room ?? room, why, fits: [], lacks: 0 };
+    for (const { number, on, lacks = 0 } of made.rules) {
+      if (!on || !lacks || told.lacks + lacks > (told.room ?? Infinity)) continue;
+      told.fits.push(number);
+      told.lacks += lacks;
+    }
+    return told;
+  };
+  const answer = (number = null) => ({ language, nice, rules: made.rules, more: made.more, number, ready: READY_RULES[language], first: FIRST, most: made.most, longest: 120, voice: made.voice, ...tap() });
   const stateOf = () => ({ state: "501", attributes: { game: 501, player: 1, name: "Alex", scores: SCORES, remaining: 501, visit: [], moments: [], visit_id: 1, match: 1, household: { mood, options: {}, everybody, sayings: SAYINGS }, ...(made.house && { house_rules: made.house }) } });
   made.tells = async (more = {}) => {
     made.house = { ...made.house, ...more };
@@ -73,7 +84,8 @@ async function board({ rules = [], admin = true, mood = null, nice = mood === "c
     },
     record_house_rules({ characters }) {
       if (answer().lacks > characters) throw { code: "dearer" };
-      if (!made.silent) made.rules = made.rules.map((one) => ({ ...one, lacks: one.on ? 0 : one.lacks }));
+      const { fits } = answer();
+      if (!made.silent) made.rules = made.rules.map((one) => ({ ...one, lacks: fits.includes(one.number) ? 0 : one.lacks }));
       return answer();
     },
     house_rule_sound({ number, audio }) {
@@ -397,6 +409,50 @@ test("the page says what a voice costs, once for each part that it says", async 
   assert.ok(cost().endsWith("costs nothing"));
 });
 
+test("a voice that costs more than its characters says so before each tap, and the tap holds it to that", async () => {
+  const page = await board({ voice: { room: 1000, why: "day", more: 4, each: 1.5 }, rules: [{ on: false }], config: { caller: true, caller_voice: "Brian" } });
+  await page.opens();
+  // Each part in whole ones: "Oh, …" and "and home."
+  await page.tap("rule begin", "rule event bust");
+  await page.type("rule text", "Oh, {name} and home.");
+  const count = Math.ceil(1.5 * (3 + 4)) + Math.ceil(1.5 * (9 + 4));
+  assert.ok(page.part(".tally").textContent.endsWith(`the voice bills ${count} characters, once`), page.part(".tally").textContent);
+  const paid = () => page.last()[1].price;
+  await page.tap("rule keep");
+  assert.equal(paid(), 1.5);
+  await page.tap("rule take bust_1");
+  assert.equal(paid(), 1.5);
+  Object.assign(page.key("rule on 1"), { checked: true }).dispatchEvent(new window.Event("change", { bubbles: true }));
+  await settle();
+  assert.deepEqual([page.last()[1].on, paid()], [true, 1.5]);
+});
+
+test("rules that lack more than a day has room for are recorded one day after the other", async () => {
+  const many = Array.from({ length: 40 }, (_, index) => ({ text: `Oh ${index}.`, lacks: 100 }));
+  const page = await board({ voice: { room: 3000, why: "day", more: 0 }, rules: many });
+  await page.opens();
+  assert.equal(page.key("rule voice").textContent, "Record in this voice: 30\u00a0rules, 3000\u00a0characters");
+  page.room = 0;
+  page.slow = [];
+  await page.tap("rule voice");
+  page.room = null;
+  page.slow.splice(0).forEach((done) => done());
+  page.slow = null;
+  await settle();
+  // That was no failure, and the next ones are there for tomorrow.
+  assert.equal(page.part(".error"), null);
+  assert.equal(page.key("rule voice").textContent, "Record in this voice: 10\u00a0rules, 1000\u00a0characters");
+});
+
+test("a page in another language says what the voice costs as well", async () => {
+  // The voice says nothing that is written here, but what is there already.
+  const page = await board({ rules: [{ text: "Ach.", language: "de", lacks: 5 }] });
+  page.room = 90;
+  await page.opens();
+  assert.equal(page.key("rule voice").textContent, "Record in this voice: 1\u00a0rule, 5\u00a0characters");
+  assert.match(page.words(), /“Try” records it: 5 characters/);
+});
+
 test("each ready rule says what its tap costs, before the tap", async () => {
   const page = await board({ voice: { room: 41, why: "day", more: 0 } });
   await page.opens();
@@ -442,7 +498,7 @@ test("after a change of the voice, one tap records all that it lacks, for the nu
   await page.tap("rule voice");
   assert.equal(page.part(".error").textContent, TEXT.de.sound_failed);
   assert.equal(page.key("rule voice").disabled, false);
-  // Without room for all of them, the page says why.
+  // Without room for any of them, the page says why.
   page.voice = { room: 20, why: "month", more: 0 };
   await page.tells({ changes: 10 });
   assert.equal(page.key("rule voice"), undefined);

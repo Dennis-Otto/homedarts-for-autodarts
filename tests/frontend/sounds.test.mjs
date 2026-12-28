@@ -14,7 +14,7 @@ const { cheer } = await import("../../tools/sounds/crowd.mjs");
 const { brass } = await import("../../tools/sounds/music.mjs");
 const { made, makeAll, pack, samples, SEAM, shipped, SOUNDS, sources, VOICE } = await import("../../tools/sounds/make.mjs");
 const { loadCards } = await import("./dom.mjs");
-const { BAND_BEHIND, BANDS, BEHIND, HEART, soundsOfShow, victorySheet, WALK_ON } = await loadCards();
+const { BAND_BEHIND, BANDS, BEHIND, birthdaySheet, HEART, SONG, soundsOfShow, victorySheet, WALK_ON } = await loadCards();
 
 const { sources: madeOf, files } = JSON.parse(readFileSync(new URL("../../tools/sounds/made.json", import.meta.url), "utf-8"));
 const FRONTEND = new URL("../../custom_components/homedarts/frontend/", import.meta.url);
@@ -73,6 +73,21 @@ test("the band is no louder than the voice before it, also with the crowd behind
   }
 });
 
+test("everybody cheers on the last note of the song for a birthday, no louder than the voice before it", () => {
+  const song = made(SOUNDS.birthday);
+  assert.ok(loudness(song) <= VOICE);
+  const at = Math.round((SONG.cheers / 1000) * RATE);
+  assert.ok(at < song.left.length);
+  const crowd = made(SOUNDS["cheer-big"]);
+  const both = new Track(SONG.lasts / 1000);
+  for (const side of ["left", "right"]) both[side] = both[side].map((_, n) => (song[side][n] ?? 0) + (n < at ? 0 : (crowd[side][n - at] ?? 0)));
+  assert.ok(loudness(both) <= VOICE + 0.5, String(loudness(both)));
+  assert.deepEqual(birthdaySheet(1, true).map(({ file, after, at: begins = 0 }) => [file, after, begins]), [[SONG.file, 1, 0], ["desk-cheer-big.mp3", 1, SONG.cheers]]);
+  // The integration waits as long before the bot throws.
+  const host = readFileSync(new URL("../../custom_components/homedarts/host.py", import.meta.url), "utf8");
+  assert.equal(Number(host.match(/^SONG = ([\d.]+)$/m)[1]) * 1000, SONG.lasts);
+});
+
 test("the hit and the crowd for whoever walks on are no louder than their name", () => {
   const crowd = made(SOUNDS["cheer-big"]);
   for (const name of ["button", "button-high"]) {
@@ -98,7 +113,7 @@ test("three hearts for a speaker end by themselves, are softer than the voice, a
 test("whatever lies behind a word is more than 20 dB below it, and the band more than 25", () => {
   const below = (name, share) => VOICE - SOUNDS[name].level - 20 * Math.log10(share);
   for (const name of ["march", "tight", "cheer", "cheer-big"]) assert.ok(below(name, BEHIND) > 20, `${name}: ${below(name, BEHIND)}`);
-  for (const name of ["triumph", "shuffle", "anthem"]) assert.ok(below(name, BAND_BEHIND) > 25, `${name}: ${below(name, BAND_BEHIND)}`);
+  for (const name of ["triumph", "shuffle", "anthem", "birthday"]) assert.ok(below(name, BAND_BEHIND) > 25, `${name}: ${below(name, BAND_BEHIND)}`);
   for (const piece of BANDS.keys()) {
     const band = victorySheet([{}], true, { size: "whole", piece }).sounds.find(({ file }) => file === BANDS[piece].file);
     assert.equal(band.behind, BAND_BEHIND);
@@ -124,7 +139,7 @@ test("the desk ends a piece early where one of its parts rings out, and not in t
 test("the band plays its pieces, each from its beginning to its end", () => {
   const played = Object.values(SOUNDS).map(({ make }) => make());
   played.forEach(sounds);
-  assert.deepEqual(played.map(({ seconds }) => Math.round(seconds)), [2, 9, 11, 13, 13, 13, 7, 2, 4, 4, 4, 3, 4]);
+  assert.deepEqual(played.map(({ seconds }) => Math.round(seconds)), [2, 9, 11, 13, 13, 13, 9, 7, 2, 4, 4, 4, 3, 4]);
 });
 
 test("the same code makes the same sound every time", () => {
@@ -183,5 +198,5 @@ test("whoever makes one of them writes down what it was made of", () => {
   const { SOUND_RATE: _, ...env } = process.env;
   const { status, stderr } = spawnSync(process.execPath, [fileURLToPath(new URL("../../tools/sounds/make.mjs", import.meta.url)), "bomm"], { env, encoding: "utf-8" });
   assert.equal(status, 1);
-  assert.match(stderr, /No sound is called bomm. There are boom, cheer, tight, triumph, shuffle, anthem, march, roll, button, button-high, cheer-big, heart, cheer-180./);
+  assert.match(stderr, /No sound is called bomm. There are boom, cheer, tight, triumph, shuffle, anthem, birthday, march, roll, button, button-high, cheer-big, heart, cheer-180./);
 });

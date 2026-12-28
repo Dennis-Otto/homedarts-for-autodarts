@@ -17,7 +17,7 @@ import math
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from .darts import by_name, shown, valid
@@ -51,6 +51,8 @@ NICK_LENGTH = 32
 # brackets, percent and number signs as a template where a name goes into a
 # file name or a message, and control characters break both.
 NAME_EXCLUDED = re.compile(r"[{}%#\x00-\x1f\x7f-\x9f]")
+# The month and the day of a birthday.
+BIRTHDAY = re.compile(r"\d\d-\d\d", re.ASCII)
 # The entity ID of a person in Home Assistant, as Home Assistant checks entity
 # IDs: slugs without a double underscore, none at either end, and nothing after
 # them, not even the line break that `$` lets through.
@@ -102,6 +104,19 @@ def valid_nick(saved: object) -> dict[str, Any]:
     if not isinstance(words, str) or not (words := clean_nick(words)):
         return {}
     return {"words": words, "cheek": cheek if isinstance(cheek, str) else ""}
+
+
+def valid_birthday(saved: object) -> str:
+    """The day and the month of a birthday as MM-DD, without a year; empty for anything
+    else, also for a day that no month has."""
+    if not isinstance(saved, str) or not BIRTHDAY.fullmatch(saved):
+        return ""
+    try:
+        # Every leap year has all of them.
+        date.fromisoformat(f"2000-{saved}")
+    except ValueError:
+        return ""
+    return saved
 
 
 def _key(name: str) -> str:
@@ -192,6 +207,9 @@ class Profile:
     dart: dict[str, str] = field(default_factory=dict)
     # The nickname that the player chose, see valid_nick; empty without one.
     nick: dict[str, Any] = field(default_factory=dict)
+    # The day on which the player celebrates, MM-DD, see birthdays.py; empty for whoever has
+    # told none. It is in no summary: nobody hears of it who doesn't ask for it.
+    birthday: str = ""
     # Visits of 26 points in X01, which a nickname can tell of.
     breakfasts: int = 0
     # The strength of the player, and the matches that moved it.
@@ -254,6 +272,7 @@ class Profile:
         self.person = self.person or other.person
         self.dart = self.dart or other.dart
         self.nick = self.nick or other.nick
+        self.birthday = self.birthday or other.birthday
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -312,6 +331,7 @@ class Profile:
         profile.person = _person(saved.get("person"))
         profile.dart = valid(saved.get("dart")) or {}
         profile.nick = valid_nick(saved.get("nick"))
+        profile.birthday = valid_birthday(saved.get("birthday"))
         rating = saved.get("rating")
         if (
             isinstance(rating, int | float)
@@ -695,11 +715,28 @@ class Profiles:
         if nick and not (profile and profile.nick):
             self.call(name, nick)
 
+    def born(self, name: str, birthday: str) -> None:
+        """The day on which a player celebrates, empty for none, as with a dart."""
+        if birthday:
+            made = Profile(name=clean_name(name))
+            self.players.setdefault(_key(name), made).birthday = birthday
+        elif profile := self.players.get(_key(name)):
+            profile.birthday = ""
+
+    def hand_birthday(self, name: str, birthday: str) -> None:
+        """The day of somebody who has this name now, unless the player has one."""
+        profile = self.players.get(_key(name))
+        if birthday and not (profile and profile.birthday):
+            self.born(name, birthday)
+
     def only_dressed(self, name: str) -> bool:
-        """Whether a profile holds nothing but a dart and a nickname."""
+        """Whether a profile holds nothing but a dart, a nickname and a birthday."""
         profile = self.players.get(_key(name))
         return profile is not None and profile == Profile(
-            name=profile.name, dart=profile.dart, nick=profile.nick
+            name=profile.name,
+            dart=profile.dart,
+            nick=profile.nick,
+            birthday=profile.birthday,
         )
 
     def unlink(self, name: str) -> bool:

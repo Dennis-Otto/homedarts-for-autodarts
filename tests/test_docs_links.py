@@ -118,15 +118,18 @@ START = r"(?<![\w-])"
 # "sieben Dashboard-Karten", "zeven dashboardkaarten", "sept cartes de tableau de
 # bord", "siete tarjetas del panel", "the fourteen `homedarts.*` actions" and "die
 # vierzehn Aktionen `homedarts.*`", and the games of which the check of a skin draws
-# "every move" ("jeden Zug"). A count of some of them, such as "two voice blueprints",
-# names no total and is left alone.
+# "every move" ("jeden Zug") and the "**38 recorded games**" ("aufgezeichnete Spiele") of
+# the playground. A count of some of them, such as "two voice blueprints", names no
+# total and is left alone.
 COUNTED_PATTERNS = {
     "blueprints": r"{START}{NUMBER}\s+(?:Autodarts[\s-]+)?Blueprints\b",
     "cards": r"{START}{NUMBER}\s+(?:Dashboard[\s-]*)?"
     r"(?:cards|Karten|kaarten|cartes|tarjetas)\b",
     "actions": r"{START}{NUMBER}\s+"
     r"(?:`homedarts\.\*`\s+actions|Aktionen\s+`homedarts\.\*`)",
-    "games": r"(?:every\s+move\s+of|jeden\s+Zug\s+von)\s+{NUMBER}\s+(?:games|Spielen)\b",
+    "games": r"(?:(?:every\s+move\s+of|jeden\s+Zug\s+von)\s+"
+    r"|\*\*(?=\w+\s+(?:recorded|aufgezeichnete)\b)){NUMBER}\s+"
+    r"(?:recorded\s+|aufgezeichnete\s+)?(?:games|Spielen?)\b",
 }
 COUNTED = {
     language: {
@@ -784,6 +787,8 @@ def test_the_counts_in_the_prose_match_the_code():
         ),
         ("it draws every move of 33 games, on a TV", "games", 33, "en"),
         ("Das zeichnet jeden Zug von 33 Spielen, auf Fernseher", "games", 33, "de"),
+        ("- **34 recorded games** play by themselves", "games", 34, "en"),
+        ("- **34 aufgezeichnete Spiele** laufen von selbst", "games", 34, "de"),
     ],
 )
 def test_a_wrong_count_is_found(sentence, kind, number, language):
@@ -810,6 +815,7 @@ def test_a_wrong_count_names_its_line():
     "sentence",
     [
         "Two voice blueprints start games and enter darts.",
+        "**Two games** go without a score, and three recorded games have a bot.",
         "Cricket on 20 to 10 and the bull, twelve numbers in all.",
         "The automation runs two actions after the takeout.",
         "One card per player, and a dashboard for all of them.",

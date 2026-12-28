@@ -43,6 +43,7 @@ from .const import (
 )
 from .deleted_packs import async_clean_packs
 from .errors import AutodartsApiError
+from .experts import async_watch_dialogues
 from .games_coordinator import AutodartsGamesCoordinator, board_deleted
 from .local_api import AutodartsLocalClient
 from .local_coordinator import ISSUES, AutodartsLocalCoordinator
@@ -90,6 +91,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_clean_packs(hass)
     await async_install_blueprints(hass)
     async_watch_voices(hass)
+    async_watch_dialogues(hass)
     # The repair of what still uses the former name of the integration follows
     # the user's changes from one start to the next.
     async_at_started(hass, takeover.async_check_references)

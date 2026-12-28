@@ -48,6 +48,8 @@ export class Course {
     // How many steps a visit has brought or taken away, and until when, and until when all of the band plays.
     this.settle();
     this.sampled = -Infinity;
+    // Until when the evening has a fever, see party-time.js.
+    this.fever = 0;
   }
 
   // What a visit has brought is over; `visit` is the fact of the one that brought it last.
@@ -133,6 +135,12 @@ export class Course {
     this.party = now + PARTY;
   }
 
+  // Whether all of the band plays now, whatever the leg says: after the greatest visit that there is, and for as long as
+  // the evening has a fever and a match is on the board.
+  parties(now) {
+    return now < this.party || (now < this.fever && (this.goesOn || this.waits));
+  }
+
   // How much of the band plays now. `asked` is the level that a skin wants, undefined where it leaves that to us. No
   // skin has a say before the dart that can win a match, nor where nobody has thrown for a while.
   level(now, asked) {
@@ -140,7 +148,7 @@ export class Course {
     const pause = now - awake >= IDLES;
     const wish = pause ? undefined : asked;
     if (wish === "heart" || (current?.stakes === "match" && plays(current))) return "heart";
-    if (now < this.party) return "full";
+    if (this.parties(now)) return "full";
     if (wish) return wish;
     if (!this.goesOn || pause) return now - this.sampled < SAMPLE ? "grow" : this.waits && !pause ? "calm" : "muffled";
     if (current.closes && current.tension >= BREATHLESS) return "dark";

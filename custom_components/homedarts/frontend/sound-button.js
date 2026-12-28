@@ -14,7 +14,7 @@ import { keepHere, keptHere, onCast, readColor } from "./page.js";
 import { musicOf, sampleMusic, showConfig, showLoader } from "./showtime.js";
 import { sign } from "./signs.js";
 import { PAGE_COLOURS_CSS } from "./styles.js";
-import { cssColor, documentation, escapeHtml, fill, language, learn, translate } from "./texts.js";
+import { cssColor, documentation, escapeHtml, fill, language, learn, translate, worth } from "./texts.js";
 import { VoiceMic } from "./voice-mic.js";
 import { sampleContext } from "./voice-picker.js";
 
@@ -47,6 +47,7 @@ const SOUND_TOOLS = {
   translate,
   voicePackName,
   wears,
+  worth,
 };
 
 export const loadSoundPage = showLoader(import.meta.url, undefined, "homedarts-sound.js", (made) => {

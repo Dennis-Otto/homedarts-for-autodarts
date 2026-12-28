@@ -547,6 +547,8 @@ test("a game that takes long, that fails or that looks standard says so once", a
   t.mock.restoreAll();
   assert.deepEqual(await slow.check("game", { name: "golf" }), [{ level: "hint", code: "standard", name: "golf" }]);
   assert.deepEqual(await slow.check("game", { name: "killer" }), [{ level: "error", text: "failed in killer (odd)", name: "killer" }]);
+  // The registry has said it, and says it no more: another game of the kind isn't one that looks standard on purpose.
+  assert.deepEqual(await slow.check("game", { name: "killer-eight" }), []);
 });
 
 test("a name that becomes HTML is found, and one that stays a name is none", async () => {

@@ -35,6 +35,7 @@ from custom_components.homedarts.media_source import (
 )
 from custom_components.homedarts.moods import Feeling, Mood
 from custom_components.homedarts.pack_calls import NUMBERED_LEGS
+from custom_components.homedarts.pack_files import Answers
 from custom_components.homedarts.party import GOLF_HOLES, WORLD_ORDERS
 from custom_components.homedarts.practice import (
     GAME_OPTIONS,
@@ -579,6 +580,9 @@ CARD_TEXT_FAMILIES = (
     ("saying_", ""),
     ("sayings_", ""),
     ("sayings_", "_hint"),
+    ("second_", ""),
+    ("second_says_", ""),
+    ("second_says_", "_hint"),
     ("skill_", ""),
     ("skill_", "_value"),
     ("tricks_", ""),
@@ -674,6 +678,9 @@ CARD_TEXT_SOURCES = {
     ("achievement_", "_goal"): frozenset(ACHIEVEMENTS),
     ("drill_", ""): frozenset(DRILLS),
     ("saying_", ""): frozenset(MOMENTS),
+    ("second_", ""): frozenset(("host", "expert")),
+    ("second_says_", ""): frozenset(Answers),
+    ("second_says_", "_hint"): frozenset(Answers),
     ("tournament_stage_", ""): frozenset(NAMED_STAGES),
     ("voice_feeling_", ""): frozenset(Feeling),
     ("voice_feeling_", "_hint"): frozenset(Feeling),

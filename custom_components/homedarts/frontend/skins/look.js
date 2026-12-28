@@ -510,6 +510,12 @@ export class Look {
     return this.skin?.ready && show && !show.light && !show.slow && this.registry.graphics ? "full" : "light";
   }
 
+  // Whether the skin draws a part of the card itself, see `draws` in registry.js.
+  draws(part) {
+    const { skin } = this;
+    return Boolean(skin && !skin.trouble && skin.draws?.includes(part));
+  }
+
   // Tells the card whether the skin has moments of its own, or music.
   bring(skin) {
     const { moment, sounds, prepare } = skin?.parts ?? {};
@@ -695,7 +701,7 @@ export class Look {
       if (typeof skin.parts.colors === "function") this.wear(skin, this.colorless(skin));
       return this.standard();
     }
-    const text = JSON.stringify([made.state, ui.language, ui.motion, ui.effects, this.scheme, this.host._hass.locale]);
+    const text = JSON.stringify([made.state, ui.language, ui.motion, ui.effects, ui.quiet, this.scheme, this.host._hass.locale]);
     if (text === this.refused) return this.standard();
     if (text === this.shown?.text) return;
     const began = performance.now();
@@ -715,15 +721,16 @@ export class Look {
   }
 
   // What the state is made of: what the practice game says, without the tricks that nobody wants
-  // on this scoreboard, also not among those of the evening.
+  // on this scoreboard, also not among those of the evening, and with the party as this screen has it.
   get attributes() {
     const { attributes } = this.host._state("practice");
     const { moments: facts = [], evening } = attributes;
+    const { party } = this.showtime;
     const wanted = (trick) => this.showtime.wants({ ...trick, type: "trick" });
     return {
       ...attributes,
-      moments: facts.filter((fact) => this.showtime.wants(fact)),
-      evening: { ...evening, tricks: (evening?.tricks ?? []).filter(wanted) },
+      moments: facts.map(party.tells).filter((fact) => this.showtime.wants(fact)),
+      evening: { ...evening, ...party.told, tricks: (evening?.tricks ?? []).filter(wanted) },
     };
   }
 
@@ -787,7 +794,7 @@ export class Look {
     if (!(drawing instanceof Html) && typeof drawing?.mount !== "function") throw new TypeError(nonsense(drawing));
     if (!this.stage) this.build(skin);
     const { shown } = this;
-    const [facts, before] = [JSON.stringify([ui.language, ui.motion, ui.effects, this.scheme]), shown?.state ?? null];
+    const [facts, before] = [JSON.stringify([ui.language, ui.motion, ui.effects, ui.quiet, this.scheme]), shown?.state ?? null];
     this.shown = { state, text, facts };
     if (drawing instanceof Html) {
       if (!this.room || this.living) this.enter();
@@ -894,6 +901,7 @@ export class Look {
         motion: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduced" : "full",
         effects: this.effects,
         alone: this.showtime.only,
+        quiet: this.host._night === true,
       });
       const settings = settingsOf(skin.settings, this.host._config[`skin_${skin.id}`], this.color);
       const file = (name) => this.registry.address(skin, name);
