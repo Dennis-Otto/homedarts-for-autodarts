@@ -285,6 +285,18 @@ def test_whoever_goes_home_with_the_last_dart_of_the_party_has_won_it(throw):
     assert refused(night.board.leave_party, who, night.now) == "no_party"
 
 
+def test_the_evening_knows_that_a_guest_has_gone_with_whom_the_game_ends():
+    night = party("Alex", "")
+    night.visit(S20)
+    night.visit(S20)
+    [guest] = [share for share in night.practice.evening.shares.values() if share.guest]
+    assert guest.here and not guest.gone
+    night.leave("2")
+    assert guest.gone
+    # No game of the party was over, so nobody has won it.
+    assert night.state == "idle" and not night.called("party_finished")
+
+
 def test_a_guest_does_not_get_the_name_of_whoever_waits_or_has_gone():
     night = party("Alex", "Sam", "", "Lea", games=[{"game": "shanghai"}] * 4)
     night.join("Kim")
