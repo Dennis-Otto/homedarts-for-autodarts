@@ -128,6 +128,8 @@ export const SCOREBOARD_DEFAULTS = {
   call_sayings: true,
   // The match as a show: everybody walks on, music, silence before the last darts, and a band for whoever wins.
   call_show: true,
+  // What a player requires in the whole sentence, also where the show would say the number alone.
+  call_sentences: false,
   call_match: true,
   // Whose turn it is, by the name alone where no other call has it.
   call_turn: false,

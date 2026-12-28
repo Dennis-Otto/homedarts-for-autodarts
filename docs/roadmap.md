@@ -69,7 +69,7 @@ Released as 2.10.0 in December 2026.
 
 - **The scoreboard reads from the oche:** on a TV or a tablet, the score, the checkout route and the names fill the tile of each player ([the scoreboard](scoreboard.md)).
 - **A rematch and a new game with one tap:** *Rematch* beside the result, and *New game* on the first view of the dashboard ([new game screen](cards.md#new-game-screen)).
-- **A player who has to go home** leaves the tournament, and the others play on. A wrong last dart takes its result back ([a player leaves](games.md#a-player-leaves)).
+- **A player who stops playing** leaves the tournament, and the others play on. A wrong last dart takes its result back ([a player leaves](games.md#a-player-leaves)).
 - **A restart of Home Assistant** in the middle of a visit keeps its darts.
 - **Where to aim, also from Cricket:** the aim map and the grouping learn from every number that you close ([where to aim](statistics.md#where-to-aim)).
 

@@ -23,6 +23,7 @@ export const HOUSE_OPTIONS = {
   call_sayings: isSwitch,
   call_sounds: isSwitch,
   call_show: isSwitch,
+  call_sentences: isSwitch,
   call_route: isSwitch,
   call_target: isSwitch,
   teasing: isSwitch,

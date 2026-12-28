@@ -78,6 +78,7 @@ const WORDS_OF_SOUND = {
   sound_calls: ["Calls", "Ansagen", "Anuncios", "Annonces", "Aankondigingen"],
   sound_call_scores: ["Visits", "Aufnahmen", "Tiradas", "Volées", "Beurten"],
   sound_call_checkouts: ["What is left", "Restpunkte", "Puntos restantes", "Points restants", "Restscore"],
+  sound_call_sentences: ["Whole sentences", "Ganze Sätze", "Frases enteras", "Phrases entières", "Hele zinnen"],
   sound_call_results: ["Game shot", "Game shot", "Game shot", "Game shot", "Game shot"],
   sound_call_match: ["Legs", "Legs", "Legs", "Manches", "Legs"],
   sound_call_turn: ["Who throws next", "Wer als Nächstes wirft", "A quién le toca", "Qui lance ensuite", "Wie er aan de beurt is"],

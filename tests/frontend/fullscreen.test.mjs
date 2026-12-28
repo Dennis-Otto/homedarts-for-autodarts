@@ -70,11 +70,11 @@ test("the button is there only where the browser offers full screen and the sett
   assert.match(button(card).title, /Escape or a double tap leaves full screen/);
   assert.deepEqual(shown(card), NORMAL);
   assert.equal(button(setup({ fullscreen_button: false })).hidden, true);
-  // The button is the last one of the menu. Without that, it is the last control of the top bar,
-  // after the caller and the status; the keypad's switch before them stays hidden on a board with
-  // Autodarts, which keeps the bar as it was.
+  // The button is the last one of the menu, before what belongs to the game. Without a menu, it is
+  // the last control of the top bar, after the caller and the status; the keypad's switch before
+  // them stays hidden on a board with Autodarts, which keeps the bar as it was.
   const parts = (config, name) => [...$(setup({ caller: true, ...config }), name).children].map((child) => child.classList[0]);
-  assert.deepEqual(parts({}, ".menu"), ["caller-toggle", "sound-open", "fullscreen-toggle", "menu-rules"]);
+  assert.deepEqual(parts({}, ".menu"), ["caller-toggle", "sound-open", "fullscreen-toggle", "menu-game", "menu-rules"]);
   assert.deepEqual(parts({}, ".header-actions"), ["lobby-toggle", "keypad-toggle", "saying-ban", "pill", "menu-toggle", "menu"]);
   assert.deepEqual(parts({ menu: false }, ".header-actions"), ["lobby-toggle", "caller-toggle", "saying-ban", "sound-open", "pill", "fullscreen-toggle"]);
   assert.equal($(setup({ menu: false }), "header > .keypad-toggle").hidden, true);

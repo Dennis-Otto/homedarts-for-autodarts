@@ -297,7 +297,7 @@ export const FORMS = {
       flatten: true,
       schema: [
         toggles(
-          ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn", "call_sounds", "call_sayings", "call_show", "call_route", "call_target"],
+          ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn", "call_sounds", "call_sayings", "call_show", "call_sentences", "call_route", "call_target"],
           SCOREBOARD_DEFAULTS
         ),
         dartCallsField(),
@@ -419,7 +419,7 @@ export const strategyForm = (hass) => [
       volumeField,
       speakerField,
       dartCallsField(),
-      toggles(["call_match", "call_turn", "call_sayings", "call_show", "call_route", "call_target"], SCOREBOARD_DEFAULTS),
+      toggles(["call_match", "call_turn", "call_sayings", "call_show", "call_sentences", "call_route", "call_target"], SCOREBOARD_DEFAULTS),
       sayingsField,
       { name: "lobby_games", selector: { select: { multiple: true, mode: "dropdown", options: gameOptions(hass) } } },
       {

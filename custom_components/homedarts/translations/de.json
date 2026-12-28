@@ -2503,8 +2503,8 @@
       }
     },
     "withdraw_player": {
-      "name": "Spieler abmelden",
-      "description": "Nimmt einen Spieler, der nach Hause muss, aus dem Spiel. In einem Turnier zählen die Matches, die er noch vor sich hatte, für die Gegner als gewonnen, ohne Legs und Darts, und keine Statistik zählt sie; ein Match, das er gerade spielt, endet. In einem Match mit drei oder mehr Spielern spielen die anderen von ihrem Stand aus weiter.",
+      "name": "Spieler rausnehmen",
+      "description": "Nimmt einen Spieler, der nicht mehr mitspielt, aus dem Spiel. In einem Turnier zählen die Matches, die er noch vor sich hatte, für die Gegner als gewonnen, ohne Legs und Darts, und keine Statistik zählt sie; ein Match, das er gerade spielt, endet. In einem Match mit drei oder mehr Spielern spielen die anderen von ihrem Stand aus weiter.",
       "fields": {
         "config_entry_id": {
           "name": "Board",

@@ -75,6 +75,7 @@ export * from "./photos.js";
 export * from "./photo-field.js";
 export * from "./tile-faces.js";
 export * from "./moment-faces.js";
+export * from "./game-menu.js";
 export * from "./lobby.js";
 export * from "./game-pictures.js";
 export * from "./keypad.js";

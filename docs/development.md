@@ -39,7 +39,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `awake.js` | What [holds the screen on](#how-the-screen-stays-on) in full screen: the wake lock of the browser, or a silent video |
 | `styles.js` | The [building blocks](#ui-building-blocks): shared styles and icons |
 | `training.js`, `form.js`, `games.js` | What the entities tell of the training, of the form of a player and of the game being played |
-| `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, the keypad, the idle mode |
+| `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `game-menu.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, what the menu does with the game, the keypad, the idle mode |
 | `lobby-options.js`, `lineup.js` | The rules that each game can be played by, one entry each, for the new game screen and a page of a skin; who plays with whom: the order, other partners and even teams |
 | `caller.js`, `aim-map.js` | What the caller says, in words or in the sounds of a voice pack, and where a player scores the most per dart |
 | `card-caller.js`, `caller-queue.js`, `caller-voice.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, and the crowd after a 180 |

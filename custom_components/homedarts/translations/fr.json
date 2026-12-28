@@ -2504,7 +2504,7 @@
     },
     "withdraw_player": {
       "name": "Retirer un joueur",
-      "description": "Retire du jeu un joueur qui doit rentrer chez lui. Dans un tournoi, les matchs qui lui restaient comptent comme gagnés par ses adversaires, sans legs ni fléchettes, et aucune statistique ne les compte\u00a0; un match qu'il est en train de jouer s'arrête. Dans un match à trois joueurs ou plus, les autres continuent là où ils en sont.",
+      "description": "Retire du jeu un joueur qui arrête de jouer. Dans un tournoi, les matchs qui lui restaient comptent comme gagnés par ses adversaires, sans legs ni fléchettes, et aucune statistique ne les compte\u00a0; un match qu'il est en train de jouer s'arrête. Dans un match à trois joueurs ou plus, les autres continuent là où ils en sont.",
       "fields": {
         "config_entry_id": {
           "name": "Cible",

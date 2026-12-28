@@ -2504,7 +2504,7 @@
     },
     "withdraw_player": {
       "name": "Retirar a un jugador",
-      "description": "Saca del juego a un jugador que tiene que irse a casa. En un torneo, los partidos que le quedaban cuentan como ganados por los rivales, sin legs ni dardos, y ninguna estadística los cuenta; un partido que esté jugando termina. En un partido de tres o más jugadores, los demás siguen jugando desde donde están.",
+      "description": "Saca del juego a un jugador que deja de jugar. En un torneo, los partidos que le quedaban cuentan como ganados por los rivales, sin legs ni dardos, y ninguna estadística los cuenta; un partido que esté jugando termina. En un partido de tres o más jugadores, los demás siguen jugando desde donde están.",
       "fields": {
         "config_entry_id": {
           "name": "Diana",

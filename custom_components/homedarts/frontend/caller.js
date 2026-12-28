@@ -480,8 +480,10 @@ function drawnCalls(previous, current) {
 const said = (call, t) => call.name || playerName({ t }, call, true);
 
 // Whether what somebody requires is said as the number alone: in the end, where nobody wants the names, and for a
-// bot that throws too soon for more.
-export const isBare = ({ bare, whisper, names }) => bare === true || (whisper === true && !names);
+// bot that throws too soon for more. `whole` is a call that keeps its sentence, though it is a whisper.
+export const isBare = ({ bare, whisper, names, whole }) => bare === true || (whisper === true && !names && !whole);
+// Or as the name and the number.
+const isShort = ({ brief, whisper, whole }) => Boolean(brief || (whisper && !whole));
 
 // A call as the caller says it.
 export function callerText(call, t) {
@@ -540,7 +542,7 @@ export function callerText(call, t) {
     const name = call.players > 1 ? said(call, t) : null;
     // Where it is tense, a name and a number say it, and in the end the number alone, unless somebody wants the names.
     if (isBare(call)) return String(call.remaining);
-    if (call.whisper || call.brief) return `${name}, ${call.remaining}`;
+    if (isShort(call)) return `${name}, ${call.remaining}`;
     const [say, value] =
       call.kind === "require" ? ["say_require", { remaining: call.remaining }] : ["say_setup", { leave: call.leave }];
     return name ? fill(t(say), { name, ...value }) : fill(t(`${say}_alone`), value);
@@ -774,7 +776,7 @@ export function callerSounds(call, has, t) {
   const score = sound(`c_${left}`) ?? sound(String(left));
   const lead = requires ? "you_require" : "leave_yourself";
   if (score && isBare(call)) return [score];
-  if (score && (call.whisper || call.brief)) return [player("calm"), score];
+  if (score && isShort(call)) return [player("calm"), score];
   const sentence = requires && call.players > 1 && whole(`yr_${left}`);
   if (sentence) return sentence;
   const words = (requires && one(`yr_${left}`)) || (has(lead) && score ? joined([{ sound: lead }, score]) : null);

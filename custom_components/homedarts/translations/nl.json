@@ -2503,8 +2503,8 @@
       }
     },
     "withdraw_player": {
-      "name": "Speler afmelden",
-      "description": "Haalt een speler die naar huis moet uit het spel. In een toernooi tellen de wedstrijden die de speler nog had als gewonnen voor de tegenstanders, zonder legs of darts, en geen statistiek telt ze mee; een wedstrijd die de speler speelt, stopt. In een wedstrijd met drie of meer spelers spelen de anderen verder vanaf hun stand.",
+      "name": "Speler eruit halen",
+      "description": "Haalt een speler die stopt uit het spel. In een toernooi tellen de wedstrijden die de speler nog had als gewonnen voor de tegenstanders, zonder legs of darts, en geen statistiek telt ze mee; een wedstrijd die de speler speelt, stopt. In een wedstrijd met drie of meer spelers spelen de anderen verder vanaf hun stand.",
       "fields": {
         "config_entry_id": {
           "name": "Bord",

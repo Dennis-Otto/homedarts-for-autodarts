@@ -61,9 +61,19 @@ Es gibt vier Wege, ein Spiel zu starten. Alle enden am selben Ort: im *Übungssp
 
 4. **Per Sprache** mit Assist: „Starte Cricket für Alex und Sam“. Die [Anleitung zu Automationen](automations.de.md#spiel-per-sprache-starten) enthält die Automation.
 
-Um ein Spiel zu beenden, wählst du *Aus* in *Übungsspiel* oder tippst in der Spielauswahl auf **Spiel beenden**. *Übungsspiel neues Leg* beginnt das Leg neu, und was dieses Leg zu den Averages und der Zusammenfassung des Matches beigetragen hat, zählt nicht mehr; *Übungsspiel neues Match* beginnt das Match bei null Legs und Sätzen.
-
 Spielernamen dürfen keine geschweiften Klammern, kein Prozentzeichen, keine Raute (#) und keine Steuerzeichen enthalten, weil Home Assistant sie sonst als Template liest, wo ein Name in eine Nachricht oder einen Dateinamen kommt. Die Namens-Entitäten und die Aktionen lehnen solche Namen ab.
+
+### Ein Spiel beenden
+
+Tippe auf der Anzeigetafel zweimal auf **Menü → Spiel beenden**. **Spiel beenden** oben in der Spielauswahl tut dasselbe, ebenso *Aus* in *Übungsspiel*. Das bleibt von einem Spiel, das vorzeitig endet:
+
+- **Beendete Legs** zählen: in den Averages, bei den gewonnenen Legs und den besten Legs.
+- **Das laufende Leg und das Match** zählen nicht: kein Sieg und keine Niederlage, keine Wertung und kein Eintrag im Verlauf.
+- **Was ein Dart sofort wert ist,** bleibt: die Zahl der Darts, die 180er, die höchste Aufnahme und wie oft du deine Doppel triffst.
+- **Im Training** bleiben die Darts. Eine Bestleistung gibt es nur für ein Spiel, das zu Ende gespielt ist, in den Checkout-Trainings für jeden Checkout.
+- **Im Turnier** zählen auch die beendeten Matches. **Menü → Turnier beenden** beendet auch das laufende Match; Tabelle oder Turnierbaum verschwinden, und niemand gewinnt das Turnier.
+
+Um stattdessen dasselbe noch einmal zu spielen: *Übungsspiel neues Leg* beginnt das Leg neu, und was dieses Leg zu den Averages und der Zusammenfassung des Matches beigetragen hat, zählt nicht mehr; *Übungsspiel neues Match* beginnt das Match bei null Legs und Sätzen.
 
 ## Am Board
 
@@ -320,7 +330,7 @@ So geht ein Spieler durch das Doppel-K.-o.-System:
 
 ### Ein Spieler geht
 
-Jemand muss nach Hause, bevor das Spiel vorbei ist: Öffne auf der Anzeigetafel **Neues Spiel**, tippe auf **Ein Spieler muss nach Hause** und dann zweimal auf den Spieler. Die Aktion [`homedarts.withdraw_player`](entities.de.md#spieler-herausnehmen-homedartswithdraw_player) und ein [Satz an Assist](automations.de.md#start-a-game-by-voice) tun dasselbe.
+Jemand spielt nicht mehr mit, bevor das Spiel vorbei ist: Tippe auf der Anzeigetafel auf **Menü → Spieler rausnehmen** und dann zweimal auf den Spieler. **Spieler rausnehmen** oben in der Spielauswahl tut dasselbe. Die Aktion [`homedarts.withdraw_player`](entities.de.md#spieler-herausnehmen-homedartswithdraw_player) und ein [Satz an Assist](automations.de.md#start-a-game-by-voice) tun dasselbe.
 
 **In einem Match** mit drei oder mehr Spielern spielen die anderen von ihrem Stand aus weiter, in ihrer Reihenfolge und in derselben Runde, und ein Spieler ohne Namen behält seine Nummer: Geht *Spieler 2* nach Hause, ist *Spieler 4* immer noch *Spieler 4*. Was der Spieler im laufenden Leg geworfen hat, zählt keine Statistik, und die Legs davor bleiben, wie sie waren. Das Match selbst gehört denen, die geblieben sind: Wer gegangen ist, hat es weder gespielt noch verloren. War er an der Reihe, wirft der nächste, und Darts, die noch im Board stecken, zählen für niemanden. Beim Ausbullen werfen alle noch einmal, die bleiben. In Killer ist er, sobald die Zahlen gewählt sind, ohne Leben aus dem Spiel, und der Letzte mit einem Leben gewinnt. Sein Platz bleibt bis zum Ende des Matches auf der Anzeigetafel, aber weder das nächste Leg noch eine Revanche wartet auf ihn, und solange noch ein Leg folgt, müssen zwei bleiben. Ein Match zu zweit und ein Teammatch brauchen alle ihre Spieler: Beende stattdessen das Spiel. Die letzte Aufnahme davor lässt sich nicht mehr zurücknehmen.
 

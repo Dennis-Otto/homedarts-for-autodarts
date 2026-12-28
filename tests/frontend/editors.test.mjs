@@ -198,7 +198,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     ],
     "summary_seconds",
     [
-      ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn", "call_sounds", "call_sayings", "call_show", "call_route", "call_target"],
+      ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn", "call_sounds", "call_sayings", "call_show", "call_sentences", "call_route", "call_target"],
       "call_darts",
       "caller_voice",
       "caller_volume",
@@ -244,6 +244,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     [
       ["call_sayings", "Say something besides the numbers", true],
       ["call_show", "The match as a show: everybody walks on, music under the game, silence before the last darts, a band for whoever wins", true],
+      ["call_sentences", "Whole sentences until the end: “Alex, you require 40” instead of only “40”", false],
       ["call_route", "Call the checkout route", false],
       ["call_target", "Call the next target", false],
     ]
@@ -534,6 +535,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
       ["call_turn", false],
       ["call_sayings", true],
       ["call_show", true],
+      ["call_sentences", false],
       ["call_route", false],
       ["call_target", false],
     ]

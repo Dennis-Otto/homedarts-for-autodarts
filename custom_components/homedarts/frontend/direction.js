@@ -71,16 +71,18 @@ export const isOver = ({ won, winner, draw }) => won || draw || winner !== null;
 
 // How a call is said in the show: with a silence before it, in fewer words, as a whisper, with what the crowd
 // does after it, or as the victory in a match; null for one that nobody says. `aids` says that somebody at the
-// board goes by the words, as they can't see it. Alone, nobody has an audience.
-export function directed(call, { tension, players, match }, aids) {
+// board goes by the words, as they can't see it, and `whole` that somebody likes the sentence better than the
+// number alone. Alone, nobody has an audience.
+export function directed(call, { tension, players, match }, aids, whole = false) {
   const { kind } = call;
   if (players < 2) return call;
   if (kind === "game_on") return { ...call, pause: BEFORE_THE_GAME[tension ?? 0] };
   if (REQUIRES.includes(kind)) {
     if (aids || !(tension >= TENSE)) return call;
     // Whoever wants to hear whose turn it is still does.
-    if (kind === "setup") return call.names ? { ...call, kind: "turn" } : null;
-    return tension >= BREATHLESS ? { ...call, whisper: true, pause: BEFORE_THE_NUMBER } : { ...call, brief: true };
+    if (kind === "setup" && !whole) return call.names ? { ...call, kind: "turn" } : null;
+    if (kind === "require" && tension >= BREATHLESS) return { ...call, whisper: true, pause: BEFORE_THE_NUMBER, ...(whole && { whole }) };
+    return whole ? call : { ...call, brief: true };
   }
   if (!RESULTS.includes(kind)) return call;
   // Nobody cheers for a machine.

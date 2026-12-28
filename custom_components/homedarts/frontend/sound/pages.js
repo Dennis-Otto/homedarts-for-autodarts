@@ -8,7 +8,7 @@ import { DEMO } from "./demo.js";
 
 export const MOOD_ICONS = { usual: "🎯", party: "🎉", calm: "🤫", children: "🧒" };
 const EFFECTS = ["call_sounds", "call_show", "teasing", "tension", "moments_sound"];
-const CALLS = ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn"];
+const CALLS = ["call_scores", "call_checkouts", "call_sentences", "call_results", "call_match", "call_turn"];
 const LOW_VISION = ["call_route", "call_target"];
 // The options of each page that can hold for one screen alone.
 export const PAGE_OPTIONS = {

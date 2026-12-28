@@ -122,6 +122,7 @@ import {
   startGameData,
   whoBegins,
 } from "./lobby.js";
+import { gameMenuHtml } from "./game-menu.js";
 import { drawPictures, GAME_PICTURES_CSS, gamePicture } from "./game-pictures.js";
 import { botAtBoard, padHtml } from "./keypad.js";
 import { idlePanels } from "./idle.js";
@@ -897,7 +898,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .bot-number { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: clamp(16px, 2cqi, 24px); }
   .bot-number .muted { flex: 1 1 12em; font-size: .75em; }
   :is(.suggestions, .lineup) { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-  .lobby .suggestion { display: inline-flex; align-items: center; border-radius: 999px; }
+  :is(.lobby, .menu) .suggestion { display: inline-flex; align-items: center; border-radius: 999px; }
   .lobby .draw { border-radius: 999px; }
   .suggestion .home { margin-left: 6px; color: var(--ad-ok-text); }
   .lobby .suggestion.guest { border-style: dashed; }
@@ -1311,13 +1312,24 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   /* A phone lying down has little height and much width: two buttons share a row. */
   @media (max-height: 480px) and (min-width: 560px) {
     .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(560px, 100cqi - 32px); }
-    .menu-rules { grid-column: 1 / -1; }
+    .menu-game { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+    .menu-game, .menu-rules, .menu-game > :not(.item) { grid-column: 1 / -1; }
   }
-  :is(.menu-toggle, .menu, .menu .item)[hidden], .menu-rules:empty { display: none; }
+  :is(.menu-toggle, .menu, .menu .item)[hidden], :is(.menu-game, .menu-rules):empty { display: none; }
   .menu .item {
     display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; height: auto; min-height: 48px;
     margin: 0; padding: 0 14px; border-radius: 12px; border: 1px solid var(--ad-line, rgba(127,127,127,.4)); font: inherit; font-size: 16px; font-weight: 700; text-align: start;
   }
+  .menu-game { display: grid; gap: 8px; margin-top: 4px; }
+  .menu-game .section-label { margin: 0 2px -2px; font-size: 13px; }
+  .menu-game button { cursor: pointer; touch-action: manipulation; color: var(--ad-text); background: var(--ad-own-tile, none); }
+  .menu-game .item { padding-block: 6px; line-height: 1.25; color: var(--ad-muted-text); }
+  .menu-game .item .cue { flex: none; margin-inline-start: auto; }
+  .menu .suggestion { min-height: 48px; padding: 0 16px; border: 1px solid var(--ad-line, rgba(127,127,127,.4)); font: inherit; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+  .menu .suggestion:focus-visible { outline: 3px solid var(--ad-accent); outline-offset: 2px; }
+  .menu-game p { margin: 0 2px; font-size: 14px; line-height: 1.35; }
+  .game-opened { display: grid; gap: 8px; padding-bottom: 4px; }
+  .game-opened .suggestions { margin: 0; }
   .menu .lobby-rules { margin: 4px 2px 0; }
   /* Once, where the browser can't keep the screen on: what to do instead. It is a row of
      its own in the header, so every layout of the scoreboard keeps its grid areas. */
@@ -2332,7 +2344,7 @@ export function scoreboardCard(PadCard) {
       const actions = menu
         ? `${lobby}${keypad}${ban}${pill}<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="menu">` +
           `${sign("menu")}<span class="menu-word">${t("menu_open")}</span><span class="menu-tells" hidden></span></button>` +
-          `<div class="menu" id="menu" hidden>${called}${sound}${fullscreen}<div class="menu-rules"></div></div>`
+          `<div class="menu" id="menu" hidden>${called}${sound}${fullscreen}<div class="menu-game" role="group" aria-labelledby="menu-game"></div><div class="menu-rules"></div></div>`
         : `${lobby}${called}${ban}${sound}${pill}${fullscreen}`;
       const awake = documentation(["scoreboard.html#full-screen", "de/scoreboard.html#vollbild"]);
       // The overlay of a stream lies on a picture of its own, the stage.
@@ -2394,6 +2406,7 @@ export function scoreboardCard(PadCard) {
         fullscreen: root.querySelector(".fullscreen-toggle"),
         menuToggle: root.querySelector(".menu-toggle"),
         menu: root.querySelector(".menu"),
+        menuGame: root.querySelector(".menu-game"),
         menuRules: root.querySelector(".menu-rules"),
         menuTells: root.querySelector(".menu-tells"),
         keypadToggle: root.querySelector(".keypad-toggle"),
@@ -2462,9 +2475,10 @@ export function scoreboardCard(PadCard) {
     }
 
     // The menu closes with a tap on one of its buttons or beside it, once the keyboard goes on to
-    // what lies beside it, and with Escape, which gives the keyboard back to its button.
+    // what lies beside it, and with Escape, which gives the keyboard back to its button. What it does
+    // with the game leaves it open, for the second tap.
     _initMenu() {
-      const { board, menu, menuToggle } = this._el;
+      const { board, menu, menuGame, menuToggle } = this._el;
       this._menuTap = false;
       // The next tap is another one, also where the last one became a swipe and no click.
       for (const kind of ["pointerdown", "pointercancel", "keydown"]) board.addEventListener(kind, () => (this._menuTap = false), true);
@@ -2480,10 +2494,14 @@ export function scoreboardCard(PadCard) {
             this._touch();
           }
           if (event.target.closest(".menu-toggle")) this._openMenu(menu.hidden);
-          else if (event.target.closest(".item") || !event.target.closest(".menu")) this._openMenu(false);
+          else if (event.target.closest(".item:not([data-game])") || !event.target.closest(".menu")) this._openMenu(false);
         },
         true
       );
+      menuGame.addEventListener("click", (event) => {
+        const { game, value } = event.target.closest("[data-game]")?.dataset ?? {};
+        if (game) this._gameAction(game, value);
+      });
       menuToggle.parentElement.addEventListener("keydown", (event) => {
         if (event.key !== "Escape" || menu.hidden) return;
         event.stopPropagation();
@@ -2511,6 +2529,10 @@ export function scoreboardCard(PadCard) {
       if (!menu || menu.hidden !== on) return;
       // What is hidden can't keep the focus.
       if (menu.contains(this.shadowRoot.activeElement)) menuToggle.focus({ preventScroll: true });
+      // It begins anew: no list of players, no refusal and no first tap of the last time.
+      Object.assign(this, { _menuLeave: false, _menuError: "" });
+      if (this._confirm?.startsWith("menu:")) this._confirm = null;
+      this._showGameMenu();
       menu.hidden = !on;
       menuToggle.setAttribute("aria-expanded", String(on));
       board.classList.toggle("menu-open", on);
@@ -2526,6 +2548,7 @@ export function scoreboardCard(PadCard) {
 
     _placeMenu = () => {
       const { board, menu } = this._el;
+      const { scrollTop } = menu;
       Object.assign(menu.style, { insetInlineEnd: "", maxHeight: "" });
       board.style.minHeight = "";
       const [edge, box] = [board.getBoundingClientRect(), menu.getBoundingClientRect()];
@@ -2538,6 +2561,8 @@ export function scoreboardCard(PadCard) {
       if (!board.classList.contains("full") && box.bottom + 12 > edge.bottom) board.style.minHeight = `${Math.ceil(box.bottom + 12 - edge.top)}px`;
       const room = Math.floor(board.closest("ha-card").getBoundingClientRect().bottom - box.top - 12);
       if (room > 0 && room < box.height) menu.style.maxHeight = `${room}px`;
+      // Whoever scrolled in it finds the button of the first tap where it was.
+      menu.scrollTop = scrollTop;
     };
 
     // Its button tells what a glance at those behind it told: whether somebody hears the caller, or the
@@ -2555,16 +2580,72 @@ export function scoreboardCard(PadCard) {
       menuToggle.classList.toggle("wrong", Boolean(menu.querySelector(".wrong:not([hidden])")));
     }
 
-    // With each update: how the running game is played, at the end of the menu, whose button only
-    // stands there where it holds something. One that somebody left open makes way for the next dart.
-    _followMenu({ mode, drill, cricket, party }, darts) {
+    // With each update: what somebody can do with the running game and how it is played, at the end of
+    // the menu, whose button only stands there where it holds something. One that somebody left open
+    // makes way for the next dart.
+    _followMenu(view, darts, starts) {
       const { menu, menuToggle, menuRules } = this._el;
       if (!menu) return;
+      const { mode, drill, cricket, party } = view;
       const game = (drill ?? cricket ?? party)?.kind ?? (mode === "x01" ? "x01" : null);
+      this._menuGame = this._gameNow(view, darts, starts);
+      this._showGameMenu();
       this._setHtml(menuRules, game ? lobbyRulesHtml(game, { t: (key) => this._t(key) }) : "");
       menuToggle.hidden = !game && !menu.querySelector(".item:not([hidden])");
       if (menuToggle.hidden || (darts > this._menuDarts && Date.now() - this._menuUsed > MENU_STAYS)) this._openMenu(false);
       this._menuDarts = darts;
+    }
+
+    // What somebody can do with the game on the board, see game-menu.js: only for whoever can start one here, and
+    // not with the example of a skin.
+    _gameNow(view, darts, starts) {
+      const tournament = this._tournamentRunning();
+      if (!starts || this.preview || this._tries || !(tournament || view.mode !== "idle")) return {};
+      const ends = this._running || tournament;
+      const keeps = tournament ? "tournament_stop_keeps" : view.mode === "drill" ? "lobby_end_training" : "lobby_end_keeps";
+      const undo = this._config.corrections && this._undoable() && (darts > 0 ? "undo_before" : "undo_visit");
+      return {
+        tournament,
+        leave: ends ? this._leaving(view, tournament) : null,
+        undo: undo || null,
+        end: ends ? keeps : null,
+      };
+    }
+
+    // Whom somebody can take out of the game, or why nobody: alone or against the bot, there is nobody to ask for.
+    _leaving(view, tournament) {
+      if (tournament) {
+        const { active } = tournamentView(this._state("tournament"));
+        return active.length ? { players: active.map((name) => ({ value: name, label: name })) } : null;
+      }
+      const { bot, scores, teams } = this._state("practice")?.attributes ?? {};
+      const people = Array.isArray(scores) ? scores.filter((score) => !score.gone && score.player !== bot?.player) : [];
+      if (view.mode === "drill" || people.length < 2) return null;
+      const players = this._leavers(view);
+      return players.length ? { players } : { why: teams ? "match_leave_teams" : "match_leave_two" };
+    }
+
+    _showGameMenu() {
+      const { menu, menuGame } = this._el;
+      const sure = this._confirm?.startsWith("menu:") ? this._confirm.slice(5) : null;
+      const before = menuGame._adHtml;
+      this._setHtml(menuGame, gameMenuHtml({ ...this._menuGame, open: this._menuLeave, sure, error: this._menuError }, (key) => this._t(key)));
+      if (!menu.hidden && menuGame._adHtml !== before) this._placeMenu();
+    }
+
+    async _gameAction(action, value) {
+      this._menuError = "";
+      if (action === "leave") this._menuLeave = !this._menuLeave;
+      else if (this._confirmed(`menu:${action === "player" ? `player:${value}` : action}`)) {
+        if (action === "player") {
+          this._menuError = await this._withdraw(value);
+          if (this._menuError) this._say(this._menuError);
+        } else if (action === "undo") this._call("homedarts", "undo_visit", this._entryData());
+        else this._endGame();
+        if (!this._menuError) this._openMenu(false);
+      }
+      this._update();
+      if (action === "leave") this._el.menuGame.querySelector(".game-opened")?.scrollIntoView({ block: "nearest" });
     }
 
     // A big moment shows at once, with or without the caller; a new one starts afresh. A film
@@ -2909,13 +2990,9 @@ export function scoreboardCard(PadCard) {
         return;
       } else if (action === "end") {
         // Ending the game needs a second tap; the screen stays for the next game.
-        // A tournament ends with its game.
-        if (this._confirmed("end")) {
-          if (this._tournamentRunning()) this._press(this._ids.tournamentStop);
-          this._call("select", "select_option", { entity_id: this._ids.game, option: "off" });
-        }
+        if (this._confirmed("end")) this._endGame();
       } else if (action === "leave") {
-        if (this._confirmed(`leave:${value}`)) this._withdraw(value);
+        if (this._confirmed(`leave:${value}`)) this._changePlayers(this._withdraw(value));
       } else if (action === "join") {
         if (this._confirmed(`join:${value}`)) this._joinTournament(value);
       } else if (action === "join-name") {
@@ -2946,6 +3023,12 @@ export function scoreboardCard(PadCard) {
       const last = this._lobby.players.length - 1;
       const arrow = place <= 0 ? "down" : by <= 0 || place >= last ? "up" : "down";
       this._lobbyFocus(`${arrow}:${place}`);
+    }
+
+    // The end of the game on the board, from the new game screen or the menu. A tournament ends with it.
+    _endGame() {
+      if (this._tournamentRunning()) this._press(this._ids.tournamentStop);
+      this._call("select", "select_option", { entity_id: this._ids.game, option: "off" });
     }
 
     // A keyboard goes along with the new game screen: into it when it opens, or to the button of
@@ -3326,27 +3409,32 @@ export function scoreboardCard(PadCard) {
       }));
     }
 
-    // Takes a player out of the game on the board, or brings one into its tournament. That is
-    // what the screen was opened for, so the game shows again, with who is in it now.
-    async _changePlayers(service, player, said) {
-      try {
-        await this._action(service, { ...this._entryData(), player });
-        this._say(fill(this._t(said), { name: player }));
-        this._lobby = null;
-      } catch (failure) {
-        this._lobbyError = await this._refusal(failure);
-      }
+    // Once a player is taken out of the game on the board, or brought into its tournament, the game shows
+    // again, with who is in it now: that is what the screen was opened for.
+    async _changePlayers(asked) {
+      this._lobbyError = await asked;
+      if (!this._lobbyError) this._lobby = null;
       this._update();
       this._lobbyFocus();
     }
 
+    // Resolves with why it didn't work, or with nothing.
+    async _movePlayer(service, player, said) {
+      try {
+        await this._action(service, { ...this._entryData(), player });
+      } catch (failure) {
+        return this._refusal(failure);
+      }
+      this._say(fill(this._t(said), { name: player }));
+      return "";
+    }
+
     _withdraw(player) {
-      const said = this._tournamentRunning() ? "tournament_has_left" : "match_has_left";
-      return this._changePlayers("withdraw_player", player, said);
+      return this._movePlayer("withdraw_player", player, this._tournamentRunning() ? "tournament_has_left" : "match_has_left");
     }
 
     _joinTournament(player) {
-      return this._changePlayers("join_tournament", player, "tournament_has_joined");
+      return this._changePlayers(this._movePlayer("join_tournament", player, "tournament_has_joined"));
     }
 
     _tournamentRunning() {
@@ -3782,7 +3870,7 @@ export function scoreboardCard(PadCard) {
       }
       // The big button of the board without a game opens the new game screen; the header needs none.
       el.lobby.hidden = !games.length || lobby || data.opens === true;
-      this._followMenu(view, visitThrows(visit).length);
+      this._followMenu(view, visitThrows(visit).length, games.length > 0);
       // The hints of the new game screen are read out when they change; what is typed stays.
       const hints = lobby ? [this._lobbyError, ...lobbyHints(data.choice, ui)].filter(Boolean).join(" ") : "";
       if (hints !== this._hints) this._say(hints);
