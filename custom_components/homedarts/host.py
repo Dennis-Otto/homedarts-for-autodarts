@@ -237,14 +237,16 @@ def pair(
     seats: Sequence[Seat], winner: int = 0, without: Collection[int] = ()
 ) -> tuple[int, ...]:
     """The seats of two people for `Stage.pair`, whoever has won first, `without` those who
-    are on the same side or have gone home."""
+    are on the same side or have gone home. Nobody loses against a bot, or against somebody
+    who has gone."""
     people = [
         place
         for place, seat in enumerate(seats, 1)
         if not seat.bot and place not in without
     ]
     people.sort(key=lambda place: place != winner)
-    return tuple(people[:2]) if len(people) > 1 else ()
+    known = not winner or winner in people
+    return tuple(people[:2]) if known and len(people) > 1 else ()
 
 
 def _true(facts: dict[str, bool]) -> dict[str, tuple[int, ...]]:

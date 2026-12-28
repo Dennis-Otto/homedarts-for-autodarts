@@ -15,6 +15,7 @@ import pytest
 from homeassistant.util import dt as dt_util
 
 from custom_components.homedarts import host, sayings
+from custom_components.homedarts.ceremony import Step
 from custom_components.homedarts.const import DOMAIN, LANGUAGES
 from custom_components.homedarts.evening import Seat
 from custom_components.homedarts.facts import Room
@@ -693,6 +694,30 @@ def test_nobody_loses_against_a_partner_or_against_who_went_home():
     teams = raging(players=4).game
     teams.teams = True
     assert (teams.facts._two(1), teams.facts._two(3)) == ((1, 2), (3, 2))
+
+
+def test_the_host_names_no_two_where_one_is_missing():
+    evening = raging()
+    game = evening.game
+    evening.throw("S5", "S6", "S7", "S8")
+    game.winner = 1
+    other = Step(true={"company": ()}, pair=game.facts._two(2))
+    game.evening.of(game.seated(0)).gone = True
+    alone = Step(true={"company": ()}, pair=game.facts._two(2))
+    assert (other.pair, alone.pair) == ((2, 1), ())
+
+    def named(step: Step) -> set[int | None]:
+        told = [
+            game.facts._host(host.NEXT, step, visit, evening.now, None, game.evening)
+            for visit in range(100)
+        ]
+        return {one.get("other") for one in told if one}
+
+    # Whoever has won comes first, and nobody else takes that place.
+    assert named(other) == {None, 1} and named(alone) == {None}
+    assert game.facts._two(1) == ()
+    bot = Seat(2, None, bot=True)
+    assert host.pair([Seat(0, "Alex"), Seat(1, "Sam"), bot], 3) == ()
 
 
 def test_two_boards_in_a_rage_at_the_end_of_a_tournament():

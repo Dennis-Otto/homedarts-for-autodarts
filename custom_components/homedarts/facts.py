@@ -1460,7 +1460,7 @@ class Teller(Moments):
             board,
             short=match.bot_up,
             others=self._in_the_room(now),
-            pair=step.pair or host.pair(step.people or seats),
+            pair=host.pair(step.people or seats) if step.pair is None else step.pair,
         )
         wanted = self._wanted()
         told = host.speak(sayings, moment, stage, visit, evening, wanted)
@@ -1923,7 +1923,8 @@ class Teller(Moments):
         return Step(true=true, numbers=numbers, memories=past, pair=pair)
 
     def _two(self, winner: int) -> tuple[int, ...]:
-        """Whoever has won, in a seat from 1, and one of those who haven't."""
+        """Whoever has won, in a seat from 1, and one of those who haven't; nobody where one
+        of the two is missing."""
         match = self._match
         side = {seat + 1 for seat in match._side(winner - 1)} if winner else set()
         left = host.gone(match.seats_taken, match.evening)
