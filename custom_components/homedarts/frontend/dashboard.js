@@ -269,6 +269,7 @@ const STRATEGY_SCOREBOARD = [
   "teasing",
   "tension",
   "replay",
+  "details",
   "keypad",
   "corrections",
   "idle",
