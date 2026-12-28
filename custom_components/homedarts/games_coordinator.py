@@ -536,7 +536,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         the pause of the bot, leaves the visit too. The bot's next dart waits anew."""
         self._cancel_bot()
         games = self.games
-        if (games.manual.extras and ends_visit) or games.left_over:
+        if (games.manual.own and ends_visit) or games.left_over:
             games.manual.end_visit()
             self._refresh("manual")
         self._schedule_bot()
@@ -1331,6 +1331,23 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         with refusals():
             self.games.correct_dart(dart, segment, position)
         self._refresh("manual")
+
+    async def async_remove_dart(self, dart: int | None = None) -> str:
+        """Delete a dart of the current visit, the last one unless told which, see
+        BoardGames.remove_dart. Its bed, as an event names it."""
+        self._start_without_board()
+        with refusals():
+            bed = self.games.remove_dart(dart)
+        self._refresh("manual")
+        return bed
+
+    async def async_bring_back_dart(self) -> str:
+        """The dart deleted last counts again, see BoardGames.bring_back_dart. Its bed."""
+        self._start_without_board()
+        with refusals():
+            bed = self.games.bring_back_dart()
+        self._refresh("manual")
+        return bed
 
     async def async_throw_dart(
         self, segment: dict[str, Any], position: tuple[float, float] | None = None

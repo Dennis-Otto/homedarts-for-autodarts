@@ -54,6 +54,9 @@ class Reports:
     def take_back(self):
         self.taken_back += 1
 
+    def put_back(self):
+        self.taken_back -= 1
+
     def forget(self, name):
         self.forgotten.append(name)
 

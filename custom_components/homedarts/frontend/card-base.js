@@ -17,6 +17,7 @@ import {
 import { NORM } from "./board.js";
 import {
   boardStatus,
+  deletedDart,
   detectionRunning,
   entityIndex,
   homedartsDevices,
@@ -37,7 +38,7 @@ import { Hand } from "./hand.js";
 import { askForCards, cardComes, cardGoes } from "./new-version.js";
 import { BASE_CSS } from "./styles.js";
 import { hitLabel } from "./training.js";
-import { gameView, playerName } from "./games.js";
+import { gameView, playerName, upScore } from "./games.js";
 import { summaryView } from "./game-panels.js";
 import {
   boardPoint,
@@ -767,6 +768,32 @@ export function cardBases(Base) {
       return { name, picture: ui.avatar(name) };
     }
 
+    // The visit that goes on although its darts are pulled, as somebody deleted one of them: how many more
+    // its player has, and what the button of whoever has thrown all of them already says.
+    _openVisit(view) {
+      const { left, waits } = deletedDart((name) => this._state(name)) ?? {};
+      if (!waits) return null;
+      const game = view.practice ?? view.cricket ?? view.party;
+      const darts = fill(this._t(left === 1 ? "dart_left" : "darts_left"), { darts: left });
+      const name = game?.scores?.length > 1 ? playerName(this._ui(), upScore(game), true) : null;
+      const next = this._nextKey(view);
+      const up = this._nextUp(view, next);
+      return {
+        left: name === null ? darts : fill(this._t("left_for"), { left: darts, name }),
+        next: up ? fill(this._t("next_name"), { name: up.name }) : this._t(next),
+      };
+    }
+
+    _passOn() {
+      this._call("homedarts", "next_player", this._entryData());
+    }
+
+    // The pad of the dart being corrected. The darts of a visit entered as its score are none of their own.
+    _pickPad(darts, disabled, base) {
+      const { dart, multiplier } = this._pick;
+      return { dart, multiplier, disabled, deletable: !darts.find((item) => item.dart === dart)?.total, ...base };
+    }
+
     // A score typed on the keypad goes in with what it takes besides itself.
     _scoreAction(action, value) {
       const entry = scoreEntry(gameView((name) => this._state(name)));
@@ -967,6 +994,11 @@ export function cardBases(Base) {
       } else if (action === "bed") {
         this._call("homedarts", "throw_dart", data({ segment: value }));
         this._multiplier = 1;
+      } else if (action === "delete" && pick) {
+        this._call("homedarts", "remove_dart", data({ dart: pick.dart }));
+        this._pick = null;
+      } else if (action === "bring-back") {
+        this._call("homedarts", "bring_back_dart", data({}));
       } else if (action === "spot") {
         // The bed follows from the spot, in Home Assistant as on the board.
         if (!value) return;

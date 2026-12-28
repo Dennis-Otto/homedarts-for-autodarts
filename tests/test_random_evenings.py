@@ -72,6 +72,13 @@ async def wishes(evening: Evening) -> None:
             await evening.play_visit()
 
 
+async def wrong_darts(evening: Evening) -> None:
+    """Many a dart belongs to nobody, and somebody deletes it."""
+    evening.clumsy = 0.4
+    games = evening.rng.sample((*X01_GAMES, *CRICKETS, *PARTIES, *DRILLS), 6)
+    await play(evening, tuple(games), 8)
+
+
 # A few games an evening, so that no test takes long.
 KINDS: dict[str, Callable[[Evening], Awaitable[None]]] = {
     "101": lambda evening: play(evening, ("101",), 20),
@@ -85,6 +92,7 @@ KINDS: dict[str, Callable[[Evening], Awaitable[None]]] = {
     "open_party": lambda evening: play(evening, PARTIES[6:]),
     "killers": killers,
     "wishes": wishes,
+    "wrong_darts": wrong_darts,
     **{f"last_round_of_{game}": slowly(game) for game in OPEN},
     "training": lambda evening: play(evening, tuple(DRILLS)[:5], 6),
     "checkouts": lambda evening: play(evening, tuple(DRILLS)[5:], 6),

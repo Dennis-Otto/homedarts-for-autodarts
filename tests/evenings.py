@@ -147,6 +147,8 @@ class Landed:
     dart: Dart
     reading: Dart | None = None
     manual: bool = False
+    # Whether an undo has brought it back.
+    again: bool = False
 
 
 @dataclass
@@ -298,8 +300,12 @@ class Evening:
         self.ended = 0
         self.visit: list[Landed] = []
         self.undo: list[Moment] = []
-        # Whether the visit is one that came back, as it was.
-        self.back = False
+        # The darts that somebody deleted, the last one last, each with the place in the
+        # visit where it was; and whether the visit goes on although they were pulled.
+        self.removed: list[tuple[int, Landed]] = []
+        self.waits = False
+        # How often somebody deletes a dart, by dice of its own.
+        self.clumsy, self.eraser = 0.03, random.Random(f"eraser {rng.getstate()}")
         # The darts of the visit from before the game, the leg or the player began.
         self.aside = 0
         # Who threw them, where it is somebody who has left.
@@ -534,6 +540,8 @@ class Evening:
 
     def land(self, dart: Dart, unseen: bool = False) -> None:
         """A dart lands and the board sees it."""
+        # No other dart is this one, also one in the same bed.
+        dart = Dart(*dart)
         self.tick(self.rng.uniform(1, 6))
         first = not self.board
         self.board.append(dart)
@@ -544,7 +552,6 @@ class Evening:
             self.send("Throw", "Takeout finished")
         self.send("Takeout" if len(self.board) == 3 else "Throw", "Throw detected")
         self.visit.append(Landed(dart, dart))
-        self.back = False
         self.note(f"dart {dart.bed}")
 
     async def pull(self) -> None:
@@ -564,10 +571,13 @@ class Evening:
         self.send("Throw", "Takeout finished")
         self.ended = 0
         self.note("pulled")
-        # A visit that came back, or darts by hand, stay without a dart in the board.
-        ends = any(one.reading for one in self.visit)
+        # A visit that came back, or darts by hand, stay without a dart in the board, and so
+        # does one that lacks a dart, as somebody deleted it.
+        ends = any(one.reading for one in self.visit) and not self.lacks
         if ends:
             self.booked()
+        else:
+            self.stays()
         await self.settle()
         for kind, told in self.events[heard:]:
             if kind != "visit_completed" or told.get("bot") or not (ends and playing):
@@ -587,7 +597,8 @@ class Evening:
         """The visit is over: the referee books it."""
         darts, playing = self.total or self.darts, self.playing
         aside, self.aside, self.gone = self.aside, 0, None
-        self.visit, self.back, self.total = [], False, None
+        self.visit, self.total = [], None
+        self.removed, self.waits = [], False
         if playing:
             self._book(playing, darts, aside)
         else:
@@ -1101,7 +1112,8 @@ class Evening:
     def hold_board(self) -> None:
         """The visit ends, and its darts in the board belong to no other one."""
         self.count(self.total or self.darts)
-        self.visit, self.ended, self.back = [], len(self.board), False
+        self.visit, self.ended = [], len(self.board)
+        self.removed, self.waits = [], False
         self.total, self.aside, self.gone = None, 0, None
         # What the bot has thrown before another game came counts for nobody.
         self.bot_visit, self.heard = [], len(self.events)
@@ -1235,8 +1247,11 @@ class Evening:
                 self.check()
                 return
             self.check_thrower(self.events[before:])
+            self.complete()
             self.check()
             await self.fiddle()
+            if self.eraser.random() < self.clumsy and not morning and not self.calm:
+                await self.delete()
             if rng.random() < 0.12 and not morning and not self.calm:
                 await self.mishap()
                 self.check()
@@ -1447,7 +1462,8 @@ class Evening:
         self.begin()
         self.add_darts(total.darts - len(self.visit))
         self.ended = len(self.board)
-        self.visit, self.back, self.total = [], False, None
+        self.visit, self.total = [], None
+        self.removed, self.waits = [], False
         self._book(total)
         return True
 
@@ -1492,6 +1508,7 @@ class Evening:
                 self.hold_board()
             else:
                 self.aside = len(self.visit)
+            self.removed, self.waits = [], False
         self.undo = []
         if not killing:
             return
@@ -1529,7 +1546,7 @@ class Evening:
             await self.throw_off(dart)
             return
         self.deal()
-        self.visit = [*visit, Landed(dart, dart)]
+        self.visit = [*visit, Landed(self.board[-1], self.board[-1])]
 
     async def dart(self) -> None:
         dart = self.aim()
@@ -1543,13 +1560,34 @@ class Evening:
             if await self.call("throw_dart", segment=dart.bed):
                 self.add_darts()
                 self.visit.append(Landed(hand, None, manual=True))
-                self.back = False
         else:
             self.land(dart)
         self.deal()
 
     async def end(self) -> None:
-        """The visit ends: the darts are pulled, or Next player, or too late."""
+        """The visit ends. One that lacks a dart goes on until it has it, or until
+        somebody says that the next player throws."""
+        await self._end()
+        dice = self.eraser
+        while self.waits and self.visit:
+            self.check()
+            if not self.lacks:
+                # A visit that was taken back waits for somebody to put it right.
+                await (self.pull if any(one.reading for one in self.visit) else self.next_player)()
+            elif dice.random() < 0.3:
+                await self.next_player()
+                return
+            else:
+                self.begin()
+                await self.dart()
+                await self.settle()
+                self.complete()
+                self.check()
+                if dice.random() < 0.4:
+                    await self.delete()
+
+    async def _end(self) -> None:
+        """The darts are pulled, or Next player, or too late."""
         chance = self.rng.random()
         if not self.visit:
             # Whoever threw it has gone home.
@@ -1568,9 +1606,15 @@ class Evening:
 
     async def next_player(self) -> None:
         self.note("next player")
+        early = self.thrown_early()
         assert await self.call("next_player")
-        self.ended = len(self.board)
+        self.ended = len(self.board) - len(early)
         self.booked()
+        if early:
+            self.note(f"  who had thrown {[dart.bed for dart in early]} already")
+            self.visit = [Landed(dart, dart) for dart in early]
+            self.add_darts(len(early))
+            self.deal()
 
     async def missed_takeout(self) -> None:
         """The darts were pulled unseen: the next dart lands without an empty board."""
@@ -1580,11 +1624,20 @@ class Evening:
         after = copy.deepcopy(table)
         if after is not None and after.winner is None and self.playing:
             after.book(self.playing)
+        if self.lacks:
+            seen = len(self.board) - self.ended
         if dart.bed in [one.bed for one in self.board] or seen < 2:
             await self.pull()
             return
-        self.booked()
         self.note("missed takeout")
+        if self.lacks:
+            self.stays()
+            self.board, self.spots, self.ended = [], [], 0
+            self.land(dart, unseen=True)
+            await self.settle()
+            self.deal()
+            return
+        self.booked()
         self.board, self.spots, self.ended = [], [], 0
         if self.bot_up:
             await self.early(dart, unseen=True)
@@ -1613,6 +1666,9 @@ class Evening:
     # -- what goes wrong ------------------------------------------------------------------
 
     async def mishap(self) -> None:
+        if not self.visit:
+            # Somebody has deleted every dart of it.
+            return
         options = [self.correct_on_card, self.correct_in_app, self.bounce_out]
         options += [self.restart, self.gap, self.twice]
         if self.cup is None:
@@ -1631,6 +1687,7 @@ class Evening:
         reading = landed.reading
         landed.dart = reading if reading and reading.bed == dart.bed else dart
         self.deal()
+        self.complete()
 
     async def correct_in_app(self) -> None:
         """The board, or somebody in the Autodarts app, corrects a reading."""
@@ -1638,8 +1695,8 @@ class Evening:
         if not seen:
             return
         landed = self.rng.choice(seen)
-        place = self.ended_on_board() + seen.index(landed)
-        dart = self.aim()
+        place = self.on_board(landed)
+        dart = Dart(*self.aim())
         if dart.bed == (landed.reading or dart).bed:
             return
         self.note(f"app corrects {landed.dart.bed} -> {dart.bed}")
@@ -1649,20 +1706,163 @@ class Evening:
         await self.settle()
         self.deal()
 
-    def ended_on_board(self) -> int:
-        return self.ended
+    def on_board(self, landed: Landed) -> int:
+        """Where a dart of the visit is among those in the board."""
+        return next(at for at, one in enumerate(self.board) if one is landed.reading)
+
+    # -- darts that somebody deletes --------------------------------------------------
+
+    @property
+    def lacks(self) -> bool:
+        """Whether more can be thrown in the visit, from which somebody deleted a dart."""
+        return bool(self.removed) and not self.full
+
+    @property
+    def full(self) -> bool:
+        """Whether nothing more can be thrown in the visit."""
+        if len(self.visit) >= 3:
+            return True
+        if self.drill is not None:
+            after = self.drill.look(self.darts)
+            ends = after.finished, getattr(after, "bust", 0), getattr(after, "won", 0)
+            return any(ends)
+        table = self.table
+        if table is None or table.winner is not None or not self.playing:
+            return False
+        if isinstance(table.leg, Killer) and table.leg.choosing:
+            return True
+        _, done = table.look(self.playing)
+        return done.bust or done.winner is not None
+
+    def stays(self) -> None:
+        """The visit goes on without a dart in the board."""
+        self.waits = self.waits or (self.lacks and bool(self.visit))
+        for landed in (*self.visit, *(landed for _, landed in self.removed)):
+            landed.reading = None
+
+    def complete(self) -> None:
+        """Nothing more can be thrown in a visit whose darts are pulled already: it ends."""
+        if not self.waits or not self.full or not self.visit:
+            return
+        if any(landed.reading or landed.again for landed in self.visit):
+            return
+        self.note("nothing more to throw")
+        self.booked()
+        self.ended = len(self.board)
+
+    def thrown_early(self) -> list[Dart]:
+        """The darts of the next player in the visit that is about to end: the last ones
+        in the board, once they are deleted, after the others were pulled."""
+        table, early = self.table, list[Dart]()
+        seat = table.follows(self.playing) if table is not None else None
+        if not self.waits or seat is None:
+            return early
+        if seat - 1 == table.up or table.seats[seat - 1].bot:
+            return early
+        none = [landed.reading for _, landed in self.removed]
+        for dart in reversed(self.board):
+            if not any(dart is one for one in none):
+                break
+            early.insert(0, dart)
+        return early
+
+    async def delete(self) -> None:
+        """Somebody deletes a dart that was not theirs, or that nobody threw, and what
+        they do about it then."""
+        dice, today = self.eraser, dt_util.now().date()
+        if not self.visit or self.aside or self.total or self.loose:
+            return
+        if self.days[today] < len(self.visit):
+            # Nobody tells the darts from before midnight apart.
+            return
+        # Most see it at once.
+        last = min(3, len(self.visit)) - 1
+        place = last if dice.random() < 0.6 else dice.randint(0, last)
+        landed = self.visit.pop(place)
+        self.note(f"delete dart {place + 1} {landed.dart.bed}")
+        assert await self.call("remove_dart", dart=place + 1), self.log[-3:]
+        self.removed.append((place, landed))
+        self.waits = self.waits or any(landed.again for landed in self.visit)
+        self.add_darts(-1)
+        self.deal()
+        self.check()
+        then = [self.bring_back, self.pull_deleted, self.read_deleted_anew, self.delete]
+        then += [self.settle, self.settle, self.restart, self.twice]
+        if self.lacks:
+            then.append(self.pull)
+        if not self.visit:
+            then += [self.undo_visits] * 3
+        await dice.choice(then)()
+        self.check()
+
+    async def bring_back(self) -> None:
+        """It was one after all."""
+        if not self.removed:
+            assert not await self.call("bring_back_dart")
+            return
+        if len(self.visit) >= 3:
+            assert not await self.call("bring_back_dart"), "four darts"
+            return
+        place, landed = self.removed.pop()
+        self.note(f"bring back {landed.dart.bed}")
+        assert await self.call("bring_back_dart"), self.log[-3:]
+        self.visit.insert(place, landed)
+        self.add_darts()
+        self.deal()
+        self.complete()
+
+    def deleted_on_board(self) -> list[Landed]:
+        return [landed for _, landed in self.removed if landed.reading]
+
+    async def pull_deleted(self) -> None:
+        """Only that dart is pulled, which the board may take for a takeout."""
+        if not (stuck := self.deleted_on_board()):
+            return
+        landed = self.eraser.choice(stuck)
+        place = self.on_board(landed)
+        del self.board[place], self.spots[place]
+        self.note(f"pull {landed.dart.bed} alone")
+        landed.reading = None
+        if self.eraser.random() < 0.5:
+            self.send("Takeout in progress", "Takeout started")
+        self.send("Throw", "Throw detected")
+        await self.settle()
+
+    async def read_deleted_anew(self) -> None:
+        """The board changes its mind about it."""
+        if not (stuck := self.deleted_on_board()):
+            return
+        landed = self.eraser.choice(stuck)
+        place, dart = self.on_board(landed), Dart(*self.eraser.choice(BEDS))
+        if dart.bed == landed.reading.bed:
+            return
+        self.note(f"the board reads {landed.dart.bed}, which is deleted, as {dart.bed}")
+        self.board[place], self.spots[place] = dart, place_of(dart, self.eraser)
+        landed.dart = landed.reading = dart
+        self.send("Throw", "Throw detected")
+        await self.settle()
+
+    @property
+    def back(self) -> bool:
+        """Whether the visit is one that came back, without another dart."""
+        return bool(self.visit) and all(landed.again for landed in self.visit)
+
+    @back.setter
+    def back(self, back: bool) -> None:
+        for landed in self.visit:
+            landed.again = back
 
     async def bounce_out(self) -> None:
         """The board takes back a dart that it saw: it fell out."""
         seen = [one for one in self.visit if one.reading]
-        if len(self.board) < 2 or not seen or self.ended:
+        if len(seen) < 2 or self.ended:
             return
         if self.days[dt_util.now().date()] < len(self.visit):
             # Nobody tells the darts from before midnight apart.
             return
         landed = self.rng.choice(seen)
-        place = seen.index(landed)
-        same = [one.reading for one in seen].count(landed.reading)
+        place = self.on_board(landed)
+        same = self.board.count(landed.reading)
         if same > 1:
             return
         self.note(f"fell out {landed.dart.bed}")
@@ -1723,6 +1923,7 @@ class Evening:
             return_response=True,
         )
         before = json.loads(json.dumps(self.coordinator.games.stored()))
+        deleted = self.removed, self.waits
         kept = (
             self.table,
             self.drill,
@@ -1756,6 +1957,7 @@ class Evening:
         before["sayings"]["banned"] = sorted(self.unwanted)
         self.same_store(before, after)
         kept, self.session, self.highest = known
+        self.removed, self.waits = deleted
         self.table, self.drill, self.drills, self.ledger, self.cup, self.fixture = kept
         self.manual, self.fresh, self.loose, self.slept = flags
         self.plan, self.brought, self.outcome = plans
@@ -1764,7 +1966,8 @@ class Evening:
         # The evening may have ended since.
         self.slept = self.slept or dt_util.utcnow() - now > timedelta(hours=6)
         self.visit, self.undo, self.ended = [], [], 0
-        self.back, self.aside, self.total, self.bot_visit = False, 0, None, []
+        self.removed, self.waits = [], False
+        self.aside, self.total, self.bot_visit = 0, None, []
 
     def same_store(self, before: Any, after: Any, path: str = "store") -> None:
         """What was stored comes back as it was; a restart is a moment of its own."""
@@ -1837,13 +2040,15 @@ class Evening:
                 for one, to in self.told.items()
                 if one[1] < back or to == ("host",)
             }
-            self.back, self.bot_visit, self.heard = True, [], len(self.events)
+            self.bot_visit, self.heard = [], len(self.events)
             self.total, self.aside = None, moment.aside
+            self.removed, self.waits = [], False
             if isinstance(moment.visit, Total):
                 self.total = moment.visit
                 self.visit = [Landed(MISS) for _ in range(moment.visit.darts)]
             else:
                 self.visit = [Landed(dart) for dart in moment.visit]
+            self.back = True
             self.check()
         if not self.back:
             return
@@ -1856,6 +2061,12 @@ class Evening:
         if self.rng.random() < 0.5:
             await self.correct_on_card()
             self.check()
+        if self.eraser.random() < 5 * self.clumsy:
+            await self.delete()
+            if self.removed and self.visit:
+                await self.end()
+            if not self.visit or not self.back:
+                return
         if len(self.visit) < 3 and self.rng.random() < 0.3:
             self.land(self.aim())
             await self.settle()
@@ -1958,6 +2169,7 @@ class Evening:
     def _pass(self) -> None:
         table = self.table
         assert table is not None
+        self.removed, self.waits, self.ended = [], False, len(self.board)
         self._book([])
 
     async def new_leg(self) -> None:
@@ -1966,6 +2178,7 @@ class Evening:
             return
         self.note("new leg")
         await self.press("practice_new_leg")
+        self.removed, self.waits = [], False
         table = self.table
         if self.drill is not None:
             self.drill.begin()
@@ -2057,6 +2270,7 @@ class Evening:
             table.change_out_mode(value)
         elif table.rules[rule] != value:
             table.rules[rule] = value
+            self.removed, self.waits = [], False
             self.table = self.again(table)
             self.deal()
             await self.throw_off()
@@ -2128,6 +2342,7 @@ class Evening:
         self.check_settings()
         self.check_session()
         self.check_board()
+        self.check_deleted()
         if self.drill is not None:
             self.check_training()
         if self.cup is not None:
@@ -2491,7 +2706,8 @@ class Evening:
         """Darts in the pause count for no match, but for the session."""
         await self.pull()
         await self.settle()
-        darts, self.visit, self.back = self.darts, [], False
+        darts, self.visit = self.darts, []
+        self.removed, self.waits = [], False
         self.count(darts)
         self.loose = True
 
@@ -2664,6 +2880,22 @@ class Evening:
         undo = bool(self.undo) and (not self.visit or self.back)
         if bool(game["undo"]) != undo and not self.loose:
             self.differ("undo offered", undo, game["undo"])
+
+    def check_deleted(self) -> None:
+        """What can come back, and whether somebody has to throw once more."""
+        found = self.says("sensor", "practice_remaining").attributes["deleted"]
+        wanted = None
+        if self.removed:
+            last = self.removed[-1][1].dart.bed
+            wanted = {
+                "segment": None if len(self.visit) >= 3 else last,
+                "left": 0 if self.full else 3 - len(self.visit),
+                "waits": self.waits and self.lacks and bool(self.visit),
+            }
+            bed = found and found["segment"] and bed_of(found["segment"]).bed
+            found = found and {**found, "segment": bed}
+        if found != wanted:
+            self.differ("deleted dart", wanted, found)
 
     def check_bot(self, bot: dict[str, Any] | None) -> None:
         """Who the bot is, and the level that it plays."""

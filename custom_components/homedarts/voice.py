@@ -234,6 +234,16 @@ async def dart(hass: HomeAssistant, practice: PracticeGame, key: str) -> str:
     return await spoken(hass, "voice_dart_left", bed=said, left=remaining)
 
 
+async def deleted(hass: HomeAssistant, key: str) -> str:
+    """After a dart that somebody deleted: its bed."""
+    return await spoken(hass, "voice_deleted", bed=await bed(hass, key))
+
+
+async def brought_back(hass: HomeAssistant, key: str) -> str:
+    """After a deleted dart that counts again: its bed."""
+    return await spoken(hass, "voice_brought_back", bed=await bed(hass, key))
+
+
 async def undone(hass: HomeAssistant, practice: PracticeGame, score: int) -> str:
     """After a visit taken back: whose and how many points, to throw anew."""
     who = await name(hass, practice, practice.current)

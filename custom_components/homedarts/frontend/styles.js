@@ -22,6 +22,7 @@ export const cueHtml = (kind, inline = false) =>
 export const EDIT_ICON = cueHtml("edit");
 export const UNDO_CUE = cueHtml("undo");
 // The arrow of the undo, apart from its words, which screen readers say alone.
+export const BIN_ICON = `<svg class="bin" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>`;
 export const UNDO_ICON = `<span class="undo-icon" aria-hidden="true">↶</span>`;
 
 // Styles ----------------------------------------------------------------------
@@ -412,6 +413,7 @@ export const PAD_CSS = `
     color: var(--ad-accent-text); border-color: var(--ad-accent);
     background: var(--ad-own-tile, var(--ha-card-background, var(--card-background-color, #fff)));
   }
+  .pad .bin { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; vertical-align: -.15em; }
   .pad .zoom svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
   .pad-numbers { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
   /* A narrow pad keeps S, D, T and its keys or board in one row. */

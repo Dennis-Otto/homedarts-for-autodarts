@@ -1064,6 +1064,12 @@
     "voice_pack_first": {
       "message": "begint."
     },
+    "voice_pack_dart_left": {
+      "message": "Nog één dart."
+    },
+    "voice_pack_darts_left": {
+      "message": "Nog twee darts."
+    },
     "voice_pack_leads": {
       "message": "staat voor met"
     },
@@ -1449,7 +1455,13 @@
       "message": "Op dit bord loopt een toernooi. Stop het eerst om een trainingsplan te starten."
     },
     "bot_dart": {
-      "message": "De darts van de bot kun je niet corrigeren."
+      "message": "De darts van de bot kun je niet corrigeren of verwijderen."
+    },
+    "score_dart": {
+      "message": "Een beurt die als score is ingevoerd, heeft geen losse darts om te verwijderen. Voer in plaats daarvan de score opnieuw in."
+    },
+    "no_deleted_dart": {
+      "message": "Niemand heeft een dart van de huidige beurt verwijderd."
     },
     "manual_entry_off": {
       "message": "Handmatige invoer staat uit. Zet eerst Oefenspel handmatige invoer aan."
@@ -1588,6 +1600,12 @@
     },
     "voice_undone": {
       "message": "Teruggenomen: {score} van {name}."
+    },
+    "voice_deleted": {
+      "message": "Verwijderd: {bed}."
+    },
+    "voice_brought_back": {
+      "message": "Weer terug: {bed}."
     },
     "voice_left": {
       "message": "{name} is weg."
@@ -2556,6 +2574,30 @@
         "y": {
           "name": "Positie y",
           "description": "Waar de dart zit, van onder naar boven richting de 20: 0 is het midden, 1 de buitenrand van de dubbelring."
+        }
+      }
+    },
+    "remove_dart": {
+      "name": "Dart verwijderen",
+      "description": "Verwijdert een dart van de huidige beurt die er geen was, bijvoorbeeld omdat iemand voor zijn beurt gooide of omdat het bord hem zich alleen verbeeldde: hij telt voor geen speler en geen statistiek, en wie aan het bord staat, heeft er weer een dart bij. In het bord telt hij voor niemand tot hij eruit is, en alleen deze dart eruit trekken beëindigt de beurt niet. Dart terughalen haalt hem terug tot de beurt eindigt. Gevraagd om een antwoord, zoals door een spraakassistent, zegt ze in woorden wat ze deed of waarom niet.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bord",
+          "description": "Het bord. Alleen nodig bij meer dan één bord."
+        },
+        "dart": {
+          "name": "Dart",
+          "description": "De dart van de huidige beurt: 1, 2 of 3. Zonder deze de laatste."
+        }
+      }
+    },
+    "bring_back_dart": {
+      "name": "Dart terughalen",
+      "description": "De laatst verwijderde dart telt weer, op zijn oude plek in de beurt. Dat kan tot de beurt eindigt, en niet meer als de beurt al drie andere darts heeft. Gevraagd om een antwoord, zoals door een spraakassistent, zegt ze in woorden wat ze deed of waarom niet.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bord",
+          "description": "Het bord. Alleen nodig bij meer dan één bord."
         }
       }
     },

@@ -193,6 +193,8 @@ export function callerState(visit, view, previous = null, practice = undefined) 
     // A visit that counts nothing more: a bust, in a game or a checkout training, which calls
     // no bust of its own.
     voided: game?.bust === true || current.drill?.bust === true,
+    // The darts still to throw after the takeout, as somebody deleted one of the visit.
+    still: practice?.attributes?.deleted?.waits === true ? practice.attributes.deleted.left : 0,
     // When the board booked its last visit: a visit that came after it is another one, also
     // where the card missed the takeout in between.
     booked: newestVisit(visit) ?? null,
@@ -414,6 +416,8 @@ export function callerCalls(previous, current, options, news = previous && newsO
     if (!up) calls.push({ kind: "route", route: beds, remaining: current.remaining });
     else if (!saysLeft(beds, current.remaining)) calls.push({ kind: "route", route: beds });
   }
+  // Nobody expects a dart after the takeout, and the next player would throw instead.
+  if (current.still > 0 && !previous.still) calls.push({ kind: "dart_left", left: current.still });
   // The target of a training or a party game when it moves on, and for each player whose
   // turn comes, except the bot. After the last dart of a visit, nobody aims at anything.
   const aim = current.target !== previous.aimed || current.player !== previous.player;
@@ -507,6 +511,7 @@ export function callerText(call, t) {
   }
   if (call.kind === "draw") return t("say_draw");
   if (call.kind === "tie") return t("leg_tied");
+  if (call.kind === "dart_left") return t(call.left === 1 ? "say_dart_left" : "say_darts_left");
   if (call.kind === "count") return String(call.number);
   if (call.kind in PARTY_WORDS) return t(PARTY_WORDS[call.kind]);
   if (["match", "limit_match", "limit_leg"].includes(call.kind)) {
@@ -619,7 +624,7 @@ export const EXTRA_CALLS = ["game_on", "standing"];
 // What is said of the party, see party-calls.js, and the last seconds of its fever, which only packs of HomeDarts have.
 const PARTY_WORDS = { fever: "say_fever", fever_over: "say_fever_over", fever_near: "say_fever_near", bows: "say_bows" };
 const PARTY_SOUNDS = Object.keys(PARTY_WORDS);
-export const isExtra = ({ kind }) => EXTRA_CALLS.includes(kind) || PARTY_SOUNDS.includes(kind) || kind === "count";
+export const isExtra = ({ kind }) => EXTRA_CALLS.includes(kind) || kind === "dart_left" || PARTY_SOUNDS.includes(kind) || kind === "count";
 
 // The calls that are one sound, with the name of a player after it where the call has one, and the
 // mood of those that are no shout, as the packs say them, see pack_calls.py.
@@ -738,6 +743,7 @@ export function callerSounds(call, has, t) {
   if (count !== undefined) return one(count === 0 ? "0" : `${call.kind}_${count}`);
   if (call.kind === "shown") return one(`shown_${call.number}`);
   if (call.kind === "count") return one(`count_${call.number}`);
+  if (call.kind === "dart_left") return one(call.left === 1 ? "dart_left" : "darts_left");
   if (PARTY_SOUNDS.includes(call.kind)) return one(call.kind);
   if (call.kind === "numbers") {
     return parts([["numbers"], ...call.numbers.map((number) => [`s${number}`, String(number)]), ["and_the_bull"]]);

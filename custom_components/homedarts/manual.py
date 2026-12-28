@@ -6,12 +6,19 @@ corrections made in Home Assistant, darts entered by hand and the darts of the
 bot, in the order they came. A visit that ends in Home Assistant hides the
 board's darts until they are pulled; while the detection does not run, the
 darts entered by hand make the visit on their own.
+
+A dart that somebody deletes belongs to no visit, but may still be stuck in the
+board. It is known by its place there, as two darts can be in the same bed. As
+long as more can be thrown in its visit, the visit is open: its player has a
+dart left, and may have to pull the others to throw it.
 """
 
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass
+from itertools import combinations
 from typing import Any
 
 from .const import LIFECYCLE_STATUSES
@@ -59,6 +66,24 @@ def _segment(dart: dict[str, Any]) -> dict[str, Any]:
     return {key: dart[key] for key in ("name", "number", "multiplier")}
 
 
+def _list(saved: object) -> list[Any]:
+    """A list of a store, or an empty one."""
+    return saved if isinstance(saved, list) else []
+
+
+def _order(saved: object) -> int:
+    """Which dart of a visit was deleted, as a store keeps it; 0 for none."""
+    return saved if type(saved) is int and saved > 0 else 0
+
+
+def _spot(throw: dict[str, Any]) -> tuple[float, float] | None:
+    """Where the board says that a dart is."""
+    coords = throw.get("coords")
+    if not isinstance(coords, dict):
+        return None
+    return stored_position([coords.get("x"), coords.get("y")])
+
+
 def stored_position(saved: object) -> tuple[float, float] | None:
     """A position on the board as a store keeps it, or None."""
     if not isinstance(saved, list | tuple) or len(saved) != 2:
@@ -77,6 +102,9 @@ class Extra:
     after: int
     # It is one of a visit that was taken back.
     again: bool = False
+    # Somebody deleted it, as the first dart of the visit, the second one and so on; 0
+    # for a dart that counts.
+    deleted: int = 0
 
 
 @dataclass
@@ -102,6 +130,19 @@ class ManualDarts:
         # Darts on the board that belong to an ended visit, until they are
         # pulled: the board's readings, told apart from new darts by content.
         self.hidden: list[dict[str, Any]] = []
+        # Place among the board's darts of the visit -> the same for one that somebody
+        # deleted: until it is pulled, it is in the board and in no visit.
+        self.deleted: dict[int, int] = {}
+        # Those up to this one were deleted before the game, the leg or the player at the
+        # board changed: they stay so.
+        self.lapsed = 0
+        # Whether more can be thrown in the visit from which a dart was deleted, so that no
+        # takeout ends it; BoardGames says so before each state of the board.
+        self.open = False
+        # Whether the darts of an open visit are out of the board already, and it goes on.
+        self.waits = False
+        # The darts of the next player in the open visit, which begin theirs.
+        self._handed: list[dict[str, Any]] = []
         # Where each dart of the last visit came from: ("board", place),
         # ("extra", index) or ("hidden", place).
         self.sources: list[tuple[str, int]] = []
@@ -110,6 +151,8 @@ class ManualDarts:
         self.beside: Extra | None = None
         self._board: list[dict[str, Any]] = []
         self._readings: list[dict[str, Any]] = []
+        # Where the board saw them.
+        self._spots: list[tuple[float, float] | None] = []
         self._running = False
 
     # -- storage -------------------------------------------------------------------
@@ -124,6 +167,7 @@ class ManualDarts:
                     "position": extra.position,
                     "after": extra.after,
                     "again": extra.again,
+                    "deleted": extra.deleted,
                 }
                 for extra in self.extras
             ],
@@ -138,6 +182,10 @@ class ManualDarts:
             ],
             "hidden": [dict(dart) for dart in self.hidden],
             "readings": [dict(dart) for dart in self._readings],
+            "spots": list(self._spots),
+            "deleted": [[place, order] for place, order in self.deleted.items()],
+            "lapsed": self.lapsed,
+            "waits": self.waits,
         }
 
     def restore(self, saved: object) -> None:
@@ -146,17 +194,33 @@ class ManualDarts:
         data = saved if isinstance(saved, dict) else {}
         self.hidden = stored_darts(data.get("hidden")) or []
         self._readings = stored_darts(data.get("readings")) or []
-        extras, fixes = data.get("extras"), data.get("fixes")
-        for extra in extras if isinstance(extras, list) else []:
+        # Up to version 2.33, nobody could delete a dart.
+        spots = [stored_position(spot) for spot in _list(data.get("spots"))]
+        self._spots = [
+            spots[place] if place < len(spots) else None
+            for place in range(len(self._readings))
+        ]
+        for pair in _list(data.get("deleted")):
+            place, order = pair if isinstance(pair, list) and len(pair) == 2 else (0, 0)
+            known = type(place) is int and 0 <= place < len(self._readings)
+            if known and _order(order):
+                self.deleted[place] = order
+        self.lapsed, self.waits = _order(data.get("lapsed")), data.get("waits") is True
+        for extra in _list(data.get("extras")):
             darts = (
                 stored_darts([extra.get("dart")]) if isinstance(extra, dict) else None
             )
             if darts and type(extra.get("after")) is int:
                 position = stored_position(extra.get("position"))
                 # Up to version 2.27, nobody kept whether the visit was taken back.
-                again = extra.get("again") is True
-                self.extras.append(Extra(darts[0], position, extra["after"], again))
-        for fix in fixes if isinstance(fixes, list) else []:
+                again, deleted = (
+                    extra.get("again") is True,
+                    _order(extra.get("deleted")),
+                )
+                self.extras.append(
+                    Extra(darts[0], position, extra["after"], again, deleted)
+                )
+        for fix in _list(data.get("fixes")):
             darts = (
                 stored_darts([fix.get("reading"), fix.get("dart")])
                 if isinstance(fix, dict)
@@ -167,9 +231,32 @@ class ManualDarts:
                 self.fixes[fix["place"]] = Fix(darts[0], darts[1], position)
 
     @property
+    def own(self) -> list[Extra]:
+        """The darts of Home Assistant's in the visit, without those deleted."""
+        return [extra for extra in self.extras if not extra.deleted]
+
+    @property
     def pending(self) -> bool:
         """Whether the visit has darts or corrections of Home Assistant's."""
-        return bool(self.extras or self.fixes)
+        return bool(self.own or self.fixes)
+
+    @property
+    def removed(self) -> bool:
+        """Whether somebody deleted a dart of the visit that the game at the board had."""
+        orders = (*self.deleted.values(), *(extra.deleted for extra in self.extras))
+        return max(orders, default=0) > self.lapsed
+
+    @property
+    def pulled(self) -> bool:
+        """Whether every dart of an open visit was pulled. One that was taken back waits to
+        be put right."""
+        again = any(extra.again for extra in self.own)
+        return self.waits and not again and len(self._readings) == len(self.deleted)
+
+    @property
+    def last_removed(self) -> dict[str, Any] | None:
+        """The dart that bring_back brings back."""
+        return self._dart(self._last_removed()) if self.removed else None
 
     def bot_darts(self) -> int:
         return sum(bool(extra.dart.get("bot")) for extra in self.extras)
@@ -191,12 +278,17 @@ class ManualDarts:
                 places.append(place)
         return places
 
-    def board_darts(self, state: dict[str, Any]) -> int:
-        """Darts the board shows beyond those of an ended visit."""
+    def _shown(self, state: dict[str, Any]) -> list[int]:
+        """Where the darts are that the board shows beyond those of an ended visit."""
         board = segments(state)
         if board is None or not self._running_state(state):
-            return 0
-        return len(self._places(board))
+            return []
+        return self._places(board)
+
+    def board_darts(self, state: dict[str, Any]) -> int:
+        """How many darts that count the board shows beyond those of an ended visit."""
+        places = range(len(self._shown(state)))
+        return sum(place not in self.deleted for place in places)
 
     def reread(self, state: dict[str, Any]) -> None:
         """A dart of an ended visit that the board reads as another bed now, such as one
@@ -223,15 +315,16 @@ class ManualDarts:
         """Whether the darts of the players before are pulled, beside a visit that has
         only darts entered by hand. One that was taken back waits to be put right."""
         board = segments(state)
-        if not self.hidden or self._readings or not self.extras or board is None:
+        counts = len(self._readings) > len(self.deleted)
+        if not self.hidden or counts or not self.own or board is None:
             return False
-        if any(extra.again for extra in self.extras):
+        if any(extra.again for extra in self.own):
             return False
         return is_takeout(state) or not board
 
     def lands(self, state: dict[str, Any]) -> bool:
         """Whether the board shows a dart more in the visit than in its last state."""
-        return self.board_darts(state) > len(self._readings)
+        return len(self._shown(state)) > len(self._readings)
 
     def next_dart(self, state: dict[str, Any]) -> dict[str, Any]:
         """The board with the first of its new darts alone."""
@@ -256,15 +349,15 @@ class ManualDarts:
         running = self._running_state(state)
         if self._running and not running:
             # A stopped detection ends the visit, as it does on the board.
-            self.extras = []
+            self.end_visit()
         self._running = running
         if not running:
             # The darts in the board belong to no visit: they stay as they are,
             # and the darts entered by hand follow them.
-            self.hidden, self.fixes = list(board), {}
-            self._board, self._readings = board, []
-            if not self.extras:
-                self.sources = []
+            self.hidden, self.fixes, self.deleted = list(board), {}, {}
+            self._board, self._readings, self._spots = board, [], []
+            if not self.own:
+                self.sources = [("hidden", place) for place in range(len(board))]
                 return state
             playing = {**state, "running": True, "status": "Throw", "event": "Throw"}
             return self._effective(playing, [], state.get("throws", []))
@@ -279,26 +372,55 @@ class ManualDarts:
         self._follow(state, board)
         places = self._places(board)
         visible = [board[place] for place in places]
+        anew = [
+            place
+            for place, (dart, reading) in enumerate(
+                zip(visible, self._readings, strict=False)
+            )
+            if dart != reading
+        ]
+        if len(anew) > 1:
+            # One dart can be read as another bed. More than one at once are other darts,
+            # as the board missed that these were pulled.
+            for place in anew:
+                self.deleted.pop(place, None)
+        throws = state.get("throws", [])
         self._board, self._readings = board, visible
+        self._spots = [_spot(throws[place]) for place in places]
         self.fixes = {
             place: fix
             for place, fix in self.fixes.items()
             if place < len(visible) and visible[place] == fix.reading
         }
-        throws = state.get("throws", [])
         return self._effective(state, [throws[place] for place in places])
 
     def _follow(self, state: dict[str, Any], board: list[dict[str, Any]]) -> None:
-        """Pulled or replaced darts end the visit, as they do for the training."""
-        visible = [board[place] for place in self._places(board)]
+        """Pulled or replaced darts end the visit, as they do for the training, but not
+        an open one, and not where only deleted ones are gone."""
+        places = self._places(board)
+        visible = [board[place] for place in places]
         if len(visible) >= len(self._readings):
             return
-        if not visible or is_takeout(state):
-            # The darts still on the board are pulled next; they stay hidden.
-            self.extras, self.fixes = [], {}
+        none = Counter(_key(self._readings[place]) for place in self.deleted)
+        # Where a deleted dart is alone on the board, the others are gone like the last one.
+        pulled = is_takeout(state) or not Counter(map(_key, visible)) - none
+        stay = self._without_deleted(visible)
+        if stay is not None:
+            self._keep(stay)
+        elif self.open and (pulled or self._others(visible)):
+            new = [] if pulled else places[self._known(visible) :]
+            self._keep(())
+            # The darts still on the board are pulled next, and no other visit has them.
+            self.hidden = [dart for place, dart in enumerate(board) if place not in new]
+            self.waits = bool(self.own)
+        elif pulled:
+            self.end_visit()
             self.hidden = list(board)
-        elif self.missed_takeout(state):
-            self.extras, self.fixes = [], {}
+        elif self._others(visible):
+            self.hide_deleted(state)
+            hidden = self.hidden
+            self.end_visit()
+            self.hidden = hidden
         else:
             self._fall_out(visible)
 
@@ -306,12 +428,45 @@ class ManualDarts:
         """Whether the board shows the darts of the next visit without an empty board
         in between: fewer darts, and not only those of the visit before."""
         board = segments(state)
-        if board is None or is_takeout(state):
+        if board is None or is_takeout(state) or self.open:
             return False
         visible = [board[place] for place in self._places(board)]
-        return len(visible) < len(self._readings) and bool(
-            Counter(map(_key, visible)) - Counter(map(_key, self._readings))
-        )
+        return len(visible) < len(self._readings) and self._others(visible)
+
+    def _others(self, visible: list[dict[str, Any]]) -> bool:
+        """Whether these are not only darts that the visit had already."""
+        known = Counter(map(_key, self._readings))
+        return bool(Counter(map(_key, visible)) - known)
+
+    def _known(self, visible: list[dict[str, Any]]) -> int:
+        """How many of them the visit had already, where the board missed a takeout: all
+        up to the last one that it knows, also one that it reads anew by now."""
+        beds, behind, known = [_key(dart) for dart in self._readings], 0, 0
+        for count, bed in enumerate(map(_key, visible), 1):
+            if bed in beds[behind:]:
+                behind, known = beds.index(bed, behind) + 1, count
+        return known
+
+    def _without_deleted(self, visible: list[dict[str, Any]]) -> list[int] | None:
+        """Where the darts of the visit on the board were before, if only deleted ones are
+        gone; None otherwise."""
+        beds = [_key(dart) for dart in self._readings]
+        for gone in combinations(self.deleted, len(beds) - len(visible)):
+            stay = [place for place in range(len(beds)) if place not in gone]
+            if [beds[place] for place in stay] == [_key(dart) for dart in visible]:
+                return stay
+        return None
+
+    def hide_deleted(self, state: dict[str, Any]) -> None:
+        """The visit ends with a takeout that the board missed: a deleted dart that is
+        still stuck is no dart of the next one either."""
+        board = segments(state) or []
+        shown = Counter(_key(board[place]) for place in self._places(board))
+        for place in self.deleted:
+            dart = self._readings[place]
+            if shown[_key(dart)]:
+                shown[_key(dart)] -= 1
+                self.hidden.append(dart)
 
     def _fall_out(self, visible: list[dict[str, Any]]) -> None:
         """The darts behind one that fell out of the board move up, and keep their
@@ -324,13 +479,69 @@ class ManualDarts:
                 # The board has put them into another order.
                 return
             stay.append(keys.index(key, behind))
-        gone = [place for place in range(stay[-1]) if place not in stay]
-        moved = {place: index for index, place in enumerate(stay)}
-        self.fixes = {
-            moved[place]: fix for place, fix in self.fixes.items() if place in moved
-        }
-        for extra in self.extras:
-            extra.after -= sum(place < extra.after for place in gone)
+        self._keep(stay, falls=True)
+
+    def _keep(self, stay: Collection[int], falls: bool = False) -> None:
+        """Only the board's darts of the visit at these places are still in the board, and
+        keep their corrections and the darts entered by hand between them. The others are
+        darts of Home Assistant's from now on; where they fell out, only those deleted,
+        which can still come back."""
+        extras: list[Extra] = []
+        fixes: dict[int, Fix] = {}
+        deleted: dict[int, int] = {}
+        after = 0
+        for kind, index in self._in_order(len(self._readings)):
+            if kind == "extra":
+                self.extras[index].after = after
+                extras.append(self.extras[index])
+            elif index in stay:
+                if index in self.fixes:
+                    fixes[after] = self.fixes[index]
+                if index in self.deleted:
+                    deleted[after] = self.deleted[index]
+                after += 1
+            elif index in self.deleted or not falls:
+                fix, order = self.fixes.get(index), self.deleted.get(index, 0)
+                position = fix.position if fix else self._spots[index]
+                dart = self._dart(("board", index))
+                extras.append(Extra(dart, position, after, deleted=order))
+        self.extras, self.fixes, self.deleted = extras, fixes, deleted
+        self._readings = [self._readings[place] for place in stay]
+        self._spots = [self._spots[place] for place in stay]
+
+    # -- the darts of the visit, in order ----------------------------------------------
+
+    def _in_order(self, count: int) -> Iterator[tuple[str, int]]:
+        """The darts of the visit as they came, so many of the board's by their place and
+        the extras between them by their index, also those deleted."""
+        for place in range(count + 1):
+            last = place == count
+            for index, extra in enumerate(self.extras):
+                if extra.after == place or (last and extra.after > place):
+                    yield "extra", index
+            if not last:
+                yield "board", place
+
+    def _removal(self, source: tuple[str, int]) -> int:
+        """When it was deleted, as in Extra; 0 for a dart that counts."""
+        kind, index = source
+        if kind == "extra":
+            return self.extras[index].deleted
+        return self.deleted.get(index, 0)
+
+    def _last_removed(self) -> tuple[str, int]:
+        return max(self._in_order(len(self._readings)), key=self._removal)
+
+    def _dart(self, source: tuple[str, int]) -> dict[str, Any]:
+        """A dart of the visit as the training knows it."""
+        kind, index = source
+        if kind == "extra":
+            dart = self.extras[index].dart
+            flags = {flag: True for flag in DART_FLAGS if dart.get(flag)}
+            return {**_segment(dart), **flags}
+        if fix := self.fixes.get(index):
+            return {**_segment(fix.dart), "corrected": True}
+        return dict(self._readings[index])
 
     def _effective(
         self,
@@ -342,16 +553,17 @@ class ManualDarts:
         the hidden darts where they stay in the list."""
         throws: list[dict[str, Any]] = list(hidden or [])
         sources = [("hidden", place) for place in range(len(throws))]
-        for place in range(len(raw) + 1):
-            last = place == len(raw)
-            for index, extra in enumerate(self.extras):
-                if extra.after == place or (last and extra.after > place):
-                    throws.append(self._throw(extra.dart, extra.position))
-                    sources.append(("extra", index))
-            if not last:
-                fix = self.fixes.get(place)
-                throws.append(self._fixed(raw[place], fix) if fix else raw[place])
-                sources.append(("board", place))
+        for source in self._in_order(len(raw)):
+            if self._removal(source):
+                continue
+            kind, index = source
+            if kind == "extra":
+                extra = self.extras[index]
+                throws.append(self._throw(extra.dart, extra.position))
+            else:
+                fix = self.fixes.get(index)
+                throws.append(self._fixed(raw[index], fix) if fix else raw[index])
+            sources.append(source)
         self.sources = sources
         return {**state, "numThrows": len(throws), "throws": throws}
 
@@ -412,19 +624,72 @@ class ManualDarts:
         else:
             self.fixes[index] = Fix(reading, dict(dart), position)
 
+    def delete(self, place: int) -> None:
+        """The dart at this place of the last visit belongs to no visit any more."""
+        kind, index = self.sources[place]
+        order = 1 + max(map(self._removal, self._in_order(len(self._readings))))
+        if kind == "extra":
+            self.extras[index].deleted = order
+        else:
+            self.deleted[index] = order
+        # The darts of a visit that was taken back are out of the board already.
+        self.waits = self.waits or any(extra.again for extra in self.own)
+
+    def bring_back(self) -> tuple[int, dict[str, Any], bool]:
+        """The dart deleted last counts again: its place in the last visit, the dart, and
+        whether it is one of a visit that was taken back."""
+        kind, index = last = self._last_removed()
+        dart = self._dart(last)
+        before = sum(source[0] == "hidden" for source in self.sources)
+        for source in self._in_order(len(self._readings)):
+            if source == last:
+                break
+            before += not self._removal(source)
+        if kind == "extra":
+            self.extras[index].deleted = 0
+            return before, dart, self.extras[index].again
+        del self.deleted[index]
+        return before, dart, False
+
+    def lapse(self) -> None:
+        """Another game, leg or player is at the board: what was deleted stays so."""
+        order = map(self._removal, self._in_order(len(self._readings)))
+        self.lapsed, self.waits = max(order, default=0), False
+
     def end_visit(self) -> None:
         """The visit ends in Home Assistant; its darts on the board stay hidden."""
         # After a restart, they are known before the board has said anything.
         self.hidden = [*self.hidden, *self._readings]
-        self._readings = []
-        self.extras, self.fixes = [], {}
+        self._readings, self._spots = [], []
+        self.extras, self.fixes, self.deleted = [], {}, {}
+        self.lapsed, self.open, self.waits = 0, False, False
+
+    def hand_over(self) -> None:
+        """The visit ends as in end_visit. Where it was open and its darts were pulled, the
+        next player may have thrown into it: the last darts on the board, once somebody
+        deleted them, are theirs, see handed."""
+        places = range(len(self._readings) if self.waits else 0)
+        last = max((place for place in places if place not in self.deleted), default=-1)
+        handed = self._readings[last + 1 :] if self.waits else []
+        self.end_visit()
+        self._handed = handed
+
+    def handed(self) -> bool:
+        """Whether there are darts on the board that the next player has thrown before the
+        visit ended: from now on, they are new ones."""
+        handed, self._handed = self._handed, []
+        if not handed or self.hidden[-len(handed) :] != handed:
+            return False
+        del self.hidden[-len(handed) :]
+        return True
 
     def replay(
         self, darts: list[dict[str, Any]], positions: list[tuple[float, float] | None]
     ) -> None:
-        """The darts of an undone visit come back as the current visit."""
+        """The darts of an undone visit come back as the current visit. A dart of the visit
+        before that is still in the board was deleted, and stays hidden."""
+        self.end_visit()
         self.extras = [
-            Extra(dict(dart), position, len(self._readings), again=True)
+            Extra(dict(dart), position, 0, again=True)
             for dart, position in zip(darts, positions, strict=True)
         ]
-        self.fixes = {}

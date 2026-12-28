@@ -1064,6 +1064,12 @@
     "voice_pack_first": {
       "message": "beginnt."
     },
+    "voice_pack_dart_left": {
+      "message": "Noch ein Dart."
+    },
+    "voice_pack_darts_left": {
+      "message": "Noch zwei Darts."
+    },
     "voice_pack_leads": {
       "message": "führt"
     },
@@ -1449,7 +1455,13 @@
       "message": "Auf diesem Board läuft ein Turnier. Beende es zuerst, um einen Trainingsplan zu starten."
     },
     "bot_dart": {
-      "message": "Die Darts des Bots lassen sich nicht korrigieren."
+      "message": "Die Darts des Bots lassen sich weder korrigieren noch löschen."
+    },
+    "score_dart": {
+      "message": "Eine Aufnahme, die als Punktzahl eingegeben wurde, hat keine einzelnen Darts zum Löschen. Gib stattdessen ihre Punkte neu ein."
+    },
+    "no_deleted_dart": {
+      "message": "Aus der aktuellen Aufnahme hat niemand einen Dart gelöscht."
     },
     "manual_entry_off": {
       "message": "Die manuelle Eingabe ist aus. Schalte zuerst Übungsspiel manuelle Eingabe ein."
@@ -1588,6 +1600,12 @@
     },
     "voice_undone": {
       "message": "Zurückgenommen: {score} von {name}."
+    },
+    "voice_deleted": {
+      "message": "Gelöscht: {bed}."
+    },
+    "voice_brought_back": {
+      "message": "Wieder da: {bed}."
     },
     "voice_left": {
       "message": "{name} ist raus."
@@ -2556,6 +2574,30 @@
         "y": {
           "name": "Position y",
           "description": "Wo der Dart steckt, von unten nach oben zur 20: 0 ist die Mitte, 1 der äußere Rand des Doppelrings."
+        }
+      }
+    },
+    "remove_dart": {
+      "name": "Dart löschen",
+      "description": "Löscht einen Dart der aktuellen Aufnahme, der keiner war, etwa weil jemand geworfen hat, der nicht dran war, oder weil das Board ihn sich nur eingebildet hat: Er zählt für keinen Spieler und keine Statistik, und wer am Board ist, hat stattdessen wieder einen Dart. Im Board zählt er für niemanden, bis er gezogen wird, und nur diesen Dart zu ziehen beendet die Aufnahme nicht. Bis die Aufnahme endet, macht Dart zurückholen das rückgängig. Nach einer Antwort gefragt, etwa von einem Sprachassistenten, sagt sie in Worten, was sie getan hat oder warum nicht.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "Das Board. Nur bei mehreren Boards nötig."
+        },
+        "dart": {
+          "name": "Dart",
+          "description": "Der Dart der aktuellen Aufnahme: 1, 2 oder 3. Ohne Angabe der letzte."
+        }
+      }
+    },
+    "bring_back_dart": {
+      "name": "Dart zurückholen",
+      "description": "Der zuletzt gelöschte Dart zählt wieder, an seinem alten Platz in der Aufnahme. Das geht, bis die Aufnahme endet, und nicht mehr, wenn sie schon drei andere Darts hat. Nach einer Antwort gefragt, etwa von einem Sprachassistenten, sagt sie in Worten, was sie getan hat oder warum nicht.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "Das Board. Nur bei mehreren Boards nötig."
         }
       }
     },

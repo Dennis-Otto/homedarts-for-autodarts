@@ -371,6 +371,10 @@ export const visitThrows = (state) =>
     (dart) => dart && Number.isInteger(dart.number) && Number.isInteger(dart.multiplier)
   );
 
+// The dart that somebody deleted last from the visit and that can come back, how many are left to throw
+// for it, and whether the visit waits for those although its darts are pulled. Null where nobody deleted one.
+export const deletedDart = (stateOf) => stateOf("practice")?.attributes?.deleted ?? null;
+
 // The points of a dart as the game counts them: with the bull mode 50/50, the outer bull
 // scores 50. A dart read from its segment alone has none of its own.
 export const dartPoints = (dart) => finite(dart.score) ?? dart.number * dart.multiplier;
