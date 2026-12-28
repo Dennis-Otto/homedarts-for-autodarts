@@ -94,11 +94,11 @@ function finale(context, more = {}) {
   const [played, bowed] = [[], []];
   const time = {
     ...{ party: { finale: 7 }, bows: true, talks: false, calm: false, evening: { tricks: EVENING, players: [] }, names: { 1: "Alex", 3: "Kim & Lee" } },
-    ...{ rule: () => "full", wants: () => true, dartOf: (seat) => `the dart of ${seat}`, takesBow: () => bowed.push(1), faces: (seats) => (seats[0] === 1 ? ["face of 1"] : []) },
+    ...{ mayStay: true, rule: () => "full", wants: () => true, dartOf: (seat) => `the dart of ${seat}`, takesBow: () => bowed.push(1), faces: (seats) => (seats[0] === 1 ? ["face of 1"] : []) },
     stickers: { bows: (scene, { still }) => ({ ...scene, still }) },
     ...more,
   };
-  const stage = { playing: null, slow: false, start: (one) => played.push(one) };
+  const stage = { playing: null, slow: false, start: (one) => played.push(one), follow: ({ facts, clear }) => played.push({ fact: facts[0], clear }) };
   const show = { time, stage, t: (key) => key, titleOf: ({ trick: name }) => name };
   const made = new Finale(show, { escapeHtml: (text) => `[${text}]`, styles: null });
   context.after(() => made.drop());
@@ -209,6 +209,34 @@ test("a winner with a photo stands there with it, and a team with the dart", (co
   assert.deepEqual([box.querySelector(".hero img").getAttribute("src"), box.querySelector(".hero svg")], ["/alex.jpg", null]);
 });
 
+test("the award for the last one comes behind the winner and before the surprises of the evening", (context) => {
+  const page = finale(context);
+  const award = { id: 8, type: "trick", trick: "last_place" };
+  page.stage.playing = {};
+  page.comes();
+  page.wait(4000);
+  page.made.gives(award);
+  page.wait(2000);
+  assert.equal(page.played.length, 0);
+  page.stage.playing = null;
+  page.wait(250);
+  assert.deepEqual(page.played, [{ fact: award, clear: false }]);
+  page.wait(3500);
+  assert.deepEqual(page.played.map(({ fact }) => fact.type), ["trick", "finale"]);
+  // Where nobody bows it comes alone, once the winner had their time.
+  page.time.bows = false;
+  page.made.gives(award);
+  page.wait(3250);
+  assert.equal(page.played.length, 2);
+  page.wait(10_000);
+  assert.deepEqual(page.played.map(({ fact }) => fact.type), ["trick", "finale", "trick"]);
+  // And not over what somebody has opened meanwhile.
+  page.made.gives(award);
+  page.time.mayStay = false;
+  page.wait(10_000);
+  assert.equal(page.played.length, 3);
+});
+
 // On the scoreboard ------------------------------------------------------------------------
 
 const state = (index, evening = {}) => {
@@ -248,6 +276,40 @@ test("after the last dart of a match the surprises bow around the dart of the wi
   assert.ok($(page.card, ".show-layer").classList.contains("through"));
   page.wait(6500);
   assert.equal(page.stage(), null);
+});
+
+test("the award lies over the table of the match, and whoever begins the next one ends it", async (context) => {
+  const page = await scoreboard(context);
+  context.mock.method(window.Element.prototype, "animate", () => ({ cancel() {} }));
+  const award = { id: 9e15, visit: STATES[1].attributes.visit_id, seat: 2, type: "trick", dart: null, trick: "last_place", mood: "fail", rarity: 3, level: "normal", first: true, golden: false, dice: 0.5, value: 3, times: 1, times_all: 1 };
+  const told = (index, more) => {
+    const after = state(index);
+    Object.assign(after["sensor.practice_remaining"].attributes, more);
+    page.card.hass = update(page.card._hass, after);
+  };
+  page.show(1);
+  told(2, { moments: [...STATES[2].attributes.moments, award] });
+  assert.equal($(page.card, ".show-layer"), null);
+  // The buttons are above the numbers.
+  const main = $(page.card, ".main");
+  const table = window.document.createElement("table");
+  table.className = "summary";
+  main.append(table);
+  for (const [part, top] of [[main, 20], [table, 120]]) context.mock.method(part, "getBoundingClientRect", () => ({ top }));
+  page.wait(3500);
+  const layer = $(page.card, ".show-layer:not(.going)");
+  assert.ok(layer.shadowRoot.querySelector(".scene.award") && layer.matches(".over-scene.through"));
+  assert.deepEqual([layer.style.top, layer.style.height], ["100px", "-100px"]);
+  const { attributes } = STATES[0];
+  told(0, { match: attributes.match + 1, visit_id: attributes.visit_id + 5, moments: [] });
+  assert.equal($(page.card, ".show-layer:not(.going)"), null);
+  // Without the numbers it has the whole place of the scores.
+  context.mock.timers.reset();
+  const other = await scoreboard(context);
+  page.card = other.card;
+  told(2, { moments: [...STATES[2].attributes.moments, award] });
+  other.wait(3500);
+  assert.equal($(other.card, ".show-layer:not(.going)").style.top, "0px");
 });
 
 test("they wait for the caller, and pulling the darts ends nothing", async (context) => {

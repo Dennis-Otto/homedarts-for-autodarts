@@ -66,7 +66,7 @@ export class Finale {
     const { stage, time } = show;
     const waited = Date.now() - since;
     if (time.fanfare) this.began ??= Date.now();
-    if (waited > LATEST || !(time.bows || award) || document.visibilityState === "hidden") {
+    if (waited > LATEST || !(award ? time.mayStay : time.bows) || document.visibilityState === "hidden") {
       this.drop();
       return;
     }

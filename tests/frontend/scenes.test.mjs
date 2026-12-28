@@ -243,6 +243,13 @@ test("the card has a stamp for every 1 of the match, and what is full lies behin
   }
 });
 
+test("the last one of three has bronze, and everybody behind that has nearly got it", async (t) => {
+  for (const [value, place, says] of [[3, "PLATZ 3 VON 3", "Bronze!"], [5, "PLATZ 5 VON 5", "Fast Bronze!"]]) {
+    const { room } = await played(t, "last_place", { value });
+    assert.deepEqual([room.querySelector(".plate").textContent, room.querySelector(".line").textContent], [place, says]);
+  }
+});
+
 test("the cobwebs keep off every number, and the skeleton waits only where there is room", async (t) => {
   const [size, box] = [SCREENS.wide, (part) => ["left", "top", "width", "height"].map((edge) => parseFloat(part.style[edge]))];
   const { room } = await played(t, "cobwebs");

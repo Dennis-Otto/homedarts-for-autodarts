@@ -42,13 +42,13 @@ export const ROUNDS = 3;
 // times as many, and then they begin anew. So a long evening has scenes to its end, and the same picture comes again only
 // after about 40 minutes or more. Measured with evenings of three beginners; what comes all the time waits the longest.
 export const SCENES = {
-  three_misses: { scenes: [crack, search], every: 3, anew: 1 },
-  lonely_one: { scenes: [tumbleweed], every: 2 },
-  best_so_far: { scenes: [hundred] },
-  premiere: { scenes: [news] },
-  wrong_door: { scenes: [doors], every: 2 },
-  cheer_up: { scenes: [ambulance], every: 3, anew: 1 },
-  slide: { scenes: [slide], every: 2 },
+  three_misses: { scenes: [crack, search], every: 4, anew: 1 },
+  lonely_one: { scenes: [tumbleweed], every: 3 },
+  best_so_far: { scenes: [hundred], every: 2 },
+  premiere: { scenes: [news], every: 2 },
+  wrong_door: { scenes: [doors], every: 3 },
+  cheer_up: { scenes: [ambulance], every: 4, anew: 1 },
+  slide: { scenes: [slide], every: 3 },
   nine_lives: { scenes: [tightrope], every: 2, anew: 4 },
   breakfast: { scenes: [breakfast] },
   overtake: { scenes: [overtake] },
@@ -64,7 +64,7 @@ export const SCENES = {
   double_trouble: { scenes: [shop] },
   closed_shop: { scenes: [shop] },
   bonus_card: { scenes: [bonus] },
-  snoring_board: { scenes: [snores] },
+  snoring_board: { scenes: [snores], every: 2 },
   cobwebs: { scenes: [cobwebs] },
 };
 

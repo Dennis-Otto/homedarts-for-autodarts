@@ -6,7 +6,7 @@
 
 import { HERO_HATS } from "./hero.js";
 import { dies, Sheet } from "./noises.js";
-import { arms, at, box, BLUE, BROWN, circle, CREAM, dart, GOLD, heart, INK, line, mirrored, oval, path, PLAIN, RED, SKY, text, times, WHITE } from "./parts.js";
+import { arms, at, box, BLUE, BROWN, circle, CREAM, dart, heart, INK, line, mirrored, oval, path, PLAIN, RED, SKY, text, times, WHITE } from "./parts.js";
 import { drawing, layer, laid, safe } from "./scene-parts.js";
 import { backdrop, hops, journey } from "./scene-ways.js";
 
@@ -94,7 +94,7 @@ export const duel = {
       ? at(-4, street, house(34, 58, "#c98d56", "SALOON", "#7b4a28")) + at(32, street, house(26, 44, "#a86f49", "", "#6b3f22")) + at(76, street, house(30, 52, "#d1a06a", "BANK", "#7b4a28"))
       : at(-6, street, house(36, 46, "#c98d56", "SALOON", "#7b4a28")) + at(30, street, house(26, 34, "#a86f49", "", "#6b3f22")) + at(width - 58, street, house(24, 36, "#b67a4c", "", "#6b3f22")) + at(width - 34, street, house(38, 44, "#d1a06a", "BANK", "#7b4a28"));
     const middle = width / 2;
-    const [wide, high] = upright ? [44, 19] : [40, 17];
+    const wide = upright ? 44 : 40;
     const strip = upright ? 34 : 27;
     const eyes = (kind, top, brow, iris) => `<div class="part glare ${kind}" style="top:calc(var(--u) * ${top.toFixed(1)});height:calc(var(--u) * ${strip})">${layer(drawing(glare(brow, iris), [-100, -30, 200, 60]), { width, height: strip }).replace("<svg", '<svg preserveAspectRatio="xMidYMid slice"')}</div>`;
     const [bars, low] = upright ? [14, 26] : [7, 11];

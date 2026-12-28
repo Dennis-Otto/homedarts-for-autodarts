@@ -47,7 +47,18 @@ Mit *Party* bekommen die Überraschungen, die jedem immer wieder passieren, stat
 | 26 mit 20, 5 und 1 | Das Frühstück wird serviert |
 | Viel mehr als sonst, direkt nach einer Aufnahme für nichts | Aus der Asche erhebt sich etwas |
 | Die Führung, nach drei Aufnahmen im Rückstand | Du überholst die anderen auf einer Schnecke |
+| Ein Dart um Drahtbreite neben seinem Doppel | Der Schiedsrichter geht zum Bildschirm und sieht es sich noch einmal in Zeitlupe an |
+| Alle drei Darts aufs Doppel, und keiner drin | Du klingelst an der Tür des Doppels, und drinnen kauft jemand nichts |
+| 20 oder weniger, direkt nach 80 oder mehr | Der Aufzug fährt nach unten, und zwar ganz |
+| Der dritte, sechste und zehnte Einser im Match, den du nicht wolltest | Deine Bonuskarte bekommt ihren Stempel |
+| Eine Runde, in der niemand viel bringt | Die Scheibe ist eingeschlafen |
+| Ein Dart, der nicht in der Scheibe bleibt | Er kündigt |
+| Derselbe Stand wie jemand anders | Zwölf Uhr mittags, mit zwei Darts |
+| Zwei gute Aufnahmen vor allen anderen | Dein Dart liegt im Liegestuhl, bis die anderen kommen |
+| Jemand zielt eine Ewigkeit | In den Ecken wachsen Spinnweben, und jemand wartet mit. Nur am Rand: Der Stand und die Darts bleiben frei. |
+| Das Ende des Matches, für den Letzten von dreien oder mehr | Eine eigene Siegerehrung mit Medaille, bevor sich die Überraschungen des Abends verbeugen |
 
+- **Erst kommt der Sieger.** Die Ehrung für den Letzten wartet, bis alles um den Sieger vorbei ist, und lässt den Knopf für die Revanche frei. Im Team, bei einem geteilten letzten Platz, für den Bot und für alle, die nur die netten Sprüche hören, gibt es keine.
 - **Niemand muss darauf warten.** Der nächste Dart beendet eine Szene sofort, ein Tipp irgendwohin oder eine Taste auch: Dieser erste Tipp beendet sie nur und drückt nichts, was darunter liegt, der nächste geht wie immer. Keine kommt, während jemand auf das Leg wirft, und sie macht Platz für den, der auf das Match wirft, und für alles, was die Anzeigetafel dich fragt. Eine Hausregel der Aufnahme zeigt sich, sobald die Szene vorbei ist.
 - **Der Sticker kommt stattdessen** in den Ruhezeiten, über einem Stream, auf einem Gerät, das nicht mitkommt, bei zwei Anzeigetafeln auf einer Seite und dort, wo du *Filme auf dem ganzen Bildschirm* ausgeschaltet hast. Einer in Gold ist immer ein Sticker.
 - **Wo ein Gerät weniger Bewegung wünscht,** steht das letzte Bild der Szene still.
@@ -57,7 +68,7 @@ Mit *Party* bekommen die Überraschungen, die jedem immer wieder passieren, stat
 
 Du bestimmst, was für ein Abend es wird:
 
-- **Mit *Party*** bringt jede Aufnahme, in der etwas Besonderes steckt, eine Überraschung, ganz ohne Zufall: in den meisten Spielen mehr als jede zweite. Passen mehrere, kommt die, die am längsten niemand gesehen hat. Die letzte kommt nur dann noch einmal, wenn keine andere passt, und eine, die schon ein Viertel des Abends ausmacht, lässt den anderen den Vortritt.
+- **Mit *Party*** bringt jede Aufnahme, in der etwas Besonderes steckt, eine Überraschung, ganz ohne Zufall: in den meisten Spielen mehr als jede zweite. Passen mehrere, kommt die, die am längsten niemand gesehen hat. Die letzte kommt nur dann noch einmal, wenn keine andere passt, und eine, die schon ein Viertel des Abends ausmacht, lässt den anderen den Vortritt. Hat eine Aufnahme nichts davon und sagt auch der Caller nichts dazu, füllt ein kleiner Sticker die Lücke, etwa der Pflichtapplaus für 7 Punkte.
 - **Mit *Normal*** kommt die erste von jeder Sorte an einem Abend immer, egal wer sie wirft: die erste 26, die ersten drei Fehlwürfe, die ersten drei Doppel. Danach wäre eine Überraschung, die jedes Mal kommt, keine mehr. Also entscheidet der Zufall, und je länger ein Spieler keine hatte, desto sicherer kommt die nächste. Dieselbe kommt nie zweimal hintereinander. Und eine, die jemanden zum dritten Mal in Folge necken würde, wartet auf ihre nächste Aufnahme, selbst die erste 26.
 - **Mit *Selten*** bringen nur seltene Darts eine, etwa drei Doppel, beim ersten Mal in einem Match.
 
@@ -172,6 +183,7 @@ Sie entstehen zu Hause aus Listen, die jede Sprache für sich geschrieben hat, u
 | Echo … Echo … Echo | Dieselbe Punktzahl wie in deiner Aufnahme davor | `echo` |
 | Nachgemacht! | Dieselbe Punktzahl wie der Spieler vor dir | `copycat` |
 | Und Konter! | Eine Antwort, die 80 oder mehr des Spielers vor dir übertrifft | `counter` |
+| Glück. Aber schön. | Ein Doppel oder Triple einer Zahl, auf die du gar nicht gezielt hast, wenn sonst nichts passiert | `lucky_dart` |
 | Punktlandung! | Lässt genau 40, 32, 16 oder 8 übrig | `landing` |
 | Goldrausch! | Im Fieber des [Partymeters](#das-partymeter), wenn keine andere passt | `gold_rush` |
 
@@ -188,6 +200,9 @@ Was mit Punkten zu tun hat, kommt in den Spielen, in denen es um sie geht, also 
 | Auf der Überholspur! | Die Führung, nach drei Aufnahmen im Rückstand | `overtake` |
 | Turbo-Schildkröte! | Die Führung, nach 100 Punkten Rückstand | `comeback` |
 | Dauerbrenner! | Jeder hundertste Dart eines Matches | `long_night` |
+| Zwölf Uhr mittags! | Derselbe Stand wie ein anderer Spieler, nach einer Aufnahme, die gezählt hat | `duel` |
+| Weckt mich später! | Zwei deiner Aufnahmen vor allen anderen, mindestens 40 Punkte, wenn sonst nichts passiert | `deck_chair` |
+| Auch eine Medaille! | Der letzte Platz in einem Match mit drei oder mehr Spielern, sobald es vorbei ist | `last_place` |
 | Kopf hoch! | Die dritte schwache Aufnahme in Folge: etwas Nettes, und nichts Neckendes, bis es besser läuft. Darts auf ein Doppel machen eine Aufnahme nie schwach. Kommt auch anstelle eines dritten Neckens | `cheer_up` |
 
 ### Darts, die danebengehen
@@ -207,6 +222,14 @@ Was mit Punkten zu tun hat, kommt in den Spielen, in denen es um sie geht, also 
 | Auf Zehenspitzen weg! | Drei Darts aufs Doppel, und keiner drin | `double_trouble` |
 | Um Haaresbreite! | Ein Dart keine drei Millimeter neben seinem Doppel, auf einem Board mit Kameras | `wire` |
 | Falsches Zimmer! | Lässt 169, 168, 166, 165, 163, 162 oder 159 übrig, was niemand in einer Aufnahme auscheckt | `bogey` |
+| Ich kündige! | Ein Dart, der abprallt, auf einem Board mit Kameras | `fallen_dart` |
+| Treuer Stammkunde! | Der dritte, sechste und zehnte Einser im Match, auf den du nicht gezielt hast, und so weiter mit jedem Zehner | `bonus_card` |
+| Bitte nicht wecken! | Eine Runde, in der niemand mehr als 26 hat, in anderen Spielen eine, in der niemand etwas bringt | `snoring_board` |
+| Er lebt noch! | Jemand hält den nächsten Dart viermal so lange wie sonst, mindestens zwölf Sekunden; nur mit *Party*, und nur ab und zu | `cobwebs` |
+| Applaus (Pflicht) | 6 bis 26 Punkte, wenn sonst nichts passiert | `polite_applause` |
+| Mit Anlauf daneben! | Zwei Darts neben dem Board, wenn sonst nichts passiert | `run_up` |
+| Wand 1, du 0 | Ein Dart neben dem Board, wenn sonst nichts passiert; die Wand hat einen Punkt für jeden im Match | `wall_ball` |
+| So gewollt. Bestimmt. | Ein Dart weit weg von der Zahl, auf die er gezielt war, wenn sonst nichts passiert | `on_purpose` |
 
 ### Nur in einem Spiel
 
@@ -240,7 +263,7 @@ Jedes Kunststück ist auch ein [Board-Ereignis](entities.de.md#board-ereignisse)
 
 ## Wie oft, gemessen
 
-Die Zahlen oben sind nicht geraten: Der [Bot](games.de.md) von HomeDarts hat auf jeder von drei Stufen 36 Abende lang 501 mit Double Out gegen sich selbst gespielt, zu zweit, zu dritt und zu viert, mit je 200 Aufnahmen.
+Die Zahlen oben sind nicht geraten: Der [Bot](games.de.md) von HomeDarts hat auf jeder von drei Stufen 36 Abende lang 501 mit Double Out gegen sich selbst gespielt, zu zweit, zu dritt und zu viert, mit je 200 Aufnahmen. Das war vor den Stickern, die eine Lücke füllen: Mit *Party* sind es jetzt ein paar mehr.
 
 | Average des Spielers | *Party* | *Normal* | davon in den ersten 50 Aufnahmen | später | *Selten* |
 | --- | --- | --- | --- | --- | --- |
