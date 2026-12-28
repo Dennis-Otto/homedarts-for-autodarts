@@ -99,7 +99,7 @@ Not sure which one you need? Start from what your home should do:
 
     [![Import the start a game by voice blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDennis-Otto%2Fhomedarts-for-autodarts%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhomedarts%2Fstart_game_by_voice.yaml)
 
-- **Enter darts by voice:** Enters the darts of a game when you tell Assist, as at a dart machine: the score of a visit, such as "Alex has 140" or "140 points", a checkout, a single dart such as "Triple 20", the next player and undo, in English, German, Spanish, French or Dutch. Assist answers in the words of the scoreboard's caller: what the visit left and who throws next, or why it was refused.
+- **Enter darts by voice:** Enters the darts of a game when you tell Assist, as at a dart machine: the score of a visit, such as "Alex has 140" or "140 points", a checkout, a single dart such as "Triple 20", the next player, undo and "Delete the last dart", in English, German, Spanish, French or Dutch. Assist answers in the words of the scoreboard's caller: what the visit left and who throws next, or why it was refused.
 
     [![Import the enter darts by voice blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDennis-Otto%2Fhomedarts-for-autodarts%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhomedarts%2Fenter_darts_by_voice.yaml)
 
@@ -501,6 +501,7 @@ Assist answers "Game on: 501 with Alex and Sam." in the language of Home Assista
 | Single dart | In five languages | Sentences for one dart, with the number of its bed, `{number}`, or a bull or a miss. |
 | Next player | In five languages | Sentences that end the visit, so the next player throws. |
 | Undo | In five languages | Sentences that take the last visit back, to enter it anew. |
+| Delete a dart | In five languages | Sentences that delete the last dart of the visit, such as one that somebody threw before their turn. |
 | Board | | The board to enter the darts on. Needed only with more than one board. |
 
 Say for example:
@@ -508,17 +509,17 @@ Say for example:
 - "Alex has 140", "Sam scored 100", "140 points" or just "one hundred forty", for the score of a visit
 - "Checkout with two darts", "Game shot in three darts" or "Alex checks out"
 - "Triple 20", "Double 16", "Single 5", "Bull", "Single bull" or "Miss"
-- "Next player" and "Undo"
-- with Home Assistant in German "Alex hat 140", "Aufnahme 100", "Checkout mit zwei Darts", "Doppel 16", "Fehlwurf", "Nächster Spieler" or "Rückgängig"
-- with Home Assistant in Spanish "Alex hace 140", "Tirada 100", "Cierre con dos dardos", "Doble 16", "Fallo", "Siguiente jugador" or "Deshacer"
-- with Home Assistant in French "Alex a fait 140", "Volée 100", "Checkout en deux fléchettes", "Double 16", "Raté", "Joueur suivant" or "Annule la dernière volée"
-- with Home Assistant in Dutch "Alex heeft 140", "Beurt 100", "Uitgooi met twee darts", "Dubbel 16", "Mis", "Volgende speler" or "Ongedaan maken"
+- "Next player", "Undo" and "Delete the last dart"
+- with Home Assistant in German "Alex hat 140", "Aufnahme 100", "Checkout mit zwei Darts", "Doppel 16", "Fehlwurf", "Nächster Spieler", "Rückgängig" or "Dart löschen"
+- with Home Assistant in Spanish "Alex hace 140", "Tirada 100", "Cierre con dos dardos", "Doble 16", "Fallo", "Siguiente jugador", "Deshacer" or "Borra el último dardo"
+- with Home Assistant in French "Alex a fait 140", "Volée 100", "Checkout en deux fléchettes", "Double 16", "Raté", "Joueur suivant", "Annule la dernière volée" or "Supprime la dernière fléchette"
+- with Home Assistant in Dutch "Alex heeft 140", "Beurt 100", "Uitgooi met twee darts", "Dubbel 16", "Mis", "Volgende speler", "Ongedaan maken" or "Verwijder de laatste dart"
 
 <img src="images/en/manual-voice.webp" alt="Animation: the scoreboard of a dartboard without Autodarts with Assist open on top; Alex has 140, Triple 20 and Single bull are typed to Assist, which answers 140 for Alex, 361 left. Sam, you require 501, then Triple 20, 441 left, and 25, 416 left; the dialog closes on Alex at 361 and Sam at 416 with Triple 20 and 25 in his visit" width="760">
 
-Assist answers in the words of the scoreboard's caller, in the language of Home Assistant: "140 for Alex, 361 left. Sam, you require 501." after a visit, "Triple 20, 441 left." after a dart, "No score: Alex stays at 40." after a bust, "Game shot, and the match, Alex!" after the last visit, "Taken back: 140 of Alex." after an undo, or why it was refused.
+Assist answers in the words of the scoreboard's caller, in the language of Home Assistant: "140 for Alex, 361 left. Sam, you require 501." after a visit, "Triple 20, 441 left." after a dart, "No score: Alex stays at 40." after a bust, "Game shot, and the match, Alex!" after the last visit, "Taken back: 140 of Alex." after an undo, "Deleted: Triple 20." after a dart that does not count, or why it was refused.
 
-- **Manual entry:** the darts need *Practice manual entry*, which a [dartboard without Autodarts](without-autodarts.md) has on always. On a board with Autodarts, switch it on for a player without cameras or for darts the board missed.
+- **Manual entry:** the darts need *Practice manual entry*, which a [dartboard without Autodarts](without-autodarts.md) has on always. On a board with Autodarts, switch it on for a player without cameras or for darts the board missed. The next player, undo and deleting a dart go without it.
 - **The player:** a sentence with a name enters the visit only while that player is at the board. "Sam scored 100" while Alex throws is refused with "It is Alex's turn, not Sam's.", so a misheard visit never counts for the wrong player. Without a name, the visit is for the player at the board.
 - **The checkout** scores what the player has left, with three darts unless the sentence says fewer, one of them at a double. What cannot be checked out, such as 169, is explained.
 - **A dart:** the darts of a visit end with "Next player", as on the keypad. A dart that checks out says "Game shot!", and the next player then calls the leg or the match.

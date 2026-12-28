@@ -870,7 +870,8 @@ class Evening:
     def deal(self) -> None:
         """What only HomeDarts knows: the numbers and the order it has drawn."""
         table, drill = self.table, self.drill
-        if isinstance(drill, Checkout) and not drill.visit:
+        # A visit that waits may have ended with this dart: HomeDarts has the next one then.
+        if isinstance(drill, Checkout) and not drill.visit and not self.waits:
             drill.draw = int(self.practice.snapshot()["drill"]["target"])
             drill.target = drill.left = drill.draw
         if table is None or table.winner is not None:
@@ -1573,7 +1574,11 @@ class Evening:
             self.check()
             if not self.lacks:
                 # A visit that was taken back waits for somebody to put it right.
-                await (self.pull if any(one.reading for one in self.visit) else self.next_player)()
+                await (
+                    self.pull
+                    if any(one.reading for one in self.visit)
+                    else self.next_player
+                )()
             elif dice.random() < 0.3:
                 await self.next_player()
                 return
@@ -1727,7 +1732,10 @@ class Evening:
             ends = after.finished, getattr(after, "bust", 0), getattr(after, "won", 0)
             return any(ends)
         table = self.table
-        if table is None or table.winner is not None or not self.playing:
+        if table is None or table.winner is not None:
+            # Whose darts they are is known only in a game.
+            return True
+        if not self.playing:
             return False
         if isinstance(table.leg, Killer) and table.leg.choosing:
             return True
@@ -1736,9 +1744,12 @@ class Evening:
 
     def stays(self) -> None:
         """The visit goes on without a dart in the board."""
-        self.waits = self.waits or (self.lacks and bool(self.visit))
-        for landed in (*self.visit, *(landed for _, landed in self.removed)):
+        mine = [*self.visit, *(landed for _, landed in self.removed)]
+        if self.removed and self.visit and any(landed.reading for landed in mine):
+            self.waits = True
+        for landed in mine:
             landed.reading = None
+        self.complete()
 
     def complete(self) -> None:
         """Nothing more can be thrown in a visit whose darts are pulled already: it ends."""
@@ -1823,6 +1834,11 @@ class Evening:
         del self.board[place], self.spots[place]
         self.note(f"pull {landed.dart.bed} alone")
         landed.reading = None
+        # What is left are darts by hand: the board has none of the visit any more.
+        mine = [*self.visit, *(landed for _, landed in self.removed)]
+        if self.visit and not any(one.reading for one in mine):
+            self.waits = True
+            self.complete()
         if self.eraser.random() < 0.5:
             self.send("Takeout in progress", "Takeout started")
         self.send("Throw", "Throw detected")
@@ -1923,7 +1939,7 @@ class Evening:
             return_response=True,
         )
         before = json.loads(json.dumps(self.coordinator.games.stored()))
-        deleted = self.removed, self.waits
+        deleted = list(self.removed), self.waits
         kept = (
             self.table,
             self.drill,
@@ -1957,7 +1973,6 @@ class Evening:
         before["sayings"]["banned"] = sorted(self.unwanted)
         self.same_store(before, after)
         kept, self.session, self.highest = known
-        self.removed, self.waits = deleted
         self.table, self.drill, self.drills, self.ledger, self.cup, self.fixture = kept
         self.manual, self.fresh, self.loose, self.slept = flags
         self.plan, self.brought, self.outcome = plans
@@ -1966,7 +1981,7 @@ class Evening:
         # The evening may have ended since.
         self.slept = self.slept or dt_util.utcnow() - now > timedelta(hours=6)
         self.visit, self.undo, self.ended = [], [], 0
-        self.removed, self.waits = [], False
+        self.removed, self.waits = deleted
         self.aside, self.total, self.bot_visit = 0, None, []
 
     def same_store(self, before: Any, after: Any, path: str = "store") -> None:

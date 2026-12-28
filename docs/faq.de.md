@@ -64,7 +64,7 @@ Ja, online auf play.autodarts.io: Die Chrome-Erweiterung [Player Switch for Auto
 
 ### Das Board hat einen Dart falsch erkannt. Wie korrigiere ich ihn?
 
-Tippe den Dart auf der Anzeigetafel an und wähle, wo er gelandet ist, auf den Tasten oder auf einem Bild des Boards. In Automationen macht `homedarts.correct_dart` dasselbe, und `homedarts.undo_visit` nimmt die letzte Aufnahme zurück. [Darts korrigieren und eingeben](scoreboard.de.md#darts-korrigieren-und-eingeben)
+Tippe den Dart auf der Anzeigetafel an und wähle, wo er gelandet ist, auf den Tasten oder auf einem Bild des Boards. **Dart löschen** nimmt dort einen weg, der nicht zählt, etwa weil jemand geworfen hat, der nicht dran war: Wer am Board ist, wirft stattdessen noch einen. In Automationen machen `homedarts.correct_dart` und `homedarts.remove_dart` dasselbe, und `homedarts.undo_visit` nimmt die letzte Aufnahme zurück. [Darts korrigieren und eingeben](scoreboard.de.md#darts-korrigieren-und-eingeben)
 
 ### Kann ich mehrere Boards nutzen?
 

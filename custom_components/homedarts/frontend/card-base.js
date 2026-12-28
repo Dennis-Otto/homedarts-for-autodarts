@@ -6,6 +6,7 @@
 import { containerQueries, lastOf, LegacyContainers, styles } from "./older-browsers.js";
 import {
   escapeHtml,
+  fill,
   formatClock,
   formatDateTime,
   formatNumber,
@@ -784,8 +785,13 @@ export function cardBases(Base) {
       };
     }
 
-    _passOn() {
-      this._call("homedarts", "next_player", this._entryData());
+    // Passes the turn or brings a dart back with one tap. A second one before Home Assistant has answered is a
+    // double tap: it would take the turn of the next player as well, or bring back a dart more.
+    _once(service) {
+      const state = this._state("practice");
+      if (this._sent?.state === state && Date.now() - this._sent.at < 4000) return;
+      this._sent = { state, at: Date.now() };
+      this._call("homedarts", service, this._entryData());
     }
 
     // The pad of the dart being corrected. The darts of a visit entered as its score are none of their own.
@@ -998,7 +1004,7 @@ export function cardBases(Base) {
         this._call("homedarts", "remove_dart", data({ dart: pick.dart }));
         this._pick = null;
       } else if (action === "bring-back") {
-        this._call("homedarts", "bring_back_dart", data({}));
+        this._once("bring_back_dart");
       } else if (action === "spot") {
         // The bed follows from the spot, in Home Assistant as on the board.
         if (!value) return;

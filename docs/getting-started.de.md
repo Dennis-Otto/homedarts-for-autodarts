@@ -71,7 +71,7 @@ Die [Anleitung zur Anzeigetafel](scoreboard.de.md#den-bildschirm-einrichten) bes
 
 Tippe in der Ansicht *Live* oder auf der Anzeigetafel auf **Neues Spiel**. Wähle 501, füge dich hinzu, setze mit **+ Bot** den Bot dazu, wenn du allein spielst, und tippe auf **501 starten**. Wirf deine Darts: Die Anzeigetafel zählt, zeigt deinen Checkout-Weg und gibt nach jeder Aufnahme an den nächsten Spieler ab.
 
-Erkennt das Board einen Dart falsch, tippst du ihn in der Aufnahme an und korrigierst ihn. Die [Anleitung zu den Spielen](games.de.md#ein-spiel-starten) zeigt alle Spiele und die anderen Wege, eines zu starten.
+Erkennt das Board einen Dart falsch, tippst du ihn in der Aufnahme an und korrigierst ihn. Dort löschst du auch einen, der nicht zählt, etwa weil jemand geworfen hat, der nicht dran war. Die [Anleitung zu den Spielen](games.de.md#ein-spiel-starten) zeigt alle Spiele und die anderen Wege, eines zu starten.
 
 ## Wie es weitergeht
 

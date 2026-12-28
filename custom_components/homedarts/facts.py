@@ -342,7 +342,8 @@ class Moments:
     @only_talks(nothing)
     def delete(self, visit: int, place: int) -> None:
         """Somebody deleted the dart at this place of the visit, from 1 on: it tells
-        nothing any more, and those behind it move up and tell nothing anew."""
+        nothing any more, and those behind it move up and tell nothing anew. What is
+        being said of it is said to its end."""
         self._move(visit, place, -1)
 
     @only_talks(nothing)
@@ -357,9 +358,10 @@ class Moments:
         for entry in self.told:
             dart = entry.get("dart")
             if entry["visit"] == visit and dart is not None and dart >= place:
-                if dart + by < place:
+                if dart + by >= place:
+                    entry = {**entry, "dart": dart + by}
+                elif entry["type"] != "saying":
                     continue
-                entry = {**entry, "dart": dart + by}
             told.append(entry)
         self.told = tuple(told)
 

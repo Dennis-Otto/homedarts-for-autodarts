@@ -413,7 +413,7 @@ export function liveCard(PadCard) {
       };
       this._initPad(this._el.slots, this._el.layout);
       this._el.open.addEventListener("click", (event) => {
-        if (event.target.closest("button")) this._passOn();
+        if (event.target.closest("button")) this._once("next_player");
       });
       this._el.keypadToggle.addEventListener("click", () => this._toggleKeypad());
       this._el.controls?.addEventListener("click", (event) => this._onControl(event));

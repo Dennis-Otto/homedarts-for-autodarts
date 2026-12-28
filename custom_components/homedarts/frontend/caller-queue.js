@@ -39,7 +39,7 @@ const newest = (told) => {
   const last = Math.max(0, ...darts.map(({ id }) => id));
   return darts.find(({ id }) => id === last);
 };
-const landed = ({ match, told }) => [match, newest(told)?.id];
+const landed = ({ match, told }) => [match, newest(told)?.id ?? 0];
 // What the caller says to a further dart in the bull-off lasts until somebody throws in another
 // visit: whoever throws three of them would hear its first words alone.
 const visiting = ({ match, told }) => [match, newest(told)?.visit];
@@ -124,7 +124,16 @@ const moved = ({ state }, now, place) => JSON.stringify(place(state)) !== JSON.s
 const hushed = (item, { stakes }) => saysRule(item) && stakes === "match";
 const overtaken = (item, now) => saysRule(item) && Boolean(now.told) && moved(item, now, booking);
 const landsOf = ({ kind, stays }) => (stays ? visiting : (PASSING[kind] ?? landed));
-export const passed = (item, now) => hushed(item, now) || overtaken(item, now) || ((passes(item.call.kind) || fills(item)) && moved(item, now, landsOf(item.call)));
+// Whether another dart has landed since a saying, or the game is over: that somebody deleted the newest dart is none.
+const landsSince = ({ state }, now) => {
+  const [[before, seen], [match, last]] = [state, now].map(landed);
+  return match !== before || last > seen || !now.told !== !state.told;
+};
+const goesOn = (item, now) => {
+  const place = landsOf(item.call);
+  return place === landed ? landsSince(item, now) : moved(item, now, place);
+};
+export const passed = (item, now) => hushed(item, now) || overtaken(item, now) || ((passes(item.call.kind) || fills(item)) && goesOn(item, now));
 
 // Whether no dart of this visit counts any more.
 const visitEnded = ({ darts, voided, won, winner }) => darts > 2 || Boolean(voided || won || winner);

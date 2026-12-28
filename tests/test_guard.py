@@ -170,6 +170,13 @@ class Night:
             self.show(board())
             for turn in range(6):
                 self.visit()
+                if turn == 1 and not self.games.practice.bot_up:
+                    # Of a dart that somebody deletes, nobody tells anything any more.
+                    self.show(board(S20), board(S20, MISS))
+                    self.games.remove_dart(1)
+                    self.show(board(S20, MISS))
+                    self.games.bring_back_dart()
+                    self.show(board(S20, MISS), takeout(), board())
                 if turn == 1 and options["game"] == "killer":
                     # The guest has a name.
                     assert self.games.practice.rename(1, "Sam")

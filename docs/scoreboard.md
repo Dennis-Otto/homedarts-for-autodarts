@@ -208,10 +208,15 @@ Every game brings a screen of its own:
 
     <img src="images/en/correct-dart-loupe.webp" alt="Animation on a phone: the board read the second dart as T20 for 180; a tap on it and on Board opens the board zoomed in around the dashed ring where the board saw it; a finger slides up from the ring, the loupe above it shows the single 20 under a cross, and where the finger lets go the visit becomes 140" width="360">
 
+- **A dart that does not count:** somebody threw before their turn, or the board saw a dart that was none. Tap it and then **Delete dart**. It scores for nobody, and the player at the board has another one instead. It can stay in the board, or you pull it alone: neither ends the visit.
+    - **All darts pulled?** Then a line across the scoreboard says whose turn it still is, such as *1 dart left for Alex*. Alex throws it, or, where all three were thrown, a tap on **Next: Kim** beside it goes on. The caller says it once.
+    - **Kim has thrown into it already?** Delete that dart and tap **Next: Kim**: it counts as Kim's first.
+    - **Deleted by mistake:** the dart stays as a faint tile with a curved arrow until the visit ends or another dart takes its place. A tap brings it back.
+    - **Noticed once the next player has thrown:** delete the darts of the next visit, take the one before back as below, and delete the wrong dart there.
 - **A visit noticed too late:** after the takeout, the tile *Last* beside the darts shows the last visit with a curved arrow; a tap on it and a second one on the red *Undo?* take it back. Correct its darts, then end it with *Next player*. **Was it the visit before that?** Then tap the tile, which now says *Visit*, twice again: the visit before comes back instead, up to the last ten.
 - **Darts entered by hand:** for darts the board missed, or a player without cameras, switch on *Practice manual entry* and the card's `keypad` option. The keypad enters every tapped bed as a dart; *Next player* ends the visit. On a landscape screen, the pad and the keypad sit beside the scores, so both fit the screen. A [dartboard without Autodarts](without-autodarts.md) has the keypad without either; on one [over Bluetooth](bluetooth.md), which enters its own darts, it waits hidden until **Keypad** or the card's `keypad: true` shows it. On such a dartboard, **Keypad** at the top, before the other buttons and on a phone in the title's row, hides the keypad and shows it again; each screen, such as the tablet at the board and a phone, keeps its own choice.
 - **The score of a visit:** in X01, *Score* at the top of the keypad takes a visit as its score, such as 140, with **OK**; a checkout asks for its darts and the darts at a double. With a keyboard, type the score and press Enter, and a digit answers a question; the pad keeps the keys for the next visit. [How it counts](without-autodarts.md#enter-your-darts).
-- **What you see:** a pencil marks every dart that a tap corrects; darts entered or corrected by hand get a dashed frame, and the bot's darts a tint of the accent color.
+- **What you see:** a pencil marks every dart that a tap corrects or deletes; darts entered or corrected by hand get a dashed frame, and the bot's darts a tint of the accent color.
 
 <img src="images/en/scoreboard-keypad.png" alt="The scoreboard with the keypad: Alex has entered T20 and S19 by hand, marked with dashed frames; below, S, D and T, the numbers 1 to 20, 25, Bull, Miss and Next player" width="760">
 
@@ -712,6 +717,7 @@ A recorded voice is a voice pack, and so are the packs of others. A voice pack g
 | Only in packs that HomeDarts records: Cricket and Baseball | `marks_1` to `marks_9`, `runs_1` to `runs_9`; a number that Hidden Cricket shows `shown_17`; the numbers of Random Cricket `numbers`, `s20`, `s15` and so on, `and_the_bull` |
 | Only there: legs, matches and tournaments | `gameshot_set` for a set; the score in legs with a name and `leads_2_1`, or `leg_leads`, `2`, `leg_to` and `1` or `leg_zero`, or `legs_level_2` without a name; `draw`, `leg_tied`, `limit_leg` and `limit_match` for the round limit, `next_match`, a name, `against` and a name, a name and `wins_tournament` |
 | Only there: a [saying](#more-than-numbers-sayings) | `say_` and its identifier, such as `say_en_bust_01`; with the name of a player in it, the parts around the name, `say_en_wait_01_1` |
+| Only there: a dart left after the takeout, as somebody [deleted one](#correct-and-enter-darts) | `dart_left` for one, `darts_left` for two |
 | Only there, and not in a plain one: a party | `fever_near`, `fever` and `fever_over` for the fever of the evening, `count_10` to `count_1` for its last seconds, `bows` for the bow after a match. See [the party meter](tricks.md#the-party-meter) |
 | Only there: everything else | `leave_yourself` and a score, `bs_any_triple`, `player_1` to `player_4` for players without a name, `the_bot` and `the_bot_calm_on` for a bot whose name is missing, `caller_on` |
 

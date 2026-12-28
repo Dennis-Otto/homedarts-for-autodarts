@@ -64,7 +64,7 @@ Sí, en línea en play.autodarts.io: la extensión de Chrome [Player Switch for 
 
 ### La diana leyó mal un dardo. ¿Cómo lo corrijo?
 
-Toca el dardo en el marcador y elige dónde se clavó, en las teclas o en una imagen de la diana. En las automatizaciones, `homedarts.correct_dart` hace lo mismo, y `homedarts.undo_visit` deshace la última tirada. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
+Toca el dardo en el marcador y elige dónde se clavó, en las teclas o en una imagen de la diana. **Borrar dardo** quita ahí uno que no cuenta, por ejemplo el de alguien que tiró antes de su turno: quien está en la diana tira otro en su lugar. En las automatizaciones, `homedarts.correct_dart` y `homedarts.remove_dart` hacen lo mismo, y `homedarts.undo_visit` deshace la última tirada. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
 
 ### ¿Puedo usar varias dianas?
 

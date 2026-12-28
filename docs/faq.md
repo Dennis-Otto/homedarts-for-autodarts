@@ -64,7 +64,7 @@ Yes, online on play.autodarts.io: the Chrome extension [Player Switch for Autoda
 
 ### The board read a dart wrong. How do I correct it?
 
-Tap the dart on the scoreboard and choose where it landed, on the keys or on a picture of the board. In automations, `homedarts.correct_dart` does the same, and `homedarts.undo_visit` takes the last visit back. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
+Tap the dart on the scoreboard and choose where it landed, on the keys or on a picture of the board. **Delete dart** there takes away one that does not count, such as one thrown before its player's turn: whoever is at the board throws another one instead. In automations, `homedarts.correct_dart` and `homedarts.remove_dart` do the same, and `homedarts.undo_visit` takes the last visit back. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
 
 ### Can I use several boards?
 

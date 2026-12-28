@@ -2062,10 +2062,13 @@ class PracticeGame:
     @property
     def visit_done(self) -> bool:
         """Whether nothing more can be thrown in the visit on the board: it has its three
-        darts, went bust, or decided the leg or who throws first."""
+        darts, went bust, or decided the leg or who throws first. Without a game, nobody
+        here knows whose darts they are, such as those of a match on Autodarts itself."""
         if self.bulling:
             return self.bull_dart is not None
-        count = self.mode.count(False) if self._thrown() and not self.over else None
+        if not self.goes_on:
+            return True
+        count = self.mode.count(False) if self._thrown() else None
         return not self.darts_left or (count is not None and count.done is not None)
 
     def lose_dart(self, index: int) -> None:

@@ -407,6 +407,8 @@ class ManualDarts:
         stay = self._without_deleted(visible)
         if stay is not None:
             self._keep(stay)
+            # The darts entered by hand are the only ones left: none of them gets pulled.
+            self.waits = self.waits or bool(self.own and not stay)
         elif self.open and (pulled or self._others(visible)):
             new = [] if pulled else places[self._known(visible) :]
             self._keep(())

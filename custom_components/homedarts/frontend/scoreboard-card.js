@@ -49,7 +49,7 @@ import {
   withFocus,
 } from "./page.js";
 import { BASE_CSS, DIALOG_CSS, EDIT_ICON, OWN_COLOURS_CSS, PAD_CSS, UNDO_CUE } from "./styles.js";
-import { recentVisits } from "./training.js";
+import { hitLabel, recentVisits } from "./training.js";
 import {
   bullOffDart,
   bullOffLast,
@@ -1453,12 +1453,13 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     .scoreboard.full .visit .dart .points .sign { display: inline; }
     .scoreboard.full .rematch { min-height: 44px; padding-block: 4px; }
     /* A low screen has no room for a row more: the band takes that of the darts, but where somebody may
-       want to correct them only on a phone on its side, whose scores need the rest. */
+       want to correct them only on a phone on its side, whose scores need the rest. While a dart is left
+       after the takeout, somebody may want to delete one or to bring one back there, too. */
     @media (orientation: landscape) {
-      .scoreboard.full:has(> .waits:not([hidden], .takeout, .cameras)) > .visit { display: none; }
+      .scoreboard.full:has(> .waits:not([hidden], .takeout, .cameras, .open-visit)) > .visit { display: none; }
     }
     @media (orientation: landscape) and (max-height: 440px) {
-      .scoreboard.full:has(> .waits:not([hidden])) > .visit { display: none; }
+      .scoreboard.full:has(> .waits:not([hidden], .open-visit)) > .visit { display: none; }
     }
   }
   /* On a low touch screen, the tile beside the darts is as high as one that a finger taps: its word
@@ -3172,7 +3173,7 @@ export function scoreboardCard(PadCard) {
     // The board gets its time once more: a band that comes back says that it didn't help.
     _goOn(cause) {
       if (cause === "open-visit") {
-        this._passOn();
+        this._once("next_player");
         return;
       }
       if (cause === "board") this._goByHand();

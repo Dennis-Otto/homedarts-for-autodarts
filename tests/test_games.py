@@ -24,7 +24,7 @@ from custom_components.homedarts.training import COUNTERS, UNDO_VISITS
 from .local_helpers import BULL, MISS, S20, T20, board
 
 NOW = datetime(2026, 10, 1, 20, 0, tzinfo=UTC)
-D20 = ("D20", 20, 2)
+D10, D20 = ("D10", 10, 2), ("D20", 20, 2)
 GAMES = Path(__file__).parents[1] / "custom_components" / "homedarts" / "games.py"
 
 
@@ -502,8 +502,55 @@ def test_only_darts_of_the_visit_can_be_corrected_and_never_the_bots():
     games.bot_step()
     play(games, board(), source="bot")
     assert refusal(lambda: games.correct_dart(1, single_20())) == ("bot_dart", {})
+    assert refusal(games.remove_dart) == ("bot_dart", {})
     games.practice.manual_entry = True
     assert refusal(lambda: games.throw_dart(single_20())) == ("bot_turn", {})
+
+
+def test_a_deleted_dart_of_a_leg_that_it_won_gives_the_leg_back():
+    games = match("Alex", "Kim", start_scores=[20, 20], legs=2)
+    announced, _ = play(games, board(D10))
+    assert ("leg_won", "websocket") in kinds(announced)
+    games.remove_dart(1)
+    play(games, board(D10))
+    assert remaining(games) == [20, 20] and not games.practice_snapshot()["won"]
+    games.bring_back_dart()
+    play(games, board(D10))
+    assert games.practice_snapshot()["won"]
+    announced, _ = play(games, takeout(), board())
+    assert ("visit_completed", "websocket") in kinds(announced)
+    assert [player.legs for player in games.practice.players] == [1, 0]
+
+
+def test_a_match_that_is_undone_loses_the_dart_that_decided_it():
+    games = match("Alex", "Kim", start_scores=[20, 20])
+    visit(games, D10)
+    assert games.practice.winner == 0
+    games.undo_visit(NOW)
+    play(games, board())
+    games.remove_dart()
+    play(games, board())
+    # Nothing is left of the visit: nobody waits for a dart, and the turn is still theirs.
+    shown = games.practice_snapshot()
+    assert shown["deleted"] == {"segment": "D10", "left": 3, "waits": False}
+    assert (shown["winner"], shown["player"]) == (None, 1)
+    assert remaining(games) == [20, 20]
+
+
+def test_the_bot_follows_a_visit_that_lacked_a_dart():
+    """It never begins while its player has a dart left, nor with one thrown early."""
+    games = match("Alex", bot_level=5)
+    play(games, board(T20), board(T20, S20))
+    games.remove_dart(1)
+    play(games, board(T20, S20), takeout(), board())
+    assert not games.practice.bot_up
+    play(games, board(S20))
+    games.remove_dart()
+    play(games, board(S20))
+    games.next_player(NOW)
+    play(games, board(S20))
+    assert games.practice.bot_up and not games.training.visit()
+    assert remaining(games) == [481, 501]
 
 
 def test_the_bot_throws_the_rest_of_its_visit_when_a_player_throws():

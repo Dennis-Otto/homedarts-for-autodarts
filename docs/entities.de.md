@@ -336,7 +336,7 @@ Im Einzelnen:
 - **Das Match:** `match`, eine Nummer, die mit jedem neuen Match steigt, und `fresh`, das bis zu seinem ersten Dart `true` ist.
 - **Das Leg:** `leg`, seine Nummer im Match, ab 1, die auch ein Leg zählt, das unentschieden endete (in einem Trainingsspiel, das wievielte Mal es läuft), `starter`, der Spieler, der es begonnen hat, `round` (ab 1), `darts` und `average` sowie `start`, die Startpunkte des Spielers am Board.
 - **Der Spieler am Board,** beim Ausbullen der, der gerade auf das Bull wirft: `player`, `name`, `place` (wie bei jedem Spieler unten) und `opened` (er hat mit Double-In geöffnet oder spielt ohne).
-- **Die Aufnahme:** `visit_id`, eine Nummer, die mit jeder Aufnahme steigt und mit einer zurückgenommenen Aufnahme wiederkommt, `visit` (ihre Felder), `checkout`, `setup` (der [Stellwurf](#stellwürfe), wo kein Checkout möglich ist), `bust`, `won`, `worth`, was die Aufnahme im Spiel bisher wert ist, mit jedem Dart in `darts`, wie [unten](#was-die-letzten-aufnahmen-bewirkt-haben), und `undo`, das `true` ist, solange [`homedarts.undo_visit`](#aufnahme-zurücknehmen-homedartsundo_visit) die letzte Aufnahme zurücknehmen kann.
+- **Die Aufnahme:** `visit_id`, eine Nummer, die mit jeder Aufnahme steigt und mit einer zurückgenommenen Aufnahme wiederkommt, `visit` (ihre Felder), `checkout`, `setup` (der [Stellwurf](#stellwürfe), wo kein Checkout möglich ist), `bust`, `won`, `worth`, was die Aufnahme im Spiel bisher wert ist, mit jedem Dart in `darts`, wie [unten](#was-die-letzten-aufnahmen-bewirkt-haben), und `undo`, das `true` ist, solange [`homedarts.undo_visit`](#aufnahme-zurücknehmen-homedartsundo_visit) die letzte Aufnahme zurücknehmen kann. Hat jemand einen Dart der Aufnahme gelöscht, steht er in `deleted` als `segment`, null, sobald drei andere Darts da sind, dazu in `left`, wie viele Darts noch zu werfen sind, und in `waits`, ob die Darts gezogen sind und die Aufnahme auf diese wartet; sonst ist es null.
 - **Das Ergebnis:** `winner` (der Matchgewinner bis zum nächsten Dart), `draws` (ob das Turniermatch unentschieden enden kann) und `draw` (es ist es, bis zum nächsten Dart). `result` sagt ab dem entscheidenden Dart, wer das Leg gewonnen hat, und ist leer, solange das Leg läuft: `decides` (`leg`, `set` oder `match`, das Höchste, was das Leg entscheidet), `winners` (wer gewonnen hat, beide Partner eines Teams, bei einem Unentschieden niemand), `draw` und `final`, das bis zum Ziehen der Darts `false` ist, weil eine Korrektur das Ergebnis noch zurücknehmen kann. Gewonnen hat nicht immer der Spieler am Board: Bei Killer und Cut-Throat kann ein Dart jemand anderen gewinnen lassen.
 - **Was auf dem Spiel steht,** in `stakes`: das Höchste, was der nächste Dart für den Spieler am Board oder sein Team entscheiden kann, `leg`, `set` oder `match`, und nichts, solange kein einzelner Dart es kann. Das ist ein Dart, der das Leg gewinnt, etwa das offene Double in X01, das letzte Leben bei Killer oder die letzte Zahl bei Cricket, wenn der Spieler nicht nach Punkten zurückliegt, und der letzte Dart der letzten Runde eines Legs. Ein Dart, der jemand anderen gewinnen lässt, zählt nicht, und `match` kann auch das Ende eines [unentschiedenen Matches](games.de.md#best-of-und-unentschieden) sein. Leer ist es beim Ausbullen, nach einer vollständigen Aufnahme und in den Trainingsspielen, auch vor dem letzten Dart eines Checkouts dort. `stakes_beds` nennt jedes Feld, das es schafft, etwa `D20`, oder `S20` und `D10` bei Straight Out, und `MISS`, wo der letzte Dart der letzten Runde überall gewinnt.
 - **Wie spannend es ist,** in `tension`, von 0 bis 4: 1 ist ein entspanntes Leg, 2 sein letztes Drittel oder ein Leg, mit dem jemand das Match gewinnen kann, 3 ein Dart, der das Leg oder den Satz gewinnen kann, oder ein Leg, das das Match für alle entscheidet, und 4 ein Dart, der das Match gewinnen kann, oder das Ende eines Legs um das Match. Allein ist es höchstens 1, und in einem Trainingsspiel, beim Ausbullen und solange niemand spielt, 0. Ein Licht kann dem folgen, und der Caller tut es: je mehr Spannung, desto weniger Worte, und vor einem Dart, der das Match gewinnen kann, nur [die Zahl](scoreboard.de.md#das-ende-eines-matches-stille-und-sieg).
@@ -456,6 +456,7 @@ evening:
 <img src="images/de/correct-dart.webp" alt="Animation: Die Anzeigetafel zeigt T20, S20 und T20 für 140; ein Tipp auf den zweiten Dart öffnet das Tastenfeld, ein Tipp auf T und auf 20 korrigiert ihn, und die Aufnahme zeigt 180" width="760">
 
 - **Dart korrigieren:** Erkennt das Board einen Dart falsch, legt [`homedarts.correct_dart`](#dart-korrigieren-homedartscorrect_dart) oder ein Tipp auf den Dart auf der [Anzeigetafel](cards.de.md#darts-korrigieren-und-eingeben) ihn ins richtige Feld. Übungsspiel und Trainingssession zählen den korrigierten Dart sofort: Restpunkte, Überwerfen oder Sieg, die Marks und die Statistik folgen. Das Board behält seine eigene Erkennung; die Korrektur gilt, bis die Darts gezogen sind oder das Board den Dart selbst korrigiert. `dart_corrected` meldet sie mit `previous` und `manual`. Ein Dart, der in ein anderes Feld korrigiert wird, hat keine Position, weil das Board auch die Stelle falsch gesehen hat, außer die Korrektur sagt, wo er steckt: die Ansicht *Scheibe* im Tastenfeld der Anzeigetafel oder `x` und `y` der Aktion.
+- **Dart löschen:** [`homedarts.remove_dart`](#dart-löschen-homedartsremove_dart) oder das Tastenfeld des Darts nimmt einen aus der Aufnahme, der nicht zählt. Im Board gehört er niemandem, bis er gezogen wird, und nur ihn zu ziehen beendet die Aufnahme nicht. Eine Entnahme beendet sie erst, wenn der Spieler alles geworfen hat: Bis dahin sagt `deleted` des Sensors *Übungsspiel Restpunkte*, wie viele Darts noch fehlen, und *Nächster Spieler* beendet sie. [`homedarts.bring_back_dart`](#gelöschten-dart-zurückholen-homedartsbring_back_dart) macht das rückgängig, bis die Aufnahme endet.
 - **Dart eingeben:** Ist *Übungsspiel manuelle Eingabe* an, fügen [`homedarts.throw_dart`](#dart-eingeben-homedartsthrow_dart) oder das Tastenfeld der Anzeigetafel einen Dart hinzu, den das Board übersehen hat, oder die Darts eines Spielers ohne Kameras, als hätte das Board ihn erkannt, markiert mit `manual`. Die Erkennung muss nicht laufen: Ist sie gestoppt, bilden die eingegebenen Darts die Aufnahme allein. Eine [Dartscheibe ohne Autodarts](without-autodarts.de.md) hat keinen Schalter dafür, weil alle ihre Darts eingegeben werden.
 - **Weitergeben:** [`homedarts.next_player`](#weitergeben-homedartsnext_player) beendet die Aufnahme, ohne die Darts zu ziehen. Die Darts im Board gehören zu keiner Aufnahme, bis sie gezogen sind, und neue Darts zählen für den nächsten Spieler. Ohne Darts setzt der Spieler am Board in X01, den Cricket- und den Partyspielen aus; ein Aussetzen, das die letzte Runde eines Partyspiels beendet, verbucht Leg und Match wie eine Aufnahme mit Darts.
 - **Aufnahme zurücknehmen:** Wurden die Darts gezogen, bevor jemand die falsche Erkennung bemerkt hat, nimmt [`homedarts.undo_visit`](#aufnahme-zurücknehmen-homedartsundo_visit) die letzte Aufnahme zurück: Das Spiel kehrt zum Stand davor zurück, auch nach einem gewonnenen Leg, und die Darts der Aufnahme verlassen die Trainingssummen und werden wieder die aktuelle Aufnahme, um sie zu korrigieren und die Aufnahme mit *Nächster Spieler* zu beenden. Die Bestleistungen, der Fortschritt der Spieler, der Wochenbericht und der Trainingskalender kehren mit zurück, damit die Aufnahme einmal zählt, wenn sie erneut endet. Aufnahmen des [Bots](#bot) danach werden mit zurückgenommen. Das nächste Zurücknehmen holt die Aufnahme davor, bis zu den letzten zehn. `visit_undone` meldet jede.
@@ -1020,6 +1021,33 @@ data:
 ```
 
 Die Aktion bricht mit einer klaren Meldung ab, die bei einem unbekannten Feld die gültigen Felder nennt, wenn weder Feld noch Position angegeben sind, wenn nur `x` oder `y` angegeben ist oder ein Wert außerhalb von -3 bis 3 liegt, wenn das Feld nicht das Feld an der Position ist, und wenn die Aufnahme keinen solchen Dart hat oder der Dart dem Bot gehört.
+
+### Dart löschen: `homedarts.remove_dart`
+
+Nimmt einen Dart aus der aktuellen Aufnahme, der keiner war, etwa weil jemand geworfen hat, der nicht dran war, oder weil das Board ihn sich nur eingebildet hat. Er zählt für keinen Spieler, keine Statistik, keinen Rekord und nicht für den Tag, und wer am Board ist, hat stattdessen wieder einen Dart. [Was im Board passiert](#korrekturen-und-von-hand-eingegebene-darts).
+
+| Feld | Werte | Beschreibung |
+| --- | --- | --- |
+| `dart` | 1–3 | Der Dart der aktuellen Aufnahme; ohne Angabe der letzte |
+| `config_entry_id` | HomeDarts-Eintrag | Nur bei mehreren Boards nötig |
+
+```yaml
+action: homedarts.remove_dart
+data:
+  dart: 3
+```
+
+Die Aktion bricht mit einer klaren Meldung ab, wenn die Aufnahme keinen solchen Dart hat, wenn der Dart dem Bot gehört und wenn die Aufnahme als Punktzahl eingegeben wurde.
+
+**Antwort:** Mit `response_variable` antwortet die Aktion, statt abzubrechen: `deleted` ist `true`, und `message` nennt das Feld, etwa „Gelöscht: Triple 20.“, oder `deleted` ist `false`, und `message` sagt, warum. Der Blueprint [Enter darts by voice](automations.de.md#enter-darts-by-voice) sagt die Meldung.
+
+### Gelöschten Dart zurückholen: `homedarts.bring_back_dart`
+
+Der zuletzt gelöschte Dart zählt wieder, an seinem alten Platz in der Aufnahme, mit dem Überwerfen, dem Sieg oder dem Leg, das er gebracht hat; noch einmal aufgerufen, der davor gelöschte. Das geht, bis die Aufnahme endet, und nicht, solange sie drei andere Darts hat. Nimmt `config_entry_id`, wenn es mehr als ein Board gibt, und antwortet mit `response_variable` mit `brought_back` und `message`.
+
+```yaml
+action: homedarts.bring_back_dart
+```
 
 ### Dart eingeben: `homedarts.throw_dart`
 
