@@ -236,6 +236,10 @@ Follow the [online bridge](online-matches.md) step by step and watch the *Online
 - **Only from the Autodarts page:** check that the WLED feature of Tools for Autodarts is on, the effects are enabled and the Autodarts page is open. The developer tools of the browser (F12, *Console*) show calls that the browser blocked, for example as *Mixed Content*; see [mixed content](online-matches.md#limitations).
 - **Some moments only:** a trigger the bridge does not know is named once in a warning in the Home Assistant log. Tools for Autodarts plays one effect per trigger, so remove other effects with the same trigger.
 
+### The speaker says no names
+
+You hear "you require 40", but never who throws first, who leads or who has won. The voice that you chose has no names, as many finished ones, and a speaker can't borrow the voice of your browser. Open **Sound & show → Voice** on the scoreboard, or the voice in the settings of the card: right below the voice, HomeDarts says so and names the text-to-speech engine that can say the names. One tap chooses it. If you see nothing there, Home Assistant has no such engine yet, for example [Piper](https://www.home-assistant.io/integrations/piper/), which is free and speaks at home. [If something is off](speakers.md#if-something-is-off) has the other reasons.
+
 ## From Autodarts 1.x to 2.x
 
 A player moved a board PC with Ubuntu 24.04 and three cameras from Autodarts 1.x to Autodarts Desktop 2.0.2 and reported what changed on the way. Other systems and versions may behave differently. The integration itself needs no change: it notices Board Manager 2 by itself, reloads and adds the entities of Board Manager 2, and the training, the games and the statistics stay ([Board Manager generations](how-it-works.md#board-manager-generations)).

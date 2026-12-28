@@ -311,6 +311,19 @@ async def test_a_call_comes_without_a_name_that_takes_too_long(
     rest = {"file": f"{PACK}/yr_40.wav", "rest_after": 0}
     answer = await world.board.async_play([name, rest], [], start_by=900, language="en")
     assert (answer["played"], answer["said"]) == (True, [300, 600])
+    # What is nothing without the name goes with it, one after the other, and what follows is said.
+    goes = {**rest, "with": True}
+    answer = await world.board.async_play(
+        [name, goes, goes, rest], [], start_by=900, language="en"
+    )
+    assert (answer["played"], answer["said"]) == (True, [300, 300, 300, 600])
+    alex = {"file": f"{PACK}/alex.wav", "rest_after": 0}
+    answer = await world.board.async_play(
+        [alex, goes, rest], [], start_by=900, language="en"
+    )
+    assert answer["said"] == [500, 800, 1100]
+    only = await world.board.async_play([name, goes], [], start_by=900, language="en")
+    assert only == {"played": False, "why": "silent"}
     # Without a recording there is nothing to say meanwhile, and the screen may do it.
     late = await world.board.async_play([name], [], start_by=100, language="en")
     assert late == {"played": False, "why": "late"}

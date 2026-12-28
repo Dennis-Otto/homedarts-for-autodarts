@@ -236,6 +236,10 @@ Gehe die [Online-Brücke](online-matches.de.md) Schritt für Schritt durch und b
 - **Nur von der Autodarts-Seite nicht:** Prüfe, ob die WLED-Funktion von Tools for Autodarts an ist, die Effekte aktiviert sind und die Autodarts-Seite offen ist. Die Entwicklertools des Browsers (F12, *Konsole*) zeigen Aufrufe, die der Browser blockiert hat, etwa als *Mixed Content*; siehe [gemischte Inhalte](online-matches.de.md#grenzen).
 - **Nur manche Momente:** Einen Trigger, den die Brücke nicht kennt, nennt einmalig eine Warnung im Protokoll von Home Assistant. Tools for Autodarts spielt pro Trigger einen Effekt, entferne also andere Effekte mit demselben Trigger.
 
+### Der Lautsprecher sagt keine Namen
+
+Du hörst „du brauchst 40“, aber nie, wer beginnt, wer führt oder wer gewonnen hat. Die gewählte Stimme hat keine Namen, wie viele fertige, und ein Lautsprecher kann sich die Stimme deines Browsers nicht leihen. Öffne an der Anzeigetafel **Ton & Show → Stimme** oder die Stimme in den Einstellungen der Karte: Direkt unter der Stimme sagt HomeDarts es und nennt die Sprachausgabe, die die Namen sagen kann. Ein Tipp wählt sie. Steht dort nichts, hat Home Assistant noch keine Sprachausgabe, etwa [Piper](https://www.home-assistant.io/integrations/piper/), das kostenlos ist und zu Hause spricht. Die anderen Gründe stehen unter [Wenn etwas nicht stimmt](speakers.de.md#wenn-etwas-nicht-stimmt).
+
 ## Von Autodarts 1.x auf 2.x
 
 Ein Spieler hat einen Board-PC mit Ubuntu 24.04 und drei Kameras von Autodarts 1.x auf Autodarts Desktop 2.0.2 umgestellt und berichtet, was sich dabei geändert hat. Andere Systeme und Versionen können sich anders verhalten. Die Integration selbst braucht keine Änderung: Sie erkennt Board Manager 2 von selbst, lädt neu und ergänzt die Entitäten von Board Manager 2, und Training, Spiele und Statistiken bleiben erhalten ([Board-Manager-Generationen](how-it-works.de.md#board-manager-generationen)).

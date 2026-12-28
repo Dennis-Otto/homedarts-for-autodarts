@@ -1368,6 +1368,43 @@ test("the engine that somebody chose for it says a name that the pack still lack
   card.remove();
 });
 
+test("with a voice without names, the engine for what it lacks says who throws first, who needs what, who has won and who leads", async (t) => {
+  clock(t);
+  const words = ["gameon", "first_to_throw", "you_require", "40", "matchshot", "leg_leads", "leg_to", "1", "2"];
+  const sounds = Object.fromEntries(words.map((key) => [key, [`/media/${key}.mp3`]]));
+  const home = atHome({ sounds, pack: { names: false } });
+  const { card } = await tablet(home);
+  const said = async (call) => (await card._caller.cue({ name: "Alex", player: 1, players: 2, ...call }, [])).voice.map(({ file, text }) => file?.slice(7, -4) ?? { text });
+  const [first, leads] = [{ kind: "game_on", match: true }, { kind: "standing", legs: 2, to: 1 }];
+  // Nobody says a name yet, and nobody leads without one.
+  assert.deepEqual(await said(first), ["gameon"]);
+  assert.deepEqual(await said(leads), []);
+  const everything = async () => {
+    assert.deepEqual(await said(first), [{ text: "Alex" }, "first_to_throw", "gameon"]);
+    assert.deepEqual(await said({ kind: "require", remaining: 40 }), [{ text: "Alex" }, "you_require", "40"]);
+    assert.deepEqual(await said({ kind: "match" }), ["matchshot", { text: "Alex" }]);
+    assert.deepEqual(await said(leads), [{ text: "Alex" }, "leg_leads", "2", "leg_to", "1"]);
+  };
+  await home.tells({ engine: true });
+  await everything();
+  // The engine with which a pack was recorded helps as well, once it is at home.
+  await home.tells({ engine: false });
+  card._caller.voice.helps = true;
+  await everything();
+  // What is nothing without the name goes with it, also on the way to Home Assistant.
+  await speakerOf(DEVICE).play([{ call: first, cue: () => card._caller.cue({ ...first, name: "Alex", player: 1, players: 2 }, []) }], [], Date.now() + 3000);
+  assert.deepEqual(home.played.at(-1).voice.map(({ file, text, with: goes }) => [file ?? text, goes]), [["Alex", undefined], ["/media/first_to_throw.mp3", true], ["/media/gameon.mp3", undefined]]);
+  // A pack that has neither the words nor a "Game on!" leaves all of it to that voice, and says nothing without one.
+  for (const key of ["gameon", "first_to_throw", "leg_leads"]) card._caller.voice.sounds.delete(key);
+  assert.deepEqual(await said(leads), [{ text: "Alex leads 2 to 1." }]);
+  assert.deepEqual(await said(first), [{ text: "Alex to throw first. Game on!" }]);
+  card._caller.voice.helps = false;
+  assert.deepEqual(await said(first), []);
+  // On the screen, no second voice speaks between the calls.
+  assert.equal(card._caller.partsOf({ ...first, name: "Alex", players: 2 }, true), null);
+  card.remove();
+});
+
 test("the crowd of a 180 comes with the call, from the files of the integration, and no page brings it", async (t) => {
   clock(t);
   const home = atHome();

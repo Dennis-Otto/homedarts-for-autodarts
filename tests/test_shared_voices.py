@@ -194,6 +194,8 @@ async def test_a_voice_comes_after_a_look_a_sample_and_a_tap(
     assert (voice["language"], voice["recorded"], voice["names"]) == (
         *("de", True, False),
     )
+    # Its engine isn't at home here, so on a speaker nobody says what it lacks.
+    assert voice["helps"] is False
     assert voice["sounds"]["180"][0].endswith(checksum(mp3("180")))
     # Files of somebody's own say nothing of the kind.
     assert (await ask(client, "voice_pack", pack="walk-ons"))["result"][

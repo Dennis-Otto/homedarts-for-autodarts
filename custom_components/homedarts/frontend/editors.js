@@ -57,7 +57,7 @@ const colorField = (name, defaultColor) => ({
 });
 const accentField = colorField("accent_color", "primary");
 // The voice of the caller: the browser's, a voice pack, or one to record.
-const voiceField = { name: "caller_voice", type: VOICE_FIELD_TYPE };
+const voiceField = { name: "caller_voice", type: VOICE_FIELD_TYPE, context: { device: "device_id" } };
 // What the caller has to say besides the numbers: the board keeps it, the form nothing.
 const sayingsField = { name: "caller_sayings", type: SAYINGS_FIELD_TYPE, context: { device: "device_id", pack: "caller_voice" } };
 // The speakers that the caller speaks from: the board keeps them, the form nothing.
