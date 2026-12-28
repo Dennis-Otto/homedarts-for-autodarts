@@ -2511,6 +2511,7 @@ export function scoreboardCard(PadCard) {
 
     _placeMenu = () => {
       const { board, menu } = this._el;
+      const { scrollTop } = menu;
       Object.assign(menu.style, { insetInlineEnd: "", maxHeight: "" });
       board.style.minHeight = "";
       const [edge, box] = [board.getBoundingClientRect(), menu.getBoundingClientRect()];
@@ -2523,6 +2524,8 @@ export function scoreboardCard(PadCard) {
       if (!board.classList.contains("full") && box.bottom + 12 > edge.bottom) board.style.minHeight = `${Math.ceil(box.bottom + 12 - edge.top)}px`;
       const room = Math.floor(board.closest("ha-card").getBoundingClientRect().bottom - box.top - 12);
       if (room > 0 && room < box.height) menu.style.maxHeight = `${room}px`;
+      // Whoever scrolled in it finds the button of the first tap where it was.
+      menu.scrollTop = scrollTop;
     };
 
     // Its button tells what a glance at those behind it told: whether somebody hears the caller, or the

@@ -228,6 +228,24 @@ test("a refusal shows in the menu, which stays open", async () => {
   assert.equal($(card, ".menu-game .lobby-error"), null);
 });
 
+test("a menu that scrolls stays where it is for the second tap", () => {
+  const { hass, card } = setup(practice(["Alex", "Sam", "Kim", "Lea", "Nora", "Emil", "Robin", "Mia"]));
+  $(card, "ha-card").getBoundingClientRect = () => ({ bottom: 640 });
+  const menu = $(card, ".menu");
+  // While it may be as long as it likes, there is nothing to scroll, and a browser goes back to its start.
+  menu.getBoundingClientRect = () => {
+    if (!menu.style.maxHeight) menu.scrollTop = 0;
+    return { left: 16, right: 344, top: 111, bottom: 906, height: 795 };
+  };
+  toggle(card);
+  tap(card, "leave");
+  menu.scrollTop = 232;
+  tap(card, "end");
+  assert.deepEqual([menu.style.maxHeight, menu.scrollTop, buttons(card, "end")], ["517px", 232, ["Really end the game?"]]);
+  tap(card, "end");
+  assert.deepEqual(hass.calls, [END]);
+});
+
 test("the menu finds its place again when it grows", () => {
   const { card } = setup(practice(["Alex", "Sam", "Kim"]));
   $(card, ".scoreboard").getBoundingClientRect = () => ({ left: 0, right: 800, top: 10, bottom: 390 });
