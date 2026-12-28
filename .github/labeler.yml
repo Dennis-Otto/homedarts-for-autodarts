@@ -74,6 +74,7 @@
           - custom_components/homedarts/practice.py
           - custom_components/homedarts/rival.py
           - custom_components/homedarts/scoring.py
+          - custom_components/homedarts/series.py
           - custom_components/homedarts/tournament.py
           - tests/test_adapting_bot.py
           - tests/test_board.py
