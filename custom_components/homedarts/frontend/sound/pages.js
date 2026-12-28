@@ -14,7 +14,7 @@ const LOW_VISION = ["call_route", "call_target"];
 export const PAGE_OPTIONS = {
   voice: ["caller_voice"],
   sayings: ["call_sayings"],
-  effects: ["moments", "tricks", ...EFFECTS],
+  effects: ["moments", "tricks", "party_meter", ...EFFECTS],
   look: ["skin"],
   calls: [...CALLS, "call_darts", ...LOW_VISION],
 };
@@ -72,8 +72,9 @@ function home(sheet) {
     `<div class="level"><small id="${id}">${sheet.t("sound_volume")}</small><progress max="100" value="${value}" ${name ? `aria-label="${name}"` : `aria-labelledby="${id}"`}></progress><small>${sheet.percent(value)}</small></div>`;
   // Nothing speaks on this device, and the words say what helps.
   const mute = sheet.mute ? `<p class="note">${sheet.t("caller_no_voice_hint")}</p>` : "";
+  const night = household.night ? `<p class="note">🌙 ${sheet.t("sound_night")}</p>` : "";
   const now =
-    `<section>${heading(sheet.t("sound_here"))}<div class="now">` +
+    `<section>${heading(sheet.t("sound_here"))}${night}<div class="now">` +
     `${line("caller", speaks ? "speaker" : "muted", speaks, sheet.t(speaks ? "sound_caller_on" : "sound_caller_off"), STEPS.caller)}</div>${level("volume", volume)}` +
     `${speaks ? `<p class="words">${sheet.playing()}</p>` : ""}${aloud ? `<p class="note">${sheet.t("sound_aloud", { names: aloud })}</p>` : ""}${mute}${music(sheet, line, level)}</section>`;
   const tile = (name) => {
@@ -92,6 +93,7 @@ function home(sheet) {
   const rows =
     row("🎙️", "voice", sheet.t("caller_voice"), sheet.voiceName()) +
     row("💬", "sayings", sheet.t("caller_sayings"), sheet.sayingsWords()) +
+    row("👥", "second", sheet.t("second_voice"), sheet.secondWords(), admin) +
     (sheet.rules.board ? row("📜", "rules", sheet.t("rules"), sheet.rules.summary()) : "") +
     row("✨", "effects", sheet.t("sound_effects"), sheet.momentsWords()) +
     row("🎨", "look", sheet.t("skin"), sheet.lookName()) +
@@ -121,10 +123,12 @@ function where(sheet) {
 function effects(sheet) {
   const config = sheet.lasting();
   const sample = !sheet.samples ? "" : `<button type="button" class="pill" data-do="surprise" data-key="surprise">${sheet.tools.sign("play")} ${sheet.t("sound_show_one")}</button>`;
+  // It comes with the most surprises alone.
+  const meter = config.tricks === "party" ? `${switches(sheet, ["party_meter"], config)}<p class="words">${sheet.t("party_meter_helper")}</p>` : "";
   return (
     where(sheet) +
     `<section>${heading(sheet.t("moments_section"))}${choices(sheet, "moments", ["full", "light", "off"], config.moments)}</section>` +
-    `<section>${heading(sheet.t("tricks"))}<p class="words">${sheet.t("tricks_helper")}</p>${choices(sheet, "tricks", ["party", "normal", "rare", "off"], config.tricks)}${sample}</section>` +
+    `<section>${heading(sheet.t("tricks"))}<p class="words">${sheet.t("tricks_helper")}</p>${choices(sheet, "tricks", ["party", "normal", "rare", "off"], config.tricks)}${meter}${sample}</section>` +
     `<section>${switches(sheet, EFFECTS, config)}</section>`
   );
 }
@@ -215,10 +219,14 @@ function look(sheet) {
 // off. The speakers are the board's as well.
 const sayings = (sheet) => (sheet.lasting().call_sayings === false ? `<section>${switches(sheet, ["call_sayings"], { call_sayings: false })}</section>` : "");
 
+// The second commentator is that of the voice, wherever that is chosen.
+const second = (sheet) => `<p class="words">${sheet.t("second_hint")}</p>${sheet.terse ? `<p class="note">${sheet.t("second_off")}</p>` : ""}`;
+
 export const SOUND_PAGES = {
   home: { title: "sound_open", draw: home },
   voice: { title: "caller_voice", draw: where },
   sayings: { title: "caller_sayings", draw: sayings },
+  second: { title: "second_voice", draw: second },
   rules: { title: "rules", draw: (sheet) => sheet.rules.html() },
   effects: { title: "sound_effects", draw: effects },
   look: { title: "skin", draw: look, wide: true },

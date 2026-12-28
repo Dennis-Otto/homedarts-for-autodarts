@@ -1489,7 +1489,10 @@ class Table:
             if at not in side and seat.chances
         ]
         self.ledger.diary.near = tried[0] if tried else ""
-        self.ledger.diary.kept.update(map(self._key, self.seats))
+        # Whoever has gone home from Killer has a seat, but no leg.
+        self.ledger.diary.kept.update(
+            self._key(seat) for at, seat in enumerate(self.seats) if at not in self.home
+        )
         self._profile_leg(winner, side, checkout)
         self._sum_up(winner, side, checkout)
         self.ledger.legs += 1

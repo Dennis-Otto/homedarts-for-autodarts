@@ -21,6 +21,7 @@ import logging
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -55,7 +56,8 @@ from .evening import Seat, key_of
 from .games import Announcement, BoardGames, Event
 from .house_rules import Rule
 from .household import USUAL, VOICE_CHOSEN
-from .listeners import async_follow_listeners, heard, shown
+from .listeners import async_follow_listeners, has_band, heard, shown
+from .night import async_follow_night
 from .plans import Plan, own_plans, own_stored
 from .positions import Aim
 from .practice import PracticeGame
@@ -185,6 +187,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.games.practice.names_elsewhere = self._names_elsewhere
         self.games.practice.playing_elsewhere = self._playing_elsewhere
         self.games.practice.nicknames.elsewhere = self._nickname_elsewhere
+        self.games.practice.birthdays.others = self._practices_elsewhere
         self.games.practice.sayings.past.elsewhere = lambda: [
             other.sayings.past for other in self._practices_elsewhere()
         ]
@@ -212,6 +215,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Whether that waits for the host, and what ends hearing of who listens to him.
         self._bot_listens = False
         self._listeners_unsub: CALLBACK_TYPE | None = None
+        self._night_unsub: CALLBACK_TYPE | None = None
         self._silence_unsub: CALLBACK_TYPE | None = None
         # What the games announce before the entities of the board and the
         # automations listen, see _announce_held; None once they do.
@@ -237,13 +241,18 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         practice, language = self.games.practice, self.hass.config.language
         practice.bot_names.language = practice.nicknames.language = language
 
-    def _boards_elsewhere(self) -> list[BoardGames]:
-        """The games of the other boards."""
+    @property
+    def others(self) -> list[AutodartsGamesCoordinator]:
+        """The other boards of the house."""
         return [
-            other.games
+            other
             for entry in self.hass.config_entries.async_loaded_entries(DOMAIN)
             if (other := entry.runtime_data.local) and other is not self
         ]
+
+    def _boards_elsewhere(self) -> list[BoardGames]:
+        """The games of the other boards."""
+        return [other.games for other in self.others]
 
     def _practices_elsewhere(self) -> list[PracticeGame]:
         return [games.practice for games in self._boards_elsewhere()]
@@ -327,6 +336,10 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._listeners_unsub = async_follow_listeners(
                 self.hass, self._entry.entry_id, self._listeners_changed
             )
+        if self._night_unsub is None:
+            self._night_unsub = async_follow_night(
+                self.hass, self._entry, self._night_changed
+            )
         # The bot goes on with its turn after a restart.
         self._schedule_bot()
         # The best aims of the restored darts.
@@ -351,12 +364,13 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._language_unsub,
             self._held_unsub,
             self._listeners_unsub,
+            self._night_unsub,
         ):
             if unsub:
                 unsub()
         self._idle_unsub = self._fixture_unsub = self._midnight_unsub = None
         self._language_unsub = self._held_unsub = self._result_unsub = None
-        self._mood_unsub = self._listeners_unsub = None
+        self._mood_unsub = self._listeners_unsub = self._night_unsub = None
         self._cancel_bot()
         self._cancel_silence()
         await self._async_settle()
@@ -506,6 +520,14 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ends_visit or any(kind in SESSION_EVENTS for kind, _ in announced)
         )
 
+    async def _async_set(
+        self, change: Callable[[], object], *, ends_visit: bool = False
+    ) -> None:
+        """A setting changes, see BoardGames.adjust: unless the game at the board begins
+        anew with it or gets other rules, the visits before can still be undone."""
+        _, same = self.games.adjust(change)
+        await self._async_changed(ends_visit=ends_visit, keeps_undo=same)
+
     @callback
     def _after_change(self, ends_visit: bool = False) -> None:
         """A change of the game or the session ends a visit with darts of Home
@@ -614,16 +636,18 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._async_changed(self.games.training.new_session(dt_util.now()))
 
     async def async_set_auto_start(self, enabled: bool) -> None:
-        self.games.training.auto_start = enabled
-        await self._async_changed()
+        await self._async_set(
+            partial(setattr, self.games.training, "auto_start", enabled)
+        )
 
     async def async_set_daily_goal(self, darts: int) -> None:
-        self.games.records.set_goal(darts, dt_util.now().date())
-        await self._async_changed()
+        today = dt_util.now().date()
+        await self._async_set(lambda: self.games.records.set_goal(darts, today))
 
     async def async_set_idle_minutes(self, minutes: int) -> None:
-        self.games.training.idle_minutes = minutes
-        await self._async_changed()
+        await self._async_set(
+            partial(setattr, self.games.training, "idle_minutes", minutes)
+        )
 
     def _idle_due(self) -> datetime | None:
         """When a running session ends without darts, if the user wants that."""
@@ -669,7 +693,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_end_result(self, _now: datetime) -> None:
         self._result_unsub = None
         self.games.plans.result = None
-        await self._async_changed()
+        await self._async_changed(keeps_undo=True)
 
     @callback
     def _schedule_mood_end(self) -> None:
@@ -707,7 +731,15 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # The voices forget the name with the others, see voice_recorder.py.
             async_dispatcher_send(self.hass, PLAYER_DELETED, name)
             await self._async_changed()
+            await self._async_day_leaves(name)
         return deleted
+
+    async def _async_day_leaves(self, name: str, new_name: str | None = None) -> None:
+        """No other board keeps the birthday of a player who is deleted or has a new name,
+        see Birthdays.leave."""
+        for other in self.others:
+            if other.games.practice.birthdays.leave(name, new_name):
+                await other._async_dressed()
 
     async def async_set_sayings(
         self,
@@ -797,16 +829,22 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Rename a player profile or merge it into another, see
         BoardGames.rename_player, and announce it with player_renamed; the same
         name again is no change. A merged player's aim model is worked out anew
-        from the darts of both."""
+        from the darts of both. The birthday goes along, also one that only another board
+        has."""
+        practice = self.games.practice
+        day = practice.birthdays.day_of(new_name, name)
         with refusals():
             renamed = self.games.rename_player(name, new_name, dt_util.now())
         if renamed["old"] == renamed["new"]:
             return
+        practice.profiles.born(renamed["new"], day)
         if not renamed["merged"]:
             async_dispatcher_send(
                 self.hass, PLAYER_RENAMED, renamed["old"], renamed["new"]
             )
         await self._async_changed()
+        if key_of(renamed["old"]) != key_of(renamed["new"]):
+            await self._async_day_leaves(renamed["old"], renamed["new"])
         self._schedule_aim()
         self._emit("player_renamed", renamed, "training")
 
@@ -830,43 +868,43 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         profiles = self.games.practice.profiles
         changed = profiles.link(name, person) if person else profiles.unlink(name)
         if changed:
-            await self._async_changed()
+            # Nobody at the board plays another game with it.
+            await self._async_changed(keeps_undo=True)
         return changed
 
     async def async_set_practice_option(self, option: str, enabled: bool) -> None:
         """See BoardGames.set_practice_option. Without the keypad, nobody could
         go on with a visit entered by hand, so it ends."""
-        self.games.set_practice_option(option, enabled)
-        await self._async_changed(ends_visit=option == "manual_entry" and not enabled)
+        await self._async_set(
+            lambda: self.games.set_practice_option(option, enabled),
+            ends_visit=option == "manual_entry" and not enabled,
+        )
 
     async def async_set_x01_rule(self, rule: str, value: str | int) -> None:
         """See BoardGames.set_x01_rule."""
-        self.games.set_x01_rule(rule, value)
-        await self._async_changed()
+        await self._async_set(lambda: self.games.set_x01_rule(rule, value))
 
     async def async_set_start_score(self, index: int, start: int) -> None:
         """A player's own X01 start score, 0 for the game's; a new match."""
-        self.games.practice.set_start(index, start)
-        await self._async_changed()
+        await self._async_set(lambda: self.games.practice.set_start(index, start))
 
     async def async_set_party_rounds(
         self, golf_holes: int | None = None, count_up_rounds: int | None = None
     ) -> None:
         """Holes of Golf and rounds of Count-Up; the game being played starts anew."""
-        self.games.practice.set_rounds(golf_holes, count_up_rounds)
-        await self._async_changed()
+        practice = self.games.practice
+        await self._async_set(lambda: practice.set_rounds(golf_holes, count_up_rounds))
 
     async def async_set_party_rule(self, rule: str, value: str | int) -> None:
         """The order of Round the World or the target score of Gotcha; the
         game being played starts anew."""
-        self.games.practice.set_party_rule(rule, value)
-        await self._async_changed()
+        await self._async_set(lambda: self.games.practice.set_party_rule(rule, value))
 
     async def async_set_achievements(self, enabled: bool) -> None:
         """Achievements reached while they were off unlock quietly when on again."""
         games = self.games
-        games.progress.enable(enabled, games.practice.profiles, dt_util.now())
-        await self._async_changed()
+        profiles, now = games.practice.profiles, dt_util.now()
+        await self._async_set(lambda: games.progress.enable(enabled, profiles, now))
 
     async def async_new_match(self) -> None:
         self.games.practice.new_match()
@@ -880,8 +918,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_set_match_format(
         self, legs: int | None = None, sets: int | None = None
     ) -> None:
-        self.games.practice.set_format(legs, sets)
-        await self._async_changed()
+        await self._async_set(lambda: self.games.practice.set_format(legs, sets))
 
     async def async_set_player_name(self, index: int, name: str) -> bool:
         """Name a seat, see PracticeGame.rename; whether it took the name. A
@@ -889,9 +926,9 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         tournament, which come back with any change of a setting."""
         practice = self.games.practice
         resumes = practice.resume is not None
-        named = practice.rename(index, name)
+        named, same = self.games.adjust(lambda: practice.rename(index, name))
         if named or resumes:
-            await self._async_changed()
+            await self._async_changed(keeps_undo=same)
         return named
 
     async def async_start_game(self, game: int | str, **setup: Any) -> None:
@@ -941,6 +978,28 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.games.practice.follow_nickname(name, other)
         await self._async_dressed()
 
+    async def async_birthday(
+        self,
+        seat: Seat,
+        seats: list[Seat],
+        guests: Sequence[str] = (),
+        others: Iterable[AutodartsGamesCoordinator] = (),
+        **wanted: Any,
+    ) -> dict[str, Any]:
+        """The birthday of a player of the next game, as somebody has just changed it, which
+        these `others` take over, see birthdays.py. It changes no game, either."""
+        practice, now = self.games.practice, dt_util.now()
+        with practice.nicknames.setting_up([one.name for one in seats], guests):
+            practice.meet_players(seats)
+            practice.birthdays.choose(seat, now, **wanted)
+            for other in others:
+                other.games.practice.birthdays.follow(seat, practice.birthdays)
+            told = practice.birthdays.told(seat, now)
+        for board in (self, *others) if wanted else ():
+            await board._async_dressed()
+        self.store.save_later()
+        return told
+
     async def async_set_bot(
         self,
         level: int | None = None,
@@ -951,15 +1010,18 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """The bot's level, 0 without the bot, or one that adapts to the players, its
         mood, and the seconds between its darts."""
         practice = self.games.practice
-        if mood is not None:
-            practice.set_mood(mood)
-        if adapts:
-            practice.adapt_bot()
-        elif level is not None:
-            practice.set_bot(level)
-        if delay is not None:
-            practice.bot_delay = delay
-        await self._async_changed()
+
+        def change() -> None:
+            if mood is not None:
+                practice.set_mood(mood)
+            if adapts:
+                practice.adapt_bot()
+            elif level is not None:
+                practice.set_bot(level)
+            if delay is not None:
+                practice.bot_delay = delay
+
+        await self._async_set(change)
 
     # -- training plans ----------------------------------------------------------
 
@@ -982,8 +1044,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_save_plans(self, plans: tuple[Plan, ...]) -> None:
         """Keep these own plans in the options of the board, where the options
-        flow keeps them, and use them at once: unlike the options flow, the
-        board is not loaded again, so a game or a plan being played goes on."""
+        flow keeps them, and use them at once: the board is not loaded again, so
+        a game or a plan being played goes on."""
         options = {
             key: value
             for key, value in self._entry.options.items()
@@ -992,8 +1054,11 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if plans:
             options[CONF_PLANS] = own_stored(plans)
         self.hass.config_entries.async_update_entry(self._entry, options=options)
-        self.games.plans.custom = plans
-        await self._async_changed()
+        await self.async_use_plans(plans)
+
+    async def async_use_plans(self, plans: tuple[Plan, ...]) -> None:
+        """Play these own plans from now on; the one being played goes on."""
+        await self._async_set(partial(setattr, self.games.plans, "custom", plans))
 
     async def async_next_plan_step(self) -> None:
         """Skip the step of the training plan being played."""
@@ -1122,8 +1187,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_set_tournament(self, **setup: Any) -> None:
         """A setting of the next tournament; a new pause applies at once."""
-        self.games.tournament.configure(**setup)
-        await self._async_tournament()
+        await self._async_set(lambda: self.games.tournament.configure(**setup))
+        self._schedule_fixture()
 
     async def _async_tournament(self, events: list[Event] | None = None) -> None:
         await self._async_changed(events)
@@ -1323,7 +1388,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if late is None:
             return 0
         shows = shown(self.hass, self._entry.entry_id)
-        return self.games.practice.facts.speaks(dt_util.now(), shows, late)
+        band = has_band(self.hass, self._entry.entry_id)
+        return self.games.practice.facts.speaks(dt_util.now(), shows, late, band)
 
     @callback
     def _listeners_changed(self) -> None:
@@ -1336,8 +1402,18 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._schedule_bot()
 
     @callback
+    def _night_changed(self, night: bool) -> None:
+        """The screens get quiet, or loud again."""
+        if night == self.games.household.night:
+            return
+        self.games.household.night = night
+        self.data = {**(self.data or {}), **self.games.snapshots()}
+        self.async_update_listeners()
+
+    @callback
     def _schedule_silence(self) -> None:
-        """When the caller asks for the player at the board, see clock.py."""
+        """When the caller asks for the player at the board, see clock.py, or a fever goes
+        out, see fever.py."""
         self._cancel_silence()
         if due := self.games.silence(dt_util.now()):
             self._silence_unsub = async_track_point_in_utc_time(

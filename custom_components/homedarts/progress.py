@@ -805,6 +805,7 @@ class Progress:
             "latest": copy.deepcopy(self.latest),
             "unnamed": copy.deepcopy(self.unnamed),
             "alone": self.alone,
+            "enabled": self.enabled,
         }
 
     def rewind(self, checkpoint: dict[str, Any]) -> None:

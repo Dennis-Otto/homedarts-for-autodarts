@@ -12,7 +12,7 @@ const GAME = { platform: "homedarts", translation_key: "practice_game" };
 const HOMEPOD = { entity_id: "media_player.homepod", name: "HomePod <b>", platform: "apple_tv", here: true, announces: false, louder: true, expected: 2500 };
 const SONOS = { entity_id: "media_player.sonos", name: "Sonos", platform: "sonos", here: true, announces: true, louder: true, expected: 700 };
 const ESP = { entity_id: "media_player.esp", name: "Kitchen <i>", platform: "esphome", here: true, announces: true, louder: false, expected: 600 };
-const SETTINGS = { speakers: [], everything: true, volume: null, engine: null, quiet: null, muted: false, delays: {} };
+const SETTINGS = { speakers: [], everything: true, volume: null, engine: null, quiet: null, screens: false, muted: false, delays: {} };
 const PIPER = { engine: "tts.piper", name: "Piper", at_home: true, costs: false, limit: null };
 const CLOUD = { engine: "tts.cloud", name: "Cloud", at_home: false, costs: true, limit: 1500 };
 const BEEPS = [0, 1000, 2000, 3000];
@@ -74,11 +74,11 @@ async function picker(t, { boards = [DEVICE], context, admin = true, settings = 
 }
 test.afterEach(() => document.body.replaceChildren());
 
-test("without a speaker chosen there is only the list, and nothing changes", async (t) => {
+test("without a speaker chosen there are only the list and the quiet hours, and nothing changes", async (t) => {
   const { element, asked, says } = await picker(t);
   assert.deepEqual(asked, [{ type: "homedarts/speaker_settings", language: "en", device_id: DEVICE }]);
   assert.deepEqual(says(".voice span"), ["HomePod <b>Is heard after about 2.5 s", "SonosIs heard after about 0.7 s"]);
-  assert.equal($(element, ".part"), null);
+  assert.deepEqual(says(".part"), ["Quiet hours The screens are softer at night, and nothing flashes".replace("hours ", "hours")]);
   // A tap beside the buttons does nothing.
   $(element, "legend").click();
   assert.equal(asked.length, 1);
@@ -95,14 +95,30 @@ test("each choice goes to the board at once", async (t) => {
   assert.deepEqual(await changes("volume", ""), { volume: null });
   assert.deepEqual(await changes("engine", "tts.cloud"), { engine: "tts.cloud" });
   assert.deepEqual(await changes("engine", ""), { engine: null });
-  assert.deepEqual(await changes("quiet", "on"), { quiet: ["22:00", "08:00"] });
+  assert.equal($(element, '[name="screens"]'), null);
+  assert.deepEqual(await changes("quiet", "on"), { quiet: ["22:00", "08:00"], screens: true });
+  assert.equal($(element, '[name="screens"]').checked, true);
   assert.deepEqual(await changes("from", "21:30"), { quiet: ["21:30", "08:00"] });
   assert.deepEqual(await changes("to", "07:00"), { quiet: ["21:30", "07:00"] });
   // Somebody types a new time, and the field is empty for a moment.
   const last = await changes("to", "");
   assert.deepEqual(last, { quiet: ["21:30", "07:00"] });
+  // The speakers alone are silent then.
+  assert.deepEqual(await changes("screens", "on", false), { screens: false });
+  assert.notEqual($(element, '[name="from"]'), null);
   assert.deepEqual(await changes("quiet", "on", false), { quiet: null });
   assert.equal($(element, '[name="from"]'), null);
+});
+
+test("a board without speakers has quiet hours for its screens", async (t) => {
+  const { element, changes } = await picker(t);
+  assert.deepEqual(await changes("screens", "on"), { quiet: ["22:00", "08:00"], screens: true });
+  assert.deepEqual(await changes("from", "21:30"), { quiet: ["21:30", "08:00"] });
+  assert.deepEqual(await changes("screens", "on", false), { screens: false });
+  assert.equal($(element, '[name="from"]'), null);
+  // The hours of before come back.
+  assert.deepEqual(await changes("screens", "on"), { screens: true });
+  assert.equal($(element, '[name="from"]').value, "21:30");
 });
 
 test("an answer waits for the next tap, and for a time that somebody types", async (t) => {

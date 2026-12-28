@@ -15,10 +15,11 @@ import json
 import os
 import re
 from collections import Counter
-from collections.abc import Container, Iterable, Mapping
+from collections.abc import Collection, Container, Iterable, Mapping
 from contextlib import suppress
 from dataclasses import asdict, dataclass, field
 from datetime import date
+from enum import StrEnum
 from pathlib import Path, PurePath
 from typing import Any
 from zlib import crc32
@@ -32,7 +33,8 @@ from .moods import (
     read_numbers,
     read_ways,
 )
-from .pack_calls import CALLS, Call
+from .pack_calls import CALLS, DIALOGUES, Call
+from .sayings import ANSWERS, Half
 
 # The sounds a browser and a media player play; darts-caller reads mp3 and wav.
 AUDIO_TYPES = {
@@ -155,7 +157,10 @@ class Recipe:
 
         def differs(known: Sound, call: Call) -> bool:
             if call.by is not None:
-                return (known.by, _plain(known.say)) != (call.by, _plain(call.text))
+                return (known.by, plain_words(known.say)) != (
+                    call.by,
+                    plain_words(call.text),
+                )
             said = known.say, self.way(known.mood)
             return other or said != (call.text, way(call.mood))
 
@@ -178,7 +183,7 @@ class Recipe:
         return f"?{crc32(f'{sound.say} {way}'.encode()):x}"
 
 
-def _plain(text: str) -> str:
+def plain_words(text: str) -> str:
     """The words of a dialogue alone: how loud its mood is changes a mark behind them."""
     return " ".join(re.findall(r"\w+", text)).casefold()
 
@@ -201,6 +206,39 @@ class Budget:
     spent: float = 0
 
 
+class Answers(StrEnum):
+    """Who answers the host in the dialogues of a pack."""
+
+    # A voice of their own.
+    VOICE = "voice"
+    # The voice of the host, which is played deeper then.
+    HOST = "host"
+    # Nobody: the host talks to the room alone.
+    NOBODY = "nobody"
+
+
+@dataclass(frozen=True)
+class Expert:
+    """The second voice of a pack, see experts.py: who answers the host, the `voice` that
+    somebody has chosen for it, which stays known while another answers, and how its engine is
+    asked. The sounds are with those of the pack."""
+
+    says: Answers
+    voice: Voice | None = None
+    recipe: Recipe = field(default_factory=Recipe)
+
+    @property
+    def speaks(self) -> Voice | None:
+        """The voice of its own with which it answers."""
+        return self.voice if self.says is Answers.VOICE else None
+
+    @property
+    def who(self) -> str | None:
+        """Who has said its turns then, see Recipe.who."""
+        voice = self.speaks
+        return self.recipe.who(voice) if voice else None
+
+
 @dataclass(frozen=True)
 class Mark:
     """What a recorded pack keeps: its voice, None in a file
@@ -214,7 +252,8 @@ class Mark:
     recording adds what has no sound at all, and changes and removes none. `begun` are the
     sounds of new names that the engine has begun to say without a tap, by their keys, and
     that aren't there yet: they go on in the same way. One that is `dearer` would have cost
-    more than somebody has said yes to: what it lacks waits for another tap."""
+    more than somebody has said yes to: what it lacks waits for another tap. The `expert` is
+    who answers the host, None as long as nobody has chosen."""
 
     voice: Voice | None
     names: dict[str, str] | None
@@ -227,6 +266,7 @@ class Mark:
     adopted: bool = False
     begun: frozenset[str] = frozenset()
     dearer: bool = False
+    expert: Expert | None = None
 
     def is_from_before(self, file: str) -> bool:
         """Whether the sound of a name comes from the voice with another model, in which it
@@ -235,6 +275,36 @@ class Mark:
         if sound is None or self.voice is None:
             return False
         return sound.by not in (None, self.recipe.who(self.voice))
+
+    @property
+    def half(self) -> Half | None:
+        """Which turns of the dialogues its own voice says, None without any."""
+        if self.expert is None:
+            return Half.BOTH
+        if self.expert.says is Answers.NOBODY:
+            return None
+        return Half.HOST if self.expert.speaks else Half.BOTH
+
+    def silent(self, keys: Collection[str]) -> set[str]:
+        """Which of its sounds nobody hears: the dialogues where nobody answers the host, what
+        another second voice has said than the one of now, and of each dialogue the answers of
+        one of the two. Those are of the second voice once it has all of them, as nobody
+        changes the voice in the middle, and until then of the host, so that whoever chooses
+        one hears no dialogue less."""
+        talks = {*keys} & DIALOGUES
+        if self.half is None:
+            return talks
+        theirs = talks - {key for key in talks if key.startswith("say_")}
+        who = self.expert and self.expert.who
+        if who is None:
+            return theirs
+        sounds = self.recipe.sounds or {}
+        now = {key for key in theirs if key not in sounds or sounds[key].by == who}
+        silent = theirs - now
+        for answers in ANSWERS:
+            whole = now.issuperset(answers.values())
+            silent |= answers.keys() if whole else {*answers.values()}
+        return silent & talks
 
     @property
     def speaks_names(self) -> bool:
@@ -426,7 +496,14 @@ def read_mark(pack: Path, home: str) -> Mark | None:
         saved.get("adopted") is True,
         frozenset(map(str, begun)) if isinstance(begun, list) else frozenset(),
         saved.get("dearer") is True,
+        _read_expert(saved.get("expert")),
     )
+
+
+def _read_expert(saved: object) -> Expert | None:
+    if not isinstance(saved, dict) or (says := saved.get("says")) not in Answers:
+        return None
+    return Expert(Answers(str(says)), _read_voice(saved), read_recipe(saved))
 
 
 def _read_mine(saved: object) -> dict[str, str]:
@@ -526,6 +603,8 @@ def mark_text(mark: Mark) -> str:
         kept["begun"] = sorted(mark.begun)
     if mark.dearer:
         kept["dearer"] = True
+    if expert := mark.expert:
+        kept["expert"] = {"says": expert.says, **_asked(expert.voice, expert.recipe)}
     return json.dumps(kept, ensure_ascii=False)
 
 
@@ -549,16 +628,11 @@ def _sounds(sounds: Mapping[str, Sound]) -> dict[str, dict[str, Any]]:
     }
 
 
-def recipe_text(mark: Mark) -> str:
-    """The recipe of a pack, for people to read as well. One that never knew its sounds
-    goes on saying nothing of them. The dialogues have a place of their own: a release from
-    before them removes every sound of the recording that it doesn't say itself, and whoever
-    goes back to one would pay for them once more, if anybody still says them."""
-    recipe = mark.recipe
+def _asked(voice: Voice | None, recipe: Recipe) -> dict[str, Any]:
+    """A voice and how its engine is asked, as it is kept."""
     kept = {
-        "version": 1,
         "platform": recipe.platform,
-        **(asdict(mark.voice) if mark.voice else {}),
+        **(asdict(voice) if voice else {}),
         "name": recipe.name,
         "model": recipe.model,
         "settings": dict(recipe.settings),
@@ -567,6 +641,16 @@ def recipe_text(mark: Mark) -> str:
     }
     if recipe.until is not None:
         kept["until"] = recipe.until.isoformat()
+    return kept
+
+
+def recipe_text(mark: Mark) -> str:
+    """The recipe of a pack, for people to read as well. One that never knew its sounds
+    goes on saying nothing of them. The dialogues have a place of their own: a release from
+    before them removes every sound of the recording that it doesn't say itself, and whoever
+    goes back to one would pay for them once more, if anybody still says them."""
+    recipe = mark.recipe
+    kept = {"version": 1, **_asked(mark.voice, recipe)}
     if recipe.sounds is not None:
         both = recipe.sounds.items()
         kept["sounds"] = _sounds({file: one for file, one in both if one.by is None})

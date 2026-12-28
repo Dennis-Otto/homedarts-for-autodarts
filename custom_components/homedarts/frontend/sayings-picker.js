@@ -10,7 +10,7 @@ import { voicePack, voicePackName } from "./caller.js";
 import { entityIndex } from "./entities.js";
 import { Hand } from "./hand.js";
 import { profileNames } from "./players.js";
-import { sayingSounds, sayingWords, TONES } from "./sayings.js";
+import { asSaying, sayingSounds, sayingWords, TONES } from "./sayings.js";
 import { sign } from "./signs.js";
 import { escapeHtml, fill, language, translate, voiceLanguage } from "./texts.js";
 import { sampleContext, VOICE_CSS } from "./voice-picker.js";
@@ -25,6 +25,9 @@ const [SOMEBODY, SOMEBODY_ELSE] = ["Alex", "Sam"];
 // And what stands in the other places.
 const IN_A_SAMPLE = { legs: "12", when: "friday", row: "4", wins: "12", losses: "9", best: "140", nights: "3", weeks: "5" };
 
+// How high the voice of the browser speaks as the expert.
+const LOW = 0.6;
+
 const SAYINGS_CSS = `
   .part { padding: 8px 0; }
   .part + .part { border-top: 1px solid var(--divider-color); }
@@ -36,6 +39,7 @@ const SAYINGS_CSS = `
   li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--divider-color); }
   li label, .level label { flex: 1; }
   .level { display: flex; align-items: center; gap: 12px; }
+  li .turn { display: block; }
   li .off { text-decoration: line-through; opacity: 0.7; }
   h5 { margin: 14px 0 4px; font-size: 13px; font-weight: 500; }
 `;
@@ -137,7 +141,7 @@ export function sayingsElements(Base) {
     // Whether the card speaks with a pack that has recorded none of them: nobody hears them then.
     async _lacks() {
       const voice = await this._pack();
-      // The dialogues of two commentators are none of them: nobody hears one yet.
+      // The dialogues of two commentators are none of them: somebody chooses for them alone who answers.
       return voice !== null && ![...voice.sounds.keys()].some((sound) => /^say_(?!\w+_duo_)/.test(sound));
     }
 
@@ -202,8 +206,8 @@ export function sayingsElements(Base) {
     // One of them in the voice of the card, or in that of the browser.
     async _sample(id) {
       const hass = this._hass;
-      const { sayings, when } = this._told;
-      const saying = { ...sayings.find((one) => one.id === id), when };
+      const { sayings, dialogues, when } = this._told;
+      const saying = { ...(sayings.find((one) => one.id === id) ?? asSaying(dialogues.find((one) => one.id === id))), when };
       // Two who play here, or two who are made up.
       const who = this._who(...profileNames(hass));
       const context = voicePackName(this._context?.pack) && sampleContext();
@@ -213,12 +217,15 @@ export function sayingsElements(Base) {
       if (round !== callerVoice.round) return;
       const sounds = voice ? sayingSounds(saying, who, (key) => voice.sounds.has(key)) : [];
       if (sounds.length && sounds.every(({ sound }) => voice.sounds.has(sound))) {
-        const plan = sounds.map(({ sound, pause }) => ({ url: soundUrl(voice.sounds.get(sound)), pause }));
+        const plan = sounds.map(({ sound, ...rest }) => ({ url: soundUrl(voice.sounds.get(sound)), ...rest }));
         await playCall(plan, "", { round, context: callerAudio.context, fetch: (url) => hass.fetchWithAuth(url), even: voice.recorded });
         return;
       }
-      const { volume, ...tone } = TONES[saying.mood];
-      utter(sayingWords(saying, who), voiceLanguage(hass), volume, tone);
+      // The browser says the turns of a dialogue one after the other, those of the expert in a deeper voice.
+      for (const { who: speaks, say, mood } of saying.turns ?? [{ say: sayingWords(saying, who), mood: saying.mood }]) {
+        const { volume, ...tone } = TONES[mood];
+        utter(say, voiceLanguage(hass), volume, speaks === "expert" ? { ...tone, pitch: LOW } : tone);
+      }
     }
 
     // -- what it looks like ------------------------------------------------------
@@ -234,13 +241,12 @@ export function sayingsElements(Base) {
               .join("")}</select></div>`
           : "";
       const error = this._error ? `<p class="error" role="alert">${escapeHtml(this._error)}</p>` : "";
-      const open = this.shadowRoot.querySelector("details")?.open;
+      const open = [...this.shadowRoot.querySelectorAll("details")].filter((one) => one.open).map(({ id }) => id);
       const focused = this.shadowRoot.activeElement?.dataset?.key;
       this.shadowRoot.innerHTML =
         `<style>${VOICE_CSS}${SAYINGS_CSS}</style><fieldset><legend>${escapeHtml(this._t("caller_sayings"))}</legend>` +
         `<p>${escapeHtml(this._t(chosen ? "caller_sayings_helper" : "sayings_no_board"))}</p>${choice}${this._told ? this._settingsHtml(this._told) : ""}${error}</fieldset>`;
-      const details = this.shadowRoot.querySelector("details");
-      if (details && open) details.open = true;
+      for (const details of this.shadowRoot.querySelectorAll("details")) details.open = open.includes(details.id);
       const again = [...this.shadowRoot.querySelectorAll("[data-key]")].find(({ dataset }) => dataset.key === focused);
       again?.focus();
     };
@@ -309,16 +315,25 @@ export function sayingsElements(Base) {
         (players.length ? part(t("sayings_spared"), `<div class="row">${sparedHtml}</div>`) : "") +
         // Until Home Assistant restarts after an update, the integration is the one before.
         (settings.memory ? part(t("sayings_memory"), this._memoryHtml(this._told, [...new Set([...known, ...settings.memory.spared])], t)) : "") +
-        `<details class="part"><summary>${t("sayings_all", { count: listed.length })}</summary>${this._listHtml(settings, listed)}${more}</details>`
+        `<details class="part" id="sayings"><summary>${t("sayings_all", { count: listed.length })}</summary>${this._listHtml(settings, listed)}${more}</details>` +
+        this._talksHtml(this._told, levels, t)
       );
+    }
+
+    // What he talks about with a second commentator. Until Home Assistant restarts after an update, nobody knows of it.
+    _talksHtml({ settings, dialogues = [], talks }, levels, t) {
+      const listed = dialogues.filter(({ cheek }) => levels.includes(cheek));
+      if (!listed.length) return "";
+      const none = talks ? "" : `<p>${t("sayings_talks_none")}</p>`;
+      return `<details class="part" id="talks"><summary>${t("sayings_talks", { count: listed.length })}</summary>${none}${this._listHtml(settings, listed.map(asSaying))}</details>`;
     }
 
     // Those that somebody may hear, by their moments.
     _listHtml({ banned }, sayings) {
       const moments = [...new Set(sayings.map(({ moment }) => moment))];
-      const row = ({ id, say, cheek }) => {
+      const row = ({ id, say, cheek, turns }) => {
         const [off, spoken] = [banned.includes(id), sayingWords({ say, when: this._told.when }, this._who())];
-        const words = escapeHtml(spoken);
+        const words = turns ? turns.map((turn) => `<span class="turn">– ${escapeHtml(turn.say)}</span>`).join("") : escapeHtml(spoken);
         const hint = cheek === "nice" ? "" : this._t(`sayings_${cheek}`);
         return (
           `<li>${this._option("checkbox", "saying", id, !off, off ? `<span class="off">${words}</span>` : words, { hint })}` +

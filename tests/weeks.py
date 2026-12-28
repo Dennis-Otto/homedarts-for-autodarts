@@ -248,6 +248,11 @@ class Weeks(Evening):
 
     free = False
 
+    def hold_board(self) -> None:
+        self.free = self.gone is not None
+        super().hold_board()
+        self.free = False
+
     def booked(self) -> None:
         self.free = not self.playing
         super().booked()
@@ -550,7 +555,6 @@ class Weeks(Evening):
             },
             blocking=True,
         )
-        self.undo, self.marks = [], []
         self.tick(0)
         async_fire_time_changed(self.hass)
         await self.settle()
@@ -559,7 +563,6 @@ class Weeks(Evening):
         self.automatic = not self.automatic
         self.note(f"sessions start by themselves: {self.automatic}")
         await self.turn("training_auto_start", self.automatic)
-        self.undo, self.marks = [], []
 
     async def a_plan(self) -> None:
         self.trained = True
@@ -569,12 +572,14 @@ class Weeks(Evening):
         self.marks = []
         self.remember()
 
-    async def live(self, steps: int) -> None:
-        """Days and weeks at the board."""
+    async def live(self, steps: int, most: int = 60) -> None:
+        """Days and weeks at the board, at least until a week has ended."""
         rng = self.rng
         self.moves, self.trains = rng.random() < 0.2, rng.random() < 0.4
         await self.aim_for(rng.choice((0, 10, 30)))
-        for _ in range(steps):
+        for step in range(most):
+            if step >= steps and self.turns["weeks"]:
+                break
             if self.table is None or self.table.winner is not None:
                 await self.start(rng.choice(("101", "101", "301", *CRICKETS[:1])))
                 self.marks = []

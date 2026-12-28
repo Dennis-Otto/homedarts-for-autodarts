@@ -92,6 +92,9 @@ export const newVoice = (Base) =>
 
     // -- the picture -------------------------------------------------------------
 
+    // Whom a new voice is for.
+    _newFor = "voice_new";
+
     // Stands below the voices of an engine that can get new ones, and below whatever records them. An account that costs nothing
     // can't use the library, so its own voices come first there, and a word says why.
     _newPart(engine, index) {
@@ -104,7 +107,7 @@ export const newVoice = (Base) =>
       const ways = [library && !free && "library", makes && "make"].filter(Boolean);
       const open = ways.find((one) => this._isAdding(engine.engine, one));
       const words = [
-        `<p><strong>${escapeHtml(this._t("voice_new"))}</strong></p>`,
+        `<p><strong>${escapeHtml(this._t(this._newFor))}</strong></p>`,
         !voices.length && `<p>${escapeHtml(this._t("voice_new_first"))}</p>`,
       ];
       const box = open ? this[open === "make" ? "_makeBox" : "_libraryBox"](engine, index) : "";

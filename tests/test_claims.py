@@ -15,8 +15,10 @@ import pytest
 from .claims import HOST, LINES, MOMENTS, STATES, UNCHECKED, VALUES, WALKS
 from .evenings import Evening
 from .local_helpers import board, setup_local
+from .referee import Ledger, Seat, Table
 
-SEEDS = range(1, 1 + int(os.environ.get("CLAIMS", "8")))
+# In 10, somebody who went home from Killer comes back the next evening.
+SEEDS = sorted({*range(1, 1 + int(os.environ.get("CLAIMS", "8"))), 10})
 
 
 @pytest.fixture(autouse=True)
@@ -39,8 +41,20 @@ async def test_whatever_the_caller_claims_is_true(
         hass, aioclient_mock, entry, freezer, rng, generation=rng.choice((1, 2))
     )
     evening.backups = True
+    evening.born = random.Random(f"born {seed}")
     await evening.listen_to_the_host(3, visits=60)
     assert evening.claims.total() > 2
+
+
+def test_whoever_goes_home_from_killer_is_new_the_next_evening():
+    """As in every other game: only a leg that is over makes a player known for good."""
+    ledger = Ledger()
+    table = Table("killer", [Seat("Alex"), Seat("Sam"), Seat("Kim")], ledger)
+    ledger.diary.threw = {"alex", "sam", "kim"}
+    table.leave(2)
+    table._won(0, None)
+    ledger.diary.over()
+    assert ledger.diary.threw == {"alex", "sam"}
 
 
 def test_every_word_says_what_it_claims():

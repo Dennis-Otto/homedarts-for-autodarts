@@ -45,7 +45,9 @@ BEDS = (T20, ("S1", 1, 1), ("D20", 20, 2))
 HOSTED = [
     moment
     for moment in SAYINGS["de"]
-    if moment.startswith("host_") and moment != host.WALK_ON
+    if moment.startswith("host_")
+    # These have tests of their own, see test_walk_on.py and test_birthdays.py.
+    and moment not in (host.WALK_ON, host.BIRTHDAY, host.BIRTHDAY_BYE)
 ]
 
 

@@ -43,8 +43,9 @@ import { leaderboardCard } from "./leaderboard-card.js";
 import { doublesCard } from "./doubles-card.js";
 import { chosenElements } from "./chosen-note.js";
 import { sayingsElements } from "./sayings-picker.js";
+import { SECOND_FIELD_ELEMENT, secondVoiceElement } from "./second-voice.js";
 import { speakerElements } from "./speaker-picker.js";
-import { voiceElements } from "./voice-picker.js";
+import { VOICE_FIELD_ELEMENT, voiceElements } from "./voice-picker.js";
 import { ownNameElements } from "./own-name.js";
 
 // Every file of the cards, the ones that others need first; none of them imports this one. The
@@ -59,6 +60,7 @@ export * from "./signs.js";
 export * from "./training.js";
 export * from "./form.js";
 export * from "./games.js";
+export * from "./party-time.js";
 export * from "./plans.js";
 export * from "./game-panels.js";
 export * from "./players.js";
@@ -67,6 +69,7 @@ export * from "./bot-picker.js";
 export * from "./lineup.js";
 export * from "./lobby-options.js";
 export * from "./nicknames.js";
+export * from "./birthday-field.js";
 export * from "./lobby.js";
 export * from "./game-pictures.js";
 export * from "./keypad.js";
@@ -83,6 +86,8 @@ export * from "./sayings.js";
 export * from "./direction.js";
 export * from "./victories.js";
 export * from "./house-rules.js";
+export * from "./party-calls.js";
+export * from "./birthday-voice.js";
 export * from "./card-caller.js";
 export * from "./aim-map.js";
 export * from "./voice-mic.js";
@@ -118,9 +123,11 @@ export * from "./doubles-card.js";
 
 export function createElements(Base) {
   const { CardBase, PadCard } = cardBases(Base);
+  const voices = voiceElements(Base);
   return {
     ...strategyElements(Base),
-    ...voiceElements(Base),
+    ...voices,
+    [SECOND_FIELD_ELEMENT]: secondVoiceElement(voices[VOICE_FIELD_ELEMENT]),
     ...ownNameElements(Base),
     ...sayingsElements(Base),
     ...chosenElements(Base),

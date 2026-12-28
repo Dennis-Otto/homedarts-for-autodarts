@@ -63,9 +63,11 @@ from homeassistant.util.hass_dict import HassKey
 
 from .borrowed import Borrowed, Shelf, later
 from .const import CONF_SPEAKER, DOMAIN
+from .ffmpeg import SoundError
 from .listeners import CHANGED, HEARD, Listener
 from .mixing import BEHIND, Behind, Mix, Voice, beeps, in_time, mixed, silence, wav
-from .speaker_sounds import SoundError, UnknownSound, sounds_of
+from .night import is_quiet
+from .speaker_sounds import UnknownSound, sounds_of
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -142,14 +144,16 @@ _SPEAKERS: HassKey[Speakers] = HassKey(f"{DOMAIN}_speakers")
 class Settings:
     """What a board keeps of its speakers: which ones, whether they play everything or
     the caller alone, how loud, None as loud as they are, the engine for words without a
-    sound, the quiet hours, whether somebody switched them off at the board, and the
-    milliseconds that each one takes, as somebody measured them."""
+    sound, the quiet hours and whether the screens keep them as well (night.py), whether
+    somebody switched them off at the board, and the milliseconds that each one takes, as
+    somebody measured them."""
 
     speakers: tuple[str, ...] = ()
     everything: bool = True
     volume: int | None = None
     engine: str | None = None
     quiet: tuple[str, str] | None = None
+    screens: bool = False
     muted: bool = False
     delays: Mapping[str, int] = field(default_factory=dict)
 
@@ -163,6 +167,7 @@ class Settings:
             volume=kept.get("volume"),
             engine=kept.get("engine"),
             quiet=(quiet[0], quiet[1]) if quiet else None,
+            screens=kept.get("screens", False),
             muted=kept.get("muted", False),
             delays=dict(kept.get("delays", {})),
         )
@@ -174,18 +179,14 @@ class Settings:
             "volume": self.volume,
             "engine": self.engine,
             "quiet": list(self.quiet) if self.quiet else None,
+            "screens": self.screens,
             "muted": self.muted,
             "delays": dict(self.delays),
         }
 
     def rests(self, now: time) -> bool:
-        """Whether it is a quiet hour, also over midnight."""
-        if self.quiet is None:
-            return False
-        begin, end = (time.fromisoformat(at) for at in self.quiet)
-        if begin <= end:
-            return begin <= now < end
-        return now >= begin or now < end
+        """Whether it is a quiet hour."""
+        return is_quiet(self.quiet, now)
 
 
 class Play:
@@ -581,6 +582,15 @@ class BoardSpeaker:
         return frozenset().union(*(one.show for one in self._hosts))
 
     @property
+    def has_band(self) -> bool:
+        """Whether the band plays for a birthday where somebody hears the host. Speakers
+        that play everything to its end get only the words, as whoever throws would wait
+        for the song, see BirthdayVoice.cue."""
+        told = self.told
+        afar = bool(self._hosts) and self._speaks(told, self.leader)
+        return not (afar and told["everything"]) or told["stops"] or told["yields"]
+
+    @property
     def _hosts(self) -> list[Listener]:
         """The pages whose host somebody hears: the one that leads from the speakers, as
         long as they aren't too slow for him, and otherwise each that somebody sees, see
@@ -662,10 +672,11 @@ class BoardSpeaker:
         """Play a cue sheet, or leave it out as a whole where it can't begin in time.
 
         A part of the voice is the `file` of a pack or `text`, with the silence after it
-        (`rest_after`), and the first one begins at `voice_at`. One with a `by` begins words
-        of their own, up to the next such part: where they aren't over so many milliseconds
-        after the first one could begin, they are left out as a whole with all that follow,
-        and the answer has under `kept` how many parts it says. A sound is a `file` of the
+        (`rest_after`), and the first one begins at `voice_at`. One that is `deep` is what the
+        host says as the second commentator. One with a `by` begins words of their own, up to
+        the next such part: where they aren't over so many milliseconds after the first one
+        could begin, they are left out as a whole with all that follow, and the answer has
+        under `kept` how many parts it says. A sound is a `file` of the
         media folder or one that a page `brought`, and begins `at` a millisecond or so many
         `after` a part of the voice, counted from 1; one that `lasts` has faded out by
         then. Both have a `volume` of up to 1. A part that can't be had is left out. So is
@@ -743,7 +754,8 @@ class BoardSpeaker:
                 _LOGGER.debug("A part of a call is missing: %s", err or "it is late")
                 return Voice(silence(0))
             rest, volume = asked.get("rest_after", 0), asked.get("volume", 1)
-            return Voice(samples, rest, volume, even or "text" in asked)
+            deep = asked.get("deep", False)
+            return Voice(samples, rest, volume, even or "text" in asked, deep)
 
         async def sound(asked: dict[str, Any]) -> Behind | None:
             try:
@@ -906,6 +918,10 @@ class Speakers:
     def shown(self, entry_id: str) -> frozenset[int]:
         board = self.boards.get(entry_id)
         return board.shown if board else frozenset()
+
+    def has_band(self, entry_id: str) -> bool:
+        board = self.boards.get(entry_id)
+        return board.has_band if board else True
 
     @callback
     def player(self, entity_id: str) -> Player:

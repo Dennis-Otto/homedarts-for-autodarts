@@ -45,10 +45,10 @@ const visiting = ({ match, told }) => [match, newest(told)?.visit];
 const booking = ({ match, told }) => [match, Math.max(0, ...told.facts.filter(({ type }) => type === "visit").map(({ visit }) => visit))];
 
 // The calls that only prepare a throw. Whoever throws doesn't wait for the rest of them.
-const ADVICE = ["standing", "opening", "walk", "game_on", "numbers", "turn", "require", "setup", "route", "target"];
+const ADVICE = ["standing", "opening", "wish", "walk", "game_on", "numbers", "turn", "require", "setup", "route", "target"];
 // The calls for a moment of the game, and by what it is over as long as they wait. The numbers that
 // a leg drew are worth saying as long as it lasts.
-const PASSING = { ...Object.fromEntries([...ADVICE, "dart"].map((kind) => [kind, throwing])), numbers: drawn, saying: landed };
+const PASSING = { ...Object.fromEntries([...ADVICE, "dart"].map((kind) => [kind, throwing])), numbers: drawn, saying: landed, fever_near: landed };
 
 // Which facts of the integration a call tells, see `moments` in facts.py.
 const TOLD_BY = {
@@ -66,15 +66,17 @@ const TOLD_BY = {
   tie: "leg_tied",
   saying: "saying",
   opening: "saying",
+  wish: "saying",
   walk: "saying",
   rule: "house_rule",
 };
-// What only fills a silence.
-export const fills = (item) => item?.call.kind === "saying";
+// What only fills a silence: a saying, and what the caller says of the party, but for the beginning of its fever.
+const FILLS = ["saying", "fever_near", "fever_over", "count", "bows"];
+export const fills = (item) => FILLS.includes(item?.call.kind);
 export const saysRule = (item) => item?.call.kind === "rule";
 
 // What a visit or a leg brought, which takes the place of the dart that brought it.
-const brought = ({ kind }) => !["dart", "saying", "opening", "walk", "rule"].includes(kind) && kind in TOLD_BY;
+const brought = ({ kind }) => !["dart", "saying", "opening", "wish", "walk", "rule"].includes(kind) && kind in TOLD_BY;
 
 // After a call that was cut off, a breath, in which it fades out, see CUT in caller-voice.js: a
 // browser that is told to stop and to speak in the same moment may do only the first.
@@ -87,8 +89,9 @@ const OLD = 15_000;
 // And a saying is no joke any more after so long.
 const FLAT = 6000;
 
-// What the host says before a match, and whoever walks on after it, which are calls of their own on a speaker.
-export const isOpening = (item) => ["opening", "walk"].includes(item?.call.kind);
+// What the host says before a match, whom he congratulates and whoever walks on after it, which are calls of their own on
+// a speaker.
+export const isOpening = (item) => ["opening", "wish", "walk"].includes(item?.call.kind);
 
 // Queues a call: what waits for an opening is said after the new one as well, and a house rule after whatever a game brings.
 export function queue(waiting, item, here = () => true) {

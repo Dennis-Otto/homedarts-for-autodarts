@@ -49,6 +49,7 @@ SWITCHES = (
     "teasing",
     "tension",
     "moments_sound",
+    "party_meter",
 )
 # What an option can be, as in the editor of the scoreboard.
 OPTIONS: dict[str, Any] = {
@@ -89,6 +90,8 @@ class Household:
         self.chosen: datetime | None = None
         self.options: dict[str, Any] = {}
         self.everybody = EVERYBODY
+        # Whether the screens have to be quiet now, see night.py.
+        self.night = False
 
     @property
     def mood(self) -> str | None:
@@ -135,6 +138,7 @@ class Household:
         said = self._sayings
         return {
             **self._kept(),
+            "night": self.night,
             "sayings": {
                 "often": said.often,
                 "cheek": said.cheek,

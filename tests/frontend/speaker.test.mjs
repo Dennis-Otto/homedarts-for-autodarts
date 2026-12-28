@@ -545,6 +545,19 @@ test("whoever walks on has a play of their own, and the next one waits for the c
   assert.deepEqual(failed, []);
 });
 
+test("a birthday has a play for itself, and the next one waits for the end of its song", async (t) => {
+  const { turns, log, passes } = turnsOf(t, { delay: 1000, spoken: 4000, length: 14_000 });
+  const [host, first, , , game] = BEGINS;
+  begins(turns, [host, { kind: "wish", song: true }, first, game]);
+  await passes(60_000);
+  assert.deepEqual(log().map(([time, what]) => [time, what]), [[60, "opening"], [5420, "wish"], [19_420, "walk game_on"]]);
+  // Without the song, there is nothing to wait for, but it stays alone.
+  begins(turns, [{ kind: "wish", song: false }, game], at(2, 0));
+  await passes(60_000);
+  const [[wish, what], [then, next]] = log();
+  assert.deepEqual([what, next, then - wish], ["wish", "game_on", 5360]);
+});
+
 test("a slow speaker needs no time for the crowd, and one that can't be cut off plays it to its end", async (t) => {
   for (const [more, times] of [
     [{ delay: 2500 }, [60, 6920, 13_780]],
@@ -555,6 +568,26 @@ test("a slow speaker needs no time for the crowd, and one that can't be cut off 
       begins(turns);
       await passes(60_000);
       assert.deepEqual(log().map(([time]) => time), times);
+    });
+  }
+});
+
+test("a quick thrower hears the score behind the words, also where the speaker plays the band and the crowd on", async (t) => {
+  for (const [call, length] of [[{ kind: "wish", song: true }, 14_000], [{ kind: "walk", walk: { player: 1 } }, 9000]]) {
+    await t.test(call.kind, async (one) => {
+      const answer = async (nth) => ({ played: true, delay: 1000, ...[{ spoken: 3000, length: 3000 }, { spoken: 4000, length }][nth - 1] });
+      const { turns, follow, log, passes } = turnsOf(one, { stops: false, yields: true, answer });
+      begins(turns, [{ kind: "opening" }, call]);
+      // The first dart comes before anybody hears a word of the second sound, and then in the middle of it.
+      for (const [darts, waits] of [[1, 5000], [2, 2000], [3, 1500]]) {
+        await passes(waits);
+        follow(at(1, darts));
+      }
+      follow(at(1, 3), "score");
+      await passes(20_000);
+      // 4,000 ms of words after the delay, and a breath.
+      assert.deepEqual(log().map(([time, what]) => [time, what]), [[60, "opening"], [4420, call.kind], [5000, "hush"], [9780, "score"]]);
+      one.mock.timers.reset();
     });
   }
 });
@@ -843,6 +876,14 @@ const JOKES = [
   { id: "en_miss_02", moment: "miss", mood: "teasing", say: "Oh dear." },
   { id: "en_quiet_01", moment: "quiet", mood: "whisper", say: "Not a word." },
 ];
+const TALKS = [
+  {
+    id: "en_duo_next_01",
+    moment: "host_next",
+    cheek: "nice",
+    turns: [{ who: "host", mood: "happy", say: "One more?" }, { who: "expert", mood: "calm", say: "Two." }],
+  },
+];
 const joke = (id, say) => ({ id, visit: 1, seat: 1, type: "saying", dart: null, moment: say.split("_")[1], teases: false, say: { en: say } });
 const counted = (id, visit) => ({ id, visit, seat: 1, type: "visit", beds: ["T20", "T20", "T20"], scored: 180, points: 180, marks: null, bust: false });
 const told = (moments, more = {}) => x01(321, ["T20", "T20", "T20"], { visit_id: 1, match: 1, moments, ...more });
@@ -868,7 +909,7 @@ function atHome({ told = TOLD, sounds = VOICE, pack = {}, play = ({ voice }) => 
   };
   home.callWS = async (message) => {
     if (message.type === "homedarts/voice_pack") return { sounds, recorded: true, ...pack };
-    if (message.type === "homedarts/sayings") return { sayings: JOKES };
+    if (message.type === "homedarts/sayings") return { sayings: JOKES, dialogues: TALKS };
     if (message.type === "homedarts/set_sayings") return home.asked.push(message);
     if (!message.type.startsWith("homedarts/speaker")) throw { code: "unknown_command" };
     if (message.type === "homedarts/speaker_show") return home.shown.push(message);
@@ -1681,6 +1722,34 @@ test("a saying comes from the speaker right behind the call, with the crowd", as
   await shows(told([joke(5000300, "en_miss_02")], { visit_id: 3 }));
   await passes(t, 1500);
   assert.deepEqual([home.played.length, ban.hidden, said], [2, true, []]);
+  card.remove();
+});
+
+test("two talk from the speaker as well, and without a second voice the host answers himself, a bit deeper", async (t) => {
+  clock(t);
+  forgetBooks();
+  const talk = (id) => ({ ...joke(id, "en_duo_next_01"), moment: "host_next", instead: { seat: 1, teases: false, say: { en: "en_miss_02" } } });
+  const words = (second) => ({ ...VOICE, say_en_miss_02: ["/media/dear.mp3"], say_en_duo_next_01_1: ["/media/more.mp3"], ...second });
+  for (const [second, voice] of [
+    [{ expert_en_duo_next_01_2: ["/media/two.mp3"] }, [{ file: "/media/more.mp3", rest_after: 350 }, { file: "/media/two.mp3", rest_after: 350 }]],
+    [{ say_en_duo_next_01_2: ["/media/two.mp3"] }, [{ file: "/media/more.mp3", rest_after: 350 }, { file: "/media/two.mp3", rest_after: 350, deep: true }]],
+    [{}, [{ file: "/media/dear.mp3", rest_after: 350 }]],
+  ]) {
+    const home = atHome({ sounds: words(second), pack: { language: "en" } });
+    const { card, shows } = await tablet(home);
+    await shows(told([]));
+    await shows(told([talk(5000100)], { visit_id: 2 }));
+    await passes(t, 1500);
+    assert.deepEqual(home.played.map((sheet) => sheet.voice), [voice]);
+    card.remove();
+  }
+  // An engine that speaks live has one voice, so the host says it alone.
+  const home = atHome();
+  const { card, shows } = await tablet(home, { config: { caller_voice: null } });
+  await shows(told([]));
+  await shows(told([talk(5000200)], { visit_id: 2 }));
+  await passes(t, 1500);
+  assert.deepEqual(home.played.map((sheet) => sheet.voice.map(({ text }) => text)), [["Oh dear."]]);
   card.remove();
 });
 

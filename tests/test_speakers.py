@@ -20,6 +20,7 @@ from custom_components.homedarts.const import CONF_SPEAKER, DOMAIN
 from custom_components.homedarts.listeners import (
     Listener,
     async_follow_listeners,
+    has_band,
     shown,
 )
 from custom_components.homedarts.speaker_sounds import sounds_of
@@ -106,6 +107,7 @@ def test_a_board_without_speakers_keeps_nothing():
         volume=40,
         engine="tts.piper",
         quiet=("22:00", "07:00"),
+        screens=True,
         muted=True,
         delays={"media_player.kitchen": 900},
     )
@@ -236,6 +238,16 @@ async def test_a_victory_is_one_file_with_a_whisper_before_it(hass, world):
         language="en",
     )
     assert answer["length"] - answer["spoken"] == 1000
+
+
+async def test_a_host_who_answers_himself_needs_more_time_for_it(hass, world):
+    choose(world, world.add("kitchen", ANNOUNCES))
+    listens(world)
+    part = {"file": f"{PACK}/180.wav", "rest_after": 100}
+    answer = await world.board.async_play(
+        [part, {**part, "deep": True}], [], start_by=3000, language="en"
+    )
+    assert answer["said"] == [400, 955]
 
 
 async def test_what_is_missing_is_left_out_and_the_rest_is_played(hass, world):
@@ -633,6 +645,12 @@ async def test_the_band_gives_way_to_the_next_match(
     choose(world, world.add("kitchen", features, platform))
     told, _ = listens(world, sound=False)
     assert told[-1]["yields"] is yields
+    # One that plays everything to its end gets no song of a birthday, but the page does.
+    entry_id = world.entry.entry_id
+    assert has_band(hass, entry_id) is yields
+    world.board.set(everything=False)
+    assert has_band(hass, entry_id) is has_band(hass, "another") is True
+    world.board.set(everything=True)
     await play(world, "180")
     await until(lambda: len(world.sounds) == 1)
     world.board.players[0].play.ends += 17

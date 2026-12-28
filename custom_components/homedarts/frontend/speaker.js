@@ -15,7 +15,8 @@
  * are over before the next score of most players.
  *
  * Whoever walks on before a match does so in a play of their own, as all of them would be too long for one: it
- * ends with the crowd, and the next one waits for that. The march stays away, as all music that goes round.
+ * ends with the crowd, and the next one waits for that. The march stays away, as all music that goes round. Whoever
+ * is congratulated on a birthday has a play as well, and nothing else is in it, as the last one ends with the band.
  *
  * The victory in a match is one play as well, with the blow, the crowd and the band, see direction.js.
  * The music under the end of a match never goes to a speaker: it would come seconds late, break off
@@ -28,7 +29,7 @@
 import { isBare } from "./caller.js";
 import { factsTold, fills, fresh, isOpening, passed, passes, queue, saysRule, untrue } from "./caller-queue.js";
 import { callerAudio, callerVoice, CROWD, FULL_STOP, inTime, ROAR } from "./caller-voice.js";
-import { CHEERS, HEART, isOver } from "./direction.js";
+import { CHEERS, HEART, isOver, SONG } from "./direction.js";
 import { COMMA } from "./joints.js";
 
 // Up to this delay a call keeps up with the darts, and up to the second one it is heard before the
@@ -71,8 +72,9 @@ const TOO_LATE = ["late", "busy"];
 const lasts = ({ kind, lasts: also = false }) => also || LASTING.includes(kind);
 // Whether somebody walks on, unlike whoever is there already and is only named.
 const enters = ({ call }) => call.kind === "walk" && !call.walk.here;
+const wishes = (item) => item?.call.kind === "wish";
 // What is over with the next dart of the same visit.
-const quick = ({ kind }, darts) => kind === "dart" || (kind !== "saying" && passes(kind) && darts > 0);
+const quick = (call, darts) => call.kind === "dart" || (!fills({ call }) && passes(call.kind) && darts > 0);
 
 // Where a call is said: on the "speaker", on the "screen", or nowhere, null. Then comes what Home
 // Assistant says of the speaker, such as whether it has a voice for `words` at all, and whether any
@@ -166,7 +168,13 @@ export class SpeakerTurns {
       // What is heard already is said to its end, unless it only was for the throw that came, or for the break before
       // the next score.
       const over = (item) => (saysRule(item) && now >= heard ? passed(item, state) : (now < heard || passes(item.call.kind)) && outdated(item, state));
-      if (wrong || left.every(over)) this.hush();
+      const ends = left.every(over);
+      if (wrong || ends) this.hush();
+      // A speaker that can't stop plays the band on, or the crowd behind a walk-on, until the next play takes its place.
+      if (ends && this.playing === playing && heard < Infinity && this.host.yields()) {
+        playing.over = true;
+        this.wait(this.said(playing));
+      }
     }
     // The band ends when the next match begins, or as the last dart was none after all, and the heart with the dart.
     const ended = ({ call: { victory, heart }, ...item }) =>
@@ -222,8 +230,9 @@ export class SpeakerTurns {
   wait(told) {
     const { playing } = this;
     clearTimeout(playing.timer);
-    // The next one walks on once the crowd has had its time.
-    const rests = playing.items.some(enters) ? CHEERS - this.host.delay() : 0;
+    // The next one walks on once the crowd has had its time, or the band, unless somebody has thrown meanwhile.
+    const ends = playing.over ? 0 : playing.items.some(({ call }) => call.song) ? SONG.lasts : playing.items.some(enters) ? CHEERS : 0;
+    const rests = ends && ends - this.host.delay();
     playing.free = this.host.yields() && playing.items.length ? told + Math.max(AFTER_CALL, rests) : playing.ends;
     playing.timer = setTimeout(() => {
       this.playing = null;
@@ -267,13 +276,13 @@ export class SpeakerTurns {
     // And nobody hears one over the heart.
     const beats = waiting.some(({ call }) => call.heart);
     const items = waiting.filter((item) => !(beats && saysRule(item)));
-    // Whoever walks on begins a play.
-    const next = items.findIndex((item, index) => index > 0 && enters(item));
+    // Whoever walks on begins a play, and a birthday has one for itself.
+    const next = items.findIndex((item, index) => index > 0 && (enters(item) || wishes(item) || wishes(items[index - 1])));
     if (next > 0) this.waiting = items.splice(next);
     const sounds = this.sounds.splice(0);
     if (!items.length && !sounds.length) return;
     const never = Infinity;
-    const playing = { items, sounds, heard: never, words: never, ruled: never, told: never, spoken: never, ends: never, free: never, gone: false };
+    const playing = { items, sounds, heard: never, words: never, ruled: never, told: never, spoken: never, ends: never, free: never, over: false, gone: false };
     this.playing = playing;
     this.fading = null;
     const until = sounds.length ? Math.min(...sounds.map((shown) => shown.until)) : Date.now() + patience(items);

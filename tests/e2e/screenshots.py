@@ -2920,6 +2920,18 @@ def caller_voice(page: Page) -> None:
     page.set_viewport_size(size)
 
 
+# The page hears of a new speaker a moment after Home Assistant has added it.
+SPEAKER_IN = """
+() => {
+  const { hass } = document.querySelector('home-assistant');
+  return (
+    Object.values(hass.states).some(({ attributes }) => attributes.plays) &&
+    Object.values(hass.entities).some(
+      ({ platform, translation_key: key }) => platform === 'homedarts' && key === 'practice_game'
+    )
+  );
+}
+"""
 # Names the stand-in of a speaker, and tells Home Assistant what somebody measured.
 SPEAKS_THERE = """
 async ([name, delay]) => {
@@ -2942,6 +2954,7 @@ def caller_speakers(page: Page) -> None:
     size = page.viewport_size
     settings_of_caller(page, 1300)
     entries = [page.evaluate(add) for add in (ADD_VOICE, ADD_SPEAKER)]
+    page.wait_for_function(SPEAKER_IN)
     page.evaluate(SPEAKS_THERE, ["HomePod", 2300])
     page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
     picker = open_scoreboard_options(page).locator("ha-form-homedarts_speaker")
@@ -2999,8 +3012,8 @@ def own_voice(page: Page) -> None:
     page.set_viewport_size(size)
 
 
-def sound_and_show(page: Page) -> None:
-    """The page of everything that one hears and sees, as the phone at the board has it."""
+def on_the_phone(page: Page) -> tuple[Page, Locator]:
+    """A phone at the board with the page of everything that one hears and sees."""
     phone = page.context.new_page()
     phone.set_viewport_size({"width": 412, "height": 915})
     phone.goto(f"{HA}/homedarts-auto/scoreboard")
@@ -3009,6 +3022,70 @@ def sound_and_show(page: Page) -> None:
     sheet = phone.locator(f"{SCOREBOARD} .sound-host")
     sheet.locator("h2").first.wait_for(timeout=15000)
     rest_pointer(phone)
+    return phone, sheet
+
+
+# A voice of ElevenLabs with its second commentator, as Home Assistant tells of them: the
+# client of ElevenLabs can't come into a demo whose clock stands still. The dialogues cost as
+# much as in the table of docs/scoreboard.md.
+ANSWERED_BY = {
+    "en": (5_314, 3_627, "Dry expert"),
+    "de": (5_639, 3_796, "Trockener Experte"),
+}
+SPOKEN_BY_TWO = """
+async ([language, ours, theirs, name]) => {
+  const { hass } = document.querySelector('home-assistant');
+  const { device_id } = Object.values(hass.entities).find(
+    ({ platform, translation_key: key }) => platform === 'homedarts' && key === 'practice_game'
+  );
+  const asked = { type: 'homedarts/sayings', device_id, language };
+  const { dialogues } = await hass.callWS(asked);
+  const turns = (who) =>
+    dialogues.flatMap((talk) => talk.turns).filter((turn) => turn.who === who).length;
+  const voice = (one) => ({ engine: 'tts.elevenlabs', language, voice: one });
+  const budget = { engine: 'tts.elevenlabs', limit: 40000, spent: 12400, grows: false };
+  const pack = {
+    pack: `Brian ${language}`, sounds: 1290, size: 41000000, recorded: true, missing: 0, own: 0,
+    budget, second: { sounds: turns('host'), characters: ours },
+    expert: {
+      says: 'voice', language, host: voice('brian'), voice: { ...voice('dry'), name },
+      talks: 0, all: dialogues.length, missing: { sounds: turns('expert'), characters: theirs },
+      sure: true, budget, refused: null, until: null,
+    },
+  };
+  const answers = {
+    'homedarts/voice_packs': { packs: [pack], deleted: [], checked: [] },
+    'homedarts/voice_engines': { engines: [] },
+  };
+  const { connection } = hass;
+  const send = connection.sendMessagePromise.bind(connection);
+  connection.sendMessagePromise = (message) =>
+    message.type in answers ? Promise.resolve(answers[message.type]) : send(message);
+  return pack.pack;
+}
+"""
+
+
+def second_commentator(page: Page) -> None:
+    """Who answers the host of a voice, and what the two cost before anybody pays."""
+    phone, sheet = on_the_phone(page)
+    pack = phone.evaluate(SPOKEN_BY_TWO, [LANGUAGE, *ANSWERED_BY[LANGUAGE]])
+    speaks = (
+        "(card, pack) => card.setConfig({ ...card._ownConfig, caller_voice: pack })"
+    )
+    phone.locator(SCOREBOARD).evaluate(speaks, pack)
+    sheet.locator("[data-key='open second']").click()
+    phone.set_viewport_size({"width": 412, "height": 715})
+    record = sheet.locator("[data-do=_recordTalks]")
+    record.wait_for(timeout=15000)
+    rest_pointer(phone)
+    page_shot(phone, "second-commentator", record)
+    phone.close()
+
+
+def sound_and_show(page: Page) -> None:
+    """The page of everything that one hears and sees, as the phone at the board has it."""
+    phone, sheet = on_the_phone(page)
     # From the caller of this screen down to who may change all of it.
     ends = (sheet.locator("section").first, sheet.locator("section").last)
     page_shot(phone, "sound-and-show", *ends)
@@ -3790,6 +3867,110 @@ def films_scoreboard(page: Page) -> None:
     saved(OUTPUT / "film-180.png")
     context.close()
     page.evaluate(NO_FILMS)
+    end_match(page)
+
+
+# The scoreboard in the middle of a party that has lasted a while: the meter of the
+# board gets as much as the friends have filled before, and the evening the surprises of
+# the last hours. What a visit brings from here on is the board's own.
+PARTY = f"""
+([ahead, tricks]) => {{
+  const card = ({find("homedarts-scoreboard-card")})()[0];
+  card.setConfig({{ ...card._ownConfig, tricks: 'party' }});
+  const state = card._state.bind(card);
+  const before = state('practice').attributes.evening.meter;
+  const stars = tricks.map(([trick, golden]) => ({{
+    trick, golden, key: 'one', times: 1, mood: 'cheer', level: 'normal', value: null,
+  }}));
+  card._state = (name) => {{
+    const told = state(name);
+    if (name !== 'practice' || !told) return told;
+    const {{ evening, moments }} = told.attributes;
+    const party = {{
+      ...evening,
+      meter: ahead + evening.meter - before,
+      fever: null,
+      last: new Date().toISOString(),
+      ...(stars.length && {{
+        tricks: stars,
+        finale: moments.find((fact) => fact.type === 'match_won')?.id ?? null,
+      }}),
+    }};
+    return {{ ...told, attributes: {{ ...told.attributes, evening: party }} }};
+  }};
+  card._came();
+}}
+"""
+# The sign on the meter goes after some seconds; for its picture, it stays.
+SAYS_ON = f"""
+() => clearTimeout(({find("homedarts-scoreboard-card")})()[0]._showtime.show.party.reading)
+"""
+# Eight that anybody finds in the documentation, one of them golden.
+STARS = (
+    *(("three_twenties", 0), ("sandwich", 0), ("both_bulls", 0), ("straight", 0)),
+    *(("neighbours", 0), ("rescue", 0), ("ton", 1), ("three_doubles", 0)),
+)
+
+
+def party_of_the_evening(page: Page) -> None:
+    """The meter of a party with what the last visit brought, and the surprises of the
+    evening that take a bow after the match. Whoever wants less motion sees each as a
+    picture that stands still."""
+    start_match(page, ["Alex", "Sam"], "501")
+    context = own_context(
+        page,
+        # The bow waits some seconds for everything else that a match ends with.
+        flowing=True,
+        viewport={"width": 1280, "height": 800},
+        reduced_motion="reduce",
+    )
+    context.add_init_script(HIDE_SIDEBAR)
+    board = context.new_page()
+    board.goto(f"{HA}/homedarts-auto/scoreboard")
+    wait_card(board, "!!r.querySelector('.main .player')", SCOREBOARD, 60000)
+    throw_visits(
+        board,
+        [[at("T20"), at("T20"), at("S20")], [at("T19"), at("S7"), at("S19")]],
+    )
+    board.evaluate(PARTY, [0.67, []])
+    wait_card(board, "!!r.querySelector('.party-line')", SCOREBOARD)
+    doubles = [at("D20"), at("D18"), at("D16")]
+    for count in range(1, 4):
+        control({"event": "Throw detected", "throws": doubles[:count]})
+    wait_card(
+        board, "r.querySelectorAll('.visit .dart:not(.empty)').length === 3", SCOREBOARD
+    )
+    # The picture of the surprise comes first, and then what it brought.
+    wait_card(
+        board,
+        "r.querySelector('.party-word.said') && !r.querySelector('.show-layer')",
+        SCOREBOARD,
+    )
+    board.evaluate(SAYS_ON)
+    page_shot(board, "party-meter")
+    pull_darts()
+
+    start_match(page, ["Alex", "Sam"], "101", legs=1)
+    wait_card(
+        board,
+        "r.querySelector('.main .player')?.textContent.includes('101')",
+        SCOREBOARD,
+    )
+    board.reload()
+    wait_card(board, "!!r.querySelector('.main .player')", SCOREBOARD, 60000)
+    board.evaluate(PARTY, [0.5, [[name, bool(gold)] for name, gold in STARS]])
+    wait_card(board, "!!r.querySelector('.party-line')", SCOREBOARD)
+    won = [at("T20"), at("S1"), at("D20")]
+    for count in range(1, 4):
+        control({"event": "Throw detected", "throws": won[:count]})
+    wait_card(
+        board,
+        "r.querySelector('.show-layer')?.shadowRoot.querySelector('.bows')",
+        SCOREBOARD,
+        30000,
+    )
+    page_shot(board, "party-bows")
+    context.close()
     end_match(page)
 
 
@@ -4767,6 +4948,7 @@ def cards(browser: Browser) -> None:
             caller_voice(page)
             caller_speakers(page)
             own_voice(page)
+            second_commentator(page)
             sound_and_show(page)
             config_flow(page)
             device_page(page)
@@ -4919,6 +5101,7 @@ def formats(browser: Browser) -> None:
     scoreboard_portrait(page)
     skins_scoreboard(page)
     films_scoreboard(page)
+    party_of_the_evening(page)
     bot_scoreboard(page)
     keypad_screen(page)
     context.close()
