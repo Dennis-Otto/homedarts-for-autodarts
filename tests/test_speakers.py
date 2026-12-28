@@ -26,6 +26,7 @@ from custom_components.homedarts.listeners import (
 )
 from custom_components.homedarts.speaker_sounds import sounds_of
 from custom_components.homedarts.speakers import Settings, speakers_of
+from custom_components.homedarts.voice_budget import books
 
 from .local_helpers import setup_local, until
 from .speaker_helpers import (
@@ -346,6 +347,50 @@ async def test_an_engine_that_hangs_holds_up_one_call_alone(hass, world):
         answers.set()
         await asyncio.sleep(0.2)
         assert await call("Ruben") == await call("Nora") == (True, True)
+
+
+async def test_the_voice_of_a_player_is_heard_beyond_the_limit_of_the_month(
+    hass, world, tmp_path
+):
+    """What a player throws comes from the files of a pack, which nobody pays for, while the
+    host has said all that he may."""
+    will = tmp_path / "media" / "homedarts" / "voices" / "will"
+    will.mkdir()
+    (will / "60.wav").write_bytes(tone_file(300))
+    choose(world, world.add("kitchen", PLAYS), engine="tts.cloud")
+    listens(world)
+    await books(hass).async_allow("tts.cloud", limit=5)
+
+    async def spent() -> float:
+        return (await books(hass).async_of("tts.cloud")).said
+
+    async def ends(*voice: dict) -> int | None:
+        """When the words are over, None where there are none; a silence comes before them."""
+        answer = await world.board.async_play(
+            [{"rest_after": 0, **part} for part in voice],
+            [],
+            start_by=3000,
+            language="en",
+            pack="show",
+        )
+        return answer.get("spoken")
+
+    paid = []
+
+    async def audio(_, source: str) -> tuple[str, bytes]:
+        paid.append(source)
+        return "wav", tone_file(200)
+
+    own = {"file": "/media/local/homedarts/voices/will/60.wav"}
+    with Engine("wav") as engine:
+        engine.supported_languages = ["en-GB"]
+        engine.module.async_get_media_source_audio = audio
+        hass.states.async_set("tts.cloud", "unknown")
+        assert await ends(own) == 600 and (len(paid), await spent()) == (0, 0)
+        assert await ends({"text": "Ruben"}) == 500 and await spent() == 5
+        assert await ends({"text": "Robin"}) is None
+        assert await ends(own) == 600
+        assert (len(paid), await spent()) == (1, 5)
 
 
 async def test_a_call_that_comes_too_late_is_none(hass, world, monkeypatch):

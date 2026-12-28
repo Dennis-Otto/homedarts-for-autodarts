@@ -272,6 +272,35 @@ photoTest("the dialog of a player has the photo, the nickname and the birthday, 
   assert.deepEqual([guest.querySelector('[data-place="photo"]').children.length, card.shadowRoot.activeElement.type], [0, "text"]);
 });
 
+photoTest("the voice of a player has its place between the nickname and the birthday, and stays while a photo comes", async () => {
+  const home = house();
+  const { callWS } = home.hass;
+  let [voice, tell] = [""];
+  const told = new Promise((resolve) => (tell = resolve));
+  home.hass.callWS = async ({ type, ...wanted }) => {
+    if (type !== "homedarts/own_caller") return callWS({ type, ...wanted });
+    await told;
+    voice = wanted.pack ?? voice;
+    return { pack: voice, voices: [{ pack: "cori", language: "en" }] };
+  };
+  const card = await lobby(home);
+  const dialog = await opens(card);
+  const titles = () => [...dialog.querySelectorAll("form h3")].map((title) => title.textContent);
+  // Nothing moves below a finger: the birthday comes with the voices, which take a moment longer.
+  assert.deepEqual(titles(), ["Photo", "Nickname"]);
+  tell();
+  await settle();
+  assert.deepEqual(titles(), ["Photo", "Nickname", "Own caller", "Birthday"]);
+  const select = dialog.querySelector(".own-caller select");
+  select.value = "cori";
+  select.dispatchEvent(new window.Event("change", { bubbles: true }));
+  await settle();
+  await chooses(dialog, "800x600.jpg");
+  await taps(dialog, "use");
+  assert.deepEqual([voice, select.value, home.wishes], ["cori", "cori", [{ name: "Lisa", photo: "0.92" }]]);
+  assert.deepEqual([buttons(dialog), dialog.inert], [["choose", "remove"], false]);
+});
+
 photoTest("somebody chooses a photo, moves the face into the circle, and the page sends a small square", async () => {
   const home = house();
   const card = await lobby(home);

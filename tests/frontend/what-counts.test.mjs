@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { $, loadCards, makeHass, mount, READY, text, update } from "./dom.mjs";
+import { $, loadCards, makeHass, mount, READY, settle, text, update, window } from "./dom.mjs";
 
 const { boardStatus } = await loadCards();
 
@@ -131,6 +131,26 @@ test("a dart that starts nothing leaves the new game screen open", (t) => {
     card.hass = update(next, { ...game(null, { ...WON, winner: null }), "sensor.local_visit_score": { state: "0", attributes: { throws: [] } } });
     assert.notEqual(text(card, ".title"), "New game");
   }
+});
+
+test("a dart that starts nothing takes no tap away from the die of the bot", async () => {
+  const asks = [];
+  const states = { "number.practice_bot_level": "60", "select.practice_bot": "adaptive", "select.practice_bot_mood": "even" };
+  const hass = { ...made({ ...game("game", WON), ...states }), callWS: async ({ type, another }) => (type === "homedarts/bot_name" ? (asks.push(another), { name: another ? "Theo" : "Nora" }) : {}) };
+  const card = mount("homedarts-scoreboard-card", hass);
+  $(card, ".lobby-toggle").click();
+  await settle();
+  const die = $(card, ".bot-die");
+  const does = (type) => die.dispatchEvent(new window.PointerEvent(type, { bubbles: true, composed: true }));
+  does("pointerdown");
+  // Somebody throws in the Autodarts app while the finger is on it.
+  card.hass = update(hass, DART);
+  await settle();
+  assert.equal(die.isConnected, true);
+  does("pointerup");
+  die.click();
+  await settle();
+  assert.deepEqual([asks, text(card, ".lobby-player.bot .bot-name")], [[false, true], "Theo (Bot)"]);
 });
 
 test("what a training plan brought stays while a dart starts nothing", () => {

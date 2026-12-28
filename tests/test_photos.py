@@ -360,6 +360,37 @@ async def test_a_name_that_only_this_board_knows_may_be_mistyped(hass, at_home):
     assert "mai" not in profiles.players
 
 
+async def test_the_photo_and_the_voice_of_a_player_stay_together(hass, at_home):
+    """Each has a place of its own, and both go wherever their player goes."""
+    board, practice = at_home.ours, at_home.ours.games.practice
+    await board.async_start_game(501, names=["Alex", "Sam"], legs=1)
+    before = practice.checkpoint()
+
+    def voice(name: str) -> str | None:
+        row = practice.snapshot()["scores"][practice.names.index(name)]
+        return row.get("own_caller")
+
+    # Whoever takes a dart back takes neither back, also for somebody who is new here.
+    practice.track([dart("T20")], now=NOW)
+    token = await at_home.photo("Sam")
+    await board.async_choose_caller("Sam", "will")
+    practice.rewind(before, [], [], NOW)
+    assert (at_home.shown(), voice("Sam")) == ([{"Sam": token}] * 2, "will")
+    # Without the photo there is still the voice, and the other way round.
+    await at_home.ask("Sam")
+    assert (at_home.shown(), voice("Sam")) == ([{}, {}], "will")
+    token = await at_home.photo("Sam")
+    await board.async_choose_caller("Sam", "")
+    practice.rewind(before, [], [], NOW)
+    assert (at_home.shown(), voice("Sam")) == ([{"Sam": token}] * 2, None)
+    # A new name takes both along, and nothing stays of somebody who is deleted.
+    await board.async_choose_caller("Sam", "will")
+    await board.async_rename_player("Sam", "Robin")
+    assert (at_home.shown(), voice("Robin")) == ([{"Robin": token}] * 2, "will")
+    assert await board.async_delete_player("Robin")
+    assert at_home.shown() == [{}, {}] and practice.caller_of("Robin") == ""
+
+
 async def test_her_own_name_in_other_letters_is_still_hers(hass, at_home):
     token = await at_home.photo("Mia")
     await at_home.ours.async_start_game(501, names=["Mia", "Alex"], legs=1)

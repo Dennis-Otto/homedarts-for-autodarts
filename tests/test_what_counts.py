@@ -374,6 +374,39 @@ def test_the_bot_finishes_its_visit_after_a_pause_and_the_player_taps():
     assert remaining(games)[0] == 441
 
 
+def test_the_win_over_the_bot_can_be_undone_after_other_darts():
+    """Somebody has rolled another bot for the next match meanwhile, which stays to come."""
+    games = only_games()
+    games.start_game(501, names=["Alex"], bot_level=40, start_scores=[40, 301])
+    practice, name = games.practice, games.practice.bot_name
+    thrown(games, D20)
+    assert practice.winner == 0 and practice.waits_for == "game"
+    before = counted(games)
+    thrown(games, *FREE)
+    assert not practice.bot_up and counted(games) == before
+    rolled = practice.offer_bot_name(["Alex"], True)
+    games.undo_visit(NOW)
+    assert (practice.bot_name, practice.waits_for) == (name, None) and rolled != name
+    # It was another double, so the bot is next, and its darts are those of the game.
+    play(games, board())
+    games.correct_dart(1, dart("S20"))
+    play(games, board())
+    games.manual.end_visit()
+    play(games, board())
+    while practice.bot_up:
+        games.bot_step()
+        play(games, board())
+    assert remaining(games)[0] == 20 and remaining(games)[1] < 301
+    assert counted(games)["today"] == 1 and practice.waits_for is None
+    # And one that ended after a pause waits for a tap, with the same bot.
+    after_a_pause(games)
+    thrown(games, *FREE)
+    assert counted(games)["today"] == 1 and practice.waits_for == "go_on"
+    games.next_player(NOW)
+    thrown(games, S1)
+    assert remaining(games)[0] == 19 and practice.bot_name == name
+
+
 def test_a_dart_entered_by_hand_is_a_tap_that_goes_on():
     for enter in (
         lambda games: games.throw_dart(dart("S20")),
@@ -462,6 +495,27 @@ def test_a_game_starts_no_session_where_none_shall_start_by_itself():
     after = counted(games)
     assert after["session"] is None and after["today"] == 3
     assert after["week"] == (3, 1, 140)
+
+
+def test_nobody_is_heard_in_their_own_voice_for_a_dart_outside():
+    """The cards say what a fact tells in the voice of its seat, and there is none for it."""
+    games = finished()
+    practice = games.practice
+    practice.profiles.choose_caller("Alex", "will")
+
+    def visits() -> list[int]:
+        told = practice.snapshot()["moments"]
+        return [fact["seat"] for fact in told if fact["type"] == "visit"]
+
+    before = visits()
+    assert practice.snapshot()["scores"][0]["own_caller"] == "will" and before == [1]
+    thrown(games, *FREE)
+    assert visits() == before
+    # Sam begins the next match, and so has the first seat and no voice.
+    games.rematch()
+    thrown(games, *FREE)
+    voices = [one.get("own_caller") for one in practice.snapshot()["scores"]]
+    assert visits() == [*before, 1] and voices == [None, "will"]
 
 
 def test_the_darts_at_the_bull_and_the_bot_change_nothing():
