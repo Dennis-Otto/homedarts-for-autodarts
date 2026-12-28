@@ -6,7 +6,7 @@
 
 import { dies, Sheet } from "./noises.js";
 import { arms, at, box, circle, CREAM, face, GOLD, INK, line, ORANGE, oval, path, PLAIN, RED, SKY, swing, times, WHITE } from "./parts.js";
-import { chanceOf, drawing, layer, laid } from "./scene-parts.js";
+import { chanceOf, layer, laid, put } from "./scene-parts.js";
 import { says } from "./scene-words.js";
 
 // When it gets dark, when something rises, and how long that takes.
@@ -35,9 +35,6 @@ const vapour = [-46, 0, 46].map((left, index) => at(left, 0, swing(line("M-5 0Q-
 const fire = (x, y, size, after) => at(x, y, swing(path("M0 14C-15 14 -16 -1 -7 -10Q-7 -2 -1 -3Q-6 -16 6 -26Q5 -14 11 -7C18 3 14 14 0 14Z", ORANGE, 'stroke-width="3"') + path("M0 13C-8 12 -7 3 -1 -3C0 3 4 -2 5 -7C10 4 8 12 0 13Z", GOLD, PLAIN), { s: 0.8, y: -3, takes: 0.4, after }), 0, size);
 const parasol = line("M0 0V-66", INK, 5) + path("M-54 -58Q-46 -104 0 -106T54 -58Q40 -70 27 -58Q14 -70 0 -58Q-14 -70 -27 -58Q-40 -70 -54 -58Z", RED, 'stroke-width="5"');
 const alarm = box(-34, -14, 68, 16, 8, WHITE, 'stroke-width="5"') + path("M-24 2H24L16 14H-16Z", "#dfe6ef", 'stroke-width="5"') + circle(0, 5, 5, "#ff2b2b", 'stroke-width="2.5"') + line("M-46 14Q-56 24 -50 38M46 14Q56 24 50 38M-60 8Q-76 26 -66 48M60 8Q76 26 66 48", "#ff5a5a", 5);
-
-// Something of the scene with its feet at x, y.
-const put = (what, [left, top, wide, high], k, x, y, name = "") => layer(drawing(what, [left, top, wide, high]), { width: wide * k, height: high * k, name, more: laid(x + left * k, y + top * k) });
 
 export const phoenix = {
   name: "phoenix",

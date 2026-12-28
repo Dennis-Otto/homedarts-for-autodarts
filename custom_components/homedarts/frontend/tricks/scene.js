@@ -18,6 +18,7 @@ import { HERO_CSS, heroOf } from "./hero.js";
 import { noise, warm } from "./noises.js";
 import { flood } from "./flood.js";
 import { hundred } from "./hundred.js";
+import { lift } from "./lift.js";
 import { news } from "./news.js";
 import { notice } from "./notice.js";
 import { terminal } from "./terminal.js";
@@ -55,6 +56,7 @@ export const SCENES = {
   fallen_dart: { scenes: [notice] },
   duel: { scenes: [duel] },
   last_place: { scenes: [award] },
+  crash: { scenes: [lift] },
 };
 
 // The scene for what has just happened, with its round from 1 on, or null. One in gold is rarer than any scene, so it stays
