@@ -1324,6 +1324,9 @@
     "voice_make_slow": {
       "message": "ElevenLabs hat nicht rechtzeitig geantwortet. Vielleicht zählt es trotzdem. Versuch es später noch einmal."
     },
+    "voice_pack_dearer": {
+      "message": "Der nächste Satz würde mehr kosten, als auf dem Knopf stand, darum nimmt die Stimme nichts weiter auf. Was da ist, bleibt. Auf der Seite steht jetzt der neue Preis: Tippe noch einmal, wenn er dir passt."
+    },
     "voice_ahead_dearer": {
       "message": "Inzwischen wären es {now} Zeichen statt {shown}. Sieh dir den neuen Preis an und sag noch einmal Ja, wenn er dir passt."
     },

@@ -576,6 +576,8 @@ async def ws_install_voice(
         vol.Required("type"): f"{DOMAIN}/go_on_with_voice",
         vol.Required("language"): LANGUAGE,
         vol.Required("pack"): PACK,
+        # What the button has shown for it, in characters: nobody pays more than that.
+        vol.Optional("characters"): vol.All(int, vol.Range(min=0)),
     }
 )
 @websocket_api.require_admin
@@ -585,7 +587,7 @@ async def ws_go_on_with_voice(
 ) -> None:
     """Let the same voice at an engine here go on with a voice pack from elsewhere, and say
     the names of the players; homedarts/voice_recording tells the rest."""
-    work = async_go_on(hass, msg["pack"], msg["language"])
+    work = async_go_on(hass, msg["pack"], msg["language"], msg.get("characters"))
     await _answer(hass, connection, msg, work)
 
 
@@ -880,6 +882,8 @@ async def ws_keep_voice(
         # The dialogues with the second voice that a pack lacks, and nothing else, for no more
         # than so many characters, which the page has shown.
         vol.Optional("second"): vol.All(int, vol.Range(min=0)),
+        # The same number of the button for anything else: nobody pays more than that.
+        vol.Optional("characters"): vol.All(int, vol.Range(min=0)),
     }
 )
 @websocket_api.require_admin
@@ -902,11 +906,17 @@ async def ws_record_voice(
                 msg.get("budget"),
                 along=msg.get("along"),
                 bots=msg["bots"],
+                shown=msg.get("characters"),
             )
         else:
             pack = msg.get("pack", "")
             await async_complete_voice(
-                hass, pack, language, bots=msg["bots"], second=msg.get("second")
+                hass,
+                pack,
+                language,
+                bots=msg["bots"],
+                second="second" in msg,
+                shown=msg.get("second", msg.get("characters")),
             )
     except HomeAssistantError as err:
         reason = await async_reason(hass, err, language)

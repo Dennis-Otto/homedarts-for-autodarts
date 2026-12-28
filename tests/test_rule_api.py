@@ -3,13 +3,20 @@ write them, what nobody pays for, and what stays of them."""
 
 import asyncio
 import base64
+import math
 from datetime import timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
 
-from custom_components.homedarts import rule_voice, voice_recorder, voice_takes
+from custom_components.homedarts import (
+    elevenlabs,
+    rule_voice,
+    voice_recorder,
+    voice_takes,
+)
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.house_rules import LONGEST, MOST_RULES, READY, Rule
 from custom_components.homedarts.sayings import CHILDREN
@@ -19,10 +26,18 @@ from custom_components.homedarts.voice_takes import FOLDER, takes
 
 from .local_helpers import NOW, S20
 from .local_helpers import board as board_state
-from .test_elevenlabs import ELEVEN, PACK, VOICE, client, seconds  # noqa: F401
+from .test_elevenlabs import (
+    ELEVEN,
+    PACK,
+    VOICE,
+    ApiError,
+    client,  # noqa: F401
+    seconds,  # noqa: F401
+)
 from .test_facts import S1, S5
 from .test_own_sounds import said
 from .test_pack_recording import few  # noqa: F401
+from .test_voice_budget import spent
 from .test_voice_recorder import (
     ALLOWS,
     ENGINE,
@@ -366,7 +381,8 @@ async def test_an_engine_at_home_says_a_rule_once_for_all_names(
     engine,  # noqa: F811
 ):
     told = await at_home.result("keep_house_rule", event="twenty_six", text=WORDS)
-    assert told["voice"] == {"room": None, "why": None, "more": 0}
+    assert told["voice"] == {"room": None, "why": None, "more": 0, "each": 1}
+    assert (told["room"], told["why"]) == (None, None)
     assert engine.rendered == ["Breakfast!", "gets the next round."]
     sounds = await at_home.sounds(number=1)
     assert len(sounds) == 3 and sounds[1] is None
@@ -432,7 +448,9 @@ async def test_a_paid_voice_says_a_rule_only_for_a_tap(
 ):
     told = await paid.result("house_rules")
     before = (await books(hass).async_of(ELEVEN)).spent
-    assert told["voice"] == {"room": rule_voice.A_DAY, "why": "day", "more": 0}
+    room = {"room": rule_voice.A_DAY, "why": "day"}
+    assert told["voice"] == room | {"more": 0, "each": 1}
+    assert {key: told[key] for key in room} == room
     told = await paid.result("keep_house_rule", ready="twenty_six_1")
     assert client.texts == [
         "Frühstück!",
@@ -584,7 +602,9 @@ async def test_what_nobody_waits_for_any_more_counts_as_well(hass, paid, slow):
     slow.begun = None
     rule = Rule(1, "bust", "Hallo zusammen.", "de")
     task = hass.async_create_task(
-        rule_voice.async_record(hass, PACK, rule, [rule.text], True, lambda: rule)
+        rule_voice.async_record(
+            hass, PACK, rule, [rule.text], rule_voice.Yes(), lambda: rule
+        )
     )
     await until(lambda: slow.begun)
     task.cancel()
@@ -669,6 +689,162 @@ async def test_after_a_change_of_the_voice_one_tap_records_every_rule(
     assert sum(map(len, slow.texts)) == told["lacks"]
     await paid.result("record_house_rules", characters=0)
     assert len(slow.texts) == 4
+
+
+async def lost(paid, board, client, *texts: str) -> dict:  # noqa: F811
+    """Some rules whose sounds are gone, as after a change of the voice, and what the page
+    then has of them."""
+    for text in texts:
+        await paid.result("keep_house_rule", event="bust", text=text, on=True)
+    for path in folder(board).glob("*.mp3"):
+        path.unlink()
+    client.asked.clear()
+    return await paid.result("house_rules")
+
+
+def costs(client, each: float) -> None:  # noqa: F811
+    """What a character of version 4 costs by the account and by its answers."""
+    client.told[2].model_rates = SimpleNamespace(character_cost_multiplier=each)
+
+
+async def test_the_rules_cost_what_the_page_says(
+    hass,
+    paid,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """In a voice that costs more than its characters: one rule by one tap, and all that it
+    lacks with the button."""
+    costs(client, 1.5)
+    del hass.data[elevenlabs.PRICES]
+    start = await spent(hass)
+    told = await lost(paid, board, client, "{name} tanzt.", "Hallo zusammen.")
+    each = [math.ceil(1.5 * len(text)) for text in ("tanzt.", "Hallo zusammen.")]
+    assert told["voice"]["each"] == 1.5
+    assert [rule["lacks"] for rule in told["rules"]] == each
+    assert (told["lacks"], told["fits"]) == (sum(each), [1, 2])
+    before = await spent(hass)
+    told = await paid.result("record_house_rules", characters=told["lacks"])
+    assert told["lacks"] == 0 and await spent(hass) == before + sum(each)
+    # What the day has left is counted in the same way.
+    assert told["room"] == rule_voice.A_DAY - (await spent(hass) - start)
+
+
+@pytest.mark.parametrize("tap", ["record_house_rules", "keep_house_rule", "try"])
+async def test_a_rule_that_costs_more_than_its_page_said_is_not_said(
+    hass,
+    paid,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    tap,
+):
+    told = await lost(paid, board, client, "Hallo zusammen.")
+    before, shown = await spent(hass), told["lacks"]
+    costs(client, 2)
+    # The purse looks anew at its account.
+    if tap == "record_house_rules":
+        assert await paid.error(tap, characters=shown) == "dearer"
+    elif tap == "keep_house_rule":
+        await paid.result(tap, number=1, on=True, price=told["voice"]["each"])
+    else:
+        assert await paid.sounds(number=1) is None
+    assert client.asked == [] and await spent(hass) == before
+    # Then the page has the new number, and another tap pays it.
+    told = await paid.result("house_rules")
+    assert (told["lacks"], told["voice"]["each"]) == (2 * shown, 2)
+    if tap == "record_house_rules":
+        await paid.result(tap, characters=told["lacks"])
+    elif tap == "keep_house_rule":
+        await paid.result(tap, number=1, on=True, price=2)
+    else:
+        assert await paid.sounds(number=1)
+    assert await spent(hass) == before + 2 * shown
+
+
+async def test_what_the_answers_cost_ends_the_recording_of_all_rules(
+    hass,
+    paid,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """The account says less than its answers: nobody pays more than the button has said, but
+    for the sentence that has told it."""
+    client.heads = lambda text: {"character-cost": str(3 * len(text))}
+    texts = [f"Hallo Nummer {number}." for number in range(1, 7)]
+    client.account.character_limit = 10_000_000
+    told = await lost(paid, board, client, *texts)
+    # What the first ones have cost is known by now, and the page says it.
+    assert told["lacks"] == 3 * sum(map(len, texts))
+    hass.data[elevenlabs.TOOK].clear()
+    shown, before = sum(map(len, texts)), await spent(hass)
+    assert (await paid.result("house_rules"))["lacks"] == shown
+    told = await paid.result("record_house_rules", characters=shown)
+    assert len(client.asked) == 2 and await spent(hass) == before + shown
+    assert told["lacks"] == 3 * sum(map(len, texts[2:]))
+
+
+async def test_more_rules_than_a_day_has_room_for_come_day_by_day(
+    hass,
+    paid,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    freezer,
+):
+    """As many as there is room for with one tap, and the rest with the one of tomorrow."""
+    long = "Wer das hier trifft, singt für alle ein Lied, und zwar ganz und gar"
+    texts = [f"{long} {number}." for number in range(10, 16)]
+    with patch.object(rule_voice, "A_DAY", 10_000):
+        told = await lost(paid, board, client, *texts)
+    one = len(texts[0])
+    hass.data[rule_voice._TODAY].said = 0
+    with patch.object(rule_voice, "A_DAY", 4 * one + 5):
+        told = await paid.result("house_rules")
+        assert (told["fits"], told["lacks"]) == ([1, 2, 3, 4], 4 * one)
+        told = await paid.result("record_house_rules", characters=told["lacks"])
+        assert [rule["lacks"] for rule in told["rules"]] == [0] * 4 + [one] * 2
+        assert (told["fits"], told["lacks"], told["why"]) == ([], 0, "day")
+        freezer.tick(timedelta(days=1))
+        told = await paid.result("house_rules")
+        assert (told["fits"], told["lacks"]) == ([5, 6], 2 * one)
+        told = await paid.result("record_house_rules", characters=told["lacks"])
+        assert (told["fits"], told["lacks"]) == ([], 0)
+    assert len(client.asked) == 6
+
+
+async def test_a_page_in_another_language_says_what_its_voice_costs_as_well(
+    paid,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """The voice says no rule that is written there, but those that are there already."""
+    told = await lost(paid, board, client, "Hallo zusammen.")
+    paid.asks["language"] = "en"
+    other = await paid.result("house_rules")
+    assert other["voice"] is None
+    for key in ("room", "why", "lacks", "fits"):
+        assert other[key] == told[key]
+    assert other["lacks"] > 0
+
+
+async def test_a_rule_that_fails_counts_with_what_it_has_cost(
+    hass,
+    paid,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """In the month and in the day."""
+    await lost(paid, board, client, "Hallo zusammen.")
+    before = await spent(hass)
+    room = (await paid.result("house_rules"))["room"]
+
+    async def fails(voice_id: str, **how):
+        raise ApiError(422, cost=2, code="invalid", message="No")
+        yield b""
+
+    client.text_to_speech.convert = fails
+    assert await paid.sounds(number=1) is None
+    assert await spent(hass) == before + 2
+    assert (await paid.result("house_rules"))["room"] == room - 2
 
 
 async def test_what_fails_ends_the_recording_of_all_rules(
@@ -770,6 +946,19 @@ async def test_somebody_says_a_rule_themselves(
     assert (await at_home.sounds(number=2))[0].endswith(".mp3")
     await at_home.result("house_rule_sound", number=2, audio=None)
     assert not (await at_home.sounds(number=2))[0].endswith(".wav")
+
+
+async def test_a_voice_at_home_has_no_price(hass, at_home, board, engine):  # noqa: F811
+    """One tap records the rules that it has never said, and nobody asks what that costs."""
+    await at_home.result("keep_house_rule", event="bust", text="Hallo.", on=True)
+    for path in folder(board).glob("*.mp3"):
+        path.unlink()
+    engine.rendered.clear()
+    lacks = (await at_home.result("house_rules"))["lacks"]
+    await at_home.result("record_house_rules", characters=lacks)
+    assert engine.rendered == ["Hallo."] and len(there(board)) == 1
+    # Without a voice there is nothing to ask for either.
+    await rule_voice.async_ask_price(hass, None)
 
 
 async def test_what_can_not_be_kept_is_refused(at_home, monkeypatch):

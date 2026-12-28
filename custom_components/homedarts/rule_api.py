@@ -37,6 +37,8 @@ from .house_rules import (
 )
 from .pack_use import async_is_voice_of
 from .rule_voice import (
+    Yes,
+    async_ask_price,
     async_lacks,
     async_own,
     async_record,
@@ -143,13 +145,18 @@ async def _told(
                 {
                     **asdict(rule),
                     "own": bool(rule.own),
-                    # How many characters of it the voice of the caller hasn't said yet.
+                    # What it costs in the voice of the caller, in characters, as far as
+                    # that hasn't said it yet.
                     "lacks": lacks.each.get(rule.number, 0),
                 }
                 for rule in seen
             ],
-            # And how many of all that are on.
+            # And what those cost that one tap has it say, the room that there is for them,
+            # and why it isn't more.
             "lacks": lacks.together,
+            "fits": lacks.fits,
+            "room": lacks.room,
+            "why": lacks.why,
             "more": len(rules.rules) - len(seen),
             "number": number,
             "ready": [asdict(one) for one in READY[language].values()],
@@ -198,6 +205,8 @@ async def ws_rules(
         # Whether it holds while children play along, too.
         vol.Optional("children"): bool,
         vol.Optional("on"): bool,
+        # What a character costs by the page: nobody pays more than that.
+        vol.Optional("price"): vol.All(vol.Any(int, float), vol.Range(min=0)),
     }
 )
 @websocket_api.async_response
@@ -240,17 +249,16 @@ async def ws_keep(
         connection.send_error(msg["id"], TOO_MANY, f"There are {MOST_RULES} rules")
         return
     if kept.on:
-        pack, tap = (
-            msg.get("pack"),
-            await _pays(hass, connection, board, msg.get("pack")),
-        )
+        pack = msg.get("pack")
+        pays = await _pays(hass, connection, board, pack)
+        yes = Yes(msg.get("price")) if pays else None
         hass.async_create_background_task(
             async_record(
                 hass,
                 pack,
                 kept,
                 kept.for_a_voice,
-                tap,
+                yes,
                 partial(rules.get, kept.number),
             ),
             f"{DOMAIN} house rule",
@@ -379,7 +387,7 @@ async def ws_sound(
     {
         vol.Required("type"): f"{DOMAIN}/record_house_rules",
         **_ASKS,
-        # How many of them somebody has seen before the tap.
+        # What it costs in characters by the button: nobody pays more than that.
         vol.Required("characters"): vol.All(int, vol.Range(min=0)),
     }
 )
@@ -387,9 +395,9 @@ async def ws_sound(
 async def ws_record(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Have the voice of the caller say what it lacks of all rules that are on, as after a
-    change of the voice, and answer with that of the rules once it has. Refused where that is
-    more by now than somebody has seen."""
+    """Have the voice of the caller say what it lacks of the rules that are on, as after a
+    change of the voice, as many as there is room for, and answer with that of the rules once
+    it has. Refused where that costs more by now than somebody has seen."""
     if (board := _writes(hass, connection, msg)) is None:
         return
     rules, pack = board.games.house_rules.rules, msg.get("pack")
@@ -398,15 +406,17 @@ async def ws_record(
         for rule in rules.values()
         if rule.on and not _hidden(board, connection, rule)
     ]
+    await async_ask_price(hass, pack)
     lacks = await async_lacks(hass, pack, seen)
     if lacks.together > msg["characters"]:
         connection.send_error(msg["id"], DEARER, "It is more by now")
         return
-    tap = await _pays(hass, connection, board, pack)
+    pays = await _pays(hass, connection, board, pack)
+    yes = Yes(most=msg["characters"]) if pays else None
     for rule in seen:
         now = partial(rules.get, rule.number)
-        if lacks.each.get(rule.number) and not await async_record(
-            hass, pack, rule, rule.for_a_voice, tap, now
+        if rule.number in lacks.fits and not await async_record(
+            hass, pack, rule, rule.for_a_voice, yes, now
         ):
             break
     await _told(hass, connection, msg, board)
@@ -457,9 +467,9 @@ async def ws_voice(
     pack = msg.get("pack")
     sounds = await async_sounds(hass, pack, rule, words)
     if sounds is None:
-        tap = tap and await _pays(hass, connection, board, pack)
+        pays = tap and await _pays(hass, connection, board, pack)
         now = partial(rules.get, rule.number)
-        await async_record(hass, pack, rule, [words], tap, now)
+        await async_record(hass, pack, rule, [words], Yes() if pays else None, now)
         sounds = await async_sounds(hass, pack, rule, words)
     free = sounds is None and await _says_free(hass, msg, rule)
     connection.send_result(msg["id"], {"sounds": sounds, "words": free})

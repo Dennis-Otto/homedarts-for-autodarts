@@ -1090,7 +1090,7 @@ Nimmt `config_entry_id`, wenn es mehr als ein Board gibt. **Antwort:** Mit `resp
 
 ### Aufnahme zurücknehmen: `homedarts.undo_visit`
 
-Nimmt die letzte abgeschlossene Aufnahme zurück: Das Spiel kehrt zum Stand davor zurück, und ihre Darts werden wieder die aktuelle Aufnahme, um sie zu korrigieren und die Aufnahme mit `homedarts.next_player` zu beenden. Aufnahmen des Bots danach werden mit zurückgenommen. Noch einmal aufgerufen, solange diese Darts die aktuelle Aufnahme sind, nimmt sie stattdessen die Aufnahme davor zurück, bis zu den letzten zehn. Das geht, solange kein anderer Dart im Board steckt und sich Spiel und Trainingssession seitdem nicht geändert haben; ein Neustart vergisst sie. Die Aufnahme, die ein Match eines [Turniers](#turniere) entschieden hat, lässt sich bis zum ersten Dart des nächsten Matches am Board zurücknehmen, und ihr Ergebnis mit ihr. Sonst bricht die Aktion mit einer klaren Meldung ab; `undo` von *Übungsspiel Restpunkte* sagt, ob es geht.
+Nimmt die letzte abgeschlossene Aufnahme zurück: Das Spiel kehrt zum Stand davor zurück, und ihre Darts werden wieder die aktuelle Aufnahme, um sie zu korrigieren und die Aufnahme mit `homedarts.next_player` zu beenden. Aufnahmen des Bots danach werden mit zurückgenommen. Noch einmal aufgerufen, solange diese Darts die aktuelle Aufnahme sind, nimmt sie stattdessen die Aufnahme davor zurück, bis zu den letzten zehn. Das geht, solange kein anderer Dart im Board steckt und niemand das Spiel oder die Trainingssession seitdem geändert hat; ein Neustart vergisst sie. Ein Spiel an einem anderen Board ist keine solche Änderung. Die Aufnahme, die ein Match eines [Turniers](#turniere) entschieden hat, lässt sich bis zum ersten Dart des nächsten Matches am Board zurücknehmen, und ihr Ergebnis mit ihr. Sonst bricht die Aktion mit einer klaren Meldung ab; `undo` von *Übungsspiel Restpunkte* sagt, ob es geht.
 
 ```yaml
 action: homedarts.undo_visit
@@ -1108,7 +1108,7 @@ action: homedarts.new_evening
 
 ### Spielerprofil löschen: `homedarts.delete_player`
 
-Vergisst Statistik, Bestleistungen, direkte Vergleiche, Fortschritt und Abzeichen eines Spielers seine Verknüpfung mit einer Person und was ihm [der Abend](#der-abend-bisher) gebracht hat. Der Name verschwindet auch aus den [Bestleistungen](#bestleistungen-serie-und-tagesziel) des Boards, deren Werte bleiben, und aus den Spielernamen des Übungsspiels, damit das nächste Leg das Profil nicht wieder anlegt. Der Match-Verlauf behält den Namen, aber der Caller [erinnert sich](scoreboard.de.md#was-er-sich-merkt) an nichts mehr von diesem Spieler. Nur für Administratoren.
+Vergisst Statistik, Bestleistungen, direkte Vergleiche, Fortschritt und Abzeichen eines Spielers seine Verknüpfung mit einer Person und was ihm [der Abend](#der-abend-bisher) gebracht hat. Der Name verschwindet auch aus den [Bestleistungen](#bestleistungen-serie-und-tagesziel) des Boards, deren Werte bleiben, und aus den Spielernamen des Übungsspiels, damit das nächste Leg das Profil nicht wieder anlegt. Der Match-Verlauf behält den Namen, aber der Caller [erinnert sich](scoreboard.de.md#was-er-sich-merkt) an nichts mehr von diesem Spieler. Bei mehreren Boards löschst du das Profil an jedem davon. Nur für Administratoren.
 
 | Feld | Werte | Beschreibung |
 | --- | --- | --- |
@@ -1337,7 +1337,7 @@ Die Aktion bricht mit einer klaren Meldung ab, wenn es kein Profil mit diesem Na
 
 ### Spieler umbenennen oder zusammenführen: `homedarts.rename_player`
 
-Gibt einem Spielerprofil einen neuen Namen und behält alles, was dazugehört: Statistik und Bestleistungen, Fortschritt und Abzeichen, den Match-Verlauf und die direkten Vergleiche, die Matches des [Trainingskalenders](#trainingskalender), die [Bestleistungen](#bestleistungen-serie-und-tagesziel) des Boards und den [Wochenbericht](#wochenbericht), die Verknüpfung mit einer Person, die Spielernamen des Übungsspiels und die Spieler des nächsten und eines beendeten Turniers. Auch eine neue Schreibweise desselben Namens, etwa `Sam` für `sam`, benennt um. Nur für Administratoren; die [Spielerkarte](cards.de.md#spielerkarte) bietet es im Menü eines Profils an.
+Gibt einem Spielerprofil einen neuen Namen und behält alles, was dazugehört: Statistik und Bestleistungen, Fortschritt und Abzeichen, den Match-Verlauf und die direkten Vergleiche, die Matches des [Trainingskalenders](#trainingskalender), die [Bestleistungen](#bestleistungen-serie-und-tagesziel) des Boards und den [Wochenbericht](#wochenbericht), die Verknüpfung mit einer Person, die Spielernamen des Übungsspiels und die Spieler des nächsten und eines beendeten Turniers. Auch eine neue Schreibweise desselben Namens, etwa `Sam` für `sam`, benennt um. Nur für Administratoren; die [Spielerkarte](cards.de.md#spielerkarte) bietet es im Menü eines Profils an. Jedes Board hat eigene Profile: Bei mehreren Boards benennst du den Spieler an jedem davon um.
 
 Ein Name, den schon ein anderes Profil hat, **führt** die beiden Profile zu diesem einen **zusammen**, unter dem neuen Namen, als hätte ein Spieler alle Darts geworfen:
 

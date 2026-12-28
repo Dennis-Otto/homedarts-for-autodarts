@@ -1090,7 +1090,7 @@ Takes `config_entry_id` when there is more than one board. **Response:** with `r
 
 ### Undo a visit: `homedarts.undo_visit`
 
-Takes the last completed visit back: the game returns to where it was before it, and its darts become the current visit again, to correct them and end the visit with `homedarts.next_player`. Visits of the bot after it are taken back, too. Called again while those darts are the current visit, it takes the visit before back instead, up to the last ten. This works while no other dart is in the board and the game and the training session have not changed since; a restart forgets them. The visit that decided a match of a [tournament](#tournaments) can be undone until the first dart of the next match at the board, and its result with it. The action fails with a clear message otherwise; `undo` of *Practice remaining score* tells whether it can.
+Takes the last completed visit back: the game returns to where it was before it, and its darts become the current visit again, to correct them and end the visit with `homedarts.next_player`. Visits of the bot after it are taken back, too. Called again while those darts are the current visit, it takes the visit before back instead, up to the last ten. This works while no other dart is in the board and nobody has changed the game or the training session since; a restart forgets them. A game at another board is no such change. The visit that decided a match of a [tournament](#tournaments) can be undone until the first dart of the next match at the board, and its result with it. The action fails with a clear message otherwise; `undo` of *Practice remaining score* tells whether it can.
 
 ```yaml
 action: homedarts.undo_visit
@@ -1108,7 +1108,7 @@ action: homedarts.new_evening
 
 ### Delete a player profile: `homedarts.delete_player`
 
-Forgets a player's statistics, personal bests, head-to-head records, progress and badges, the link to a person, and what [the evening](#the-evening-so-far) has brought. The name also disappears from the board's [personal bests](#personal-bests-streak-and-daily-goal), whose values stay, and from the practice player names, so the next leg does not create the profile again. The match history keeps the name, but the caller [remembers](scoreboard.md#what-he-remembers) nothing of that player any more. For administrators.
+Forgets a player's statistics, personal bests, head-to-head records, progress and badges, the link to a person, and what [the evening](#the-evening-so-far) has brought. The name also disappears from the board's [personal bests](#personal-bests-streak-and-daily-goal), whose values stay, and from the practice player names, so the next leg does not create the profile again. The match history keeps the name, but the caller [remembers](scoreboard.md#what-he-remembers) nothing of that player any more. With more than one board, delete the profile at each of them. For administrators.
 
 | Field | Values | Description |
 | --- | --- | --- |
@@ -1337,7 +1337,7 @@ The action fails with a clear message when there is no profile by that name.
 
 ### Rename or merge players: `homedarts.rename_player`
 
-Gives a player profile a new name and keeps everything that goes with it: the statistics and personal bests, the progress and badges, the match history and the head-to-head records, the matches of the [training calendar](#training-calendar), the board's [personal bests](#personal-bests-streak-and-daily-goal) and the [weekly report](#weekly-report), the link to a person, the practice player names and the players of the next tournament and of a finished one. A new spelling of the same name, such as `Sam` for `sam`, renames too. For administrators; the [players card](cards.md#players-card) offers it in the menu of a profile.
+Gives a player profile a new name and keeps everything that goes with it: the statistics and personal bests, the progress and badges, the match history and the head-to-head records, the matches of the [training calendar](#training-calendar), the board's [personal bests](#personal-bests-streak-and-daily-goal) and the [weekly report](#weekly-report), the link to a person, the practice player names and the players of the next tournament and of a finished one. A new spelling of the same name, such as `Sam` for `sam`, renames too. For administrators; the [players card](cards.md#players-card) offers it in the menu of a profile. Each board has profiles of its own: with more than one board, rename the player at each of them.
 
 A name that another profile has already **merges** the two profiles into that one, under the new name, as if one player had thrown every dart:
 

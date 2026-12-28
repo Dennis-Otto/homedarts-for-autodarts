@@ -80,6 +80,8 @@ SAME_NIGHT = timedelta(hours=12)
 # So long the journal goes back, and so many matches it holds, less a day and one: there, it
 # may have forgotten something.
 REACH, HOLDS = timedelta(days=364), 2999
+# No word for the time means days that are farther apart.
+A_MONTH = 31
 # He has forgotten nothing that is still to come: a clock was wrong. What is less than a day
 # ahead can be one that is still late, right after a power failure.
 AHEAD = timedelta(days=1)
@@ -339,20 +341,21 @@ class Past:
                 earlier = [
                     duel for duel in duels if began is None or duel.ended < began
                 ]
-                found += [self._met(keys, earlier, now), self._row(keys, duels, view)]
+                found.append(self._met(keys, earlier, now, view))
+                found.append(self._row(keys, duels, view))
                 found.append(self._stands(keys, duels, view))
             return found
 
         return [*filter(None, alone), *self._proven(tell, now)]
 
     def _met(
-        self, keys: list[str], earlier: Sequence[Duel], now: datetime
+        self, keys: list[str], earlier: Sequence[Duel], now: datetime, view: View
     ) -> Memory | None:
         """Their last evening before this one: who won it. All that the words for the time
         can mean has to agree, and so has all of that night."""
         alone = [duel for duel in earlier if duel.alone]
         when = ago(alone[0].ended, now) if self._remembered(alone[:1]) else None
-        if when is None:
+        if when is None or _cut(when, _full(view.boards), now):
             return None
         meant = [duel for duel in earlier if may_mean(when, duel.ended, now)]
         for duel, before in pairwise(alone):
@@ -690,6 +693,15 @@ def _full(boards: Iterable[Past]) -> datetime | None:
     full = [every for board in boards if len(every := board.matches()) >= HOLDS]
     ended = (datetime.fromisoformat(every[0]["ended"]) for every in full)
     return max(ended, default=None)
+
+
+def _cut(words: str, full: datetime | None, now: datetime) -> bool:
+    """Whether these words can mean an evening of which a calendar that is `full` until then
+    has forgotten a match: that very evening, which it can have cut in half, or one of those
+    before it."""
+    return full is not None and any(
+        may_mean(words, full - timedelta(days=back), now) for back in range(A_MONTH)
+    )
 
 
 def _two(seats: Sequence[Seat]) -> list[str]:

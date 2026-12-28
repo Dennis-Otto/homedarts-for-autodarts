@@ -19,8 +19,9 @@ from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.pack_calls import CALLS
 from custom_components.homedarts.practice import PracticeGame
+from custom_components.homedarts.voice_names import async_own_names
 
-from .local_helpers import NOW, dart, setup_local, throw
+from .local_helpers import NOW, dart, setup_local, switch, throw
 from .test_leaving_a_match import games_of
 from .test_manual_board import setup_manual
 from .test_tournament_setup import action
@@ -356,6 +357,34 @@ async def test_the_name_of_somebody_who_was_there_can_be_chosen(hass, aioclient_
     }
 
 
+@pytest.mark.parametrize(
+    ("name", "player"),
+    [
+        ("سامي", "ليلى"),
+        ("None", "null"),
+        ("नेहा", "नीना"),
+        ("สิริ", "สุดา"),
+        ("小明", "🎯"),
+        ("0", "2"),
+    ],
+)
+async def test_a_name_in_any_letters_can_be_chosen(hass, aioclient_mock, name, player):
+    """For the bot as for a player, whose name it never gets."""
+    entry = await setup_local(hass, aioclient_mock)
+    practice = entry.runtime_data.local.games.practice
+
+    async def starts(who: str, bot_name: str) -> str | None:
+        setup = {"players": [who], "bot": "adaptive", "bot_name": bot_name}
+        await action(hass, "start_game", game="501", **setup)
+        await spoken(hass)
+        assert practice.names[0] == who
+        return practice.bot_name
+
+    assert await starts(player, name) == name
+    assert await starts(name, player) == player
+    assert await starts(name, name) not in {None, name}
+
+
 async def test_who_plays_at_another_board_keeps_their_name(hass, aioclient_mock):
     """As long as their game goes on; whoever has only played there leaves it."""
     entry = await setup_local(hass, aioclient_mock)
@@ -379,6 +408,27 @@ async def test_who_plays_at_another_board_keeps_their_name(hass, aioclient_mock)
     )
     assert [named(name) for name in ("Kim", "Eva", "Mia")] != ["Kim", "Eva", "Mia"]
     assert not {named(name) for name in ("Kim", "Eva", "Mia")} & {"Kim", "Eva", "Mia"}
+
+
+async def test_a_visit_can_be_undone_after_the_bot_made_room(hass, aioclient_mock):
+    """A game at the other board is no change of this one, even where the bot has to take
+    another name for a player there, and that name stays with an undo."""
+    entry = await setup_local(hass, aioclient_mock)
+    await switch(hass, "practice_manual_entry", True)
+    other = await setup_manual(hass)
+    here, there = (one.runtime_data.local for one in (entry, other))
+    await here.async_start_game(501, names=["Tom"], bot_level=60, bot_name="Kim")
+    for _ in range(3):
+        await here.async_throw_dart(dart("T20"))
+    await here.async_next_player()
+    assert here.games.practice.players[0].remaining == 321
+    await there.async_start_game(501, names=["Kim", "Eva"])
+    await async_own_names(hass, ())
+    name = here.games.practice.bot_name
+    assert name != "Kim" and here.data["practice"]["undo"]
+    await here.async_undo_visit()
+    assert here.games.practice.players[0].remaining == 501
+    assert here.games.practice.bot_name == name
 
 
 async def test_two_boards_never_have_the_same_name(hass, aioclient_mock):

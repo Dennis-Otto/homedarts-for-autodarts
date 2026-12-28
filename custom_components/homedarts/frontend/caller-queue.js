@@ -14,8 +14,8 @@
  * - A saying only fills a silence: the next dart ends it, and so does any call that comes. What
  *   the host says before a match or a leg belongs to its beginning: it goes with the first throw.
  *   And what he says to a dart that counts for nobody in the bull-off goes with its visit.
- * - A house rule comes last, and never while the next dart can win the match. One that hasn't
- *   begun as the next visit is booked gives way; one that is being said is said to its end.
+ * - A house rule comes last, and never while the next dart can win the match. What the next visit
+ *   brought takes its place, also in the middle of a word: no score is late because of a rule.
  *
  * Whatever waited for a quarter of a minute is no news any more, as after a tablet slept.
  *
@@ -71,6 +71,7 @@ const TOLD_BY = {
 };
 // What only fills a silence.
 export const fills = (item) => item?.call.kind === "saying";
+export const saysRule = (item) => item?.call.kind === "rule";
 
 // What a visit or a leg brought, which takes the place of the dart that brought it.
 const brought = ({ kind }) => !["dart", "saying", "opening", "walk", "rule"].includes(kind) && kind in TOLD_BY;
@@ -89,9 +90,10 @@ const FLAT = 6000;
 // What the host says before a match, and whoever walks on after it, which are calls of their own on a speaker.
 export const isOpening = (item) => ["opening", "walk"].includes(item?.call.kind);
 
-// Queues a call: what waits for an opening is said after the new one as well.
+// Queues a call: what waits for an opening is said after the new one as well, and a house rule after whatever a game brings.
 export function queue(waiting, item, here = () => true) {
-  const first = isOpening(item) ? waiting.findIndex((one) => here(one) && !isOpening(one) && ADVICE.includes(one.call.kind)) : -1;
+  const waits = (one) => (saysRule(one) ? !saysRule(item) && !fills(item) : isOpening(item) && !isOpening(one) && ADVICE.includes(one.call.kind));
+  const first = waiting.findIndex((one) => here(one) && waits(one));
   waiting.splice(first < 0 ? waiting.length : first, 0, item);
 }
 
@@ -107,8 +109,8 @@ export const factsTold = (news, { kind, fact }) => (kind === "rule" ? [fact] : (
 // Whether the game went on since a call, as `place` tells it.
 const moved = ({ state }, now, place) => JSON.stringify(place(state)) !== JSON.stringify(place(now));
 // Nobody hears a house rule while the next dart can win the match.
-const hushed = ({ call }, { stakes }) => call.kind === "rule" && stakes === "match";
-const overtaken = (item, now) => item.call.kind === "rule" && Boolean(now.told) && moved(item, now, booking);
+const hushed = (item, { stakes }) => saysRule(item) && stakes === "match";
+const overtaken = (item, now) => saysRule(item) && Boolean(now.told) && moved(item, now, booking);
 export const passed = (item, now) =>
   hushed(item, now) || overtaken(item, now) || (passes(item.call.kind) && moved(item, now, item.call.stays ? visiting : PASSING[item.call.kind]));
 
@@ -118,7 +120,7 @@ const visitEnded = ({ darts, voided, won, winner }) => darts > 2 || Boolean(void
 // Whether a call that is being said ends for what the board shows now: advice with the throw, and
 // a dart with the last one of its visit.
 const ends = (item, now) =>
-  fills(item) ? passed(item, now) : hushed(item, now) || (passes(item.call.kind) && moved(item, now, throwing) && (ADVICE.includes(item.call.kind) || visitEnded(now)));
+  fills(item) || saysRule(item) ? passed(item, now) : passes(item.call.kind) && moved(item, now, throwing) && (ADVICE.includes(item.call.kind) || visitEnded(now));
 
 // Whether somebody throws already in the visit after a leg whose winner everybody saw.
 const thrownPast = ({ state, call }, now) => call.seen === true && now.darts > 0 && now.told?.visit > state.told?.visit;

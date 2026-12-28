@@ -17,7 +17,7 @@ from custom_components.homedarts.pack_files import Recipe, whose
 from custom_components.homedarts.pack_names import TONES, Names
 from custom_components.homedarts.voice_budget import Why, books
 
-from .test_elevenlabs import ELEVEN, NAMES, allows, client  # noqa: F401
+from .test_elevenlabs import ELEVEN, NAMES, allows, client, in_all  # noqa: F401
 from .test_elevenlabs import PACK as CLOUD_PACK
 from .test_elevenlabs import VOICE as CLOUD_VOICE
 from .test_pack_recording import SOUNDS, few  # noqa: F401
@@ -421,7 +421,7 @@ async def test_a_new_voice_says_them_where_somebody_wants_them(
         brian["name"] = voice["name"]
         if recorded:
             one = voice["recorded"]
-        return one["characters"]["lively"], one["bots"]["lively"]
+        return in_all(one["characters"]["lively"]), in_all(one["bots"]["lively"])
 
     brian = dict(CLOUD_VOICE)
     whole, more = await shown()

@@ -64,7 +64,7 @@ from homeassistant.util.hass_dict import HassKey
 from .borrowed import Borrowed, Shelf, later
 from .const import CONF_SPEAKER, DOMAIN
 from .listeners import CHANGED, HEARD, Listener
-from .mixing import BEHIND, Behind, Mix, Voice, beeps, mixed, silence, wav
+from .mixing import BEHIND, Behind, Mix, Voice, beeps, in_time, mixed, silence, wav
 from .speaker_sounds import SoundError, UnknownSound, sounds_of
 
 _LOGGER = logging.getLogger(__name__)
@@ -199,7 +199,7 @@ class Play:
         self.sound = sound
         self.ends = ends
         # How many seconds before that another board can have the player, as only a heart
-        # beats there.
+        # beats there or a house rule is said.
         self.rest = rest
         self.ordered = False
         self.fetched = False
@@ -435,6 +435,8 @@ class BoardSpeaker:
         self._known: tuple[float | None, frozenset[int]] = (None, frozenset())
         # How often something was taken back: what was asked for before doesn't begin.
         self._hushed = 0
+        # How often nobody heard a heart that was to come from here.
+        self._heartless = 0
 
     @property
     def settings(self) -> Settings:
@@ -553,6 +555,7 @@ class BoardSpeaker:
                 for player in self.players
             ],
             "muted": bool(settings.speakers) and settings.muted,
+            "heartless": self._heartless,
             "on": bool(here) and not settings.muted and not rests,
             "everything": settings.everything,
             # A voice for words, which the one of the page that leads is as well, and one
@@ -620,11 +623,49 @@ class BoardSpeaker:
         even: bool = True,
         voice_at: int = 0,
         gives_way: bool = False,
+        heart: int | None = None,
+    ) -> dict[str, Any]:
+        """Play a cue sheet, see _play. Each page takes for granted that the heart before a
+        dart that can win is in it, which is the sound with the number `heart`: where it isn't,
+        or nobody hears it, all of them are told, so that it beats there. One that somebody
+        took back is none that is missing."""
+        hushed = self._hushed
+        answer = await self._play(
+            voice,
+            sounds,
+            start_by=start_by,
+            language=language,
+            pack=pack,
+            even=even,
+            voice_at=voice_at,
+            gives_way=gives_way,
+        )
+        if heart is None or hushed != self._hushed:
+            return answer
+        if heart < 0 or not answer["played"] or heart in answer["missing"]:
+            self._heartless += 1
+            self.tell()
+        return answer
+
+    async def _play(
+        self,
+        voice: list[dict[str, Any]],
+        sounds: list[dict[str, Any]],
+        *,
+        start_by: int,
+        language: str,
+        pack: str | None,
+        even: bool,
+        voice_at: int,
+        gives_way: bool,
     ) -> dict[str, Any]:
         """Play a cue sheet, or leave it out as a whole where it can't begin in time.
 
         A part of the voice is the `file` of a pack or `text`, with the silence after it
-        (`rest_after`), and the first one begins at `voice_at`. A sound is a `file` of the
+        (`rest_after`), and the first one begins at `voice_at`. One with a `by` begins words
+        of their own, up to the next such part: where they aren't over so many milliseconds
+        after the first one could begin, they are left out as a whole with all that follow,
+        and the answer has under `kept` how many parts it says. A sound is a `file` of the
         media folder or one that a page `brought`, and begins `at` a millisecond or so many
         `after` a part of the voice, counted from 1; one that `lasts` has faded out by
         then. Both have a `volume` of up to 1. A part that can't be had is left out. So is
@@ -647,19 +688,32 @@ class BoardSpeaker:
                 )
         except TimeoutError:
             return {"played": False, "why": "late"}
-        if not any(part.samples for part in said) and not any(behind):
+        kept = in_time(said, [asked.get("by") for asked in voice], voice_at)
+        said = said[:kept]
+        # What sounds behind words goes with them.
+        there = [one for one in behind if one and (one.after or 0) <= kept]
+        if not any(part.samples for part in said) and not there:
             return {"played": False, "why": "silent"}
         players = [player for player in self.players if player.here]
         if not players:
             return {"played": False, "why": "off"}
         lead = 0 if all(player.announces for player in players) else _LEAD
-        there = [one for one in behind if one]
         mix = await self.hass.async_add_executor_job(mixed, said, there, lead, voice_at)
-        answer = await self._begin(
-            players, mix, until, _SILENT, hushed, gives_way=gives_way
-        )
+        # A score of another board is no later for the house rules of this one, either,
+        # unless they are said while the band or the crowd plays on.
+        first = next((at for at, one in enumerate(voice[:kept]) if "by" in one), None)
+        words = mix.spoken if first is None else mix.said[first - 1] if first else 0
+        alone = gives_way or mix.length <= mix.spoken
+        rest = mix.length - words if alone else 0
+        answer = await self._begin(players, mix, until, _SILENT, hushed, rest=rest)
+        if not answer["played"]:
+            return answer
         missing = [index for index, one in enumerate(behind) if one is None]
-        return {**answer, "missing": missing} if answer["played"] else answer
+        return {
+            **answer,
+            "missing": missing,
+            **({"kept": kept} if kept < len(voice) else {}),
+        }
 
     async def _gathered(
         self,
@@ -726,10 +780,11 @@ class BoardSpeaker:
         silent: float,
         hushed: int,
         *,
-        gives_way: bool = False,
+        rest: int = 0,
     ) -> dict[str, Any]:
         """Take the players once they are free, and order the sound from each of them,
-        unless somebody took it back meanwhile."""
+        unless somebody took it back meanwhile. Another board can have them for the `rest`
+        of it, in milliseconds."""
         loop = self.hass.loop
         taken: list[Player] = []
         try:
@@ -756,8 +811,7 @@ class BoardSpeaker:
                 own = self.delay(player)
                 # The one that takes longest begins, and all of them are heard together.
                 ends = loop.time() + (delay + mix.length) / 1000
-                rest = (mix.length - mix.spoken) / 1000 if gives_way else 0
-                play = Play(self, sound, ends, rest)
+                play = Play(self, sound, ends, rest / 1000)
                 player.begin(play, own, (delay - own) / 1000, volume)
                 if not player.announces:
                     player.borrowed.rest(ends - loop.time() + silent)

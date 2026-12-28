@@ -793,19 +793,20 @@ class BoardGames:
         }
 
     def changed(
-        self, events: list[Event], now: datetime, *, next_match: bool = False
+        self, events: list[Event], now: datetime, *, keeps_undo: bool = False
     ) -> list[Event]:
         """A change of the session or the game, made in Home Assistant: the
         events it brings, with the personal bests they set. A change cannot
-        be undone visit by visit, but for the next match of a tournament, see
-        _next_match."""
+        be undone visit by visit, but keeps the visits before it where nobody at
+        the board has changed the game: the next match of a tournament, see
+        _next_match, and another name of the bot, which made room for a player."""
         recorded = self._recorded(events, now)
         idle = any(
             kind == "session_ended" and attributes.get("reason") == "idle"
             for kind, attributes in events
         )
         self.plans.day = now.date()
-        if not next_match:
+        if not keeps_undo:
             self._undo.clear()
         self.revision += 1
         return recorded + self._game_events(now, idle=idle)
@@ -1401,7 +1402,7 @@ class BoardGames:
         bot.wanted = None
         for seat in practice.seats_taken:
             # Whoever plays is back.
-            practice.evening.leaves(seat.name or "", gone=False)
+            practice.evening.leaves(seat, gone=False)
 
     @property
     def match_on(self) -> bool:
@@ -1433,8 +1434,8 @@ class BoardGames:
             raise ActionRefused("team_player_leaves")
         if not practice.leaves_enough(seat):
             raise ActionRefused("last_two_players", name=name.strip())
+        practice.evening.leaves(practice.seated(seat))
         events = practice.leave(seat)
-        practice.evening.leaves(name)
         if practice.match_started is None:
             # Those who stay may still walk on.
             practice.facts.open(now)

@@ -101,7 +101,7 @@ Each make has a module of its own in `custom_components/homedarts/bluetooth_boar
 
 - **Granboard:** a few ASCII characters per hit, the line and the pin of the switch under the bed, such as `3.4@`, and `BTN@` for the button, as the MIT-licensed apps [gran-app](https://github.com/sobassy/gran-app) by sobassy and [granboard-app](https://github.com/bastiennoel93/granboard-app) by bastiennoel93 read them. The lights of the board's ring stay off for now: no app documents how to set them reliably.
 - **Unicorn Smartboard:** two bytes per hit, the number as the board counts it and the ring, as the [kcapp](https://github.com/kcapp/smartboard) project documents them; [pydarts](https://github.com/sufio/pydarts) reads them alike.
-- **DARTSLIVE Home:** five bytes per hit with a code for each bed, as [dartboard-connector](https://github.com/minimalcorp/dartboard-connector) by minimalcorp and [dartslive-scorer](https://github.com/drfletcher2k/dartslive-scorer) by drfletcher2k read them.
+- **DARTSLIVE Home:** five bytes per hit with a code for each bed, as [dartboard-connector](https://github.com/minimalcorp/dartboard-connector) by minimalcorp and dartslive-scorer by drfletcher2k, which has gone from GitHub since, read them.
 - **Boards of Smartness:** one byte per hit, with the codes of the DARTSLIVE Home, as [online-dart](https://github.com/GittiMcHub/online-dart) by GittiMcHub documents them.
 - **Boards of SDBplay:** ten bytes per hit with a checksum, as [dartpunk](https://github.com/aassif/dartpunk) by aassif and [smart-dartboard](https://github.com/gamma/smart-dartboard) by gamma read them.
 

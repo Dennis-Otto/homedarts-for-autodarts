@@ -9,7 +9,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 
 from custom_components.homedarts.calls import phrases
-from custom_components.homedarts.elevenlabs import async_rate
+from custom_components.homedarts.elevenlabs import TOOK, async_rate
 from custom_components.homedarts.engines import async_purse, async_say
 from custom_components.homedarts.moods import Feeling
 from custom_components.homedarts.pack_files import Voice
@@ -192,9 +192,12 @@ async def test_a_price_that_came_with_a_question_stays_known(
     assert await async_rate(hass, ELEVEN, "b1") == 2
     assert await shown() == (1, False)
     asked = answers(client, told("b1", 3))
-    assert (await record(hass, page, voice=VOICE, budget=allows(90_000)))["state"] == (
-        "done"
-    )
+    # The first tap hears the price, and costs nothing yet.
+    what = {"voice": VOICE, "budget": allows(90_000)}
+    refused = await ask(page, "record_voice", language="de", **what)
+    assert "Sieh dir den neuen Preis an" in refused["error"]["message"]
+    assert (await spent(hass), client.asked) == (0, [])
+    assert (await record(hass, page, **what))["state"] == "done"
     assert set(asked) == {"b1"}
     asked.clear()
     assert await shown() == (3, True)
@@ -398,8 +401,9 @@ async def test_the_settings_say_why_a_voice_without_a_price_pauses(
     page = await hass_ws_client(hass)
     keeps(client)
     answers(client)
+    client.heads = lambda text: {}
     end = await record(hass, page, voice=VOICE, budget=allows(900, grows=grows))
-    assert end["state"] == "paused" and await spent(hass) < 900 - 50
+    assert end["state"] == "paused" and await spent(hass) <= 900
     text = (await phrases(hass, "de"))[
         "voice_pack_no_price_later" if grows else "voice_pack_no_price"
     ]
@@ -434,6 +438,9 @@ async def test_a_voice_without_a_price_leaves_a_guest_the_room_of_a_dear_one(
     room = 2 * ONE_NAME
     assert [await bots(room - 1), await bots(room)] == [False, True]
     keeps(client)
+    # Its answers have told what it costs, and a restart forgets that.
+    assert [await bots(room - 1), await bots(room)] == [False, True]
+    del hass.data[TOOK]
     assert [await bots(10 * room - 1), await bots(10 * room)] == [False, True]
 
 

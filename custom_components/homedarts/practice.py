@@ -1693,13 +1693,13 @@ class PracticeGame:
             for index, player in enumerate(self.players)
         ]
 
-    def _seat(self, index: int) -> dict[str, Any]:
+    def _seat(self, index: int, shown: int | None = None) -> dict[str, Any]:
         """The team of a seat, whether the bot sits there and the number of a guest,
         where that applies."""
         seat: dict[str, Any] = {"team": index % 2 + 1} if self._teamed() else {}
         if index == self.bot_seat:
             seat.update(self._bot_mark())
-        return {**seat, **self._guest(index)}
+        return {**seat, **self._guest(index, shown)}
 
     def number_of(self, index: int) -> int:
         """The number that a player without a name is called by, on the scoreboard and by
@@ -1707,11 +1707,12 @@ class PracticeGame:
         the seats moved up."""
         return self._places[index]
 
-    def _guest(self, index: int) -> dict[str, int]:
-        """This number, where it isn't the one of the seat."""
-        number = self.number_of(index)
+    def _guest(self, index: int, shown: int | None = None) -> dict[str, int]:
+        """This number, where it isn't the one of the seat, or of the place in which the
+        player is `shown`."""
+        number, place = self.number_of(index), index if shown is None else shown
         nameless = self._name(index) is None and index != self.bot_seat
-        return {"place": number} if nameless and number != index + 1 else {}
+        return {"place": number} if nameless and number != place + 1 else {}
 
     def _won(
         self, winner: int, leg: dict[str, Any], won_match: dict[str, Any]
@@ -2310,16 +2311,18 @@ class PracticeGame:
             entries.append(entry)
         return entries
 
-    def _match_entries(self) -> list[dict[str, Any]]:
-        """Every player's result of the match that just ended, for the history."""
+    def _match_entries(self, seats: list[int]) -> list[dict[str, Any]]:
+        """The results of the players in these seats in the match that just ended, for
+        the history."""
         entries = []
-        for index, player in enumerate(self.players):
+        for place, index in enumerate(seats):
+            player = self.players[index]
             entry: dict[str, Any] = {
                 "name": self._name(index),
                 "legs": player.legs,
                 "sets": player.sets,
                 "match_legs": player.match_legs,
-                **self._seat(index),
+                **self._seat(index, place),
                 **self.mode.match_entry(index, player),
             }
             entries.append(entry)
@@ -2360,13 +2363,15 @@ class PracticeGame:
             # The summary of an X01 or Cricket match goes with it into the
             # history, which keeps it; party games sum up nothing to look at again.
             kept = isinstance(self.mode, X01Mode | CricketMode)
+            # Whoever has gone home from Killer has no match, as in every other game.
+            stayed = [at for at in range(len(self.players)) if at not in self.gone]
             self.profiles.match(
                 self.mode.kind,
-                self._match_entries(),
-                self.current,
+                self._match_entries(stayed),
+                stayed.index(self.current),
                 self.legs_to_win,
                 self.sets_to_win,
-                side,
+                [stayed.index(at) for at in side],
                 self.match_started,
                 now=now,
                 rated=self._rated(),
@@ -2565,6 +2570,8 @@ class PracticeGame:
         self.evening.dress_again(dresses, now)
         self.evening.give_again(given)
         self.nicknames.go_on(nicknames)
+        # The name that the bot had then may be that of a player by now.
+        self.bot_makes_room()
         self.resume_visit(checkpoint, visit, positions, now)
 
     def stored_visit(self) -> dict[str, Any]:

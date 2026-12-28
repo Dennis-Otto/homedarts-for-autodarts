@@ -27,6 +27,7 @@ from .const import DOMAIN
 from .elevenlabs import (
     DEAR,
     DEFAULTS_END,
+    NoSoundError,
     OddClientError,
     Said,
     added,
@@ -41,9 +42,12 @@ from .elevenlabs import (
     has_spoken,
     heard,
     is_over,
+    is_priced,
     last_day,
     needs_plan,
+    note_cost,
     price_of,
+    rate_of,
     switched_off,
 )
 from .moods import (
@@ -81,6 +85,13 @@ _OUT_OF_REACH = (
     httpx.TransportError,
     aiohttp.ClientConnectionError,
     aiohttp.ClientPayloadError,
+)
+# Of these, the ones without a connection: nobody has heard the question, so it cost nothing.
+_UNHEARD = (
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.PoolTimeout,
+    aiohttp.ClientConnectorError,
 )
 # The engines that make something of drawn words, such as "one hundred and eeeighty".
 _ACTORS = {GEMINI, ELEVENLABS}
@@ -294,19 +305,32 @@ def elevenlabs_purse(
 
     async def look() -> Terms:
         rate: float | None = 1
+        named: float | None = 1
         if voice is None:
             account = await async_account(hass, engine)
         else:
             account, rate = await asyncio.gather(
                 async_account(hass, engine), async_rate(hass, engine, voice.voice)
             )
+            named = rate
+            if rate is not None or is_priced(hass, voice):
+                # By its answers it may cost more than anybody tells.
+                rate = rate_of(hass, engine, voice.voice)
         price = price_of(account, model)
         # A voice of which nobody tells anything is a dear one: without a voice or a model,
         # Home Assistant speaks, which doesn't say what a sentence has cost.
         least = price if rate is None else None
         cost = price * (DEAR if rate is None else rate)
         told = rate is not None and not account.guessed
-        return Terms(cost, account.resets, account.left, least, told, account.limit)
+        return Terms(
+            cost,
+            account.resets,
+            account.left,
+            least,
+            told,
+            account.limit,
+            None if named is None else price * named,
+        )
 
     return Purse(hass, engine, look, cap)
 
@@ -378,14 +402,22 @@ async def _async_paid(
         cost = said.cost
     except HomeAssistantError as err:
         cost = cost_of(err)
+        if cost is None and any(isinstance(one, _UNHEARD) for one in causes(err)):
+            cost = 0
         if isinstance(err, VoiceRefusedError):
             if cost is None:
                 cost = min(receipt.characters, len(words))
             await books(hass).async_note(spoken, recipe.model, err.refusal)
             _rest(hass, spoken).asked = hass.loop.time()
+        if cost is None:
+            # It counts for the limit, as it may have cost everything. But nobody can tell, so
+            # what somebody has said yes to still comes to its end.
+            purse.cost -= receipt.shown
         raise
     finally:
         await purse.async_settle(receipt, cost)
+    if cost is not None:
+        note_cost(hass, voice, recipe.model, len(words), cost)
     await books(hass).async_note(spoken, recipe.model, None)
     has_spoken(hass, voice.engine, voice.voice)
     return said[:2]
@@ -492,11 +524,14 @@ async def _async_say(engine: str, ask: Speak) -> Said:
         if (told := explained(err)) is err:
             raise
         raise told from err
+    # It counts all the same, as it has said.
     if not audio:
-        raise HomeAssistantError(f"{engine} gave an empty sound")
+        error = HomeAssistantError(f"{engine} gave an empty sound")
+        raise error from NoSoundError(cost)
     suffix = f".{extension.lower()}"
     if suffix not in AUDIO_TYPES:
-        raise HomeAssistantError(f"{engine} speaks {extension}, not mp3")
+        error = HomeAssistantError(f"{engine} speaks {extension}, not mp3")
+        raise error from NoSoundError(cost)
     return Said(suffix, audio, cost)
 
 

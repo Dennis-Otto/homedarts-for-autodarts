@@ -548,7 +548,7 @@ def speaks(made: BoardGames, now) -> list[tuple[dict, float]]:
 
 def goes_on(made: BoardGames, now) -> None:
     made.next_tournament_match(now)
-    made.changed([], now, next_match=True)
+    made.changed([], now, keeps_undo=True)
 
 
 def said_before(made: BoardGames) -> list[dict]:

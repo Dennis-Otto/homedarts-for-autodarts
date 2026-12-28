@@ -190,6 +190,20 @@ def _evened(voice: Sequence[Voice]) -> list[float]:
     ]
 
 
+def in_time(voice: Sequence[Voice], by: Sequence[int | None], voice_at: int = 0) -> int:
+    """How many parts of the voice can be said: one with a `by` begins words that go up to
+    the next such part, and they and all that follow are left out where they aren't over by
+    then, in milliseconds."""
+    begins = [(index, most) for index, most in enumerate(by) if most is not None]
+    ends = [index for index, _ in begins[1:]] + [len(voice)]
+    for (index, most), end in zip(begins, ends, strict=False):
+        rests = sum(part.rest for part in voice[: end - 1])
+        said = sum(milliseconds(len(part.samples)) for part in voice[:end])
+        if voice_at + rests + said > most:
+            return index
+    return len(voice)
+
+
 def mixed(
     voice: Sequence[Voice], sounds: Iterable[Behind], lead: int = 0, voice_at: int = 0
 ) -> Mix:

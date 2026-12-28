@@ -209,18 +209,23 @@ class Names:
         return self.but(sounds.keys() - named.keys())
 
     def without(self, sounds: Mapping[str, object], mark: Mark | None) -> Names:
-        """Those that have no sound yet, or one that says the name otherwise, by what was
-        recorded into each file. A pack of an earlier release doesn't know that: there, a
-        name was said as it is written."""
+        """Those that have no sound yet, or one that says the name otherwise or with another
+        model, by what was recorded into each file. A pack of an earlier release doesn't know
+        that: there, a name was said as it is written."""
         named = (mark and mark.names) or {}
         heard = mark.spoken if mark else {}
 
+        def before(call: Call) -> bool:
+            return mark is not None and mark.is_from_before(call.file)
+
         def new(key: str, call: Call) -> bool:
             said = heard[call.file].say if call.file in heard else key
-            return key not in sounds or said.lower() != call.text.lower()
+            other = said.lower() != call.text.lower()
+            return other or key not in sounds or before(call)
 
         def again(call: Call) -> bool:
-            return call.file in heard and heard[call.file].say in UNSAID
+            unsaid = call.file in heard and heard[call.file].say in UNSAID
+            return unsaid or before(call)
 
         ours = self.ours(sounds, named).says
         lacks = {key: call for key, call in ours.items() if new(key, call)}
@@ -236,7 +241,7 @@ class Names:
     @property
     def new(self) -> Names:
         """Those of players whose plain name is among them: nobody has said it yet, or
-        somebody wants it said otherwise. What another feeling of the voice asks for `again`
+        somebody wants it said otherwise. What another feeling or model asks for `again`
         is no new name, and waits for whoever chose that; and one that the bot may have one
         day is new only once it plays, and until then waits for whoever wants them all. What
         broke off after the plain name goes on, as nobody would tap for the rest of it."""

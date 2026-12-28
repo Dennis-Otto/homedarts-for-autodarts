@@ -1067,9 +1067,12 @@ class Evening:
         if table.called is None:
             self.meet_bot()
         elif name != table.called:
-            # Who has the name first: a player at a board, and anybody known here only
-            # where nobody chose it for the bot.
-            if plain(table.called) not in (self.seated if table.wished else self.taken):
+            # Who has the name first: a player at a board, and anybody known here, or who had
+            # a seat this evening, only where nobody chose it for the bot.
+            boards = (self, self.beside) if self.beside else (self,)
+            lately = {plain(name) for one in boards for name in one.had_seats}
+            first = self.seated if table.wished else self.taken | lately
+            if plain(table.called) not in first:
                 self.differ("name of the bot", table.called, name)
             table.called, table.wished = name, False
             self.ledger.bots.append(name)
