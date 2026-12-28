@@ -27,6 +27,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from . import ceremony, host
+from .board import bounced_off
 from .ceremony import Step, Tour
 from .clock import GONE, Clock
 from .doubles import ANY_DOUBLE
@@ -40,7 +41,7 @@ from .sayings import CALLS, CHEEK, CLOSE, OFF, Scene, Settings
 from .scoring import BULL_25_50, score
 from .sports import level_of
 from .training import hit_key
-from .tricks import Seen
+from .tricks import ASIDE, COBWEBS, LAST_PLACE, Seen
 
 if TYPE_CHECKING:
     from .practice import PracticeGame
@@ -96,6 +97,9 @@ OF_A_SAYING = ("seat", "moment", "teases", "say", "other")
 BOT_FACTS = ("bot_pace", "bot_closer")
 # The seconds between the darts of the bot from which on it dawdles.
 DAWDLES = 4
+
+# From so many players on, there is an award for the last one.
+PODIUM = 3
 
 # What a best says of itself.
 OF_A_BEST = ("record", "value", "previous", "previous_name")
@@ -333,9 +337,13 @@ class Moments:
             for entry in before
             if entry["type"] == "personal_best" or _is_rule_of_best(entry)
         ]
-        # Before the darts came what was said to whoever took too long, and what began the
+        # Before the darts came what was told of whoever took too long, and what began the
         # match.
-        told[:0] = [entry for entry in before if entry.get("moment") in EARLY]
+        told[:0] = [
+            entry
+            for entry in before
+            if entry.get("moment") in EARLY or entry.get("trick") == COBWEBS
+        ]
         earlier = [entry for entry in self.told if entry["visit"] != visit]
         self._keep(earlier, told)
 
@@ -783,6 +791,7 @@ class Teller(Moments):
             facts = self._rules_of_the_round(ended, facts)
             facts += self._of_the_round(scene, facts, ended.visit)
         facts += self._between(facts, ended, now)
+        facts += self._last_place(facts, ended)
         self.tell(ended.visit, ended.seat, facts, ended.darts, now, offset=ended.offset)
         # Complete before its darts were pulled, or the end of a leg.
         whole = any(
@@ -812,7 +821,14 @@ class Teller(Moments):
             [evening.known(seat) for seat in match.seats_taken],
         )
         if ended.seen:
-            trick = next((fact.details for fact in facts if fact.kind == "trick"), None)
+            trick = next(
+                (
+                    fact.details
+                    for fact in facts
+                    if fact.kind == "trick" and fact.details["trick"] not in ASIDE
+                ),
+                None,
+            )
             match.tricks.book(ended.seen, trick, len(ended.sets), *shares)
         if match.stakes_of(match.current) == "match":
             # What the visit changed for the others made the next dart one for the match.
@@ -824,6 +840,25 @@ class Teller(Moments):
             if not self._waits or evening.honoured is None:
                 self.crowned, self._waits = None, False
         return self._tricks(last)
+
+    @only_talks(list)
+    def _last_place(self, facts: list[Fact], ended: Ended) -> list[Fact]:
+        """The award for the last one of a match that is won, from three players on: not
+        where two share that place, and neither for the bot nor for whoever hears only the
+        nice sayings."""
+        match, order = self._match, self._match.mode.order()
+        won = next((fact for fact in facts if fact.kind == "match_won"), None)
+        if won is None or match._teamed() or len(order) < PODIUM:
+            return []
+        last = [seat for seat, one in enumerate(order) if one == min(order)]
+        seat = match.seated(last[0])
+        if len(last) > 1 or seat.bot or match.sayings.settings.spares(seat.name):
+            return []
+        evening = match.evening
+        told = match.tricks.aside(
+            LAST_PLACE, ended.visit, evening.of(seat), evening.together, len(order)
+        )
+        return [Fact("trick", {"seat": last[0] + 1, **told})]
 
     def _rest(self, now: datetime) -> None:
         """From now on nobody plays, and what the host says after a match is due."""
@@ -942,7 +977,7 @@ class Teller(Moments):
             count = None if match.over else match.mode.count(ended)
         if count is None:
             return [], None, None
-        seen = scene = None
+        seen = scene = gap = None
         facts = [
             Fact("dart", {"bed": hit_key(dart), "points": self._points(dart)}, at)
             for at, dart in enumerate(thrown, 1)
@@ -959,6 +994,7 @@ class Teller(Moments):
                 seen = self._seen(visit, count, at)
                 if seen and (trick := match.tricks.of(seen)):
                     facts.append(Fact("trick", trick, count.done, whole=True))
+                gap = seen if trick is None else None
                 if seen and (warms := heat(seen, trick)):
                     visit.details["heat"] = warms
         if count.leg:
@@ -979,6 +1015,8 @@ class Teller(Moments):
             if not _speaks(rules):
                 facts += self._say(scene, count.done)
             facts += rules
+        if gap and not _speaks(facts) and (trick := match.tricks.filler(gap)):
+            facts.append(Fact("trick", trick, count.done, whole=True))
         return facts, seen, scene
 
     # -- the sayings, see sayings.py ---------------------------------------------
@@ -1416,6 +1454,7 @@ class Teller(Moments):
         chance = match.sayings.luck(match.visit_id).random()
         if chance >= CALLS[settings.pace]:
             return False
+        webs = moment != "wait_more" and self._cobwebs(now)
         facts = self._speak(moment, seat, now, None)
         for fact in facts:
             self._add(fact.details, now)
@@ -1423,10 +1462,24 @@ class Teller(Moments):
             share = match.evening.of(match.seated(match.current))
             share.came_to(moment)
             clock.rest(share)
-        return bool(facts)
+        return bool(facts) or webs
+
+    @only_talks(bool)
+    def _cobwebs(self, now: datetime) -> bool:
+        """The dart in the hand of whoever takes that long gathers cobwebs; whether they
+        were told. Not for somebody who hears only the nice sayings."""
+        match, seat = self._match, self._match.seated(self._match.current)
+        if match.sayings.settings.spares(seat.name):
+            return False
+        share, together = match.evening.of(seat), match.evening.together
+        told = match.tricks.aside(COBWEBS, match.visit_id, share, together, None)
+        self._add({"type": "trick", "seat": match.current + 1, **told}, now)
+        # Also where he keeps quiet, they come only once in a while.
+        self.clock.rest(share)
+        return True
 
     def _add(self, told: dict[str, Any], now: datetime) -> None:
-        """A saying that no dart brought, before the first one of the visit."""
+        """A saying or a trick that no dart brought, before the first one of the visit."""
         entry = {
             "id": self._next(now),
             "visit": self._match.visit_id,
@@ -1978,6 +2031,11 @@ class Teller(Moments):
             worth=count.worth,
             bot=match.bot_up,
             effects=count.effects,
+            fell=any(
+                bounced_off(dart, match._position(at))
+                for at, dart in enumerate(match._thrown())
+            ),
+            nice=match.sayings.settings.spares(match.seated(seat).name),
             won=count.leg is not None,
             fever=match.evening.party.hot == match.visit_id,
             darts=match.players[seat].match_darts,

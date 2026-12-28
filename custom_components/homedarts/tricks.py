@@ -22,6 +22,10 @@ of it.
 - Nobody is teased three times in a row, whatever they want to see: where nothing else
   fits, they are comforted, and a first time waits for its next visit.
 
+- Some only fill a gap, see `Trick.fills`: they come where a visit has no other trick and
+  the caller says nothing of it either, so that nobody sees more, but something almost
+  every time.
+
 The chance is thrown here, once for each visit, so every screen shows the same, and an
 undo, a correction or a restart can't throw it again. What came before is remembered for
 the evening, see evening.py.
@@ -94,6 +98,19 @@ MISSED_HOLE = 5
 # Three darts that hug, and a dart that all but hit, in millimetres.
 TIGHT_MM = 20
 WIRE_MM = 3
+# Whoever is ahead of everybody by so many of the own visits, of so many points at least,
+# can lie in the sun for a while.
+FAR_AHEAD, A_VISIT = 3, 20
+# A round in which nobody has more points than these is one to sleep through.
+SLEEPY = 26
+# The ones of a match that bring a stamp card, and then these again with every ten.
+STAMPS = (3, 6, 10)
+# A dart so many numbers from where it was to go was meant exactly so. Whoever hits the 19
+# did mean it: many throw at it in place of the 20.
+FAR_OFF, ALSO_WANTED = 5, 19
+# Points for which somebody claps because it has to be: fewer are no reason, and more are
+# a real one.
+CLAPS = range(6, 27)
 
 
 class Rolls(NamedTuple):
@@ -135,6 +152,12 @@ class Story(Kept):
     # Killer: visits in a row that began with the last life, and who took the last one.
     last_life: int = 0
     grudge: int = 0
+    # The ones that the player hit without wanting them, and the darts beside the board.
+    ones: int = 0
+    wall: int = 0
+    # The visits in this leg, and what the last one was worth, see Seen.brought.
+    turns: int = 0
+    brought: int = 0
     # How often each trick came, and the version that came last.
     told: dict[str, int] = field(default_factory=dict)
     dice: dict[str, float] = field(default_factory=dict)
@@ -230,6 +253,14 @@ class Seen:
     lives: int | None = None
     goal: int | None = None
     lacked: int | None = None
+    # The score that somebody else has as well now, where the points say that.
+    tied: int | None = None
+    # A dart of the visit didn't stay in the board.
+    fell: bool = False
+    # Whoever threw hears only the nice sayings: nothing new teases them.
+    nice: bool = False
+    # What the visits of all the others in this round were worth, where this one ends it.
+    others: list[int] = field(default_factory=list)
     # The darts of the player in the match before the visit.
     darts: int = 0
     # What the match and the evening brought the player before, and the points of the
@@ -403,6 +434,92 @@ class Seen:
         return beside[0] if len(beside) >= 2 else None
 
     @cached_property
+    def wanted(self) -> list[int | None]:
+        """The number that each dart was thrown at; None where nobody knows it. Where only
+        the points count, everybody throws at the 20, unless a finish is near."""
+        usual = 20 if self.sums else None
+        numbers = [usual if aimed is None else _number_of(aimed) for aimed in self.aims]
+        return numbers if self.known else [None] * len(self.beds)
+
+    @cached_property
+    def ones(self) -> int:
+        """The ones of the visit that nobody wanted."""
+        pairs = zip(self.numbers, self.wanted, strict=False)
+        return sum(number == 1 != wanted for number, wanted in pairs)
+
+    @cached_property
+    def stamps(self) -> int | None:
+        """The ones that the player has hit in the match, where the visit had one that
+        brings the stamp card."""
+        before, now = self.own.ones, self.own.ones + self.ones
+        full = range(10 * (before // 10), now + 1, 10)
+        due = any(before < ten + few <= now for ten in full for few in STAMPS)
+        return now if due else None
+
+    @cached_property
+    def misses(self) -> int:
+        """The darts of the visit beside the board, where all three are known."""
+        return self.known.count("MISS")
+
+    @cached_property
+    def wall(self) -> int:
+        """The darts beside the board in the match, with those of the visit."""
+        return self.own.wall + self.misses
+
+    @cached_property
+    def brought(self) -> int:
+        """What the visit was worth in its game, nothing where it went wrong."""
+        if self.wrong or self.worth is None:
+            return 0
+        return self.points if self.sums else self.worth.value
+
+    @cached_property
+    def asleep(self) -> bool:
+        """The visit ends a round in which nobody brought much."""
+        most = SLEEPY if self.sums else 0
+        return bool(self.others) and max(self.brought, *self.others) <= most
+
+    @cached_property
+    def loudest(self) -> int | None:
+        """The most points of such a round, where the game is played for points."""
+        return max(self.brought, *self.others) if self.sums and self.asleep else None
+
+    @cached_property
+    def far_ahead(self) -> bool:
+        """So far ahead of everybody that a player could lie in the sun."""
+        lead = FAR_AHEAD * max(A_VISIT, self.own.average)
+        return bool(self.own.visits) and not self.wrong and (self.ahead or 0) >= lead
+
+    @cached_property
+    def off(self) -> list[int]:
+        """How far each dart in a number is from the one that it was thrown at."""
+        return [
+            _apart(number, wanted)
+            for number, wanted in zip(self.numbers, self.wanted, strict=False)
+            if wanted and number not in (0, BULL, ALSO_WANTED)
+        ]
+
+    @cached_property
+    def lucky(self) -> bool:
+        """A double or triple that nobody threw at, and that counts."""
+        return not self.wrong and any(
+            ring > 1 and wanted and number not in (wanted, BULL)
+            for number, ring, wanted in zip(
+                self.numbers, self.rings, self.wanted, strict=False
+            )
+        )
+
+    @property
+    def fell_from(self) -> int:
+        """The points of the visit before."""
+        return self.own.before
+
+    @cached_property
+    def house(self) -> int | None:
+        """The number of the double that the first dart at one was thrown at."""
+        return _number_of(self.aims[self.at_doubles[0]]) if self.at_doubles else None
+
+    @cached_property
     def tries(self) -> int:
         """How many darts were thrown at a double that ends the leg, also of a visit with
         fewer than three."""
@@ -478,6 +595,8 @@ class Trick(NamedTuple):
     about: str | None = None
     # Nobody tells of it: people find it.
     secret: bool = False
+    # It fills a gap: it comes only where a visit has no other trick and no saying.
+    fills: bool = False
 
 
 TRICKS: dict[str, Trick] = {
@@ -614,7 +733,12 @@ TRICKS: dict[str, Trick] = {
     ),
     "lonely_one": Trick(2, FAIL, lambda v: v.fair and 0 < v.points <= 5),
     "wrong_door": Trick(1, FAIL, lambda v: v.door is not None, about="door"),
-    "crash": Trick(2, FAIL, lambda v: v.fair and v.points <= 20 and v.own.before >= 80),
+    "crash": Trick(
+        2,
+        FAIL,
+        lambda v: v.fair and v.points <= 20 and v.own.before >= 80,
+        about="fell_from",
+    ),
     "first_dart_bust": Trick(
         2, FAIL, lambda v: v.bust and len(v.beds) == 1 and v.beds != [None]
     ),
@@ -626,6 +750,7 @@ TRICKS: dict[str, Trick] = {
         2,
         FAIL,
         lambda v: len(v.at_doubles) == VISIT_DARTS and not v.bust and 2 not in v.rings,
+        about="house",
     ),
     "wire": Trick(2, FAIL, lambda v: v.wire),
     "bogey": Trick(
@@ -633,6 +758,34 @@ TRICKS: dict[str, Trick] = {
         FAIL,
         lambda v: v.double_out and v.left in BOGEYS and v.start != v.left,
         about="left",
+    ),
+    "fallen_dart": Trick(3, FUNNY, lambda v: v.fell),
+    "bonus_card": Trick(
+        2, FAIL, lambda v: v.stamps is not None and not v.nice, about="stamps"
+    ),
+    "snoring_board": Trick(2, FAIL, lambda v: v.asleep and not v.nice, about="loudest"),
+    "duel": Trick(
+        2, FUNNY, lambda v: v.tied is not None and v.brought > 0, about="tied"
+    ),
+    # Where nothing else would come.
+    "deck_chair": Trick(1, FUNNY, lambda v: v.far_ahead, about="ahead", fills=True),
+    "polite_applause": Trick(
+        1,
+        FAIL,
+        lambda v: v.fair and v.points in CLAPS and not v.nice,
+        about="points",
+        fills=True,
+    ),
+    "run_up": Trick(1, FAIL, lambda v: v.misses == 2 and not v.nice, fills=True),
+    "lucky_dart": Trick(1, CHEER, lambda v: v.lucky, fills=True),
+    "wall_ball": Trick(
+        1, FAIL, lambda v: v.misses == 1 and not v.nice, about="wall", fills=True
+    ),
+    "on_purpose": Trick(
+        1,
+        FAIL,
+        lambda v: max(v.off, default=0) >= FAR_OFF and not v.nice,
+        fills=True,
     ),
     # One game each.
     "white_horse": Trick(
@@ -709,11 +862,17 @@ TRICKS: dict[str, Trick] = {
     "night_owl": Trick(3, FUNNY, lambda v: v.past_midnight, secret=True),
     # No visit is one: it comes in the fever alone, see Tricks.of.
     "gold_rush": Trick(1, FUNNY, lambda v: False),
+    # Nor are these, see Tricks.aside: for whoever takes long with a dart, and for the last
+    # one of a match.
+    "cobwebs": Trick(2, FAIL, lambda v: False),
+    "last_place": Trick(3, FAIL, lambda v: False, about="place"),
 }
 
 
 # The one that a visit in the fever of a party brings where it has no other one to laugh at.
 GOLD_RUSH = "gold_rush"
+# These come aside from the visits: nobody looks for them in one.
+COBWEBS, LAST_PLACE = ASIDE = ("cobwebs", "last_place")
 # The one that comes because it went wrong: neither a cheer nor teasing.
 COMFORT = "cheer_up"
 # These cheer about something else than what the darts of the visit brought.
@@ -723,9 +882,10 @@ ANYWAY = (COMFORT, "nine_lives")
 CLASSIC = "breakfast"
 
 
-def found(seen: Seen) -> list[str]:
+def found(seen: Seen, fills: bool = False) -> list[str]:
     """Every trick that a visit is, the rarest first; none where something greater
-    happened, and none for the bot, which needs no cheer."""
+    happened, and none for the bot, which needs no cheer. With `fills`, those that only
+    fill a gap, and otherwise the others."""
     if seen.great or seen.bot:
         return []
     unfit = set()
@@ -737,7 +897,9 @@ def found(seen: Seen) -> list[str]:
     names = [
         name
         for name, trick in TRICKS.items()
-        if trick.when(seen) and (trick.mood not in unfit or name in ANYWAY)
+        if trick.fills is fills
+        and trick.when(seen)
+        and (trick.mood not in unfit or name in ANYWAY)
     ]
     return sorted(names, key=lambda name: -TRICKS[name].rarity)
 
@@ -788,8 +950,19 @@ class Tricks:
             "rival": self.last_points
             if going and self.last_seat != seat.place + 1
             else -1,
+            "others": self._round(match, leg, seat) if going else [],
             "past_midnight": going and now.hour < MORNING and last.date() < now.date(),
         }
+
+    def _round(self, match: int, leg: int, seat: Seat) -> list[int]:
+        """What the visits of all the others in this round of the leg were worth, where the
+        player in this seat is the last one of it."""
+        own = self.story(match, seat.place + 1)
+        turns = own.turns if own.leg == leg else 0
+        others = [one for at, one in enumerate(self.stories) if at != seat.place]
+        if any(one.leg != leg or one.turns != turns + 1 for one in others):
+            return []
+        return [one.brought for one in others]
 
     @only_talks(nothing)
     def of(self, seen: Seen) -> dict[str, Any] | None:
@@ -803,6 +976,42 @@ class Tricks:
         if poor and not (seen.great or seen.bot or seen.wrong):
             trick = self._told(seen, GOLD_RUSH, PARTY, self.rolls(seen.visit))
         return trick and {**trick, "fever": True}
+
+    @only_talks(nothing)
+    def filler(self, seen: Seen) -> dict[str, Any] | None:
+        """The trick for a visit that has no other one, and of which the caller says
+        nothing, or None. For everybody the first time in an evening, and for a party."""
+        fits = found(seen, fills=True)
+        names = [name for name in fits if not self._enough(seen, name)]
+        if not names:
+            return None
+        rolls = self.rolls(seen.visit)
+        name = self._in_order(seen, names, random.Random(rolls.pick))[0]
+        level = PARTY if name in seen.together.came else NORMAL
+        return self._told(seen, name, level, rolls)
+
+    @only_talks(nothing)
+    def aside(
+        self, name: str, visit: int, own: Share, together: Share, value: int | None
+    ) -> dict[str, Any]:
+        """A trick that is none of a visit, for whoever takes long or has lost a match, as
+        its fact tells it. The evening knows of it at once."""
+        trick, rolls = TRICKS[name], self.rolls(visit)
+        told = {
+            "trick": name,
+            "mood": trick.mood,
+            "rarity": trick.rarity,
+            "level": PARTY if name == COBWEBS or name in together.came else NORMAL,
+            "first": name not in own.came,
+            "times": own.came.get(name, 0) + 1,
+            "times_all": together.came.get(name, 0) + 1,
+            "golden": False,
+            "dice": min(round(rolls.dice, 3), 0.999),
+            "value": value,
+        }
+        for one in (own, together):
+            one.came[name] = one.came.pop(name, 0) + 1
+        return told
 
     def _of(self, seen: Seen) -> dict[str, Any] | None:
         """The trick of a visit without a fever."""
@@ -967,6 +1176,10 @@ class Tricks:
         own.scored += scored
         own.best = max(own.best, scored)
         own.before, own.earlier = scored, own.before
+        own.ones += seen.ones
+        own.wall += seen.misses
+        own.brought = seen.brought
+        own.turns = own.turns + 1 if own.leg == seen.leg else 1
         own.weak = own.weak + 1 if weak else 0
         own.busts = own.busts + 1 if seen.bust else 0
         own.good = own.good + 1 if seen.good else 0

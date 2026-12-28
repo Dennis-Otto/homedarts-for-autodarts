@@ -22,6 +22,7 @@ from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.party_bot import goal
 from custom_components.homedarts.practice import DRILLS, GAME_OPTIONS, PracticeGame
 from custom_components.homedarts.tricks import (
+    ASIDE,
     CHEER,
     COMFORT,
     FAIL,
@@ -56,9 +57,12 @@ def no_tricks():
     """Here they come, unlike in all other tests."""
 
 
-def spot(bed: str) -> tuple[float, float]:
-    """Where a dart lands: the middle of its bed, or `D16@12.5,-140` in millimetres."""
+def spot(bed: str) -> tuple[float, float] | None:
+    """Where a dart lands: the middle of its bed, or `D16@12.5,-140` in millimetres. One
+    that bounced off is nowhere."""
     name, _, place = bed.partition("@")
+    if name == "BOUNCED":
+        return None
     if place:
         x, y = (float(value) for value in place.split(","))
     else:
@@ -185,6 +189,15 @@ CASES: dict[str, dict] = {
     "double_trouble": {"visits": ["MISS S20 MISS"], "starts": [40, 0, 0, 0]},
     "wire": {"visits": ["MISS@0,172 S1 S1"], "starts": [40, 0, 0, 0]},
     "bogey": {"visits": ["S20 S20 S1"], "starts": [210, 0, 0, 0]},
+    "fallen_dart": {"visits": ["S20 BOUNCED S5"]},
+    "bonus_card": {"visits": ["S1 S1 S5", "-", "S20 S5 S1"]},
+    "snoring_board": {"visits": ["S1 S5 S1", "S20 S5 S1", "S3 S5 S2"], "players": 3},
+    "snoring_board in Cricket": {"visits": ["S1 S1 S5", "S2 S3 S4"], "game": "cricket"},
+    "duel": {"visits": ["S20 S20 S20", "T20 MISS MISS"]},
+    "duel in Count Up": {
+        "visits": ["S20 S20 S20", "T20 MISS MISS"],
+        "game": "count_up",
+    },
     "white_horse": {"visits": ["T20 T19 T18"], "game": "cricket"},
     "closed_shop": {"visits": ["T20", "T20", "S20 S20 S20"], "game": "cricket"},
     "hole_in_one": {"visits": ["D1"], "game": "golf"},
@@ -214,6 +227,120 @@ CASES: dict[str, dict] = {
 def test_a_visit_is_the_trick(name):
     case = dict(CASES[name])
     assert name.split()[0] in found(seen(*case.pop("visits"), **case))
+
+
+# The same for those that only fill a gap.
+FILLS: dict[str, dict] = {
+    "deck_chair": {
+        "visits": ["S20 S5 S3", "S20 S3 S2", "S20 S2 S5"],
+        "starts": [301, 501, 0, 0],
+    },
+    "polite_applause": {"visits": ["S20 S1 MISS"]},
+    "run_up": {"visits": ["MISS S5 MISS"]},
+    "lucky_dart": {"visits": ["S20 T5 S1"]},
+    "wall_ball": {"visits": ["S20 S5 MISS"]},
+    "on_purpose": {"visits": ["S20 S3 S5"]},
+}
+
+
+@pytest.mark.parametrize("name", FILLS)
+def test_a_visit_has_something_that_fills_a_gap(name):
+    case = dict(FILLS[name])
+    visit = seen(*case.pop("visits"), **case)
+    assert name in found(visit, fills=True) and name not in found(visit)
+
+
+@pytest.mark.parametrize(
+    ("name", "visits", "case"),
+    [
+        # Too few points ahead, no visit to go by yet, and a bust is no holiday.
+        ("deck_chair", ["T20 S20 S5", "S20 S20 S20", "S20 S1 S5"], {}),
+        ("deck_chair", ["T20 S20 S5"], {}),
+        ("deck_chair", ["S2", "S1", "S20"], {"starts": [4, 501, 0, 0]}),
+        ("deck_chair", ["T20 S20 S5"], {"players": 1}),
+        ("polite_applause", ["S20 S5 S2"], {}),
+        ("polite_applause", ["S1 S1 S3"], {}),
+        ("polite_applause", ["S20"], {"starts": [15, 0, 0, 0]}),
+        ("run_up", ["MISS MISS MISS"], {}),
+        ("run_up", ["=26"], {}),
+        ("lucky_dart", ["T20 S5 S1"], {}),
+        ("lucky_dart", ["S20 25 S1"], {}),
+        # It brought nothing in the game.
+        ("lucky_dart", ["T1 T2 T3"], {"game": "cricket"}),
+        ("wall_ball", ["MISS S1 MISS"], {}),
+        # From the 20 to the 18 it is not far, and many throw at the 19.
+        ("on_purpose", ["S20 S18 S19"], {}),
+        ("on_purpose", ["S20 MISS 25"], {}),
+    ],
+)
+def test_nothing_fills_a_gap_that_only_comes_near(name, visits, case):
+    assert name not in found(seen(*visits, **case), fills=True)
+
+
+def test_what_is_new_never_teases_whoever_hears_only_the_nice_sayings():
+    for cases, fills in ((CASES, False), (FILLS, True)):
+        for name in ("bonus_card", "snoring_board", *FILLS):
+            if name not in cases:
+                continue
+            case = dict(cases[name])
+            visit = replace(seen(*case.pop("visits"), **case), nice=True)
+            teases = TRICKS[name].mood == FAIL
+            assert (name in found(visit, fills)) is not teases, name
+
+
+def test_the_stamps_are_the_ones_that_nobody_wanted():
+    def stamps(before: int, *beds: str, aims: str | None = None) -> int | None:
+        own = Story(ones=before)
+        return replace(plain(beds=[*beds]), own=own, aims=[aims] * 3).stamps
+
+    assert stamps(0, "S1", "S1", "S5") is None
+    assert stamps(1, "S1", "D1", "S5") == 3
+    assert stamps(2, "S1", "S1", "S1") == 5
+    assert stamps(3, "S1", "S5", "S5") is None
+    assert stamps(8, "S1", "S1", "S5") == 10
+    assert stamps(10, "S1", "S1", "S5") is None
+    assert stamps(11, "S1", "S1", "S5") == 13
+    assert stamps(19, "S1", "S20", "S5") == 20
+    # Round the World asks for it.
+    assert stamps(2, "S1", "S5", "S5", aims="S1") is None
+
+
+def test_a_round_is_asleep_only_with_its_last_visit():
+    quiet = ("S1 S5 S1", "S20 S5 S1", "S3 S5 S2")
+    assert seen(*quiet, players=3).loudest == 26
+    assert not seen(*quiet[:2], players=3).asleep
+    assert not seen("S20 S5 S2", *quiet[1:], players=3).asleep
+    # The next round begins anew, and alone nobody is the last one.
+    assert not seen(*quiet, "S1 S5 S1", players=3).asleep
+    assert not seen("S1 S5 S1", players=1).asleep
+    # What the leg before brought is over.
+    match = Match(players=2, starts=[6, 0, 0, 0])
+    match.throw("D3")
+    match.aim("S1 S5 S1")
+    assert match.seen.leg == 2 and not match.seen.asleep
+
+
+def test_a_picture_has_the_true_numbers_of_the_new_ones():
+    assert seen(*CASES["crash"]["visits"]).fell_from == 125
+    assert seen("MISS S20 MISS", starts=[40, 0, 0, 0]).house == 20
+    assert seen("S1 S1 S1", starts=[50, 0, 0, 0]).house is None
+    assert seen("MISS S5 S1", "-", "MISS MISS S5").wall == 3
+    assert seen("S20 S20 S20", "T20 MISS MISS").tied == 441
+    assert seen("S20 S20 S20", "S20 S20 S19").tied is None
+
+
+def test_what_fills_a_gap_comes_only_where_nobody_says_anything(monkeypatch):
+    visit = "S20 S3 S17"
+    match = Match()
+    match.aim(visit)
+    (told,) = match.told
+    assert TRICKS[told["trick"]].fills and told["level"] == "normal"
+    match.throw(visit)
+    assert match.game.evening.together.came == {told["trick"]: 1}
+    monkeypatch.setattr("custom_components.homedarts.facts._speaks", lambda facts: True)
+    match = Match()
+    match.aim(visit)
+    assert match.told == []
 
 
 # Visits that are all but a trick.
@@ -625,8 +752,8 @@ def test_an_automation_hears_once_of_a_trick_that_the_board_reads_anew():
     ):
         events, _ = play(made, board(*darts))
         heard += [event[1]["trick"] for event in events if event[0] == "trick"]
-    # The next player answers with the same.
-    assert heard == ["breakfast", "neighbours", "copycat"]
+    # The next player answers with the same, so both are level.
+    assert heard == ["breakfast", "neighbours", "duel"]
 
 
 async def test_automations_hear_of_a_trick(hass):
@@ -838,7 +965,7 @@ def test_nobody_is_teased_three_times_in_a_row():
     for sees in SEES.values():
         row = [fact["mood"] == FAIL for fact in told.values() if fact["level"] in sees]
         assert (True, True, True) not in zip(row, row[1:], row[2:], strict=False)
-    assert tricks.count(COMFORT) == 3 and len(tricks) == 10
+    assert tricks.count(COMFORT) == 3 and len(tricks) == 11
     assert (COMFORT, COMFORT) not in pairwise(tricks)
 
 
@@ -1315,6 +1442,8 @@ def test_the_cards_know_every_trick():
 
 def test_a_trick_is_made_of_what_the_others_are_made_of():
     known = {*(name.split()[0] for name in CASES), "advent", "night_owl", GOLD_RUSH}
+    known |= {*FILLS, *ASIDE}
+    assert set(FILLS) == {name for name, trick in TRICKS.items() if trick.fills}
     assert known == set(TRICKS)
     for trick in TRICKS.values():
         assert isinstance(trick, Trick) and trick.rarity in (1, 2, 3)

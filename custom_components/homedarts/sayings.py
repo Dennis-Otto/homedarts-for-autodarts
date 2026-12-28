@@ -740,6 +740,10 @@ class Settings:
         """Whether children play along, so that there is nothing but the nice ones."""
         return self.children or self.mood == CHILDREN
 
+    def spares(self, name: str | None) -> bool:
+        """Whether a player hears nothing but the nice ones, whatever everybody else does."""
+        return self.nice or (name is not None and key_of(name) in self.spared)
+
     @property
     def gentle(self) -> bool:
         """Whether nobody hears anything but the nice ones."""
