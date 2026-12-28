@@ -884,6 +884,84 @@ async def test_a_speaker_that_was_just_stopped_gets_a_second_try(hass, world, ca
     assert world.board.players[0].here and "leaves it alone" not in caplog.text
 
 
+async def test_one_hiccup_of_a_speaker_leaves_the_caller_there(hass, world, caplog):
+    """Otherwise the phone in somebody's hand would call for a minute, in the middle of a leg."""
+    choose(world, world.add("kitchen", STOPS))
+    told, _ = listens(world)
+    world.refuses = {"play_media"}
+    assert (await play(world, "180"))["played"] is True
+    await until(lambda: world.of("play_media"))
+    world.refuses = set()
+    # The call itself is heard as well.
+    await until(lambda: world.sounds)
+    orders = [data["media_content_id"] for data in world.of("play_media")]
+    assert len(orders) == 2 and orders[0] == orders[1]
+    assert (await play(world, "alex"))["played"] is True
+    await until(lambda: len(world.sounds) == 2)
+    assert told[-1]["on"] is True and "leaves it alone" not in caplog.text
+
+
+async def test_what_is_refused_late_is_not_said_again(hass, world, monkeypatch):
+    """The call may be over by then, or somebody has heard a part of it."""
+    monkeypatch.setattr(speakers, "_AT_ONCE", -1)
+    choose(world, world.add("kitchen", STOPS))
+    told, _ = listens(world)
+    world.refuses = {"play_media"}
+    await play(world, "180")
+    await until(lambda: told[-1]["on"] is False)
+    assert len(world.of("play_media")) == 1
+
+
+async def test_what_was_refused_is_not_said_after_the_next_call(hass, world):
+    """On a player that can't stop, nothing else would take it back."""
+    choose(world, world.add("kitchen", PLAYS))
+    told, _ = listens(world)
+    world.refuses = {"play_media"}
+    await play(world, "180")
+    await until(lambda: world.of("play_media"))
+    first = world.board.players[0].play
+    world.refuses = set()
+    await play(world, "alex")
+    await until(first.task.done)
+    await until(lambda: world.sounds)
+    orders = [data["media_content_id"] for data in world.of("play_media")]
+    assert len(orders) == 2 and orders[0] != orders[1]
+    assert told[-1]["on"] is True
+
+
+@pytest.mark.parametrize("features", [PLAYS, STOPS, ANNOUNCES])
+async def test_a_speaker_that_has_the_sound_and_complains_says_it_once(
+    hass, world, features
+):
+    async def complains(call):
+        await world._do(call)
+        raise HomeAssistantError("Something else")
+
+    hass.services.async_register("media_player", "play_media", complains)
+    choose(world, world.add("kitchen", features))
+    told, _ = listens(world)
+    await play(world, "180")
+    await until(lambda: told[-1]["on"] is False)
+    assert len(world.of("play_media")) == len(world.sounds) == 1
+
+
+@pytest.mark.parametrize("features", [PLAYS, STOPS, ANNOUNCES])
+async def test_what_was_refused_can_be_taken_back(hass, world, features):
+    """Also from a player that can't stop: nothing sounds there yet."""
+    choose(world, world.add("kitchen", features))
+    told, _ = listens(world)
+    world.refuses = {"play_media"}
+    await play(world, "180")
+    await until(lambda: world.of("play_media"))
+    refused = world.board.players[0].play
+    await until(lambda: not refused.ordered)
+    world.refuses = set()
+    assert await world.board.async_hush() is True
+    await until(refused.task.done)
+    assert len(world.of("play_media")) == 1 and world.sounds == []
+    assert told[-1]["on"] is True
+
+
 # -- what goes wrong ----------------------------------------------------------------
 
 
