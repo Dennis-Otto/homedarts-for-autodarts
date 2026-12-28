@@ -122,7 +122,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "La cible est configurée. Vient ensuite le tableau de bord avec le tableau des scores, l'entraînement et les statistiques\u00a0: ouvrez [Paramètres → Tableaux de bord](/config/lovelace/dashboards), sélectionnez **Ajouter un tableau de bord** puis, tout en bas, **HomeDarts**. Vous le trouvez ensuite dans la barre latérale."
+      "default": "La cible est configurée. Vient ensuite le tableau de bord avec le tableau des scores, l'entraînement et les statistiques\u00a0: ouvrez {open}Paramètres → Tableaux de bord{close}, sélectionnez **Ajouter un tableau de bord** puis, tout en bas, **HomeDarts**. Vous le trouvez ensuite dans la barre latérale.\n\nLà où Home Assistant est ouvert sur un autre écran, comme une tablette, une télévision ou un téléphone, rechargez-y la page une fois."
     }
   },
   "options": {

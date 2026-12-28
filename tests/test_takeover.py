@@ -36,6 +36,7 @@ from pytest_homeassistant.common import (
     flush_store,
 )
 
+from custom_components.homedarts.config_flow import DASHBOARDS_LINK
 from custom_components.homedarts.const import DISCOVERY_URL
 from custom_components.homedarts.storage import storage_key
 from custom_components.homedarts.takeover import (
@@ -145,6 +146,7 @@ async def test_a_board_keeps_its_entities_device_and_stores(hass, hass_storage):
     old = old_board(hass, hass_storage, options={"weekly_report": True})
     result = await take_over(hass)
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["description_placeholders"] == DASHBOARDS_LINK
     entry = result["result"]
     assert entry.unique_id == BOARD_ID
     assert entry.title == "Autodarts (Garage)"

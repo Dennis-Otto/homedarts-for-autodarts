@@ -7391,14 +7391,19 @@ def keep_trace(browser: Browser, step: str, timeline: Timeline) -> None:
 
 # A dartboard without Autodarts beside the demo board, on a dashboard of its own.
 MANUAL_DASHBOARD = "homedarts-manual"
-ADD_MANUAL_BOARD = """
-async (name) => {
+# As a tap in Home Assistant goes there, within the page, unlike page.goto.
+WITHIN_THE_PAGE = """
+(path) => {
+  history.pushState(null, '', path);
+  window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
+  window.sameAsBefore = true;
+}
+"""
+BOARD_NAMED = """
+async (title) => {
   const hass = document.querySelector('home-assistant').hass;
-  const flow = (path, data) => hass.callApi('POST', `config/config_entries/flow${path}`, data);
-  const menu = await flow('', { handler: 'homedarts' });
-  const form = await flow(`/${menu.flow_id}`, { next_step_id: 'manual' });
-  const done = await flow(`/${form.flow_id}`, { name });
-  return done.result.entry_id;
+  const entries = await hass.callWS({ type: 'config_entries/get', domain: 'homedarts' });
+  return entries.find((entry) => entry.title === title)?.entry_id ?? null;
 }
 """
 MANUAL_DEVICE = """
@@ -7494,15 +7499,45 @@ def what_a_visit_is_worth(page: Page, entry: str) -> None:
     says("Visit 4 marks", "3 marks", "1 mark", "No marks")
 
 
+def set_up_by_hand(page: Page, name: str) -> str:
+    """The setup of a dartboard without Autodarts, tap by tap, and the link at its end:
+    it loads the page anew. A page that was open before the first board has no module of
+    HomeDarts, so "Add dashboard" doesn't offer it there, and its dashboard says "Timeout
+    waiting for strategy element" in the sidebar."""
+    page.goto(f"{HA}/homedarts-demo/board")
+    page.wait_for_function(CARDS_DRAWN, timeout=30000)
+    page.evaluate(
+        WITHIN_THE_PAGE, "/config/integrations/dashboard/add?domain=homedarts"
+    )
+    # It asks first whether to set up HomeDarts, as the link came from outside.
+    page.get_by_role("button", name=re.compile("^(Yes|OK)$")).first.click()
+    page.locator(
+        "ha-list-item-button", has_text="You enter every dart yourself"
+    ).click()
+    field = page.get_by_role("textbox", name="Name")
+    field.fill(name)
+    page.get_by_role("button", name="Submit").click()
+    link = page.get_by_role("link", name="Settings → Dashboards")
+    link.wait_for(timeout=30000)
+    entry = page.evaluate(BOARD_NAMED, name)
+    link.click()
+    page.wait_for_function(
+        """() => !window.sameAsBefore && location.pathname === '/config/lovelace/dashboards'
+          && document.querySelector('home-assistant')?.hass?.connected""",
+        timeout=30000,
+    )
+    page.get_by_role("button", name="Add dashboard").first.click()
+    page.locator("dashboard-card", has_text="HomeDarts").wait_for(timeout=15000)
+    return entry
+
+
 def manual_board(browser: Browser) -> None:
     """A dartboard without Autodarts: set up from the menu, its darts entered with
     taps on the keypad of the live card and the scoreboard, its status card with
     nothing to show, and every view on every screen size; removed again after."""
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 1000})
     page.add_init_script(CAPTURE_ERRORS)
-    page.goto(f"{HA}/homedarts-demo/board")
-    page.wait_for_function(CARDS_DRAWN, timeout=30000)
-    entry = page.evaluate(ADD_MANUAL_BOARD, "Garage")
+    entry = set_up_by_hand(page, "Garage")
     page.wait_for_function(f"() => ({MANUAL_DEVICE})('{entry}')", timeout=30000)
     device = page.evaluate(MANUAL_DEVICE, entry)
     try:

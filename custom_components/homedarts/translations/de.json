@@ -122,7 +122,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "Das Board ist eingerichtet. Als Nächstes kommt das Dashboard mit Anzeigetafel, Training und Statistik: Öffne [Einstellungen → Dashboards](/config/lovelace/dashboards), wähle **Dashboard hinzufügen** und ganz unten **HomeDarts**. Danach findest du es in der Seitenleiste."
+      "default": "Das Board ist eingerichtet. Als Nächstes kommt das Dashboard mit Anzeigetafel, Training und Statistik: Öffne {open}Einstellungen → Dashboards{close}, wähle **Dashboard hinzufügen** und ganz unten **HomeDarts**. Danach findest du es in der Seitenleiste.\n\nWo Home Assistant auf einem anderen Bildschirm offen ist, etwa auf einem Tablet, Fernseher oder Handy, lade die Seite dort einmal neu."
     }
   },
   "options": {

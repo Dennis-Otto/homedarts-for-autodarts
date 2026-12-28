@@ -22,6 +22,7 @@ from custom_components.homedarts.achievements import ACHIEVEMENTS
 from custom_components.homedarts.binary_sensor import MOTION_SENSORS
 from custom_components.homedarts.bot import FIGURES
 from custom_components.homedarts.calls import DECIMAL_MARKS
+from custom_components.homedarts.config_flow import DASHBOARDS_LINK
 from custom_components.homedarts.const import LANGUAGES as INTEGRATION_LANGUAGES
 from custom_components.homedarts.drills import DRILLS
 from custom_components.homedarts.journal import LOCALES
@@ -177,6 +178,17 @@ def test_every_way_to_set_up_a_board_says_what_it_does():
     """The setup menu has one line for a name, which a phone cuts, and more below it."""
     menu = STRINGS["config"]["step"]["user"]
     assert list(menu["menu_option_descriptions"]) == list(menu["menu_options"])
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_setup_ends_with_a_page_that_knows_homedarts(language):
+    """Home Assistant follows a link in the page that is open, which was there before the
+    first board and offers no HomeDarts dashboard: only a link with a target loads it anew."""
+    text = TRANSLATIONS[language]["config"]["create_entry"]["default"]
+    link = re.search(r"<a ([^>]+)>[^<{]+ → [^<{]+</a>", text.format(**DASHBOARDS_LINK))
+    assert link is not None
+    assert link[1] == 'href="/config/lovelace/dashboards" target="_self"'
+    assert "](/config" not in text
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

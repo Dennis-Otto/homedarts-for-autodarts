@@ -95,7 +95,7 @@ Schalte die Scheibe ein. Home Assistant findet sie von selbst und bietet sie unt
 
 ### Nach der Einrichtung
 
-Home Assistant legt ein Gerät mit dem Namen deines Boards und allen [Entitäten](entities.de.md) an. Für ein Dashboard mit allem öffnest du **Einstellungen → Dashboards → Dashboard hinzufügen → HomeDarts**, wie es auch der Dialog am Ende der Einrichtung sagt: Das [automatische Dashboard](cards.de.md#automatisches-dashboard) baut seine Ansichten aus deinen Boards. Auf einem eigenen Dashboard findet **Karte hinzufügen** die Karten, wenn du nach *HomeDarts* suchst; siehe [Dashboard-Karten](cards.de.md).
+Home Assistant legt ein Gerät mit dem Namen deines Boards und allen [Entitäten](entities.de.md) an. Für ein Dashboard mit allem öffnest du **Einstellungen → Dashboards → Dashboard hinzufügen → HomeDarts**, wie es auch der Dialog am Ende der Einrichtung sagt: Das [automatische Dashboard](cards.de.md#automatisches-dashboard) baut seine Ansichten aus deinen Boards. Wird HomeDarts dort nicht angeboten, [lade die Seite zuerst neu](troubleshooting.de.md#karte-fehlt-oder-ist-veraltet). Wo Home Assistant auf einem anderen Bildschirm offen ist, etwa auf einem Tablet am Board, lade die Seite dort auch einmal neu. Auf einem eigenen Dashboard findet **Karte hinzufügen** die Karten, wenn du nach *HomeDarts* suchst; siehe [Dashboard-Karten](cards.de.md).
 
 ## Neu konfigurieren
 

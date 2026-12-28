@@ -75,6 +75,16 @@ else:
     import voluptuous as vol
 
 
+# The link in the last dialog of the setup, around its words. Home Assistant gives a page the
+# modules of the integrations only as it loads, so the page in which somebody sets up the
+# first board doesn't know HomeDarts yet: "Add dashboard" doesn't offer it there. A link
+# with a target is one that Home Assistant leaves to the browser, which loads the page anew.
+DASHBOARDS_LINK = {
+    "open": '<a href="/config/lovelace/dashboards" target="_self">',
+    "close": "</a>",
+}
+
+
 def _valid_host(host: str) -> bool:
     if not host or any(char.isspace() or char in "/?#@\\[]" for char in host):
         return False
@@ -247,7 +257,10 @@ class AutodartsConfigFlow(ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(old.unique_id, raise_on_progress=False)
         self._abort_if_unique_id_configured()
         return self.async_create_entry(
-            title=old.title, data=takeover.takeover_data(old), options=dict(old.options)
+            title=old.title,
+            data=takeover.takeover_data(old),
+            options=dict(old.options),
+            description_placeholders=DASHBOARDS_LINK,
         )
 
     async def async_step_manual(
@@ -269,6 +282,7 @@ class AutodartsConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_MANUAL_BOARD: True,
                     CONF_NAME: name,
                 },
+                description_placeholders=DASHBOARDS_LINK,
             )
         return self.async_show_form(
             step_id="manual", data_schema=_name_schema(MANUAL_BOARD_NAME)
@@ -346,6 +360,7 @@ class AutodartsConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_BLUETOOTH_MODEL: model.key,
                 },
                 options=options,
+                description_placeholders=DASHBOARDS_LINK,
             )
         schema = _name_schema(model.name)
         if model.rotatable:
@@ -400,7 +415,11 @@ class AutodartsConfigFlow(ConfigFlow, domain=DOMAIN):
         # The name given in Autodarts names the entry and the device.
         if name := self._names.get(identity["board_id"]):
             data[CONF_NAME] = name
-        return self.async_create_entry(title=f"Autodarts ({name or host})", data=data)
+        return self.async_create_entry(
+            title=f"Autodarts ({name or host})",
+            data=data,
+            description_placeholders=DASHBOARDS_LINK,
+        )
 
     async def async_step_discover(
         self, user_input: dict[str, Any] | None = None
