@@ -70,6 +70,7 @@ function house({ photos: kept = {}, players = [], people = {}, lost = [], game =
     callWS: async ({ type, device_id: _, ...wanted }) => {
       if (type === "homedarts/nicknames") return { players: wanted.players.map(() => ({ nickname: null, fresh: false })) };
       if (type === "homedarts/birthday") return { birthday: "", today: false, spared: false };
+      if (type === "homedarts/voice_packs") return { packs: [] };
       if (type !== "homedarts/photo") return {};
       home.wishes.push(wanted);
       const answer = home.answers.shift() ?? { photo: wanted.photo && token() };
@@ -400,6 +401,103 @@ photoTest("under https, the page takes the photo itself, and no camera stays ope
   opened();
   await settle();
   assert.equal(camera.stopped, 4);
+});
+
+// The two cards with the dialog, each with it open.
+const withDialog = {
+  scoreboard: async (home) => {
+    const card = await lobby(home);
+    return [card, await opens(card)];
+  },
+  players: async (home) => {
+    const card = mount("homedarts-players-card", home.hass);
+    card._menu = "Lisa";
+    await card._openNick();
+    return [card, $(card, ".nick-dialog")];
+  },
+};
+const lisa = { players: [{ name: "Lisa", person: null, legs_played: 1, legs_won: 1 }] };
+// What takes the dialog off the page without anybody closing it.
+const leaves = {
+  "the card leaves the page": (card) => card.remove(),
+  "the card gets other settings": (card) => card.setConfig({ ...card._ownConfig }),
+  "the board is gone": (card) => (card.hass = { ...card._hass, devices: {}, entities: {} }),
+};
+for (const [name, open] of Object.entries(withDialog)) {
+  for (const [what, leave] of Object.entries(leaves)) {
+    photoTest(`no camera stays open when ${what}: ${name}`, async () => {
+      const camera = microphone();
+      const [card, dialog] = await open(house(lisa));
+      // A browser that draws nothing, as the page is hidden, doesn't tell that a dialog has closed.
+      dialog.close = () => {};
+      await taps(dialog, "camera");
+      assert.equal(camera.stopped, 0);
+      leave(card);
+      assert.equal(camera.stopped, 1);
+      assert.ok(!dialog.isConnected);
+    });
+  }
+  photoTest(`no camera opens after the card has left the page: ${name}`, async () => {
+    const camera = microphone();
+    let opened;
+    camera.asks = new Promise((resolve) => (opened = resolve));
+    const [card, dialog] = await open(house(lisa));
+    await taps(dialog, "camera");
+    card.remove();
+    assert.equal($(card, ".nick-dialog"), null);
+    opened();
+    await settle();
+    assert.equal(camera.stopped, 1);
+  });
+  photoTest(`the camera ends with the page, and what is cut stays: ${name}`, async () => {
+    const camera = microphone();
+    const hides = () => window.dispatchEvent(new window.Event("pagehide"));
+    const [, dialog] = await open(house(lisa));
+    await taps(dialog, "camera");
+    hides();
+    // A page that comes back shows the dialog as it began.
+    assert.deepEqual([buttons(dialog), waits(dialog), camera.stopped], [["choose", "camera"], [false], 1]);
+    await chooses(dialog, "300x500.png");
+    hides();
+    assert.deepEqual(buttons(dialog), ["use", "turn", "cancel"]);
+    await taps(dialog, "cancel");
+    // One that is still to open as well.
+    let opened;
+    camera.asks = new Promise((resolve) => (opened = resolve));
+    await taps(dialog, "camera");
+    hides();
+    opened();
+    await settle();
+    assert.deepEqual([buttons(dialog), camera.stopped], [["choose", "camera"], 2]);
+    // The page forgets a dialog that is closed.
+    dialog.close();
+    dialog.querySelector(".photo").innerHTML = "";
+    hides();
+    assert.equal(dialog.querySelector(".photo").innerHTML, "");
+  });
+}
+
+photoTest("photos of a newer version say why none can come or go", async () => {
+  const home = house({ photos: {} });
+  const dialog = await opens(await lobby(home));
+  home.answers.push({ code: "photos_locked" });
+  await chooses(dialog, "300x500.png");
+  await taps(dialog, "use");
+  assert.match(says(dialog), /^HomeDarts can't read the photos at the moment/);
+  assert.ok(dialog.querySelector(".manage-error").hidden);
+});
+
+photoTest("whoever deletes or merges a player hears that the photo goes at every board", async () => {
+  const players = ["Lisa", "Kim"].map((name) => ({ name, person: null, legs_played: 1, legs_won: 1 }));
+  const card = mount("homedarts-players-card", house({ players, user: { id: "8f1c", is_admin: true } }).hass);
+  const says = { delete: "A photo goes as well, at every board.", merge: "A photo of Lisa goes at every board; this player gets it if they have none yet." };
+  for (const [action, words] of Object.entries(says)) {
+    card._menu = "Lisa";
+    card._openManage(action);
+    await settle();
+    assert.ok(text(card, ".manage-body").includes(words), action);
+    $(card, "dialog").close();
+  }
 });
 
 photoTest("a camera that nobody allows says how to, and one that nobody waits for says nothing", async () => {

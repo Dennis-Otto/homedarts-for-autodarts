@@ -26,6 +26,7 @@ from collections.abc import Iterable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from io import BytesIO
+from itertools import islice
 from typing import Any, Final
 
 from aiohttp import web
@@ -53,6 +54,12 @@ MOST_PHOTOS: Final = 200
 SMALLEST_SIDE, LARGEST_SIDE = 64, 512
 # The largest photo that comes in, in bytes; one of the page has about a tenth of it.
 LARGEST_PHOTO: Final = 300_000
+# The same in base64, as a page sends it.
+LARGEST_SENT: Final = 400_000
+# A JPEG may come in as many scans as its file has room for, each over all of the picture: a small
+# one could keep a processor busy for seconds. A real one has about ten.
+MOST_SCANS: Final = 20
+_SCAN: Final = b"\xff\xda"
 _TOKEN = re.compile(r"[A-Za-z0-9_-]{22}")
 # Nobody guesses the type of the answer, nothing in it runs, and no browser keeps it.
 _HEADERS: Final = {
@@ -70,6 +77,10 @@ class TooManyPhotosError(ValueError):
     """The house keeps as many photos as it can."""
 
 
+class LockedPhotosError(ValueError):
+    """The photos couldn't be read, so none can come or go."""
+
+
 @dataclass(frozen=True)
 class Photo:
     """The photo of a player, by a token that is new with every photo."""
@@ -85,7 +96,7 @@ def drawn_anew(picture: bytes) -> bytes:
 
     A copy of the pixels alone: Pillow would take a comment of the old file along.
     """
-    if len(picture) > LARGEST_PHOTO:
+    if len(picture) > LARGEST_PHOTO or picture.count(_SCAN) > MOST_SCANS:
         raise NoPhotoError
     try:
         with Image.open(BytesIO(picture), formats=["JPEG"]) as image:
@@ -132,19 +143,23 @@ class Photos:
             hass, 1, STORAGE_KEY, private=True, atomic_writes=True
         )
         self._kept: dict[str, Photo] = {}
+        # Whether they couldn't be read: then nothing touches the file.
+        self._locked = False
         # Rises with every change, for the attributes of the players.
         self.revision = 0
 
     async def async_load(self) -> None:
         """Photos that can't be read, such as those of a newer release, stay as they are on
-        the disk, and the boards play on without them."""
+        the disk, and the boards play on without them. Nobody gives or removes one then: it
+        would be the only one in the file, or the last."""
         try:
             self._kept = _restored(await self._store.async_load())
         except (HomeAssistantError, OSError):
+            self._locked = True
             self._store.make_read_only()
             _LOGGER.warning(
-                "The photos of the players can't be read, so nobody has one until the "
-                "next start",
+                "The photos of the players can't be read, so until the next start nobody "
+                "has one, and none can be given or removed",
                 exc_info=True,
             )
 
@@ -158,6 +173,10 @@ class Photos:
             (one.picture for one in self._kept.values() if one.token == token), None
         )
 
+    def has(self, name: str) -> bool:
+        """Whether this player has a photo."""
+        return key_of(name) in self._kept
+
     def of(self, names: Iterable[str]) -> dict[str, str]:
         """The photos of these players in base64, for a backup."""
         found = [self._kept.get(key_of(name)) for name in names]
@@ -167,41 +186,59 @@ class Photos:
 
     async def async_set(self, name: str, picture: bytes) -> str:
         """Keep the photo of a player, in the place of the one before; its token. Raises
-        NoPhotoError for what is none, and TooManyPhotosError."""
+        NoPhotoError for what is none, TooManyPhotosError and LockedPhotosError."""
+        self._check_open()
         token = await self._async_keep(name, picture)
         await self._async_changed()
         return token
 
     async def _async_keep(self, name: str, picture: bytes) -> str:
+        # Nothing is drawn for a full house, and another photo may take the last place meanwhile.
+        self._check_room(name)
         fresh = await self._hass.async_add_executor_job(drawn_anew, picture)
-        if key_of(name) not in self._kept and len(self._kept) >= MOST_PHOTOS:
-            raise TooManyPhotosError
+        self._check_room(name)
         photo = Photo(clean_name(name), secrets.token_urlsafe(16), fresh)
         self._kept[key_of(name)] = photo
         return photo.token
 
+    def _check_room(self, name: str) -> None:
+        if not self.has(name) and len(self._kept) >= MOST_PHOTOS:
+            raise TooManyPhotosError
+
+    def _check_open(self) -> None:
+        if self._locked:
+            raise LockedPhotosError
+
+    async def async_remove(self, name: str) -> None:
+        """Somebody takes the photo of a player away. Raises LockedPhotosError, as it would come
+        back with the next start."""
+        self._check_open()
+        await self.async_forget(name)
+
     async def async_forget(self, name: str) -> None:
-        """Nobody has a photo of this player any more."""
+        """A player is gone, and the photo with them."""
         if self._kept.pop(key_of(name), None):
             await self._async_changed()
 
-    async def async_rename(self, name: str, new_name: str) -> bool:
-        """The photo goes along with a new name; a player who has one already keeps it.
-        Whether there was one."""
+    async def async_rename(self, name: str, new_name: str) -> None:
+        """The photo goes along with a new name of the player; one who has a photo already
+        keeps it."""
         if (photo := self._kept.pop(key_of(name), None)) is None:
-            return False
+            return
         self._kept.setdefault(
             key_of(new_name), replace(photo, name=clean_name(new_name))
         )
         await self._async_changed()
-        return True
 
     async def async_bring(self, photos: object) -> None:
-        """The photos of a backup, for whoever has none now. They are checked as if a page had
-        sent them, as anybody may have written the file; what is none stays out."""
+        """The photos of a backup, for whoever has none now, so also for whoever had theirs
+        removed since. They are checked as if a page had sent them, as anybody may have written
+        the file: what is none stays out, and so does what is more than a house can have."""
+        if self._locked or not isinstance(photos, dict):
+            return
         before = len(self._kept)
-        for name, encoded in photos.items() if isinstance(photos, dict) else ():
-            if clean_name(name) and key_of(name) not in self._kept:
+        for name, encoded in islice(photos.items(), MOST_PHOTOS):
+            if clean_name(name) and not self.has(name):
                 with suppress(NoPhotoError, TooManyPhotosError):
                     await self._async_keep(name, _bytes(encoded))
         if len(self._kept) > before:

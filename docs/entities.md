@@ -1194,6 +1194,7 @@ In detail:
 
 - **`file`:** Hidden folders such as `.storage`, control characters and paths that `..` or a symbolic link lead elsewhere are refused.
 - **`config_entry_id`:** A board that does not start, for example because its store comes from a newer version, can get a backup, too.
+- **[Photos](scoreboard.md#a-photo-of-a-player):** Whoever has none now gets the one of the backup, also somebody whose photo was removed since. Remove it again then.
 
 ```yaml
 action: homedarts.restore

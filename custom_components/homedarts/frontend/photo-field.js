@@ -83,6 +83,9 @@ async function readPhoto(file) {
   }
 }
 
+// Why the integration keeps or removes no photo, by the code of its answer.
+const PHOTO_REFUSED = { photos_full: "photo_full", photos_locked: "photo_locked" };
+
 // What the dialog needs for the photo of somebody with this name, or null for a guest without one and where the
 // integration doesn't know of photos yet.
 export function photoWish(card, name) {
@@ -91,7 +94,8 @@ export function photoWish(card, name) {
   const [, token = null] = Object.entries(tokens).find(([other]) => nameKey(other) === nameKey(name)) ?? [];
   const change = (photo) =>
     card._hass.callWS({ type: "homedarts/photo", device_id: card._deviceId, name, photo }).catch((error) => {
-      if (error?.code === "photos_full") return { full: true };
+      const refused = PHOTO_REFUSED[error?.code];
+      if (refused) return { refused };
       throw error;
     });
   return { token, change };
@@ -117,7 +121,15 @@ export function photoField(card, { dialog, shown, token, change }) {
     stream?.getTracks().forEach((track) => track.stop());
     stream = null;
   };
-  dialog.addEventListener("close", close);
+  // The camera ends with the dialog, however that goes, and with the page: a browser may keep one that somebody has left,
+  // to show it again as it was.
+  const left = () => (stream || asked) && rest();
+  const gone = () => {
+    close();
+    window.removeEventListener("pagehide", left);
+  };
+  for (const ends of ["close", "leave"]) dialog.addEventListener(ends, gone);
+  window.addEventListener("pagehide", left);
 
   // While somebody cuts a photo, the dialog waits: *Done* would lose it.
   const show = (html, focus) => {
@@ -195,7 +207,7 @@ export function photoField(card, { dialog, shown, token, change }) {
   };
   const keep = async (photo) => {
     const answer = await change(photo);
-    if (answer?.full) says("photo_full");
+    if (answer?.refused) says(answer.refused);
     else if (answer) {
       token = answer.photo;
       rest(true);

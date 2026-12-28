@@ -35,6 +35,7 @@ import {
 import { chooseKeypad, keypadChoice, madeApart, neighbours, onCast, onDark, scrollerOf, setParts, withFocus } from "./page.js";
 import { PHOTO_CAME } from "./photos.js";
 import { Hand } from "./hand.js";
+import { closeNickname } from "./nicknames.js";
 import { askForCards, cardComes, cardGoes } from "./new-version.js";
 import { BASE_CSS } from "./styles.js";
 import { hitLabel } from "./training.js";
@@ -197,6 +198,7 @@ export function cardBases(Base) {
     // A pending confirmation ends with the card, so it shows no "Confirm?" when it returns.
     disconnectedCallback() {
       cardGoes(this);
+      closeNickname(this);
       window.removeEventListener(PHOTO_CAME, this._photoCame);
       window.removeEventListener("homedarts-keypad", this._keypadListener);
       this._keypadListener = null;
@@ -281,6 +283,7 @@ export function cardBases(Base) {
       if (!deviceId || (this._config.device_id && !knownDevice(hass, deviceId))) {
         const message = translate(hass, "no_board");
         if (this._message !== message) {
+          closeNickname(this);
           this.shadowRoot.innerHTML = `<style>${styles(this._css())}</style><ha-card><div class="message">${escapeHtml(
             message
           )}</div></ha-card>`;
@@ -308,6 +311,7 @@ export function cardBases(Base) {
       if (rebuild) {
         this._language = lang;
         this._deviceId = deviceId;
+        closeNickname(this);
         this._build();
         this._built = true;
       }

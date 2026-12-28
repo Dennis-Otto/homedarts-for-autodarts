@@ -867,7 +867,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """The photo of a player, or None to take it away, for every board of the house, see
         photos.py; its token. Whoever has one has a profile here, with which it goes."""
         if picture is None:
-            await photos_of(self.hass).async_forget(name)
+            await photos_of(self.hass).async_remove(name)
             return None
         token = await photos_of(self.hass).async_set(name, picture)
         self.games.practice.profiles.meet(name)
@@ -938,22 +938,23 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> None:
         await self._async_set(lambda: self.games.practice.set_format(legs, sets))
 
+    def _is_player(self, name: str) -> bool:
+        """Whether a name is a player's for sure: they have a photo, or play at another board."""
+        return photos_of(self.hass).has(name) or any(
+            key_of(name) in practice.profiles.players
+            for practice in self._practices_elsewhere()
+        )
+
     async def async_set_player_name(self, index: int, name: str) -> bool:
         """Name a seat, see PracticeGame.rename; whether it took the name. A
         refused name changes nothing but the practice settings from before a
-        tournament, which come back with any change of a setting."""
+        tournament, which come back with any change of a setting. A photo stays with whoever
+        it shows: only a new name for the player takes it along, see async_rename_player."""
         practice = self.games.practice
         resumes = practice.resume is not None
-        old, players = practice.names[index], practice.profiles.players
-        known = key_of(old) in players
-        named, same = self.games.adjust(lambda: practice.rename(index, name))
-        if (
-            known
-            and key_of(old) not in practice.profiles.players
-            and await photos_of(self.hass).async_rename(old, name)
-        ):
-            # It was mistyped, and the photo is of whoever has the right name now.
-            practice.profiles.meet(name)
+        named, same = self.games.adjust(
+            lambda: practice.rename(index, name, self._is_player)
+        )
         if named or resumes:
             await self._async_changed(keeps_undo=same)
         return named

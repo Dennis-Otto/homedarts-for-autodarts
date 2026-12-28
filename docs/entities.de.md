@@ -1194,6 +1194,7 @@ Im Einzelnen:
 
 - **`file`:** Versteckte Ordner wie `.storage`, Steuerzeichen und Pfade, die `..` oder ein symbolischer Link woandershin führen, werden abgelehnt.
 - **`config_entry_id`:** Auch ein Board, das nicht startet, etwa weil sein Speicher aus einer neueren Version stammt, kann ein Backup bekommen.
+- **[Fotos](scoreboard.de.md#ein-foto-eines-spielers):** Wer gerade keines hat, bekommt das aus dem Backup, auch jemand, dessen Foto seitdem entfernt wurde. Entferne es dann noch einmal.
 
 ```yaml
 action: homedarts.restore

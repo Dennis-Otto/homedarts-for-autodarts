@@ -1,10 +1,13 @@
 """Photos of the players: what may be one, who sees it, where it goes with its player, and that
 nothing of it is anywhere else."""
 
+import asyncio
 import base64
 import json
+from dataclasses import replace
 from http import HTTPStatus
 from io import BytesIO
+from logging import WARNING
 from pathlib import Path
 from unittest.mock import patch
 
@@ -18,14 +21,17 @@ from custom_components.homedarts.diagnostics import async_get_config_entry_diagn
 from custom_components.homedarts.export import csv_text, profile_rows
 from custom_components.homedarts.photos import (
     LARGEST_PHOTO,
+    LARGEST_SENT,
+    MOST_SCANS,
     STORAGE_KEY,
+    LockedPhotosError,
     NoPhotoError,
     TooManyPhotosError,
     drawn_anew,
     photos_of,
 )
 
-from .local_helpers import entity_id, setup_local
+from .local_helpers import dart, entity_id, setup_local
 from .test_backup import add_board, call, media  # noqa: F401 -- a fixture
 from .test_manual_board import setup_manual
 from .test_sayings import NOW
@@ -99,6 +105,24 @@ def test_a_bomb_is_never_unpacked():
     huge = PICTURE[:at] + b"\xff\xdc\xff\xdc" + PICTURE[at + 4 :]
     with pytest.raises(NoPhotoError):
         drawn_anew(huge)
+
+
+def test_a_picture_of_a_thousand_scans_keeps_no_processor_busy():
+    """Every scan goes over all of the picture, however few bytes it has."""
+    real = a_picture(progressive=True)
+    assert 1 < real.count(b"\xff\xda") <= MOST_SCANS
+    assert drawn_anew(real)
+    last = real[real.rindex(b"\xff\xda") : -2]
+    many = real[:-2] + last * 1000 + real[-2:]
+    assert len(many) < LARGEST_PHOTO
+    with patch.object(module, "MOST_SCANS", 5000):
+        # Pillow would draw it, scan by scan.
+        assert drawn_anew(many)
+    with (
+        patch.object(module.Image, "open", side_effect=AssertionError),
+        pytest.raises(NoPhotoError),
+    ):
+        drawn_anew(many)
 
 
 @pytest.fixture
@@ -229,6 +253,18 @@ async def test_nothing_of_a_photo_is_anywhere_else(hass, at_home, caplog):
     assert "photos" in state.state_info["unrecorded_attributes"]
 
 
+@pytest.mark.expected_errors
+async def test_a_photo_that_is_too_long_leaves_nothing_in_the_log(
+    hass, at_home, caplog
+):
+    """The refusal of a schema quotes what came in."""
+    much = sent(PICTURE) + "A" * LARGEST_SENT
+    answer = await at_home.ask(photo=much)
+    assert answer["error"]["code"] == "invalid_format"
+    logged = [one.getMessage() for one in caplog.records if one.levelno >= WARNING]
+    assert much[:40] not in str(logged)
+
+
 # -- with its player ------------------------------------------------------------------------
 
 
@@ -255,16 +291,10 @@ async def test_whoever_plays_for_the_first_time_has_a_photo_too(hass, at_home):
     board, practice = at_home.ours, at_home.ours.games.practice
     token = await at_home.photo("Aex")
     assert "aex" in practice.profiles.players
-    await board.async_start_game(501, names=["Aex", "Sam"], legs=1)
-    # The name was mistyped.
-    assert await board.async_set_player_name(0, "Mia")
+    # The name was mistyped, which the menu of the player puts right.
+    await board.async_rename_player("Aex", "Mia")
     assert at_home.shown()[0] == {"Mia": token}
     assert "mia" in practice.profiles.players and "aex" not in practice.profiles.players
-    # One without a photo is as before.
-    practice.profiles.meet("San")
-    assert await board.async_set_player_name(1, "San")
-    assert await board.async_set_player_name(1, "Sana")
-    assert "sana" not in practice.profiles.players
     # An undo takes back no photo, and nobody without a profile keeps one.
     before = practice.checkpoint()
     leo = await at_home.photo("Leo")
@@ -272,6 +302,69 @@ async def test_whoever_plays_for_the_first_time_has_a_photo_too(hass, at_home):
     assert "leo" in practice.profiles.players
     await photos_of(hass).async_sweep()
     assert at_home.shown()[0] == {"Mia": token, "Leo": leo}
+
+
+@pytest.mark.parametrize("darts", [0, 1])
+@pytest.mark.parametrize("known", [False, True])
+@pytest.mark.parametrize("there", [False, True])
+async def test_somebody_else_in_the_seat_gets_no_photo(
+    hass, at_home, darts, known, there
+):
+    """Mia has a photo and has thrown at the other board, or nowhere yet, and Kim takes her
+    seat."""
+    board, practice = at_home.ours, at_home.ours.games.practice
+    if there:
+        at_home.theirs.games.practice.profiles.visit("Mia", 60, NOW)
+    if known:
+        practice.profiles.visit("Kim", 60, NOW)
+    token = await at_home.photo("Mia")
+    practice.profiles.born("Mia", "05-17")
+    practice.profiles.call("Mia", {"words": "Doppel-Mia", "cheek": ""})
+    await board.async_start_game(501, names=["Mia", "Alex"], legs=1)
+    if darts:
+        practice.track([dart("T20")], now=NOW)
+    assert await board.async_set_player_name(0, "Kim")
+    assert practice.names[:2] == ["Kim", "Alex"]
+    assert at_home.shown() == [{"Mia": token}] * 2
+    # Neither does anything else of hers, and she is still a player here.
+    mia, kim = (practice.profiles.players.get(one) for one in ("mia", "kim"))
+    assert (mia.birthday, mia.nick["words"]) == ("05-17", "Doppel-Mia")
+    assert not kim or (kim.birthday, kim.nick) == ("", {})
+    await photos_of(hass).async_sweep()
+    assert at_home.shown() == [{"Mia": token}] * 2
+
+
+async def test_somebody_else_in_the_seat_of_a_player_of_another_board(hass, at_home):
+    """Without a photo, it is the other board that knows Mia."""
+    board, profiles = at_home.ours, at_home.ours.games.practice.profiles
+    at_home.theirs.games.practice.profiles.visit("Mia", 60, NOW)
+    profiles.born("Mia", "05-17")
+    profiles.call("Mia", {"words": "Doppel-Mia", "cheek": ""})
+    profiles.dress("Mia", {"hat": "crown"})
+    before = replace(profiles.players["mia"])
+    await board.async_start_game(501, names=["Mia", "Alex"], legs=1)
+    assert await board.async_set_player_name(0, "Kim")
+    assert profiles.players["mia"] == before and "kim" not in profiles.players
+
+
+async def test_a_name_that_only_this_board_knows_may_be_mistyped(hass, at_home):
+    """What somebody chose under it goes along, as before."""
+    board, profiles = at_home.ours, at_home.ours.games.practice.profiles
+    profiles.born("Mai", "05-17")
+    profiles.call("Mai", {"words": "Doppel-Mia", "cheek": ""})
+    await board.async_start_game(501, names=["Mai", "Alex"], legs=1)
+    assert await board.async_set_player_name(0, "Mia")
+    mia = profiles.players["mia"]
+    assert (mia.birthday, mia.nick["words"]) == ("05-17", "Doppel-Mia")
+    assert "mai" not in profiles.players
+
+
+async def test_her_own_name_in_other_letters_is_still_hers(hass, at_home):
+    token = await at_home.photo("Mia")
+    await at_home.ours.async_start_game(501, names=["Mia", "Alex"], legs=1)
+    assert await at_home.ours.async_set_player_name(0, "MIA")
+    assert at_home.ours.games.practice.names[0] == "MIA"
+    assert at_home.shown() == [{"Mia": token}] * 2
 
 
 # -- the store ------------------------------------------------------------------------------
@@ -317,9 +410,29 @@ async def test_photos_of_a_newer_release_stay_as_they_are(hass, hass_storage, ca
     hass_storage[STORAGE_KEY] = dict(newer)
     assert await async_setup_component(hass, DOMAIN, {})
     assert photos_of(hass).tokens() == {}
-    assert "The photos of the players can't be read" in caplog.text
-    await photos_of(hass).async_set("Alex", PICTURE)
-    assert hass_storage[STORAGE_KEY] == newer
+    photos = photos_of(hass)
+    with pytest.raises(LockedPhotosError):
+        await photos.async_set("Alex", PICTURE)
+    with pytest.raises(LockedPhotosError):
+        await photos.async_remove("Alex")
+    # Nothing else touches the file either, such as a backup, a new name or a deleted player.
+    await photos.async_bring({"Alex": sent()})
+    await photos.async_rename("Alex", "Robin")
+    await photos.async_forget("Robin")
+    await photos.async_sweep()
+    assert photos.tokens() == {} and hass_storage[STORAGE_KEY] == newer
+    assert caplog.text.count("The photos of the players can't be read") == 1
+
+
+async def test_a_page_hears_why_no_photo_can_come_or_go(hass, at_home, hass_storage):
+    token = await at_home.photo()
+    before = dict(hass_storage[STORAGE_KEY])
+    with patch.object(photos_of(hass), "_locked", True):
+        for photo in (sent(), None):
+            answer = await at_home.ask(photo=photo)
+            assert answer["error"]["code"] == "photos_locked"
+    assert at_home.shown() == [{"Alex": token}] * 2
+    assert hass_storage[STORAGE_KEY] == before
 
 
 # -- backups --------------------------------------------------------------------------------
@@ -352,6 +465,13 @@ async def test_a_board_that_comes_back_brings_the_photos_along(
     await hass.async_block_till_done()
     tokens = photos_of(hass).tokens()
     assert sorted(tokens) == ["Alex", "Sam"] and tokens["Alex"] == another
+    # One that was removed since comes back with the backup too, as the pages say.
+    await board.async_photo("Alex", None)
+    await call(
+        hass, "restore", config_entry_id=entry.entry_id, file=file, mode="replace"
+    )
+    await hass.async_block_till_done()
+    assert sorted(photos_of(hass).tokens()) == ["Alex", "Sam"]
     # The last board goes, and the photos with it.
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
@@ -363,12 +483,29 @@ async def test_a_backup_is_trusted_no_more_than_a_page(hass, at_home):
     for photo in (None, ["Alex"], {"%": sent()}, {"Sam": 5}, {"Sam": sent(b"<svg/>")}):
         await photos_of(hass).async_bring(photo)
     assert photos_of(hass).tokens() == {}
+    # What is none counts as well, or a file could keep the board busy for ever.
+    with patch.object(module, "MOST_PHOTOS", 2):
+        await photos_of(hass).async_bring({"A": "", "B": "", "Sam": sent()})
+    assert photos_of(hass).tokens() == {}
     with patch.object(module, "MOST_PHOTOS", 1):
         await photos_of(hass).async_bring(
             {"Alex": sent(with_place(PICTURE)), "Sam": sent()}
         )
         assert list(photos_of(hass).tokens()) == ["Alex"]
-        with pytest.raises(TooManyPhotosError):
-            await photos_of(hass).async_set("Sam", PICTURE)
+        # Counted before it is drawn, and a backup with more than a house can have is no more work.
+        with patch.object(module, "drawn_anew", side_effect=AssertionError):
+            with pytest.raises(TooManyPhotosError):
+                await photos_of(hass).async_set("Sam", PICTURE)
+            await photos_of(hass).async_bring({"alex": sent(), "Sam": sent()})
     (token,) = photos_of(hass).tokens().values()
     assert PLACE not in photos_of(hass).picture(token)
+
+
+async def test_two_photos_at_once_never_share_the_last_place(hass, at_home):
+    with patch.object(module, "MOST_PHOTOS", 1):
+        told = await asyncio.gather(
+            *(photos_of(hass).async_set(name, PICTURE) for name in ("Alex", "Sam")),
+            return_exceptions=True,
+        )
+    assert [type(one) for one in told].count(TooManyPhotosError) == 1
+    assert len(photos_of(hass).tokens()) == 1

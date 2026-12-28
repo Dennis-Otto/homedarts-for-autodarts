@@ -185,5 +185,11 @@ export function openNickname(card, { shown, nick, guest, change, birthday, photo
   born();
 }
 
-// Closes it without a change, where the card shows something else now.
-export const closeNickname = (card) => card.shadowRoot.querySelector(".nick-dialog")?.close();
+// Closes it without a change, where the card shows something else now, is drawn from the start or leaves the page. A
+// browser tells of `close` only with the next picture that it draws, and a dialog that is out of the page tells nothing:
+// so what has to end at once, such as the camera, hears `leave`.
+export function closeNickname(card) {
+  const dialog = card.shadowRoot.querySelector(".nick-dialog");
+  dialog?.dispatchEvent(new CustomEvent("leave"));
+  dialog?.close();
+}

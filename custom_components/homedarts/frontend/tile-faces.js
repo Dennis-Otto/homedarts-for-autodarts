@@ -64,10 +64,10 @@ const faceHtml = (picture, ui) =>
   `<div class="face" aria-hidden="true">${ui ? hatHtml(ui) : ""}<img src="${escapeHtml(picture)}" alt="" draggable="false"></div>`;
 
 // TAKEN is what the score and everything below it take, and above the digits of a score is nothing, so a face may reach
-// into its line.
+// into its line, all but the last two pixels. Below a nickname, the score is a little smaller and stands higher.
 const SCORE_HIGH = "min(var(--score-across) * 1cqi, var(--score-down) * 1cqh)";
 const TAKEN = `(${SCORE_HIGH} + 1.6 * min(14cqi, 12cqh, 104px) + 1.3 * min(6.4cqi, 7cqh, 44px) + 4.2cqh)`;
-const OVER = `.13 * ${SCORE_HIGH}`;
+const OVER = `var(--face-over, .13) * ${SCORE_HIGH}`;
 const FILLING = ".scoreboard.full .players.faces";
 const PLAIN = ".scoreboard:not(.full, .overlay) .players.beside-scores";
 const WIDE = `${FILLING}.wide-scores`;
@@ -88,7 +88,7 @@ const besideScore = (tiles) => `${shows(tiles)}
 const besideName = (tiles) => `${shows(tiles)}
     ${tiles} .sheet {
       --row: min(38cqi - ${OVER}, 100cqh - ${TAKEN});
-      --face: min(38cqi, max(var(--row), var(--face-lines) * var(--type)) + ${OVER});
+      --face: min(38cqi, max(var(--row), var(--face-lines) * var(--type)) + ${OVER} - 2px);
       grid-template-rows: minmax(var(--row), auto) minmax(0, 1fr);
     }
     ${tiles} .faced .sheet { grid-template-columns: var(--face) minmax(0, 1fr); column-gap: 2cqi; }
@@ -112,6 +112,7 @@ export const FACES_CSS = `
   .player.out .face { opacity: .4; }
   .face .hat { position: absolute; z-index: 1; top: -.02em; right: -.1em; margin: 0; font-size: calc(.34 * var(--face)); line-height: 1; transform: rotate(24deg); }
   ${FILLING} .sheet { --type: min(170cqi / var(--letters, 12), 11cqh, 72px); }
+  ${FILLING}.nicks .sheet { --face-over: .09; }
   ${FILLING}.long-names .sheet { --type: min(10cqi, 9cqh, 60px); }
   /* A scoreboard that is as high as what is on it: the type follows its width. */
   @container (min-width: 700px) {${shows(PLAIN)}
