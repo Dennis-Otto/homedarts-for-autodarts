@@ -41,6 +41,7 @@ const FACTS = {
   double_trouble: [{ value: 16 }, { beds: ["S16", "S8", "MISS"], points: 24 }],
   closed_shop: [{}, { beds: ["S20", "S20", "BULL"], points: 0 }, [{ beds: ["S20", "S20", "S19"] }]],
   bonus_card: [{ value: 13 }, { beds: ["S1", "S5", "S1"], points: 7 }],
+  snoring_board: [{ value: 22 }, { beds: ["S1", "S5", "MISS"], points: 6 }],
 };
 // How often a surprise came where its scene of this place is in this round.
 const timesOf = (trick, round, place = 0) => 1 + ((round - 1) * SCENES[trick].scenes.length + place) * (SCENES[trick].every ?? 1);

@@ -30,6 +30,7 @@ import { phoenix } from "./phoenix.js";
 import { search } from "./search.js";
 import { shop } from "./shop.js";
 import { slide } from "./slide.js";
+import { snores } from "./snores.js";
 import { tumbleweed } from "./tumbleweed.js";
 import { review } from "./var.js";
 
@@ -62,6 +63,7 @@ export const SCENES = {
   double_trouble: { scenes: [shop] },
   closed_shop: { scenes: [shop] },
   bonus_card: { scenes: [bonus] },
+  snoring_board: { scenes: [snores] },
 };
 
 // The scene for what has just happened, with its round from 1 on, or null. One in gold is rarer than any scene, so it stays
