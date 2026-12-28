@@ -847,6 +847,15 @@ test("the full-height scoreboard fits the screen, lays out a portrait tablet and
   has(/@container \(max-height: 110px\) \{\s*\.scoreboard\.full \.player \.sheet \{\s*grid-template-columns: minmax\(0, 1fr\) auto;/);
   has(/@media \(orientation: landscape\) and \(max-height: 440px\) \{\s*\.scoreboard\.full\.with-pad \{/);
   has(/grid-template-areas: "header pad" "banner pad" "main pad" "visit pad";/);
+  // Beside the Menu button, the board to tap has the buttons above it, as the keys have, and keeps its height.
+  // Three views need more room, and with the buttons at the top as before, all of it stays below the title.
+  for (const [width, views] of [[730, ":not(:has(.view > :nth-child(3)))"], [800, ":has(.view > :nth-child(3))"]]) {
+    const row = `.scoreboard.full.with-pad.board-pad:has(> .with-menu)${views}`;
+    const from = style.indexOf(`@container (min-width: ${width}px) {`, style.indexOf("(max-height: 357px)"));
+    const rules = style.slice(from, style.indexOf(`${row} .meta { flex-basis`, from));
+    assert.ok(from > 0 && rules.includes(`${row} { grid-template-areas: "header header" "banner pad" "main pad" "visit pad"; }`), views);
+    assert.ok(rules.includes(`${row} > .pad-area { grid-row: 1 / -1; }`), views);
+  }
   has(/\.scoreboard\.full:not\(\.choosing\) \.main \{\s*flex: 1 1 0; container-type: size; overflow-y: auto; justify-content: safe center;/);
   // The numbers take the width and the height left; the pad sits beside the scores in landscape.
   // Each tile is a container, so its score, its name and its route take the room of the tile.

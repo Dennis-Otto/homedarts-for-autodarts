@@ -235,26 +235,41 @@ const NUMBER_ALONE = (words) => `
     .sum .worth${words} .unit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 `;
 // A phone on its side with the keypad, where the keys leave the height for it: the title and the
-// buttons share one row over both halves, so that the picture gets the room of the second one. The
-// board to tap keeps the whole height: a treble on it is small enough.
-const ONE_ROW = `
-    .scoreboard.full.with-pad:not(.board-pad) { grid-template-areas: "header header" "banner pad" "main pad" "visit pad"; }
-    .scoreboard.full.with-pad:not(.board-pad):has(> .outcome[hidden]) {
+// buttons share one row over both halves, so that the picture gets the room of the second one.
+const ONE_ROW = (pad) => `
+    .scoreboard.full.with-pad${pad} { grid-template-areas: "header header" "banner pad" "main pad" "visit pad"; }
+    .scoreboard.full.with-pad${pad}:has(> .outcome[hidden]) {
       grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "header header" "main pad" "visit pad";
     }
-    .scoreboard.full.with-pad:not(.board-pad):has(> .waits:not([hidden])) {
+    .scoreboard.full.with-pad${pad}:has(> .waits:not([hidden])) {
       grid-template-rows: auto auto auto minmax(0, 1fr) auto;
       grid-template-areas: "header header" "waits pad" "banner pad" "main pad" "visit pad";
     }
-    .scoreboard.full.with-pad:not(.board-pad) > header { align-items: center; }
-    .scoreboard.full.with-pad:not(.board-pad) > header > .header-actions { flex: 0 0 auto; }
-    .scoreboard.full.with-pad:not(.board-pad) > header:is(.keypad-switch, *) > .heading {
+    .scoreboard.full.with-pad${pad} > header { align-items: center; }
+    .scoreboard.full.with-pad${pad} > header > .header-actions { flex: 0 0 auto; }
+    .scoreboard.full.with-pad${pad} > header:is(.keypad-switch, *) > .heading {
       flex: 1 1 0; max-width: none; min-width: 8em; display: flex; align-items: center; gap: 10px;
     }
-    .scoreboard.full.with-pad:not(.board-pad) .title { flex: 0 1 auto; }
-    .scoreboard.full.with-pad:not(.board-pad) .meta {
+    .scoreboard.full.with-pad${pad} .title { flex: 0 1 auto; }
+    .scoreboard.full.with-pad${pad} .meta {
       flex: 1 1 0; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
     }
+`;
+// The board to tap keeps the whole height, as a treble on it is small enough: the row stands above it, where
+// it has only the switch of the views, which shows its icons and keeps its place at the end. The words of the
+// status break before they push the title away, the line of the title goes below it where little room is left
+// beside it, and what a hint says below the row stays in the half of the scores.
+const BOARD_ROW = ".board-pad:has(> .with-menu)";
+const THREE_VIEWS = ":has(.view > :nth-child(3))";
+const ONE_ROW_BOARD = (pad) => `${ONE_ROW(pad)}
+    .scoreboard.full.with-pad${pad} > .pad-area { grid-row: 1 / -1; }
+    .scoreboard.full.with-pad${pad} > header { position: relative; z-index: 2; align-items: flex-start; margin-inline-end: 100px; pointer-events: none; }
+    .scoreboard.full.with-pad${pad}${THREE_VIEWS} > header { margin-inline-end: 144px; }
+    .scoreboard.full.with-pad${pad} > header > :not(.party-line) { pointer-events: auto; }
+    .scoreboard.full.with-pad${pad} > header > :not(.heading, .header-actions) { max-width: calc(50cqi - 20px); }
+    .scoreboard.full.with-pad${pad} > header > .header-actions { flex-shrink: 1; min-width: 0; max-width: calc(100% - 8em - 12px); }
+    .scoreboard.full.with-pad${pad} > header:is(.keypad-switch, *) > .heading { flex-wrap: wrap; align-content: center; row-gap: 0; min-height: 44px; }
+    .scoreboard.full.with-pad${pad} .meta { flex-basis: 11em; }
 `;
 // Two tiles beside each other on a narrow screen, an odd last one in the middle.
 const PAIRS = `.players:is(.n3, .n4, .n5, .n6, .n7, .n8) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1608,9 +1623,19 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   }
   /* A phone on its side has one row where its keys fit below it: with seven keys in a row, or with
      ten, they are that much lower. */
-  @media (orientation: landscape) and (min-height: 401px) and (max-height: 440px) { ${ONE_ROW} }
-  @media (orientation: landscape) and (min-height: 358px) and (max-height: 400px) { @container (min-width: 637px) { ${ONE_ROW} } }
-  @media (orientation: landscape) and (min-height: 316px) and (max-height: 357px) { @container (min-width: 896px) { ${ONE_ROW} } }
+  @media (orientation: landscape) and (min-height: 401px) and (max-height: 440px) { ${ONE_ROW(":not(.board-pad)")} }
+  @media (orientation: landscape) and (min-height: 358px) and (max-height: 400px) { @container (min-width: 637px) { ${ONE_ROW(":not(.board-pad)")} } }
+  @media (orientation: landscape) and (min-height: 316px) and (max-height: 357px) { @container (min-width: 896px) { ${ONE_ROW(":not(.board-pad)")} } }
+  @media (orientation: landscape) and (max-height: 440px) {
+    @container (min-width: 730px) { ${ONE_ROW_BOARD(`${BOARD_ROW}:not(${THREE_VIEWS})`)} }
+    @container (min-width: 800px) { ${ONE_ROW_BOARD(`${BOARD_ROW}${THREE_VIEWS}`)} }
+    /* The room of the keypad is measured by itself, so its icons come with those phones and no others. */
+    @container (min-width: 340px) {
+      .with-menu ~ .pad-area .on-board .segmented.view svg { display: block; }
+      .with-menu ~ .pad-area .on-board .segmented.view .view-name { display: none; }
+      .with-menu ~ .pad-area .on-board .segmented.view button { min-width: 40px; padding: 0 10px; }
+    }
+  }
   /* Little room above the visit, as on a phone on its side: the visit without its
      label, the facts smaller, and a smaller start of the next game; with even less
      room, the number and the start alone. */
