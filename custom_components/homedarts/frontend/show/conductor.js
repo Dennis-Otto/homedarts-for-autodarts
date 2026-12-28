@@ -115,7 +115,12 @@ export class Conductor {
     if (seat.pieces !== music.pieces) Object.assign(seat, { asked: undefined, broken: false });
     this.seats.set(owner, Object.assign(seat, music, { course, score }));
     seat.course.sample(music.sampled);
+    const { fever = 0 } = music;
+    const begins = fever > seat.course.fever;
+    seat.course.fever = fever;
     this.choose();
+    // A fever begins as the greatest visit does: with a silence, and then all of it.
+    if (begins && seat === this.lead && seat.course.current) this.cue(owner, "drop");
   }
 
   // The card has left the page. Home Assistant builds many a card anew, and then the next one is there in a moment: so
@@ -466,7 +471,7 @@ export class Conductor {
     // Before he has called it, nobody knows of it.
     if (due && now?.level && level !== "heart") return now;
     if (level === "heart") return { level, share: HEART };
-    if (this.march || Date.now() < lead.course.party) return { level, share: FREE };
+    if (this.march || lead.course.parties(Date.now())) return { level, share: FREE };
     return { level, share: level === "calm" && !lead.asked && lead.course.waits ? SOFT : LEG };
   }
 

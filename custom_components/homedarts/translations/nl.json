@@ -782,6 +782,7 @@
               "personal_best": "Persoonlijk record",
               "trick": "Kunstje",
               "house_rule": "Huisregel vervuld",
+              "party_fever": "Feestkoorts",
               "daily_goal_reached": "Dagdoel bereikt",
               "bull_off_won": "Bullen gewonnen",
               "tournament_started": "Toernooi gestart",
@@ -1324,8 +1325,23 @@
     "voice_make_slow": {
       "message": "ElevenLabs heeft niet op tijd geantwoord. Misschien telt het toch. Probeer het later nog eens."
     },
+    "voice_pack_dearer": {
+      "message": "De volgende zin zou meer kosten dan op de knop stond, dus wordt er niets meer opgenomen. Wat er is, blijft. De pagina toont nu de nieuwe prijs: tik nog een keer als je het goedvindt."
+    },
+    "voice_second_none": {
+      "message": "Voor deze stem heeft nog niemand een tweede stem gekozen. Kies er eerst een."
+    },
+    "voice_second_language": {
+      "message": "De tweede stem moet de taal van de eerste spreken. Kies een stem in dezelfde taal."
+    },
     "voice_ahead_dearer": {
       "message": "Intussen zouden het {now} tekens zijn in plaats van {shown}. Bekijk de nieuwe prijs en zeg nog een keer ja als die je bevalt."
+    },
+    "voice_host_dearer": {
+      "message": "Het deel van de presentator kost intussen meer. Samen zouden het nu {now} tekens zijn in plaats van {shown}. Bekijk de nieuwe prijs en zeg nog een keer ja als die je bevalt."
+    },
+    "voice_expert_dearer": {
+      "message": "Het deel van de tweede stem kost intussen meer. Samen zouden het nu {now} tekens zijn in plaats van {shown}. Bekijk de nieuwe prijs en zeg nog een keer ja als die je bevalt."
     },
     "voice_pack_not_counted": {
       "message": "Home Assistant kon niet opschrijven wat de volgende call kost, dus er wordt niets meer opgenomen. Kijk of de opslag vol is."

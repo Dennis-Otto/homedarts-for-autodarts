@@ -217,6 +217,7 @@ async def test_a_provider_that_counts_more_than_it_says_ends_the_yes(
     board,  # noqa: F811
     client,  # noqa: F811
 ):
+    """At the number that somebody has seen, and not with the first answer that tells it."""
     page = await hass_ws_client(hass)
     await record(hass, page, voice=VOICE, budget=allows(20_000))
     seen, before = await shown(page, "often", "Alex"), await spent(hass)

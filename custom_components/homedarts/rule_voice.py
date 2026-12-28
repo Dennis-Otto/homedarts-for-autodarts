@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Iterator
 from contextlib import contextmanager
@@ -38,13 +39,14 @@ from homeassistant.util.hass_dict import HassKey
 
 from .calls import speaks
 from .const import DOMAIN
+from .elevenlabs import async_glance, careful_price, known_price
 from .engines import async_may_cost, async_purse, async_refusal
 from .house_rules import Rule, pieces
 from .moods import Mood
 from .own_sounds import check_sound
 from .pack_files import Mark
 from .sayings import NAME
-from .voice_budget import Why, books
+from .voice_budget import Why, books, worth
 from .voice_takes import Asked, Line, takes
 from .voices import async_mark
 
@@ -110,24 +112,65 @@ async def _voice_of(
     return mark if speaks(mark.voice.language) == language else None
 
 
+@dataclass
+class Yes:
+    """What somebody has said yes to with a tap, by what their page has shown: how much a
+    character costs, None for what is known of that until now, and how much all of it does.
+    And how much of it is `paid` already."""
+
+    each: float | None = None
+    most: float = math.inf
+    paid: float = 0
+
+
+async def async_ask_price(hass: HomeAssistant, pack: str | None) -> None:
+    """Ask the account what a character costs right now in the voice of a pack, which is free,
+    before somebody pays by a number that their page has shown."""
+    if asked := await _anything(hass, pack):
+        purse = await async_purse(hass, asked.voice, asked.mark.recipe.model)
+        if purse:
+            await purse.async_terms()
+
+
 async def async_terms(
     hass: HomeAssistant, pack: str | None, language: str
 ) -> dict[str, Any] | None:
     """What a page has to know of the voice of its caller before somebody keeps a rule: the
     `room` that is left for it, in characters, None for a voice that costs nothing, `why` it
-    isn't more, and how many each part has besides its words. None for a voice that says no
-    rules."""
+    isn't more, how many each part has besides its words, and how much `each` costs. None for
+    a voice that says no rules."""
     mark = await _voice_of(hass, pack, language)
     if mark is None:
         return None
     asked = _asked(hass, mark, "a")
     assert asked is not None
-    room, why = None, None
-    if await async_may_cost(hass, asked.voice.engine):
-        left, why = await _room(hass, asked)
-        room = int(max(0, left))
+    room, why = await _left(hass, asked)
     more = len(asked.tagged) - len(asked.words)
-    return {"room": room, "why": why, "more": more}
+    return {"room": room, "why": why, "more": more, "each": _price(hass, asked)}
+
+
+async def _anything(hass: HomeAssistant, pack: str | None) -> Asked | None:
+    """What the engine of a pack is asked for with a letter, None for one that isn't recorded
+    here. What a character costs and how many are left is the same in every language."""
+    mark = await async_mark(hass, pack) if pack else None
+    return _asked(hass, mark, "a") if mark else None
+
+
+@callback
+def _price(hass: HomeAssistant, asked: Asked) -> float:
+    return known_price(hass, asked.voice, asked.mark.recipe.model)
+
+
+async def _left(hass: HomeAssistant, asked: Asked) -> tuple[int | None, str | None]:
+    """The room for the rules in a voice, as a page counts it: None where it costs nothing.
+    And what keeps it from more."""
+    if not await async_may_cost(hass, asked.voice.engine):
+        return None, None
+    await async_glance(hass, [asked.voice])
+    left, why = await _room(hass, asked)
+    # A voice of which nobody tells the price counts as a dear one until its first answer.
+    careful = careful_price(hass, asked.voice, asked.mark.recipe.model)
+    return int(max(0, left) * _price(hass, asked) / careful), why
 
 
 async def _room(hass: HomeAssistant, asked: Asked) -> tuple[float, str]:
@@ -144,12 +187,16 @@ async def _room(hass: HomeAssistant, asked: Asked) -> tuple[float, str]:
 
 @dataclass(frozen=True)
 class Lacks:
-    """What a voice hasn't said of the rules yet: how many characters `each` of them lacks, by
-    their numbers, and how many all that are on lack `together`, as one part can be in
-    several."""
+    """What a voice hasn't said of the rules yet: what `each` of them costs, by their numbers,
+    in characters, and what one tap has it say: those that are on, as many as there is `room`
+    for, by their numbers, and what they cost `together`, as one part can be in several. The
+    room is None where the voice costs nothing, and `why` tells what keeps it from more."""
 
     each: dict[int, int]
+    fits: list[int]
     together: int
+    room: int | None
+    why: str | None
 
 
 async def async_lacks(
@@ -157,6 +204,8 @@ async def async_lacks(
 ) -> Lacks:
     """What the voice of a pack hasn't said of some rules yet. What it is about to say
     counts as said."""
+    anything = await _anything(hass, pack)
+    room, why = await _left(hass, anything) if anything else (None, None)
     languages = {rule.language for rule in rules}
     marks = {one: await _voice_of(hass, pack, one) for one in languages}
     coming = _today(hass).coming
@@ -168,12 +217,22 @@ async def async_lacks(
     ]
     there = await takes(hass).async_there(one for _, every in asked for one in every)
     each: dict[int, int] = {}
+    fits: list[int] = []
     together: dict[str, int] = {}
     for rule, every in asked:
-        lacks = {one.key: len(one.tagged) for one in every if one.key not in there}
+        lacks = {
+            one.key: worth(len(one.tagged), _price(hass, one))
+            for one in every
+            if one.key not in there
+        }
         each[rule.number] = sum(lacks.values())
-        together |= lacks if rule.on else {}
-    return Lacks(each, sum(together.values()))
+        all_of_them = together | lacks
+        if not (rule.on and lacks):
+            continue
+        if room is None or sum(all_of_them.values()) <= room:
+            fits.append(rule.number)
+            together = all_of_them
+    return Lacks(each, fits, sum(together.values()), room, why)
 
 
 def _of_words(hass: HomeAssistant, mark: Mark, words: Iterable[str]) -> list[Asked]:
@@ -198,11 +257,11 @@ async def async_record(
     pack: str | None,
     rule: Rule,
     words: Iterable[str],
-    tap: bool,
+    yes: Yes | None,
     now: Callable[[], Rule | None],
 ) -> bool:
     """Have the voice of a pack say what it lacks of a rule, and return whether it lacks
-    nothing more. Without a `tap` it does so only where it costs nothing. `now` is the rule as
+    nothing more. Without a `yes` it does so only where it costs nothing. `now` is the rule as
     the board has it once it is the turn of a part. Whatever goes wrong, another voice says
     the rule."""
     with _coming(hass, rule):
@@ -217,19 +276,21 @@ async def async_record(
                 wanted = now()
                 if not (wanted and set(asked.of) <= set(sentences_of(wanted))):
                     return False
-                if not await _says(hass, asked, tap):
+                if not await _says(hass, asked, yes):
                     return False
         return True
 
 
-async def _says(hass: HomeAssistant, asked: Asked, tap: bool) -> bool:
+async def _says(hass: HomeAssistant, asked: Asked, yes: Yes | None) -> bool:
     """Have an engine say a part, and return whether it is there now. Nobody else does that
     at the same time."""
     purse = await async_purse(hass, asked.voice, asked.mark.recipe.model)
     today, booked = _today(hass), 0.0
     if purse:
-        if not tap:
+        if yes is None:
             return False
+        purse.seen = _price(hass, asked) if yes.each is None else yes.each
+        purse.most = yes.most - yes.paid
         booked = len(asked.tagged) * (await purse.async_terms()).price
         if booked > (await _room(hass, asked))[0]:
             return False
@@ -242,6 +303,8 @@ async def _says(hass: HomeAssistant, asked: Asked, tap: bool) -> bool:
     if purse:
         # What it has cost. Whoever doesn't get as far as this has paid for all of it.
         today.said = max(0, today.said + purse.said - booked)
+        assert yes is not None
+        yes.paid += purse.cost
     return there
 
 

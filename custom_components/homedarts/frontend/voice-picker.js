@@ -18,7 +18,7 @@ import { newVoice } from "./new-voice.js";
 import { profileNames } from "./players.js";
 import { ELEVENLABS, sharedVoices } from "./shared-voices.js";
 import { sign } from "./signs.js";
-import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, formatter, language, TEXT, translate, voiceLanguage } from "./texts.js";
+import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, formatter, language, TEXT, translate, voiceLanguage, worth } from "./texts.js";
 import { VoiceMic } from "./voice-mic.js";
 import { VoiceNames } from "./voice-names.js";
 import { VoiceSentences } from "./voice-sentences.js";
@@ -226,6 +226,7 @@ export function voiceElements(Base) {
           this._allow(dataset.of, { [dataset.allow]: given });
         }
         if (dataset.much || dataset.player) this._whole.choose(dataset, checked);
+        if (dataset.picks) this[dataset.picks](value);
         if (name === "voice") this._turnTo(value);
         if (name === "feeling") this._feeling = value;
         if (name === "bots") this._withBots[checked ? "add" : "delete"](value);
@@ -536,6 +537,8 @@ export function voiceElements(Base) {
 
     async _sample(index, asked) {
       await this._speak({ voice: this._voiceAsked(index), ...asked }, Number(index));
+      // It may cost more by now, and the page says so then.
+      if (this._error && this._engines[index].budget) await this._loadEngines();
     }
 
     // Plays what an engine makes of some words.
@@ -704,12 +707,15 @@ export function voiceElements(Base) {
     // costs with the model and the voice: all of it, or what its pack lacks.
     _count(index) {
       const { characters, bots } = this._recordedOf(index) ?? this._engines[index];
-      const more = this._withBots.has(this._engines[index].engine) ? bots[this._feeling] : 0;
-      return this._paid(characters[this._feeling] + more, index);
+      const more = this._withBots.has(this._engines[index].engine) ? this._paid(bots[this._feeling], index) : 0;
+      return this._paid(characters[this._feeling], index) + more;
     }
 
-    _paid(characters, index) {
-      return Math.ceil(characters * (this._modelOf(index)?.price ?? 1) * (this._voiceOf(index)?.rate ?? 1));
+    // What some sentences cost: one of so many characters, or how many there are of each length.
+    _paid(sentences, index) {
+      const each = (this._modelOf(index)?.price ?? 1) * (this._voiceOf(index)?.rate ?? 1);
+      const lengths = Object.entries(typeof sentences === "number" ? { [sentences]: 1 } : sentences);
+      return lengths.reduce((sum, [characters, many]) => sum + worth(Number(characters), each) * many, 0);
     }
 
     // The same for a sample of it.
@@ -782,6 +788,9 @@ export function voiceElements(Base) {
       const asked = { voice: { ...this._voiceAsked(index), name }, feeling: this._feeling, ...(own ? { along: own.source } : {}) };
       if (this._withBots.has(id)) asked.bots = true;
       if (budget) {
+        // Nobody pays more for it than what the page says. A Home Assistant that has yet to start anew after an
+        // update takes no number, and tells none of the lengths.
+        if (typeof this._engines[index].characters[this._feeling] !== "number") asked.characters = this._count(index);
         asked.budget = this._allowance(budget, this._planOf(index));
         if (!asked.budget) return;
       }
@@ -795,10 +804,12 @@ export function voiceElements(Base) {
     }
 
     // A pack of an engine that may cost needs a limit first, also one of an automation.
-    async _complete({ pack, bots, second }) {
-      const { budget } = this._packs.find((one) => one.pack === pack);
-      // Nobody pays more for the dialogues than what the button has said.
-      const what = { pack, ...(bots && { bots: true }), ...(second && { second: Number(second) }) };
+    async _complete({ pack, bots }) {
+      const { budget, bots: theirs } = this._packs.find((one) => one.pack === pack);
+      // Nobody pays more than what the button has said, once Home Assistant has started anew after an update.
+      const characters = bots ? theirs.characters : budget?.missing;
+      const holds = budget && budget.dearer !== undefined;
+      const what = { pack, ...(bots && { bots: true }), ...(holds && { characters }) };
       if (budget && budget.limit === null) {
         this._limitOf = pack;
         this._recordsThen = what;
@@ -826,9 +837,9 @@ export function voiceElements(Base) {
           this._former = former;
           this._chooseSoon(answer.pack);
         }
-      } else if (what.second !== undefined) {
-        // They cost more by now, and the button says so.
-        await this._loadPacks();
+      } else {
+        // It may cost more by now, and the button says so then.
+        await (what.pack ? this._loadPacks() : this._loadEngines());
       }
       this._draw();
     }
@@ -918,18 +929,27 @@ export function voiceElements(Base) {
       if (typeof from === "number") active?.setSelectionRange(from, to);
     }
 
-    _html() {
-      const recording = this._recording?.state === "recording" ? this._recording : null;
+    // What is being recorded right now, or null.
+    _records() {
+      return this._recording?.state === "recording" ? this._recording : null;
+    }
+
+    // What went wrong, and what is there all the same.
+    _wentWrong() {
       const { state, done: count } = this._recording ?? {};
       const kept = state === "failed" && count ? `<p>${escapeHtml(this._t("voice_kept", { count }))}</p>` : "";
       // Whatever is only over for this month is no error.
       const paused = state === "paused" && this._error === this._recording.error;
       const said = `<p ${paused ? 'role="status"' : 'class="error" role="alert"'}>${escapeHtml(this._error)}</p>${kept}`;
-      const error = this._error ? said : "";
+      return this._error ? said : "";
+    }
+
+    _html() {
+      const recording = this._records();
       return `<fieldset><legend>${escapeHtml(this.label ?? "")}</legend>
         <p>${escapeHtml(this.helper ?? "")}</p>
         ${this._voices(recording)}</fieldset>
-        ${this._gone()}${error}${this._admin ? this._people.html() : ""} ${recording ? this._progress(recording) : this._better()} ${this._othersPart()}`;
+        ${this._gone()}${this._wentWrong()}${this._admin ? this._people.html() : ""} ${recording ? this._progress(recording) : this._better()} ${this._othersPart()}`;
     }
 
     _voices(recording) {
@@ -948,7 +968,7 @@ export function voiceElements(Base) {
     }
 
     _packRow(one, own, recording) {
-      const { pack, size, sounds, recorded, missing, budget, bots, second, refused, voice_refused: silent, until, mine, own: files, origin } = one;
+      const { pack, size, sounds, recorded, missing, budget, bots, refused, voice_refused: silent, until, mine, own: files, origin } = one;
       const words = [this._t(recorded ? "voice_recorded" : "voice_copied", { count: sounds })];
       const from = this._from(origin);
       if (from) words.push(from);
@@ -960,15 +980,10 @@ export function voiceElements(Base) {
         const fits = budget.limit === null ? null : this._fits(budget.missing, budget, this._accountOf(budget));
         if (fits !== null) words.push(this._t("voice_lacks_later", this._numbers({ count: fits })));
       }
-      // The numbers are then what it counts at the least, also those of the names of the bot and of the dialogues.
-      if (budget?.sure === false && (missing || bots?.names || second) && !gone) words.push(this._t("voice_lacks_unsure"));
-      if (budget?.grows && missing && !silent) words.push(this._t("voice_grows", this._numbers({ spent: budget.spent, limit: budget.limit })));
-      if (second) {
-        words.push(this._t("voice_second_later"));
-        const fits = budget.limit === null ? null : this._fits(second.characters, budget, this._accountOf(budget));
-        if (fits !== null) words.push(this._t("voice_second_fits", this._numbers({ count: fits })));
-        if (until) words.push(this._t("voice_second_until", { date: this._day(until) }));
-      }
+      // The numbers are then what it counts at the least, also those of the names of the bot.
+      if (budget?.sure === false && (missing || bots?.names) && !gone) words.push(this._t("voice_lacks_unsure"));
+      if (budget?.grows && missing && !silent && !budget.dearer) words.push(this._t("voice_grows", this._numbers({ spent: budget.spent, limit: budget.limit })));
+      if (this._waitsForTalks(one)) words.push(this._t("second_where"));
       if (files) words.push(this._t("voice_own", { count: files }));
       words.push(...this._whole.words(one));
       if (refused) words.push(this._t("voice_takes_refused"));
@@ -986,12 +1001,6 @@ export function voiceElements(Base) {
         this._admin && bots?.names && !recording
           ? `<button type="button" data-do="_complete" data-bots="yes" data-pack="${escapeHtml(pack)}" data-focus="bots of ${escapeHtml(pack)}">` +
             `${escapeHtml(this._t("voice_bots", this._numbers({ count: bots.names, characters: bots.characters })))}</button>`
-          : "";
-      // Nor for the dialogues, which wait for the second voice.
-      const talks =
-        this._admin && second && !recording
-          ? `<button type="button" data-do="_complete" data-second="${second.characters}" data-pack="${escapeHtml(pack)}" data-focus="second of ${escapeHtml(pack)}">` +
-            `${escapeHtml(this._t("voice_second", this._numbers({ count: second.sounds, characters: second.characters })))}</button>`
           : "";
       const limit =
         this._admin && budget
@@ -1018,7 +1027,7 @@ export function voiceElements(Base) {
       const follows = this._admin && budget ? this._follows(one.successor, budget.engine, `follows ${pack}`) : "";
       const box = open ? this._moreBox(one, goes) + (goes && this._asks === pack ? this._deleteBox(one) : "") : "";
       const along = this._asks === `own/${pack}` ? this._alongBox(one) : "";
-      return this._row(pack, pack, hint, pack === own, "_pack", speak + sentences + limit + complete + named + talks + goesOn + more, note) + along + follows + shown + (speaks ? this._whole.html(one) : "") + names + box + spoken;
+      return this._row(pack, pack, hint, pack === own, "_pack", speak + sentences + limit + complete + named + goesOn + more, note) + along + follows + shown + (speaks ? this._whole.html(one) : "") + names + box + spoken;
     }
 
     // The last day of a voice that its provider switches off, the same day in every time zone.
@@ -1031,9 +1040,15 @@ export function voiceElements(Base) {
       return until ? this._t("voice_until_hint", { date: this._day(until) }) : "";
     }
 
+    // Whether somebody still has to pay for a dialogue of two commentators, on a page of its own: see second-voice.js.
+    _waitsForTalks({ second, expert }) {
+      return [second, expert?.missing].some((half) => half?.characters);
+    }
+
     // Whoever pays for a month alone hears in time what their voice doesn't learn any more later.
-    _before({ borrowed, missing, second }) {
-      return borrowed ? this._t(missing || second ? "voice_before_missing" : "voice_before_full") : "";
+    _before(one) {
+      const waits = one.missing || this._waitsForTalks(one);
+      return one.borrowed ? this._t(waits ? "voice_before_missing" : "voice_before_full") : "";
     }
 
     _button(action, words, focus, data, more = "", values = {}, mark = "") {
@@ -1097,10 +1112,10 @@ export function voiceElements(Base) {
     }
 
     // What a pack may cost, for whoever changes their mind or has never been asked.
-    _limitBox(pack, budget) {
+    _limitBox(pack, budget, enough = SOME) {
       const first = this._recordsThen ? `<p role="status">${escapeHtml(this._t("voice_limit_first"))}</p>` : "";
       const keep = this._t(this._recordsThen ? "voice_budget_record" : "voice_budget_keep");
-      const allows = this._allows(budget, SOME);
+      const allows = this._allows(budget, enough);
       const asks = this._question === budget.engine;
       return `<div class="box">${first}${this._limitField(budget, allows, "voice_limit", asks && !allows.valid)}<p>${escapeHtml(this._limitHint(budget).join(" "))}</p>
         ${this._growsField(budget, allows, asks && allows.valid && allows.grows === null)}${this._othersField(budget, allows, Math.ceil(A_NAME * (budget.each ?? 1)))}
@@ -1148,6 +1163,9 @@ export function voiceElements(Base) {
       return this._t(recording.done ? "voice_recording" : "voice_recording_soon", recording);
     }
 
+    // What somebody may do meanwhile.
+    _meanwhile = "voice_recording_hint";
+
     _progress(recording) {
       const { stopped } = recording;
       const stop = this._admin
@@ -1155,7 +1173,7 @@ export function voiceElements(Base) {
         : "";
       return `<div class="box"><p class="state" id="state">${escapeHtml(this._howFar(recording))}</p>
         <progress max="${recording.total || 1}" value="${recording.done}" aria-labelledby="state"></progress>
-        <p role="status">${escapeHtml(this._t("voice_recording_hint"))}</p>${stop}</div>`;
+        <p role="status">${escapeHtml(this._t(this._meanwhile))}</p>${stop}</div>`;
     }
 
     _better() {

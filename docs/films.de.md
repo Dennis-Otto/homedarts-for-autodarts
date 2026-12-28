@@ -148,6 +148,7 @@ Im Editor der Anzeigetafel stehen sie im Abschnitt *Große Momente*, für das au
 | *Feiern mit*: Filmen, Leuchten und Konfetti; nur Leuchten und Konfetti; nichts | `moments`: `full`, `light`, `off` | `full` |
 | *Welche Momente*: dieselbe Wahl für jede Art von ihnen, siehe unten | `moment_rules`: `big`, `small`, `fails` | wie oben |
 | *Partyspaß* und ob er necken darf, siehe [Partyspaß](tricks.de.md) | `tricks`: `party`, `normal`, `rare`, `off`; `teasing` | `normal`, `true` |
+| *Partymeter*, siehe [Das Partymeter](tricks.de.md#das-partymeter) | `party_meter` | `true` |
 | *Filme auf dem ganzen Bildschirm* statt nur über der Karte | `moments_screen` | `true` |
 | *Filme mit ihrem Ton* | `moments_sound` | `true` |
 | *Herzschlag vor einem Dart, der gewinnen kann* | `tension` | `false` |

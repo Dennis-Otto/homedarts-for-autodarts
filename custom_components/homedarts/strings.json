@@ -782,6 +782,7 @@
               "personal_best": "Personal best",
               "trick": "Trick",
               "house_rule": "House rule fulfilled",
+              "party_fever": "Party fever",
               "daily_goal_reached": "Daily goal reached",
               "bull_off_won": "Bull-off won",
               "tournament_started": "Tournament started",
@@ -1324,8 +1325,23 @@
     "voice_make_slow": {
       "message": "ElevenLabs didn't answer in time. It may count all the same. Try again later."
     },
+    "voice_pack_dearer": {
+      "message": "The next sentence would cost more than the button said, so nothing more is recorded. What is there stays. The page now shows the new price: tap once more if you agree."
+    },
+    "voice_second_none": {
+      "message": "Nobody has chosen a second voice for this voice yet. Choose one first."
+    },
+    "voice_second_language": {
+      "message": "The second voice has to speak the language of the first one. Choose a voice in the same language."
+    },
     "voice_ahead_dearer": {
       "message": "By now it would be {now} characters instead of {shown}. Look at the new price, and say yes once more if you like it."
+    },
+    "voice_host_dearer": {
+      "message": "The host's part costs more by now. Together it would be {now} characters instead of {shown}. Look at the new price, and say yes once more if you like it."
+    },
+    "voice_expert_dearer": {
+      "message": "The second voice's part costs more by now. Together it would be {now} characters instead of {shown}. Look at the new price, and say yes once more if you like it."
     },
     "voice_pack_not_counted": {
       "message": "Home Assistant couldn't write down what the next call costs, so nothing more is recorded. Look whether its disk is full."

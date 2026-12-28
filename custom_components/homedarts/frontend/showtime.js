@@ -9,12 +9,13 @@ import { styles } from "./older-browsers.js";
 import { documentation, escapeHtml, fill, learn, translate } from "./texts.js";
 import { GOLD, VISIT_COLORS } from "./board.js";
 import { nameKey, pictureUrl } from "./entities.js";
-import { onCast } from "./page.js";
+import { BY_NIGHT, onCast } from "./page.js";
 import { sign } from "./signs.js";
 import { clearsMoments, factsOf } from "./caller.js";
 import { botTitle, greatOf, worthText } from "./games.js";
 import { callerAudio, callerTurns, callerVoice, desk, switchSound } from "./caller-voice.js";
-import { isModest } from "./direction.js";
+import { isModest, isOver } from "./direction.js";
+import { gainOf, PartyTime } from "./party-time.js";
 
 const SHOW_TOOLS = {
   callerAudio,
@@ -23,6 +24,7 @@ const SHOW_TOOLS = {
   documentation,
   escapeHtml,
   fill,
+  gainOf,
   GOLD,
   greatOf,
   nameKey,
@@ -156,6 +158,8 @@ function listFilms(hass, anew) {
 
 // The scoreboards that are on the page.
 const onPage = new Set();
+// So long after the last dart somebody still throws for the leg, in milliseconds, as in show/tension.js.
+const WALKED_OFF = 180_000;
 
 // What the page says about the network, where the browser knows it: a phone away from home loads no
 // films.
@@ -185,6 +189,10 @@ export class Showtime {
     this.hears = false;
     // The clock of the line that tells a new best.
     this.bestTimer = null;
+    this.party = new PartyTime(this);
+    // The last match of a tournament that this card has seen, and when something happened in its game.
+    this.cup = null;
+    this.moved = 0;
   }
 
   // What the show asks of its card -------------------------------------------------------------
@@ -222,7 +230,7 @@ export class Showtime {
   get level() {
     const level = momentsOf(this.card._config);
     const small = this.card._overlay && this.card._overlay.layout !== "full";
-    return level === "full" && small ? "light" : level;
+    return level === "full" && (small || this.night) ? "light" : level;
   }
 
   // Whether whoever sits here asks for less motion.
@@ -237,7 +245,17 @@ export class Showtime {
 
   // The level of what happened, by the rules of the user.
   rule(fact) {
-    return ruleOf(this.card._config, kindOfMoment(fact));
+    const rule = ruleOf(this.card._config, kindOfMoment(fact));
+    return rule === "full" && this.night ? "light" : rule;
+  }
+
+  // Whether it is quiet at night here, and how much of a sound is heard then.
+  get night() {
+    return this.card._night === true;
+  }
+
+  get softly() {
+    return this.night ? BY_NIGHT ** 2 : 1;
   }
 
   get only() {
@@ -386,6 +404,54 @@ export class Showtime {
     callerTurns.make();
   }
 
+  // Whether the surprises of the evening may take a bow now: the match that was won is still there, and nobody has the next
+  // one in mind. One of a tournament belongs to its table or its podium, also where the last dart ends all of it.
+  get bows() {
+    const { _callerState: state, _lobby: lobby, _pick: pick } = this.card;
+    return this.party.on && this.level === "full" && Boolean(this.stickers) && isOver(state) && !lobby && !pick && this.cup !== state.match;
+  }
+
+  // The caller says so, where nobody else speaks. Over the band he would only make it quiet.
+  takesBow() {
+    if (!this.fanfare) this.card._caller.party.bows();
+  }
+
+  // Whether the next dart can win the match here.
+  get decides() {
+    return this.card._callerState?.stakes === "match";
+  }
+
+  // Whether somebody throws for the leg or the match, at any board of the page, and for the match alone. Whoever left a
+  // leg there minutes ago keeps nobody quiet, as the heart rests by then, see show/tension.js.
+  get hushed() {
+    return [...onPage].some(({ card, moved }) => card._callerState?.stakes && Date.now() - moved < WALKED_OFF);
+  }
+
+  get silent() {
+    return [...onPage].some(({ decides, moved }) => decides && Date.now() - moved < WALKED_OFF);
+  }
+
+  // Whether the band of the show plays, as it does for a winner.
+  get fanfare() {
+    return desk.plays;
+  }
+
+  // Whether the caller still speaks, here or from a speaker.
+  get talks() {
+    return Boolean(callerTurns.speaking || callerTurns.waiting.length || this.speaker?.turns.speaks(0));
+  }
+
+  get evening() {
+    return this.card._state("practice")?.attributes?.evening ?? {};
+  }
+
+  // Whether the skin of this scoreboard draws something of the card itself, such as the "meter" of the evening. As long
+  // as it is on its way, nobody does.
+  draws(part) {
+    const { _look: look } = this.card;
+    return Boolean(look) && (look.coming > 0 || look.draws?.(part) === true);
+  }
+
   // The music in the scene of a skin: that of HomeDarts leaves it the room for as long as it is heard.
   music(sound) {
     const { volume } = sound;
@@ -450,7 +516,8 @@ export class Showtime {
     }
     const [before, current] = news ?? [];
     const told = musical && current ? { current, facts: before ? factsOf(before, current) : [], clear: clearsMoments(before, current), first: !before } : null;
-    const music = musical ? { ...source.music, volume: musicOf(this.card._config).volume, sampled } : null;
+    const volume = musicOf(this.card._config).volume * (this.night ? BY_NIGHT : 1);
+    const music = musical ? { ...source.music, volume, sampled, fever: this.party.left && this.party.ends } : null;
     show.hum(music, { news: told, level: told ? source.level() : undefined });
   }
 
@@ -459,9 +526,12 @@ export class Showtime {
   follow(previous, current, otherwise) {
     this.look(current.match);
     if (this.preview) return false;
-    const facts = factsOf(previous, current).filter((fact) => this.wants(fact));
+    if (this.card._tournamentRunning()) this.cup = current.match;
+    const news = factsOf(previous, current);
+    const facts = news.map(this.party.tells).filter((fact) => this.wants(fact));
     const clear = clearsMoments(previous, current);
     const plays = this.play({ current, otherwise, facts, clear });
+    this.show?.party.warm(news);
     this.tellBest(facts.filter(({ type }) => type === "personal_best"), clear);
     return plays;
   }
@@ -477,7 +547,7 @@ export class Showtime {
       this.surprise({ facts: [{ ...trick, beds }], clear: false, names, stakes });
     }
     if (!this.show) return false;
-    return this.show.follow({ facts: facts.filter((fact) => fact !== trick), clear, names, stakes, otherwise });
+    return this.show.follow({ facts: facts.filter((fact) => fact !== trick), clear, names, stakes, otherwise, over: isOver(current) });
   }
 
   // A dart ends what plays at once, also where what comes next waits for the picture of the score.
@@ -547,12 +617,21 @@ export class Showtime {
     return fact.type !== "trick" || (this.tricks && wantsTrick(this.card._config, fact));
   }
 
+  // With each state of its board, also where no moments show: when something last happened there, and that no march
+  // plays on at any board of the page once somebody throws for the match.
+  notes(previous, current) {
+    if (this.preview) return;
+    if (this.card.isConnected) onPage.add(this);
+    if (clearsMoments(previous, current) || factsOf(previous, current).length > 0) this.moved = Date.now();
+    if (this.decides) for (const { card } of onPage) card._caller.halt();
+  }
+
   // Whether there is something to show: asked for with the first update and with every new match,
   // for the way to the first film, and for a skin with moments or music of its own.
   look(match) {
     if (!this.card.isConnected) return;
     onPage.add(this);
-    const more = !this.show && (this.adds || this.musical || (this.source && this.level !== "off" && !this.preview));
+    const more = !this.show && (this.adds || this.musical || this.party.on || (this.source && this.level !== "off" && !this.preview));
     const stale = Date.now() - this.asked > STALE;
     if (this.asking || (match === this.match && !more && !stale)) return;
     this.match = match;
@@ -566,16 +645,17 @@ export class Showtime {
     const list = this.level === "full" && typeof hass.callWS === "function" ? await listFilms(hass, anew) : null;
     const some = list && list.films.length + list.problems.length > 0;
     // A show that is there also hears that the last film is gone.
-    const more = this.only || this.tense || this.replays || this.adds || this.source || this.surprised;
+    const more = this.only || this.tense || this.replays || this.adds || this.source || this.surprised || this.party.on;
     const shows = this.show || some || more ? await loadShow() : null;
-    // A skin with moments has the titles of the tricks before the first one comes.
-    if (shows && this.tricks && (this.surprised || this.source)) this.stickers ??= await loadTricks();
+    // A skin with moments has the titles of the tricks before the first one comes, and so has the meter of a party.
+    if (shows && this.tricks && (this.surprised || this.source || this.party.on)) this.stickers ??= await loadTricks();
     this.asking = false;
     if (!shows || !this.card.isConnected) return;
     if (list) shows.films.take(list);
     this.show ??= shows.join(this);
     this.show.here();
     this.show.keep();
+    this.show.party.draw();
     this.source?.prepare();
     // The game may have begun before the show was there.
     this.hum([null, this.card._callerState]);
@@ -601,6 +681,7 @@ export class Showtime {
     onPage.delete(this);
     this.unhear();
     this.hushBest();
+    this.party.leave();
     this.show?.leave();
     this.match = undefined;
   }

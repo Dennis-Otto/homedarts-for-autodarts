@@ -62,7 +62,7 @@ def leave(host: BoardGames, name: str) -> list:
 
 def next_match(games: BoardGames) -> None:
     games.next_tournament_match(LATER)
-    games.changed([], NOW, next_match=True)
+    games.changed([], NOW, keeps_undo=True)
 
 
 def rows(games: BoardGames) -> list[tuple]:

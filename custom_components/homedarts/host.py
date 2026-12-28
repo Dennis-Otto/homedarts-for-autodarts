@@ -18,6 +18,10 @@ the last one, he comes back to it while it is open, and the match or the end of 
 evening answers it. The answer is only told where the question was, and the evening itself
 knows whether somebody has, also where he had no time to say so.
 
+Now and then he shares a line of his with an expert who is impressed by nothing: a dialogue
+of a few turns, for which a voice pack has a second voice, see experts.py. It takes the place
+of what he would have said alone, and a screen whose voice lacks it still says that.
+
 A break is not the end of an evening. Who comes back after one is welcomed again, and only
 after a long rest, or where somebody ends the evening, he says good night, with a prize for
 everybody before it, see ceremony.py.
@@ -39,15 +43,20 @@ from .profiles import Profiles
 from .sayings import (
     ALWAYS,
     CHEEK,
+    DIALOGUES,
     EVERY,
     GAGS,
+    HOST,
+    KNOWN,
     NICE,
     OFF,
     OFTEN,
     PLACES,
     SAYINGS,
     SOMETIMES,
+    TALKS,
     WINS,
+    Dialogue,
     Saying,
     Sayings,
     Settings,
@@ -59,13 +68,15 @@ WELCOME, MATCH, BREAK = "host_welcome", "host_match", "host_between"
 NEXT, BYE = "host_next", "host_bye"
 WALK_ON = "host_walkon"
 PAUSE, CEREMONY = "host_break", "host_ceremony"
+# On a birthday, see birthdays.py: before a match, and before the good night.
+BIRTHDAY, BIRTHDAY_BYE = "host_birthday", "host_birthday_bye"
 # With more players than this, everybody else would wait for too long. And so many of those
 # who walk on get a line, by how many they are: about half a minute, and the game is on.
 WALKERS = 4
 LINES = {1: 1, 2: 2, 3: 2, 4: 1}
 # What is said before the first dart of a match, and what once it is over.
 OPENINGS = (WELCOME, MATCH)
-AFTERWARDS = (NEXT, BYE, PAUSE, CEREMONY)
+AFTERWARDS = (NEXT, BYE, PAUSE, CEREMONY, BIRTHDAY_BYE)
 
 # How surely the host says who plays, something between two legs, and asks for another
 # game. The first match of an evening and what is in SURE are never without a word.
@@ -97,8 +108,17 @@ SHORT, WAITS = 75, 6.0
 # what a nickname adds to that; the name with only the hit of the band; and the name alone of
 # somebody who is there already.
 WALKS, NICKED, BRIEF_WALK, NAMED = 6.0, 1.5, 2.5, 1.5
+# How long the band plays for whoever has a birthday, with the applause, in seconds.
+SONG = 10.0
 # Later than so long after it was time for it, nobody wants to hear it any more.
 MISSED = timedelta(seconds=30)
+# How surely a line of his is a dialogue with the expert, where one fits. Never two of them in a
+# row, and a treat that comes too often is none.
+SHARES = {SOMETIMES: 0.35, OFTEN: 0.35, ALWAYS: 0.5}
+# After a leg that took no longer, nobody needs that much entertainment.
+BRIEFLY = timedelta(minutes=1)
+# Who comes in: the only dialogues before everybody walks on, as those are about it.
+ARRIVALS = {"new", "final"}
 # So many matches and so much time make an evening that ends with a ceremony and a good
 # night, and from so many legs on, he counts them; more than that no voice pack can say.
 FULL, LONG = 3, timedelta(minutes=45)
@@ -128,6 +148,12 @@ RARE |= dict.fromkeys(
     ("still", "returned", "turned", "final", BROKE, MAIDEN, *ANSWERS), SURELY
 )
 SPECIAL = 4
+# What he says alone: the thread of an evening, and what comes once in many of them.
+ALONE = {
+    *("still", "returned", "turned", "crowned", "asks", QUESTION),
+    *(BROKE, MAIDEN),
+    *ASKED,
+}
 # The memories of earlier evenings that have a line there, in any language.
 RECALLS = {
     moment: MEMORIES.intersection(
@@ -175,7 +201,7 @@ class Stage:
     # Who has played this evening and still listens, by the names.
     others: Sequence[str] = ()
 
-    def about(self, saying: Saying) -> tuple[int, ...] | None:
+    def about(self, saying: Saying | Dialogue) -> tuple[int, ...] | None:
         """Whom a line is about; None where it isn't true, or somebody in it has no
         name."""
         asked = saying.when.split()
@@ -470,7 +496,7 @@ def pace(leg: dict[str, Any], start: int) -> str:
 
 
 def asked_for(lines: Iterable[str]) -> set[str]:
-    """What these lines ask for, by their identifiers."""
+    """What these lines ask for, by their identifiers. A dialogue asks and promises nothing."""
     return {
         part for line in lines if line in EVERY for part in EVERY[line].when.split()
     }
@@ -498,23 +524,51 @@ def takes(lines: Iterable[str]) -> float:
     return BEGINS + _lasts(lines)
 
 
-def lasts(told: Mapping[str, Any], shows: Collection[int], late: float = 0) -> float:
-    """For how many seconds a bot waits until this is said and everybody of `shows`, the seats
-    whose name somebody hears, has walked on. From a speaker, each of them does so in a sound
-    of their own, which begins so many seconds `late`, see SpeakerTurns in speaker.js."""
+def lasts(
+    told: Mapping[str, Any],
+    shows: Collection[int],
+    late: float = 0,
+    band: bool = True,
+) -> float:
+    """For how many seconds a bot waits until this is said, whoever celebrates has been
+    congratulated, and everybody of `shows` has walked on, the seats whose name somebody
+    hears. Those are none without the show, and then the band doesn't play for a birthday
+    either, nor where there is no `band`. From a speaker, each of them is a sound of its
+    own, which begins so many seconds `late`, see SpeakerTurns in speaker.js."""
     walks = [walk for walk in told.get("walks", ()) if walk["seat"] in shows]
-    sounds = 1 + sum(not walk.get("here") for walk in walks)
-    said = min(WAITS, takes(either(told)))
+    wishes = told.get("wishes", ())
+    sounds = 1 + len(wishes) + sum(not walk.get("here") for walk in walks)
+    said = min(WAITS, takes(either(told))) + _congratulates(
+        wishes, band and bool(shows)
+    )
     return said + sum(map(_walks, walks)) + late * sounds
 
 
 def named(told: Mapping[str, Any]) -> list[tuple[int, float]]:
     """Whose name is called with this, by the seat, and after how many seconds."""
-    at, found = takes(either(told)), []
+    at, found = takes(either(told)) + _congratulates(told.get("wishes", ())), []
     for walk in told.get("walks", ()):
         at += _walks(walk)
         found.append((walk["seat"], at))
     return found
+
+
+def wished(told: Mapping[str, Any]) -> list[tuple[int, float]]:
+    """Who is congratulated with this, by the seat, and after how many seconds that is
+    said: the band plays only then, for all of them together."""
+    at, found = takes(either(told)), []
+    for wish in told.get("wishes", ()):
+        at += takes(wish["say"].values())
+        found.append((wish["seat"], at))
+    return found
+
+
+def _congratulates(wishes: Sequence[Mapping[str, Any]], shows: bool = True) -> float:
+    """For how many seconds the host congratulates, and with a show the band plays after it,
+    unless it does so at another board."""
+    said = sum(takes(wish["say"].values()) for wish in wishes)
+    plays = shows and not all(wish.get("brief") for wish in wishes)
+    return said + (SONG if plays else 0)
 
 
 def _walks(walk: Mapping[str, Any]) -> float:
@@ -526,7 +580,7 @@ def _walks(walk: Mapping[str, Any]) -> float:
 
 
 def _lasts(lines: Iterable[str]) -> float:
-    return max((len(EVERY[line].say) for line in lines), default=0) / LETTERS
+    return max((len(KNOWN[line].say) for line in lines), default=0) / LETTERS
 
 
 def question(evening: Evening, settings: Settings) -> str:
@@ -592,7 +646,7 @@ def closing(
     return {what: about for what, about in true.items() if gone.isdisjoint(about)}
 
 
-def _weight(saying: Saying, level: str) -> int:
+def _weight(saying: Saying | Dialogue, level: str) -> int:
     special = [part for part in saying.when.split() if part not in COMMON]
     best = max((RARE.get(part, SPECIAL) for part in special), default=1)
     return best * (3 if saying.cheek == level else 1)
@@ -717,3 +771,96 @@ def speak(
         **({"places": places} if places else {}),
         "say": say,
     }
+
+
+def talks(told: Mapping[str, Any]) -> bool:
+    """Whether he says this with the expert, in any language."""
+    return not TALKS.keys().isdisjoint(told["say"].values())
+
+
+def with_expert(
+    sayings: Sayings,
+    told: dict[str, Any],
+    stage: Stage,
+    visit: int,
+    evening: Evening,
+    settings: Settings,
+) -> dict[str, Any]:
+    """What he says, or now and then a dialogue in its place, with that beside it for a voice
+    that lacks the dialogue: of those that a voice of this home can play, one that is true, that
+    nobody has heard tonight and that was said longest ago. A bot that throws next waits for
+    none."""
+    moment, known = told["moment"], sayings.talks()
+    if not known or stage.short or not _shares(told, evening):
+        return told
+    said = evening.together.moments.get(moment, 0)
+    luck = random.Random(f"{sayings.luck(visit).random()}.{moment}.{said}.talk")
+    if luck.random() >= SHARES[settings.pace]:
+        return told
+    level = settings.level_of_all([*stage.seats, *(stage.board or ())], stage.others)
+    allowed = CHEEK[: CHEEK.index(level) + 1]
+    heard = {*settings.banned, *(() if evening.new(stage.now) else evening.said)}
+    nights = [night.get("said", ()) for night in evening.before(stage.now)]
+
+    def lately(talk: Dialogue) -> int:
+        """How near the last evening is on which somebody has heard it, 0 for none."""
+        return max(
+            (at for at, lines in enumerate(nights, 1) if talk.id in lines), default=0
+        )
+
+    say = {}
+    for language in LANGUAGES:
+        fitting = [
+            talk
+            for talk in DIALOGUES[language].get(moment, ())
+            if talk.id in known
+            and talk.id not in heard
+            and talk.cheek in allowed
+            and stage.about(talk) is not None
+        ]
+        if fitting:
+            longest = min(map(lately, fitting))
+            fitting = [talk for talk in fitting if lately(talk) == longest]
+            weights = [_weight(talk, level) for talk in fitting]
+            say[language] = luck.choices(fitting, weights)[0].id
+    if not say:
+        return told
+    return {
+        "seat": told["seat"],
+        "moment": moment,
+        # They tease each other, and at a level that not everybody wants to hear.
+        "teases": any(TALKS[line].cheek != NICE for line in say.values()),
+        "say": say,
+        "instead": {key: value for key, value in told.items() if key != "moment"},
+    }
+
+
+def _shares(told: Mapping[str, Any], evening: Evening) -> bool:
+    """Whether a line of his may be a dialogue: not what he alone can say, not right after
+    another one, and once in a ceremony."""
+    if "memory" in told or not ALONE.isdisjoint(asked_for(told["say"].values())):
+        return False
+    lines = [
+        KNOWN[line]
+        for line in evening.said
+        if line in KNOWN and KNOWN[line].moment.startswith(HOST)
+    ]
+    last = next((one for one in lines[::-1] if one.moment != WALK_ON), None)
+    shared = [one.moment for one in lines if one.id in TALKS]
+    twice = told["moment"] == CEREMONY and CEREMONY in shared
+    return not twice and (last is None or last.id not in TALKS)
+
+
+def alone(told: dict[str, Any]) -> dict[str, Any]:
+    """What he says before everybody walks on: without the expert, unless the two talk about
+    who comes in."""
+    if not talks(told):
+        return told
+    say = {
+        language: line
+        for language, line in told["say"].items()
+        if not ARRIVALS.isdisjoint(KNOWN[line].when.split())
+    }
+    if say:
+        return {**told, "say": say}
+    return {"moment": told["moment"], **told["instead"]}

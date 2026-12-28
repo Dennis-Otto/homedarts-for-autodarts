@@ -55,6 +55,7 @@ from .test_elevenlabs import (  # noqa: F401
     ApiError,
     allows,
     client,
+    in_all,
     seconds,
 )
 from .test_elevenlabs_make import Maker
@@ -963,7 +964,8 @@ async def test_the_number_before_a_tap_is_what_a_recording_then_counts(
         assert left["model"] in ("", "eleven_v4")
         # Recorded under the name that the settings show.
         brian["name"] = voice["name"]
-        return left["characters"][feeling], *lacks, one["characters"][feeling]
+        left, whole = (in_all(each["characters"][feeling]) for each in (left, one))
+        return left, *lacks, whole
 
     brian = dict(VOICE)
     [all_of_it, whole] = await shown()
@@ -1066,9 +1068,10 @@ async def test_what_fails_counts_unless_the_provider_says_that_it_cost_nothing(
     client.heads = lambda text: {"character-cost": "9"}
     await say()
     assert await spent(hass) == before + 11
+    # From then on, that is its price, also for one that doesn't say so.
     client.heads = lambda text: {}
     await say()
-    assert await spent(hass) == before + 16 and purse.said == await spent(hass)
+    assert await spent(hass) == before + 20 and purse.said == await spent(hass)
 
 
 async def test_an_engine_that_fails_every_time_isnt_asked_beyond_the_limit(

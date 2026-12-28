@@ -154,7 +154,6 @@ class Bulls(Evening):
         if rng.random() < 0.3 and landed is None and self.cup is None:
             self.by_distance = not self.by_distance
             await self.turn("practice_bull_off_distance", self.by_distance)
-            self.undo = []
         bot = next((at for at, seat in enumerate(table.seats) if seat.bot), None)
         self.off = off = AtTheBull(len(table.seats), bot, self.by_distance)
         self.offs += 1

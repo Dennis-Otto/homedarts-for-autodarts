@@ -218,7 +218,7 @@ export class RuleBook {
   }
 
   async keep() {
-    const kept = await this.ask("keep_house_rule", this.message(this.draft));
+    const kept = await this.keeps(this.message(this.draft));
     if (kept) {
       const mine = kept.rules.find(({ number }) => number === kept.number);
       Object.assign(this, { draft: null, fresh: kept.number, rests: kept.nice && (mine?.kids ?? null) === null });
@@ -231,7 +231,13 @@ export class RuleBook {
     const mine = this.taken(id);
     const anchor = `rule take ${id}`;
     if (mine?.on) this.ask("remove_house_rule", { number: mine.number }, anchor);
-    else this.ask("keep_house_rule", { ready: id }, anchor);
+    else this.keeps({ ready: id }, anchor);
+  }
+
+  // Keeps a rule. The voice says it for the price that is on the page, and for no more.
+  keeps(rule, anchor) {
+    const price = this.told.voice?.each;
+    return this.ask("keep_house_rule", { ...rule, ...(price && { price }) }, anchor);
   }
 
   taken(id) {
@@ -260,13 +266,14 @@ export class RuleBook {
 
   // What the voice hasn't said yet of the rules that hold, as after a change of the voice: for the number on the button.
   async voice() {
-    const { sheet } = this;
+    const { sheet, told: { fits } } = this;
     this.leaves();
     this.recording = true;
     sheet.draw();
     const told = await this.ask("record_house_rules", { characters: this.told.lacks });
     this.recording = false;
-    const error = sheet.error || (told.lacks > 0 ? this.word("sound_failed") : "");
+    const failed = told?.rules.some(({ number, lacks }) => fits.includes(number) && lacks > 0);
+    const error = sheet.error || (failed ? this.word("sound_failed") : "");
     // The button gets the number of now.
     if (!told) await this.ask("house_rules");
     sheet.error = error;
@@ -309,7 +316,7 @@ export class RuleBook {
 
   changed({ name, checked }) {
     const [, what, number] = name.split(" ");
-    if (what === "on") this.ask("keep_house_rule", { number: Number(number), on: checked });
+    if (what === "on") this.keeps({ number: Number(number), on: checked });
     if (what === "children") this.draft.children = checked;
   }
 
@@ -400,12 +407,13 @@ export class RuleBook {
     );
   }
 
-  // One tap for all that the voice hasn't said yet, or why it says no more.
+  // One tap for all that the voice hasn't said yet and has room for, or why it says no more.
   missing() {
     const { sheet, told, recording } = this;
-    const { room = null, why } = told.voice ?? {};
-    if (room !== null && (room < 1 || told.lacks > room)) return `<p class="note">${sheet.t(`rules_why_${why}`)}</p>`;
-    const count = told.rules.filter(({ on, lacks }) => on && lacks > 0).length;
+    const { room = null, why, fits = [] } = told;
+    const count = fits.length;
+    const waits = !count && told.rules.some(({ on, lacks }) => on && lacks > 0);
+    if (room !== null && (room < 1 || waits)) return `<p class="note">${sheet.t(`rules_why_${why}`)}</p>`;
     if (!count) return "";
     const cost = room === null ? sheet.t("rules_free") : sheet.t("rules_characters", { count: told.lacks });
     const what = `${count === 1 ? sheet.t("rules_single") : sheet.t("rules_many", { count })}, ${cost}`;
@@ -419,7 +427,7 @@ export class RuleBook {
     const sure = going === String(number);
     const facts = [own && "rules_own_voice", kids !== null && "rules_with_children", lengthOf(text) > QUICK && "rules_after"].filter(Boolean).map((key) => sheet.t(key));
     // A voice that costs something says it with the tap.
-    if (lacks > 0 && lacks <= (told.voice?.room ?? 0)) facts.push(sheet.t("rules_try_costs", { count: lacks }));
+    if (lacks > 0 && lacks <= (told.room ?? 0)) facts.push(sheet.t("rules_try_costs", { count: lacks }));
     const tool = (what, words, icon) => this.button(`${what} ${number}`, icon, { style: "tool", more: ` aria-label="${words}: ${label}" title="${words}"` });
     return (
       `<article class="rule${on ? "" : " off"}${number === fresh ? " fresh" : ""}">` +
@@ -498,9 +506,10 @@ export class RuleBook {
   // How many characters some words cost, null in a voice that costs nothing, and whether it has room for them. It says
   // each part of a rule once, for all names and evenings.
   bill(texts) {
-    const { room = null, more = 0 } = this.told.voice ?? {};
+    const { worth } = this.sheet.tools;
+    const { room = null, more = 0, each } = this.told.voice ?? {};
     if (room === null) return { count: null, fits: true };
-    const count = unique(recorded(texts)).reduce((sum, part) => sum + [...part].length + more, 0);
+    const count = unique(recorded(texts)).reduce((sum, part) => sum + worth([...part].length + more, each), 0);
     return { count, fits: count <= room };
   }
 }

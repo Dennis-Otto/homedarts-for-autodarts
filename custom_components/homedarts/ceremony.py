@@ -65,12 +65,13 @@ class Tour:
 @dataclass(frozen=True)
 class Step:
     """What is true at one step, whom of `people` it is about, the numbers that a line can
-    name, and what there is to tell of earlier evenings."""
+    name, what there is to tell of earlier evenings, and whether the host says it `alone`."""
 
     people: Sequence[Seat] = ()
     true: Truth = field(default_factory=dict)
     numbers: dict[str, int] = field(default_factory=dict)
     memories: Sequence[Memory] = ()
+    alone: bool = False
 
 
 def _named(evening: Evening) -> list[Share]:

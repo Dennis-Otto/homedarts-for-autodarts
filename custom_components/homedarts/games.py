@@ -16,7 +16,7 @@ from __future__ import annotations
 import copy
 import random
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Protocol
@@ -82,6 +82,21 @@ RESULT_EVENTS = ("leg_won", "match_won", "match_drawn", "drill_finished")
 BOT_VISITS = 100
 # Options that start the match anew, see BoardGames.set_practice_option.
 NEW_MATCH_OPTIONS = ("double_in", "bull_off", "teams")
+
+
+def _carry(
+    stored: dict[str, Any], before: dict[str, Any], after: dict[str, Any]
+) -> None:
+    """What changed between two of PracticeGame.choices, also in the `stored` game; of a
+    list only the seats that were as before the change: another one was somebody else's."""
+    for name, value in after.items():
+        if isinstance(value, dict):
+            _carry(stored[name], before[name], value)
+        elif name in ("names", "starts"):
+            seats = zip(stored[name], before[name], value, strict=True)
+            stored[name] = [new if kept == old else kept for kept, old, new in seats]
+        elif value != before[name]:
+            stored[name] = value
 
 
 def _throw_positions(state: dict[str, Any]) -> list[tuple[float, float] | None] | None:
@@ -217,6 +232,8 @@ class BoardGames:
         self.revision = 0
         # Raised whenever the next match of a tournament is due at another time.
         self.fixtures = 0
+        # The fever of the party that is over, by its beginning in milliseconds.
+        self.cooled = 0
         # What the board said during the last bull-offs, for the diagnostics.
         self.bull_log = BullOffLog()
         # Board positions of the darts in the last state the training took.
@@ -266,6 +283,7 @@ class BoardGames:
         practice = stored.get("practice")
         if isinstance(practice, dict) and isinstance(practice.get("visit"), dict):
             self._resume_visit(practice["visit"], now)
+        self.cool(now)
 
     def _last_darts(self) -> list[datetime | None]:
         """When the last dart of a game landed, and the last one at all."""
@@ -658,6 +676,22 @@ class BoardGames:
         ]
 
     def silence(self, now: datetime) -> datetime | None:
+        """When something comes that no dart brings: the caller asks for the player at the
+        board, the host has something to say after a match, or a fever is over."""
+        burns = self.practice.evening.party.began not in (0, self.cooled)
+        cools = self.practice.evening.party.ends(now) if burns else None
+        return min(filter(None, (self._asks(now), cools)), default=None)
+
+    def cool(self, now: datetime) -> bool:
+        """The fever of the party is over, if it is time; whether there is news. A page that
+        comes only now, or whose clock is wrong, would have it all over again."""
+        party = self.practice.evening.party
+        if party.began in (0, self.cooled) or party.ends(now) > now:
+            return False
+        self.cooled = party.began
+        return True
+
+    def _asks(self, now: datetime) -> datetime | None:
         """When the caller asks for the player at the board next, or the host has
         something to say after a match, see Teller.due. A training plan needs neither: it
         goes on by itself."""
@@ -696,18 +730,21 @@ class BoardGames:
             self.practice.evening.forget_nights(until)
 
     def break_silence(self, now: datetime) -> bool:
-        """The caller asks for them, if it is still time; whether there is news."""
-        due = self.silence(now)
-        if due is None or due > now or not self.practice.facts.call(now, self._tour()):
-            return False
-        self.revision += 1
-        return True
+        """The caller asks for them, if it is still time, and a fever goes out; whether there
+        is news."""
+        due = self._asks(now)
+        asks = due is not None and due <= now
+        news = [self.cool(now), asks and self.practice.facts.call(now, self._tour())]
+        self.revision += any(news)
+        return any(news)
 
     def practice_snapshot(self) -> dict[str, Any]:
         """The practice game for the entities, and whether the last visit of a
         player can be undone now."""
         undo = self._undoable() is not None
         practice = self.practice.snapshot()
+        if self.practice.evening.party.began == self.cooled:
+            practice["evening"]["fever"] = None
         drill = practice["drill"]
         if drill:
             drill["best"] = self.records.best_of(drill["drill"], drill["best"])
@@ -792,20 +829,36 @@ class BoardGames:
             "revision": self.revision,
         }
 
+    def adjust[Result](self, change: Callable[[], Result]) -> tuple[Result, bool]:
+        """Make the change of a setting: what it returns, and whether the game at the board
+        goes on as if nothing had happened. Then the visits before can still be undone, and
+        the setting stays as it is now, as they know of it as well."""
+        practice = self.practice
+        played, before = practice.being_played(), practice.choices()
+        result = change()
+        same = practice.being_played() == played
+        if same:
+            after = practice.choices()
+            for undo in self._undo:
+                _carry(undo.practice, before, after)
+        return result, same
+
     def changed(
-        self, events: list[Event], now: datetime, *, next_match: bool = False
+        self, events: list[Event], now: datetime, *, keeps_undo: bool = False
     ) -> list[Event]:
         """A change of the session or the game, made in Home Assistant: the
         events it brings, with the personal bests they set. A change cannot
-        be undone visit by visit, but for the next match of a tournament, see
-        _next_match."""
+        be undone visit by visit, but keeps the visits before it where nobody at
+        the board has changed the game: the next match of a tournament, see
+        _next_match, another name of the bot, which made room for a player, and a setting
+        that the game goes on with, see adjust."""
         recorded = self._recorded(events, now)
         idle = any(
             kind == "session_ended" and attributes.get("reason") == "idle"
             for kind, attributes in events
         )
         self.plans.day = now.date()
-        if not next_match:
+        if not keeps_undo:
             self._undo.clear()
         self.revision += 1
         return recorded + self._game_events(now, idle=idle)
@@ -817,6 +870,7 @@ class BoardGames:
         GameLifecycle.follow, after the end of a training plan that another
         game took the place of."""
         self.practice.facts.watch(now)
+        self.cool(now)
         director, board = self._seat()
         replaced = self.plans.follow(self.practice, now)
         if replaced:
@@ -1401,7 +1455,7 @@ class BoardGames:
         bot.wanted = None
         for seat in practice.seats_taken:
             # Whoever plays is back.
-            practice.evening.leaves(seat.name or "", gone=False)
+            practice.evening.leaves(seat, gone=False)
 
     @property
     def match_on(self) -> bool:
@@ -1433,8 +1487,8 @@ class BoardGames:
             raise ActionRefused("team_player_leaves")
         if not practice.leaves_enough(seat):
             raise ActionRefused("last_two_players", name=name.strip())
+        practice.evening.leaves(practice.seated(seat))
         events = practice.leave(seat)
-        practice.evening.leaves(name)
         if practice.match_started is None:
             # Those who stay may still walk on.
             practice.facts.open(now)
@@ -1597,6 +1651,9 @@ class BoardGames:
         self._reports.rewind(checkpoint.reports)
         self.records.rewind(checkpoint.records)
         self.practice.rewind(checkpoint.practice, darts, checkpoint.positions, now)
+        if self.progress.enabled and not checkpoint.progress["enabled"]:
+            # Off back then: what came meanwhile stays quiet, see Progress.enable.
+            self.progress.enable(True, self.practice.profiles, now)
         self.manual.replay(darts, checkpoint.positions)
         undone = {
             **self.visit_counted(),

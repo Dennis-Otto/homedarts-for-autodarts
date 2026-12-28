@@ -13,7 +13,7 @@ beforeEach(() => {
   silenceCaller();
   callerVoice.sounds.clear();
   callerAudio.context = null;
-  window.speechSynthesis = { speak: ({ text, rate }) => heard.push([text, rate]), cancel() {} };
+  window.speechSynthesis = { speak: ({ text, rate, pitch }) => heard.push(pitch === 0.6 ? [text, rate, pitch] : [text, rate]), cancel() {} };
   heard.length = 0;
 });
 globalThis.SpeechSynthesisUtterance = class {
@@ -52,7 +52,7 @@ const GAME = { platform: "homedarts", translation_key: "practice_game" };
 const PRACTICE = { entity_id: "sensor.practice", platform: "homedarts", translation_key: "practice_remaining", device_id: DEVICE };
 const PROFILES = { entity_id: "sensor.players", platform: "homedarts", translation_key: "player_profiles" };
 
-async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"x\""], refuse = null, pack = null, settings = SETTINGS, sayings = SAYINGS, areas, mood = null, before = false, evenings = 12, admin = true } = {}) {
+async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"x\""], refuse = null, pack = null, settings = SETTINGS, sayings = SAYINGS, dialogues, talks = 0, areas, mood = null, before = false, evenings = 12, admin = true } = {}) {
   const asked = [];
   let kept = structuredClone(settings);
   const evening = { mood };
@@ -77,7 +77,7 @@ async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"
       const nice = kept.children || evening.mood === "children";
       const told = sayings.filter(({ cheek }) => cheek === "nice" || !nice);
       if (message.type === "homedarts/sayings" && before) return { language: "en", settings: kept, evenings, when: WHEN, sayings };
-      if (message.type === "homedarts/sayings") return { language: "en", settings: kept, nice, more: sayings.length - told.length, evenings, when: WHEN, sayings: told };
+      if (message.type === "homedarts/sayings") return { language: "en", settings: kept, nice, more: sayings.length - told.length, evenings, when: WHEN, sayings: told, dialogues, talks };
       if (nice && !("children" in message) && (message.cheek ?? "nice") !== "nice") throw new Error("Only the nice ones");
       const { type, device_id: _, spared = {}, banned = {}, tells, silent = {}, forget, ...rest } = message;
       const names = [...new Set([...kept.memory.spared, ...Object.keys(silent)])].filter((name) => silent[name] !== false);
@@ -268,6 +268,45 @@ test("the list stays open, and the focus where it was", async () => {
   assert.deepEqual($$(element, "li").map((one) => one.textContent), ["As you were.", "Damn <it>.No filter", "Alex! Phone down.Cheeky"]);
   assert.equal($$(element, "li .off").length, 2);
   element.remove();
+});
+
+const TALKS = [
+  { id: "en_duo_next_01", moment: "host_next", cheek: "nice", turns: [{ who: "host", mood: "happy", say: "One <more>?" }, { who: "expert", mood: "calm", say: "Two." }] },
+  { id: "en_duo_next_02", moment: "host_next", cheek: "cheeky", turns: [{ who: "host", mood: "happy", say: "Hello." }, { who: "expert", mood: "calm", say: "Why?" }] },
+];
+
+test("the dialogues are a list of their own, turn by turn, with a switch and a sample", async () => {
+  const context = { device: DEVICE, pack: "mine" };
+  const sounds = (...keys) => ({ recorded: true, sounds: Object.fromEntries(keys.map((key) => [key, [`/media/v/mine/${key}.mp3`]])) });
+  const { element, asked, changes, hass } = await picker({ context, pack: sounds("say_en_bust_01", "say_en_duo_next_01_1", "expert_en_duo_next_01_2"), dialogues: TALKS, talks: 1 });
+  const list = $(element, "#talks");
+  assert.match(list.querySelector("summary").textContent, /^1 dialogues with a second commentator$/);
+  assert.deepEqual([...list.querySelectorAll(".turn")].map(({ textContent }) => textContent), ["– One <more>?", "– Two."]);
+  assert.equal(list.querySelector("p"), null);
+  list.open = true;
+  await changes("saying", "en_duo_next_01", false);
+  assert.deepEqual(asked.at(-1).banned, { en_duo_next_01: true });
+  assert.deepEqual([$(element, "#sayings").open, $(element, "#talks").open], [false, true]);
+  const listen = async () => {
+    $(element, "#talks li button").click();
+    for (let turn = 0; turn < 12; turn += 1) await settle();
+    await new Promise((done) => setTimeout(done, 10));
+  };
+  await listen();
+  assert.deepEqual(heard.splice(0), ["/media/v/mine/say_en_duo_next_01_1.mp3", "/media/v/mine/expert_en_duo_next_01_2.mp3"]);
+  // The browser says both, as good as it can.
+  element.context = { device: DEVICE };
+  await settle();
+  await settle();
+  await listen();
+  assert.deepEqual(heard, [["One <more>?", TONES.happy.rate], ["Two.", TONES.calm.rate, 0.6]]);
+  assert.notEqual(hass, null);
+  element.remove();
+  // Where no voice has them, the list says so.
+  const { element: silent } = await picker({ settings: { ...SETTINGS, cheek: "cheeky" }, dialogues: TALKS });
+  assert.equal($$(silent, "#talks li").length, 2);
+  assert.notEqual($(silent, "#talks p"), null);
+  silent.remove();
 });
 
 test("an answer that comes during the next tap leaves the tap its button", async () => {

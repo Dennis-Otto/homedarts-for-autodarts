@@ -1,17 +1,17 @@
 # Home Assistant's own test plugin, with the packages of its Bluetooth, which the
 # dartboards over Bluetooth use in custom_components/homedarts/bluetooth_boards/, and of the usb
 # integration that Bluetooth depends on.
-pytest-homeassistant[bluetooth]==2026.12.2
+pytest-homeassistant[bluetooth]==2026.12.3
 # The plugins of pytest that the test plugin of Home Assistant doesn't bring: the
 # coverage that scripts/check.sh measures, the time limit of each test in
 # pyproject.toml, and the annotations of a failed test in the CI.
 pytest-cov==7.1.0
 pytest-timeout==2.4.0
 pytest-github-actions-annotate-failures==0.4.3
-ruff==0.17.7
+ruff==0.17.8
 PyTurboJPEG==2.6.1
-mypy==2.4.1
-hypothesis==6.173.3
+mypy==2.5.0
+hypothesis==6.177.1
 # Assist, which the voice blueprints talk to in tests/test_voice_blueprints.py, at
 # the versions of the conversation manifest of the Home Assistant above.
 hassil==3.13.1

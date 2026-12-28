@@ -4,6 +4,24 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.30.1](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.30.0...v2.30.1) (2026-12-28)
+
+### Bug fixes
+
+- **With two boards, you can take back a visit again.** When somebody began a game at the other board with a name that the bot had at yours, the bot took another one, and *Undo* was gone. Now the visits before stay, and the bot keeps its new name.
+- **Whoever has gone home from Killer has not lost the match.** It counted in their profile, in the head-to-head and in the last matches. Now it is one of those who stayed, as in every other game.
+- **The bot takes a name in Hindi, Thai and other letters with signs for the vowels.** If a player's name began with the same letter, it got another one.
+- The caller no longer says who won an evening, or that it ended level, when the training calendar is full and has lost the first matches of it. The calendar holds 3,000 matches.
+- **A score no longer waits for house rules.** After a visit with two or three rules at once, the score of the next one could be more than seven seconds late. Now it cuts a rule off, and the scoreboard still shows it. A speaker of Music Assistant can't be interrupted, so it only says the rules that are over about twelve seconds after the visit.
+- **A house rule no longer breaks off in the middle of a word** where a speaker has several to say at once. What doesn't fit comes right afterwards, unless the next score is there first.
+- **"You require 40" no longer waits for house rules** before a dart that can win a leg. On a speaker, the call and its heart take the place of a rule, and on a screen, the call comes before the rules that still wait.
+- **The heart before the last dart beats on every screen of the board when the speaker doesn't play it,** for example because it was busy. Until now, only one screen noticed, and the others stayed silent until the first dart.
+- **You pay what the button says.** If your account at ElevenLabs names a higher price for a model than HomeDarts knew, or if a voice from the library costs more than others and Home Assistant hasn't heard of it, the button said too little: at one and a half times the price, 5,078 characters where 7,617 were counted. Now each number goes by the prices of your account. With your tap, HomeDarts asks your account once more, which is free, and if it costs more by then, it records nothing and shows you the new number first. A recording also ends at the number that you have seen. Only its last sentence may go beyond it, and a sentence that failed where ElevenLabs doesn't say what it has cost; that still counts for your monthly limit. If a recording ends for its price, the rest waits for your next tap, also after a restart. That goes for a new voice, new calls, the names of players and of the bot, dialogues, samples and house rules. **If you record a voice before December 31, 2026, update first.**
+- **A recording that fails costs less of your limit.** A call without a sound counted in full, also where ElevenLabs had taken nothing for it. Now it counts with what it has really cost, as far as ElevenLabs says so.
+- **Trying another model no longer records all names of the bot again.** If a voice had them, another model for it recorded them as well, although nobody had ticked them. Now they stay as they are, and the button for the names of the bot tells what they count in the new model.
+- **House rules in a dearer voice tell the right price,** also on a page in another language than the voice: there, the button said that they cost nothing.
+- **Many house rules can be recorded with one tap again after a change of the voice.** If they needed more than 3,000 characters together, there was no button for them, only a word about a limit. Now it takes as many as fit into the day, and the rest the next day.
+
 ## [2.30.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.29.0...v2.30.0) (2026-12-27)
 
 ### Features
