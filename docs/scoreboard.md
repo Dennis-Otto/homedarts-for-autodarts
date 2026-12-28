@@ -251,7 +251,7 @@ For a mixed group, a [party](games.md#party) plays several short games one after
 6. **At the end,** three curtains open one after the other: third, second, first place. A tap opens them all. Then the final table stays until the next game starts, also on a screen that you switch on later, and ✕ closes it on this screen. **Another party** opens the new game screen with the same people.
 7. **Stop early:** *End the party* on the new game screen stops it after a second tap: *With a ceremony*, whoever has the most points until then wins; *Just stop* has no winner.
 
-<img src="images/en/party-lobby.png" alt="The new game screen of a party: three bills for a short, a medium and a long party with the pictures and names of their games and how long they take, the medium one chosen, below them four players with their pictures, and the button Start the party" width="760">
+<img src="images/en/party-lobby.png" alt="The new game screen of a party: three bills for a short, a medium and a long party with the pictures and names of their games and how long they take, the medium one chosen, beside them four players with their pictures, and at the bottom the button Start the party" width="760">
 
 <img src="images/en/party-end.png" alt="The end of a party on the scoreboard: Alex with a crown on the highest step, Kim and Sam beside him with their points, and next to them the table of all four players with what each game brought them" width="760">
 

@@ -17,6 +17,8 @@ export const SERIES_CSS = `
     position: relative; display: grid; grid-template-columns: minmax(6.2em, auto) minmax(0, 1fr) auto; align-items: center; gap: 6px clamp(10px, 1.6cqi, 24px);
     width: 100%; padding: clamp(12px, 1.4cqi, 20px) clamp(14px, 1.6cqi, 24px); text-align: start; line-height: 1.2; border-radius: 20px; font-weight: 500; overflow: hidden;
   }
+  /* Five or six games have smaller pictures, so that they stand apart. */
+  .lobby .bill:where(:has(.act:nth-child(5))) { --picture-size: clamp(38px, 4.2cqi, 58px); }
   .bill-head b { display: block; font-size: clamp(20px, 2.3cqi, 32px); font-weight: 800; }
   .bill-count { color: var(--ad-muted-text); }
   .lobby .about.bot-about { margin: 8px 2px 10px; }

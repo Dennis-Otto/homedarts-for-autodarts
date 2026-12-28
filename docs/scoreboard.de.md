@@ -251,7 +251,7 @@ Für eine gemischte Runde spielt eine [Party](games.de.md#party) mehrere kurze S
 6. **Am Ende** gehen drei Vorhänge nacheinander auf: dritter, zweiter, erster Platz. Ein Tipp öffnet alle. Dann bleibt die Endtabelle stehen, bis das nächste Spiel startet, auch auf einem Bildschirm, der erst später angeht, und ✕ schließt sie auf diesem Bildschirm. **Noch eine Party** öffnet die Spielauswahl mit denselben Leuten.
 7. **Früher aufhören:** *Party beenden* in der Spielauswahl beendet sie nach einem zweiten Tipp: *Mit Siegerehrung* gewinnt, wer bis dahin die meisten Punkte hat; bei *Einfach aufhören* gibt es keinen Sieger.
 
-<img src="images/de/party-lobby.png" alt="Die Spielauswahl einer Party: drei Plakate für eine kurze, mittlere und lange Party mit den Bildern und Namen ihrer Spiele und ihrer Dauer, das mittlere gewählt, darunter vier Spieler mit ihren Bildern und die Taste Party starten" width="760">
+<img src="images/de/party-lobby.png" alt="Die Spielauswahl einer Party: drei Plakate für eine kurze, mittlere und lange Party mit den Bildern und Namen ihrer Spiele und ihrer Dauer, das mittlere gewählt, daneben vier Spieler mit ihren Bildern und darunter die Taste Party starten" width="760">
 
 <img src="images/de/party-end.png" alt="Das Ende einer Party auf der Anzeigetafel: Alex mit einer Krone auf der höchsten Stufe, Kim und Sam neben ihm mit ihren Punkten, und daneben die Tabelle aller vier Spieler mit dem, was ihnen jedes Spiel gebracht hat" width="760">
 
