@@ -162,6 +162,28 @@ test("a skin says which HomeDarts it needs, and an older one shows the standard 
 
 // Files ------------------------------------------------------------------------------------
 
+test("a font comes from the files of the skin, from Home Assistant or from the code, and from nowhere else", () => {
+  const home = window.location.origin;
+  const load = (file, from = `${home}/hacsfiles/arcade/arcade.js`) => {
+    said.length = 0;
+    const id = register({ from, version: undefined, fonts: [{ family: "Rye", file }] });
+    play(id);
+    const [font] = fonts;
+    const told = said.splice(0).filter((line) => line.includes("Rye"));
+    register({ scenes: {} }, id);
+    return font ? font.said[1] : told[0];
+  };
+  assert.equal(load("rye.woff2"), `url("${home}/hacsfiles/arcade/rye.woff2")`);
+  assert.equal(load("/local/rye.woff2"), `url("${home}/local/rye.woff2")`);
+  // The letters of the code itself can have two slashes one after the other.
+  for (const own of ["data:font/woff2;base64,d09G//8=", "blob:http://localhost/1"]) assert.equal(load(own), `url("${own}")`);
+  // A skin that somebody loads from elsewhere has its files there.
+  assert.equal(load("rye.woff2", "https://skins.example/arcade.js"), 'url("https://skins.example/rye.woff2")');
+  for (const file of ["https://fonts.example/rye.woff2", "//fonts.example/rye.woff2", "https:fonts.example/rye.woff2", "\\\\fonts.example/rye.woff2", "/\t/fonts.example/rye.woff2", "https://fonts.example/rye.woff2?authSig=1"]) {
+    assert.equal(load(file), `HomeDarts: the skin Test: the font Rye is no font without an address on the internet: ${file}`);
+  }
+});
+
 const FOLDER = "http://localhost:8123/hacsfiles/arcade/";
 const FROM = `${FOLDER}arcade.js?hacstag=71`;
 
