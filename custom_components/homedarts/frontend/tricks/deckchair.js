@@ -31,7 +31,7 @@ export const deckchair = {
     chair_sign: ["{n} ahead", "{n} voraus", "{n} de ventaja", "{n} d’avance", "{n} voor"],
     chair_1: ["Wake me when|you catch up.", "Weckt mich, wenn|ihr so weit seid.", "Despertadme cuando|lleguéis hasta aquí.", "Réveillez-moi quand|vous serez là.", "Maak me wakker|als jullie er zijn."],
     chair_2: ["Anybody still|back there?", "Ist da hinten|noch jemand?", "¿Queda alguien|ahí atrás?", "Il y a encore|quelqu’un derrière ?", "Is daar achter|nog iemand?"],
-    chair_3: ["I could stay|here for ever.", "Hier bleibe ich|für immer.", "De aquí no|me muevo.", "D’ici, je ne|bouge plus.", "Hier ga ik|nooit meer weg."],
+    chair_3: ["Just five more|minutes …", "Nur noch|fünf Minuten …", "Cinco minutitos|más…", "Encore cinq|petites minutes…", "Nog vijf|minuutjes …"],
   },
   ms: 6000,
   punch: 3500,

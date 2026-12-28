@@ -283,7 +283,7 @@ test("the pictures load with the first trick, which shows as soon as they are th
   await page.say(told("of_tomorrow"));
   assert.equal(page.title(), "Surprise!");
   // The wall has as many points as it has.
-  assert.deepEqual([1, 12, null].map((value) => show.titleOf(told("wall_ball", { value }))), ["Wall 1, you 0", "Wall 12, you 0", "Wall 1, you 0"]);
+  assert.deepEqual([1, 12, null].map((value) => time.show.titleOf(told("wall_ball", { value }))), ["Wall 1, you 0", "Wall 12, you 0", "Wall 1, you 0"]);
   // The second and the third one of the evening have titles of their own.
   for (const [count, title] of [[2, "Second breakfast!"], [3, "Breakfast buffet!"], [7, "Breakfast buffet!"]]) {
     await page.say(told("breakfast", { times_all: count }));

@@ -89,7 +89,7 @@ export const shop = {
     // Where it stands before the door.
     const near = door - (upright ? 41 : 32);
     // Whose door it is: the double that was missed, or the number that is closed.
-    const number = trick === "closed_shop" ? beds.at(-1).replace(/^\D+$/, "25").replace(/\D/, "") : value;
+    const number = trick === "closed_shop" ? beds[beds.length - 1].replace(/^\D+$/, "25").replace(/\D/, "") : value;
     const [edge, eaves] = upright ? [-2, floor - 140] : [door - 42, -2];
     const small = (what, x, y, scale) => at(x, y, `<g stroke="${INK}">${what}</g>`, 0, scale);
     const bricks = times(28, (index) => box(edge + 2 + ((index * 37) % (width - edge - 8)), eaves + 5 + ((index * 23) % (floor - eaves - 10)), 6, 2.4, 0.4, index % 2 ? "#d17d62" : "#ad5842", PLAIN));

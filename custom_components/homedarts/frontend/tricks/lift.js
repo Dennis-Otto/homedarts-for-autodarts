@@ -138,7 +138,7 @@ export const lift = {
     // Shows some of the floors one after the other.
     const shows = (from, to, duration, delay = 0) => {
       const cells = Array.from({ length: to - from + 1 }, (_, index) => ({ transform: `translateY(${-(from + index) * 34 * k * u}px)`, easing: "step-end" }));
-      move(find(".digits"), [...cells, cells.at(-1)], { duration, delay });
+      move(find(".digits"), [...cells, cells[cells.length - 1]], { duration, delay });
     };
     const passes = (part, duration, iterations, down = false) => {
       const way = [{ opacity: 1, transform: "none" }, { opacity: 1, transform: `translateY(${-STOREY * u}px)` }];

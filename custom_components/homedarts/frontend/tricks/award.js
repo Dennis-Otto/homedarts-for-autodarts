@@ -42,7 +42,7 @@ export const award = {
   punch: 3300,
   noises: {
     curtain: () => new Sheet(1.1, 251).hiss(0, 1, (gone) => 500 + 900 * Math.sin(Math.PI * gone), (gone) => 0.6 * Math.sin(Math.PI * gone), 1.4),
-    fanfare: () => {
+    trumpet: () => {
       const sheet = new Sheet(1.7, 253);
       const brass = (turn) => Math.sin(turn) + 0.55 * Math.sin(2 * turn) + 0.4 * Math.sin(3 * turn) + 0.2 * Math.sin(4 * turn);
       for (const [start, long, pitch] of [[0, 0.16, 392], [0.18, 0.16, 392], [0.36, 0.16, 392], [0.54, 1.1, 523]]) for (const more of [1, 1.26, 1.5]) sheet.tone(start, long, pitch * more, pitch * more, 0.16, { fall: 0.8, shape: brass });
@@ -106,7 +106,7 @@ export const award = {
     const shows = (kind, delay) => move(find(kind), [{ opacity: 0, transform: "scale(1.6)" }, { opacity: 1, transform: "scale(.96)", offset: 0.75 }, { opacity: 1, transform: "none" }], { duration: 260, delay });
     shows(".plate", 2450);
     return () => {
-      sound("fanfare", 0.6);
+      sound("trumpet", 0.6);
       shows(".line", 0);
       move(find(".falls"), [{ opacity: 1, transform: `translateY(-90px)` }, { opacity: 1, transform: "translateY(3px)", offset: 0.75 }, { opacity: 1, transform: "none" }], { duration: 380, delay: 120, easing: "ease-in" });
       later(420, () => sound("medal", 0.5));
