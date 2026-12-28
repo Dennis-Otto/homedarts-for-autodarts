@@ -500,8 +500,7 @@ export function cardBases(Base) {
     // would take the turn of the next player as well.
     _passes() {
       if (!this._oneTap) return this._confirmed("next");
-      // The key comes up where Delete dart was: the second one of two quick taps is not for it.
-      if (this._passing || Date.now() - this._deletedAt < 500) return false;
+      if (this._passing || this._justDeleted()) return false;
       clearTimeout(this._confirmTimer);
       this._confirm = null;
       this._passing = setTimeout(() => this._passed(), 4000);
@@ -786,9 +785,16 @@ export function cardBases(Base) {
       };
     }
 
+    // What comes up where Delete dart was gets no second tap of two quick ones: the deleted dart to bring back, or
+    // the button for the next player.
+    _justDeleted() {
+      return Date.now() - this._deletedAt < 500;
+    }
+
     // Passes the turn or brings a dart back with one tap. A second one before Home Assistant has answered is a
     // double tap: it would take the turn of the next player as well, or bring back a dart more.
     _once(service) {
+      if (this._justDeleted()) return;
       const state = this._state("practice");
       if (this._sent?.state === state && Date.now() - this._sent.at < 4000) return;
       this._sent = { state, at: Date.now() };

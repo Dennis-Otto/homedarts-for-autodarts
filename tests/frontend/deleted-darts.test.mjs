@@ -89,6 +89,25 @@ test("a double tap on Delete dart doesn't pass the turn", (t) => {
   }
 });
 
+test("a double tap on Delete dart neither brings the dart back nor passes the turn beside the line", (t) => {
+  t.mock.timers.enable({ apis: ["Date"] });
+  const deleted = { segment: "S5", left: 1, waits: true };
+  for (const tag of BOARDS) {
+    for (const [next, service] of [['[data-pad="bring-back"]', "bring_back_dart"], [".open-visit button", "next_player"]]) {
+      const { hass, card } = setup(tag);
+      $(card, '[data-dart="3"]').click();
+      $(card, '[data-pad="delete"]').click();
+      // Home Assistant has answered before the second tap.
+      card.hass = update(hass, { ...practice({ deleted }), ...visit(...TWO) });
+      $(card, next).click();
+      assert.deepEqual(actions(hass), [["remove_dart", { config_entry_id: ENTRY, dart: 3 }]]);
+      t.mock.timers.tick(500);
+      $(card, next).click();
+      assert.deepEqual(actions(hass)[1], [service, { config_entry_id: ENTRY }]);
+    }
+  }
+});
+
 test("a visit entered as its score has no dart to delete", () => {
   for (const tag of BOARDS) {
     const { card } = setup(tag, visit(dart(20, 3, { dart: 1, total: true })));
