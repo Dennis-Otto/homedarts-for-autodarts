@@ -343,6 +343,10 @@ test("Golf and Baseball keep a scorecard of every hole and inning", () => {
   assert.match(playing.main, /<div class="player out">/);
   assert.match(playing.main, /<th class="now">10<\/th>/);
   assert.equal(partyView(playoff).scores[1].scorecard.length, 0);
+  // A long play-off starts again at 1 after 20, and the title still says so once somebody has won.
+  const long24 = (over) => board({ practice: party("golf", { rounds: 9, round: 24, playoff: [1, 2], scores: [{ player: 1 }, { player: 2 }], ...over }) }).meta;
+  assert.equal(long24({ target: "4" }), "playoff · golf_hole 4 · golf_hint");
+  assert.equal(long24({ target: null, winner: 1 }), "playoff · golf_hole 4 · golf_hint");
   // Alone, the scorecard has no names; a won game marks the winner.
   const alone = party("baseball", {
     round: 9,

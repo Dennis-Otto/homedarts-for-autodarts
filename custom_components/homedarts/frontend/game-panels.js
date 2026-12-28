@@ -508,13 +508,14 @@ export function cricketTable(cricket, ui, { aim = true } = {}) {
 // The rounds that a scorecard shows in its usual width, also on a phone.
 const SHORT_CARD = 9;
 
+// The hole or the inning that a round is played at: extra rounds go on from 1 after 20.
+const numberOf = (round) => ((round - 1) % 20) + 1;
+
 // Golf and Baseball: the score of every hole or inning per player, and the total.
 function scorecardTable(party, ui) {
   const current = party.winner === null ? party.round : null;
   const played = Math.max(party.rounds ?? 0, current ?? 0, ...party.scores.map((score) => score.scorecard.length));
   const rounds = Array.from({ length: played }, (_, index) => index + 1);
-  // Extra rounds go on from 1 after 20.
-  const number = (round) => ((round - 1) % 20) + 1;
   const now = (round) => (round === current ? ` class="now"` : "");
   const match = party.scores.length > 1;
   const rows = party.scores.map((score) => {
@@ -531,7 +532,7 @@ function scorecardTable(party, ui) {
       `<td class="total">${score.points}</td></tr>`
     );
   });
-  const head = rounds.map((round) => `<th${now(round)}>${number(round)}</th>`).join("");
+  const head = rounds.map((round) => `<th${now(round)}>${numberOf(round)}</th>`).join("");
   return (
     `<table class="scorecard${played > SHORT_CARD ? " many" : ""}"><thead><tr><th></th>${head}<th class="total">${escapeHtml(ui.t("total"))}</th></tr></thead>` +
     `<tbody>${rows.join("")}</tbody></table>`
@@ -541,8 +542,10 @@ function scorecardTable(party, ui) {
 // The round of a party game: Hole 3/9, Inning 5/9, Round 2/7, or an extra round.
 function partyRound(party, t) {
   if (!party.rounds || party.round === null) return "";
-  const name = t({ golf: "golf_hole", baseball: "baseball_inning" }[party.kind] ?? "drill_round");
-  if (party.playoff) return `${t("playoff")} · ${name} ${party.target ?? party.round}`;
+  const at = { golf: "golf_hole", baseball: "baseball_inning" }[party.kind];
+  const name = t(at ?? "drill_round");
+  // Once somebody has won, no target says the number any more.
+  if (party.playoff) return `${t("playoff")} · ${name} ${at ? numberOf(party.round) : party.round}`;
   return `${name} ${party.round}/${party.rounds}`;
 }
 
