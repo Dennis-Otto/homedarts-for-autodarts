@@ -54,6 +54,7 @@ from .modes import (
     DrillMode,
     Events,
     GameMode,
+    MatchMode,
     PartyMode,
     VisitRefused,
     X01Mode,
@@ -94,7 +95,7 @@ from .scoring import (
     unwinnable_rules,
 )
 from .scoring import average as _average
-from .standing import standing
+from .standing import places, standing
 from .summary import HIGH_VISITS, Tally
 from .training import hit_key
 from .tricks import Tricks
@@ -407,6 +408,11 @@ class PracticeGame:
         # A tournament match of a best of an even number of legs, which ends in
         # a draw when both players are one leg short of the match; see _drawn.
         self.draws = False
+        # Whether the game is one of a party, see series.py: then nobody plays in a team,
+        # and those who are level at the top share the first place where a leg is played
+        # again otherwise. And how many rounds it has, 0 for as many as usual.
+        self.at_party = False
+        self.short_rounds = 0
         self.names = [""] * PARTY_PLAYERS
         self.players = [Player()]
         self.current = 0
@@ -545,6 +551,9 @@ class PracticeGame:
         self.sets_to_win = bounded_count(saved.get("sets_to_win"), 1, MAX_SETS, 1)
         # Up to version 2.7, no match ended in a draw.
         self.draws = saved.get("draws") is True
+        # Up to version 2.30, there was no party.
+        self.short_rounds = bounded_count(saved.get("short_rounds"), 0, MAX_ROUNDS, 0)
+        self.at_party = saved.get("at_party") is True
         level, delay = saved.get("bot_level"), saved.get("bot_delay")
         self.bot_level = level if type(level) is int and valid_level(level) else 0
         # Up to version 2.20, no bot adapted to the players or stepped closer.
@@ -742,6 +751,8 @@ class PracticeGame:
             "legs_to_win": self.legs_to_win,
             "sets_to_win": self.sets_to_win,
             "draws": self.draws,
+            "at_party": self.at_party,
+            "short_rounds": self.short_rounds,
             "names": list(self.names),
             "players": [asdict(player) for player in self.players],
             "current": self.current,
@@ -820,7 +831,10 @@ class PracticeGame:
             "gotcha": {"target": self.gotcha_target, "out_mode": self.out_mode},
         }
         rounds = {"golf": self.golf_holes, "count_up": self.count_up_rounds}
-        return make_party(kind, players, rounds.get(kind), **options.get(kind, {}))
+        party = make_party(kind, players, rounds.get(kind), **options.get(kind, {}))
+        if self.short_rounds:
+            party.shorten(self.short_rounds)
+        return party
 
     @property
     def game(self) -> int:
@@ -1258,6 +1272,7 @@ class PracticeGame:
         self.legs_to_win = saved["legs_to_win"]
         self.sets_to_win = saved["sets_to_win"]
         self.draws = False
+        self.at_party, self.short_rounds = False, 0
         for rule in (*MATCH_RULES, *X01_RULES):
             setattr(self, rule, saved[rule])
         self.out_mode_next = None
@@ -1532,7 +1547,8 @@ class PracticeGame:
 
     def _teamed(self) -> bool:
         """Four players of X01 or a Cricket game play as two teams."""
-        return self.teams and len(self.players) == TEAM_PLAYERS and self.mode.team_play
+        four = len(self.players) == TEAM_PLAYERS and not self.at_party
+        return self.teams and four and self.mode.team_play
 
     def _side(self, index: int) -> list[int]:
         """The player and their partner in a team, in seat order."""
@@ -2393,27 +2409,7 @@ class PracticeGame:
             # and what they had left when the round limit decided it.
             for index in side:
                 self.players[index].remaining = winner.remaining if rounds else 0
-            drawn = decision == DRAWN
-            self.winner, self.tied = (None, True) if drawn else (self.current, False)
-            self.summary = self._summary(self.winner, now)
-            # The summary of an X01 or Cricket match goes with it into the
-            # history, which keeps it; party games sum up nothing to look at again.
-            kept = isinstance(self.mode, X01Mode | CricketMode)
-            # Whoever has gone home from Killer has no match, as in every other game.
-            stayed = [at for at in range(len(self.players)) if at not in self.gone]
-            self.profiles.match(
-                self.mode.kind,
-                self._match_entries(stayed),
-                stayed.index(self.current),
-                self.legs_to_win,
-                self.sets_to_win,
-                [stayed.index(at) for at in side],
-                self.match_started,
-                now=now,
-                rated=self._rated(),
-                summary=self.summary if kept else None,
-                draw=drawn,
-            )
+            self._ended_match(self.current, side, decision == DRAWN, now)
             return
         self._ended_leg(
             [index + 1 for index in side], record["darts"], record.get("checkout")
@@ -2428,6 +2424,44 @@ class PracticeGame:
         else:
             self.starter = self._there(self.starter + 1)
         self._next_leg()
+
+    def _ended_match(
+        self, winner: int, side: list[int], drawn: bool, now: datetime
+    ) -> None:
+        """The match is over: its summary, and the match for the history."""
+        self.winner, self.tied = (None, True) if drawn else (winner, False)
+        self.summary = self._summary(self.winner, now)
+        # The summary of an X01 or Cricket match goes with it into the
+        # history, which keeps it; party games sum up nothing to look at again.
+        kept = isinstance(self.mode, X01Mode | CricketMode)
+        # Whoever has gone home from Killer has no match, as in every other game.
+        stayed = [at for at in range(len(self.players)) if at not in self.gone]
+        self.profiles.match(
+            self.mode.kind,
+            self._match_entries(stayed),
+            stayed.index(winner),
+            self.legs_to_win,
+            self.sets_to_win,
+            [stayed.index(at) for at in side],
+            self.match_started,
+            now=now,
+            rated=self._rated(),
+            summary=self.summary if kept else None,
+            draw=drawn,
+        )
+
+    def places(self) -> list[int | None]:
+        """The place of every seat once the match is over, see standing.places: by how far
+        everybody has come in its only leg, and in a longer match by the sets and legs."""
+        assert isinstance(self.mode, MatchMode)
+        stands = self.mode.stands()
+        if self.legs_to_win > 1 or self.sets_to_win > 1:
+            stands = [
+                stand and (player.sets, player.match_legs)
+                for stand, player in zip(stands, self.players, strict=True)
+            ]
+        sides = [self._side(seat)[0] for seat in range(len(self.players))]
+        return places(stands, sides, self._winners())
 
     def _ended_leg(
         self, winners: list[int], darts: int | None, checkout: int | None = None
@@ -2466,6 +2500,28 @@ class PracticeGame:
                         }
                         for index, scored in enumerate(points)
                     ],
+                },
+            )
+        ]
+
+    def share(self, first: list[int], now: datetime) -> Events:
+        """The players at the top are level after the last round of a game at a party, and
+        nobody wants to play it again: they share the first place, and it is over."""
+        self._tally_leg(checked_out=False)
+        self._ended_match(first[0], first, True, now)
+        return [
+            (
+                "match_drawn",
+                {
+                    "game": self.mode.kind,
+                    "player": None,
+                    "name": None,
+                    "players": len(self.players),
+                    "shared": [seat + 1 for seat in first],
+                    "legs": 0,
+                    "sets": 0,
+                    "scores": self._final(first[0], 0, 0),
+                    "rating_changes": [],
                 },
             )
         ]
@@ -2538,33 +2594,33 @@ class PracticeGame:
         scratch.finish_visit(now=now)
         return scratch
 
-    def _settled(self, now: datetime) -> list[dict[str, Any]]:
-        """Every player's numbers of the summary once the visit that decides
-        the match is booked."""
-        summary = self._booked_ahead(now).summary
-        assert summary is not None
-        players: list[dict[str, Any]] = summary["players"]
-        return players
-
     def leg_ahead(self, now: datetime) -> dict[str, Any]:
         """The leg that the darts on the board win, as its booking will note it."""
         return self._booked_ahead(now).legs[0]
 
+    def _settled(self, now: datetime) -> dict[str, Any]:
+        """What the match ends with once the visit that decides it is booked, see
+        _ends_with."""
+        return self._booked_ahead(now)._ends_with()
+
+    def _ends_with(self) -> dict[str, Any]:
+        """Every player's numbers of the match that is over, and their places."""
+        assert self.summary is not None
+        return {
+            "places": self.places(),
+            "summary": copy.deepcopy(self.summary["players"]),
+        }
+
     def _summarized(self, events: Events, booked: bool, now: datetime) -> Events:
-        """A won or drawn match announces every player's numbers of its summary."""
+        """A won or drawn match announces every player's numbers of its summary, and the
+        places in the order of its scores, as they are once its last visit is booked."""
         if not any(kind in MATCH_ENDS for kind, _ in events):
             return events
-        if booked:
-            assert self.summary is not None
-            players = self.summary["players"]
-        else:
-            players = self._settled(now)
+        ends = self._ends_with() if booked else self._settled(now)
         return [
             (
                 kind,
-                {**payload, "summary": copy.deepcopy(players)}
-                if kind in MATCH_ENDS
-                else payload,
+                {**payload, **ends} if kind in MATCH_ENDS else payload,
             )
             for kind, payload in events
         ]

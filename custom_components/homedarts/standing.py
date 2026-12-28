@@ -14,11 +14,13 @@ Both are worked out from the state of the game as the cards have it, with the da
 the board. So they change with a dart, and never because the darts are pulled: only a leg
 that its last round decides is won with that. Every leg begins with 0. Alone, in a
 training game and in a bull-off, nobody is ahead.
+
+Once the match is over, everybody has a place by what counts in the game.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Sequence
 from typing import Any, NamedTuple
 
 from .party import GOLF_MISS, KILLER_LIVES, WORLD_NUMBERS
@@ -70,25 +72,36 @@ def _open(way: Callable[[dict[str, Any]], Way]) -> Callable[[dict[str, Any]], Wa
     return either
 
 
+def scored_share(remaining: int, start: int) -> float:
+    """What a player of X01 has scored of the own start score."""
+    return 1 - remaining / start
+
+
+def closed(marks: list[int], points: int, kind: object) -> int:
+    """What a player of Cricket has: the points, and the marks as points. Points are
+    against whoever has them in Cut-Throat."""
+    return MARK_POINTS * sum(marks) + (-points if kind == "cut_throat" else points)
+
+
 def _x01(game: dict[str, Any]) -> Way:
     """The points scored as a share of the own start score, so that a leg with start
     scores of their own begins level."""
     scores, limit = game["scores"], game["max_rounds"]
     longest = max(one["start"] for one in scores)
-    come = [longest * (1 - one["remaining"] / one["start"]) for one in scores]
+    come = [longest * scored_share(one["remaining"], one["start"]) for one in scores]
     done = max(come) / longest
     return Way(come, 60, longest, max(done, _rounds(game, limit)) if limit else done)
 
 
 def _cricket(game: dict[str, Any]) -> Way:
-    """The marks up to closed, and the points as marks: against whoever has them in
-    Cut-Throat."""
+    """The marks up to closed, and the points as marks."""
     scores = game["scores"]
-    marks = [sum(one["marks"]) for one in scores]
     whole = MARKS * len(scores[0]["marks"])
-    each = -MARK_POINTS if game["game"] == "cut_throat" else MARK_POINTS
-    come = [had + one["points"] / each for had, one in zip(marks, scores, strict=True)]
-    return Way(come, 3, whole, max(marks) / whole)
+    come = [
+        closed(one["marks"], one["points"], game["game"]) / MARK_POINTS
+        for one in scores
+    ]
+    return Way(come, 3, whole, max(sum(one["marks"]) for one in scores) / whole)
 
 
 def _points(good: float) -> Callable[[dict[str, Any]], Way]:
@@ -183,3 +196,25 @@ def standing(
     way = WAYS.get(kind, _x01 if isinstance(kind, int) else _cricket)(game)
     sides = [one.get("team", one["player"]) for one in scores]
     return leads(way, sides), round(max(0.0, min(NEARLY, way.done)), 3)
+
+
+def places(
+    stands: Sequence[tuple[float, ...] | None],
+    sides: Sequence[object],
+    first: Collection[int],
+) -> list[int | None]:
+    """The place of each seat of a match that is over, from 1: the winners `first`, by
+    their seats, and then by how far everybody has come. Whoever is level shares a place,
+    and the next one is left out; so do those who play together, as `sides` says. None for
+    a seat without a stand, whose player went home before."""
+    keys = [
+        None if stand is None else (seat in first, () if seat in first else stand)
+        for seat, stand in enumerate(stands)
+    ]
+    ahead = dict(zip(sides, keys, strict=True))
+    return [
+        None
+        if key is None
+        else 1 + sum(other is not None and other > key for other in ahead.values())
+        for key in keys
+    ]

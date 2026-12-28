@@ -68,12 +68,14 @@ class Seat(NamedTuple):
 
 
 class Lineup(NamedTuple):
-    """The match that a visit belongs to: its number, the places of those who play it
-    together, from 1, and whether it goes over several sets."""
+    """The match that a visit belongs to: its number, the seats of those who play it
+    together, from 1, whether it goes over several sets, and once it is over the place
+    that each seat has in it."""
 
     match: int = 0
     sides: tuple[tuple[int, ...], ...] = ()
     sets: bool = False
+    places: tuple[int | None, ...] = ()
 
 
 # Everybody plays for themselves.
@@ -318,7 +320,18 @@ def _match_of(saved: object) -> dict[str, Any] | None:
         "won": str(data.get("won") or ""),
         "legs": _names(data.get("legs")),
         "sets": data.get("sets") is True,
+        # Up to version 2.30, nobody kept the game and the places.
+        "game": str(data.get("game") or ""),
+        "places": _places(data.get("places"), len(sides)),
     }
+
+
+def _places(saved: object, sides: int) -> list[int | None]:
+    """The place of each side, or none for whoever went home; empty where they are not
+    known."""
+    if not isinstance(saved, list) or len(saved) != sides:
+        return []
+    return [one if type(one) is int and one > 0 else None for one in saved]
 
 
 def _with_key(match: dict[str, Any], key: str, to: str) -> dict[str, Any]:
@@ -944,6 +957,8 @@ class Evening:
 
     def _match(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
         self.matches += 1
+        # The leg of a party that nobody has won is told with the end of its match alone.
+        self.legs += fact.get("shared") is True
         everybody = [self._here(seat, threw=False) for seat in seats]
         winners = [everybody[seat - 1] for seat in fact.get("winners", ())]
         for share in winners:
@@ -955,6 +970,11 @@ class Evening:
             "won": winners[0].key if winners else "",
             "legs": [*legs],
             "sets": self.lineup.sets,
+            "game": str(game),
+            # Those who play together share their place.
+            "places": [self.lineup.places[side[0] - 1] for side in sides]
+            if self.lineup.places
+            else [],
         }
         self.course, self.running = (*self.course, match), (number, ())
         # Whoever has gone home from Killer keeps the seat, but has not lost the match.

@@ -38,6 +38,7 @@ from .scoring import (
     MODES,
     SCORE_BEDS,
     STRAIGHT,
+    bounded_count,
     fits,
     score,
     seat_after,
@@ -59,6 +60,8 @@ PARTY_GAMES = (
 SHANGHAI_ROUNDS = 7
 # Halve-It: a number, any double (D), any treble (T) or the bull (25) per round.
 HALVE_IT_TARGETS = ("15", "16", "D", "17", "18", "T", "19", "20", "25")
+# In a party of many, five of them, with the double, the treble and the bull.
+HALVE_IT_SHORT = ("15", "D", "18", "T", "25")
 HALVE_IT_START = 40
 # Bermuda as play.autodarts.io plays it: any double or the bullseye in round 4,
 # any treble in round 8, the bull (25 or 50) in round 12 and the bullseye (50)
@@ -262,6 +265,8 @@ class Visit:
     progress: list[int] = field(default_factory=list)
     # Gotcha: a visit that overshot the target score and counts nothing.
     bust: bool = False
+    # Killer: who has lost the last life, in this order.
+    outs: list[int] = field(default_factory=list)
 
 
 class PartyGame(ABC):
@@ -287,6 +292,11 @@ class PartyGame(ABC):
     def __init__(self, players: int) -> None:
         self.players = players
         self.new_leg(players, 0)
+
+    def shorten(self, rounds: int) -> None:
+        """The legs that begin from now on have so many rounds instead of the usual
+        number, as a party has them."""
+        self.rounds = rounds
 
     def new_leg(self, players: int, starter: int) -> None:
         self.players = players
@@ -401,20 +411,24 @@ class PartyGame(ABC):
         """Who throws after somebody left, where `player` is next in the seats."""
         return player
 
+    def stand(self, player: int) -> tuple[int, ...]:
+        """How far a player has come once the leg is over, for the places: more of it is
+        better, and what comes first counts first."""
+        return self.points[player], self.hits[player]
+
+    def away(self, player: int) -> bool:
+        """Whether the player went home before the leg was over for them."""
+        return False
+
+    def leaders(self) -> list[int]:
+        """Whoever has come the furthest, several of them where they are level."""
+        stands = [self.stand(player) for player in range(self.players)]
+        return [seat for seat, stand in enumerate(stands) if stand == max(stands)]
+
     def _best(self) -> int | None:
         """The most points win; more hits break a tie, otherwise nobody wins."""
-        ranking = sorted(
-            range(self.players),
-            key=lambda index: (self.points[index], self.hits[index]),
-            reverse=True,
-        )
-        first = ranking[0]
-        if len(ranking) > 1 and (self.points[first], self.hits[first]) == (
-            self.points[ranking[1]],
-            self.hits[ranking[1]],
-        ):
-            return -1
-        return first
+        leaders = self.leaders()
+        return leaders[0] if len(leaders) == 1 else -1
 
     def details(self, player: int) -> dict[str, Any]:
         return {}
@@ -462,14 +476,19 @@ class Shanghai(PartyGame):
     """Seven rounds at 1 to 7; a single, double and treble in one visit wins."""
 
     kind = "shanghai"
-    rounds = SHANGHAI_ROUNDS
+    rounds: int = SHANGHAI_ROUNDS
     how = "shanghai"
 
+    @property
+    def number(self) -> int:
+        """The number of the round, which is that of the last one once the leg is over."""
+        return min(self.round, self.rounds)
+
     def target(self, player: int) -> str | None:
-        return str(min(self.round, SHANGHAI_ROUNDS))
+        return str(self.number)
 
     def visit(self, player: int, darts: list[dict[str, Any]]) -> Visit:
-        number = min(self.round, SHANGHAI_ROUNDS)
+        number = self.number
         points = list(self.points)
         hits: list[int] = []
         for count, dart in enumerate(darts, 1):
@@ -486,14 +505,14 @@ class Shanghai(PartyGame):
         self, player: int, darts: list[dict[str, Any]]
     ) -> Iterable[dict[str, int]]:
         """A Shanghai takes three darts."""
-        number = min(self.round, SHANGHAI_ROUNDS)
+        number = self.number
         return [bed(number, ring) for ring in (1, 2, 3)] if len(darts) == 2 else ()
 
     def best(self) -> dict[str, int]:
-        return bed(SHANGHAI_ROUNDS, 3)
+        return bed(self.rounds, 3)
 
     def _decided(self) -> int | None:
-        return self._best() if self.turns >= SHANGHAI_ROUNDS * self.players else None
+        return self._best() if self.turns >= self.rounds * self.players else None
 
 
 class HalveIt(PartyGame):
@@ -504,6 +523,11 @@ class HalveIt(PartyGame):
     targets: tuple[str, ...] = HALVE_IT_TARGETS
     rounds = len(HALVE_IT_TARGETS)
     halves = True
+
+    def shorten(self, rounds: int) -> None:
+        """Five of the targets, whatever number is asked for."""
+        self.targets = HALVE_IT_SHORT
+        super().shorten(len(self.targets))
 
     def target(self, player: int) -> str | None:
         return self.targets[min(self.round, len(self.targets)) - 1]
@@ -588,18 +612,25 @@ class OpenGame(PartyGame):
     which the game stands still and the visit with the most points wins.
     """
 
-    # Whether the legs that begin from now on have a last round.
+    # Whether the legs that begin from now on have a last round, and where it is another
+    # one than usual, which.
     ends = False
+    last: int | None = None
 
     def new_leg(self, players: int, starter: int) -> None:
         super().new_leg(players, starter)
-        self.rounds = self.last_round(players) if self.ends else None
+        self.rounds = self.last or self.last_round(players) if self.ends else None
         self.current_round = 1
         # The visits of every player.
         self.visits = [0] * players
         # The players of extra rounds after a tie, and what each has thrown in this one.
         self.tied: list[int] = []
         self.shots: list[int | None] = [None] * players
+        # What each threw in the last extra round that they were in.
+        self.threw = [0] * players
+
+    def shorten(self, rounds: int) -> None:
+        self.ends, self.last = True, rounds
 
     @abstractmethod
     def last_round(self, players: int) -> int:
@@ -619,6 +650,13 @@ class OpenGame(PartyGame):
     @abstractmethod
     def played(self, player: int, darts: list[dict[str, Any]]) -> Visit:
         """What the darts of the visit change by the rules of the game."""
+
+    def stand(self, player: int) -> tuple[int, ...]:
+        """After a tie, whoever was in more of the extra rounds, and in the last of them
+        whoever threw more."""
+        extra = self.visits[player] - self.rounds if self.rounds else 0
+        ahead = self.ahead(player, self.played(player, []))
+        return *ahead, max(0, extra), self.threw[player]
 
     def visit(self, player: int, darts: list[dict[str, Any]]) -> Visit:
         if not self.tied:
@@ -661,7 +699,7 @@ class OpenGame(PartyGame):
         if not choosing:
             self.visits[player] += 1
             if self.tied:
-                self.shots[player] = thrown_points(darts)
+                self.shots[player] = self.threw[player] = thrown_points(darts)
             if result.won is None:
                 result.won = self._round_played(result)
         return result
@@ -710,7 +748,7 @@ class OpenGame(PartyGame):
 
     def leave(self, player: int) -> None:
         super().leave(player)
-        del self.visits[player], self.shots[player]
+        del self.visits[player], self.shots[player], self.threw[player]
         self.tied = [index - (index > player) for index in self.tied if index != player]
         self._left()
 
@@ -728,6 +766,7 @@ class OpenGame(PartyGame):
             "visits": list(self.visits),
             "tied": list(self.tied),
             "shots": list(self.shots),
+            "threw": list(self.threw),
         }
 
     def restore(self, saved: object) -> None:
@@ -763,6 +802,10 @@ class OpenGame(PartyGame):
                 points if type(points) is int and points >= 0 else None
                 for points in shots
             ]
+        # Up to version 2.30, nobody asked for the places after an extra round.
+        threw = saved.get("threw")
+        if isinstance(threw, list) and len(threw) == size:
+            self.threw = [bounded_count(points, 0, 180, 0) for points in threw]
 
 
 class Killer(OpenGame):
@@ -785,6 +828,8 @@ class Killer(OpenGame):
             0 if seat in self.gone else KILLER_LIVES for seat in range(players)
         ]
         self.killers = [False] * players
+        # Who has lost the last life, in this order: the last of them is second.
+        self.outs: list[int] = []
 
     @property
     def choosing(self) -> bool:
@@ -812,11 +857,22 @@ class Killer(OpenGame):
     def ahead(self, player: int, result: Visit) -> tuple[int, ...]:
         return result.lives[player], int(result.killers[player])
 
+    def stand(self, player: int) -> tuple[int, ...]:
+        """Among those who are out, whoever stayed in for longer, a killer or not."""
+        if self.lives[player]:
+            return super().stand(player)
+        return 0, self.outs.index(player) if player in self.outs else -1
+
+    def away(self, player: int) -> bool:
+        """Whoever was out before keeps the place, also at home."""
+        return player in self.gone and player not in self.outs
+
     def played(self, player: int, darts: list[dict[str, Any]]) -> Visit:
-        numbers, lives, killers = (
+        numbers, lives, killers, outs = (
             list(self.numbers),
             list(self.lives),
             list(self.killers),
+            list(self.outs),
         )
         if self.choosing:
             # One dart in any bed of a number that nobody has yet picks it.
@@ -834,7 +890,9 @@ class Killer(OpenGame):
         if len(self.alive) == 1:
             # The others went home: whoever is left has won without another dart.
             return Visit(
-                list(self.points), self.alive[0], lives, killers, numbers, darts=0
+                *(list(self.points), self.alive[0], lives, killers, numbers),
+                darts=0,
+                outs=outs,
             )
         won, counted = None, len(darts)
         for count, dart in enumerate(darts, 1):
@@ -851,11 +909,17 @@ class Killer(OpenGame):
                 lives[owner] -= 1
                 if lives[player] == 0:
                     killers[player] = False
+                if lives[owner] == 0:
+                    outs.append(owner)
             alive = [index for index, left in enumerate(lives) if left > 0]
             if len(alive) == 1:
                 won, counted = alive[0], count
                 break
-        return Visit(list(self.points), won, lives, killers, numbers, darts=counted)
+        return Visit(
+            *(list(self.points), won, lives, killers, numbers),
+            darts=counted,
+            outs=outs,
+        )
 
     def effects(self, player: int, darts: list[dict[str, Any]]) -> Iterator[Fact]:
         """The number that a dart claims, or finds taken, the killer it makes, the life
@@ -935,10 +999,11 @@ class Killer(OpenGame):
     def book(self, player: int, darts: list[dict[str, Any]]) -> Visit:
         # Only a dart decides a Killer leg, never the end of a round.
         result = super().book(player, darts)
-        self.numbers, self.lives, self.killers = (
+        self.numbers, self.lives, self.killers, self.outs = (
             result.numbers,
             result.lives,
             result.killers,
+            result.outs,
         )
         return result
 
@@ -1011,6 +1076,7 @@ class Killer(OpenGame):
             "lives": list(self.lives),
             "killers": list(self.killers),
             "gone": list(self.gone),
+            "outs": list(self.outs),
         }
 
     def restore(self, saved: object) -> None:
@@ -1046,6 +1112,13 @@ class Killer(OpenGame):
         self.gone = tuple(
             seat for seat in range(size) if isinstance(gone, list) and seat in gone
         )
+        # Up to version 2.30, nobody kept the order: those who are out share a place.
+        outs = saved.get("outs")
+        self.outs = [
+            seat
+            for seat in dict.fromkeys(outs if isinstance(outs, list) else [])
+            if type(seat) is int and seat in range(size) and not self.lives[seat]
+        ]
 
 
 class RoundTheWorld(OpenGame):
@@ -1314,6 +1387,16 @@ class RoundsGame(PartyGame):
     def playoff(self) -> list[int] | None:
         return list(self.lineup) if self.current_round > self.length else None
 
+    def shorten(self, rounds: int) -> None:
+        self.length = rounds
+        super().shorten(rounds)
+
+    def stand(self, player: int) -> tuple[int, ...]:
+        """After a tie, whoever was in more of the extra rounds is ahead, also in Golf,
+        where each of them costs strokes."""
+        points = self.points[player]
+        return len(self.scorecard[player]), -points if self.lowest_wins else points
+
     def number(self) -> int:
         return (self.current_round - 1) % MAX_ROUNDS + 1
 
@@ -1517,7 +1600,8 @@ def make_party(
 ) -> PartyGame:
     """The rules of a party game; Golf and Count-Up take their number of
     rounds, Bermuda whether a miss halves, Round the World its order and
-    Gotcha its target score and Out mode."""
+    Gotcha its target score and Out mode. A party makes any of them shorter, see
+    PartyGame.shorten."""
     rules = GAME_RULES[kind]
     if issubclass(rules, RoundsGame):
         return rules(players, rounds)

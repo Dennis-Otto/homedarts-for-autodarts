@@ -1643,6 +1643,9 @@
     "caller_leg_tied": {
       "message": "El leg termina en empate. Se juega otra vez."
     },
+    "caller_shared": {
+      "message": "El primer puesto es compartido."
+    },
     "caller_bull_off": {
       "message": "Empieza {name}. ¡Game on!"
     },

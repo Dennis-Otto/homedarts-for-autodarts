@@ -1643,6 +1643,9 @@
     "caller_leg_tied": {
       "message": "La manche se termine à égalité. Elle est rejouée."
     },
+    "caller_shared": {
+      "message": "La première place est partagée."
+    },
     "caller_bull_off": {
       "message": "{name} commence. Game on\u00a0!"
     },

@@ -171,7 +171,8 @@ async def _ended(hass: HomeAssistant, practice: PracticeGame, turn: Turn) -> str
         return await spoken(hass, "caller_leg_tied")
     winner = turn.winner(practice)
     if winner is None:
-        return None
+        # Nobody has won a game of a party whose first place is shared.
+        return await spoken(hass, "caller_shared") if practice.tied else None
     key = "voice_leg"
     if practice.over:
         key = "voice_match_drawn" if practice.tied else "voice_match"

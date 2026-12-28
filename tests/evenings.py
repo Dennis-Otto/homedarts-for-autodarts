@@ -2719,8 +2719,22 @@ class Evening:
                             value,
                             found.get(key),
                         )
+        if table.winner is not None and not self.visit:
+            self.check_places(table)
         if not self.visit:
             self.check_evening(game["evening"])
+
+    def check_places(self, table: Table) -> None:
+        """Who came where in the match that is over, as the evening keeps it."""
+        course = self.practice.evening.course
+        if not course or len(table.seats) < 2:
+            return
+        # The evening has a place for each side.
+        heads = sorted({min(table.side(seat)) for seat in range(len(table.seats))})
+        wanted = table.game, [table.places[head] for head in heads]
+        found = course[-1]["game"], course[-1]["places"]
+        if found != wanted:
+            self.differ("places", wanted, found)
 
     def check_evening(self, evening: Any) -> None:
         """Who has won what, over all games of the evening."""

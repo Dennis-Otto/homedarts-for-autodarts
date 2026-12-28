@@ -813,7 +813,7 @@ def test_every_tournament_ends_with_every_match_played(
     # With the dart that wins a match, the game books it in a copy of itself to tell the
     # numbers of the players: most of the time of a match, and test_match_summary.py
     # looks at them.
-    monkeypatch.setattr(practice, "_settled", lambda now: [])
+    monkeypatch.setattr(practice, "_settled", lambda now: {})
     chance = random.Random(f"{fmt} {count} {seed}")
     events = play_out(tournament, practice, winner=lambda names: chance.randrange(2))
     finished = [kind for kind, _ in events].count("tournament_match_finished")

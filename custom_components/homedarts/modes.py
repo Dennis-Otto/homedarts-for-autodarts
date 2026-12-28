@@ -79,6 +79,7 @@ from .scoring import (
     visits_after,
 )
 from .scoring import average as _average
+from .standing import closed, scored_share
 from .training import hit_key
 
 if TYPE_CHECKING:
@@ -439,6 +440,10 @@ class MatchMode(GameMode, ABC):
     def match_entry(self, index: int, player: Player) -> dict[str, Any]:
         """What the game adds to the player's result of the match that ended,
         for the history."""
+
+    @abstractmethod
+    def stands(self) -> list[tuple[float, ...] | None]:
+        """How far everybody has come in the leg that is over, see standing.places."""
 
     def passes(self) -> bool:
         """A visit without darts counts as one of three misses."""
@@ -901,6 +906,12 @@ class X01Mode(MatchMode):
         del match.leg_stats[STATS_LEGS:]
         for player in match.players:
             player.first9_points, player.first9_darts, player.at_double = 0, 0, 0
+
+    def stands(self) -> list[tuple[float, ...] | None]:
+        return [
+            (scored_share(player.remaining, self.start(seat)),)
+            for seat, player in enumerate(self.match.players)
+        ]
 
     def _round_winner(self) -> int | None:
         """The seat that wins the leg on its round limit: once its last round
@@ -1582,6 +1593,12 @@ class CricketMode(MatchMode):
     def match_entry(self, index: int, player: Player) -> dict[str, Any]:
         return {"mpr": marks_per_round(player.match_marks, player.match_darts)}
 
+    def stands(self) -> list[tuple[float, ...] | None]:
+        return [
+            (closed(player.marks, player.points, self.kind),)
+            for player in self.match.players
+        ]
+
     def summary_entry(self, index: int, player: Player, tally: Tally) -> dict[str, Any]:
         """The marks of the match, per round, and the best leg."""
         return {
@@ -1658,8 +1675,10 @@ class PartyMode(MatchMode):
     def new_leg(self) -> None:
         match, party = self.match, self.party
         if isinstance(party, OpenGame):
-            # Against the bot, no leg goes on for ever.
-            party.ends = match.last_round or match.bot_seat is not None
+            # Against the bot, no leg goes on for ever, and at a party none at all.
+            party.ends = bool(
+                party.last or match.last_round or match.bot_seat is not None
+            )
         party.new_leg(len(match.players), match.starter)
         self.skill = skill_of(party)
 
@@ -1835,8 +1854,12 @@ class PartyMode(MatchMode):
             match.current = result.won
             match._book_leg(now)
         elif result.won is not None:
-            # A tie in points and hits: the leg is played again.
-            events = match.tie(list(self.party.points))
+            # A tie in points and hits: the leg is played again, but not at a party.
+            events = (
+                match.share(self.party.leaders(), now)
+                if match.at_party
+                else match.tie(list(self.party.points))
+            )
         else:
             match.current = self.party.next(match.current)
         if not match.over:
@@ -1975,6 +1998,13 @@ class PartyMode(MatchMode):
 
     def match_entry(self, index: int, player: Player) -> dict[str, Any]:
         return {"points": self.party.points[index]}
+
+    def stands(self) -> list[tuple[float, ...] | None]:
+        party = self.party
+        return [
+            None if party.away(seat) else party.stand(seat)
+            for seat in range(party.players)
+        ]
 
     def booking(self, booking: Booking, thrown: list[dict[str, Any]]) -> None:
         """A Shanghai: a single, double and treble of the round's number."""

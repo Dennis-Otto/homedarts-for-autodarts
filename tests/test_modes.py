@@ -166,14 +166,20 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     assert stored.pop("bot_sits") is (stored["bot_level"] > 0)
     assert stored.pop("bot_invited") is False
     assert stored.pop("last_round") is False
+    # A game of a party came with 2.31, with its rounds.
+    assert stored.pop("at_party") is False
+    assert stored.pop("short_rounds") == 0
     if stored["game"] in ("killer", "round_the_world", "gotcha"):
         party, seats = stored["party"], len(stored["players"])
         assert party.pop("rounds") is None and party.pop("round") == 1
         assert party.pop("visits") == [0] * seats and party.pop("tied") == []
         assert party.pop("shots") == [None] * seats
+        # What was thrown in the last extra round, since 2.31.
+        assert party.pop("threw") == [0] * seats
     if stored["game"] == "killer":
-        # Who has gone home, since 2.30.
+        # Who has gone home, since 2.30, and who lost their last life when, since 2.31.
         assert stored["party"].pop("gone") == []
+        assert stored["party"].pop("outs") == []
     # The name of the bot.
     assert stored.pop("bot_names") == BotName().stored()
     assert stored.pop("nicknames") == Nicknames().stored()

@@ -1643,6 +1643,9 @@
     "caller_leg_tied": {
       "message": "De leg eindigt gelijk. Hij wordt opnieuw gespeeld."
     },
+    "caller_shared": {
+      "message": "De eerste plaats wordt gedeeld."
+    },
     "caller_bull_off": {
       "message": "{name} begint. Game on!"
     },

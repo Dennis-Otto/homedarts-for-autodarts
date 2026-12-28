@@ -14,10 +14,12 @@ from __future__ import annotations
 
 import copy
 import itertools
+import math
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import datetime
+from fractions import Fraction
 from typing import Any, NamedTuple
 
 from homeassistant.util import dt as dt_util
@@ -175,6 +177,11 @@ class Leg:
         """Who throws, now that somebody left, from this seat on."""
         return seat % self.seats
 
+    def came(self, seat: int) -> tuple[Any, ...] | None:
+        """How far a seat has come once the leg is over, more of it is better; None for
+        whoever went home before."""
+        raise NotImplementedError
+
     def numbers(self) -> list[dict[str, Any]]:
         """What the scoreboard shows of every seat."""
         raise NotImplementedError
@@ -255,6 +262,11 @@ class X01(Leg):
             lowest = [side for side in self.sides if self.left[side] == min(self.left)]
             if len(lowest) == 1:
                 outcome.winner = lowest[0]
+
+    def came(self, seat: int) -> tuple[Any, ...]:
+        """The part of the own start score."""
+        side = self.side(seat)
+        return (-Fraction(self.left[side], self.starts[seat]),)
 
     def drop(self, seat: int) -> None:
         del self.left[seat], self.open[seat], self.starts[seat]
@@ -340,6 +352,11 @@ class Cricket(Leg):
                 break
         return done
 
+    def came(self, seat: int) -> tuple[Any, ...]:
+        """A mark is worth 20 points, which are bad in Cut-Throat."""
+        side, sign = self.side(seat), -1 if self.rules.get("throat") else 1
+        return (20 * sum(self.marks[side].values()) + sign * self.points[side],)
+
     def drop(self, seat: int) -> None:
         del self.marks[seat], self.points[seat]
 
@@ -376,6 +393,9 @@ class Party(Leg):
         self.points = [self.begin] * self.seats
         self.hits = [0] * self.seats
         self.among = list(range(self.seats))
+        # The round after which somebody was no longer among those at the top, and how far
+        # each of them was in it.
+        self.fell: dict[int, tuple[int, tuple[int, ...]]] = {}
 
     def throw(self, seat: int, darts: list[Dart]) -> Outcome:
         done = Outcome()
@@ -404,9 +424,29 @@ class Party(Leg):
     def last_round(self) -> bool:
         return self.rounds is not None and self.round >= self.rounds
 
+    def came(self, seat: int) -> tuple[Any, ...] | None:
+        return self.fell.get(seat) or (self.done + 1, self.stand(seat))
+
+    def stand(self, seat: int) -> tuple[int, ...]:
+        """How far a player is."""
+        points = self.points[seat]
+        return -points if self.lowest_wins else points, 0 if self.extra else self.hits[
+            seat
+        ]
+
+    def falls(self, among: list[int], stands: dict[int, tuple[int, ...]]) -> None:
+        """Only these are still at the top."""
+        for seat, stand in stands.items():
+            if seat not in among:
+                self.fell[seat] = self.done, stand
+        self.among = among
+
     def drop(self, seat: int) -> None:
         del self.points[seat], self.hits[seat]
         self.among = [one - (one > seat) for one in self.among if one != seat]
+        self.fell = {
+            one - (one > seat): fell for one, fell in self.fell.items() if one != seat
+        }
 
     def next_up(self, seat: int) -> int:
         seat %= self.seats
@@ -424,7 +464,11 @@ class Party(Leg):
             outcome.tie = len(top) > 1
         if len(top) == 1:
             outcome.winner = top[0]
-        self.among = top
+        if outcome.tie or not self.extra:
+            # It is over, or played again: everybody stands where they are.
+            self.among = top
+            return
+        self.falls(top, {one: self.stand(one) for one in self.among})
 
     def after(self, seat: int) -> int:
         following = (seat + 1) % self.seats
@@ -555,7 +599,6 @@ class Open(Party):
         return Outcome(used=len(darts[:3]))
 
     def stand(self, seat: int) -> tuple[int, ...]:
-        """How far a player is."""
         return (self.points[seat],)
 
     def drop(self, seat: int) -> None:
@@ -570,7 +613,7 @@ class Open(Party):
             for seat in self.throwing
         }
         best = max(stands.values())
-        self.among = [seat for seat, stand in stands.items() if stand == best]
+        self.falls([seat for seat, stand in stands.items() if stand == best], stands)
         if len(self.among) == 1:
             outcome.winner = self.among[0]
         self.tied, self.shots = True, [0] * self.seats
@@ -589,6 +632,8 @@ class Killer(Open):
         self.picks = False
         self.number = [0] * self.seats
         self.killer = [False] * self.seats
+        # Whoever lost the last life, one after the other.
+        self.died: list[int] = []
         # Whoever went home in a leg before keeps the seat, without a life.
         self.home = set(self.rules["home"])
         self.lives = [0 if seat in self.home else 3 for seat in range(self.seats)]
@@ -630,6 +675,12 @@ class Killer(Open):
         if not self.picks:
             super().close(seat, outcome)
 
+    def came(self, seat: int) -> tuple[Any, ...] | None:
+        """Whoever died later is ahead of those before, and whoever lives of them all."""
+        if seat in self.died:
+            return 0, (self.died.index(seat),)
+        return None if seat in self.home else super().came(seat)
+
     def stand(self, seat: int) -> tuple[int, ...]:
         # With as many lives, a killer is ahead of the others.
         return self.lives[seat], int(self.killer[seat])
@@ -664,6 +715,7 @@ class Killer(Open):
             self.killer[seat] = True
         elif self.killer[seat] and self.lives[victim]:
             self.lives[victim] -= 1
+            self.died += [] if self.lives[victim] else [victim]
         alive = [one for one in range(self.seats) if self.lives[one]]
         if len(alive) == 1:
             done.winner = alive[0]
@@ -1261,6 +1313,8 @@ class Table:
         self.called: str | None = None
         self.wished = False
         self.winner: int | None = None
+        # The place of every seat, once the match is over.
+        self.places: list[int | None] = []
         # Whether a dart at the bull decides who begins, see tests/bulls.py.
         self.bull_off = self.at_the_bull = False
         # What the last finished match of several players was like.
@@ -1678,9 +1732,30 @@ class Table:
             person.x01["checkouts"] += 1
             person.highest_checkout = max(person.highest_checkout, checkout)
 
+    def _placed(self, first: list[int]) -> list[int | None]:
+        """The place of every seat: the winners, and then as many as are ahead. In a match
+        of several legs, the sets count and then the legs."""
+        long = self.to_win > 1 or self.sets_to_win > 1 or self.best_of > 1
+
+        def came(seat: int) -> tuple[Any, ...] | None:
+            if seat in first:
+                return (math.inf,)
+            one = self.seats[seat]
+            leg = self.leg.came(seat)
+            return (one.sets, one.match_legs) if long and leg else leg
+
+        heads = [min(self.side(seat)) for seat in range(len(self.seats))]
+        all_of = {head: came(head) for head in heads}
+        return [
+            (mine := all_of[head])
+            and 1 + sum(1 for other in all_of.values() if other and other > mine)
+            for head in heads
+        ]
+
     def _match_drawn(self) -> None:
         """A draw counts as a match played, won by neither, and half a win each."""
         self.drawn, self.winner = True, -1
+        self.places = self._placed([])
         self.summary = self._summary()
         self._remember([])
         names = [str(seat.name) for seat in self.seats]
@@ -1706,6 +1781,7 @@ class Table:
 
     def _match_won(self, winner: int, side: list[int]) -> None:
         self.winner = winner
+        self.places = self._placed(side)
         self.summary = self._summary()
         self._remember(side)
         named = all(seat.name and not seat.bot for seat in self.seats)

@@ -1643,6 +1643,9 @@
     "caller_leg_tied": {
       "message": "The leg is a tie. It is played again."
     },
+    "caller_shared": {
+      "message": "First place is shared."
+    },
     "caller_bull_off": {
       "message": "{name} to throw first. Game on!"
     },

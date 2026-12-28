@@ -67,6 +67,8 @@ ORDER = {
 EFFECT = 1
 # The facts of a leg that is won, and of the match with it.
 LEG_FACTS = ("leg_won", "match_won", "match_drawn")
+# What tells that a leg is over, also where nobody has won it.
+LEG_ENDS = ("leg_won", "leg_tied", "match_drawn")
 # Behind every dart: what is known only once the darts are pulled.
 TAKEOUT = 99
 # What a dart can be aimed at besides a number and a single bed. In the attributes of
@@ -835,7 +837,8 @@ class Teller(Moments):
         match = self._match
         seats = range(len(match.players))
         sides = dict.fromkeys(tuple(match.side_seats(seat)) for seat in seats)
-        return Lineup(match.serial, tuple(sides), match.sets_to_win > 1)
+        places = tuple(match.places()) if match.over else ()
+        return Lineup(match.serial, tuple(sides), match.sets_to_win > 1, places)
 
     @only_talks(nothing)
     def best(self, best: dict[str, Any], leg: bool, now: datetime) -> None:
@@ -1061,7 +1064,7 @@ class Teller(Moments):
         """The rules that a visit fulfils, and once the leg is over, those that were waiting
         for its end."""
         match = self._match
-        ends = any(fact.kind in ("leg_won", "leg_tied") for fact in facts)
+        ends = any(fact.kind in LEG_ENDS for fact in facts)
         self._stand = self._stand._replace(ends=ends)
         bot = None if match.bot_seat is None else match.bot_seat + 1
         told = match.house_rules.told(
@@ -1090,7 +1093,7 @@ class Teller(Moments):
         """The facts of a visit with the rules for a leg that only the takeout decided. A
         rule that is said takes the place of a saying."""
         assert ended.seen is not None
-        if not any(fact.kind in ("leg_won", "leg_tied") for fact in facts):
+        if not any(fact.kind in LEG_ENDS for fact in facts):
             return facts
         others = [fact for fact in facts if fact.kind != "house_rule"]
         rules = self._rules(ended.seen, others, None)
@@ -1996,6 +1999,9 @@ class Teller(Moments):
             return {}
         if kind not in (*LEG_FACTS, "bull_off_won"):
             return None
+        if details.get("shared"):
+            # A game of a party that nobody has won.
+            return {"shared": True}
         seat: int = details["player"]
         if kind == "bull_off_won":
             return {
