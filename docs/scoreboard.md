@@ -702,13 +702,13 @@ The files are `.mp3`, `.wav`, `.ogg` or `.flac`, also in folders of the pack. A 
 
 ### Voices from others
 
-People share voices for the caller on GitHub, and administrators load one with a few taps:
+People share voices for the caller on GitHub, and administrators load one with a few taps. **Six [finished voices](free-voice.md#a-finished-voice) stand there already,** in German, English, Spanish, French and Dutch: tap **Look at it** beside one, and go on with step 3.
 
 1. In the settings of the caller, under **Voice**, tap **Voices from others**.
 2. Paste the address of its page, such as `https://github.com/owner/repository`, and tap **Look at it**. You see who made the voice, its language, how large it is, what you may do with it, whether an AI or a person speaks, and whether it has sayings without a filter.
 3. Tap **Listen**, then **Load this voice**, and save.
 
-- **HomeDarts has not checked these voices.** Whoever shares one is responsible for what it says, so listen first. Nothing but sounds gets into your home: every file has to be one of a call of HomeDarts and a sound indeed, and anything else stays out. You hear and load only what you have seen: when the voice has changed since you looked at it, its card stands there once more.
+- **HomeDarts has checked the six that stand there, and no other voice.** If somebody changed one of them on its page, HomeDarts would refuse it. For every other voice, whoever shares it is responsible for what it says, so listen first. Nothing but sounds gets into your home: every file has to be one of a call of HomeDarts and a sound indeed, and anything else stays out. You hear and load only what you have seen: when the voice has changed since you looked at it, its card stands there once more.
 - **A voice with sounds that an engine has spoken** gets in only where everybody may use that voice, such as a free one of Piper. HomeDarts refuses the others, as nobody may pass them on.
 - **A voice without sounds** comes as a recipe: the engine, the voice and how it calls. **Record this voice** opens [your own recording](#a-better-voice) with all of that chosen. ElevenLabs then counts it to your account, within [your limit](#elevenlabs), and wants a paid plan for a voice from its library. The page says so before, and it says when ElevenLabs no longer has the voice, as far as HomeDarts knows that without asking.
 - **The names of your players:** Where Home Assistant has the same voice, **Add the names of your players** records them into it, and nothing else. Every sound that came with the voice stays as it is, and only a call that has no sound at all comes later by itself, as long as the engine is one at home that costs nothing. Without this tap, no name goes anywhere, and the caller leaves the names out. An engine on the internet, or one that may cost, asks first and says how many characters it is about, and says nothing more without another tap.

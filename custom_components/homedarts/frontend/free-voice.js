@@ -72,12 +72,10 @@ export const freeVoice = (Base) =>
     // -- the picture -------------------------------------------------------------
 
     _freePart(titled = true) {
-      const code = this._asksFor();
-      const ready = this._checked.some(({ language: spoken }) => spoken.startsWith(code));
       const way = (title, words, does, box = "") =>
         `<div class="engine"><div><strong>${escapeHtml(this._t(title))}</strong><p>${escapeHtml(this._t(words))}</p></div>${does}${box}</div>`;
       const ways = [
-        ready && way("voice_free_ready", "voice_free_ready_hint", this._button("openOthers", "voice_free_ready_show", "free ready", {})),
+        this._ready() && way("voice_free_ready", "voice_free_ready_hint", this._button("openOthers", "voice_free_ready_show", "free ready", {})),
         way("voice_free_piper", "voice_free_piper_hint", this._toPiper()),
         way("voice_free_own", "voice_free_own_hint", ...this._toOwn()),
       ];

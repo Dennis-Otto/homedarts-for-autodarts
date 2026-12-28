@@ -844,5 +844,5 @@ test("a voice of others stands first once one is checked in the language of the 
   there.element._draw();
   assert.equal(ways(there.element)[0], "Load a finished voice");
   await there.press("See the voices");
-  assert.equal(focused(there.element), "address");
+  assert.equal(focused(there.element), "look https://github.com/a/b");
 });

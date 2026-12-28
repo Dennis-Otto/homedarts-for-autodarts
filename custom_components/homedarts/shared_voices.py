@@ -171,7 +171,44 @@ class Checked:
 
 # The list of the settings, each voice with the page of its release. Nothing is shown of it
 # while it is empty.
-CHECKED: tuple[Checked, ...] = ()
+CHECKED: tuple[Checked, ...] = (
+    Checked(
+        "Thorsten",
+        "de_DE",
+        "https://github.com/Dennis-Otto/homedarts-voices/releases/tag/thorsten-2",
+        "baf468775ec80ea46a5667bca9feee8471e8acb5e0bd0078d82aae4a1ddb76bb",
+    ),
+    Checked(
+        "Cori",
+        "en_GB",
+        "https://github.com/Dennis-Otto/homedarts-voices/releases/tag/cori-2",
+        "8967794010bca99790c480fc6b2552047b55866a8ebc169b1813c55372a26818",
+    ),
+    Checked(
+        "LJ Speech",
+        "en_US",
+        "https://github.com/Dennis-Otto/homedarts-voices/releases/tag/ljspeech-2",
+        "30fb05ab9168bf14582c67f923b5cac582a57df55eae794d340b3f9b8b0bdad1",
+    ),
+    Checked(
+        "davefx",
+        "es_ES",
+        "https://github.com/Dennis-Otto/homedarts-voices/releases/tag/davefx-2",
+        "49099574dec36179e1a0e0ff2d168e263bc0b7fbeb82c9a56c35e6c6a281885c",
+    ),
+    Checked(
+        "SIWIS",
+        "fr_FR",
+        "https://github.com/Dennis-Otto/homedarts-voices/releases/tag/siwis-2",
+        "eb16bc632a2f1c47600d434c4d1aa2b677d4602568392c866bcd6f76c0fbb049",
+    ),
+    Checked(
+        "Pim",
+        "nl_NL",
+        "https://github.com/Dennis-Otto/homedarts-voices/releases/tag/pim-2",
+        "2d6ecf9056c911e645acffe22c3d105209611bf44442f9a6b7816c2b8c99e015",
+    ),
+)
 
 
 def _error(key: str, **values: str) -> ServiceValidationError:
@@ -423,7 +460,9 @@ async def _find(hass: HomeAssistant, asked: Release) -> Found:
 
 def _checked(release: Release) -> Checked | None:
     for one in CHECKED:
-        if Release.of(one.address) == release:
+        # Written in any case, it is the same repository, and so has to be what was checked.
+        listed = Release.of(one.address)
+        if listed.is_of(release) and listed.tag == release.tag:
             return one
     return None
 

@@ -45,13 +45,16 @@ export const sharedVoices = (Base) =>
     // What somebody has filled in here, which stays while the page is drawn anew.
     _filled = { address: "", name: "", author: "", spoken: "", licence: "CC-BY-4.0", mine: false };
     // Whether the voices from others are open, the voice that somebody has looked at, whether it
-    // changed since, what is on its way, and what came of it. Then the pack that shows more, and
-    // the one that is shared.
+    // changed since, what is on its way, what came of it, and why nothing did. All of that stands
+    // where somebody has asked: at the voice of the list with this address, else below the field.
+    // Then the pack that shows more, and the one that is shared.
     _othersOpen = false;
     _seen = null;
     _changed = false;
     _busy = null;
     _came = [];
+    _refused = "";
+    _at = null;
     _more = null;
     _shares = null;
     _made = null;
@@ -115,21 +118,33 @@ export const sharedVoices = (Base) =>
     // For whatever leads here from another page of the settings.
     openOthers() {
       if (!this._othersOpen) this._others();
-      this._focusOn("address");
+      const ready = this._ready();
+      this._focusOn(ready ? `look ${ready.address}` : "address");
+    }
+
+    // The first of the checked voices in the language of the caller, from whichever country.
+    _ready() {
+      const code = this._language ?? language(this._hass);
+      return this._checked.find(({ language: spoken }) => spoken.startsWith(code));
     }
 
     // Asks GitHub for a voice. Nothing asks before somebody taps.
-    async _look(address = this._filled.address) {
+    async _look(at = null) {
+      const { address } = this._filled;
       if (!address.trim() || this._busy) return;
-      this._seen = await this._waitFor("look", { type: "homedarts/shared_voice", address });
+      this._seen = await this._waitFor("look", { type: "homedarts/shared_voice", address }, at);
       this._draw();
-      this._focusOn(this._seen ? "install" : "address");
+      // A voice that is there already has nothing to load. Whoever has tapped in the list has typed
+      // nothing, and gets no keyboard now.
+      const goesOn = ["install", "listen other", at ? `look ${at}` : "address"];
+      this._focusOn(goesOn.find((name) => this._field(name)));
+      this._bring("[data-came], [data-seen]");
     }
 
     async _lookAt({ address }) {
       this._othersOpen = true;
       this._filled.address = address;
-      await this._look();
+      await this._look(address);
     }
 
     // A newer version of a voice from elsewhere: never another voice of the same page. The card
@@ -137,9 +152,7 @@ export const sharedVoices = (Base) =>
     async _lookNewer({ pack }) {
       if (this._busy) return;
       this._othersOpen = true;
-      const asked = this._waitFor("newer", { type: "homedarts/newer_voice", pack });
-      this._bring("[data-came]");
-      const answer = await asked;
+      const answer = await this._waitFor("newer", { type: "homedarts/newer_voice", pack });
       if (answer?.seen) {
         this._seen = answer.seen;
         this._changed = false;
@@ -147,30 +160,44 @@ export const sharedVoices = (Base) =>
       } else if (answer) this._came = [this._t("voice_others_none", { name: pack })];
       this._draw();
       this._focusOn(answer?.seen ? "install" : `newer ${pack}`);
-      this._bring(answer?.seen ? "[data-seen]" : answer ? "[data-came]" : ".error");
+      this._bring(answer?.seen ? "[data-seen]" : "[data-came]");
     }
 
-    // The answer comes further down than the button, which is out of sight on a phone.
+    // What is on its way, and what came of it, may stand out of sight on a phone.
     _bring(where) {
       this.shadowRoot.querySelector(where)?.scrollIntoView({ block: "nearest" });
     }
 
     // What Home Assistant answers once it has asked GitHub, null with an error.
-    async _waitFor(busy, message) {
+    async _waitFor(busy, message, at = null) {
       this._busy = busy;
       this._error = "";
-      this._came = [];
+      this._begin(at);
       if (busy !== "newer") this._changed = false;
       if (busy === "look") this._seen = null;
       this._draw();
-      const answer = await this._ask({ language: language(this._hass), ...message }, null);
+      this._bring("[data-came]");
+      // Whoever shares a voice does so above this box, which may be closed.
+      const where = busy === "share" ? "_error" : "_refused";
+      const answer = await this._ask({ language: language(this._hass), ...message }, null, where);
       this._busy = null;
+      // A load takes minutes: whoever has closed the box meanwhile still sees why it failed.
+      if (this._refused) this._othersOpen = true;
       return answer;
+    }
+
+    // Nothing of what came before stands there any more.
+    _begin(at = null) {
+      this._came = [];
+      this._refused = "";
+      this._at = at;
     }
 
     async _listenTo() {
       const { address, digest } = this._seen;
+      this._begin();
       await this._play({ type: "homedarts/shared_voice", language: language(this._hass), address, listen: digest }, "other");
+      this._bring("[data-came]");
     }
 
     // Whoever shares a voice has changed it since somebody looked: nothing of it is heard or
@@ -180,6 +207,7 @@ export const sharedVoices = (Base) =>
       this._changed = true;
       this._draw();
       this._focusOn("look");
+      this._bring("[data-came]");
     }
 
     // The new voice is chosen at once, as one that somebody records.
@@ -199,6 +227,9 @@ export const sharedVoices = (Base) =>
         this._chooseSoon(answer.pack);
       }
       this._draw();
+      // Whoever is somewhere else by then stays there.
+      if (!this.shadowRoot.activeElement) this._focusOn("install");
+      this._bring("[data-came]");
     }
 
     // A voice without sounds is recorded here: the same one of the engine, with its model and its
@@ -271,15 +302,18 @@ export const sharedVoices = (Base) =>
       if (!open) return button;
       const waits = { look: "voice_others_looking", newer: "voice_others_looking", install: "voice_others_loading" }[this._busy];
       const status = (waits ? [this._t(waits)] : this._came).map((line) => `<p role="status" data-came>${escapeHtml(line)}</p>`).join("");
+      const refused = this._refused ? `<p class="error" role="alert" data-came>${escapeHtml(this._refused)}</p>` : "";
+      const rests = this._busy ? "disabled" : "";
       const listed = this._checked.map(
         ({ name, language: spoken, address }) =>
           `<div class="engine"><div><strong>${escapeHtml(name)}</strong><p>${escapeHtml(languageName(spoken, language(this._hass)))}</p></div>
-            ${this._button("_lookAt", "voice_others_look", `look ${address}`, { address }, `aria-label="${escapeHtml(this._t("voice_others_look_at", { name }))}"`)}</div>`,
+            ${this._button("_lookAt", "voice_others_look", `look ${address}`, { address }, `${rests} aria-label="${escapeHtml(this._t("voice_others_look_at", { name }))}"`)}
+            ${this._at === address ? status + refused : ""}</div>`,
       );
       return `${button}<div class="box"><p>${escapeHtml(this._t("voice_others_hint"))}</p>${listed.join("")}
         ${this._textField("address", "voice_others_address", 'maxlength="300" autocapitalize="none" spellcheck="false" placeholder="https://github.com/…" data-enter="_look"')}
-        ${this._button("_lookHere", "voice_others_look", "look", {}, this._busy ? "disabled" : "")}
-        ${status}${this._seen ? this._card(this._seen) : ""}</div>`;
+        ${this._button("_lookHere", "voice_others_look", "look", {}, rests)}
+        ${this._at ? "" : status + refused}${this._seen ? this._card(this._seen) : ""}</div>`;
     }
 
     _lookHere() {
@@ -327,7 +361,7 @@ export const sharedVoices = (Base) =>
       const load = !(pack && same) && this._button("_install", pack && !earlier ? "voice_others_update" : "voice_others_install", "install", {}, main);
       const record = goesOn && !gone && this._button("_recordSame", "voice_record", "install", {}, main);
       const says = this._speaking === "other" ? `<p role="status">${escapeHtml(this._t("voice_speaking"))}</p>` : "";
-      const again = this._changed ? `<p class="error" role="alert">${escapeHtml(this._t("voice_others_changed"))}</p>` : "";
+      const again = this._changed ? `<p class="error" role="alert" data-came>${escapeHtml(this._t("voice_others_changed"))}</p>` : "";
       return `<div class="box" role="group" data-seen aria-label="${escapeHtml(card.name)}">${again}<strong>${escapeHtml(card.name)}</strong>
         <p>${escapeHtml(source)}${card.version ? `, ${escapeHtml(this._t("voice_others_version", card))}` : ""}</p>
         ${words

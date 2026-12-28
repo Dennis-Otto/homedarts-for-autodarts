@@ -358,11 +358,11 @@ export function voiceElements(Base) {
     }
 
     // What Home Assistant answers, or with an error in its words the other answer.
-    async _ask(message, otherwise) {
+    async _ask(message, otherwise, where = "_error") {
       try {
         return await this._hass.callWS(message);
       } catch (error) {
-        this._error = error?.message ?? "";
+        this[where] = error?.message ?? "";
         return otherwise;
       }
     }
@@ -581,7 +581,11 @@ export function voiceElements(Base) {
       } catch (error) {
         samples.delete(key);
         if (this._turn !== turn) return;
-        this._error = [this._t("voice_sample_failed"), error.message].filter(Boolean).join(" ");
+        // A voice from others has no engine to look after, and says so where somebody has asked for it.
+        if (where === "other") {
+          this._refused = error.message;
+          this._othersOpen = true;
+        } else this._error = [this._t("voice_sample_failed"), error.message].filter(Boolean).join(" ");
       }
       this._speaking = null;
       this._draw();

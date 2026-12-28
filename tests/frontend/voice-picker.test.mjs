@@ -2273,6 +2273,7 @@ test("a voice that has changed since the look is shown once more, and nothing of
   };
   const again = () => {
     assert.equal($(element, "[role=alert]").textContent, "This voice has changed since you looked at it. This is what it is now.");
+    assert.equal(brought.at(-1)[0], $(element, "[role=alert]"));
     assert.ok(words(element).includes("By Kim, licence CC-BY-NC-4.0."));
     assert.ok(words(element).some((line) => /without a filter/.test(line)));
     // Whoever taps twice loads nothing that they haven't seen.
@@ -2347,18 +2348,70 @@ test("the card says what a voice is, and what somebody has of it already", async
 
 test("what GitHub or Home Assistant refuses says why", async () => {
   const refuse = { "homedarts/shared_voice": { message: "Home Assistant can't reach GitHub." } };
-  const { element, press, button } = await others({ refuse });
+  const { element, press, button } = await others({ refuse, seen: { ...SEEN, digest: "d".repeat(64) } });
+  // The question and the reason come into view one after the other, below the field.
+  const said = (...lines) => {
+    assert.deepEqual(brought.splice(0).map(([one, block]) => [one.textContent, block]), lines.map((line) => [line, "nearest"]));
+    assert.deepEqual($$(element, ".error").map((one) => [one.textContent, one.parentNode.className]), [[lines.at(-1), "box"]]);
+  };
   element.openOthers();
   types(element, "address", "kim/voice");
   await press("Look at it");
-  assert.equal($(element, ".error").textContent, "Home Assistant can't reach GitHub.");
+  said("Asking GitHub …", "Home Assistant can't reach GitHub.");
   assert.equal(element.shadowRoot.activeElement.value, "kim/voice");
   delete refuse["homedarts/shared_voice"];
   await press("Look at it");
+  assert.deepEqual([$(element, ".error"), brought.splice(0).at(-1)[0]], [null, $(element, "[data-seen]")]);
   refuse["homedarts/install_voice"] = { message: "No room." };
   await press("Load this voice");
-  assert.equal($(element, ".error").textContent, "No room.");
-  assert.ok(button("Load this voice"));
+  said("Loading the voice. On a slow line, it takes a few minutes.", "No room.");
+  assert.equal(element.shadowRoot.activeElement, button("Load this voice"));
+  refuse["homedarts/shared_voice"] = { message: "It is gone." };
+  await press("Listen to Kim");
+  said("It is gone.");
+});
+
+test("a look at a voice that is there already brings its card into view as well", async () => {
+  for (const [samples, focus] of [
+    [2, "listen other"],
+    [0, "look a/b"],
+  ]) {
+    const { element, press, told } = await others({ seen: { ...SEEN, card: { ...CARD, samples }, pack: "Kim de-DE", same: true } });
+    told.checked = [{ name: "Kim", language: "de_DE", address: "a/b", digest: "" }];
+    await element._loadPacks();
+    element.openOthers();
+    await press("Look at Kim");
+    assert.match(words(element).at(-1), /^You have this voice already/);
+    assert.equal(brought.at(-1)[0], $(element, "[data-seen]"));
+    assert.equal(element.shadowRoot.activeElement.dataset.focus, focus);
+    element.remove();
+  }
+});
+
+test("whoever closes the voices from others meanwhile still sees why nothing came of it", async () => {
+  const refuse = { "homedarts/install_voice": { message: "No room." } };
+  const { element, press, button } = await others({ refuse, seen: { ...SEEN, digest: "e".repeat(64) } });
+  const box = () => button("Voices from others");
+  element.openOthers();
+  types(element, "address", "kim/voice");
+  await press("Look at it");
+  for (const [tap, why] of [
+    ["Load this voice", "No room."],
+    ["Listen to Kim", "It is gone."],
+  ]) {
+    refuse["homedarts/shared_voice"] = { message: "It is gone." };
+    brought.length = 0;
+    button(tap).click();
+    box().focus();
+    box().click();
+    assert.equal(box().getAttribute("aria-expanded"), "false");
+    await settle();
+    await settle();
+    assert.equal(box().getAttribute("aria-expanded"), "true");
+    assert.deepEqual([$(element, "[role=alert]").textContent, brought.at(-1)[0]], [why, $(element, "[role=alert]")]);
+    // They stay where they are.
+    assert.equal(element.shadowRoot.activeElement, box());
+  }
 });
 
 test("the voices that HomeDarts has checked stand in a list, once there are any", async () => {
@@ -2370,6 +2423,38 @@ test("the voices that HomeDarts has checked stand in a list, once there are any"
   await settle();
   await press("Look at Thorsten");
   assert.equal(asked.at(-1).address, "a/b");
+});
+
+test("a voice of the list says at its own button what is on its way and what went wrong", async () => {
+  const refuse = { "homedarts/shared_voice": { message: "Home Assistant can't reach GitHub." } };
+  const { element, press, button, told, hass } = await others({ refuse });
+  told.checked = [["Thorsten", "de_DE"], ["Cori", "en_GB"], ["LJ Speech", "en_US"]].map(([name, spoken]) => ({ name, language: spoken, address: `a/${name}`, digest: "" }));
+  await element._loadPacks();
+  // Whoever is led here finds the first voice in their language, from whichever country they are.
+  element.hass = { ...hass, language: "en-GB", locale: { language: "en-GB" } };
+  element.openOthers();
+  assert.equal(element.shadowRoot.activeElement, button("Look at Cori"));
+  const row = (what) => [$(element, what).textContent, $(element, what).closest(".engine").querySelector("strong").textContent];
+  const looks = () => $$(element, "[data-do=_lookAt], [data-do=_lookHere]").map(({ disabled }) => disabled);
+  button("Look at LJ Speech").focus();
+  button("Look at LJ Speech").click();
+  assert.deepEqual(row("[role=status]"), ["Asking GitHub …", "LJ Speech"]);
+  assert.deepEqual(looks(), [true, true, true, true]);
+  await settle();
+  await settle();
+  assert.deepEqual(row("[role=alert]"), ["Home Assistant can't reach GitHub.", "LJ Speech"]);
+  assert.deepEqual(brought.splice(0).map(([one]) => one.textContent), ["Asking GitHub …", "Home Assistant can't reach GitHub."]);
+  assert.deepEqual(looks(), [false, false, false, false]);
+  // Not in the field, which opens the keyboard of a phone.
+  assert.equal(element.shadowRoot.activeElement, button("Look at LJ Speech"));
+  delete refuse["homedarts/shared_voice"];
+  await press("Look at LJ Speech");
+  assert.equal($(element, "[role=alert]"), null);
+  assert.equal(element.shadowRoot.activeElement, button("Load this voice"));
+  // From here on, the answers stand with the voice.
+  refuse["homedarts/install_voice"] = { message: "No room." };
+  await press("Load this voice");
+  assert.equal($(element, "[role=alert]").parentNode.className, "box");
 });
 
 test("a voice without sounds is recorded with the same voice of the engine here", async () => {
@@ -2516,6 +2601,7 @@ test("a newer version comes into view, and takes the place of nothing that someb
   types(element, "address", PAGE);
   await press("Look at it");
   // One tap is one question, and whoever has a phone sees that there is one.
+  seenAt.length = 0;
   await press("Look for a newer version");
   assert.deepEqual(asked.at(-1), { type: "homedarts/newer_voice", language: "en", pack: "russ-bray" });
   assert.deepEqual(seenAt.splice(0), [["Asking GitHub …", "nearest"]]);

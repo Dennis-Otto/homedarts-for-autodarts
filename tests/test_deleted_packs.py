@@ -30,6 +30,7 @@ from custom_components.homedarts.voices import valid_pack
 
 from .local_helpers import until
 from .test_voice_recorder import (  # noqa: F401
+    OFFERED,
     PACK,
     VOICE,
     ask,
@@ -409,7 +410,7 @@ async def test_a_removal_that_breaks_off_is_no_pack_any_more(
     [left] = here(packs)
     assert list((packs / left).rglob("*.mp3"))
     listed = (await ask(client, "voice_packs"))["result"]
-    assert listed == {"packs": [], "deleted": [], "checked": []}
+    assert listed == {"packs": [], "deleted": [], "checked": OFFERED}
     for folder in (GONE, left):
         assert await change(client, deleted=folder, back=True)
     assert here(packs) == [left]
