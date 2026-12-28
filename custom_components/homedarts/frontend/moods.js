@@ -53,6 +53,8 @@ export const EVENING_MOODS = {
     ...Object.fromEntries(["moments_sound", "music", "tension", "call_sounds", "call_show", "call_sayings"].map((name) => [name, false])),
   }),
   children: () => ({ teasing: false }),
+  // The only one that switches something on: whoever says yes to it wants to be put down.
+  ragebait: () => ({ call_sayings: true, teasing: true }),
 };
 
 function known(options, checks) {

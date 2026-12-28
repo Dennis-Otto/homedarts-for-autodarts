@@ -47,17 +47,21 @@ const later = () => new Promise((resolve) => setTimeout(resolve, 5));
 // A board that keeps what the page tells it, and refuses it where `refuses` is true. With `slow`, each
 // answer waits there until the test lets it go, and with `later`, the states come after the answers. What
 // its speakers do is `speaker`.
-async function board({ household = USUAL, practice = X01, admin = true, config = {}, language = "en", states = {}, speaker = null } = {}) {
+async function board({ household = USUAL, practice = X01, admin = true, config = {}, language = "en", states = {}, speaker = null, packs = [] } = {}) {
   const asked = [];
   const lines = [];
-  const made = { asked, refuses: false, household, slow: null, later: false, speakers: [] };
+  const made = { asked, refuses: false, household, slow: null, later: false, speakers: [], recorded: [] };
   const stateOf = () => ({ state: practice.state, attributes: { ...practice.attributes, ...(made.household ? { household: made.household } : {}) } });
   const callWS = async ({ type, ...message }) => {
     if (type.startsWith("homedarts/speaker")) {
       made.speakers.push({ type, ...message });
       return { settings: { speakers: [], everything: true, volume: null, engine: null, quiet: null, delays: {} }, players: [{ entity_id: "media_player.cellar", name: "Cellar", here: true, louder: true, expected: 700 }], engines: [], twice: [] };
     }
-    if (type !== "homedarts/set_household") return type === "homedarts/voice_packs" ? { packs: [] } : { settings: { ...SAYINGS, spared: [], banned: [] }, sayings: [] };
+    if (type === "homedarts/record_voice") {
+      made.recorded.push(message);
+      return { pack: message.pack };
+    }
+    if (type !== "homedarts/set_household") return type === "homedarts/voice_packs" ? { packs } : { settings: { ...SAYINGS, spared: [], banned: [] }, sayings: [] };
     asked.push(message);
     if (made.slow) await new Promise((answer) => made.slow.push(answer));
     if (made.refuses) throw new Error("no");
@@ -329,6 +333,89 @@ test("the mood of the evening is one tap, and says what plays with it", async ()
   made.refuses = false;
   await tap("mood children");
   assert.doesNotMatch(words(), /That didn’t work/);
+});
+
+const OPEN = { ...USUAL, sayings: { ...SAYINGS, closed: "" } };
+
+test("Ragebait asks everybody in the room first, and is heard at every visit, also with the sayings off", async () => {
+  assert.equal((await board()).key("mood ragebait"), undefined, "an integration of before it");
+  document.body.innerHTML = "";
+  const { tap, key, words, asked, card, root } = await board({ admin: false, household: { ...OPEN, sayings: { ...OPEN.sayings, often: "off" } }, config: { caller: true, call_sayings: false, teasing: false } });
+  await tap("caller");
+  assert.match(words(), /The browser's voice · Calls .*😈 Ragebait For adults/u);
+  await tap("mood ragebait");
+  assert.deepEqual([asked, root.activeElement], [[], key("mood ragebait")]);
+  assert.match(root.querySelector("[role=alert]").textContent, /^For adults: he puts everybody down.*Is everybody in the room fine with that\?/);
+  await tap("ragebait no");
+  assert.deepEqual([asked, root.querySelector("[role=alert]"), root.activeElement], [[], null, key("mood ragebait")]);
+  // Any other tap is no yes either.
+  await tap("mood ragebait");
+  await tap("softer");
+  assert.equal(key("ragebait yes"), undefined);
+  await tap("mood ragebait");
+  await tap("ragebait yes");
+  assert.deepEqual([asked, root.querySelector("[role=alert]"), root.activeElement], [[{ device_id: DEVICE, mood: "ragebait" }], null, key("mood ragebait")]);
+  assert.equal(key("mood ragebait").getAttribute("aria-pressed"), "true");
+  assert.match(words(), /The browser's voice · Ragebait · Whenever he can/);
+  assert.deepEqual([card._config.call_sayings, card._config.teasing], [true, true]);
+  // The mood that is on asks nothing any more.
+  await tap("mood ragebait");
+  assert.deepEqual([asked.length, key("ragebait yes")], [2, undefined]);
+  await tap("mood usual");
+  assert.deepEqual([card._config.call_sayings, card._config.teasing], [false, false]);
+});
+
+test("Ragebait is closed while children play, and somebody who hears nice ones only, and says so", async () => {
+  const made = await board({ household: OPEN, config: { caller: true } });
+  const { tap, key, words } = made;
+  await tap("caller");
+  await tap("mood ragebait");
+  assert.ok(key("ragebait yes"));
+  const tells = async (household, sayings) => {
+    made.household = { ...OPEN, ...household, sayings: { ...OPEN.sayings, ...sayings } };
+    made.tells();
+    await settle();
+  };
+  await tells({}, { closed: "spared" });
+  assert.deepEqual([key("ragebait yes"), key("mood ragebait").disabled, key("mood party").disabled], [undefined, true, false]);
+  assert.equal(key("mood ragebait").querySelector("small").textContent, "Somebody is playing who hears only nice ones, so there is no Ragebait right now.");
+  // What rests meanwhile isn't what somebody hears: the mood, and the level.
+  await tells({ mood: "ragebait" }, { closed: "spared" });
+  assert.match(words(), /The browser's voice · Cheeky · Whenever he can/);
+  assert.deepEqual([key("mood ragebait").disabled, key("mood ragebait").getAttribute("aria-pressed")], [true, "true"]);
+  await tells({}, { closed: "spared", cheek: "ragebait" });
+  assert.match(words(), /The browser's voice · Cheeky · Now and then/);
+  await tells({}, { cheek: "ragebait" });
+  assert.match(words(), /The browser's voice · Ragebait · Now and then .* Sayings Ragebait · Now and then/);
+  await tells({ mood: "ragebait" }, { closed: "children", children: true });
+  assert.match(words(), /The browser's voice · Nice · Whenever he can .* Children are playing, so there is no Ragebait right now\./);
+  // Another screen has said yes while the question stood here.
+  await tells({}, {});
+  await tap("mood ragebait");
+  await tells({ mood: "ragebait" }, {});
+  assert.equal(key("ragebait yes"), undefined);
+});
+
+test("with Ragebait, the first page says what the voice lacks, and one tap records it", async () => {
+  const packs = [{ pack: "ben", missing: 40, budget: { missing: 2500, limit: 10_000, spent: 0 } }];
+  const { tap, key, words, recorded, sheet, card } = await board({ household: { ...OPEN, mood: "ragebait" }, config: { caller: true, caller_voice: "ben" }, packs });
+  await settle();
+  assert.match(words(), /The voice “ben” still lacks 40 calls\. .* Record now \(2,500 characters\)/);
+  assert.deepEqual(recorded, []);
+  await tap("ragebait record");
+  assert.deepEqual(recorded, [{ language: "en", pack: "ben", characters: 2500 }]);
+  assert.match(words(), /ben: about to begin/);
+  assert.equal(key("ragebait record"), undefined);
+  // On another page, nothing of it is drawn; its own field says it there.
+  await tap("open effects");
+  sheet.gap.error = "It costs more now.";
+  sheet.gap.drawn();
+  assert.doesNotMatch(words(), /It costs more now/);
+  await tap("back");
+  assert.match(words(), /ben: about to begin It costs more now\./);
+  sheet.close();
+  assert.equal(sheet.gap.says(), null);
+  assert.equal(card._sheet, null);
 });
 
 test("everybody chooses for good, unless an administrator keeps that", async () => {

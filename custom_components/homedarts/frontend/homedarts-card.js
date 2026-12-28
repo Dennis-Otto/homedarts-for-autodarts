@@ -90,6 +90,7 @@ export * from "./party-calls.js";
 export * from "./birthday-voice.js";
 export * from "./card-caller.js";
 export * from "./aim-map.js";
+export * from "./voice-gap.js";
 export * from "./voice-mic.js";
 export * from "./voice-names.js";
 export * from "./voice-sentences.js";

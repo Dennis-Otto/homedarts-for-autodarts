@@ -32,6 +32,8 @@ test("a mood changes the evening, and what is off stays off", () => {
   });
   assert.equal(at("calm", { moments: "off" }).moments, "off");
   assert.deepEqual(at("children"), { ...config, teasing: false });
+  // But for the one that everybody in the room has said yes to.
+  assert.deepEqual(at("ragebait", { call_sayings: false, teasing: false }), { ...config, call_sayings: true, teasing: true });
 });
 
 test("this screen lies over all screens, those over the dashboard, and the mood over everything", () => {

@@ -52,14 +52,17 @@ const GAME = { platform: "homedarts", translation_key: "practice_game" };
 const PRACTICE = { entity_id: "sensor.practice", platform: "homedarts", translation_key: "practice_remaining", device_id: DEVICE };
 const PROFILES = { entity_id: "sensor.players", platform: "homedarts", translation_key: "player_profiles" };
 
-async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"x\""], refuse = null, pack = null, settings = SETTINGS, sayings = SAYINGS, dialogues, talks = 0, areas, mood = null, before = false, evenings = 12, admin = true } = {}) {
+async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"x\""], refuse = null, pack = null, settings = SETTINGS, sayings = SAYINGS, dialogues, talks = 0, areas, mood = null, closed, voices = [], before = false, evenings = 12, admin = true } = {}) {
   const asked = [];
   let kept = structuredClone(settings);
-  const evening = { mood };
-  const practice = () => ({ state: "unknown", attributes: { household: { mood: evening.mood, sayings: { children: kept.children } } } });
+  const evening = { mood, closed };
+  // As the board does: children close Ragebait, whatever else does.
+  const shut = () => (evening.closed !== undefined && (kept.children || evening.mood === "children") ? "children" : evening.closed);
+  const practice = () => ({ state: "unknown", attributes: { household: { mood: evening.mood, sayings: { children: kept.children, cheek: kept.cheek, closed: shut() } } } });
   const hass = {
     ...makeHass(),
     user: { is_admin: admin },
+    connection: { subscribeMessage: async () => () => {} },
     entities: {
       ...Object.fromEntries(boards.map((id, index) => [`select.${index}`, { ...GAME, entity_id: `select.${index}`, device_id: id }])),
       ...(players.length ? { [PROFILES.entity_id]: PROFILES } : {}),
@@ -73,6 +76,8 @@ async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"
       asked.push(message);
       if (refuse && message.type in refuse) throw refuse[message.type];
       if (message.type === "homedarts/voice_pack") return pack;
+      if (message.type === "homedarts/voice_packs") return { packs: voices };
+      if (message.type === "homedarts/record_voice") return { pack: message.pack };
       // As the board does: while children play along, it tells no others, and nobody asks for them.
       const nice = kept.children || evening.mood === "children";
       const told = sayings.filter(({ cheek }) => cheek === "nice" || !nice);
@@ -100,8 +105,8 @@ async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"
     element,
     asked,
     hass,
-    feels: async (now) => {
-      evening.mood = now;
+    feels: async (now, closed = evening.closed) => {
+      Object.assign(evening, { mood: now, closed });
       element.hass = { ...hass, states: { ...hass.states, [PRACTICE.entity_id]: practice() } };
       const at = $$(element, "li").length;
       await settle();
@@ -164,6 +169,103 @@ test("nobody hears swearing by a slip of the finger", async () => {
   assert.equal(asked.findLast(({ type }) => type === "homedarts/set_sayings").children, true);
   assert.deepEqual(picked("cheek"), ["nice"]);
   assert.deepEqual($$(element, '[name="cheek"]').map((one) => one.disabled), [false, true, true]);
+  element.remove();
+});
+
+const ROAST = { id: "en_any_01", moment: "any", cheek: "ragebait", mood: "annoyed", say: "Was that on purpose, {name}?" };
+const levelsOf = (element) => $$(element, '[name="cheek"]').map((one) => one.value);
+
+test("Ragebait is the fourth level, and asks everybody in the room first", async () => {
+  // An integration of before it tells nothing of it, and the page neither.
+  const { element: old } = await picker();
+  assert.deepEqual([levelsOf(old), old.shadowRoot.textContent.includes("Ragebait")], [["nice", "cheeky", "unfiltered"], false]);
+  old.remove();
+
+  const { element, asked, changes, picked } = await picker({ closed: "", sayings: [...SAYINGS, ROAST] });
+  const words = () => element.shadowRoot.textContent;
+  const samples = () => $$(element, "[data-level]").map((one) => one.dataset.level);
+  assert.deepEqual(levelsOf(element), ["nice", "cheeky", "unfiltered", "ragebait"]);
+  assert.match(words(), /RagebaitFor adults: he puts everybody down.*3 more: Cheeky, No filter, Ragebait/s);
+  await changes("cheek", "ragebait");
+  assert.deepEqual([asked.length, picked("cheek"), samples()], [0, ["ragebait"], ["nice", "cheeky"]]);
+  assert.match($(element, ".box p").textContent, /^For adults: he puts everybody down.*Is everybody in the room fine with that\?$/);
+  // The other question takes its place.
+  await changes("cheek", "unfiltered");
+  assert.match($(element, ".box p").textContent, /^Now it gets rude/);
+  await changes("cheek", "ragebait");
+  $(element, '[data-sure="no"]').click();
+  await settle();
+  assert.deepEqual([asked.length, $(element, ".box"), picked("cheek")], [0, null, ["nice"]]);
+  await changes("cheek", "ragebait");
+  $(element, '[data-sure="yes"]').click();
+  await settle();
+  assert.deepEqual([asked.at(-1).cheek, $(element, ".box"), picked("cheek"), $$(element, "li").length], ["ragebait", null, ["ragebait"], 4]);
+  // Whose only saying is banned has no sample. That of Ragebait stands in the list by its moment.
+  assert.deepEqual(samples(), ["nice", "cheeky", "ragebait"]);
+  assert.match(words(), /After any visitWas that on purpose, Alex\?Ragebait/);
+  $(element, '[data-level="ragebait"]').click();
+  await settle();
+  assert.match(heard.at(-1)[0], /^Was that on purpose, O'Hara/);
+  // The way down asks nothing.
+  await changes("cheek", "unfiltered");
+  assert.deepEqual([asked.at(-1).cheek, $(element, ".box")], ["unfiltered", null]);
+  element.remove();
+});
+
+test("while somebody plays who hears nice ones only, Ragebait is closed and says why", async () => {
+  const { element, asked, changes, picked, feels } = await picker({ closed: "", sayings: [...SAYINGS, ROAST] });
+  const field = () => $$(element, '[name="cheek"]').at(-1);
+  await changes("cheek", "ragebait");
+  assert.ok($(element, '[data-sure="yes"]'));
+  // The question goes at once, and nothing else is asked again.
+  await feels(null, "spared");
+  assert.deepEqual([$(element, ".box"), field().disabled, picked("cheek"), asked.length], [null, true, ["nice"], 0]);
+  assert.equal(field().closest("label").querySelector("small").textContent, "Somebody is playing who hears only nice ones, so there is no Ragebait right now.");
+  assert.equal($$(element, '[name="cheek"]')[2].disabled, false);
+  await feels(null, "");
+  assert.deepEqual([field().disabled, picked("cheek")], [false, ["ragebait"]]);
+  $(element, '[data-sure="yes"]').click();
+  await settle();
+  // One that is on already rests, and nobody hears a sample of it meanwhile.
+  assert.ok($(element, '[data-level="ragebait"]'));
+  await feels(null, "spared");
+  assert.deepEqual([field().disabled, picked("cheek"), $(element, '[data-level="ragebait"]')], [true, ["ragebait"], null]);
+  await feels("children");
+  assert.deepEqual([field().disabled, picked("cheek"), $(element, ".box")], [true, ["nice"], null]);
+  assert.equal(field().closest("label").querySelector("small").textContent, "Children are playing, so there is no Ragebait right now.");
+  element.remove();
+});
+
+test("with Ragebait, the settings say what the voice lacks, and one tap records it", async () => {
+  const voices = [{ pack: "mine", missing: 40, budget: { missing: 2500, limit: 10_000, spent: 0 } }];
+  const context = { device: DEVICE, pack: "mine" };
+  const pack = { recorded: true, sounds: { say_en_bust_01: ["/media/v/mine/say_en_bust_01.mp3"] } };
+  const refuse = {};
+  const { element, asked, changes, feels } = await picker({ closed: "", voices, context, pack, refuse });
+  const box = () => $(element, ".box")?.textContent;
+  assert.equal(box(), undefined);
+  await feels("ragebait");
+  await settle();
+  assert.match(box(), /^The voice “mine” still lacks 40 calls\..*Record now \(2,500 characters\)$/);
+  await feels(null);
+  assert.equal(box(), undefined);
+  await changes("cheek", "ragebait");
+  $(element, '[data-sure="yes"]').click();
+  await settle();
+  await feels(null);
+  await settle();
+  assert.deepEqual(asked.filter(({ type }) => type === "homedarts/record_voice"), []);
+  refuse["homedarts/record_voice"] = new Error("Another voice is being recorded.");
+  const tap = async () => {
+    $(element, "[data-gap]").click();
+    await settle();
+    await settle();
+  };
+  await tap();
+  assert.match(box(), /Record now \(2,500 characters\)Another voice is being recorded\.$/);
+  voices.length = 0;
+  await tap();
+  assert.equal(box(), "Another voice is being recorded.");
   element.remove();
 });
 
