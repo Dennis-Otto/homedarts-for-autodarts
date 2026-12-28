@@ -99,13 +99,15 @@ Home Assistant shows these notices under **Settings → Repairs**:
 - *Name the bed with segment, or where the dart is with x and y*: `homedarts.correct_dart` and `homedarts.throw_dart` need the bed, the position, or both.
 - *Give the position with both x and y …*: A position needs `x` and `y`, each from -3 to 3: 0 is the center, 1 the outer edge of the double ring, and `y` points to the 20.
 - *The position given is in …, not in …*: The bed follows from the position. Leave out `segment`, or give the bed at that spot.
-- *The current visit has no dart …*: `homedarts.correct_dart` corrects dart 1, 2 or 3 of the current visit once it is on the board. A visit whose darts were pulled comes back with `homedarts.undo_visit`.
-- *The darts of the bot cannot be corrected*: The bot's darts come from Home Assistant, not from the board. Only the darts of a player can be corrected.
+- *The current visit has no dart …*: `homedarts.correct_dart` and `homedarts.remove_dart` take dart 1, 2 or 3 of the current visit once it is on the board. A visit whose darts were pulled comes back with `homedarts.undo_visit`.
+- *The bot's darts cannot be corrected or deleted*: They come from Home Assistant, not from the board. Only the darts of a player can be corrected or deleted.
+- *A visit that was entered as its score has no darts of its own to delete*: Take the visit back with `homedarts.undo_visit`, and enter its score again.
+- *Nobody has deleted a dart of the current visit*: `homedarts.bring_back_dart` brings a dart back until its visit ends. After that, `homedarts.undo_visit` takes the visit back, without the deleted dart.
 - *Manual entry is off*: `homedarts.throw_dart` enters darts only while the *Practice manual entry* switch is on. Switch it on first.
 - *The bot is at the board*: The bot is throwing its visit. Wait for it, or end it with `homedarts.next_player`.
 - *The visit already has three darts*: Pass the turn with `homedarts.next_player`, or pull the darts, before you enter the next dart.
 - *The visit has no darts to end*: Without darts, `homedarts.next_player` passes the turn only where a player may pass: in X01, the Cricket and the party games, but not in the training games, in a bull-off or while the Killer numbers are chosen.
-- *There is no visit to undo*: `homedarts.undo_visit` takes back the last completed visit, while no dart is in the board and neither the game nor the training session has changed since. Pull the darts first; the darts of the current visit are corrected with `homedarts.correct_dart`.
+- *There is no visit to undo*: `homedarts.undo_visit` takes back the last completed visit, while the current visit has no dart and neither the game nor the training session has changed since. Pull the darts first, or delete those that do not count with `homedarts.remove_dart`; the darts of the current visit are corrected with `homedarts.correct_dart`.
 - *The bot level is 0, for no bot, or a 3-dart average of 5 to 120*: Correct `bot_level` in the action or the *Practice bot level* setting.
 - *The export folder … must not be hidden, and Home Assistant must allow writing to it*: Leave the folder empty for `homedarts/exports` of the media folder, or choose a folder that does not start with a dot in `www`, in a media folder or in a folder listed in `allowlist_external_dirs`.
 - *The export could not be written*: The folder is not writable or the disk is full; the message names the reason.

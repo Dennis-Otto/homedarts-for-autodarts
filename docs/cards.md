@@ -85,7 +85,7 @@ On a phone, the live card stacks the visit, the board, the statistics and the co
 | `show_summary` | boolean | `true` | Show the [match summary](#match-summary) when an X01 or Cricket match ends |
 | `summary_seconds` | 0–600 | `0` | How long the summary stays, in seconds; `0` keeps it until the next game starts |
 | `scoreboard_path` | path | none | The view with your [scoreboard](#scoreboard-card), such as `/homedarts/scoreboard`, or only `scoreboard` for a view of the same dashboard: between games, **New game** opens the new game screen there |
-| `corrections` | boolean | `true` | Correct a dart of the visit with a tap on it |
+| `corrections` | boolean | `true` | Correct or delete a dart of the visit with a tap on it |
 | `keypad` | boolean | `false` | Show the [keypad](#correcting-and-entering-darts) for darts entered by hand while *Practice manual entry* is on |
 | `show_connection` | boolean | `true` | Show the connection chips |
 | `show_controls` | boolean | `true` | Show the controls |
@@ -346,6 +346,7 @@ The darts of the visit along the bottom are buttons while `corrections` is on, w
 <img src="images/en/correct-dart.webp" alt="Animation: the scoreboard shows T20, S20 and T20 for 140; a tap on the second dart opens the pad, a tap on T and on 20 corrects it, and the visit reads 180" width="760">
 
 - **Correct a dart:** tap a dart the board read wrong. A pad opens with S, D and T, the numbers 1 to 20, 25, Bull and Miss; S, D or T is set to the dart's bed. Tap the multiplier, then the number, or 25, Bull or Miss, and [`homedarts.correct_dart`](entities.md#correct-a-dart-homedartscorrect_dart) puts the dart there. The remaining score and the visit follow at once. A second tap on the dart, or *Cancel*, closes the pad. The bot's darts cannot be corrected.
+- **Delete a dart:** *Delete dart* at the bottom of the pad takes away one that does not count, such as one thrown before its player's turn, with [`homedarts.remove_dart`](entities.md#delete-a-dart-homedartsremove_dart). A faint tile with a curved arrow keeps its place, and a tap on it brings the dart back until the visit ends or another dart lands. Once the darts are pulled, a line over the scores says how many darts are left and for whom, with the button of the next player beside it; on the live card, it stands below the darts. A visit entered as its score has no darts to delete.
 - **Where the dart is:** *Keys | Board* at the top of the pad switches from the keys to the board. Tap the spot where the dart is: the bed follows from it, and the dart is logged there in the [dart positions](how-it-works.md#dart-positions). The dashed ring shows where the board saw the dart. A dart corrected with the keys has no position, because the board misread the spot as well. The board stays the pad's view until *Keys* is chosen, and the keypad uses it too.
 
     <img src="images/en/correct-dart-board.webp" alt="Animation: the board read the second dart as T20 for 180; a tap on it opens the pad, Board shows the board with a dashed ring where the board saw the dart, and a tap on the single 20 above it corrects the visit to 140" width="760">

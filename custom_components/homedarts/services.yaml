@@ -805,6 +805,30 @@ correct_dart:
           step: 0.001
           mode: box
 
+remove_dart:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: homedarts
+    dart:
+      required: false
+      example: "2"
+      selector:
+        number:
+          min: 1
+          max: 3
+          mode: box
+
+bring_back_dart:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: homedarts
+
 throw_dart:
   fields:
     config_entry_id:

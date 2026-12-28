@@ -1071,6 +1071,12 @@
     "voice_pack_first": {
       "message": "to throw first."
     },
+    "voice_pack_dart_left": {
+      "message": "One dart left."
+    },
+    "voice_pack_darts_left": {
+      "message": "Two darts left."
+    },
     "voice_pack_leads": {
       "message": "leads"
     },
@@ -1456,7 +1462,13 @@
       "message": "A tournament is being played on this board. Stop it first to start a training plan."
     },
     "bot_dart": {
-      "message": "The darts of the bot cannot be corrected."
+      "message": "The bot's darts cannot be corrected or deleted."
+    },
+    "score_dart": {
+      "message": "A visit that was entered as its score has no darts of its own to delete. Enter its score again instead."
+    },
+    "no_deleted_dart": {
+      "message": "Nobody has deleted a dart of the current visit."
     },
     "manual_entry_off": {
       "message": "Manual entry is off. Switch on Practice manual entry first."
@@ -1595,6 +1607,12 @@
     },
     "voice_undone": {
       "message": "Taken back: {score} of {name}."
+    },
+    "voice_deleted": {
+      "message": "Deleted: {bed}."
+    },
+    "voice_brought_back": {
+      "message": "Back again: {bed}."
     },
     "voice_left": {
       "message": "{name} has left."
@@ -2563,6 +2581,30 @@
         "y": {
           "name": "Position y",
           "description": "Where the dart is, from bottom to top towards the 20: 0 is the center, 1 the outer edge of the double ring."
+        }
+      }
+    },
+    "remove_dart": {
+      "name": "Delete dart",
+      "description": "Deletes a dart of the current visit that was none, such as one that somebody threw before their turn or that the board only imagined: it counts for no player and no statistic, and the player at the board has another one instead. In the board, it counts for nobody until it is pulled, and pulling only this dart doesn't end the visit. Bring back dart takes it back until the visit ends. Asked for a response, as by a voice assistant, it answers in words what it did or why not.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "The board. Needed only with more than one board."
+        },
+        "dart": {
+          "name": "Dart",
+          "description": "The dart of the current visit: 1, 2 or 3. Without it, the last one."
+        }
+      }
+    },
+    "bring_back_dart": {
+      "name": "Bring back dart",
+      "description": "The dart that somebody deleted last counts again, at its old place in the visit. It works until the visit ends, and not once the visit has three other darts. Asked for a response, as by a voice assistant, it answers in words what it did or why not.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "The board. Needed only with more than one board."
         }
       }
     },

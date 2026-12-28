@@ -68,7 +68,7 @@ Ja, online op play.autodarts.io: de Chrome-extensie [Player Switch for Autodarts
 
 ### Het bord las een dart verkeerd. Hoe corrigeer ik dat?
 
-Tik op het scorebord op de dart en kies waar hij terechtkwam, op de toetsen of op een afbeelding van het bord. In automatiseringen doet `homedarts.correct_dart` hetzelfde, en `homedarts.undo_visit` neemt de laatste beurt terug. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
+Tik op het scorebord op de dart en kies waar hij terechtkwam, op de toetsen of op een afbeelding van het bord. **Dart verwijderen** haalt daar een dart weg die niet telt, bijvoorbeeld van iemand die voor zijn beurt gooide: wie aan het bord staat, gooit er een andere voor in de plaats. In automatiseringen doen `homedarts.correct_dart` en `homedarts.remove_dart` hetzelfde, en `homedarts.undo_visit` neemt de laatste beurt terug. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
 
 ### Kan ik meerdere borden gebruiken?
 

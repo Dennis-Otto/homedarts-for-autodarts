@@ -251,6 +251,7 @@ ENGLISH = [
     ("Bull", "throw_dart", {"segment": "BULL"}, "Bull, 171 left."),
     ("Single bull", "throw_dart", {"segment": "25"}, "25, 146 left."),
     ("Miss", "throw_dart", {"segment": "MISS"}, "Miss, 146 left."),
+    ("Delete the last dart", "remove_dart", {}, "Deleted: Miss."),
     ("Next player", "next_player", {}, "Sam, you require 264."),
     ("Undo", "undo_visit", {}, "Taken back: 75 of Alex."),
     (
@@ -470,6 +471,7 @@ GERMAN = [
     ("Bull", "throw_dart", {"segment": "BULL"}, "Bull, noch 171."),
     ("Single Bull", "throw_dart", {"segment": "25"}, "25, noch 146."),
     ("Fehlwurf", "throw_dart", {"segment": "MISS"}, "Fehlwurf, noch 146."),
+    ("Dart löschen", "remove_dart", {}, "Gelöscht: Fehlwurf."),
     ("Nächster Spieler", "next_player", {}, "Sam, du brauchst 264."),
     ("Rückgängig", "undo_visit", {}, "Zurückgenommen: 75 von Alex."),
     (
@@ -681,6 +683,7 @@ SPANISH = [
     ("Bull", "throw_dart", {"segment": "BULL"}, "Bull, quedan 171."),
     ("Bull simple", "throw_dart", {"segment": "25"}, "25, quedan 146."),
     ("Fallo", "throw_dart", {"segment": "MISS"}, "Fallo, quedan 146."),
+    ("Borra el último dardo", "remove_dart", {}, "Borrado: Fallo."),
     ("Siguiente jugador", "next_player", {}, "Sam, te quedan 264."),
     ("Deshacer", "undo_visit", {}, "Deshecho: 75 de Alex."),
     (
@@ -891,6 +894,7 @@ FRENCH = [
     ("Bull", "throw_dart", {"segment": "BULL"}, "Bull, reste 171."),
     ("Simple bull", "throw_dart", {"segment": "25"}, "25, reste 146."),
     ("Raté", "throw_dart", {"segment": "MISS"}, "Raté, reste 146."),
+    ("Supprime la dernière fléchette", "remove_dart", {}, "Supprimée\xa0: Raté."),
     ("Joueur suivant", "next_player", {}, "Sam, il vous reste 264."),
     ("Annule la dernière volée", "undo_visit", {}, "Annulé\xa0: 75 pour Alex."),
     (
@@ -1101,6 +1105,7 @@ DUTCH = [
     ("Bull", "throw_dart", {"segment": "BULL"}, "Bull, nog 171."),
     ("Enkel bull", "throw_dart", {"segment": "25"}, "25, nog 146."),
     ("Mis", "throw_dart", {"segment": "MISS"}, "Mis, nog 146."),
+    ("Verwijder de laatste dart", "remove_dart", {}, "Verwijderd: Mis."),
     ("Volgende speler", "next_player", {}, "Sam, je hebt nog 264 nodig."),
     ("Ongedaan maken", "undo_visit", {}, "Teruggenomen: 75 van Alex."),
     (
@@ -1300,6 +1305,7 @@ def meant(blueprint: str, key: str, sentence: str, spoken: str) -> tuple[str, di
         ),
         "next_sentences": ("next_player", {}),
         "undo_sentences": ("undo_visit", {}),
+        "remove_sentences": ("remove_dart", {}),
     }[key]
 
 
@@ -1314,7 +1320,7 @@ def meant(blueprint: str, key: str, sentence: str, spoken: str) -> tuple[str, di
             "enter_darts_by_voice",
             [
                 f"{key}_sentences"
-                for key in ("score", "checkout", "dart", "next", "undo")
+                for key in ("score", "checkout", "dart", "next", "undo", "remove")
             ],
         ),
     ],

@@ -6,6 +6,7 @@
 import { containerQueries, lastOf, LegacyContainers, styles } from "./older-browsers.js";
 import {
   escapeHtml,
+  fill,
   formatClock,
   formatDateTime,
   formatNumber,
@@ -17,6 +18,7 @@ import {
 import { NORM } from "./board.js";
 import {
   boardStatus,
+  deletedDart,
   detectionRunning,
   entityIndex,
   homedartsDevices,
@@ -40,7 +42,7 @@ import { closeNickname } from "./nicknames.js";
 import { askForCards, cardComes, cardGoes } from "./new-version.js";
 import { BASE_CSS } from "./styles.js";
 import { hitLabel } from "./training.js";
-import { gameView, playerName } from "./games.js";
+import { gameView, playerName, upScore } from "./games.js";
 import { summaryView } from "./game-panels.js";
 import {
   boardPoint,
@@ -526,7 +528,7 @@ export function cardBases(Base) {
     // would take the turn of the next player as well.
     _passes() {
       if (!this._oneTap) return this._confirmed("next");
-      if (this._passing) return false;
+      if (this._passing || this._justDeleted()) return false;
       clearTimeout(this._confirmTimer);
       this._confirm = null;
       this._passing = setTimeout(() => this._passed(), 4000);
@@ -796,6 +798,44 @@ export function cardBases(Base) {
       return { name, picture: ui.avatar(name) };
     }
 
+    // The visit that goes on although its darts are pulled, as somebody deleted one of them: how many more
+    // its player has, and what the button of whoever has thrown all of them already says.
+    _openVisit(view) {
+      const { left, waits } = deletedDart((name) => this._state(name)) ?? {};
+      if (!waits) return null;
+      const game = view.practice ?? view.cricket ?? view.party;
+      const darts = fill(this._t(left === 1 ? "dart_left" : "darts_left"), { darts: left });
+      const name = game?.scores?.length > 1 ? playerName(this._ui(), upScore(game), true) : null;
+      const next = this._nextKey(view);
+      const up = this._nextUp(view, next);
+      return {
+        left: name === null ? darts : fill(this._t("left_for"), { left: darts, name }),
+        next: up ? fill(this._t("next_name"), { name: up.name }) : this._t(next),
+      };
+    }
+
+    // What comes up where Delete dart was gets no second tap of two quick ones: the deleted dart to bring back, or
+    // the button for the next player.
+    _justDeleted() {
+      return Date.now() - this._deletedAt < 500;
+    }
+
+    // Passes the turn or brings a dart back with one tap. A second one before Home Assistant has answered is a
+    // double tap: it would take the turn of the next player as well, or bring back a dart more.
+    _once(service) {
+      if (this._justDeleted()) return;
+      const state = this._state("practice");
+      if (this._sent?.state === state && Date.now() - this._sent.at < 4000) return;
+      this._sent = { state, at: Date.now() };
+      this._call("homedarts", service, this._entryData());
+    }
+
+    // The pad of the dart being corrected. The darts of a visit entered as its score are none of their own.
+    _pickPad(darts, disabled, base) {
+      const { dart, multiplier } = this._pick;
+      return { dart, multiplier, disabled, deletable: !darts.find((item) => item.dart === dart)?.total, ...base };
+    }
+
     // A score typed on the keypad goes in with what it takes besides itself.
     _scoreAction(action, value) {
       const entry = scoreEntry(gameView((name) => this._state(name)));
@@ -996,6 +1036,12 @@ export function cardBases(Base) {
       } else if (action === "bed") {
         this._call("homedarts", "throw_dart", data({ segment: value }));
         this._multiplier = 1;
+      } else if (action === "delete" && pick) {
+        this._call("homedarts", "remove_dart", data({ dart: pick.dart }));
+        this._deletedAt = Date.now();
+        this._pick = null;
+      } else if (action === "bring-back") {
+        this._once("bring_back_dart");
       } else if (action === "spot") {
         // The bed follows from the spot, in Home Assistant as on the board.
         if (!value) return;

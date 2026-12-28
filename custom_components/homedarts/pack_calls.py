@@ -41,6 +41,8 @@ MORE_CALLS = {
     "leg_leads": "voice_pack_leads",
     "leg_to": "voice_pack_to",
     "leg_zero": "voice_pack_zero",
+    "dart_left": "voice_pack_dart_left",
+    "darts_left": "voice_pack_darts_left",
     "legs_level_1": "voice_pack_level_one",
 }
 # What the caller has to say at a party, and the message with the words of its first take: the

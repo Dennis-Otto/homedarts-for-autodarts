@@ -59,6 +59,9 @@ class Week(Reports):
     def take_back(self):
         self.week.take_back()
 
+    def put_back(self):
+        self.week.put_back()
+
 
 def at(*hits, **changes):
     """The board with the darts, each with the place where it landed."""
@@ -813,3 +816,34 @@ async def test_a_tap_goes_on_with_a_game_that_waits(hass, aioclient_mock):
     assert waits() is None and local.games.practice.current == 1
     await throw(S20)
     assert state(hass, "sensor", "darts_today") == "2"
+
+
+def test_a_deleted_dart_that_counted_for_nothing_comes_back_as_such():
+    on_board = at(T20, S20, D20)
+    games = only_games()
+    play(games, at(T20))
+    games.start_game(501, names=["Alex"])
+    play(games, at(T20, S20), on_board)
+    assert games.training.outside() == {0} and counted(games)["today"] == 2
+    # Without the one that counted for nothing, the day has as many as before.
+    for bed, today in (("T20", 2), ("S20", 1)):
+        assert games.remove_dart(1) == bed
+        play(games, on_board)
+        assert games.training.outside() == set() and counted(games)["today"] == today
+    # Neither is forgotten by a restart, and the last one comes first.
+    again = restarted(games)
+    for bed, outside in (("S20", set()), ("T20", {0})):
+        assert again.bring_back_dart() == bed
+        play(again, on_board)
+        assert again.training.outside() == outside
+    assert counted(again)["today"] == 2
+    # One that counts goes after one that didn't, and counts again.
+    for place in (1, 2):
+        again.remove_dart(place)
+        play(again, on_board)
+        again.bring_back_dart()
+        play(again, on_board)
+    assert again.training.outside() == {0} and counted(again)["today"] == 2
+    play(again, takeout(), board())
+    assert counted(again)["today"] == 2 and counted(again)["week"][:2] == (2, 1)
+    assert remaining(again) == [501 - 60]

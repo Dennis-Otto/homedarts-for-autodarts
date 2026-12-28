@@ -68,7 +68,7 @@ Oui, en ligne sur play.autodarts.io : l'extension Chrome [Player Switch for Aut
 
 ### La cible a mal lu une fléchette. Comment la corriger ?
 
-Touchez la fléchette sur le tableau des scores et choisissez où elle s'est plantée, sur les touches ou sur une image de la cible. Dans les automatisations, `homedarts.correct_dart` fait la même chose, et `homedarts.undo_visit` annule la dernière volée. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
+Touchez la fléchette sur le tableau des scores et choisissez où elle s'est plantée, sur les touches ou sur une image de la cible. **Supprimer la fléchette** y retire celle qui ne compte pas, par exemple celle de quelqu'un qui a lancé avant son tour : la personne à la cible en lance une autre à la place. Dans les automatisations, `homedarts.correct_dart` et `homedarts.remove_dart` font la même chose, et `homedarts.undo_visit` annule la dernière volée. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
 
 ### Puis-je utiliser plusieurs cibles ?
 

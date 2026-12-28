@@ -297,7 +297,8 @@ class TrainingSession:
         self._last: deque[dict[str, Any]] = deque(maxlen=UNDO_VISITS)
         # The darts of the current visit that an undo brought back; 0 without one.
         self._undone = 0
-        # The darts that were announced and then none, see withdrawn.
+        # The darts that were announced and then none, less those that came back, see
+        # withdrawn.
         self._withdrawn = 0
 
     def restore(self, saved: dict[str, Any] | None) -> None:
@@ -657,9 +658,41 @@ class TrainingSession:
 
     def withdrawn(self) -> int:
         """How many darts of players were none since the last call, although they had
-        counted: they count for no visit, so they count for no day either."""
+        counted: they count for no visit, so they count for no day either. Below zero,
+        so many came back."""
         darts, self._withdrawn = self._withdrawn, 0
         return darts
+
+    def delete(self, slot: int) -> bool:
+        """Somebody deletes the dart at this place among those on the board: it was none,
+        and the visit goes on without it. Whether it counted for nothing anyway."""
+        outside = self._outside[slot]
+        self._withdrawn += not outside
+        for each in (
+            self._active,
+            self._tracked,
+            self._counting,
+            self._at_bull,
+            self._outside,
+        ):
+            del each[slot]
+        self._undone -= slot < self._undone
+        self._full = self._full and len(self.played()) >= 3
+        return outside
+
+    def bring_back(
+        self, slot: int, dart: dict[str, Any], undone: bool, outside: bool
+    ) -> None:
+        """The dart that somebody deleted counts again, at its place; `undone` says that
+        it is one of the visit that an undo brought back, `outside` that it still counts
+        for nothing. It was announced before."""
+        self._withdrawn -= not outside
+        self._active.insert(slot, dart)
+        self._tracked.insert(slot, True)
+        self._counting.insert(slot, self.active and not outside)
+        self._at_bull.insert(slot, False)
+        self._outside.insert(slot, outside)
+        self._undone += undone
 
     def make_room(self, darts: int) -> None:
         """The visit is entered as its score, with so many darts: those entered one by

@@ -2128,6 +2128,30 @@ class PracticeGame:
         before it."""
         return max(0, VISIT_DARTS - len(self._visit))
 
+    @property
+    def visit_done(self) -> bool:
+        """Whether nothing more can be thrown in the visit on the board: it has its three
+        darts, went bust, or decided the leg or who throws first. Without a game, nobody
+        here knows whose darts they are, such as those of a match on Autodarts itself."""
+        if self.bulling:
+            return self.bull_dart is not None
+        if not self.goes_on:
+            return True
+        count = self.mode.count(False) if self._thrown() else None
+        return not self.darts_left or (count is not None and count.done is not None)
+
+    def lose_dart(self, index: int) -> None:
+        """Somebody deletes the dart at this index of the visit, which track follows
+        then: one that was on the board before the visit is none of those any more."""
+        self._skip -= index < self._skip
+        self.facts.delete(self.visit_id, index + 1)
+
+    def regain_dart(self, index: int, outside: bool) -> None:
+        """A deleted dart counts again at this index of the visit, which track follows;
+        one from `outside` the game is none of it again."""
+        self._skip += outside
+        self.facts.bring_back(self.visit_id, index + 1)
+
     def decision(self, winner: int) -> tuple[str, bool]:
         """The most that the leg decides if the seat wins it, the leg, the set or the
         match, and whether the match ends in a draw with it."""

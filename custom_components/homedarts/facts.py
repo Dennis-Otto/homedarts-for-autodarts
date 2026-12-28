@@ -274,9 +274,9 @@ class Moments:
         was = self.landed
         if was.visit != visit or darts > was.darts:
             self.landed = Landed(visit, darts, int(now.timestamp() * 1000))
-        elif not darts:
+        elif darts < was.darts:
             # They were none, such as a hand that the board took for a dart.
-            self.landed = was._replace(darts=0)
+            self.landed = was._replace(darts=darts)
         return self.landed_at(now)
 
     def landed_at(self, now: datetime | None = None) -> datetime:
@@ -338,6 +338,32 @@ class Moments:
         told[:0] = [entry for entry in before if entry.get("moment") in EARLY]
         earlier = [entry for entry in self.told if entry["visit"] != visit]
         self._keep(earlier, told)
+
+    @only_talks(nothing)
+    def delete(self, visit: int, place: int) -> None:
+        """Somebody deleted the dart at this place of the visit, from 1 on: it tells
+        nothing any more, and those behind it move up and tell nothing anew. What is
+        being said of it is said to its end."""
+        self._move(visit, place, -1)
+
+    @only_talks(nothing)
+    def bring_back(self, visit: int, place: int) -> None:
+        """A deleted dart is at this place again: known already, so nobody hears of it as
+        of one that has just landed."""
+        self._move(visit, place, 1)
+        self._known = visit, self._known[1] + 1
+
+    def _move(self, visit: int, place: int, by: int) -> None:
+        told = []
+        for entry in self.told:
+            dart = entry.get("dart")
+            if entry["visit"] == visit and dart is not None and dart >= place:
+                if dart + by >= place:
+                    entry = {**entry, "dart": dart + by}
+                elif entry["type"] != "saying":
+                    continue
+            told.append(entry)
+        self.told = tuple(told)
 
     def tell_best(
         self, visit: int, seat: int, best: dict[str, Any], now: datetime, **more: bool

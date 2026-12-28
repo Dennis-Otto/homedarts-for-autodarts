@@ -532,6 +532,12 @@
     "correct_dart": {
       "service": "mdi:pencil-outline"
     },
+    "remove_dart": {
+      "service": "mdi:delete-outline"
+    },
+    "bring_back_dart": {
+      "service": "mdi:restore"
+    },
     "throw_dart": {
       "service": "mdi:keyboard-outline"
     },

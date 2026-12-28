@@ -22,6 +22,7 @@ import {
   cleanName,
   dartKey,
   dartPoints,
+  deletedDart,
   detectionRunning,
   ERROR_STATUSES,
   nameKey,
@@ -50,7 +51,7 @@ import {
   withFocus,
 } from "./page.js";
 import { BASE_CSS, DIALOG_CSS, EDIT_ICON, OWN_COLOURS_CSS, PAD_CSS, UNDO_CUE } from "./styles.js";
-import { recentVisits } from "./training.js";
+import { hitLabel, recentVisits } from "./training.js";
 import {
   bullOffDart,
   bullOffLast,
@@ -719,11 +720,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     top: clamp(3px, 4cqi, 10px); right: clamp(3px, 4cqi, 10px); width: clamp(11px, 9cqi, 20px); height: clamp(11px, 9cqi, 20px);
   }
   .dart.picked { border-color: var(--ad-accent); box-shadow: inset 0 0 0 2px var(--ad-accent); }
-  .dart.manual, .dart.corrected { border-style: dashed; }
-  .dart.manual, .dart.corrected { border-color: var(--ad-line, rgba(127,127,127,.4)); }
+  .dart.manual, .dart.corrected, .dart.deleted { border-style: dashed; }
+  .dart.manual, .dart.corrected, .dart.deleted { border-color: var(--ad-line, rgba(127,127,127,.4)); }
   .dart.bot { background: color-mix(in srgb, var(--ad-accent) 10%, var(--ad-own-tile, transparent)); }
   /* A dart that counted nothing in a Cricket game. */
-  .dart.dead .segment { color: var(--ad-muted-text); text-decoration: line-through clamp(2px, 2cqi, 4px); }
+  .dart:is(.dead, .deleted) .segment { color: var(--ad-muted-text); text-decoration: line-through clamp(2px, 2cqi, 4px); }
   .sum .muted { color: inherit; }
   .sum .value { font-size: clamp(22px, 4.2cqi, 72px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
   /* What the visit is worth, with its word, keeps to its tile: a long word makes the number smaller,
@@ -1501,12 +1502,13 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     .scoreboard.full .visit .dart .points .sign { display: inline; }
     .scoreboard.full .rematch { min-height: 44px; padding-block: 4px; }
     /* A low screen has no room for a row more: the band takes that of the darts, but where somebody may
-       want to correct them only on a phone on its side, whose scores need the rest. */
+       want to correct them only on a phone on its side, whose scores need the rest. While a dart is left
+       after the takeout, somebody may want to delete one or to bring one back there, too. */
     @media (orientation: landscape) {
-      .scoreboard.full:has(> .waits:not([hidden], .takeout, .cameras)) > .visit { display: none; }
+      .scoreboard.full:has(> .waits:not([hidden], .takeout, .cameras, .open-visit)) > .visit { display: none; }
     }
     @media (orientation: landscape) and (max-height: 440px) {
-      .scoreboard.full:has(> .waits:not([hidden])) > .visit { display: none; }
+      .scoreboard.full:has(> .waits:not([hidden], .open-visit)) > .visit { display: none; }
     }
   }
   /* On a low touch screen, the tile beside the darts is as high as one that a finger taps: its word
@@ -1638,6 +1640,18 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
       grid-template-rows: auto minmax(120px, 1fr) auto; grid-template-areas: "label view" "board board" "extra extra";
     }
     .scoreboard.full.with-pad .pad.on-board > .pad-hint { display: none; }
+  }
+  /* A dart that is corrected can be deleted as well. With that key more, a row is too narrow for the words: Delete
+     dart and Cancel get one of their own. A phone on its side has no height for it, and its keys are as wide as
+     their words. */
+  .scoreboard.full .pad-extra:has(> [data-pad="delete"]) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .scoreboard.full .pad-extra:has(> [data-pad="delete"]) > :is(.bull, .miss) { grid-column: span 2; }
+  .scoreboard.full .pad-extra:has(> [data-pad="delete"]) > .secondary { grid-column: span 3; }
+  @media (orientation: landscape) and (max-height: 440px) {
+    @container (min-width: 380px) {
+      .scoreboard.full .pad-extra:has(> [data-pad="delete"]) { grid-template-columns: none; grid-auto-flow: column; }
+      .scoreboard.full .pad-extra:has(> [data-pad="delete"]) > :is(.bull, .miss, .secondary) { grid-column: auto; }
+    }
   }
   /* A small phone held upright, a phone whose browser keeps its bars, or one on its side:
      the keypad and the new game keep their icons and give their words up, which screen
@@ -3231,7 +3245,7 @@ export function scoreboardCard(PadCard) {
     _pad(view, darts) {
       const disabled = botAtBoard(view);
       const base = this._padBase(darts);
-      if (this._pick) return { dart: this._pick.dart, multiplier: this._pick.multiplier, disabled, ...base };
+      if (this._pick) return this._pickPad(darts, disabled, base);
       if (this._keypad()) {
         const confirm = this._confirm === "next" ? "next" : null;
         return this._keypadPad(view, disabled, base, { confirm });
@@ -3261,8 +3275,9 @@ export function scoreboardCard(PadCard) {
     }
 
     // The band of it, once the game has waited long enough; a timer brings it, as a board that
-    // stands still sends nothing.
-    _showWaits(waiting) {
+    // stands still sends nothing. Where nothing is wrong, it says at once who has a dart left after the
+    // takeout, as nobody expects that, and the next player would throw for them.
+    _showWaits(waiting, view) {
       const el = this._el.waits;
       const [, statusText] = this._status();
       const wrong = this._waitsFor(this._status());
@@ -3278,8 +3293,9 @@ export function scoreboardCard(PadCard) {
       const due = Boolean(cause) && left <= 0;
       if (due) this._countsAllTheSame();
       const shown = due && !this._trouble.counts;
-      el.hidden = !shown;
-      el.className = `waits ${cause ?? ""}`;
+      const open = waiting && !shown ? this._openVisit(view) : null;
+      el.hidden = !shown && !open;
+      el.className = `waits ${open ? "open-visit" : (cause ?? "")}`;
       // Nobody taps a TV that shows the page by Cast.
       const taps = !onCast() && entities.some((name) => this._ids[name]);
       // A screen reader has heard the status from the one in the header, at once.
@@ -3289,7 +3305,10 @@ export function scoreboardCard(PadCard) {
         shown
           ? `<div class="waits-words"><b${known}>${escapeHtml(this._t(statusText))}</b><p>${escapeHtml(this._t(text))}</p></div>` +
               (taps ? `<button type="button" class="action" data-waits="${cause}" data-focus="waits">${escapeHtml(this._t(button))}</button>` : "")
-          : ""
+          : open
+            ? `<div class="waits-words"><b>${escapeHtml(open.left)}</b></div>` +
+              (onCast() ? "" : `<button type="button" class="action" data-waits="open-visit" data-focus="waits">${escapeHtml(open.next)}</button>`)
+            : ""
       );
     }
 
@@ -3304,6 +3323,10 @@ export function scoreboardCard(PadCard) {
 
     // The board gets its time once more: a band that comes back says that it didn't help.
     _goOn(cause) {
+      if (cause === "open-visit") {
+        this._once("next_player");
+        return;
+      }
       if (cause === "board") this._goByHand();
       // The switch can still be on while the board says that it has stopped: never the other way round.
       else if (cause === "detection" && this._ids.detection) this._call("switch", "turn_on", { entity_id: this._ids.detection });
@@ -3906,7 +3929,7 @@ export function scoreboardCard(PadCard) {
       const away = !["game", "board"].includes(surface);
       const darts = visitThrows(visit).slice(-3);
       const pad = this.preview || (away && surface !== "plan") ? null : this._pad(view, darts);
-      this._showWaits(!away && !this.preview && !overlay && gameState(view) === "running");
+      this._showWaits(!away && !this.preview && !overlay && gameState(view) === "running", view);
       el.pad.hidden = !pad;
       el.board.classList.toggle("with-pad", Boolean(pad));
       // A class, as Safari can miss a rule with :has() when only the pad inside changes.
@@ -3978,8 +4001,18 @@ export function scoreboardCard(PadCard) {
       const worths = dartWorths(view, darts);
       // On a dartboard without Autodarts every dart is entered by hand; only corrections stand out.
       const marked = this._manualBoard() ? ["corrected", "bot"] : ["manual", "corrected", "bot"];
+      const deleted = tappable ? deletedDart((name) => this._state(name)) : null;
       const slots = [0, 1, 2].map((index) => {
         const dart = darts[index];
+        if (index === darts.length && deleted?.segment) {
+          // It keeps the place of the next dart, until that lands.
+          const bed = hitLabel(this._hass, deleted.segment);
+          return (
+            `<button type="button" class="dart deleted tappable" data-pad="bring-back" data-focus="bring-back:"` +
+            ` aria-label="${escapeHtml(`${bed} – ${t("bring_back")}`)}"><span class="segment">${escapeHtml(bed)}</span> ` +
+            `<span class="points">${escapeHtml(t("bring_back_short"))}</span>${UNDO_CUE}</button>`
+          );
+        }
         if (!dart) return `<div class="dart empty"><span class="segment">–</span><span class="points"></span></div>`;
         const flags = marked.filter((flag) => dart[flag] === true);
         const picked = Boolean(this._pick) && this._pick.dart === dart.dart;

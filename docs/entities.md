@@ -352,7 +352,7 @@ In detail:
 - **The match:** `match`, a number that goes up with every new match, and `fresh`, which is `true` until its first dart.
 - **The leg:** `leg`, its number in the match, from 1, which also counts a leg that ended in a tie (in a training game, how often it was started), `starter`, the player who threw first in it, `round` (from 1), `darts` and `average`, and `start`, the start score of the player at the board.
 - **The player at the board,** in a bull-off whoever throws at the bull: `player`, `name`, `place` (as with every player below) and `opened` (has opened with double in, or plays without it).
-- **The visit:** `visit_id`, a number that goes up with every visit and comes back when the visit is undone, `visit` (its segments), `checkout`, `setup` (the [setup hint](#setup-hints) where no checkout exists), `bust`, `won`, `worth`, what the visit is worth in the game so far, with each dart in `darts`, as [below](#what-the-last-visits-did), and `undo`, which is `true` while [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) can take the last visit back.
+- **The visit:** `visit_id`, a number that goes up with every visit and comes back when the visit is undone, `visit` (its segments), `checkout`, `setup` (the [setup hint](#setup-hints) where no checkout exists), `bust`, `won`, `worth`, what the visit is worth in the game so far, with each dart in `darts`, as [below](#what-the-last-visits-did), and `undo`, which is `true` while [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) can take the last visit back. While somebody has deleted a dart of the visit, `deleted` holds it in `segment`, null once three other darts are there, how many darts are left to throw in `left`, and in `waits` whether the darts are pulled and the visit waits for those; otherwise it is null.
 - **The result:** `winner` (the player who won the match, until the next dart), `draws` (whether the tournament match can end in a draw) and `draw` (it did, until the next dart). `result` says who won the leg from the dart that decides it, and none while the leg goes on: `decides` (`leg`, `set` or `match`, the most that the leg decides), `winners` (the players who won, both partners of a team, nobody in a draw), `draw`, and `final`, which is `false` until the darts are pulled, as a correction can still take it back. The winner isn't always the player at the board: in Killer and in Cut-Throat, a dart can make somebody else win.
 - **What is at stake,** in `stakes`: the most that the next dart can decide for the player at the board or their team, `leg`, `set` or `match`, and none while no single dart can. It counts a dart that wins the leg, such as the double that is left in X01, the last life in Killer or the last number in Cricket for whoever isn't behind on points, and the last dart of a leg's last round. A dart that makes somebody else win is none, and `match` can also be the end of a [match that is drawn](games.md#best-of-and-draws). There is none in a bull-off, once the visit is complete, and in the training games, also for the last dart of a checkout there. `stakes_beds` lists every bed that does it, such as `D20`, or `S20` and `D10` with straight out, and `MISS` where the last dart of the last round wins anywhere.
 - **How tense it is,** in `tension`, from 0 to 4: 1 is a relaxed leg, 2 the last third of it or a leg with which somebody can win the match, 3 a dart that can win the leg or the set, or a leg that decides the match for everybody, and 4 a dart that can win the match, or the very end of a leg for it. Alone it is 1 at most, and in a training game, in a bull-off and while nobody plays, it is 0. A light can follow it, and the caller does: the more tension, the fewer words, and before a dart that can win the match only [the number](scoreboard.md#the-end-of-a-match-silence-and-victory).
@@ -474,6 +474,7 @@ evening:
 <img src="images/en/correct-dart.webp" alt="Animation: the scoreboard shows T20, S20 and T20 for 140; a tap on the second dart opens the pad, a tap on T and on 20 corrects it, and the visit reads 180" width="760">
 
 - **Correct a dart:** when the board reads a dart wrong, [`homedarts.correct_dart`](#correct-a-dart-homedartscorrect_dart) or a tap on the dart on the [scoreboard](cards.md#correcting-and-entering-darts) puts it into the right bed. The practice game and the training session count the corrected dart at once: the remaining score, a bust or a win, the marks and the statistics follow. The board keeps its own reading; the correction holds until the darts are pulled or until the board corrects the dart itself. `dart_corrected` announces it with `previous` and `manual`. A dart corrected into another bed has no position, because the board misread the spot as well, unless the correction says where it is: the *Board* view of the scoreboard's pad, or `x` and `y` of the action.
+- **Delete a dart:** [`homedarts.remove_dart`](#delete-a-dart-homedartsremove_dart) or the pad of the dart takes one out of the visit that does not count. In the board, it belongs to nobody until it is pulled, and pulling it alone does not end the visit. A takeout ends the visit only once its player has thrown everything: until then, `deleted` of the sensor *Practice remaining score* says how many darts are left, and *Next player* ends it. [`homedarts.bring_back_dart`](#bring-a-deleted-dart-back-homedartsbring_back_dart) takes it back until the visit ends.
 - **Enter a dart:** with *Practice manual entry* on, [`homedarts.throw_dart`](#enter-a-dart-homedartsthrow_dart) or the scoreboard's keypad adds a dart the board missed, or the darts of a player without cameras, as if the board had detected it, marked `manual`. The detection need not run: while it is stopped, the darts entered make the visit on their own. A [dartboard without Autodarts](without-autodarts.md) has no switch for it, because all its darts are entered.
 - **Next player:** [`homedarts.next_player`](#pass-the-turn-homedartsnext_player) ends the visit without pulling the darts. The darts in the board belong to no visit until they are pulled, and new darts count for the next player. Without darts, the player at the board passes in X01, the Cricket and the party games; a pass that ends the last round of a party game books the leg and the match like a visit with darts.
 - **Undo a visit:** when the darts were pulled before a wrong reading was noticed, [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) takes the last visit back: the game returns to where it was before it, also after a won leg, and the visit's darts leave the training totals and become the current visit again, to correct them and end the visit with *Next player*. The personal bests, the players' progress, the weekly report and the training calendar return with it, so the visit counts once when it ends again. Visits of the [bot](#bot) after it are taken back with it. The next undo takes the visit before it back, up to the last ten. `visit_undone` announces each.
@@ -1039,6 +1040,33 @@ data:
 ```
 
 The action fails with a clear message, which names the accepted beds, when the bed is unknown, when neither a bed nor a position is given, when only `x` or `y` is given or a value lies outside -3 to 3, when the bed is not the bed at the position, and when the visit has no such dart or the dart is the bot's.
+
+### Delete a dart: `homedarts.remove_dart`
+
+Takes a dart out of the current visit that was none, such as one that somebody threw before their turn or that the board only imagined. It counts for no player, no statistic, no record and not for the day, and the player at the board has another one instead. [What happens in the board](#corrections-and-darts-entered-by-hand).
+
+| Field | Values | Description |
+| --- | --- | --- |
+| `dart` | 1–3 | The dart of the current visit; without it, the last one |
+| `config_entry_id` | HomeDarts entry | Only needed with more than one board |
+
+```yaml
+action: homedarts.remove_dart
+data:
+  dart: 3
+```
+
+The action fails with a clear message when the visit has no such dart, when the dart is the bot's, and when the visit was entered as its score.
+
+**Response:** with `response_variable`, the action answers instead of failing: `deleted` is `true` and `message` names the bed, such as "Deleted: Triple 20.", or `deleted` is `false` and `message` says why. The blueprint [Enter darts by voice](automations.md#enter-darts-by-voice) says the message.
+
+### Bring a deleted dart back: `homedarts.bring_back_dart`
+
+The dart that somebody deleted last counts again, at its old place in the visit, with the bust, the win or the leg that it brought; called again, the one deleted before it. This works until the visit ends, and not while the visit has three other darts. Takes `config_entry_id` when there is more than one board, and answers with `brought_back` and `message` with `response_variable`.
+
+```yaml
+action: homedarts.bring_back_dart
+```
 
 ### Enter a dart: `homedarts.throw_dart`
 

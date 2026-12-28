@@ -59,6 +59,7 @@ from .training import (
     ONLY_GAMES,
     UNDO_VISITS,
     TrainingSession,
+    hit_key,
     segments,
     visit_details,
 )
@@ -141,6 +142,8 @@ class Reports(Protocol):
     ) -> None: ...
 
     def take_back(self) -> None: ...
+
+    def put_back(self) -> None: ...
 
     def checkpoint(self) -> dict[str, Any]: ...
 
@@ -247,6 +250,8 @@ class BoardGames:
         # The game and the statistics before each of the last visits of the players
         # was booked, the newest last, to undo them one after the other.
         self._undo: deque[Checkpoint] = deque(maxlen=UNDO_VISITS)
+        # The visit and the game in which somebody deleted the last dart.
+        self._removed_in: tuple[object, ...] = ()
         # The events of the step being taken, in order; a step returns them,
         # and they stay here for drain should the step fail halfway.
         self._announced: list[Announcement] = []
@@ -321,12 +326,14 @@ class BoardGames:
         self._positions = _aligned(known, len(visit))
         self.manual.restore(saved.get("manual"))
         self.practice.resume_visit(saved, visit, self._positions, now)
+        self._removed_in = self._at_board()
 
     def _stored_visit(self) -> dict[str, Any] | None:
         """The visit on the board, for _resume_visit."""
         visit = self.training.stored_visit()
         if visit is None:
             return None
+        self._settle_removed()
         return {
             **visit,
             "positions": _aligned(self._positions, len(self.training.visit())),
@@ -369,7 +376,7 @@ class BoardGames:
         of Home Assistant's, which nobody pulls, and all of them before the bot's turn,
         where they would be the darts of a player who throws too early."""
         practice = self.practice
-        return practice.set_aside and (bool(self.manual.extras) or practice.bot_up)
+        return practice.set_aside and (bool(self.manual.own) or practice.bot_up)
 
     def follow_visit(
         self, data: dict[str, Any], state: dict[str, Any], source: str, now: datetime
@@ -382,8 +389,11 @@ class BoardGames:
         """
         # The board's darts show, should the games fail.
         data.pop("throws", None)
+        self._settle_removed()
+        self.manual.open = self.manual.removed and not self.practice.visit_done
         if not self.training.resuming and self.manual.missed_takeout(state):
             # The visit before ends first: with it, the bot may be at the board.
+            self.manual.hide_deleted(state)
             self._track(data, self.manual.apply(self.manual.held(state)), source, now)
         visits = BOT_VISITS
         while visits and self.interrupts_bot(state):
@@ -404,6 +414,13 @@ class BoardGames:
             self.manual.end_visit()
         effective = self.manual.apply(state)
         self._track(data, effective, source, now)
+        if self.manual.pulled and self.practice.visit_done:
+            # Its last dart came back or was entered by hand: no takeout is left to end it.
+            self.manual.end_visit()
+            return self.follow_visit(data, state, source, now)
+        if self.manual.handed():
+            # Those of the next player are the first ones of theirs, as if they landed now.
+            return self.follow_visit(data, state, source, now)
         data["throws"] = self._visit_throws(effective)
         return self.drain()
 
@@ -455,10 +472,15 @@ class BoardGames:
         before, outside = len(self.training.visit()), self.training.outside()
         observed = self.training.observe(state, now)
         completed = any(kind == "visit_completed" for kind, _ in observed)
-        for _ in range(self.training.withdrawn()):
+        none = self.training.withdrawn()
+        for _ in range(none):
             changed = True
             self.records.take_back(now.date())
             self._reports.take_back()
+        for _ in range(-none):
+            changed = True
+            self.records.put_back(now.date())
+            self._reports.put_back()
         # The weekly report and the personal bests before they count a
         # completed visit, to undo it.
         reports = self._reports.checkpoint() if completed else {}
@@ -784,6 +806,7 @@ class BoardGames:
         return {
             **practice,
             "undo": undo,
+            "deleted": self._deleted_snapshot(),
             "plan": self.plans.snapshot(),
             "plan_result": self._plan_result(),
             "plan_of_the_day": self.plans.offer(),
@@ -1643,14 +1666,75 @@ class BoardGames:
     ) -> None:
         """Put a dart of the current visit into another bed, at the position
         given; without one, the dart has no position. The bot's darts stay."""
+        self.manual.correct(self._place_of(dart), segment, position)
+
+    def _place_of(self, dart: int) -> int:
+        """Where a dart of the current visit is among those that the training follows."""
         slots = self.training.visit_slots()
         if not 1 <= dart <= len(slots):
             raise ActionRefused("no_dart", dart=str(dart))
-        place = slots[dart - 1]
-        kind, index = self.manual.sources[place]
-        if kind == "extra" and self.manual.extras[index].dart.get("bot"):
+        if self.training.visit()[dart - 1].get("bot"):
             raise ActionRefused("bot_dart")
-        self.manual.correct(place, segment, position)
+        return slots[dart - 1]
+
+    def _at_board(self) -> tuple[object, ...]:
+        """The visit and the game at the board, in which a deleted dart can come back."""
+        practice = self.practice
+        return practice.serial, practice.visit_id, practice.played
+
+    def _settle_removed(self) -> None:
+        """Another game or leg takes no dart back that was deleted before it."""
+        if self.manual.removed and self._removed_in != self._at_board():
+            self.manual.lapse()
+
+    def remove_dart(self, dart: int | None = None) -> str:
+        """Delete a dart of the current visit, the last one unless told which: it was none,
+        for no player and no statistics, and its player has another one, see ManualDarts.
+        Once every dart is deleted, the visit before can be undone again. The bed of the
+        dart."""
+        self._settle_removed()
+        visit = self.training.visit()
+        dart = dart or len(visit) or 1
+        place = self._place_of(dart)
+        if visit[dart - 1].get("total"):
+            raise ActionRefused("score_dart")
+        self.manual.delete(place, self.training.delete(place))
+        self.practice.lose_dart(dart - 1)
+        self._removed_in = self._at_board()
+        return hit_key(visit[dart - 1])
+
+    def bring_back_dart(self) -> str:
+        """The dart deleted last counts again, at its place in the visit. Its bed."""
+        self._settle_removed()
+        if not self.manual.removed:
+            raise ActionRefused("no_deleted_dart")
+        if len(self.training.visit()) >= BOT_DARTS:
+            raise ActionRefused("visit_full")
+        outside = self.manual.last_outside
+        slot, dart, undone = self.manual.bring_back()
+        self.training.bring_back(slot, dart, undone, outside)
+        index = self.training.visit_slots().index(slot)
+        self.practice.regain_dart(index, outside)
+        return hit_key(dart)
+
+    def _deleted_snapshot(self) -> dict[str, Any] | None:
+        """The dart that can come back, how many are left to throw, and whether the visit
+        `waits` for them although its darts were pulled. None where nobody has deleted a
+        dart of the visit."""
+        self._settle_removed()
+        last, practice = self.manual.last_removed, self.practice
+        if last is None:
+            return None
+        full = len(self.training.visit()) >= BOT_DARTS
+        left = (
+            0 if practice.visit_done else 1 if practice.bulling else practice.darts_left
+        )
+        return {
+            "segment": None if full else last["name"] or hit_key(last),
+            "left": left,
+            # Without a dart, it is a turn that has yet to begin.
+            "waits": self.manual.waits and left > 0 and bool(self.training.visit()),
+        }
 
     def _check_entry(self) -> None:
         """Darts are entered by hand only with the keypad on, and never for the bot."""
@@ -1701,20 +1785,35 @@ class BoardGames:
     def next_player(self, now: datetime) -> list[Announcement]:
         """End the visit without pulling the darts; without darts, pass. A game that
         waits for a tap goes on with it instead."""
-        if self.practice.waits_for == "go_on":
-            self.practice.paused = False
+        practice = self.practice
+        if practice.waits_for == "go_on":
+            practice.paused = False
             return [
                 (kind, attributes, "manual")
                 for kind, attributes in self._game_events(now, darts=True)
             ]
-        if self.training.visit() or self.manual.extras:
-            self.manual.end_visit()
+        if self.training.visit() or self.manual.own:
+            if self.manual.waits and self._next_throws():
+                self.manual.hand_over()
+            else:
+                self.manual.end_visit()
             return []
-        if self.practice.passes():
+        if practice.passes():
+            if self.manual.removed:
+                self.manual.end_visit()
             # Booked like a visit: a pass can end a party game's last round.
             self._book_visit("manual", now, empty=True)
             return self.drain()
         raise ActionRefused("empty_visit")
+
+    def _next_throws(self) -> bool:
+        """Whether another player throws next, who can have thrown too early."""
+        practice = self.practice
+        seat = practice.snapshot()["next_player"]
+        return seat is not None and seat - 1 not in (
+            practice.current,
+            practice.bot_seat,
+        )
 
     def undo_visit(self, now: datetime) -> list[Announcement]:
         """Take the last visit of a player back as the current visit, with the
