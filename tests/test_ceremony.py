@@ -300,7 +300,11 @@ def test_whoever_was_teased_last_hears_no_joke_at_the_front():
         {"moment": "lost", "seat": 2, "say": {"en": line.id}}, scene
     )
     assert sam.mocked and "wall" not in ceremony.prizes(night)
-    sam.mocked = False
+    # Whoever chose it unfiltered hears both.
+    party.game.sayings.settings.cheek = UNFILTERED
+    party.game.sayings.heard(
+        {"moment": "lost", "seat": 2, "say": {"en": line.id}}, scene
+    )
     assert ceremony.prizes(night)["wall"] == sam.key
 
 

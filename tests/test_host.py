@@ -28,8 +28,10 @@ from custom_components.homedarts.sayings import (
     SAYINGS,
     SOMETIMES,
     UNFILTERED,
+    Repertoire,
     Saying,
     gag,
+    recordings,
 )
 from custom_components.homedarts.sayings import (
     tension as how_tense,
@@ -871,6 +873,29 @@ def test_how_often_he_says_who_plays(often, least, most):
     assert least <= len([fact for fact in told if fact]) <= most
 
 
+def test_he_says_what_a_recorded_voice_has():
+    """A voice from before a few new lines says the ones that it has, and a language in which
+    it has none of a moment keeps them all: whoever walks on does so without them, too."""
+    party = Party()
+
+    def said(language: str) -> set[str]:
+        told = [party.open(float(seed)) for seed in range(60)]
+        return {fact["say"][language] for fact in told if fact}
+
+    every, english = said("de"), said("en")
+    assert len(every) > 2 and len(english) > 2
+    has = sorted(every)[:2]
+    sounds = {
+        one.key
+        for one in recordings("de", UNFILTERED)
+        if one.key.removeprefix("say_").startswith(tuple(has))
+    }
+    voice = Repertoire(frozenset({*sounds, "say_en_low_01"}))
+    party.game.sayings.voices = lambda: [voice]
+    assert said("de") == {*has}
+    assert said("en") == english
+
+
 def test_no_welcome_where_nobody_waits_for_a_dart():
     party = Party()
     party.aim(LOW)
@@ -1616,6 +1641,38 @@ def test_a_bot_waits_for_a_short_line():
         assert facts.speaks(party.now) == pytest.approx(longest - 2, abs=0.01)
         party.now += timedelta(seconds=5)
         assert facts.speaks(party.now) == 0
+
+
+def test_in_a_leg_a_bot_waits_for_what_is_said_to_the_visit_before():
+    party = Party(1, legs=5)
+    game, facts = party.game, party.game.facts
+    game.set_bot(40)
+    party.settings.often, party.settings.cheek = ALWAYS, UNFILTERED
+    party.throw("MISS MISS MISS")
+    fact = party.facts()[-1]
+    assert (fact["type"], fact["visit"], game.bot_up) == (
+        "saying",
+        game.visit_id - 1,
+        True,
+    )
+    # The score comes first, and then so long it lasts, from a speaker a bit later.
+    whole = host.NUMBER + host.takes(fact["say"].values())
+    party.now = dt_util.utc_from_timestamp(fact["id"] / 1000 + whole - 3)
+    assert facts.speaks(party.now) == pytest.approx(3, abs=0.01)
+    assert facts.speaks(party.now, late=0.5) == pytest.approx(3.5, abs=0.01)
+    # Nobody waits forever, also not for a long one from a slow speaker.
+    assert facts.speaks(party.now, late=9) == host.PATIENT
+    # Whoever has it throw after a short pause wants to play on.
+    game.bot_delay = host.QUICK_BOT - 0.1
+    assert facts.speaks(party.now) == 0
+    game.bot_delay = host.QUICK_BOT
+    party.now += timedelta(seconds=4)
+    assert facts.speaks(party.now) == 0
+    # Once it has thrown, there is nothing to wait for.
+    party.now -= timedelta(seconds=4)
+    assert facts.speaks(party.now) > 2
+    party.aim("S1")
+    assert facts.speaks(party.now) == 0
 
 
 def test_a_bot_waits_for_nothing_else():

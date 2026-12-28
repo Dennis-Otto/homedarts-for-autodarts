@@ -11,7 +11,7 @@ documentation, not the code that chooses them.
 from __future__ import annotations
 
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
@@ -119,11 +119,32 @@ class Case:
 
     def count(self, moment: str, who: str | None = None) -> int:
         """How often this has come tonight, to somebody or to all, before."""
+        if moment == "low":
+            return self._poor(who)
         return sum(
             comes(turn, moment)
             for turn in self.diary.turns
             if not turn.bot and who in (None, turn.who)
         )
+
+    def _poor(self, who: str | None) -> int:
+        """How many poor visits there were, each by what its player had thrown until then."""
+        own: dict[tuple[Any, str], list[float]] = defaultdict(list)
+        found = 0
+        for turn in self.diary.turns:
+            before = own[turn.match, turn.who]
+            if not turn.bot and who in (None, turn.who):
+                found += poor(turn, sum(before) / len(before) if before else 0)
+            before.append(turn.counted)
+        return found
+
+
+def poor(turn: Turn, usual: float) -> bool:
+    """Few points for anybody, or fewer than the player's own; nothing at all where no points
+    count."""
+    if not turn.sums:
+        return not turn.counted
+    return turn.points <= min(26, max(15, usual))
 
 
 def comes(turn: Turn, moment: str) -> bool:
@@ -617,7 +638,7 @@ def lost(case: Case) -> bool:
 # What a moment claims by itself.
 MOMENTS: dict[str, Callable[[Case], bool]] = {
     "miss": lambda case: case.turn.beds == ["MISS"] * 3,
-    "low": lambda case: case.turn.points <= 15,
+    "low": lambda case: poor(case.turn, usual(case)),
     # Outside X01 and in the last round of X01, only the takeout decides: until then, it
     # is a visit as any other.
     "twenty_six": lambda case: (
@@ -721,7 +742,7 @@ STATES: dict[str, Callable[[Case], bool]] = {
     "weak": lambda case: (
         not case.turn.bust
         and (
-            case.turn.points <= max(8, usual(case))
+            case.turn.points <= max(15, usual(case))
             or (not case.turn.counted and case.turn.points < 40)
         )
     ),
@@ -732,6 +753,7 @@ STATES: dict[str, Callable[[Case], bool]] = {
     # How the other games end by their last round, this diary does not know.
     "rounds": lambda case: case.turn.by_rounds or not case.turn.x01,
     "x01": lambda case: case.turn.x01,
+    "sums": lambda case: case.turn.sums,
     # No leg for whoever lost, and a hundred points at least were missing.
     "clear": lambda case: (
         case.turn.x01

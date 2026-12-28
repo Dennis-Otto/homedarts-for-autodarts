@@ -83,7 +83,7 @@ from .engines import (
 )
 from .engines import async_say as async_ask
 from .experts import (
-    TALKS,
+    REPERTOIRES,
     Choice,
     async_choose,
     async_cost,
@@ -92,8 +92,10 @@ from .experts import (
     async_say,
     expert_calls,
     playable,
+    repertoire,
 )
 from .experts import talks as talks_there
+from .experts import voices as voices_there
 from .moments import parse_moment
 from .moods import ELEVENLABS, Feeling, Mood, felt, pointed, ways
 from .own_sounds import (
@@ -146,7 +148,7 @@ from .pack_recording import (
 )
 from .profiles import Profile
 from .rule_voice import OF_A_RULE, sentences_of
-from .sayings import OFF, Half
+from .sayings import OFF, Half, Repertoire
 from .spelling import plain, spelled, well_said
 from .voice_ahead import Much, ahead
 from .voice_budget import (
@@ -506,7 +508,7 @@ async def async_voice_packs(
         both = [one for mark in marks for one in (mark, mark.expert) if one]
         await async_glance(hass, [one.voice for one in both if one.voice])
     for pack, sounds, mark in known:
-        heard_there[pack] = playable(sounds, mark)
+        heard_there[pack] = repertoire(sounds, mark)
         missing: list[Call] = []
         own, aside, budget, refused, sentences = 0, 0, None, False, None
         refusal, until, following, borrowed = None, None, None, False
@@ -603,7 +605,7 @@ async def async_voice_packs(
             }
         )
     # Somebody may have copied one there by hand, of which nothing has told.
-    hass.data[TALKS] = heard_there
+    hass.data[REPERTOIRES] = heard_there
     for one in packs:
         # Whoever has recorded that one already needs no word about it.
         if one["successor"] and one["successor"]["own"] in speaking:
@@ -1982,14 +1984,18 @@ def async_follow_players(
     """Keep the packs up to date with a board: when a game begins or ends, after each leg,
     when a player is renamed or deleted, when somebody wants to hear other sayings, and
     once Home Assistant has started, as after an update. And its host knows what a voice of
-    this home can say with the expert."""
+    this home can say with the expert, and what those can say in which somebody hears him."""
     games = local.games
 
     def talks() -> frozenset[str]:
         # No partial: a copy of the game (practice.py) would copy all of Home Assistant with it.
         return talks_there(hass)
 
+    def voices() -> list[Repertoire | None]:
+        return voices_there(hass, entry.entry_id)
+
     games.practice.sayings.talks = talks
+    games.practice.sayings.voices = voices
 
     def playing() -> tuple[Any, ...]:
         profiles = games.practice.profiles.players.values()

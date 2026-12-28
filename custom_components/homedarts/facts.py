@@ -1000,6 +1000,7 @@ class Teller(Moments):
             dawdles=match.bot_delay >= DAWDLES,
             pace=self._bot_changed(seen.seat) if seen.bot else None,
             toasts=match.birthdays.toasts(seen.now),
+            cheek=match.sayings.settings.level(match.seats_taken, seen.seat),
         )
 
     def _match_dart(self, left: list[int]) -> bool:
@@ -1514,17 +1515,23 @@ class Teller(Moments):
         """For how many seconds more a bot waits before it throws the first dart of a leg:
         what the host says there, nobody could hear to its end otherwise. And until everybody
         of `shows` has walked on, by the seats, which a dart would end. A speaker is `late`
-        with each of its sounds, and has the `band` of a birthday or not. Once somebody has
-        thrown, there is nothing left to wait for."""
+        with each of its sounds, and has the `band` of a birthday or not. In a leg, it waits
+        for what was said to the visit before. Once somebody has thrown, there is nothing left
+        to wait for."""
         told = next((fact for fact in self.told[::-1] if fact["type"] == "saying"), {})
         # What is said between two legs came with the visit before.
-        last = told.get("moment") == host.BREAK
         opens = told.get("moment") in host.OPENINGS
-        fresh = told.get("visit") == self._match.visit_id - last
-        if not (last or opens) or not fresh or self._match._thrown():
+        fresh = told.get("visit") == self._match.visit_id - (not opens)
+        if not fresh or self._match._thrown():
             return 0
         since: float = now.timestamp() - told["id"] / 1000
-        return max(0, host.lasts(told, shows, late, band) - since)
+        if opens or told["moment"] == host.BREAK:
+            return max(0, host.lasts(told, shows, late, band) - since)
+        if self._match.bot_delay < host.QUICK_BOT:
+            return 0
+        # The score of that visit comes first.
+        rest = host.NUMBER + host.takes(told["say"].values()) + late - since
+        return min(host.PATIENT, max(0, rest))
 
     def _unheard(self, now: datetime) -> list[dict[str, Any]]:
         """What the host has said tonight before a match and no evening remembers yet:

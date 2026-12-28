@@ -15,12 +15,17 @@ What keeps it funny:
 
 - Never the same one twice in an evening while others of its moment are left. Whoever
   wants to hear one only now and then hears none twice at all.
-- Nobody is teased twice without a kind word in between, and nobody hears more than two
-  in a row while others play. Whoever leads gets a share, too.
+- Whoever wants it nice is never teased twice without a kind word in between. Who wants it
+  cheeky is teased twice in a row and then left alone once, and unfiltered has no end to it:
+  a bad evening is what somebody chose that for. For both, a weak visit is what a beginner
+  would call one as well, and is worth as much as a great one.
+- Nobody hears more than two in a row while others play. Whoever leads gets a share, too.
 - `cheek` is how far it may go: nice, cheeky, or unfiltered, which swears. A player can be
   left out of it, and nobody swears then at anybody else in the game either. With children,
   nobody hears more than the nice ones.
 - Before a dart that can win the match, nobody says anything.
+- A recorded voice says only what it has. So the board chooses among the sayings that a voice
+  can say which somebody hears, and rather repeats one than that nobody hears any.
 
 As the host of the evening, he also speaks when nobody has thrown, see host.py. And the
 files have what he talks about with an expert, `turns` in place of `say`: a voice pack has
@@ -36,7 +41,7 @@ from collections.abc import Callable, Collection, Container, Iterable, Mapping, 
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from enum import Enum
-from functools import partial
+from functools import cached_property, partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
@@ -62,6 +67,15 @@ PARTY, HUSHED, CHILDREN = MOODS = ("party", "calm", "children")
 CALLS = {SOMETIMES: 0.6, OFTEN: 0.85, ALWAYS: 1}
 # How many in a row the same player may hear while others play.
 IN_A_ROW = 2
+# How many others, or visits without any, come between a saying and the same one again.
+APART = 8
+# How many in a row may tease the same player, by the level; unfiltered, all of them.
+TEASED = {NICE: 1, CHEEKY: 2}
+# Who wants more than the nice ones wants to hear of what went wrong: it is worth as much
+# then as what went very well.
+WRONG = dict.fromkeys(("low", "miss", "bust", "doubles", "twenty_six", "melts"), 3)
+# Unfiltered, a series of weak visits brings a kind word only so often, as a surprise.
+KIND = 0.2
 
 # A visit of so many points is a great one, and a finish from so many.
 GREAT = 140
@@ -70,6 +84,10 @@ HIGH_FINISH = 100
 SETUP = 180
 LITTLE = 15
 FEW = 40
+# For whoever wants more than the nice ones, a visit is a poor one that brings less than the
+# player usually does, between these two: beginners throw little all evening, and few points
+# are few for everybody.
+LEAST, MOST = 16, 27
 # Darts at a double that missed in a leg until somebody has something to say.
 MISSED_DOUBLES = 4
 # How far behind makes a comeback, how close the others are then, how far ahead is far,
@@ -286,6 +304,9 @@ HEARD = {
     "bot_next": 3,
     "low": 2,
 }
+# And what more of it goes wrong where somebody wants to hear of that: measured in the same
+# way with averages from 15 to 70, above the nice ones.
+HEARD_ROUGH = {**HEARD, "low": 26, "melts": 8, "bust": 8, "doubles": 6}
 
 
 def _read(
@@ -377,8 +398,9 @@ def _by_worth[One: (Saying, Dialogue)](
     several before a rare one has its first, and in each moment what few evenings hear comes
     last."""
     allowed = CHEEK[: CHEEK.index(cheek) + 1]
+    heard = HEARD if cheek == NICE else HEARD_ROUGH
     ranked = [
-        (HEARD.get(moment, 1) / place, saying)
+        (heard.get(moment, 1) / place, saying)
         for moment, sayings in moments.items()
         for place, saying in enumerate(
             (one for one in _by_use(sayings) if one.cheek in allowed), 1
@@ -467,6 +489,50 @@ def spoken(words: str, letter: Callable[[str], bool] = str.isalpha) -> list[str 
         found += [part, None] if any(map(letter, part)) else [None]
     # The last one is behind the last part, where no name is.
     return found[:-1]
+
+
+@dataclass(frozen=True)
+class Repertoire:
+    """What a recorded voice has to say: its sounds, by their keys, and the dialogues that it
+    can play from the first turn to the last."""
+
+    sounds: frozenset[str] = frozenset()
+    talks: frozenset[str] = frozenset()
+
+    @cached_property
+    def languages(self) -> frozenset[str]:
+        """The languages of the sayings that it has."""
+        begins = len(_SAY)
+        spoken = {
+            key[begins : begins + 2] for key in self.sounds if key.startswith(_SAY)
+        }
+        return frozenset(spoken & {*LANGUAGES})
+
+    def has(self, saying: Saying) -> bool:
+        """Whether it has the words of a saying, those for its places aside."""
+        return all(key in self.sounds for key, _ in _parts(saying))
+
+    def says(self, saying: Saying, name: str | None) -> bool:
+        """Whether it has every word of a saying to somebody of this name."""
+        named = NAME not in saying.say or (name or "").strip().lower() in self.sounds
+        return named and self.has(saying)
+
+
+def sayable(
+    sayings: list[Saying], can: Collection[Callable[[Saying], bool]]
+) -> list[Saying]:
+    """Those that each of several voices can say, or else at least one of them."""
+    many = [sum(says(saying) for says in can) for saying in sayings]
+    least = len(can) if len(can) in many else 1
+    return [one for one, count in zip(sayings, many, strict=True) if count >= least]
+
+
+def _claps(moment: str, sayings: Iterable[str]) -> bool:
+    """Whether the crowd claps for a throw also where no voice has a word for it, see
+    crowdFor() in card-caller.js."""
+    return not moment.startswith(HOST) and any(
+        saying in EVERY and EVERY[saying].crowd == "applause" for saying in sayings
+    )
 
 
 @dataclass
@@ -656,6 +722,13 @@ class Scene:
     pace: str | None = None
     # The seats of those who have a birthday and wait for a good visit, see birthdays.py.
     toasts: Sequence[int] = ()
+    # How far a saying to whoever threw may go.
+    cheek: str = NICE
+
+    @property
+    def rough(self) -> bool:
+        """Whether whoever threw wants to hear of what went wrong."""
+        return self.cheek != NICE
 
     @property
     def people(self) -> int:
@@ -745,7 +818,9 @@ _STATES: dict[str, Callable[[Scene], bool]] = {
     # Good darts that count for nothing are no weak ones: too many, or before the double
     # that begins a leg.
     "weak": lambda scene: (
-        scene.seen.weak and not scene.seen.bust and scene.seen.points < FEW
+        (scene.seen.weak or (scene.rough and _is_poor(scene.seen)))
+        and not scene.seen.bust
+        and scene.seen.points < FEW
     ),
     # A bust with too many points, not one that lacks the double.
     "over": lambda scene: (
@@ -763,6 +838,8 @@ _STATES: dict[str, Callable[[Scene], bool]] = {
     # The last round decided it, and no dart.
     "rounds": lambda scene: scene.leg is not None and scene.leg["how"] == "rounds",
     "x01": lambda scene: scene.seen.start is not None,
+    # The points on the board are what everybody plays for, so somebody has said them.
+    "sums": lambda scene: scene.seen.sums,
     # The first dart at a double wins a leg of X01 that has to end with one.
     "at_once": lambda scene: (
         scene.seen.double_out and scene.tale.doubles == 0 and scene.seen.tries == 1
@@ -897,8 +974,20 @@ def _has_birthday(scene: Scene) -> bool:
 
 def _is_low(scene: Scene) -> bool:
     seen = scene.seen
+    if scene.rough:
+        return _is_poor(seen)
     far = seen.start is None or seen.start > SETUP
     return seen.fair and seen.points <= LITTLE and seen.weak and far
+
+
+def _is_poor(seen: Seen) -> bool:
+    """A visit that nobody is proud of, for those who want to hear it: nothing at all in a
+    game without points, or few of them that are no plan."""
+    if not seen.sums:
+        return seen.wrong and not seen.bust
+    # Close to the end, few points can be the way to a double.
+    far = seen.left is None or seen.left > CLOSE
+    return seen.fair and seen.points < min(MOST, max(LEAST, seen.own.average)) and far
 
 
 def _is_close(scene: Scene) -> bool:
@@ -985,6 +1074,9 @@ class Sayings:
         self.company: Callable[[], Iterable[str]] = tuple
         # The dialogues that a voice of this home can play, see experts.py.
         self.talks: Callable[[], Collection[str]] = frozenset
+        # What each voice has in which somebody hears the host now, None for one that says
+        # whatever there is, as that of a browser.
+        self.voices: Callable[[], Collection[Repertoire | None]] = tuple
         # The evenings before this one, see memory.py.
         self.past = Past(self.settings)
         self.past.evening = lambda: self.evening
@@ -1036,10 +1128,12 @@ class Sayings:
         waited = self.evening.waited + 1
         found = occasions(scene)
         luck.shuffle(found)
-        found.sort(key=lambda one: -MOMENTS[one[0]].worth)
+        if scene.cheek == UNFILTERED and luck.random() >= KIND:
+            found = [one for one in found if one[0] != "comfort"]
+        worths = {one: self.worth(scene.seats, *one) for one in found}
+        found.sort(key=lambda one: -worths[one])
         for moment, seat in found:
-            worth = MOMENTS[moment].worth
-            if chance >= worth * waited / PACE[settings.pace]:
+            if chance >= worths[moment, seat] * waited / PACE[settings.pace]:
                 continue
             fits = partial(scene.fits, moment=moment, seat=seat)
             told = self.told(
@@ -1055,6 +1149,14 @@ class Sayings:
                 return told
         return None
 
+    def worth(self, seats: Sequence[Seat], moment: str, seat: int) -> int:
+        """How much a moment is worth to the player in a seat."""
+        worth = MOMENTS[moment].worth
+        # Whoever wants to hear something only now and then doesn't want more of it either.
+        if self.settings.pace == SOMETIMES or self.settings.level(seats, seat) == NICE:
+            return worth
+        return WRONG.get(moment, worth)
+
     def told(
         self,
         moment: str,
@@ -1067,7 +1169,8 @@ class Sayings:
         tension: int = CALM,
     ) -> dict[str, Any] | None:
         """One of the sayings of a moment for each language, to the player in a seat; None
-        where the player has heard enough, or everything."""
+        where the player has heard enough, or everything, and where no voice that somebody
+        hears has a word for it: that would count as said, and nobody would have heard it."""
         if not MOMENTS[moment].apart and self._enough(moment, seats, seat, now):
             return None
         level = self.level(moment, seats, seat, self.listening(now))
@@ -1078,9 +1181,17 @@ class Sayings:
                 language, moment, seats, seat, visit, fits, level, tight=tight
             ):
                 say[language] = saying.id
+        voices = self.voices()
+        spoken = {language for one in voices if one for language in one.languages}
+        silent = voices and None not in voices and spoken.isdisjoint(say)
+        if not say or (silent and not _claps(moment, say.values())):
+            return None
         teases = MOMENTS[moment].teases
-        fact = {"seat": seat, "moment": moment, "teases": teases, "say": say}
-        return fact if say else None
+        return {"seat": seat, "moment": moment, "teases": teases, "say": say}
+
+    def spoken(self, language: str) -> list[Repertoire]:
+        """The recorded voices that somebody hears in a language."""
+        return [one for one in self.voices() if one and language in one.languages]
 
     def listening(self, now: datetime) -> list[str]:
         """The names of those who hear the host, also while they sit out."""
@@ -1114,11 +1225,12 @@ class Sayings:
     def _enough(
         self, moment: str, seats: Sequence[Seat], seat: int, now: datetime
     ) -> bool:
-        """Whether the player in a seat has to be left alone: just teased, or the only
-        one whom the caller has talked to for a while."""
+        """Whether the player in a seat has to be left alone: teased as often in a row as the
+        level goes, or the only one whom the caller has talked to for a while."""
         evening = self.evening
         share = evening.share(seats[seat - 1], now)
-        if MOMENTS[moment].teases and share.mocked:
+        most = TEASED.get(self.settings.level(seats, seat))
+        if MOMENTS[moment].teases and most is not None and share.mocked >= most:
             return True
         company = sum(not one.bot for one in seats) > 1
         same = share.key != "" and evening.hears == share.key
@@ -1146,12 +1258,21 @@ class Sayings:
             and (name or NAME not in saying.say)
             and fits(saying.when)
         ]
+        if voices := self.spoken(language):
+            says = [partial(voice.says, name=name) for voice in voices]
+            fitting = sayable(fitting, says)
         said = self.evening.said
         fresh = [saying for saying in fitting if saying.id not in said]
         again = self.settings.pace != SOMETIMES and not MOMENTS[moment].once
         if not fresh and again:
-            least = min((said[saying.id] for saying in fitting), default=0)
-            fresh = [saying for saying in fitting if said[saying.id] == least]
+            # The half of them that nobody has heard for longest, so that the order is another
+            # one each time, and none that still rings in everybody's ears.
+            heard = [one for one in reversed(said) if one.startswith(f"{language}_")]
+            ago = {one: at + self.evening.waited for at, one in enumerate(heard)}
+            fitting.sort(key=lambda saying: -ago[saying.id])
+            half = fitting[: (len(fitting) + 1) // 2]
+            apart = 0 if level == NICE else APART
+            fresh = [saying for saying in half if ago[saying.id] >= apart]
         if not fresh:
             return None
 
@@ -1194,6 +1315,10 @@ class Sayings:
             int(tale.led or any(fact["moment"] == "leads" for fact in told)),
         )
         self.evening.waited += 1
+        told = list(told)
+        if scene.rough and not any(fact["seat"] == seen.seat for fact in told):
+            # Whoever was left alone this time was teased enough for now.
+            self.evening.of(scene.seats[seen.seat - 1]).mocked = 0
         for fact in told:
             self.heard(fact, scene.seats)
 
@@ -1208,7 +1333,8 @@ class Sayings:
         and so does who heard it."""
         evening = evening or self.evening
         for saying in said_in(told):
-            evening.said[saying] = evening.said.get(saying, 0) + 1
+            # The one that was heard last is the last one in it.
+            evening.said[saying] = evening.said.pop(saying, 0) + 1
         for walk in told.get("walks", ()):
             # Somebody may have gone home before the first dart.
             if walk["seat"] <= len(seats):
@@ -1234,7 +1360,10 @@ class Sayings:
         if MOMENTS[told["moment"]].apart:
             return
         share = evening.of(seats[told["seat"] - 1])
-        share.mocked = MOMENTS[told["moment"]].teases
+        # Unfiltered, nobody counts them.
+        ends = self.settings.level(seats, told["seat"]) in TEASED
+        teases = MOMENTS[told["moment"]].teases and ends
+        share.mocked = share.mocked + 1 if teases else 0
         same = evening.hears == share.key
         evening.in_a_row = evening.in_a_row + 1 if same else 1
         evening.hears, evening.waited = share.key, 0

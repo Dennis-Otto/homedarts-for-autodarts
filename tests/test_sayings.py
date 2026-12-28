@@ -23,6 +23,7 @@ from custom_components.homedarts.memory import MEMORIES
 from custom_components.homedarts.pack_recording import cheek_of
 from custom_components.homedarts.sayings import (
     ALWAYS,
+    APART,
     BEHIND,
     CHEEK,
     CHEEKY,
@@ -44,6 +45,7 @@ from custom_components.homedarts.sayings import (
     SOMETIMES,
     TALKS,
     UNFILTERED,
+    Repertoire,
     Settings,
     Tale,
     recordings,
@@ -965,7 +967,220 @@ def test_nobody_is_teased_twice_without_a_kind_word():
     assert heard(evening.after(LOW)) == ("comfort", 1)
     evening.throw(LOW)
     evening.game.sayings.settings.often = ALWAYS
-    assert evening.game.evening.of(Seat(0, "Alex")).mocked is False
+    assert not evening.game.evening.of(Seat(0, "Alex")).mocked
+
+
+def test_a_cheeky_one_teases_twice_in_a_row_and_then_leaves_alone():
+    evening = Evening("halve_it")
+    evening.settings.cheek = CHEEKY
+    nothing = "S1 S2 S3"
+    told = []
+    for _ in range(10):
+        told.append(heard(evening.after(nothing)))
+        evening.throw(nothing)
+    # Halve it has no weak visits that call for a kind word.
+    low = ("low", 1)
+    assert told[::2] == [low, low, None, low, low]
+    # Where points count, the third weak visit in a row brings a kind word.
+    evening = quietly(Evening("1001", players=1), FORTY)
+    evening.settings.cheek = CHEEKY
+    evening.throw(LOW, LOW)
+    assert heard(evening.after(LOW)) == ("comfort", 1)
+
+
+def test_unfiltered_a_weak_series_has_no_end_and_a_kind_word_is_a_surprise():
+    found = Counter()
+    for seed in range(40):
+        evening = Evening("1001", players=1)
+        evening.settings.cheek = UNFILTERED
+        evening.game.tricks.seed = seed / 40
+        evening.throw(FORTY, LOW, LOW)
+        assert [one["moment"] for one in evening.facts()[-2:]] == ["low", "low"]
+        found[heard(evening.after(LOW))[0]] += 1
+    assert found["low"] > 2 * found["comfort"] > 0
+    # Nice, the same visits bring nothing but the comfort.
+    evening = Evening("1001", players=1)
+    evening.throw(FORTY, LOW, LOW)
+    assert heard(evening.after(LOW)) == ("comfort", 1)
+
+
+@pytest.mark.parametrize("cheek", [CHEEKY, UNFILTERED])
+def test_a_poor_visit_is_measured_by_what_a_beginner_throws(cheek):
+    """Who brings fifteen points all evening is never far below the own average."""
+
+    def after(*visits: str, last: str, game: str = "501") -> tuple[str, int] | None:
+        nice, rough = (quietly(Evening(game), *visits) for _ in range(2))
+        rough.settings.cheek = cheek
+        assert heard(nice.after(last)) is None
+        return heard(rough.after(last))
+
+    below = ("S5 S5 S5", FORTY, "S5 S5 S5", FORTY)
+    assert after(*below, last="S5 S5 S4") == ("low", 1)
+    # The same as ever is worth a word of its own, and a bit more is nothing.
+    assert after(*below, last="S5 S10 S2") is None
+    # Whoever is better has a poor one with more.
+    assert after(TON, FORTY, TON, FORTY, last="S20 S5 MISS") == ("low", 1)
+    assert after(TON, FORTY, TON, FORTY, last="S20 S5 S2") is None
+    # Close to the end, few points can be the way to a double.
+    ahead = "T20 T20 T20"
+    close = (ahead, ahead, ahead, ahead, "T20 S10 S1", "T20 S18 MISS")
+    assert after(*close, last="S5 S3 S1") == ("low", 1)
+    assert after(*close, last="S5 S4 S1") is None
+
+
+def test_nothing_at_all_is_worth_a_word_in_every_game():
+    """Without points on the board, the words are none about points."""
+    for game, darts in (("cricket", "S1 S2 S3"), ("killer", "S1 S2 S3")):
+        evening = quietly(Evening(game), darts, darts)
+        assert heard(evening.after(darts)) is None
+        evening.settings.cheek = UNFILTERED
+        evening.throw(darts)
+        told = evening.after(darts)
+        assert heard(told) == ("low", 2), game
+        for saying in told["say"].values():
+            assert "sums" not in BY_ID[saying].when.split()
+
+
+BEGINNERS = [15, 22, 30]
+
+
+@pytest.mark.parametrize("cheek", [CHEEKY, UNFILTERED])
+@pytest.mark.parametrize("often", [OFTEN, ALWAYS])
+def test_beginners_hear_as_much_as_they_asked_for(often, cheek):
+    """Three who throw little all evening: at every chance about two of three visits, and
+    often about every third. Everybody has a share of it."""
+    for game in ("501", "count_up", "cricket", "killer", "shanghai"):
+        evening = Evening(game, players=3)
+        evening.settings.often, evening.settings.cheek = often, cheek
+        evening.game.tricks.seed = 0.37
+        told = throw_like_the_bot(evening, BEGINNERS, 150)
+        said = [one for one in told if one]
+        # In Killer, most of what a beginner throws brings nothing.
+        least, most = {OFTEN: (0.25, 0.5), ALWAYS: (0.4, 0.95)}[often]
+        assert least < len(said) / len(told) < most, game
+        hears = Counter(one["seat"] for one in said)
+        assert min(hears[seat] for seat in (1, 2, 3)) >= 0.12 * len(said), game
+
+
+# -- what a recorded voice has ----------------------------------------------------------------
+
+
+def voice_of(language: str, cheek: str = NICE, *names: str) -> Repertoire:
+    """A voice that was recorded up to a level."""
+    keys = (one.key for one in recordings(language, cheek))
+    return Repertoire(frozenset({"180", *keys, *names}))
+
+
+def in_voices(*voices: Repertoire | None, cheek: str = UNFILTERED) -> Evening:
+    evening = Evening("1001")
+    evening.settings.cheek = cheek
+    evening.game.sayings.voices = lambda: voices
+    return evening
+
+
+def lines_of(evening: Evening, language: str, *visits: str) -> list[str]:
+    """What was said in a language to so many poor visits."""
+    lines = []
+    for visit in visits or (LOW, LOW, "S1 S2 S2", "MISS MISS MISS") * 15:
+        told = evening.after(visit)
+        evening.throw(visit)
+        if told and language in told["say"]:
+            lines.append(told["say"][language])
+    return lines
+
+
+def test_a_voice_that_lacks_the_new_level_is_never_silent():
+    """Somebody has recorded the nice sayings, and then chooses unfiltered."""
+    lines = lines_of(in_voices(voice_of("de")), "de")
+    assert len(lines) > 30 and {BY_ID[line].cheek for line in lines} == {NICE}
+    # Those that the browser says in another language are as they were.
+    assert UNFILTERED in {
+        BY_ID[line].cheek for line in lines_of(in_voices(voice_of("de")), "en")
+    }
+    # Where a screen speaks with the voice of the browser, or nobody listens, too.
+    for voices in ((), (None,)):
+        assert UNFILTERED in {
+            BY_ID[line].cheek for line in lines_of(in_voices(*voices), "de")
+        }
+
+
+def test_what_nobody_would_hear_counts_as_nothing():
+    numbers = Repertoire(frozenset({"180", "26"}))
+    evening = in_voices(numbers)
+    assert lines_of(evening, "de") == []
+    assert evening.game.evening.said == {} and evening.game.evening.waited > 50
+    # Another page speaks with the voice of the browser: there is something to hear.
+    assert lines_of(in_voices(numbers, None), "de")
+
+
+def test_of_several_voices_everybody_hears_what_all_of_them_have():
+    nice, all_of_it = voice_of("de"), voice_of("de", UNFILTERED)
+    lines = lines_of(in_voices(nice, all_of_it), "de")
+    assert {BY_ID[line].cheek for line in lines} == {NICE}
+    # Where none has a word that the other one has as well, one of them speaks.
+    some = Repertoire(frozenset({"say_de_low_01"}))
+    other = Repertoire(frozenset({"say_de_low_02"}))
+    assert set(lines_of(in_voices(some, other), "de")) == {"de_low_01", "de_low_02"}
+
+
+def test_a_name_that_a_voice_cannot_say_is_in_no_line():
+    [line] = [one for one in SAYINGS["de"]["bust"] if NAME in one.say]
+    nameless, whole = voice_of("de"), voice_of("de", NICE, "alex")
+    assert whole.says(line, "Alex") and not whole.says(line, "Sam")
+    assert nameless.has(line) and not nameless.says(line, "Alex")
+    assert not whole.says(line, None) and whole.languages == {"de"}
+
+
+def test_the_crowd_claps_for_a_throw_also_without_a_word():
+    """A voice that only calls says none of it, and the hall is loud all the same."""
+    evening = in_voices(Repertoire(frozenset({"180"})))
+    evening.throw(FORTY, FORTY)
+    told = evening.after("T20 T20 T20")
+    assert told["moment"] == "great"
+    assert "applause" in {BY_ID[line].crowd for line in told["say"].values()}
+    # Nobody claps for the host whom nobody hears.
+    seats, sayings = evening.game.seats_taken, evening.game.sayings
+    assert not any(
+        sayings.told(moment, seats, 1, visit, evening.now, lambda when: True)
+        for moment in ("host_welcome", "host_between")
+        for visit in range(40)
+    )
+
+
+def test_a_line_comes_again_only_after_a_while():
+    """With three lines for a weak visit, nobody hears them round and round."""
+    few = Repertoire(frozenset(f"say_de_low_0{number}" for number in range(1, 4)))
+    lines = []
+    evening = in_voices(few)
+    for visit in ["S5 S5 S1", "S5 S1 S5"] * 30:
+        told = evening.after(visit)
+        evening.throw(visit)
+        lines.append(told and told["say"].get("de"))
+    assert 9 < len([line for line in lines if line]) < 30
+    for at, line in enumerate(lines):
+        assert not line or line not in lines[max(0, at - APART) : at]
+
+
+def test_now_and_then_is_no_more_than_before():
+    """Whoever wants to hear something now and then gets no more of what went wrong."""
+    evening = Evening("501")
+    seats, sayings = evening.game.seats_taken, evening.game.sayings
+    for cheek in (NICE, CHEEKY, UNFILTERED):
+        evening.settings.cheek = cheek
+        for often in (SOMETIMES, OFTEN, ALWAYS):
+            evening.settings.often = often
+            more = cheek != NICE and often != SOMETIMES
+            assert (sayings.worth(seats, "low", 1) > MOMENTS["low"].worth) is more
+            assert sayings.worth(seats, "good", 1) == MOMENTS["good"].worth
+
+
+def test_what_was_heard_longest_ago_comes_again_first():
+    few = Repertoire(frozenset(f"say_de_low_0{number}" for number in range(1, 6)))
+    evening = in_voices(few)
+    lines = lines_of(evening, "de", *["S5 S5 S1", "S5 S1 S5"] * 20)
+    assert len(lines) > 10 and len(set(lines[:5])) == 5
+    # Of five, two others come in between at least.
+    assert all(len({*lines[at : at + 3]}) == 3 for at in range(5, len(lines) - 2))
 
 
 def test_nobody_hears_more_than_two_in_a_row_while_others_play():
@@ -995,7 +1210,7 @@ def throw_like_the_bot(evening: Evening, levels: list[int], visits: int) -> list
         darts, places = [], []
         level = levels[game.current]
         while len(darts) < 3:
-            bed = bed_for(game, len(darts))
+            bed = bed_for(game, len(darts), level)
             one, place = bot.throw(bed, level, cricket=game.cricket is not None)
             darts.append(one)
             places.append(place)
@@ -1036,7 +1251,8 @@ def test_an_evening_keeps_the_rules(often, levels, cheek):
         for language in LANGUAGES:
             ids = [one["say"][language] for one in said if language in one["say"]]
             assert len(set(ids)) == len(ids)
-    for seat in range(1, len(levels) + 1):
+    # Nice, nobody is teased twice in a row.
+    for seat in range(1, len(levels) + 1) if cheek == NICE else ():
         mine = [MOMENTS[one["moment"]].teases for one in said if one["seat"] == seat]
         assert not any(one and other for one, other in pairwise(mine))
 
@@ -1261,7 +1477,7 @@ def test_two_names_of_one_player_are_one_share():
     one.join(Share(moments={"miss": 2, "low": 1}))
     assert one.moments == {"miss": 3, "low": 1}
     assert one.pace == {"gap": 2.0}
-    assert one.mocked is False
+    assert not one.mocked
 
 
 # -- by the clock -------------------------------------------------------------------------------------

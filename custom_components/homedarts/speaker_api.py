@@ -138,6 +138,11 @@ def _speaker(
         vol.Required("sound"): bool,
         vol.Required("visible"): bool,
         vol.Optional("show", default=list): _SHOW,
+        # The voice packs of its callers that say more than numbers, "" for the voice of the
+        # browser. A page from before an update doesn't tell.
+        vol.Optional("packs", default=[""]): vol.All(
+            [vol.Any("", PACK)], vol.Length(max=_PARTS)
+        ),
     }
 )
 @callback
@@ -174,6 +179,7 @@ def ws_speaker(
                 visible=msg["visible"],
                 show=frozenset(msg["show"]),
                 page=connection,
+                packs=frozenset(msg["packs"]),
             )
         )
     )
