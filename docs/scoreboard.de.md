@@ -444,6 +444,23 @@ Heute feiert jemand? Dann hat der Abend einen eigenen Moment, vor dem ersten Mat
 
 Das Datum bleibt im Profil des Spielers in Home Assistant und in den [Backups](entities.de.md#board-sichern-homedartsbackup) des Boards, die es wiederherstellen müssen. Keine Entität hat es, kein Protokoll, keine Diagnose und keine geteilte Stimme; die Anzeigetafel weiß nur, wer heute Abend feiert. Leerst du das Feld oder löschst du den Spieler, ist es an jedem geladenen Board im Haus weg.
 
+### Ein Foto eines Spielers
+
+Ein Gesicht sagt schneller als ein Name, wer als Nächstes wirft. Ein Spieler kann ein Foto haben, und es erscheint überall, wo ein Bild eines Spielers erscheint: auf der Anzeigetafel und ihrer Tastatur, im neuen Spiel, in der Spielerkarte, im Turnier, wenn niemand spielt, und in jedem Skin, der Bilder zeigt.
+
+1. Tippe im [neuen Spiel](cards.de.md#spielauswahl) auf den Spitznamen unter dem Namen, oder öffne *Profil bearbeiten* im Menü der [Spielerkarte](cards.de.md#spielerkarte).
+2. Tippe auf **Foto auswählen**. Ein Handy bietet dort auch seine Kamera an. **Kamera benutzen** nimmt das Foto gleich im Dialog auf, etwa am Tablet an der Wand; das gibt es nur unter einer Adresse mit https, denn eine andere bekommt von Browsern keine Kamera.
+3. Verschiebe, vergrößere und drehe das Foto, bis das Gesicht im Kreis ist, und tippe auf **Foto übernehmen**.
+
+- **Groß, wo Platz ist.** Bei bis zu vier Spielern steht das Gesicht groß auf der Kachel des Spielers, neben oder über dem Namen, sodass man es von der Abwurflinie erkennt. Die Punkte behalten ihre Größe. Bei mehr Spielern, und wo eine Kachel klein ist, steht es klein neben dem Namen. Das Bild einer [Person](statistics.de.md#spieler-und-personen) erscheint genauso.
+- **In den großen Momenten.** Wer ein Leg oder das Match gewinnt oder eine 180 oder neun Marks wirft, ist groß im Konfetti zu sehen, neben der eigenen Kachel, sodass Name, Punkte und *Game shot* frei bleiben. Nur wenn du eine Punktzahl eintippst, ist sofort der Nächste dran: Dann liegt das Gesicht 2,8 Sekunden lang über dem Namen und dem neuen Stand dessen, der geworfen hat, und die Kachel des Nächsten bleibt frei. Der Sieger steht außerdem über den Worten des [zweiten Bildschirms](films.de.md#ein-zweiter-bildschirm), oben in der Matchstatistik und zwischen den Überraschungen, die sich verbeugen. Eine neue Bestleistung zeigt, wem sie gehört, und ein Turnier, wer als Nächstes spielt. Bei einem Bust oder einer Niederlage erscheint kein Gesicht.
+- **Frag vorher,** bei einem Kind die Eltern. *Foto entfernen* nimmt es sofort weg, und das kann jeder, der das Board steuern darf, also auch, wer darauf zu sehen ist.
+- **Ein Foto im ganzen Haus.** Es gehört zum Spieler, nicht zu einem Board oder einem Skin: Jedes Board zeigt es, es geht mit, wenn du [den Spieler umbenennst](entities.de.md#spieler-umbenennen-oder-zusammenführen-homedartsrename_player), und es ist weg, sobald jemand den Spieler an einem der Boards löscht. Werden aus zwei Spielern einer, gilt zuerst das Foto dessen, der bleibt. Wer in einem Spiel den Platz eines Spielers einnimmt, übernimmt das Foto nicht. Ein Spieler, der [mit einer Person verknüpft](statistics.de.md#spieler-und-personen) ist, zeigt das Foto statt des Bilds der Person.
+- **Nur für Angemeldete.** Das Foto bleibt in deinem Home Assistant. Nur eine Seite, die dort angemeldet ist, bekommt es, und kein Browser speichert es auf dem Gerät. Es ist in keinem Bericht eines Abends, in keinem [Bild eines Streams](#stream-overlay), in keiner Datei, die du teilst, in keinem Export, keinem Protokoll und keiner Diagnose.
+- **Nur das Gesicht.** Die Seite schickt ein kleines Quadrat von 400 × 400 Pixeln, und Home Assistant zeichnet es neu. So sind der Ort, die Zeit und das Handy weg, die in vielen Fotos versteckt sind.
+- **In den Backups** von Home Assistant und in denen des [Boards](entities.de.md#board-sichern-homedartsbackup), die es wiederherstellen müssen. Ein Backup, das du wiederherstellst, gibt seine Fotos denen, die keines haben. Ein entferntes Foto bleibt also in den Backups von vorher und ist wieder da, sobald du eines davon wiederherstellst: Entferne es dann noch einmal.
+- **Ein Gast ohne Namen** hat kein Foto, und ein Haus bewahrt höchstens 200 auf.
+
 ### Das Ende eines Matches: Stille und Sieg
 
 Je näher ein Match seinem Ende kommt, desto weniger sagt der Caller, und wer es gewinnt, bekommt eine Show wie im Fernsehen:
@@ -850,7 +867,7 @@ overlay_color: "#FF00FF"
 - **Filme bei den großen Momenten:** Hol einen Clip für die 180, den Game Shot oder das Match [auf die Anzeigetafel](films.de.md), wie im Bowlingcenter, und ein Fernseher neben dem Tablet kann dafür [die Bühne](films.de.md#ein-zweiter-bildschirm) sein.
 - **Ein anderes Aussehen:** Ein [Skin](skins.de.md) gibt der Anzeigetafel andere Farben oder ein eigenes Bild, etwa die 3D-Halle von [Big Show](skins.de.md#big-show) oder die LEDs von [Pixel](skins.de.md#pixel), und du kannst selbst einen machen.
 - **Die Live-Karte auf einem zweiten Bildschirm:** Ein Handy oder zweites Tablet mit der [Live-Karte](cards.de.md#live-karte) zeigt die Scheibe mit jedem Dart dort, wo er gelandet ist, neben der Anzeigetafel.
-- **Bilder der Spieler:** [Verknüpfe die Spieler mit Personen](statistics.de.md#spieler-und-personen) von Home Assistant; Anzeigetafel, Spielauswahl und Ruhemodus zeigen ihre Bilder, und Spieler, die zu Hause sind, stehen vorn.
+- **Bilder der Spieler:** [Verknüpfe die Spieler mit Personen](statistics.de.md#spieler-und-personen) von Home Assistant; Anzeigetafel, Spielauswahl und Ruhemodus zeigen ihre Bilder, und Spieler, die zu Hause sind, stehen vorn. Oder gib einem Spieler [ein Foto](#ein-foto-eines-spielers).
 - **Licht und Ton:** Die [Lichtshow](automations.de.md#light-show) und der [Übungs-Caller](automations.de.md#practice-caller) reagieren auf dasselbe Spiel, mit den Lampen und Lautsprechern deines Zuhauses.
 - **Mehrere Boards:** Jedes Board bekommt im automatischen Dashboard eine eigene Ansicht *Anzeigetafel*; für eine eigene Ansicht wählst du das Board im Editor der Karte.
 - **Barrierefreiheit:** Die Anzeigetafel folgt deinem Theme mit Text, der in seinen Farben lesbar bleibt, meldet Screenreadern den Sieger, markiert den Spieler am Board, liest die Cricket-Marks als Wörter und die Herzen im Killer als Leben vor, behält den Fokus auf der Taste, die du gedrückt hast, und wünscht das Gerät reduzierte Bewegung, füllt sie den Turnierbaum ohne Gleiten und wechselt die Seiten des Ruhemodus ohne Überblendung. [Barrierefreiheit](cards.de.md#barrierefreiheit).
@@ -874,6 +891,6 @@ overlay_color: "#FF00FF"
 - **OBS zeigt Home Assistant rund um das Overlay:** Die Browserquelle von OBS vor Version 31 ist zu alt, um das Overlay über die Seite zu legen, die es dann in der Karte zeigt: Aktualisiere OBS.
 - **Das Overlay verdeckt das Dashboard, und *Dashboard bearbeiten* ist nicht erreichbar:** Öffne die Adresse der Ansicht mit `?edit=1` am Ende, etwa `http://homeassistant.local:8123/darts/overlay?edit=1`: Im Bearbeitungsmodus zeigt sich das Overlay in der Karte, die du dann bearbeiten oder löschen kannst.
 - **Das Overlay zeigt nichts:** Es läuft kein Spiel: Zwischen den Spielen überlässt das Overlay das Bild dem Stream. Starte ein Spiel, und das Board erscheint.
-- **Kein Bild neben einem Namen:** Der Spieler ist mit keiner Person verknüpft, oder die Person hat kein Bild. Siehe [Spieler und Personen](statistics.de.md#spieler-und-personen).
+- **Kein Bild neben einem Namen:** Der Spieler hat kein [Foto](#ein-foto-eines-spielers) und ist mit keiner Person verknüpft, oder die Person hat kein Bild. Siehe [Spieler und Personen](statistics.de.md#spieler-und-personen).
 
 Mehr Hilfe: [Fehlerbehebung](troubleshooting.de.md).

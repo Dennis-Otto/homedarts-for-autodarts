@@ -1139,8 +1139,15 @@ class PracticeGame:
                 self.evening.waiting.pop(index, None)
             self.bot_makes_room()
 
-    def rename(self, index: int, name: str) -> bool:
+    def rename(
+        self,
+        index: int,
+        name: str,
+        is_player: Callable[[str], bool] = lambda _name: False,
+    ) -> bool:
         """Name one seat, as *Practice player N* does; whether it took the name.
+        `is_player` says of a name whether it is a player's for sure, also of one who has never
+        thrown at this board.
 
         A name is one player, in any upper and lower case: a seat in play
         keeps a name it has, so another seat cannot take it, while a resting
@@ -1159,16 +1166,17 @@ class PracticeGame:
         for seat in twins:
             self.names[seat] = ""
         if key and index < len(self.players) and index != self.bot_seat:
-            self._called(index, clean_name(name))
+            self._called(index, clean_name(name), is_player)
         self.set_name(index, name)
         self.meet_players()
         return True
 
-    def _called(self, index: int, name: str) -> None:
+    def _called(self, index: int, name: str, is_player: Callable[[str], bool]) -> None:
         """Another name for a seat in the middle of a match, or while its result still
         shows: for the evening, a guest who gets a name stays the same person, and so
         does a name that was mistyped, which has finished no leg and is new tonight. The
-        dart that somebody dressed goes along, also when nobody has thrown yet."""
+        dart that somebody dressed goes along, also when nobody has thrown yet. A name that
+        is a player's wasn't mistyped: somebody else takes the seat, and inherits nothing."""
         old, fresh = self.names[index], self.fresh
         profiles = self.profiles
         known = key_of(name) in profiles.players
@@ -1181,6 +1189,8 @@ class PracticeGame:
             profiles.hand_dart(name, waiting or here)
             if not fresh:
                 self.evening.name(index, name)
+            return
+        if key_of(old) != key_of(name) and is_player(old):
             return
         profile = profiles.players.get(key_of(old))
         mistyped = not fresh and (
@@ -2682,6 +2692,9 @@ class PracticeGame:
         nicknames, birthdays = self.nicknames.stored(), self.birthdays.stored()
         self.restore(checkpoint)
         for one in named:
+            if one == Profile(name=one.name):
+                # Somebody who has nothing yet but a photo, see photos.py.
+                self.profiles.meet(one.name)
             self.profiles.dress(one.name, one.dart)
             self.profiles.call(one.name, one.nick)
             self.profiles.born(one.name, one.birthday)

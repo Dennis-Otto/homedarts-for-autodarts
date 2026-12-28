@@ -35,6 +35,7 @@ import {
 } from "./games.js";
 import { nickLine, nickRoom, nickWidth, quoted } from "./nicknames.js";
 import { planMeta, planTitle } from "./plans.js";
+import { facesOf } from "./tile-faces.js";
 
 // Players, tables and facts ---------------------------------------------------
 
@@ -135,6 +136,7 @@ function x01Players(practice, ui) {
     return {
       name: playerName(ui, score, match),
       html: nameHtml(ui, score, match),
+      celebrates: score.celebrates,
       // The bot shows who it is or its level; players their own start score.
       badge: score.bot && practice.bot ? botBadge(practice.bot, t) : starts && score.start ? String(score.start) : "",
       badgeKind: score.bot ? "bot" : "",
@@ -264,6 +266,7 @@ function partyPlayers(party, ui) {
     return {
       name: playerName(ui, score, match),
       html: nameHtml(ui, score, match),
+      celebrates: score.celebrates,
       // Everybody aims at the doubles of the others, so a number stands beside its name; until
       // it is thrown for, a question mark keeps its place. Elsewhere, the bot shows who it is.
       badge: killer ? String(score.number ?? "?") : score.bot && party.bot ? botBadge(party.bot, t) : "",
@@ -302,6 +305,7 @@ function bullOffPlayers(bullOff, ui) {
   return bullOff.throws.map((item) => ({
     name: playerName(ui, item, match),
     html: nameHtml(ui, item, match),
+    celebrates: item.celebrates,
     nickname: item.nickname,
     value: item.hit ? ui.label(item.hit) : "–",
     state: item.player === bullOff.player ? "active" : item.player === leader ? "winner" : "",
@@ -360,9 +364,13 @@ const widestNick = (players, t) => Math.max(...players.map(({ nickname }) => (ni
 // Players as large tiles on the scoreboard, with the picture of a linked person.
 function playerTiles(players, ui = {}) {
   const nicks = nicked(players, NICKED_TILES) && widestNick(players, ui.t);
+  const names = players.map((player) => [player.name, player.badge].filter(Boolean).join(" "));
+  const long = players.length > 2 && longest(names, 0) > LONG_NAME ? " long-names" : "";
+  const chars = longest(players.map((player) => player.value), SCORE_CHARACTERS);
+  const faces = facesOf(players, ui, { chars, long: Boolean(long), lines: 1.15 + (long ? 1.15 : 0) + (nicks ? 0.72 : 0) });
   const tiles = players.map(
-    (player) =>
-      `<div class="player${player.state ? ` ${player.state}` : ""}"${turnMark(player)}><div class="sheet"><div class="name${nicks && player.badge ? " badged" : ""}">` +
+    (player, index) =>
+      `<div class="player${player.state ? ` ${player.state}` : ""}${faces?.tiles[index] ? " faced" : ""}"${turnMark(player)}><div class="sheet">${faces?.tiles[index] ?? ""}<div class="name${nicks && player.badge ? " badged" : ""}">` +
       `${avatarHtml(ui.avatar?.(player.name))}${player.html ?? escapeHtml(player.name)}${badge(player)}${winnerMark(player, ui)}${nicks ? nickLine(player.nickname, ui.t) : ""}</div>` +
       valueHtml("div", "big", player) +
       `<div class="route"><div class="route-line">${player.note}</div></div>` +
@@ -370,13 +378,10 @@ function playerTiles(players, ui = {}) {
       `<div class="details"><span class="details-line">${escapeHtml(player.details.filter(Boolean).join(" · "))}</span></div></div></div>`
   );
   const teams = players.some((player) => player.members) ? " teams" : "";
-  const names = players.map((player) => [player.name, player.badge].filter(Boolean).join(" "));
-  const long = players.length > 2 && longest(names, 0) > LONG_NAME ? " long-names" : "";
-  const chars = longest(players.map((player) => player.value), SCORE_CHARACTERS);
   const wide = chars > SCORE_CHARACTERS ? " long-values" : "";
   const letters = longest(names, NAME_LETTERS) + MARK_LETTERS;
   return (
-    `<div class="players n${Math.max(players.length, 1)}${teams}${long}${wide}${nicks ? ` ${nickRoom(nicks)}` : ""}" style="--chars:${chars};--letters:${letters}${nicks ? `;--nick:${nicks.toFixed(1)}` : ""}">` +
+    `<div class="players n${Math.max(players.length, 1)}${teams}${long}${wide}${nicks ? ` ${nickRoom(nicks)}` : ""}${faces?.classes ?? ""}" style="--chars:${chars};--letters:${letters}${nicks ? `;--nick:${nicks.toFixed(1)}` : ""}${faces?.style ?? ""}">` +
     `${tiles.join("")}</div>`
   );
 }

@@ -71,7 +71,8 @@ export class Finale {
     if (figures.length < LEAST) return;
     const { names } = time;
     const name = winners.map((seat) => names[seat] ?? "").filter(Boolean).join(" & ");
-    const winner = { name: card.escapeHtml(name), wears: time.dartOf(winners[0]) };
+    const [face = null] = winners.length === 1 ? time.faces(winners) : [];
+    const winner = { name: card.escapeHtml(name), wears: time.dartOf(winners[0]), face: face && card.escapeHtml(face) };
     const answer = time.stickers.bows({ figures, winner, title: card.escapeHtml(show.t("party_bows")) }, { styles: card.styles, still: time.calm || stage.slow });
     stage.start({ fact: { id, type: "finale" }, answer, otherwise() {} });
     time.takesBow();

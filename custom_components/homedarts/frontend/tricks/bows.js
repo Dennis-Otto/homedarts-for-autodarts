@@ -1,7 +1,7 @@
 /*
- * The bows after a match: the surprises of the evening come back on stage, half of them on each side of the dart of
- * the winner, and bow twice. Each picture stands still, and what moves is all of it at once, so eight of them cost an old
- * tablet no more than one that plays. show/finale.js says when.
+ * The bows after a match: the surprises of the evening come back on stage, half of them on each side of the photo or the
+ * dart of the winner, and bow twice. Each picture stands still, and what moves is all of it at once, so eight of them cost
+ * an old tablet no more than one that plays. show/finale.js says when.
  */
 
 import { CHEERING, INK, star } from "./parts.js";
@@ -26,6 +26,7 @@ const BOWS_CSS = `
   .bows .one > div { width: 100%; height: 100%; transform-origin: 50% 90%; animation: bows-bow 1.15s ease-in-out 2.1s 2; }
   .bows .hero > div { animation-name: bows-hop; }
   .bows .hero svg { width: 100%; height: 100%; overflow: visible; }
+  .bows .hero img { position: absolute; left: -10%; bottom: 0; width: 120%; aspect-ratio: 1; box-sizing: border-box; border: .7vmin solid #ffd60a; border-radius: 50%; object-fit: cover; }
   .bows .who { position: absolute; text-align: center; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: bows-dim .4s 1.4s both; }
   .bows .sticker { left: 0; top: 0; }
   @keyframes bows-dim { from { opacity: 0; } }
@@ -71,7 +72,7 @@ export function placesOf({ width, height }, count) {
 const lies = ({ x, y, width, height }) => `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${width.toFixed(1)}px;height:${height.toFixed(1)}px`;
 
 // The picture. `figures` are the surprises, each as a fact with its `title` and the dart that its player `wears`; `winner`
-// has a `name`, already safe for markup, and wears one as well.
+// has a `name`, already safe for markup, and wears one as well. Who has a photo, its address in `face`, stands there with it.
 export function drawBows(room, { figures, winner, title, still }) {
   const places = placesOf(room, figures.length);
   const one = ({ fact, title: words, wears }, index) => {
@@ -79,6 +80,7 @@ export function drawBows(room, { figures, winner, title, still }) {
     const picture = draw(fact, words, { still: true, wears, place: { x: 0, y: 0, width: place.width, height: place.height } });
     return `<div class="one" style="${lies(place)};--after:${(0.15 + index * 0.1).toFixed(2)}s"><div>${picture}</div></div>`;
   };
+  const photo = winner.face && `<img src="${winner.face}" alt="">`;
   const dart = heroOf(winner.wears)(undefined, { arms: CHEERING, eyes: "happy", mouth: "grin" });
   const hero =
     `<svg viewBox="-60 -124 120 150" stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">` +
@@ -87,7 +89,7 @@ export function drawBows(room, { figures, winner, title, still }) {
     `<div class="bows${still ? " still" : ""}"><div class="light left"></div><div class="light right"></div>` +
     `<div class="title" style="font-size:${(places.title * 0.62).toFixed(1)}px;line-height:${(places.title * 1.3).toFixed(1)}px">${title}</div>` +
     figures.map(one).join("") +
-    `<div class="one hero" style="${lies(places.hero)};--after:1.1s"><div>${hero}</div></div>` +
+    `<div class="one hero" style="${lies(places.hero)};--after:1.1s"><div>${photo || hero}</div></div>` +
     `<div class="who" style="${lies(places.name)};font-size:${(places.name.height * 0.8).toFixed(1)}px">${winner.name}</div></div>`
   );
 }

@@ -37,6 +37,8 @@ TO_REDACT = {
     "nickname",
     # A voice is often called after whoever speaks.
     "own_caller",
+    # Whose photo it is, and its token.
+    "photos",
     # The words of a house rule, which somebody wrote for their friends.
     "text",
     # Goes by the names of the players.

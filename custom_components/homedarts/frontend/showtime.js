@@ -352,6 +352,11 @@ export class Showtime {
     return this.named(this.card._callerState);
   }
 
+  // The faces of the players in these seats, of those who have one.
+  faces(seats) {
+    return this.card._faces(seats);
+  }
+
   // Who sits in which seat, for the films of a player and the words of the second screen: the players by
   // their names, and the bot as every screen writes it, so that no film takes it for a player.
   named({ seats }) {

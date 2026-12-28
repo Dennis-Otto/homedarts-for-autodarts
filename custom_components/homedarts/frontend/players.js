@@ -66,7 +66,7 @@ function recordValue({ kind, value }, { t, format }) {
 
 // The best that a visit or a leg has just set, in one line: of several, the checkout before the
 // darts of the leg and the visit. The words name the board, as the best before can be somebody else's.
-export function newBestHtml(bests, ui) {
+export function newBestHtml(bests, ui, face) {
   const { t } = ui;
   const of = (key) => bests.find(({ record }) => record === key);
   const { record, value, previous } = of("highest_checkout") ?? bests.find((best) => best !== of("highest_visit")) ?? bests[0];
@@ -74,7 +74,7 @@ export function newBestHtml(bests, ui) {
   const [, name, kind] = RECORD_ORDER.find(([key]) => key === (game ? "fewest_darts" : record));
   const [now, before] = [value, previous].map((one) => recordValue({ kind, value: one }, ui));
   return (
-    `<b>${escapeHtml(t("best_new"))}</b> ${escapeHtml(fill(t(name), { game }))} <b>${escapeHtml(now)}</b>` +
+    `${avatarHtml(face)}<b>${escapeHtml(t("best_new"))}</b> ${escapeHtml(fill(t(name), { game }))} <b>${escapeHtml(now)}</b>` +
     ` <span>${escapeHtml(fill(t("best_before"), { value: before }))}</span>`
   );
 }

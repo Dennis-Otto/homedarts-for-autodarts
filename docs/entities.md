@@ -543,6 +543,7 @@ Every named player of a practice game gets a profile with lifetime numbers. Name
 In detail:
 
 - **Player profiles:** Attribute `players` with, for every player: `name`, `legs_played`, `legs_won`, `matches_played`, `matches_won`, `average`, `first_9_average`, `checkout_rate`, `mpr`, `highest_visit`, `highest_checkout`, `best_mpr`, `dart` (the [dart](tricks.md#your-own-dart) of the player), `fewest_darts` (start score → fewest darts for a won leg), `last_played`, `person` (the [linked person](#link-a-player-to-a-person-homedartslink_player), or none), `rating` (the [rating](statistics.md#rating), none before the first match that moves it), `rated_matches` and `recent_average` (the 3-dart average of the last 30 X01 legs, which a [fair start](games.md#fair-start) goes by), and the player's [progress](#player-progress): `darts_thrown`, `maximums`, `streak`, `best_streak`, `hits`, `spread`, `best_aim`, `expected_ppd`, `trend`, `practise_next` and `skills` (the skills that are `up`, `down` or `steady`, see [*Practise next*](#practise-next)). `highest_visit` is the highest X01 score of the player; `highest_checkout` and `fewest_darts` come from legs with double out only. The recorder does not store the list.
+- **Photos:** Attribute `photos` of the same sensor has a token for each player of the house with [a photo](scoreboard.md#a-photo-of-a-player), by the name. The cards fetch the photo with it at `/api/homedarts/photo/<token>`, with the login of their user; without one, the token opens nothing. Another photo has another token. The recorder does not store them.
 - **Last match:** Attributes: `game` and `winner` of that match, `matches` with the last 50 matches (`ended`, `game`, `legs_to_win`, `sets_to_win`, `winner`, `draw` for a drawn tournament match, in a team match `winners` with both winners, every player's `name`, `legs` and `sets` at the end, `match_legs` and `average`, `mpr` or `points`, and `team` in a team match, and `details` when the history keeps the numbers of the match summary, which the players card reads with the WebSocket command `homedarts/match_summary`), and `head_to_head` with the wins of every pair of named opponents. The recorder stores neither list.
 
 The [players card](cards.md#players-card) shows all of it, and its menu renames, merges and deletes profiles for administrators. A typo in a name, or one player under two names, is fixed with [`homedarts.rename_player`](#rename-or-merge-players-homedartsrename_player), which keeps everything; [`homedarts.delete_player`](#delete-a-player-profile-homedartsdelete_player) removes a profile.
@@ -1133,7 +1134,7 @@ action: homedarts.new_evening
 
 ### Delete a player profile: `homedarts.delete_player`
 
-Forgets a player's statistics, personal bests, head-to-head records, progress and badges, the link to a person, and what [the evening](#the-evening-so-far) has brought. The name also disappears from the board's [personal bests](#personal-bests-streak-and-daily-goal), whose values stay, and from the practice player names, so the next leg does not create the profile again. The match history keeps the name, but the caller [remembers](scoreboard.md#what-he-remembers) nothing of that player any more. With more than one board, delete the profile at each of them; only the [birthday](scoreboard.md#a-birthday) goes at all of them at once, other than at one that isn't loaded. For administrators.
+Forgets a player's statistics, personal bests, head-to-head records, progress and badges, the link to a person, and what [the evening](#the-evening-so-far) has brought. The name also disappears from the board's [personal bests](#personal-bests-streak-and-daily-goal), whose values stay, and from the practice player names, so the next leg does not create the profile again. The match history keeps the name, but the caller [remembers](scoreboard.md#what-he-remembers) nothing of that player any more. With more than one board, delete the profile at each of them; only the [birthday](scoreboard.md#a-birthday) goes at all of them at once, other than at one that isn't loaded, and so does the [photo](scoreboard.md#a-photo-of-a-player), of which the house has one. For administrators.
 
 | Field | Values | Description |
 | --- | --- | --- |
@@ -1195,7 +1196,7 @@ action: homedarts.backup
 response_variable: backup
 ```
 
-The response has `path` (the file in `homedarts/backups/<board ID>` of the media folder, `/media/homedarts/backups/…` on Home Assistant OS), `download` (an address below `/api/` from which administrators download the file until Home Assistant restarts, as for exports), `id` and `created`. A backup is one JSON file named after the board and the time, such as `kitchen-board-20261024-201500.json`. The newest five of every board stay, and older ones are deleted. Backups contain player names, so they go to the media folder, which needs a login.
+The response has `path` (the file in `homedarts/backups/<board ID>` of the media folder, `/media/homedarts/backups/…` on Home Assistant OS), `download` (an address below `/api/` from which administrators download the file until Home Assistant restarts, as for exports), `id` and `created`. A backup is one JSON file named after the board and the time, such as `kitchen-board-20261024-201500.json`. The newest five of every board stay, and older ones are deleted. Backups contain player names and the [photos](scoreboard.md#a-photo-of-a-player) of the players of the board, so they go to the media folder, which needs a login.
 
 ### Restore a backup: `homedarts.restore`
 
@@ -1211,6 +1212,7 @@ In detail:
 
 - **`file`:** Hidden folders such as `.storage`, control characters and paths that `..` or a symbolic link lead elsewhere are refused.
 - **`config_entry_id`:** A board that does not start, for example because its store comes from a newer version, can get a backup, too.
+- **[Photos](scoreboard.md#a-photo-of-a-player):** Whoever has none now gets the one of the backup, also somebody whose photo was removed since. Remove it again then.
 
 ```yaml
 action: homedarts.restore
@@ -1381,7 +1383,7 @@ The action fails with a clear message when there is no profile by that name.
 
 ### Rename or merge players: `homedarts.rename_player`
 
-Gives a player profile a new name and keeps everything that goes with it: the statistics and personal bests, the progress and badges, the match history and the head-to-head records, the matches of the [training calendar](#training-calendar), the board's [personal bests](#personal-bests-streak-and-daily-goal) and the [weekly report](#weekly-report), the link to a person, the practice player names and the players of the next tournament and of a finished one. A new spelling of the same name, such as `Sam` for `sam`, renames too. For administrators; the [players card](cards.md#players-card) offers it in the menu of a profile. Each board has profiles of its own: with more than one board, rename the player at each of them. The [birthday](scoreboard.md#a-birthday) goes along with the new name, and no board that is loaded keeps it under the old one. Where another day is saved for the new name, also at another board, that one stays.
+Gives a player profile a new name and keeps everything that goes with it: the statistics and personal bests, the progress and badges, the match history and the head-to-head records, the matches of the [training calendar](#training-calendar), the board's [personal bests](#personal-bests-streak-and-daily-goal) and the [weekly report](#weekly-report), the link to a person, the practice player names and the players of the next tournament and of a finished one. A new spelling of the same name, such as `Sam` for `sam`, renames too. For administrators; the [players card](cards.md#players-card) offers it in the menu of a profile. Each board has profiles of its own: with more than one board, rename the player at each of them. The [birthday](scoreboard.md#a-birthday) goes along with the new name, and no board that is loaded keeps it under the old one. Where another day is saved for the new name, also at another board, that one stays. The same holds for the [photo](scoreboard.md#a-photo-of-a-player).
 
 A name that another profile has already **merges** the two profiles into that one, under the new name, as if one player had thrown every dart:
 

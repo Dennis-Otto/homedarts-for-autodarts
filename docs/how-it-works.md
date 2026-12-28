@@ -357,6 +357,7 @@ The camera entities relay the live stream of Board Manager 2 to at most two view
 - **Exports** contain player names. The action writes them only on request; files in `www` are served at `/local/` without a login, see [exports](#training-calendar-and-exports).
 - **Highlight photos** and clips show the room and the players. By default they stay in the gallery in your media folder, which needs a login, and the gallery reads nothing else; in a folder of `www` you choose, they are served at `/local/` without a login, under names with a random part, see [the action](entities.md#save-a-highlight-photo-homedartssave_highlight).
 - **Persons:** a player linked to a person keeps only the entity ID of the person; the card reads the picture and whether the person is home from Home Assistant.
+- **[Photos of players](scoreboard.md#a-photo-of-a-player)** stay in Home Assistant, in a store of the house. Only a signed-in page gets them, and the server draws each one anew, without the place and the time that are hidden in many photos.
 - **The caller of the scoreboard** speaks with the voice of the browser on the screen at the board. Which voice that is depends on the browser and the operating system: the voices of the operating system work offline, while some browsers offer online voices that send the text of the calls to their provider. Choose an offline voice in the settings of the device if that matters to you.
 
 ### Stored data
@@ -369,6 +370,7 @@ Everything the integration keeps lives in Home Assistant's `.storage` folder, ne
 | `homedarts.<entry>.report` | The running week and the last weekly report |
 | `homedarts.<entry>.journal` | The sessions and matches of the training calendar, 365 days, at most 3,000 of each |
 | `homedarts.broadcasts` | The [reports of the last five evenings](scoreboard.md#the-evening-as-a-sports-report) of each board, 30 days, and whether children were there; in no backup of a board, and gone with it. Their sounds are in `homedarts/broadcasts` of the media folder, and go with them |
+| `homedarts.photos` | The [photos of the players](scoreboard.md#a-photo-of-a-player) of all boards, by the name, at most 200; the backup of a board has those of its players, and the last board takes them along |
 
 In detail:
 

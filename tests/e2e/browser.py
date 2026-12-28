@@ -1633,8 +1633,11 @@ def lobby(browser: Browser) -> None:
     nick.click()
     dialog.locator("[data-birthday='today']").uncheck(timeout=15000)
     page.locator(f"{card} .lobby-player .hat").wait_for(state="detached", timeout=15000)
+    # The dialog stays for whatever else is in it, until "Done".
     dialog.locator("[data-nick='none']").click()
     page.locator(f"{card} .lobby-player .nick.none").first.wait_for(timeout=15000)
+    dialog.locator("[type='submit']").click()
+    dialog.wait_for(state="detached", timeout=15000)
     page.locator(f"{card} [data-lobby='close']").click()
     page.locator(f"{card} .lobby-cta").wait_for(timeout=15000)
 

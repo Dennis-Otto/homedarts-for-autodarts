@@ -17,6 +17,7 @@ import {
 } from "./texts.js";
 import { GOLD, label, STATUS_COLORS } from "./board.js";
 import {
+  arrived,
   bySeat,
   cleanName,
   dartKey,
@@ -66,6 +67,7 @@ import {
   worthText,
   worthView,
 } from "./games.js";
+import { photoWish } from "./photo-field.js";
 import { offeredPlan, planButtons, planOfferHtml, planResultHtml, planResultWords } from "./plans.js";
 import { scoreboardHtml } from "./game-panels.js";
 import { sign } from "./signs.js";
@@ -90,6 +92,8 @@ import { askBotName, botShown, lineupKey, rollDie, rolled } from "./bot-picker.j
 import { optionSaid } from "./lobby-options.js";
 import { askBirthday } from "./birthday-field.js";
 import { askOwnCaller } from "./own-caller-field.js";
+import { FACES_CSS } from "./tile-faces.js";
+import { momentFaces } from "./moment-faces.js";
 import { askNicknames, closeNickname, guestsOf, NICK_CSS, openNickname, quoted, sameSeats, seatsKey } from "./nicknames.js";
 import {
   lastChoice,
@@ -123,7 +127,7 @@ import { botAtBoard, padHtml } from "./keypad.js";
 import { idlePanels } from "./idle.js";
 import { loadLooks, LOOK_WAIT, lookAhead, looksSoon, wears } from "./looks.js";
 import { askDarts, closeDresser, DART_CSS, dressButton, keepDart, openDresser } from "./dresser.js";
-import { callerState, celebrationHtml, celebrationOf, factsOf } from "./caller.js";
+import { callerState, celebrationHtml, celebrationOf, factsOf, honouredBy } from "./caller.js";
 import { holdScreen } from "./awake.js";
 import { wakeCaller } from "./caller-voice.js";
 import { CALLER_CSS, CardCaller } from "./card-caller.js";
@@ -294,6 +298,28 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     border-radius: 2px; background: var(--c); opacity: 0;
     animation: moment-confetti 2.5s var(--d) cubic-bezier(.15, .75, .35, 1) forwards;
   }
+  /* Whose moment it is, large beside their name and their score, see moment-faces.js. */
+  .moment .faces {
+    position: absolute; display: flex; justify-content: center; align-items: center; border-radius: 16px; opacity: 0;
+    animation: moment-place 2.8s ease-out forwards;
+  }
+  /* A win is over the tiles of the others: they rest behind it. After a 180, the game goes on, and their scores count. */
+  .moment:is(.leg, .match) .faces {
+    --ad-card-fill: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+    background: var(--ad-own-background, linear-gradient(var(--ad-card-fill), var(--ad-card-fill)), var(--primary-background-color, #111));
+  }
+  .moment .faces img {
+    width: var(--face); height: var(--face); box-sizing: border-box; border-radius: 50%; object-fit: cover;
+    animation: moment-face 2.8s cubic-bezier(.3, 1.4, .6, 1) forwards;
+    border: clamp(4px, .7cqi, 10px) solid var(--c); box-shadow: 0 6px 40px rgba(0, 0, 0, .55);
+  }
+  .moment .faces.column { flex-direction: column; }
+  @keyframes moment-place { 12%, 84% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes moment-face {
+    0% { transform: scale(.3); }
+    16%, 84% { transform: none; }
+    100% { transform: scale(.94); }
+  }
   @keyframes moment-glow { 15% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes moment-confetti {
     0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) rotate(0deg); }
@@ -305,7 +331,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   @media (prefers-reduced-motion: reduce) { .moment { display: none; } }
   /* In the quiet hours, a dim glow is all. */
   .by-night > .celebrate { opacity: .5; }
-  .by-night > .celebrate i { display: none; }
+  .by-night > .celebrate :is(i, .faces) { display: none; }
   /* A new best of the board, in one line on the edge between the scores and the darts. Nothing
      moves for it, and what lies below it can be tapped. */
   .best {
@@ -314,6 +340,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     color: #1d1500; background: ${GOLD}; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); pointer-events: none;
   }
   .best span { opacity: .8; }
+  .best .avatar { width: 2.3em; height: 2.3em; margin: -.6em .5em -.6em -.6em; vertical-align: middle; box-shadow: 0 0 0 .14em ${GOLD}; }
+  @container (max-width: 520px) { .best .avatar { display: none; } }
   /* The second screen: dark and empty but for the big moments. Its buttons, as for the sound,
      show while somebody points at it, taps it or comes by keyboard. */
   .scoreboard.only { min-height: 56.25cqi; background: #000; color: #fff; border-radius: inherit; }
@@ -625,6 +653,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .summary td { font-size: clamp(16px, min(2.8cqi, 2.9vh), 38px); font-weight: 800; color: var(--ad-text); }
   .summary tr.result td { font-size: clamp(24px, min(5cqi, 5vh), 72px); line-height: 1.1; color: var(--ad-accent-text); }
   .summary tbody tr + tr > * { border-top: 1px solid var(--ad-line, rgba(127,127,127,.2)); }
+  /* The face of the winner, above the name. */
+  .summary th.winner .avatar { display: block; width: 2em; height: 2em; margin: .1em auto .15em; }
   .summary .winner { background: color-mix(in srgb, ${STATUS_COLORS.ready} 16%, transparent); }
   .single { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.2cqi, 16px); text-align: center; }
   .single .label {
@@ -1092,6 +1122,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35em;
     font-size: clamp(20px, 3.6cqi, 48px); font-weight: 800; color: var(--ad-text);
   }
+  .pairing .avatar { width: 2em; height: 2em; margin: 0; }
   .pairing .vs { font-size: max(.5em, 11px); font-weight: 600; color: var(--ad-muted-text); }
   .countdown { font-size: clamp(13px, 1.8cqi, 22px); font-weight: 600; color: var(--ad-muted-text); }
   .start-next, .undo-result {
@@ -1818,6 +1849,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .stage[data-layout="full"] .overlay .dart .points { font-size: 2.6cqh; }
   .stage[data-layout="full"] .overlay .sum .muted { font-size: 2.2cqh; }
   .stage[data-layout="full"] .overlay .sum .value { font-size: 5.4cqh; }
+  ${FACES_CSS}
 `;
 
 // So long a big moment waits at most for the picture of the score, in milliseconds.
@@ -1997,6 +2029,7 @@ export function scoreboardCard(PadCard) {
     connectedCallback() {
       cardComes(this);
       this._followTheme();
+      this._awaitPhotos();
       this._caller.come();
       window.addEventListener("homedarts-choices", this._choices);
       if (!this._el) return;
@@ -2547,14 +2580,23 @@ export function scoreboardCard(PadCard) {
       const glow = () => {
         if (!kind || this.preview) return;
         this._moments = (this._moments ?? 0) + 1;
-        this._setHtml(this._el.celebrate, celebrationHtml(kind, this._moments));
+        const faces = this._faces(honouredBy(kind, factsOf(previous, current)), current);
+        const { main, celebrate } = this._el;
+        this._setHtml(celebrate, celebrationHtml(kind, this._moments, momentFaces(faces, main, celebrate)));
       };
       if (!this._showtime.follow(previous, current, glow)) glow();
     }
 
+    // The faces of the players in these seats, for a moment that is theirs. None over the video of a stream.
+    _faces(seats, current = this._callerState) {
+      if (this._overlay) return [];
+      const [names, { avatar }] = [this._showtime.named(current), this._ui()];
+      return seats.map((seat) => arrived(avatar(names[seat]))).filter(Boolean);
+    }
+
     // The words of a best that the board has just got, for the show.
     _newBest(bests) {
-      return newBestHtml(bests, this._ui());
+      return newBestHtml(bests, this._ui(), this._faces([bests[0].seat])[0]);
     }
 
     _announce(visit, view, tournament) {
@@ -2779,6 +2821,7 @@ export function scoreboardCard(PadCard) {
         change: (wanted) => this._callPlayer(index, wanted),
         birthday: (wanted) => this._wishDay(index, wanted),
         voice: players[index] ? (wanted) => askOwnCaller(this, players[index], wanted) : null,
+        photo: photoWish(this, players[index]),
         closed: () => this._lobby && this._lobbyFocus(`nick:${index}`),
       });
     }
@@ -3535,7 +3578,7 @@ export function scoreboardCard(PadCard) {
     // summary of a match, the game, and without one what a training plan brought, or the board.
     _surface({ view, summary, result, tournament, games }) {
       const overlay = this._overlay;
-      const ui = { ...this._ui(), name: this._deviceName(), stats: this._stats(), confirm: this._confirm };
+      const ui = { ...this._ui(), name: this._deviceName(), stats: this._stats(), confirm: this._confirm, faces: !overlay };
       // Whoever tries a look sees a game in it, whatever else would lie over that.
       const example = Boolean(this._tries);
       if (this._lobby && !example) return this._lobbySurface(view, summary, games, ui);
@@ -3774,7 +3817,9 @@ export function scoreboardCard(PadCard) {
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : "");
       if (el.visit) this._showVisit(view, visit, darts, away);
       el.board.classList.toggle("by-night", this._night);
-      if (this._look) this._look.draw(middle && { ...middle, pad }, { data: { view, label: tournament.label }, ui, pad });
+      // A skin keeps no place for a photo on its way: it has none until it is there.
+      const shown = { ...ui, avatar: (name) => arrived(ui.avatar(name)) };
+      if (this._look) this._look.draw(middle && { ...middle, ui: shown, pad }, { data: { view, label: tournament.label }, ui: shown, pad });
       else this._showTurn(Boolean(pad));
       this._showtime.hum(this._news);
       this._showtime.show?.party.draw();

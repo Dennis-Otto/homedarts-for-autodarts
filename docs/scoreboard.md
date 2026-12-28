@@ -444,6 +444,23 @@ Somebody celebrates today? Then the evening has a moment of its own, before the 
 
 The date stays in the profile of the player in Home Assistant, and in the [backups](entities.md#back-up-a-board-homedartsbackup) of the board, which have to bring it back. No entity has it, no log, no diagnosis and no shared voice; the scoreboard only knows who celebrates this evening. Whoever empties the field or deletes the player takes it away at every board of the house that is loaded.
 
+### A photo of a player
+
+A face says faster than a name who throws next. A player can have a photo, and it shows wherever the picture of a player shows: on the scoreboard and its keypad, in a new game, in the players card, in a tournament, while nobody plays, and in every skin that shows pictures.
+
+1. Tap the nickname below the name on the [new game screen](cards.md#new-game-screen), or open *Edit profile* in the menu of the [players card](cards.md#players-card).
+2. Tap **Choose a photo**. A phone offers its camera there as well. **Use the camera** takes the photo right in the dialog, such as at the tablet on the wall; it is there only under an address with https, as browsers give a camera to no other.
+3. Move, zoom and turn the photo until the face is in the circle, and tap **Use the photo**.
+
+- **Large where there is room.** With up to four players, the face is large on the tile of the player, beside or above the name, so you recognize it from the oche. The score keeps its size. With more players, and where a tile is small, the face is small beside the name. The picture of a [person](statistics.md#players-and-persons) shows the same way.
+- **In the great moments.** Whoever wins a leg or the match, or throws a 180 or nine marks, shows large in the confetti, beside their own tile, so that the name, the score and *Game shot* stay free. Only when you type in a score, the turn passes at once: then the face lies over the thrower's own name and new score for 2.8 seconds, and the tile of whoever throws next stays free. The winner also stands above the words of the [second screen](films.md#a-second-screen), at the top of the match summary and among the surprises that take a bow. A new best shows whose it is, and a tournament who plays next. Nobody's face shows for a bust or a defeat.
+- **Ask first,** and for a child the parents. *Remove the photo* takes it away at once, for everybody who may control the board, so also for whoever is on it.
+- **One photo in the whole house.** It belongs to the player, not to a board or to a skin: every board shows it, it goes along when you [rename the player](entities.md#rename-or-merge-players-homedartsrename_player), and it is gone as soon as somebody deletes the player at one of the boards. When two players become one, the photo of the one who stays comes first. Whoever takes the seat of a player in a game doesn't take over the photo. A player who is [linked to a person](statistics.md#players-and-persons) shows the photo instead of the picture of the person.
+- **Only for whoever is signed in.** The photo stays in your Home Assistant. Only a page that is signed in there gets it, and no browser keeps it on the device. It is in no report of an evening, no [picture of a stream](#stream-overlay), no file that you share, no export, no log and no diagnosis.
+- **Only the face.** The page sends a small square of 400 × 400 pixels, and Home Assistant draws it anew. So the place, the time and the phone, which are hidden in many photos, are gone.
+- **In the backups** of Home Assistant and in those of the [board](entities.md#back-up-a-board-homedartsbackup), which have to bring it back. A backup that you restore gives its photos to whoever has none. So a photo that somebody has removed stays in the backups from before, and is back once you restore one of them: remove it again then.
+- **A guest without a name** has no photo, and a house keeps no more than 200.
+
 ### The end of a match: silence and victory
 
 The closer a match comes to its end, the less the caller says, and whoever wins it gets a show, as on television:
@@ -850,7 +867,7 @@ overlay_color: "#FF00FF"
 - **Films at the big moments:** put a clip for the 180, the game shot or the match [onto the scoreboard](films.md), as at a bowling alley, and a TV beside the tablet can be [the stage](films.md#a-second-screen) for them.
 - **Another look:** a [skin](skins.md) gives the scoreboard other colors or a picture of its own, such as the 3D hall of [Big Show](skins.md#big-show) or the LEDs of [Pixel](skins.md#pixel), and you can make one yourself.
 - **The live card on a second screen:** a phone or a second tablet with the [live card](cards.md#live-card) shows the board with every dart where it landed, next to the scoreboard.
-- **Pictures of the players:** [link the players to persons](statistics.md#players-and-persons) of Home Assistant; the scoreboard, the new game screen and idle mode show their pictures, and players who are at home come first.
+- **Pictures of the players:** [link the players to persons](statistics.md#players-and-persons) of Home Assistant; the scoreboard, the new game screen and idle mode show their pictures, and players who are at home come first. Or give a player [a photo](#a-photo-of-a-player).
 - **Light and sound:** the [light show](automations.md#light-show) and the [practice caller](automations.md#practice-caller) react to the same game, with the lights and speakers of your home.
 - **Several boards:** every board gets its own *Scoreboard* view in the automatic dashboard; choose the board in the card's editor for a view of your own.
 - **Accessibility:** the scoreboard follows your theme with text that stays readable in its colors, announces the winner to screen readers, marks the player at the board, reads the Cricket marks as words and Killer's hearts as lives, keeps the focus on the button you pressed, and when the device asks for reduced motion, it fills the tournament bracket without sliding and changes the panels of idle mode without fading. [Accessibility](cards.md#accessibility).
@@ -874,6 +891,6 @@ overlay_color: "#FF00FF"
 - **OBS shows Home Assistant around the overlay:** The browser source of OBS before version 31 is too old to put the overlay above the page, which then shows it inside the card: update OBS.
 - **The overlay covers the dashboard, and *Edit dashboard* can't be reached:** Open the address of the view with `?edit=1` at its end, such as `http://homeassistant.local:8123/darts/overlay?edit=1`: in edit mode the overlay shows inside the card, which you can then edit or delete.
 - **The overlay shows nothing:** No game runs: between games the overlay leaves the picture to the stream. Start a game, and the board shows.
-- **No picture next to a name:** The player is not linked to a person, or the person has no picture. See [players and persons](statistics.md#players-and-persons).
+- **No picture next to a name:** The player has no [photo](#a-photo-of-a-player) and is not linked to a person, or the person has no picture. See [players and persons](statistics.md#players-and-persons).
 
 More help: [troubleshooting](troubleshooting.md).

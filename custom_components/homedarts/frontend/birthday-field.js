@@ -8,7 +8,6 @@ import { escapeHtml, fill, language, translate } from "./texts.js";
 
 export const BIRTHDAY_CSS = `
   .birthday { margin: 14px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid var(--ad-line, rgba(127, 127, 127, .3)); min-width: 0; }
-  .birthday h3 { margin: 0 0 6px; font-size: 15px; }
   .birthday-day { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; }
   .birthday-day .manage-field { margin-bottom: 4px; }
   .birthday-day select { width: 100%; }

@@ -867,8 +867,18 @@ function momentOf({ kind, score, marks }) {
   return [null, "ton", "ton40", kind === "marks" ? "nine" : "max"][greatOf(worth)];
 }
 
-// The glow and the confetti of a moment; every piece flies its own way, the same in every run.
-export function celebrationHtml(kind, round) {
+// The seats whose moment it is: whoever won the match or the leg, or threw the greatest of visits. A visit of 100 or 140
+// comes too often for a face over the scores. Nobody where the integration doesn't say who it was.
+export function honouredBy(kind, facts) {
+  const won = facts.find(({ type }) => type === `${kind}_won`);
+  if (won) return won.winners ?? [];
+  if (!["max", "nine"].includes(kind)) return [];
+  return facts.filter(({ type, seat, worth }) => type === "visit" && seat !== null && greatOf(worth) === 3).map(({ seat }) => seat);
+}
+
+// The glow and the confetti of a moment, with the `faces` of those whose moment it is, see moment-faces.js; every piece
+// flies its own way, the same in every run.
+export function celebrationHtml(kind, round, faces = "") {
   const count = CONFETTI[kind] ?? 0;
   const pieces = Array.from({ length: count }, (_, index) => {
     const angle = Math.round((index * 360) / count + (index % 3) * 11);
@@ -878,6 +888,6 @@ export function celebrationHtml(kind, round) {
   });
   return (
     `<div class="moment ${kind}" data-round="${round}" style="--c:${CELEBRATION_GLOW[kind]}">` +
-    `<div class="glow"></div>${pieces.join("")}</div>`
+    `${faces}<div class="glow"></div>${pieces.join("")}</div>`
   );
 }

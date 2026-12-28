@@ -633,7 +633,7 @@ test("the menu of a profile opens with a click or the arrows and goes with Escap
   assert.deepEqual(
     items(card).map((item) => [item.textContent, item.tabIndex]),
     [
-      ["Nickname and birthday", -1],
+      ["Edit profile", -1],
       ["Rename", -1],
       ["Merge into …", -1],
       ["Delete", -1],

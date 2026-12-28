@@ -742,6 +742,10 @@ class Profiles:
         if nick and not (profile and profile.nick):
             self.call(name, nick)
 
+    def meet(self, name: str) -> None:
+        """Somebody has a profile from now on, if only for a photo, see photos.py."""
+        self.players.setdefault(_key(name), Profile(name=clean_name(name)))
+
     def born(self, name: str, birthday: str) -> None:
         """The day on which a player celebrates, empty for none, as with a dart."""
         if birthday:

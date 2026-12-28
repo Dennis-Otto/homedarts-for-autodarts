@@ -46,6 +46,9 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `voice-picker.js`, `voice-names.js`, `voice-sentences.js`, `shared-voices.js`, `new-voice.js`, `library-voices.js`, `invent-voice.js`, `free-voice.js` | The voice of the caller in the settings: the voices that are there and the recording of a better one, the names, the whole sentences, the voices of others, and the ways to a new voice, each a layer on the one before |
 | `second-voice.js` | [The second commentator](scoreboard.md#the-second-commentator) on the page *Sound & show*: who answers the host, and what that costs, on the settings of the voice |
 | `own-name.js` | What the players card says of a name that somebody has spoken, after a rename, with the microphone for the new one |
+| `photos.js`, `photo-field.js` | [The photos of the players](decisions/1188-a-photo-belongs-to-its-player.md): fetched once with the login of the user, where `personLinks()` of `entities.js` asks for one; and how somebody chooses, takes, cuts and removes one |
+| `tile-faces.js` | The large faces on the tiles of the scoreboard: by the shape of a tile beside the score, beside the name or above it, in the room that the score leaves |
+| `moment-faces.js` | The faces in the confetti of a great moment: where the game leaves the most room beside whoever it is about, so that nothing covers their name or the words of the win |
 | `voice-mic.js`, `voice-take.js` | A call that somebody speaks into the microphone there, and how its words are cut out of the room around them |
 | `direction.js`, `victories.js`, `desk.js` | [The show around the caller](#how-a-match-becomes-a-show): what sounds when and how a call is said then, how much of a victory there is, and the desk that plays it |
 | `house-rules.js` | The [house rules](#how-a-house-rule-holds) on the scoreboard and in the voice of the caller |
