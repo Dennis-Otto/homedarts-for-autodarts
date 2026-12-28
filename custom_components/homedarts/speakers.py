@@ -367,13 +367,18 @@ class Player:
             await self.act(SERVICE_PLAY_MEDIA, **data)
         except Exception as err:
             now = self.hass.loop.time()
-            if now - asked > _AT_ONCE and now - self.stopped > _JUST_STOPPED:
+            late = now - asked > _AT_ONCE and now - self.stopped > _JUST_STOPPED
+            # Whoever has the sound may play it all the same, and nobody wants to hear it twice.
+            if late or play.fetched:
                 raise
             _LOGGER.debug("%s refused a sound at first: %s", self.entity_id, err)
+            # Until then nothing sounds, so it can be taken back, see hush().
+            play.ordered = False
             await asyncio.sleep(_SECOND_TRY)
             # The next sound may have taken its place, now or before.
             if self.play is not play:
                 raise
+            play.ordered = True
             await self.act(SERVICE_PLAY_MEDIA, **data)
 
     async def _stop(self) -> None:

@@ -871,6 +871,39 @@ async def test_what_was_refused_is_not_said_after_the_next_call(hass, world):
     assert told[-1]["on"] is True
 
 
+@pytest.mark.parametrize("features", [PLAYS, STOPS, ANNOUNCES])
+async def test_a_speaker_that_has_the_sound_and_complains_says_it_once(
+    hass, world, features
+):
+    async def complains(call):
+        await world._do(call)
+        raise HomeAssistantError("Something else")
+
+    hass.services.async_register("media_player", "play_media", complains)
+    choose(world, world.add("kitchen", features))
+    told, _ = listens(world)
+    await play(world, "180")
+    await until(lambda: told[-1]["on"] is False)
+    assert len(world.of("play_media")) == len(world.sounds) == 1
+
+
+@pytest.mark.parametrize("features", [PLAYS, STOPS, ANNOUNCES])
+async def test_what_was_refused_can_be_taken_back(hass, world, features):
+    """Also from a player that can't stop: nothing sounds there yet."""
+    choose(world, world.add("kitchen", features))
+    told, _ = listens(world)
+    world.refuses = {"play_media"}
+    await play(world, "180")
+    await until(lambda: world.of("play_media"))
+    refused = world.board.players[0].play
+    await until(lambda: not refused.ordered)
+    world.refuses = set()
+    assert await world.board.async_hush() is True
+    await until(refused.task.done)
+    assert len(world.of("play_media")) == 1 and world.sounds == []
+    assert told[-1]["on"] is True
+
+
 # -- what goes wrong ----------------------------------------------------------------
 
 
