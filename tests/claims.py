@@ -618,8 +618,10 @@ MOMENTS: dict[str, Callable[[Case], bool]] = {
     "miss": lambda case: case.turn.beds == ["MISS"] * 3,
     "low": lambda case: case.turn.points <= 15,
     # Outside X01, only the takeout decides a leg: until then, it is a visit as any other.
+    # In the last round of X01, somebody else can win with it.
     "twenty_six": lambda case: (
-        breakfast(case.turn) and not (case.turn.x01 and case.turn.won)
+        breakfast(case.turn)
+        and not (case.turn.x01 and case.turn.won and not case.turn.by_rounds)
     ),
     "good": lambda case: case.turn.points > usual(case),
     "great": lambda case: case.turn.points >= 140,

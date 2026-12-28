@@ -29,7 +29,7 @@ from custom_components.homedarts.board import RADIUS_MM
 from custom_components.homedarts.bot import Bot
 from custom_components.homedarts.local_api import board_state
 
-from .claims import OPENINGS, SHOWS, THROWN, UNCHECKED, Case, languages, wrong
+from .claims import LINES, OPENINGS, SHOWS, THROWN, UNCHECKED, Case, languages, wrong
 from .local_helpers import BASE, entity_id, reads_say, record
 from .referee import (
     CRICKETS,
@@ -75,6 +75,19 @@ PARTIES = (
 )
 # Those that go on until somebody has done it, but for a last round.
 OPEN = ("killer", "round_the_world", "gotcha")
+# What somebody can set in the middle of a game that goes on with it: what it is, its
+# values, and the game that begins anew with it.
+SETTINGS: tuple[tuple[str, str, tuple[Any, ...], str | None], ...] = (
+    ("switch", "practice_personal_routes", (True, False), None),
+    ("switch", "practice_three_in_a_bed", (True, False), "wild_mouse"),
+    ("switch", "practice_bermuda_halve_on_miss", (True, False), "bermuda"),
+    ("number", "practice_count_up_rounds", (3, 6, 9), "count_up"),
+    ("number", "practice_gotcha_target", (201, 401), "gotcha"),
+    ("number", "practice_bot_delay", (1.5, 2.5), None),
+    ("select", "practice_golf_holes", ("9", "18"), "golf"),
+    ("select", "practice_round_the_world_order", ("ascending", "random"), PARTIES[7]),
+)
+SET = tuple(key for _, key, *_ in SETTINGS)
 # The bots by their level; the first one plays as well as the players do.
 BOTS = {
     "adaptive": 0,
@@ -248,6 +261,9 @@ class Evening:
         self.freezer, self.rng = freezer, rng
         # The chance of the integration itself: the bot, and the games that draw.
         self.luck = random.Random(rng.random())
+        # Who plays about with the settings, by dice of its own, and what is set so far.
+        self.tinker, self.chosen = random.Random(str(rng.getstate())), dict[Any, Any]()
+        self.unwanted = set[str]()
         self.generation, self.board_id, self.base = generation, board_id, base
         # Another board goes by the same clock.
         self.shared = shared
@@ -356,11 +372,14 @@ class Evening:
         listeners = self.coordinator._listeners
         for remove, (callback, context) in list(listeners.items()):
             entity = getattr(callback, "__self__", None)
-            if entity is not None and entity.translation_key not in READ:
+            if entity is not None and entity.translation_key not in (*READ, *SET):
                 listeners[remove] = (lambda: None, context)
 
     async def call(self, action: str, **data: Any) -> bool:
         """Runs an action as a card does; False when HomeDarts refuses it."""
+        if action in ("start_game", "start_tournament", "start_plan", "restore"):
+            # They bring settings of their own.
+            self.chosen.clear()
         try:
             await self.hass.services.async_call(
                 "homedarts",
@@ -1217,6 +1236,7 @@ class Evening:
                 return
             self.check_thrower(self.events[before:])
             self.check()
+            await self.fiddle()
             if rng.random() < 0.12 and not morning and not self.calm:
                 await self.mishap()
                 self.check()
@@ -1229,6 +1249,7 @@ class Evening:
             self.check()
         await self.end()
         self.check()
+        await self.fiddle()
         if rng.random() < 0.12 and not self.calm:
             await self.between()
             self.check()
@@ -1681,10 +1702,11 @@ class Evening:
         self.hear()
         self.tick(20)
         assert await self.hass.config_entries.async_setup(self.entry.entry_id)
+        # Before the caller has more to say.
+        after = json.loads(json.dumps(self.coordinator.games.stored()))
         self.seed()
         await self.settle()
         self.listen()
-        after = json.loads(json.dumps(self.coordinator.games.stored()))
         self.same_store(before, after)
         self.undo = []
 
@@ -1730,6 +1752,8 @@ class Evening:
         self.seed()
         self.listen()
         after = json.loads(json.dumps(self.coordinator.games.stored()))
+        # What nobody wants to hear stays so, whatever the backup says.
+        before["sayings"]["banned"] = sorted(self.unwanted)
         self.same_store(before, after)
         kept, self.session, self.highest = known
         self.table, self.drill, self.drills, self.ledger, self.cup, self.fixture = kept
@@ -1948,7 +1972,10 @@ class Evening:
         elif table is None:
             return
         elif table.winner is not None:
-            self.table = self.again(table)
+            self.table, self.undo = self.again(table), []
+            self.deal()
+            await self.throw_off()
+            return
         else:
             for seat in table.seats:
                 seat.forget_leg()
@@ -2024,7 +2051,8 @@ class Evening:
             blocking=True,
         )
         await self.settle()
-        self.undo = []
+        if value != ((rule == "out_mode" and table.next_out) or table.rules[rule]):
+            self.undo = []
         if rule == "out_mode":
             table.change_out_mode(value)
         elif table.rules[rule] != value:
@@ -2038,9 +2066,55 @@ class Evening:
         self.manual = not self.manual
         self.note(f"keypad {self.manual}")
         await self.turn("practice_manual_entry", self.manual)
-        self.undo = []
-        # After the last match, a tournament makes way with the first change of a setting.
-        self.loose = self.loose or self.resting
+        if self.resting:
+            # After the last match, a tournament makes way with the first change of a
+            # setting.
+            self.undo, self.loose = [], True
+
+    async def fiddle(self) -> None:
+        """Somebody sets something that the game at the board goes on with, also between
+        two darts. What can be undone stays so, and an undo leaves the setting."""
+        dice, game = self.tinker, self.table.game if self.table else None
+        if dice.random() < 0.93 or self.resting or self.slept or self.plan:
+            return
+        if dice.random() < 0.3:
+            saying = dice.choice(sorted(LINES))
+            self.note(f"nobody wants to hear {saying}")
+            self.unwanted.add(saying)
+            # As the scoreboard does it, for every board of the house.
+            for entry in self.hass.config_entries.async_loaded_entries("homedarts"):
+                board = entry.runtime_data.local
+                await board.async_set_sayings(banned={saying: True})
+        else:
+            domain, key, values, whose = dice.choice(SETTINGS)
+            if whose == game:
+                return
+            value = dice.choice(values)
+            self.note(f"{key} is {value}")
+            await self.set_to(domain, key, value)
+            self.chosen[domain, key] = value
+        self.check()
+
+    async def set_to(self, domain: str, key: str, value: Any) -> None:
+        """A setting of the board, as its entity takes it."""
+        if domain == "switch":
+            await self.turn(key, value)
+            return
+        name = "value" if domain == "number" else "option"
+        where = entity_id(self.hass, domain, key, self.board_id)
+        action = "set_value" if domain == "number" else "select_option"
+        what = {"entity_id": where, name: value}
+        await self.hass.services.async_call(domain, action, what, blocking=True)
+        await self.hass.async_block_till_done()
+
+    def check_settings(self) -> None:
+        """Whatever somebody has set stays so."""
+        for (domain, key), value in self.chosen.items():
+            shown = self.says(domain, key).state
+            found = float(shown) if domain == "number" else shown
+            wanted = {True: "on", False: "off"}[value] if domain == "switch" else value
+            if found != wanted:
+                self.differ(key, value, shown)
 
     # -- what the entities say ---------------------------------------------------------------
 
@@ -2051,6 +2125,7 @@ class Evening:
         """Everything the entities say, against the referee."""
         if self.listens:
             self.check_claims()
+        self.check_settings()
         self.check_session()
         self.check_board()
         if self.drill is not None:
@@ -2283,7 +2358,7 @@ class Evening:
         )
         least = 6 if form == "groups_knockout" else 3
         most = min(most, 6 if form == "round_robin" else 9)
-        names = rng.sample(NAMES, rng.randint(least, most))
+        names = rng.sample(NAMES, rng.randint(least, max(least, most)))
         game = rng.choice(("101", "101", "101", "101", "cricket", "cut_throat"))
         double_in, best_of = rng.random() < 0.2, rng.choice((0, 0, 2, 3, 4))
         setup: dict[str, Any] = {

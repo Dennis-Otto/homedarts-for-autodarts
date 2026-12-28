@@ -134,6 +134,12 @@ MATCH_RULES = ("double_out", "double_in", "bull_off", "bull_off_distance")
 # mode double, and their switches and the actions' fields for double or straight.
 X01_RULES = ("in_mode", "out_mode", "bull_mode", "max_rounds")
 MODE_ALIASES = {"double_in": "in_mode", "double_out": "out_mode"}
+# Everything else that players choose besides the names and the start scores, whether the
+# game at the board needs it or only another one does.
+CHOICES = (
+    *(*OPTIONS, *X01_RULES, *PARTY_RULES, "golf_holes", "count_up_rounds"),
+    *("legs_to_win", "sets_to_win", "draws", "bot_level", "bot_delay", "bot_invited"),
+)
 DEFAULT_RULES: dict[str, str | int] = {
     "in_mode": STRAIGHT,
     "out_mode": DOUBLE,
@@ -2557,6 +2563,23 @@ class PracticeGame:
         kept = {key: stored.pop(key) for key in ("profiles", "moments", "evening")}
         return {**copy.deepcopy(stored), **kept, **self.stored_visit()}
 
+    def being_played(self) -> tuple[object, ...]:
+        """The game at the board, as another setting may begin it anew or change the rules
+        that it goes on with."""
+        out = (self.out_mode, self.rule("out_mode")) if self.mode.uses_out_mode else ()
+        bull = (self.bull_off_distance,) if self.bulling else ()
+        seats = (self._name(index) for index in range(len(self.players)))
+        return self.serial, self.visit_id, self.played, *out, *bull, *seats
+
+    def choices(self) -> dict[str, Any]:
+        """The settings that players choose, as `stored` has them."""
+        return {
+            **{name: getattr(self, name) for name in CHOICES},
+            "names": list(self.names),
+            "starts": list(self.starts),
+            "rival": {"adapts": self.bot_adapts, **self.rival.stored()},
+        }
+
     def rewind(
         self,
         checkpoint: dict[str, Any],
@@ -2571,7 +2594,8 @@ class PracticeGame:
         booked, and what follows goes on after the last one that was told.
         """
         self.mode = GameMode(self)
-        # Whoever dressed a dart or chose a nickname since then keeps it.
+        # Whoever dressed a dart, chose a nickname or became somebody of Home Assistant's
+        # since then stays so.
         named = list(self.profiles.players.values())
         dresses, given = self.evening.dresses(), self.evening.given()
         nicknames, birthdays = self.nicknames.stored(), self.birthdays.stored()
@@ -2580,6 +2604,9 @@ class PracticeGame:
             self.profiles.dress(one.name, one.dart)
             self.profiles.call(one.name, one.nick)
             self.profiles.born(one.name, one.birthday)
+            self.profiles.unlink(one.name)
+            if one.person:
+                self.profiles.link(one.name, one.person)
         self.evening.dress_again(dresses, now)
         self.evening.give_again(given)
         self.nicknames.go_on(nicknames)

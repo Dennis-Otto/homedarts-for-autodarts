@@ -16,7 +16,7 @@ from __future__ import annotations
 import copy
 import random
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Protocol
@@ -82,6 +82,21 @@ RESULT_EVENTS = ("leg_won", "match_won", "match_drawn", "drill_finished")
 BOT_VISITS = 100
 # Options that start the match anew, see BoardGames.set_practice_option.
 NEW_MATCH_OPTIONS = ("double_in", "bull_off", "teams")
+
+
+def _carry(
+    stored: dict[str, Any], before: dict[str, Any], after: dict[str, Any]
+) -> None:
+    """What changed between two of PracticeGame.choices, also in the `stored` game; of a
+    list only the seats that changed, as the others can be somebody else's by then."""
+    for name, value in after.items():
+        if isinstance(value, dict):
+            _carry(stored[name], before[name], value)
+        elif name in ("names", "starts"):
+            seats = zip(stored[name], before[name], value, strict=True)
+            stored[name] = [kept if new == old else new for kept, old, new in seats]
+        elif value != before[name]:
+            stored[name] = value
 
 
 def _throw_positions(state: dict[str, Any]) -> list[tuple[float, float] | None] | None:
@@ -814,6 +829,20 @@ class BoardGames:
             "revision": self.revision,
         }
 
+    def adjust[Result](self, change: Callable[[], Result]) -> tuple[Result, bool]:
+        """Make the change of a setting: what it returns, and whether the game at the board
+        goes on as if nothing had happened. Then the visits before can still be undone, and
+        the setting stays as it is now, as they know of it as well."""
+        practice = self.practice
+        played, before = practice.being_played(), practice.choices()
+        result = change()
+        same = practice.being_played() == played
+        if same:
+            after = practice.choices()
+            for undo in self._undo:
+                _carry(undo.practice, before, after)
+        return result, same
+
     def changed(
         self, events: list[Event], now: datetime, *, keeps_undo: bool = False
     ) -> list[Event]:
@@ -821,7 +850,8 @@ class BoardGames:
         events it brings, with the personal bests they set. A change cannot
         be undone visit by visit, but keeps the visits before it where nobody at
         the board has changed the game: the next match of a tournament, see
-        _next_match, and another name of the bot, which made room for a player."""
+        _next_match, another name of the bot, which made room for a player, and a setting
+        that the game goes on with, see adjust."""
         recorded = self._recorded(events, now)
         idle = any(
             kind == "session_ended" and attributes.get("reason") == "idle"
@@ -1621,6 +1651,9 @@ class BoardGames:
         self._reports.rewind(checkpoint.reports)
         self.records.rewind(checkpoint.records)
         self.practice.rewind(checkpoint.practice, darts, checkpoint.positions, now)
+        if self.progress.enabled and not checkpoint.progress["enabled"]:
+            # Off back then: what came meanwhile stays quiet, see Progress.enable.
+            self.progress.enable(True, self.practice.profiles, now)
         self.manual.replay(darts, checkpoint.positions)
         undone = {
             **self.visit_counted(),
