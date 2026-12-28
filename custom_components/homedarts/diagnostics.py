@@ -35,6 +35,10 @@ TO_REDACT = {
     "team_name",
     "previous_name",
     "nickname",
+    # A voice is often called after whoever speaks.
+    "own_caller",
+    # Whose photo it is, and its token.
+    "photos",
     # The words of a house rule, which somebody wrote for their friends.
     "text",
     # Goes by the names of the players.
@@ -73,6 +77,7 @@ async def async_get_config_entry_diagnostics(
         "training_sessions": {
             "active": local.games.training.active,
             "auto_start": local.games.training.auto_start,
+            "counts": local.games.training.counts,
             "idle_minutes": local.games.training.idle_minutes,
             "stored_sessions": len(local.games.training.history),
         },

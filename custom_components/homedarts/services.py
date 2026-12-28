@@ -82,8 +82,20 @@ from .tournament import (
     RULES,
     TOURNAMENT_GAMES,
 )
-from .voice import Turn, gone, heard, passed, plain, refusal, spoken, undone, up_next
+from .voice import (
+    Turn,
+    brought_back,
+    gone,
+    heard,
+    passed,
+    plain,
+    refusal,
+    spoken,
+    undone,
+    up_next,
+)
 from .voice import dart as dart_said
+from .voice import deleted as deleted_said
 from .voice import name as voice_name
 from .voice import names as voice_names
 from .voice import visit as visit_said
@@ -114,6 +126,8 @@ SERVICE_WITHDRAW_PLAYER = "withdraw_player"
 SERVICE_JOIN_TOURNAMENT = "join_tournament"
 SERVICE_REMATCH = "rematch"
 SERVICE_CORRECT_DART = "correct_dart"
+SERVICE_REMOVE_DART = "remove_dart"
+SERVICE_BRING_BACK_DART = "bring_back_dart"
 SERVICE_THROW_DART = "throw_dart"
 SERVICE_ENTER_VISIT = "enter_visit"
 SERVICE_NEXT_PLAYER = "next_player"
@@ -192,6 +206,12 @@ CORRECT_DART_SCHEMA = vol.Schema(
         vol.Required("dart"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3)),
         vol.Optional("segment"): BED,
         **POSITION,
+    }
+)
+REMOVE_DART_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
+        vol.Optional("dart"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3)),
     }
 )
 # The player an entry is for, as a voice assistant names them: the action refuses
@@ -1051,6 +1071,22 @@ def async_setup_services(hass: HomeAssistant) -> None:
             return {done: False, "message": await refusal(hass, error)}
         return {done: True, "message": message} if call.return_response else None
 
+    async def remove_dart(call: ServiceCall) -> ServiceResponse:
+        async def act(answer: bool) -> str | None:
+            coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+            dart = await coordinator.async_remove_dart(call.data.get("dart"))
+            return await deleted_said(hass, dart) if answer else None
+
+        return await answered(call, "deleted", act)
+
+    async def bring_back_dart(call: ServiceCall) -> ServiceResponse:
+        async def act(answer: bool) -> str | None:
+            coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+            dart = await coordinator.async_bring_back_dart()
+            return await brought_back(hass, dart) if answer else None
+
+        return await answered(call, "brought_back", act)
+
     async def withdraw_player(call: ServiceCall) -> ServiceResponse:
         async def act(answer: bool) -> str | None:
             coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
@@ -1230,6 +1266,8 @@ def async_setup_services(hass: HomeAssistant) -> None:
         DOMAIN, SERVICE_CORRECT_DART, correct_dart, schema=CORRECT_DART_SCHEMA
     )
     for name, handler, schema in (
+        (SERVICE_REMOVE_DART, remove_dart, REMOVE_DART_SCHEMA),
+        (SERVICE_BRING_BACK_DART, bring_back_dart, BOARD_SCHEMA),
         (SERVICE_THROW_DART, throw_dart, THROW_DART_SCHEMA),
         (SERVICE_ENTER_VISIT, enter_visit, ENTER_VISIT_SCHEMA),
         (SERVICE_NEXT_PLAYER, next_player, BOARD_SCHEMA),

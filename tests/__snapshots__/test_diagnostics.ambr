@@ -141,6 +141,7 @@
             'hat': 'cap',
           }),
         ]),
+        'deleted': None,
         'double_in': False,
         'double_out': True,
         'draw': False,
@@ -162,6 +163,7 @@
           'sayings': dict({
             'cheek': 'nice',
             'children': False,
+            'closed': '',
             'often': 'sometimes',
           }),
         }),
@@ -334,6 +336,7 @@
         ]),
         'visit_from': 501,
         'visit_id': 5,
+        'waits_for': None,
         'weak_spot': None,
         'winner': None,
         'won': False,
@@ -472,6 +475,7 @@
     'training_sessions': dict({
       'active': True,
       'auto_start': True,
+      'counts': 'every_dart',
       'idle_minutes': 0,
       'stored_sessions': 0,
     }),
@@ -576,6 +580,7 @@
             'hat': 'cowboy',
           }),
         ]),
+        'deleted': None,
         'double_in': False,
         'double_out': True,
         'draw': False,
@@ -597,6 +602,7 @@
           'sayings': dict({
             'cheek': 'nice',
             'children': False,
+            'closed': '',
             'often': 'sometimes',
           }),
         }),
@@ -628,6 +634,7 @@
         'tension': 0,
         'undo': False,
         'visit_id': 1,
+        'waits_for': None,
         'weak_spot': None,
         'worth': None,
       }),
@@ -774,6 +781,7 @@
     'training_sessions': dict({
       'active': True,
       'auto_start': True,
+      'counts': 'every_dart',
       'idle_minutes': 0,
       'stored_sessions': 0,
     }),

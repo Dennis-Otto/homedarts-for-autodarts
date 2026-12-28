@@ -13,13 +13,16 @@ import { profileNames } from "./players.js";
 import { asSaying, sayingSounds, sayingWords, TONES } from "./sayings.js";
 import { sign } from "./signs.js";
 import { escapeHtml, fill, language, translate, voiceLanguage } from "./texts.js";
+import { RAGEBAIT, VoiceGap, WHY_CLOSED } from "./voice-gap.js";
 import { sampleContext, VOICE_CSS } from "./voice-picker.js";
 
 export const SAYINGS_FIELD_TYPE = "homedarts_sayings";
 export const SAYINGS_FIELD_ELEMENT = `ha-form-${SAYINGS_FIELD_TYPE}`;
 
 export const SAYINGS_OFTEN = ["off", "sometimes", "often", "always"];
-export const SAYINGS_CHEEK = ["nice", "cheeky", "unfiltered"];
+export const SAYINGS_CHEEK = ["nice", "cheeky", "unfiltered", RAGEBAIT];
+// What each level asks everybody in the room before it holds: its question, and the yes to it.
+const ASKS_FIRST = { unfiltered: ["sayings_sure", "sayings_sure_yes"], [RAGEBAIT]: ["sayings_ragebait_sure", "sayings_ragebait_yes"] };
 // Said in a sample where nobody has a profile, or only one.
 const [SOMEBODY, SOMEBODY_ELSE] = ["Alex", "Sam"];
 // And what stands in the other places.
@@ -58,13 +61,13 @@ export function sayingsElements(Base) {
       super();
       this.attachShadow({ mode: "open" });
       // The board that somebody chose here, what Home Assistant told of it, and the question before
-      // the caller swears.
+      // the caller swears, or puts everybody down: the level that it is about.
       this._board = null;
       this._told = null;
       this._asked = null;
       // Whether children played along when it told that.
       this._under = false;
-      this._sure = false;
+      this._sure = null;
       // The question before he forgets the evenings.
       this._forgets = false;
       this._error = "";
@@ -73,12 +76,15 @@ export function sayingsElements(Base) {
       // An answer that comes during the next tap waits for it.
       this._hand = new Hand();
       this._hand.watch(this.shadowRoot);
+      // What the voice of the card lacks for Ragebait.
+      this._gap = new VoiceGap(this._draw);
       this.shadowRoot.addEventListener("click", (event) => {
-        const { sample, level, sure, forget } = event.target.closest("button")?.dataset ?? {};
+        const { sample, level, sure, forget, gap } = event.target.closest("button")?.dataset ?? {};
         if (sample) this._sample(sample);
         if (level) this._sample(this._oneOf(level));
-        if (sure === "yes") this._keep({ cheek: "unfiltered" });
-        if (sure) this._sure = false;
+        if (gap) this._gap.record();
+        if (sure === "yes") this._keep({ cheek: this._sure });
+        if (sure) this._sure = null;
         if (forget === "yes") this._forget();
         if (forget) this._forgets = forget === "ask";
         if (sure || forget) this._draw();
@@ -90,6 +96,8 @@ export function sayingsElements(Base) {
       const first = !this._hass;
       this._hass = hass;
       if (first || this._nice !== this._under) this._load();
+      else if (this._closed !== this._shut) this._draw();
+      this._follow();
     }
 
     // What else the form knows: the board and the voice of the card, where it has them.
@@ -102,6 +110,14 @@ export function sayingsElements(Base) {
       this._load();
     }
 
+    disconnectedCallback() {
+      this._gap.leave();
+    }
+
+    _follow() {
+      if (this._hass && this.isConnected) this._gap.follow(this._hass, voicePackName(this._context?.pack), this._household);
+    }
+
     _t(key, values = {}) {
       return fill(translate(this._hass, key), values);
     }
@@ -110,14 +126,24 @@ export function sayingsElements(Base) {
       return this._board ?? this._context?.device ?? boardsOf(this._hass)[0]?.id ?? null;
     }
 
+    get _household() {
+      const [practice] = entityIndex(this._hass, this._device)["sensor.practice_remaining"] ?? [];
+      return this._hass.states[practice]?.attributes.household ?? {};
+    }
+
     // Whether children play along: by the lock below, or by the mood of the evening.
     get _nice() {
-      const [practice] = entityIndex(this._hass, this._device)["sensor.practice_remaining"] ?? [];
-      const { mood, sayings } = this._hass.states[practice]?.attributes.household ?? {};
+      const { mood, sayings } = this._household;
       return mood === "children" || sayings?.children === true;
     }
 
+    // Why nobody can choose Ragebait right now, "" while everybody can. An integration of before it says nothing.
+    get _closed() {
+      return this._household.sayings?.closed;
+    }
+
     async _load() {
+      this._follow();
       if (!this._hass || !this.isConnected) return;
       const [device, lang] = [this._device, language(this._hass)];
       const asked = [device, voicePackName(this._context?.pack)].join();
@@ -180,8 +206,9 @@ export function sayingsElements(Base) {
       if (name === "unreported") this._keep({ unreported: { [value]: checked } });
       if (name === "saying") this._keep({ banned: { [value]: !checked } });
       if (name !== "cheek") return;
-      // Nobody hears swearing by a slip of the finger.
-      this._sure = value === "unfiltered";
+      // Nobody hears swearing by a slip of the finger. The way down asks nothing.
+      const [wanted, now] = [value, this._told.settings.cheek].map((level) => SAYINGS_CHEEK.indexOf(level));
+      this._sure = wanted > now && value in ASKS_FIRST ? value : null;
       if (this._sure) this._draw();
       else this._keep({ cheek: value });
     }
@@ -235,6 +262,7 @@ export function sayingsElements(Base) {
       if (this._hand.waits(this._draw)) return;
       const boards = boardsOf(this._hass);
       const chosen = this._device;
+      this._shut = this._closed;
       const choice =
         boards.length > 1 && !this._context?.device
           ? `<div class="part"><h4>${escapeHtml(this._t("sayings_board"))}</h4><select name="board" aria-label="${escapeHtml(this._t("sayings_board"))}">${boards
@@ -281,29 +309,46 @@ export function sayingsElements(Base) {
       return `<p>${t("sayings_evenings", { count: evenings })}</p>${tells}${silent}${without("unreported", unreported)}${this._hass.user?.is_admin && evenings ? forget : ""}`;
     }
 
+    // The question of a level, while it can still be chosen.
+    _sureHtml(asks, t) {
+      if (!asks) return "";
+      const [question, yes] = ASKS_FIRST[asks];
+      return (
+        `<div class="box" role="alert"><p>${t(question)}</p><div class="row"><button type="button" data-sure="yes" data-key="yes" class="main">${t(yes)}</button>` +
+        `<button type="button" data-sure="no" data-key="no">${t("sayings_sure_no")}</button></div></div>`
+      );
+    }
+
+    // What the voice still has to record, with one tap for it.
+    _gapHtml() {
+      const { words, tap, error } = this._gap.says() ?? {};
+      if (!words && !error) return "";
+      const button = tap && `<div class="row"><button type="button" class="main" data-gap="record" data-key="gap">${escapeHtml(tap)}</button></div>`;
+      return `<div class="box">${words && `<p>${escapeHtml(words)}</p>`}${button}${error && `<p class="error" role="alert">${escapeHtml(error)}</p>`}</div>`;
+    }
+
     _settingsHtml({ settings, sayings, nice: told, more: left = 0 }) {
       const { often, cheek, children, spared } = settings;
       const nice = children || told || this._nice;
+      const closed = this._closed;
+      const offered = SAYINGS_CHEEK.filter((level) => level !== RAGEBAIT || closed !== undefined);
+      const asks = nice || (closed && this._sure === RAGEBAIT) ? null : this._sure;
       const t = (key, values) => escapeHtml(this._t(key, values));
       const part = (title, inside) => `<div class="part" role="group" aria-label="${title}"><h4>${title}</h4>${inside}</div>`;
       const oftenHtml = SAYINGS_OFTEN.map((value) => this._option("radio", "often", value, value === often, t(`sayings_${value}`))).join("");
-      const chosen = this._sure ? "unfiltered" : cheek;
-      const level = nice ? "nice" : chosen;
-      const cheekHtml = SAYINGS_CHEEK.map((value) => {
-        const [hint, words] = [this._t(`sayings_${value}_hint`), t(`sayings_${value}`)];
-        const option = this._option("radio", "cheek", value, value === level, words, { hint, disabled: nice && value !== "nice" });
-        // Nobody hears swearing before the question about it was answered.
-        const heard = nice ? value === "nice" : value !== "unfiltered" || cheek === value;
+      const level = nice ? "nice" : (asks ?? cheek);
+      const cheekHtml = offered.map((value) => {
+        const shut = value === RAGEBAIT && closed;
+        const [hint, words] = [this._t(shut ? WHY_CLOSED[closed] : `sayings_${value}_hint`), t(`sayings_${value}`)];
+        const option = this._option("radio", "cheek", value, value === level, words, { hint, disabled: Boolean(shut) || (nice && value !== "nice") });
+        // Nobody hears swearing before the question about it was answered, and no Ragebait while it is closed.
+        const heard = nice ? value === "nice" : !shut && (!(value in ASKS_FIRST) || this._levels(cheek, nice).includes(value));
         const some = heard && sayings.some((saying) => saying.cheek === value && !settings.banned.includes(saying.id));
         const sample = some
           ? `<button type="button" data-level="${value}" data-key="level ${value}" aria-label="${t("sayings_listen", { words: this._t(`sayings_${value}`) })}">${sign("play")}</button>`
           : "";
         return `<div class="level">${option}${sample}</div>`;
       }).join("");
-      const sure = this._sure && !nice
-        ? `<div class="box" role="alert"><p>${t("sayings_sure")}</p><div class="row"><button type="button" data-sure="yes" data-key="yes" class="main">${t("sayings_sure_yes")}</button>` +
-          `<button type="button" data-sure="no" data-key="no">${t("sayings_sure_no")}</button></div></div>`
-        : "";
       const childrenHtml = this._option("checkbox", "children", "on", children, t("sayings_children"), { hint: this._t("sayings_children_hint") });
       const tonight = nice && !children ? `<p>${t("sayings_tonight")}</p>` : "";
       const known = profileNames(this._hass);
@@ -311,12 +356,12 @@ export function sayingsElements(Base) {
       const sparedHtml = players.map((name) => this._option("checkbox", "spared", name, spared.includes(name), escapeHtml(name))).join("");
       const levels = this._levels(cheek, nice);
       const listed = sayings.filter((saying) => levels.includes(saying.cheek));
-      const names = SAYINGS_CHEEK.slice(levels.length).map((value) => this._t(`sayings_${value}`));
+      const names = offered.slice(levels.length).map((value) => this._t(`sayings_${value}`));
       const more = names.length ? `<p>${t("sayings_more", { count: left + sayings.length - listed.length, levels: names.join(", ") })}</p>` : "";
       return (
         (this._mute ? `<p class="box">${t("sayings_mute")}</p>` : "") +
         part(t("sayings_often_title"), `<div class="row">${oftenHtml}</div>`) +
-        part(t("sayings_cheek_title"), cheekHtml + tonight + sure + childrenHtml) +
+        part(t("sayings_cheek_title"), cheekHtml + tonight + this._sureHtml(asks, t) + this._gapHtml() + childrenHtml) +
         (players.length ? part(t("sayings_spared"), `<div class="row">${sparedHtml}</div>`) : "") +
         // Until Home Assistant restarts after an update, the integration is the one before.
         (settings.memory ? part(t("sayings_memory"), this._memoryHtml(this._told, known, t)) : "") +

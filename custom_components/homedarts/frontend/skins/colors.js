@@ -25,6 +25,13 @@ function leavesHome(value) {
   return addresses.some((address) => new URL(address, window.location.href).origin !== window.location.origin);
 }
 
+// The same for the address of a file: whether it lies neither beside the skin, which came from `from`, nor in this Home
+// Assistant, nor in the code itself.
+export function isElsewhere(address, from = window.location.href) {
+  const { protocol, origin } = new URL(address, window.location.href);
+  return !["data:", "blob:"].includes(protocol) && ![window.location.origin, new URL(from).origin].includes(origin);
+}
+
 // `color` takes a color of CSS and nothing that hides in one, and reads the name of a color of
 // the theme, such as red, as that. Here red is red.
 function plainColor(value, color) {

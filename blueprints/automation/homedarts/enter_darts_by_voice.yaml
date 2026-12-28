@@ -8,14 +8,17 @@ blueprint:
     "Checkout mit 2 Darts", a single dart, such as "Triple 20", "Doppel 16",
     "Doble 16", "Bull" or "miss", the next player, such as "next player",
     "Nächster Spieler", "Siguiente jugador", "Joueur suivant" or "Volgende
-    speler", and "undo", "Rückgängig", "Deshacer", "Annule la dernière volée"
-    or "Ongedaan maken". Assist answers in the words of the scoreboard's
+    speler", "undo", "Rückgängig", "Deshacer", "Annule la dernière volée" or
+    "Ongedaan maken", and a dart that does not count, such as "delete the last
+    dart", "Dart löschen", "Borra el último dardo", "Supprime la dernière
+    fléchette" or "Verwijder de laatste dart". Assist answers in the words of the scoreboard's
     caller, in the language of Home Assistant: what the visit scored and left
     and who throws next, the bed of a dart, or why it was refused.
 
 
     It needs Practice manual entry, which a dartboard without Autodarts has on
-    always. The score and the checkout take an X01 leg; the darts take every
+    always; only the next player, undo and deleting a dart go without it. The
+    score and the checkout take an X01 leg; the darts take every
     game. A named player is checked: "Sam hat 100" while Alex is at the board
     is refused, so a misheard visit never goes to the wrong player. A score
     alone, such as "140", is the score of a visit, not a dart.
@@ -139,6 +142,20 @@ blueprint:
       selector:
         text:
           multiple: true
+    remove_sentences:
+      name: Delete a dart
+      description: >-
+        Sentences that delete the last dart of the visit, such as one that
+        somebody threw before their turn.
+      default:
+        - "([Den] [letzten] Dart löschen|(Lösche|Lösch) den [letzten] Dart)"
+        - "(delete|remove) [the] [last] dart"
+        - "(borra|elimina) el [último] dardo"
+        - "(supprime|supprimez|supprimer) la [dernière] fléchette"
+        - "(verwijder|wis) de [laatste] dart"
+      selector:
+        text:
+          multiple: true
     board:
       name: Board
       description: The Autodarts board to enter the darts on. Needed only with more than one board.
@@ -165,6 +182,9 @@ triggers:
   - trigger: conversation
     id: undo
     command: !input undo_sentences
+  - trigger: conversation
+    id: remove
+    command: !input remove_sentences
 
 variables:
   board: !input board
@@ -219,6 +239,12 @@ actions:
       - conditions: "{{ trigger.id == 'next' }}"
         sequence:
           - action: homedarts.next_player
+            data: "{{ target }}"
+            response_variable: result
+          - set_conversation_response: "{{ result.message }}"
+      - conditions: "{{ trigger.id == 'remove' }}"
+        sequence:
+          - action: homedarts.remove_dart
             data: "{{ target }}"
             response_variable: result
           - set_conversation_response: "{{ result.message }}"

@@ -100,7 +100,7 @@ Training sessions are computed in Home Assistant from what the board detects. Th
 - **Statistics.** The totals are sensors of the state class *total* whose `last_reset` is the start of the session. Home Assistant's long-term statistics sum them per session, and a correction or an undone visit may lower them.
 - **Storage.** The session, its settings, the visit on the board, the last 20 sessions and the last 10 visits are saved in Home Assistant's `.storage` folder at most every five seconds, at once when a session starts or ends, and on shutdown. They are deleted together with the integration.
 
-Sessions do not know players or games. A running session counts every detected dart, whether you play X01, Cricket or just practice.
+Sessions do not know players or games. A running session counts every detected dart, whether you play X01, Cricket or just practice, unless [*What counts*](entities.md#what-counts) is on *Only games in HomeDarts*. Then the integration decides for each dart in the moment in which it lands: one outside a game counts for nothing, also when a game begins before the darts are pulled, and a visit counts with the others alone. A session never changes that, whoever starts it.
 
 ## Practice game
 
@@ -142,6 +142,12 @@ Setup darts go at singles, triples and the outer bull, never at a double; the tr
 
 - **The visit as Home Assistant knows it.** The practice game and the training session follow the board's darts together with the corrections, the darts entered by hand and the bot's darts, in the order they came: a dart entered after the board's second dart is the third dart of the visit.
 - **Corrections** apply to darts of the current visit. A corrected dart counts in its new bed everywhere: remaining score, bust and win, Cricket marks, the statistics and the visit sensor. The board keeps its reading; when it corrects the dart itself later, its new reading counts again, and a correction back to the board's reading removes the correction. A dart corrected into another bed leaves the board's position behind, as the board misread the spot too: it has no position, like a dart entered by hand, unless the correction gives the spot where it is, from which the bed follows. The bot's darts cannot be corrected. A correction counts for the detection's correction rate like one made on the board.
+- **A deleted dart** belongs to no visit, so nothing counts it: neither the game, the training session, the day, the records nor the correction rate.
+    - The integration knows it by its place among the darts in the board, not by its bed: the other darts keep their order, and a deleted dart that the cameras read as another bed later stays deleted. In the board, it counts for nobody until it is pulled.
+    - A visit with a deleted dart is open while more can be thrown in it: fewer than three darts, no bust, and the leg not decided. A takeout, of the deleted dart alone or of all of them, does not end an open visit: the pulled darts stay in it. It ends with the takeout after its last dart, with *Next player*, a stopped detection or another game. With all of its darts deleted, a takeout books nothing, and *Next player* is a pass.
+    - With *Next player* after such a takeout, a dart that is deleted and still in the board is the first one of the next player, as it was thrown too early.
+    - The deleted dart comes back at its old place, the last one deleted first, until the visit ends.
+    - Once every dart of the current visit is deleted, the visit before it can be undone, although the darts are still in the board. There they stay nobody's.
 - **Darts entered by hand** need *Practice manual entry* and a visit with fewer than three darts. They count like detected darts, for the game, the training session, the daily darts and the records, but not for the correction rate. Without a position, they measure nothing in a bull-off by distance and count as outer singles in Golf. While the detection does not run, or the board PC has been off since Home Assistant started, the darts entered make the visit on their own; stopping the detection ends a visit, as always.
 - **Next player** ends the visit like a takeout.
     - Darts still in the board stay out of every visit until they are pulled, also when they are pulled in any order; new darts beside them count for the next player.
@@ -151,7 +157,7 @@ Setup darts go at singles, triples and the outer bull, never at a double; the tr
     - **The game:** The game returns to where it was before that visit was booked, including legs, sets, the leg history, the player profiles and the match history; the visit's darts leave the session totals, the hits, the highest visit and the recent visits, and become the current visit again.
     - **Progress, report and calendar:** The [progress](#player-progress) of the players at the board with its achievements, the [weekly report](#weekly-report) and the [training calendar](#training-calendar-and-exports) return as well, so the visit counts once when it is booked again; a weekly report that was announced in between stays as it was.
     - **Personal bests and events:** The personal bests return to the values before the visit, too, while its darts stay darts of the day, of the streak and of the daily goal. The day counts as it did at the end of that visit, so the darts of the visits after it, which a further undo took away, count no more. What the visit announced stays announced.
-    - **When it works:** The last ten visits can be undone, one after the other, while no dart of the next visit has landed and neither the game, its settings, nor the training session changed since. The darts of a visit that came back are the current visit: the next undo takes them away and brings back the visit before, and a dart thrown to them ends the way back. A visit that ended a step of a training plan stays; a visit that decided a tournament match can be undone, with its result, until the first dart of the next match at the board, unless something else changed in the tournament, and a restart forgets it.
+    - **When it works:** The last ten visits can be undone, one after the other, while the next visit has no dart, or none that is not deleted, and neither the game, its settings, nor the training session changed since. The darts of a visit that came back are the current visit: the next undo takes them away and brings back the visit before, and a dart thrown to them ends the way back. A visit that ended a step of a training plan stays; a visit that decided a tournament match can be undone, with its result, until the first dart of the next match at the board, unless something else changed in the tournament, and a restart forgets it.
 - **A restart of Home Assistant in the middle of a visit** keeps the visit, with its corrections and the darts entered by hand or thrown by the bot, also at a dartboard without Autodarts. The first answer of the board tells how it went on, as after a [gap in the connection](#connection-behavior): while the darts are still on the board, the visit goes on, together with those that landed meanwhile; otherwise it ended, and its darts are booked. Darts that landed on an empty board during the restart count when the last dart was at most ten minutes before it. The visit to undo is not kept.
 - **What happened during the restart** is announced once the automations run: a visit whose darts were pulled, and a session that ended after its idle time.
 
@@ -245,7 +251,7 @@ When a match of several players ends, the practice game sums it up for every pla
 
 The weekly report counts what the board detects, like the darts of the day, and follows these rules:
 
-- **Every dart counts.** Darts count in a session or not, in a game or not. The 3-dart average covers every completed visit of the week, also merged visits after a missed takeout; the highest visit and the 180s count visits of up to three darts.
+- **Every dart counts.** Darts count in a session or not, in a game or not, unless you let [only games in HomeDarts](entities.md#what-counts) count. The 3-dart average covers every completed visit of the week, also merged visits after a missed takeout; the highest visit and the 180s count visits of up to three darts.
 - **Training time** is the time from one dart to the next. A pause of more than five minutes between two darts does not count, so a break between two sessions is not training.
 - **Sessions** count when they end: a session that runs over the end of the week counts for the next one.
 - **Checkout rate** follows the X01 practice legs booked in the week: legs checked out per dart thrown at a double, like *Practice checkout rate*.
@@ -357,6 +363,7 @@ The camera entities relay the live stream of Board Manager 2 to at most two view
 - **Exports** contain player names. The action writes them only on request; files in `www` are served at `/local/` without a login, see [exports](#training-calendar-and-exports).
 - **Highlight photos** and clips show the room and the players. By default they stay in the gallery in your media folder, which needs a login, and the gallery reads nothing else; in a folder of `www` you choose, they are served at `/local/` without a login, under names with a random part, see [the action](entities.md#save-a-highlight-photo-homedartssave_highlight).
 - **Persons:** a player linked to a person keeps only the entity ID of the person; the card reads the picture and whether the person is home from Home Assistant.
+- **[Photos of players](scoreboard.md#a-photo-of-a-player)** stay in Home Assistant, in a store of the house. Only a signed-in page gets them, and the server draws each one anew, without the place and the time that are hidden in many photos.
 - **The caller of the scoreboard** speaks with the voice of the browser on the screen at the board. Which voice that is depends on the browser and the operating system: the voices of the operating system work offline, while some browsers offer online voices that send the text of the calls to their provider. Choose an offline voice in the settings of the device if that matters to you.
 
 ### Stored data
@@ -369,6 +376,7 @@ Everything the integration keeps lives in Home Assistant's `.storage` folder, ne
 | `homedarts.<entry>.report` | The running week and the last weekly report |
 | `homedarts.<entry>.journal` | The sessions and matches of the training calendar, 365 days, at most 3,000 of each |
 | `homedarts.broadcasts` | The [reports of the last five evenings](scoreboard.md#the-evening-as-a-sports-report) of each board, 30 days, and whether children were there; in no backup of a board, and gone with it. Their sounds are in `homedarts/broadcasts` of the media folder, and go with them |
+| `homedarts.photos` | The [photos of the players](scoreboard.md#a-photo-of-a-player) of all boards, by the name, at most 200; the backup of a board has those of its players, and the last board takes them along |
 
 In detail:
 

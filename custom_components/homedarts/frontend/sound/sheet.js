@@ -34,7 +34,7 @@ function spokenBy(pack) {
 
 export class SoundSheet {
   constructor(card, tools) {
-    Object.assign(this, { card, tools, page: "home", everywhere: true, sure: false, error: "", registry: null, fields: {}, missed: {}, asked: null, rows: [], focused: "", spot: null, top: 0, pending: {}, waiting: 0, told: "" });
+    Object.assign(this, { card, tools, page: "home", everywhere: true, sure: false, asks: false, error: "", registry: null, fields: {}, missed: {}, asked: null, rows: [], focused: "", spot: null, top: 0, pending: {}, waiting: 0, told: "" });
     this.rules = new RuleBook(this);
     this.host = document.createElement("div");
     this.host.className = "sound-host";
@@ -61,6 +61,8 @@ export class SoundSheet {
     });
     this.dialog.addEventListener("close", () => !this.away && this.end());
     window.addEventListener("homedarts-sound", this.draw);
+    // What the voice lacks for Ragebait stands on the first page.
+    this.gap = new tools.VoiceGap(() => this.page === "home" && this.draw());
     if (tools.wears(card._config)) this.seek();
     this.stand();
   }
@@ -142,12 +144,16 @@ export class SoundSheet {
 
   // What somebody hears now: whose voice, how it teases and how often, also through the mood.
   playing() {
-    const { mood, sayings: { often = "off", cheek = "nice", children } = {} } = this.household;
+    const { mood, sayings: { often = "off", cheek = "nice", children, closed } = {} } = this.household;
+    const { RAGEBAIT } = this.tools;
+    const rages = mood === RAGEBAIT;
     // The voice of a browser is none that a speaker has.
     const voice = this.aloud && !this.recorded ? [] : [this.voiceName()];
-    if (mood === "calm" || often === "off" || this.card._config.call_sayings === false) return [...voice, this.t("sound_calls")].join(" · ");
-    const kind = children || mood === "children" ? "nice" : cheek;
-    return [...voice, this.t(`sayings_${kind}`), this.t(`sayings_${mood === "party" ? "always" : often}`)].join(" · ");
+    if (mood === "calm" || (often === "off" && !rages) || this.card._config.call_sayings === false) return [...voice, this.t("sound_calls")].join(" · ");
+    const wished = rages ? mood : cheek;
+    // It rests while somebody plays who hears nice things only, and the others hear nobody swear then.
+    const kind = children || mood === "children" ? "nice" : wished === RAGEBAIT && closed ? "cheeky" : wished;
+    return [...voice, this.t(`sayings_${kind}`), this.t(`sayings_${rages || mood === "party" ? "always" : often}`)].join(" · ");
   }
 
   get volume() {
@@ -225,6 +231,10 @@ export class SoundSheet {
   momentsWords() {
     const words = this.t(`moments_${this.lasting().moments}`);
     return this.lasting().moments === "off" ? words : `${this.t("moments")}: ${words}`;
+  }
+
+  lookWords() {
+    return `${this.lookName()} · ${this.t("details")}: ${this.t(`details_${this.lasting().details}`)}`;
   }
 
   lookName() {
@@ -354,6 +364,7 @@ export class SoundSheet {
     }
     const root = this.host.shadowRoot;
     const { household, spot } = this;
+    if (this.page === "home") this.gap.follow(this.card._hass, this.recorded, household);
     const told = JSON.stringify(household);
     // The board has told what was chosen, or what somebody chose since.
     if (!this.waiting && told !== this.told) this.pending = {};
@@ -398,7 +409,7 @@ export class SoundSheet {
 
   open(page) {
     this.card._hand.ends();
-    const names = page === "look" ? ["skin", `skin_${this.lasting(false).skin}`] : (PAGE_OPTIONS[page] ?? []);
+    const names = page === "look" ? [...PAGE_OPTIONS.look, `skin_${this.lasting(false).skin}`] : (PAGE_OPTIONS[page] ?? []);
     const own = names.some((name) => name in this.here);
     const focused = page === "home" ? `open ${this.page}` : "back";
     Object.assign(this, { page, everywhere: !own, sure: false, error: "", focused });
@@ -423,6 +434,7 @@ export class SoundSheet {
     // The way back from a sample has none: the button that began it has the keyboard again.
     if (key) this.focused = key;
     if (what !== "reset") this.sure = false;
+    this.asks = false;
     this[`do_${what}`](value);
   }
 
@@ -492,8 +504,22 @@ export class SoundSheet {
     this.draw();
   }
 
+  // Nobody is put down by a slip of the finger: everybody in the room is asked first.
   do_mood(mood) {
-    this.keep({ mood });
+    this.asks = mood === this.tools.RAGEBAIT && this.household.mood !== mood;
+    if (this.asks) this.draw();
+    else this.keep({ mood });
+  }
+
+  // The answer to that, or the tap that has the voice record what it lacks.
+  do_ragebait(answer) {
+    if (answer === "record") {
+      this.gap.record();
+      return;
+    }
+    this.focused = `mood ${this.tools.RAGEBAIT}`;
+    if (answer === "yes") this.keep({ mood: this.tools.RAGEBAIT });
+    this.draw();
   }
 
   // The board first: where it takes nothing back, this screen keeps its own choices too.
@@ -664,6 +690,7 @@ export class SoundSheet {
   end() {
     clearTimeout(this.hearing);
     this.rules.leaves();
+    this.gap.leave();
     window.removeEventListener("homedarts-sound", this.draw);
     this.registry?.watchers.delete(this.draw);
     this.host.remove();

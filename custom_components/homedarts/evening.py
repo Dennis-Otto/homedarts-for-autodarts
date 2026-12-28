@@ -154,6 +154,8 @@ class Share(Kept):
     # What a prize is given for, by its name, see ceremony.py: how often, how many darts, or
     # the most points.
     did: dict[str, int] = field(default_factory=dict)
+    # The darts since the last triple.
+    dry: int = 0
 
     @classmethod
     def restored(cls, saved: object) -> Self:
@@ -193,6 +195,7 @@ class Share(Kept):
         self.teased = other.teased
         self.last, self.kind = other.last, other.kind
         self.mocked, self.pace = other.mocked, other.pace or self.pace
+        self.dry = other.dry
         self.does(other.did)
 
 

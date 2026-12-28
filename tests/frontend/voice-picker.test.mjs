@@ -2038,13 +2038,19 @@ const GONE = { folder: ".russ-bray.deleted-1798365600", pack: "russ-bray", size:
 const lines = (element) => $$(element, ".box strong, .box p").map(({ textContent }) => textContent);
 const deleting = (asked) => asked.filter(({ type }) => type === "homedarts/delete_voice_pack").map(({ type, language, ...what }) => [language, what]);
 
+test("whoever has a voice here reads that each player can have another one", async () => {
+  const hint = /Each player can have another one of these voices/;
+  assert.match((await picker({ packs: SIZED })).element.shadowRoot.textContent, hint);
+  assert.doesNotMatch((await picker({ packs: [] })).element.shadowRoot.textContent, hint);
+});
+
 test("whoever deletes a voice hears first what goes with it and where it speaks", async () => {
   const { element, press, button, told, asked } = await picker({ data: "russ-bray", packs: SIZED });
   assert.deepEqual(
     rows(element).map(([, hint]) => hint.split(". ").at(-1)),
     ["Sounds different on every device, and like a robot on many", "48 MB", "0.1 MB"],
   );
-  told.used = { dashboards: ["Darts", "/lovelace"], boards: ["Cellar", "Garage"], automations: ["Caller <b>"], records: [] };
+  told.used = { dashboards: ["Darts", "/lovelace"], boards: ["Cellar", "Garage"], players: ["Lea", "Sam"], automations: ["Caller <b>"], records: [] };
   assert.equal(button("Delete russ-bray"), undefined);
   await press("More on russ-bray");
   await press("Delete russ-bray");
@@ -2054,6 +2060,7 @@ test("whoever deletes a voice hears first what goes with it and where it speaks"
     "HomeDarts didn't record these files, so it can't make them again.",
     "On these dashboards, the browser's voice speaks then: Darts, /lovelace",
     "“Sound & show” has it for all screens of these boards, where the browser's voice speaks then: Cellar, Garage",
+    "These players chose it for their throws, where the host speaks then: Lea, Sam",
     "These automations and scripts go on without its sounds: Caller <b>",
     "You can bring it back here for 30 days. After that, it is gone for good.",
   ]);

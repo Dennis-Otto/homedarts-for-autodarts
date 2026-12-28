@@ -17,10 +17,12 @@ import {
 } from "./texts.js";
 import { GOLD, label, STATUS_COLORS } from "./board.js";
 import {
+  arrived,
   bySeat,
   cleanName,
   dartKey,
   dartPoints,
+  deletedDart,
   detectionRunning,
   ERROR_STATUSES,
   nameKey,
@@ -28,6 +30,7 @@ import {
   SCOREBOARD_KEYS,
   usable,
   visitThrows,
+  waitsFor,
 } from "./entities.js";
 import {
   AWAKE_HINT,
@@ -48,7 +51,7 @@ import {
   withFocus,
 } from "./page.js";
 import { BASE_CSS, DIALOG_CSS, EDIT_ICON, OWN_COLOURS_CSS, PAD_CSS, UNDO_CUE } from "./styles.js";
-import { recentVisits } from "./training.js";
+import { hitLabel, recentVisits } from "./training.js";
 import {
   bullOffDart,
   bullOffLast,
@@ -65,6 +68,7 @@ import {
   worthText,
   worthView,
 } from "./games.js";
+import { photoWish } from "./photo-field.js";
 import { offeredPlan, planButtons, planOfferHtml, planResultHtml, planResultWords } from "./plans.js";
 import { scoreboardHtml } from "./game-panels.js";
 import { sign } from "./signs.js";
@@ -88,6 +92,10 @@ import {
 import { askBotName, botShown, lineupKey, rollDie, rolled } from "./bot-picker.js";
 import { optionSaid } from "./lobby-options.js";
 import { askBirthday } from "./birthday-field.js";
+import { askOwnCaller } from "./own-caller-field.js";
+import { FACES_CSS } from "./tile-faces.js";
+import { momentFaces } from "./moment-faces.js";
+import { LARGE_DETAILS_CSS, widerBy } from "./details.js";
 import { askNicknames, closeNickname, guestsOf, NICK_CSS, openNickname, quoted, sameSeats, seatsKey } from "./nicknames.js";
 import {
   lastChoice,
@@ -97,6 +105,7 @@ import {
   lobbyChoice,
   lobbyGames,
   lobbyHas,
+  goOnHtml,
   LINEUP_DRAWS,
   lobbyHints,
   lobbyHtml,
@@ -115,12 +124,13 @@ import {
   startGameData,
   whoBegins,
 } from "./lobby.js";
+import { gameMenuHtml } from "./game-menu.js";
 import { drawPictures, GAME_PICTURES_CSS, gamePicture } from "./game-pictures.js";
 import { botAtBoard, padHtml } from "./keypad.js";
 import { idlePanels } from "./idle.js";
 import { loadLooks, LOOK_WAIT, lookAhead, looksSoon, wears } from "./looks.js";
 import { askDarts, closeDresser, DART_CSS, dressButton, keepDart, openDresser } from "./dresser.js";
-import { callerState, celebrationHtml, celebrationOf, factsOf } from "./caller.js";
+import { callerState, celebrationHtml, celebrationOf, factsOf, honouredBy } from "./caller.js";
 import { holdScreen } from "./awake.js";
 import { wakeCaller } from "./caller-voice.js";
 import { CALLER_CSS, CardCaller } from "./card-caller.js";
@@ -291,6 +301,28 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     border-radius: 2px; background: var(--c); opacity: 0;
     animation: moment-confetti 2.5s var(--d) cubic-bezier(.15, .75, .35, 1) forwards;
   }
+  /* Whose moment it is, large beside their name and their score, see moment-faces.js. */
+  .moment .faces {
+    position: absolute; display: flex; justify-content: center; align-items: center; border-radius: 16px; opacity: 0;
+    animation: moment-place 2.8s ease-out forwards;
+  }
+  /* A win is over the tiles of the others: they rest behind it. After a 180, the game goes on, and their scores count. */
+  .moment:is(.leg, .match) .faces {
+    --ad-card-fill: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+    background: var(--ad-own-background, linear-gradient(var(--ad-card-fill), var(--ad-card-fill)), var(--primary-background-color, #111));
+  }
+  .moment .faces img {
+    width: var(--face); height: var(--face); box-sizing: border-box; border-radius: 50%; object-fit: cover;
+    animation: moment-face 2.8s cubic-bezier(.3, 1.4, .6, 1) forwards;
+    border: clamp(4px, .7cqi, 10px) solid var(--c); box-shadow: 0 6px 40px rgba(0, 0, 0, .55);
+  }
+  .moment .faces.column { flex-direction: column; }
+  @keyframes moment-place { 12%, 84% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes moment-face {
+    0% { transform: scale(.3); }
+    16%, 84% { transform: none; }
+    100% { transform: scale(.94); }
+  }
   @keyframes moment-glow { 15% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes moment-confetti {
     0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) rotate(0deg); }
@@ -302,7 +334,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   @media (prefers-reduced-motion: reduce) { .moment { display: none; } }
   /* In the quiet hours, a dim glow is all. */
   .by-night > .celebrate { opacity: .5; }
-  .by-night > .celebrate i { display: none; }
+  .by-night > .celebrate :is(i, .faces) { display: none; }
   /* A new best of the board, in one line on the edge between the scores and the darts. Nothing
      moves for it, and what lies below it can be tapped. */
   .best {
@@ -311,6 +343,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     color: #1d1500; background: ${GOLD}; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); pointer-events: none;
   }
   .best span { opacity: .8; }
+  .best .avatar { width: 2.3em; height: 2.3em; margin: -.6em .5em -.6em -.6em; vertical-align: middle; box-shadow: 0 0 0 .14em ${GOLD}; }
+  @container (max-width: 520px) { .best .avatar { display: none; } }
   /* The second screen: dark and empty but for the big moments. Its buttons, as for the sound,
      show while somebody points at it, taps it or comes by keyboard. */
   .scoreboard.only { min-height: 56.25cqi; background: #000; color: #fff; border-radius: inherit; }
@@ -622,6 +656,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .summary td { font-size: clamp(16px, min(2.8cqi, 2.9vh), 38px); font-weight: 800; color: var(--ad-text); }
   .summary tr.result td { font-size: clamp(24px, min(5cqi, 5vh), 72px); line-height: 1.1; color: var(--ad-accent-text); }
   .summary tbody tr + tr > * { border-top: 1px solid var(--ad-line, rgba(127,127,127,.2)); }
+  /* The face of the winner, above the name. */
+  .summary th.winner .avatar { display: block; width: 2em; height: 2em; margin: .1em auto .15em; }
   .summary .winner { background: color-mix(in srgb, ${STATUS_COLORS.ready} 16%, transparent); }
   .single { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.2cqi, 16px); text-align: center; }
   .single .label {
@@ -684,11 +720,11 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     top: clamp(3px, 4cqi, 10px); right: clamp(3px, 4cqi, 10px); width: clamp(11px, 9cqi, 20px); height: clamp(11px, 9cqi, 20px);
   }
   .dart.picked { border-color: var(--ad-accent); box-shadow: inset 0 0 0 2px var(--ad-accent); }
-  .dart.manual, .dart.corrected { border-style: dashed; }
-  .dart.manual, .dart.corrected { border-color: var(--ad-line, rgba(127,127,127,.4)); }
+  .dart.manual, .dart.corrected, .dart.deleted { border-style: dashed; }
+  .dart.manual, .dart.corrected, .dart.deleted { border-color: var(--ad-line, rgba(127,127,127,.4)); }
   .dart.bot { background: color-mix(in srgb, var(--ad-accent) 10%, var(--ad-own-tile, transparent)); }
   /* A dart that counted nothing in a Cricket game. */
-  .dart.dead .segment { color: var(--ad-muted-text); text-decoration: line-through clamp(2px, 2cqi, 4px); }
+  .dart:is(.dead, .deleted) .segment { color: var(--ad-muted-text); text-decoration: line-through clamp(2px, 2cqi, 4px); }
   .sum .muted { color: inherit; }
   .sum .value { font-size: clamp(22px, 4.2cqi, 72px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
   /* What the visit is worth, with its word, keeps to its tile: a long word makes the number smaller,
@@ -864,7 +900,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .bot-number { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: clamp(16px, 2cqi, 24px); }
   .bot-number .muted { flex: 1 1 12em; font-size: .75em; }
   :is(.suggestions, .lineup) { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-  .lobby .suggestion { display: inline-flex; align-items: center; border-radius: 999px; }
+  :is(.lobby, .menu) .suggestion { display: inline-flex; align-items: center; border-radius: 999px; }
   .lobby .draw { border-radius: 999px; }
   .suggestion .home { margin-left: 6px; color: var(--ad-ok-text); }
   .lobby .suggestion.guest { border-style: dashed; }
@@ -1089,6 +1125,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35em;
     font-size: clamp(20px, 3.6cqi, 48px); font-weight: 800; color: var(--ad-text);
   }
+  .pairing .avatar { width: 2em; height: 2em; margin: 0; }
   .pairing .vs { font-size: max(.5em, 11px); font-weight: 600; color: var(--ad-muted-text); }
   .countdown { font-size: clamp(13px, 1.8cqi, 22px); font-weight: 600; color: var(--ad-muted-text); }
   .start-next, .undo-result {
@@ -1277,13 +1314,24 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   /* A phone lying down has little height and much width: two buttons share a row. */
   @media (max-height: 480px) and (min-width: 560px) {
     .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(560px, 100cqi - 32px); }
-    .menu-rules { grid-column: 1 / -1; }
+    .menu-game { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+    .menu-game, .menu-rules, .menu-game > :not(.item) { grid-column: 1 / -1; }
   }
-  :is(.menu-toggle, .menu, .menu .item)[hidden], .menu-rules:empty { display: none; }
+  :is(.menu-toggle, .menu, .menu .item)[hidden], :is(.menu-game, .menu-rules):empty { display: none; }
   .menu .item {
     display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; height: auto; min-height: 48px;
     margin: 0; padding: 0 14px; border-radius: 12px; border: 1px solid var(--ad-line, rgba(127,127,127,.4)); font: inherit; font-size: 16px; font-weight: 700; text-align: start;
   }
+  .menu-game { display: grid; gap: 8px; margin-top: 4px; }
+  .menu-game .section-label { margin: 0 2px -2px; font-size: 13px; }
+  .menu-game button { cursor: pointer; touch-action: manipulation; color: var(--ad-text); background: var(--ad-own-tile, none); }
+  .menu-game .item { padding-block: 6px; line-height: 1.25; color: var(--ad-muted-text); }
+  .menu-game .item .cue { flex: none; margin-inline-start: auto; }
+  .menu .suggestion { min-height: 48px; padding: 0 16px; border: 1px solid var(--ad-line, rgba(127,127,127,.4)); font: inherit; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+  .menu .suggestion:focus-visible { outline: 3px solid var(--ad-accent); outline-offset: 2px; }
+  .menu-game p { margin: 0 2px; font-size: 14px; line-height: 1.35; }
+  .game-opened { display: grid; gap: 8px; padding-bottom: 4px; }
+  .game-opened .suggestions { margin: 0; }
   .menu .lobby-rules { margin: 4px 2px 0; }
   /* Once, where the browser can't keep the screen on: what to do instead. It is a row of
      its own in the header, so every layout of the scoreboard keeps its grid areas. */
@@ -1383,6 +1431,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     .scoreboard.full .player .route-line > .note:is(.bust, .won, .taken) { font-size: 1em; }
   }
   .scoreboard.full .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi), 420px); }
+  /* Four facts of a training game take two lines, and with the route and the room between them 15cqi. */
+  .scoreboard.full .single:where(:has(> .route + .facts-box > .facts > :nth-child(4))) .big { font-size: clamp(40px, min(24cqi, 100cqh - 15cqi), 420px); }
   .scoreboard.full .single .big.long { font-size: clamp(36px, min(11cqi, 100cqh - 13cqi), 200px); }
   .scoreboard.full .main:is(:has(.lobby-cta), :has(.plan-offer), :has(.plan-buttons)) .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi - 80px), 420px); }
   /* A phone with the keypad below: the way to a new game goes before the figures of the session. */
@@ -1452,12 +1502,13 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     .scoreboard.full .visit .dart .points .sign { display: inline; }
     .scoreboard.full .rematch { min-height: 44px; padding-block: 4px; }
     /* A low screen has no room for a row more: the band takes that of the darts, but where somebody may
-       want to correct them only on a phone on its side, whose scores need the rest. */
+       want to correct them only on a phone on its side, whose scores need the rest. While a dart is left
+       after the takeout, somebody may want to delete one or to bring one back there, too. */
     @media (orientation: landscape) {
-      .scoreboard.full:has(> .waits:not([hidden], .takeout, .cameras)) > .visit { display: none; }
+      .scoreboard.full:has(> .waits:not([hidden], .takeout, .cameras, .open-visit)) > .visit { display: none; }
     }
     @media (orientation: landscape) and (max-height: 440px) {
-      .scoreboard.full:has(> .waits:not([hidden])) > .visit { display: none; }
+      .scoreboard.full:has(> .waits:not([hidden], .open-visit)) > .visit { display: none; }
     }
   }
   /* On a low touch screen, the tile beside the darts is as high as one that a finger taps: its word
@@ -1589,6 +1640,18 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
       grid-template-rows: auto minmax(120px, 1fr) auto; grid-template-areas: "label view" "board board" "extra extra";
     }
     .scoreboard.full.with-pad .pad.on-board > .pad-hint { display: none; }
+  }
+  /* A dart that is corrected can be deleted as well. With that key more, a row is too narrow for the words: Delete
+     dart and Cancel get one of their own. A phone on its side has no height for it, and its keys are as wide as
+     their words. */
+  .scoreboard.full .pad-extra:has(> [data-pad="delete"]) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .scoreboard.full .pad-extra:has(> [data-pad="delete"]) > :is(.bull, .miss) { grid-column: span 2; }
+  .scoreboard.full .pad-extra:has(> [data-pad="delete"]) > .secondary { grid-column: span 3; }
+  @media (orientation: landscape) and (max-height: 440px) {
+    @container (min-width: 380px) {
+      .scoreboard.full .pad-extra:has(> [data-pad="delete"]) { grid-template-columns: none; grid-auto-flow: column; }
+      .scoreboard.full .pad-extra:has(> [data-pad="delete"]) > :is(.bull, .miss, .secondary) { grid-column: auto; }
+    }
   }
   /* A small phone held upright, a phone whose browser keeps its bars, or one on its side:
      the keypad and the new game keep their icons and give their words up, which screen
@@ -1815,6 +1878,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .stage[data-layout="full"] .overlay .dart .points { font-size: 2.6cqh; }
   .stage[data-layout="full"] .overlay .sum .muted { font-size: 2.2cqh; }
   .stage[data-layout="full"] .overlay .sum .value { font-size: 5.4cqh; }
+  ${FACES_CSS}
+  ${LARGE_DETAILS_CSS}
 `;
 
 // So long a big moment waits at most for the picture of the score, in milliseconds.
@@ -1994,6 +2059,7 @@ export function scoreboardCard(PadCard) {
     connectedCallback() {
       cardComes(this);
       this._followTheme();
+      this._awaitPhotos();
       this._caller.come();
       window.addEventListener("homedarts-choices", this._choices);
       if (!this._el) return;
@@ -2296,7 +2362,7 @@ export function scoreboardCard(PadCard) {
       const actions = menu
         ? `${lobby}${keypad}${ban}${pill}<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="menu">` +
           `${sign("menu")}<span class="menu-word">${t("menu_open")}</span><span class="menu-tells" hidden></span></button>` +
-          `<div class="menu" id="menu" hidden>${called}${sound}${fullscreen}<div class="menu-rules"></div></div>`
+          `<div class="menu" id="menu" hidden>${called}${sound}${fullscreen}<div class="menu-game" role="group" aria-labelledby="menu-game"></div><div class="menu-rules"></div></div>`
         : `${lobby}${called}${ban}${sound}${pill}${fullscreen}`;
       const awake = documentation(["scoreboard.html#full-screen", "de/scoreboard.html#vollbild"]);
       // The overlay of a stream lies on a picture of its own, the stage.
@@ -2358,6 +2424,7 @@ export function scoreboardCard(PadCard) {
         fullscreen: root.querySelector(".fullscreen-toggle"),
         menuToggle: root.querySelector(".menu-toggle"),
         menu: root.querySelector(".menu"),
+        menuGame: root.querySelector(".menu-game"),
         menuRules: root.querySelector(".menu-rules"),
         menuTells: root.querySelector(".menu-tells"),
         keypadToggle: root.querySelector(".keypad-toggle"),
@@ -2391,7 +2458,8 @@ export function scoreboardCard(PadCard) {
       this.addEventListener("fullscreenchange", this._fullscreenChanged);
       this._showFullscreen();
       this._el.again.addEventListener("click", (event) => {
-        if (event.target.closest("[data-lobby]")) this._lobbyAction("again");
+        const button = event.target.closest("[data-lobby]");
+        if (button) this._lobbyAction(button.dataset.lobby);
       });
       this._el.main.addEventListener("click", (event) => {
         const target = event.target.closest("[data-lobby]");
@@ -2425,9 +2493,10 @@ export function scoreboardCard(PadCard) {
     }
 
     // The menu closes with a tap on one of its buttons or beside it, once the keyboard goes on to
-    // what lies beside it, and with Escape, which gives the keyboard back to its button.
+    // what lies beside it, and with Escape, which gives the keyboard back to its button. What it does
+    // with the game leaves it open, for the second tap.
     _initMenu() {
-      const { board, menu, menuToggle } = this._el;
+      const { board, menu, menuGame, menuToggle } = this._el;
       this._menuTap = false;
       // The next tap is another one, also where the last one became a swipe and no click.
       for (const kind of ["pointerdown", "pointercancel", "keydown"]) board.addEventListener(kind, () => (this._menuTap = false), true);
@@ -2443,10 +2512,14 @@ export function scoreboardCard(PadCard) {
             this._touch();
           }
           if (event.target.closest(".menu-toggle")) this._openMenu(menu.hidden);
-          else if (event.target.closest(".item") || !event.target.closest(".menu")) this._openMenu(false);
+          else if (event.target.closest(".item:not([data-game])") || !event.target.closest(".menu")) this._openMenu(false);
         },
         true
       );
+      menuGame.addEventListener("click", (event) => {
+        const { game, value } = event.target.closest("[data-game]")?.dataset ?? {};
+        if (game) this._gameAction(game, value);
+      });
       menuToggle.parentElement.addEventListener("keydown", (event) => {
         if (event.key !== "Escape" || menu.hidden) return;
         event.stopPropagation();
@@ -2474,6 +2547,10 @@ export function scoreboardCard(PadCard) {
       if (!menu || menu.hidden !== on) return;
       // What is hidden can't keep the focus.
       if (menu.contains(this.shadowRoot.activeElement)) menuToggle.focus({ preventScroll: true });
+      // It begins anew: no list of players, no refusal and no first tap of the last time.
+      Object.assign(this, { _menuLeave: false, _menuError: "" });
+      if (this._confirm?.startsWith("menu:")) this._confirm = null;
+      this._showGameMenu();
       menu.hidden = !on;
       menuToggle.setAttribute("aria-expanded", String(on));
       board.classList.toggle("menu-open", on);
@@ -2489,6 +2566,7 @@ export function scoreboardCard(PadCard) {
 
     _placeMenu = () => {
       const { board, menu } = this._el;
+      const { scrollTop } = menu;
       Object.assign(menu.style, { insetInlineEnd: "", maxHeight: "" });
       board.style.minHeight = "";
       const [edge, box] = [board.getBoundingClientRect(), menu.getBoundingClientRect()];
@@ -2501,6 +2579,8 @@ export function scoreboardCard(PadCard) {
       if (!board.classList.contains("full") && box.bottom + 12 > edge.bottom) board.style.minHeight = `${Math.ceil(box.bottom + 12 - edge.top)}px`;
       const room = Math.floor(board.closest("ha-card").getBoundingClientRect().bottom - box.top - 12);
       if (room > 0 && room < box.height) menu.style.maxHeight = `${room}px`;
+      // Whoever scrolled in it finds the button of the first tap where it was.
+      menu.scrollTop = scrollTop;
     };
 
     // Its button tells what a glance at those behind it told: whether somebody hears the caller, or the
@@ -2518,16 +2598,72 @@ export function scoreboardCard(PadCard) {
       menuToggle.classList.toggle("wrong", Boolean(menu.querySelector(".wrong:not([hidden])")));
     }
 
-    // With each update: how the running game is played, at the end of the menu, whose button only
-    // stands there where it holds something. One that somebody left open makes way for the next dart.
-    _followMenu({ mode, drill, cricket, party }, darts) {
+    // With each update: what somebody can do with the running game and how it is played, at the end of
+    // the menu, whose button only stands there where it holds something. One that somebody left open
+    // makes way for the next dart.
+    _followMenu(view, darts, starts) {
       const { menu, menuToggle, menuRules } = this._el;
       if (!menu) return;
+      const { mode, drill, cricket, party } = view;
       const game = (drill ?? cricket ?? party)?.kind ?? (mode === "x01" ? "x01" : null);
+      this._menuGame = this._gameNow(view, darts, starts);
+      this._showGameMenu();
       this._setHtml(menuRules, game ? lobbyRulesHtml(game, { t: (key) => this._t(key) }) : "");
       menuToggle.hidden = !game && !menu.querySelector(".item:not([hidden])");
       if (menuToggle.hidden || (darts > this._menuDarts && Date.now() - this._menuUsed > MENU_STAYS)) this._openMenu(false);
       this._menuDarts = darts;
+    }
+
+    // What somebody can do with the game on the board, see game-menu.js: only for whoever can start one here, and
+    // not with the example of a skin.
+    _gameNow(view, darts, starts) {
+      const tournament = this._tournamentRunning();
+      if (!starts || this.preview || this._tries || !(tournament || view.mode !== "idle")) return {};
+      const ends = this._running || tournament;
+      const keeps = tournament ? "tournament_stop_keeps" : view.mode === "drill" ? "lobby_end_training" : "lobby_end_keeps";
+      const undo = this._config.corrections && this._undoable() && (darts > 0 ? "undo_before" : "undo_visit");
+      return {
+        tournament,
+        leave: ends ? this._leaving(view, tournament) : null,
+        undo: undo || null,
+        end: ends ? keeps : null,
+      };
+    }
+
+    // Whom somebody can take out of the game, or why nobody: alone or against the bot, there is nobody to ask for.
+    _leaving(view, tournament) {
+      if (tournament) {
+        const { active } = tournamentView(this._state("tournament"));
+        return active.length ? { players: active.map((name) => ({ value: name, label: name })) } : null;
+      }
+      const { bot, scores, teams } = this._state("practice")?.attributes ?? {};
+      const people = Array.isArray(scores) ? scores.filter((score) => !score.gone && score.player !== bot?.player) : [];
+      if (view.mode === "drill" || people.length < 2) return null;
+      const players = this._leavers(view);
+      return players.length ? { players } : { why: teams ? "match_leave_teams" : "match_leave_two" };
+    }
+
+    _showGameMenu() {
+      const { menu, menuGame } = this._el;
+      const sure = this._confirm?.startsWith("menu:") ? this._confirm.slice(5) : null;
+      const before = menuGame._adHtml;
+      this._setHtml(menuGame, gameMenuHtml({ ...this._menuGame, open: this._menuLeave, sure, error: this._menuError }, (key) => this._t(key)));
+      if (!menu.hidden && menuGame._adHtml !== before) this._placeMenu();
+    }
+
+    async _gameAction(action, value) {
+      this._menuError = "";
+      if (action === "leave") this._menuLeave = !this._menuLeave;
+      else if (this._confirmed(`menu:${action === "player" ? `player:${value}` : action}`)) {
+        if (action === "player") {
+          this._menuError = await this._withdraw(value);
+          if (this._menuError) this._say(this._menuError);
+        } else if (action === "undo") this._call("homedarts", "undo_visit", this._entryData());
+        else this._endGame();
+        if (!this._menuError) this._openMenu(false);
+      }
+      this._update();
+      if (action === "leave") this._el.menuGame.querySelector(".game-opened")?.scrollIntoView({ block: "nearest" });
     }
 
     // A big moment shows at once, with or without the caller; a new one starts afresh. A film
@@ -2543,14 +2679,23 @@ export function scoreboardCard(PadCard) {
       const glow = () => {
         if (!kind || this.preview) return;
         this._moments = (this._moments ?? 0) + 1;
-        this._setHtml(this._el.celebrate, celebrationHtml(kind, this._moments));
+        const faces = this._faces(honouredBy(kind, factsOf(previous, current)), current);
+        const { main, celebrate } = this._el;
+        this._setHtml(celebrate, celebrationHtml(kind, this._moments, momentFaces(faces, main, celebrate)));
       };
       if (!this._showtime.follow(previous, current, glow)) glow();
     }
 
+    // The faces of the players in these seats, for a moment that is theirs. None over the video of a stream.
+    _faces(seats, current = this._callerState) {
+      if (this._overlay) return [];
+      const [names, { avatar }] = [this._showtime.named(current), this._ui()];
+      return seats.map((seat) => arrived(avatar(names[seat]))).filter(Boolean);
+    }
+
     // The words of a best that the board has just got, for the show.
     _newBest(bests) {
-      return newBestHtml(bests, this._ui());
+      return newBestHtml(bests, this._ui(), this._faces([bests[0].seat])[0]);
     }
 
     _announce(visit, view, tournament) {
@@ -2741,7 +2886,7 @@ export function scoreboardCard(PadCard) {
       if (this._lobby && sameSeats({ players, nicks: had }, this._lobby)) {
         this._lobby.nicks = nicks;
         this._lobby.nicked = seatsKey(this._lobby);
-        this._update();
+        this._came();
       }
       return nicks;
     }
@@ -2761,7 +2906,7 @@ export function scoreboardCard(PadCard) {
       // The player may have gone, or have another place by now.
       if (!nick || this._lobby?.nicks?.[index] !== nick) return;
       nick.pips = pips;
-      this._update();
+      this._came();
       this._say(`${this._atSeat(index)} ${quoted(nick.nickname, (key) => this._t(key))}`);
       const row = this._el.main.querySelectorAll(".lobby-player")[index];
       rollDie(row.querySelector(".roll-die"), row.querySelector(".nick"));
@@ -2774,6 +2919,8 @@ export function scoreboardCard(PadCard) {
         guest: !players[index],
         change: (wanted) => this._callPlayer(index, wanted),
         birthday: (wanted) => this._wishDay(index, wanted),
+        voice: players[index] ? (wanted) => askOwnCaller(this, players[index], wanted) : null,
+        photo: photoWish(this, players[index]),
         closed: () => this._lobby && this._lobbyFocus(`nick:${index}`),
       });
     }
@@ -2820,6 +2967,10 @@ export function scoreboardCard(PadCard) {
         if (this._lobby) this._lobbyFocus();
         return;
       }
+      if (action === "go_on") {
+        this._playOn();
+        return;
+      }
       if (action === "again") {
         this._startGame(this._rematch());
         this._update();
@@ -2857,13 +3008,9 @@ export function scoreboardCard(PadCard) {
         return;
       } else if (action === "end") {
         // Ending the game needs a second tap; the screen stays for the next game.
-        // A tournament ends with its game.
-        if (this._confirmed("end")) {
-          if (this._tournamentRunning()) this._press(this._ids.tournamentStop);
-          this._call("select", "select_option", { entity_id: this._ids.game, option: "off" });
-        }
+        if (this._confirmed("end")) this._endGame();
       } else if (action === "leave") {
-        if (this._confirmed(`leave:${value}`)) this._withdraw(value);
+        if (this._confirmed(`leave:${value}`)) this._changePlayers(this._withdraw(value));
       } else if (action === "join") {
         if (this._confirmed(`join:${value}`)) this._joinTournament(value);
       } else if (action === "join-name") {
@@ -2894,6 +3041,12 @@ export function scoreboardCard(PadCard) {
       const last = this._lobby.players.length - 1;
       const arrow = place <= 0 ? "down" : by <= 0 || place >= last ? "up" : "down";
       this._lobbyFocus(`${arrow}:${place}`);
+    }
+
+    // The end of the game on the board, from the new game screen or the menu. A tournament ends with it.
+    _endGame() {
+      if (this._tournamentRunning()) this._press(this._ids.tournamentStop);
+      this._call("select", "select_option", { entity_id: this._ids.game, option: "off" });
     }
 
     // A keyboard goes along with the new game screen: into it when it opens, or to the button of
@@ -3092,7 +3245,7 @@ export function scoreboardCard(PadCard) {
     _pad(view, darts) {
       const disabled = botAtBoard(view);
       const base = this._padBase(darts);
-      if (this._pick) return { dart: this._pick.dart, multiplier: this._pick.multiplier, disabled, ...base };
+      if (this._pick) return this._pickPad(darts, disabled, base);
       if (this._keypad()) {
         const confirm = this._confirm === "next" ? "next" : null;
         return this._keypadPad(view, disabled, base, { confirm });
@@ -3122,8 +3275,9 @@ export function scoreboardCard(PadCard) {
     }
 
     // The band of it, once the game has waited long enough; a timer brings it, as a board that
-    // stands still sends nothing.
-    _showWaits(waiting) {
+    // stands still sends nothing. Where nothing is wrong, it says at once who has a dart left after the
+    // takeout, as nobody expects that, and the next player would throw for them.
+    _showWaits(waiting, view) {
       const el = this._el.waits;
       const [, statusText] = this._status();
       const wrong = this._waitsFor(this._status());
@@ -3139,8 +3293,9 @@ export function scoreboardCard(PadCard) {
       const due = Boolean(cause) && left <= 0;
       if (due) this._countsAllTheSame();
       const shown = due && !this._trouble.counts;
-      el.hidden = !shown;
-      el.className = `waits ${cause ?? ""}`;
+      const open = waiting && !shown ? this._openVisit(view) : null;
+      el.hidden = !shown && !open;
+      el.className = `waits ${open ? "open-visit" : (cause ?? "")}`;
       // Nobody taps a TV that shows the page by Cast.
       const taps = !onCast() && entities.some((name) => this._ids[name]);
       // A screen reader has heard the status from the one in the header, at once.
@@ -3150,7 +3305,10 @@ export function scoreboardCard(PadCard) {
         shown
           ? `<div class="waits-words"><b${known}>${escapeHtml(this._t(statusText))}</b><p>${escapeHtml(this._t(text))}</p></div>` +
               (taps ? `<button type="button" class="action" data-waits="${cause}" data-focus="waits">${escapeHtml(this._t(button))}</button>` : "")
-          : ""
+          : open
+            ? `<div class="waits-words"><b>${escapeHtml(open.left)}</b></div>` +
+              (onCast() ? "" : `<button type="button" class="action" data-waits="open-visit" data-focus="waits">${escapeHtml(open.next)}</button>`)
+            : ""
       );
     }
 
@@ -3165,6 +3323,10 @@ export function scoreboardCard(PadCard) {
 
     // The board gets its time once more: a band that comes back says that it didn't help.
     _goOn(cause) {
+      if (cause === "open-visit") {
+        this._once("next_player");
+        return;
+      }
       if (cause === "board") this._goByHand();
       // The switch can still be on while the board says that it has stopped: never the other way round.
       else if (cause === "detection" && this._ids.detection) this._call("switch", "turn_on", { entity_id: this._ids.detection });
@@ -3274,27 +3436,32 @@ export function scoreboardCard(PadCard) {
       }));
     }
 
-    // Takes a player out of the game on the board, or brings one into its tournament. That is
-    // what the screen was opened for, so the game shows again, with who is in it now.
-    async _changePlayers(service, player, said) {
-      try {
-        await this._action(service, { ...this._entryData(), player });
-        this._say(fill(this._t(said), { name: player }));
-        this._lobby = null;
-      } catch (failure) {
-        this._lobbyError = await this._refusal(failure);
-      }
+    // Once a player is taken out of the game on the board, or brought into its tournament, the game shows
+    // again, with who is in it now: that is what the screen was opened for.
+    async _changePlayers(asked) {
+      this._lobbyError = await asked;
+      if (!this._lobbyError) this._lobby = null;
       this._update();
       this._lobbyFocus();
     }
 
+    // Resolves with why it didn't work, or with nothing.
+    async _movePlayer(service, player, said) {
+      try {
+        await this._action(service, { ...this._entryData(), player });
+      } catch (failure) {
+        return this._refusal(failure);
+      }
+      this._say(fill(this._t(said), { name: player }));
+      return "";
+    }
+
     _withdraw(player) {
-      const said = this._tournamentRunning() ? "tournament_has_left" : "match_has_left";
-      return this._changePlayers("withdraw_player", player, said);
+      return this._movePlayer("withdraw_player", player, this._tournamentRunning() ? "tournament_has_left" : "match_has_left");
     }
 
     _joinTournament(player) {
-      return this._changePlayers("join_tournament", player, "tournament_has_joined");
+      return this._changePlayers(this._movePlayer("join_tournament", player, "tournament_has_joined"));
     }
 
     _tournamentRunning() {
@@ -3348,9 +3515,14 @@ export function scoreboardCard(PadCard) {
       if (this._el && this.isConnected) this._update();
     }
 
+    // Whether a dart starts nothing, as only games in HomeDarts count and none is on.
+    _waitsForGame() {
+      return waitsFor((name) => this._state(name)) !== null;
+    }
+
     // What the last training plan brought, until a dart lands or somebody closes it here.
     _planResult(view, visit) {
-      if (view.mode !== "idle" || visitThrows(visit).length) return null;
+      if (view.mode !== "idle" || (visitThrows(visit).length && !this._waitsForGame())) return null;
       const result = planResultView(this._state("practice"));
       return result && result.ended !== closedPlan(this._deviceId) ? result : null;
     }
@@ -3374,7 +3546,8 @@ export function scoreboardCard(PadCard) {
       // game that starts elsewhere, by voice or on another screen, needs the scoreboard.
       const another = previous && (previous.state !== "running" || (match !== null && match !== previous.match));
       const started = another && state === "running" && !darts.length;
-      const thrown = Boolean(previous && darts.length > previous.darts);
+      // A dart that starts nothing, where only games in HomeDarts count, closes nothing either.
+      const thrown = Boolean(previous && darts.length > previous.darts && !this._waitsForGame());
       if (started || (thrown && this._lobby?.auto)) this._lobby = null;
       if (started || thrown) this._look?.pages?.dismiss(started);
       // The summary of a match comes first: the screen opens by itself only after it. What a
@@ -3520,7 +3693,9 @@ export function scoreboardCard(PadCard) {
     // summary of a match, the game, and without one what a training plan brought, or the board.
     _surface({ view, summary, result, tournament, games }) {
       const overlay = this._overlay;
-      const ui = { ...this._ui(), name: this._deviceName(), stats: this._stats(), confirm: this._confirm };
+      // Large details take the room of the large faces.
+      const large = this._large();
+      const ui = { ...this._ui(), name: this._deviceName(), stats: this._stats(), confirm: this._confirm, large, faces: !overlay && !large };
       // Whoever tries a look sees a game in it, whatever else would lie over that.
       const example = Boolean(this._tries);
       if (this._lobby && !example) return this._lobbySurface(view, summary, games, ui);
@@ -3542,10 +3717,12 @@ export function scoreboardCard(PadCard) {
       // tournament and the steps of a training plan follow each other by themselves.
       const over = !overlay && !this._tournamentOwned && !view.plan && gameState(view) === "over";
       const again = over && games.length ? this._rematch() : null;
+      // The keypad has the button to go on with the game itself.
+      const goOn = !overlay && this._waitsForTap() && !this._keypad();
       if (summary) return { surface: "summary", data: { view, summary, label, again }, ui };
       if (view.mode !== "idle") {
         // Nobody taps a stream.
-        return { surface: "game", data: { view, label, again, plan: Boolean(view.plan) && !overlay }, ui };
+        return { surface: "game", data: { view, label, again, goOn, plan: Boolean(view.plan) && !overlay }, ui };
       }
       if (overlay) return { surface: "nothing", data: { label }, ui };
       // While the result of a tournament match still shows, the tournament says what comes next.
@@ -3553,6 +3730,11 @@ export function scoreboardCard(PadCard) {
       const opens = !label && games.length > 0;
       if (result) return { surface: "plan", data: { view, result, offer, opens }, ui };
       return { surface: "board", data: { view, label, offer, opens }, ui };
+    }
+
+    // Whether what stands around the score is large. The picture of a stream has sizes of its own.
+    _large() {
+      return !this._overlay && ["large", "very_large"].includes(this._config.details);
     }
 
     // The new game screen and the game that it lies over, whose banner stays.
@@ -3604,14 +3786,15 @@ export function scoreboardCard(PadCard) {
       this._text(el.title, title);
       // The match view names the round of its tournament.
       this._text(el.meta, [data.label, meta].filter(Boolean).join(" · "));
-      const { again } = data;
-      el.again.hidden = !again;
-      this._setHtml(el.again, again ? rematchHtml(again, ui, Boolean(this._starting)) : "");
+      const { again, goOn } = data;
+      const offers = Boolean(again || goOn);
+      el.again.hidden = !offers;
+      this._setHtml(el.again, goOn ? goOnHtml(ui) : again ? rematchHtml(again, ui, Boolean(this._starting)) : "");
       const reports = this._reports(surface);
       el.report.hidden = !reports;
       this._setHtml(el.report, reports ? broadcastButton(this) : "");
-      el.outcome.hidden = !banner && !again && !reports;
-      el.outcome.classList.toggle("offers", Boolean(again));
+      el.outcome.hidden = !banner && !offers && !reports;
+      el.outcome.classList.toggle("offers", offers);
       el.banner.hidden = !banner;
       // The result stays on one line: 3 : 1.
       this._text(el.banner, banner.replaceAll(" : ", "\u00a0:\u00a0"));
@@ -3721,7 +3904,7 @@ export function scoreboardCard(PadCard) {
       }
       // The big button of the board without a game opens the new game screen; the header needs none.
       el.lobby.hidden = !games.length || lobby || data.opens === true;
-      this._followMenu(view, visitThrows(visit).length);
+      this._followMenu(view, visitThrows(visit).length, games.length > 0);
       // The hints of the new game screen are read out when they change; what is typed stays.
       const hints = lobby ? [this._lobbyError, ...lobbyHints(data.choice, ui)].filter(Boolean).join(" ") : "";
       if (hints !== this._hints) this._say(hints);
@@ -3746,7 +3929,7 @@ export function scoreboardCard(PadCard) {
       const away = !["game", "board"].includes(surface);
       const darts = visitThrows(visit).slice(-3);
       const pad = this.preview || (away && surface !== "plan") ? null : this._pad(view, darts);
-      this._showWaits(!away && !this.preview && !overlay && gameState(view) === "running");
+      this._showWaits(!away && !this.preview && !overlay && gameState(view) === "running", view);
       el.pad.hidden = !pad;
       el.board.classList.toggle("with-pad", Boolean(pad));
       // A class, as Safari can miss a rule with :has() when only the pad inside changes.
@@ -3756,7 +3939,12 @@ export function scoreboardCard(PadCard) {
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : "");
       if (el.visit) this._showVisit(view, visit, darts, away);
       el.board.classList.toggle("by-night", this._night);
-      if (this._look) this._look.draw(middle && { ...middle, pad }, { data: { view, label: tournament.label }, ui, pad });
+      if (this._large()) el.board.style.setProperty("--wider", widerBy(el.board).toFixed(2));
+      el.board.classList.toggle("large-details", this._large());
+      el.board.classList.toggle("very", this._config.details === "very_large");
+      // A skin keeps no place for a photo on its way: it has none until it is there.
+      const shown = { ...ui, avatar: (name) => arrived(ui.avatar(name)) };
+      if (this._look) this._look.draw(middle && { ...middle, ui: shown, pad }, { data: { view, label: tournament.label }, ui: shown, pad });
       else this._showTurn(Boolean(pad));
       this._showtime.hum(this._news);
       this._showtime.show?.party.draw();
@@ -3813,8 +4001,18 @@ export function scoreboardCard(PadCard) {
       const worths = dartWorths(view, darts);
       // On a dartboard without Autodarts every dart is entered by hand; only corrections stand out.
       const marked = this._manualBoard() ? ["corrected", "bot"] : ["manual", "corrected", "bot"];
+      const deleted = tappable ? deletedDart((name) => this._state(name)) : null;
       const slots = [0, 1, 2].map((index) => {
         const dart = darts[index];
+        if (index === darts.length && deleted?.segment) {
+          // It keeps the place of the next dart, until that lands.
+          const bed = hitLabel(this._hass, deleted.segment);
+          return (
+            `<button type="button" class="dart deleted tappable" data-pad="bring-back" data-focus="bring-back:"` +
+            ` aria-label="${escapeHtml(`${bed} – ${t("bring_back")}`)}"><span class="segment">${escapeHtml(bed)}</span> ` +
+            `<span class="points">${escapeHtml(t("bring_back_short"))}</span>${UNDO_CUE}</button>`
+          );
+        }
         if (!dart) return `<div class="dart empty"><span class="segment">–</span><span class="points"></span></div>`;
         const flags = marked.filter((flag) => dart[flag] === true);
         const picked = Boolean(this._pick) && this._pick.dart === dart.dart;

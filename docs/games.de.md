@@ -61,9 +61,19 @@ Es gibt vier Wege, ein Spiel zu starten. Alle enden am selben Ort: im *Übungssp
 
 4. **Per Sprache** mit Assist: „Starte Cricket für Alex und Sam“. Die [Anleitung zu Automationen](automations.de.md#spiel-per-sprache-starten) enthält die Automation.
 
-Um ein Spiel zu beenden, wählst du *Aus* in *Übungsspiel* oder tippst in der Spielauswahl auf **Spiel beenden**. *Übungsspiel neues Leg* beginnt das Leg neu, und was dieses Leg zu den Averages und der Zusammenfassung des Matches beigetragen hat, zählt nicht mehr; *Übungsspiel neues Match* beginnt das Match bei null Legs und Sätzen.
-
 Spielernamen dürfen keine geschweiften Klammern, kein Prozentzeichen, keine Raute (#) und keine Steuerzeichen enthalten, weil Home Assistant sie sonst als Template liest, wo ein Name in eine Nachricht oder einen Dateinamen kommt. Die Namens-Entitäten und die Aktionen lehnen solche Namen ab.
+
+### Ein Spiel beenden
+
+Tippe auf der Anzeigetafel zweimal auf **Menü → Spiel beenden**. **Spiel beenden** oben in der Spielauswahl tut dasselbe, ebenso *Aus* in *Übungsspiel*. Das bleibt von einem Spiel, das vorzeitig endet:
+
+- **Beendete Legs** zählen: in den Averages, bei den gewonnenen Legs und den besten Legs.
+- **Das laufende Leg und das Match** zählen nicht: kein Sieg und keine Niederlage, keine Wertung und kein Eintrag im Verlauf.
+- **Was ein Dart sofort wert ist,** bleibt: die Zahl der Darts, die 180er, die höchste Aufnahme und wie oft du deine Doppel triffst.
+- **Im Training** bleiben die Darts. Eine Bestleistung gibt es nur für ein Spiel, das zu Ende gespielt ist, in den Checkout-Trainings für jeden Checkout.
+- **Im Turnier** zählen auch die beendeten Matches. **Menü → Turnier beenden** beendet auch das laufende Match; Tabelle oder Turnierbaum verschwinden, und niemand gewinnt das Turnier.
+
+Um stattdessen dasselbe noch einmal zu spielen: *Übungsspiel neues Leg* beginnt das Leg neu, und was dieses Leg zu den Averages und der Zusammenfassung des Matches beigetragen hat, zählt nicht mehr; *Übungsspiel neues Match* beginnt das Match bei null Legs und Sätzen.
 
 ## Am Board
 
@@ -79,12 +89,13 @@ Spielernamen dürfen keine geschweiften Klammern, kein Prozentzeichen, keine Rau
 
 <img src="images/de/correct-dart.webp" alt="Animation: Die Anzeigetafel zeigt T20, S20 und T20 für 140; ein Tipp auf den zweiten Dart öffnet das Tastenfeld, ein Tipp auf T und auf 20 korrigiert ihn, und die Aufnahme zeigt 180" width="760">
 
-Ein falsch erkannter Dart, ein übersehener Dart oder die Aufnahmen eines Spielers ohne Kameras: Home Assistant bringt die Aufnahme in Ordnung, bevor sie zählt.
+Ein falsch erkannter Dart, ein übersehener Dart, einer, der nicht zählt, oder die Aufnahmen eines Spielers ohne Kameras: Home Assistant bringt die Aufnahme in Ordnung, bevor sie zählt.
 
 - **Dart korrigieren:** Tippe auf der [Anzeigetafel](scoreboard.de.md#darts-korrigieren-und-eingeben) auf den Dart und wähle das richtige Feld, oder nutze [`homedarts.correct_dart`](entities.de.md#dart-korrigieren-homedartscorrect_dart). Rest, Überwerfen oder Sieg, die Cricket-Marks und die Statistik folgen sofort. Das Board behält seine Erkennung; korrigiert es den Dart später selbst, zählt wieder seine Erkennung. Tippst du die Stelle auf der Scheibe des Tastenfelds an, zählt der Dart auch für die Dart-Positionen dort, wo er wirklich steckt.
+- **Dart löschen:** Einer, den jemand geworfen hat, der nicht dran war, oder den das Board sich nur eingebildet hat, zählt nach einem Tipp darauf und auf **Dart löschen** oder mit [`homedarts.remove_dart`](entities.de.md#dart-löschen-homedartsremove_dart) für niemanden. Wer am Board ist, wirft stattdessen noch einen, auch nach der Entnahme: Die Aufnahme wartet darauf, bis ihr letzter Dart gezogen ist oder jemand auf *Nächster Spieler* tippt. Ein Überwerfen, ein Sieg oder ein Leg, das der Dart gebracht hat, geht mit ihm. Ein Tipp holt den Dart zurück, bis die Aufnahme endet. [Schritt für Schritt](scoreboard.de.md#darts-korrigieren-und-eingeben).
 - **Dart eingeben:** Mit eingeschalteter *Übungsspiel manuelle Eingabe* fügt das Tastenfeld der Anzeigetafel oder [`homedarts.throw_dart`](entities.de.md#dart-eingeben-homedartsthrow_dart) einen Dart hinzu, als hätte das Board ihn erkannt. Das geht auch bei gestoppter Erkennung, so spielt auch ein Spieler ohne Kameras mit.
 - **Nächster Spieler:** beendet die Aufnahme, ohne die Darts zu ziehen; die Darts im Board zählen für niemanden, bis sie gezogen sind. Ohne Darts setzt der Spieler am Board bei X01, den Cricket- und den Partyspielen aus; in einem Partyspiel zählt das Aussetzen als Aufnahme aus drei Fehlwürfen, Halve-It halbiert also die Punkte und Golf zählt 5 Schläge, und ein Aussetzen, das die letzte Runde beendet, zählt Leg und Match wie eine Aufnahme mit Darts. In Trainingsspielen, beim Ausbullen und bei Killer, solange die Zahlen gewählt werden, setzt niemand aus.
-- **Letzte Aufnahme zurücknehmen:** Fällt eine falsche Erkennung erst nach der Entnahme auf, nimmt ein Tipp auf die letzte Aufnahme neben den Darts der Anzeigetafel oder [`homedarts.undo_visit`](entities.de.md#aufnahme-zurücknehmen-homedartsundo_visit) die Aufnahme zurück, auch nach einem gewonnenen Leg: Ihre Darts werden wieder die aktuelle Aufnahme, zum Korrigieren, und *Nächster Spieler* beendet sie. Tippe noch einmal, und stattdessen kommt die Aufnahme davor zurück, bis zu den letzten zehn: So lässt sich eine ganze Runde neu spielen. Das geht, solange kein Dart im Board steckt und niemand das Spiel seitdem geändert hat; eine Einstellung, mit der das Spiel weitergeht, etwa das Tagesziel oder die Pause des Bots, ist keine solche Änderung. Eine Aufnahme, die ein Turniermatch entschieden hat, geht bis zum ersten Dart des nächsten. Statistik, Bestleistungen, Fortschritt der Spieler mit ihren Erfolgen, Wochenbericht und Trainingskalender gehen mit der Aufnahme zurück, sodass sie nur einmal zählt, wenn sie erneut verbucht wird.
+- **Letzte Aufnahme zurücknehmen:** Fällt eine falsche Erkennung erst nach der Entnahme auf, nimmt ein Tipp auf die letzte Aufnahme neben den Darts der Anzeigetafel oder [`homedarts.undo_visit`](entities.de.md#aufnahme-zurücknehmen-homedartsundo_visit) die Aufnahme zurück, auch nach einem gewonnenen Leg: Ihre Darts werden wieder die aktuelle Aufnahme, zum Korrigieren, und *Nächster Spieler* beendet sie. Tippe noch einmal, und stattdessen kommt die Aufnahme davor zurück, bis zu den letzten zehn: So lässt sich eine ganze Runde neu spielen. Das geht, solange die aktuelle Aufnahme keinen Dart hat, auch wenn ihre Darts gelöscht sind, und niemand das Spiel seitdem geändert hat; eine Einstellung, mit der das Spiel weitergeht, etwa das Tagesziel oder die Pause des Bots, ist keine solche Änderung. Eine Aufnahme, die ein Turniermatch entschieden hat, geht bis zum ersten Dart des nächsten. Statistik, Bestleistungen, Fortschritt der Spieler mit ihren Erfolgen, Wochenbericht und Trainingskalender gehen mit der Aufnahme zurück, sodass sie nur einmal zählt, wenn sie erneut verbucht wird.
 - **Markiert:** In Home Assistant eingegebene oder korrigierte Darts tragen `manual`, damit Automationen sie unterscheiden können. [Die genauen Regeln](how-it-works.de.md#korrekturen-und-von-hand-eingegebene-darts).
 
 ## Matches, Legs und Sätze
@@ -94,7 +105,7 @@ Ein falsch erkannter Dart, ein übersehener Dart oder die Aufnahmen eines Spiele
 - **Spieler:** Stelle *Übungsspiel Spielerzahl* auf 2, 3 oder 4, bei einem [Partyspiel](#partyspiele) auf bis zu 8, oder wähle die Spieler in der Spielauswahl. Nach jeder Aufnahme wirft der nächste Spieler; auch nach dem Überwerfen ist der Nächste dran.
 - **Legs und Sätze:** Wer zuerst so viele Legs gewinnt, wie *Übungsspiel Legs zum Satzgewinn* sagt, holt den Satz; es gibt keinen Tie-Break und keine zwei Legs Vorsprung. Wer zuerst *Übungsspiel Sätze zum Sieg* Sätze holt, gewinnt das Match. Mit einem Satz zum Sieg gewinnt einfach, wer zuerst so viele Legs holt. Mit einem Spieler zählen die Legs nur hoch.
 - **Anwurf:** Wie bei den Sätzen der PDC wechselt der Anwurf innerhalb eines Satzes jedes Leg zum nächsten Spieler, und jeder neue Satz beginnt mit dem Spieler nach dem, der den vorigen Satz begonnen hat. Bei zwei Spielern beginnt Spieler 1 die Sätze 1, 3 und 5 und Spieler 2 die Sätze 2 und 4. Das erste Leg eines Matches beginnt Spieler 1 oder wer das [Ausbullen](#ausbullen) gewinnt.
-- **Ergebnis:** Das Ergebnis bleibt auf den Karten stehen, bis der nächste Dart ein neues Match beginnt. Der Sieger behält die Legs des entscheidenden Satzes, ein Match auf drei gewonnene Legs endet also 3:2 auf der Anzeigetafel. `match_won`, der Match-Verlauf und die [Spielerprofile](statistics.de.md#spielerprofile) behalten Legs und Sätze aller Spieler; `match_legs` zählt die Legs des ganzen Matches.
+- **Ergebnis:** Das Ergebnis bleibt auf den Karten stehen, bis der nächste Dart ein neues Match beginnt oder, wo [nur Spiele in HomeDarts zählen](entities.de.md#was-zählt), jemand eins startet. Der Sieger behält die Legs des entscheidenden Satzes, ein Match auf drei gewonnene Legs endet also 3:2 auf der Anzeigetafel. `match_won`, der Match-Verlauf und die [Spielerprofile](statistics.de.md#spielerprofile) behalten Legs und Sätze aller Spieler; `match_legs` zählt die Legs des ganzen Matches.
 - **Averages:** Average und Marks pro Runde jedes Spielers gelten für das ganze Match.
 
 ## Match-Zusammenfassung
@@ -320,7 +331,7 @@ So geht ein Spieler durch das Doppel-K.-o.-System:
 
 ### Ein Spieler geht
 
-Jemand muss nach Hause, bevor das Spiel vorbei ist: Öffne auf der Anzeigetafel **Neues Spiel**, tippe auf **Ein Spieler muss nach Hause** und dann zweimal auf den Spieler. Die Aktion [`homedarts.withdraw_player`](entities.de.md#spieler-herausnehmen-homedartswithdraw_player) und ein [Satz an Assist](automations.de.md#start-a-game-by-voice) tun dasselbe.
+Jemand spielt nicht mehr mit, bevor das Spiel vorbei ist: Tippe auf der Anzeigetafel auf **Menü → Spieler rausnehmen** und dann zweimal auf den Spieler. **Spieler rausnehmen** oben in der Spielauswahl tut dasselbe. Die Aktion [`homedarts.withdraw_player`](entities.de.md#spieler-herausnehmen-homedartswithdraw_player) und ein [Satz an Assist](automations.de.md#start-a-game-by-voice) tun dasselbe.
 
 **In einem Match** mit drei oder mehr Spielern spielen die anderen von ihrem Stand aus weiter, in ihrer Reihenfolge und in derselben Runde, und ein Spieler ohne Namen behält seine Nummer: Geht *Spieler 2* nach Hause, ist *Spieler 4* immer noch *Spieler 4*. Was der Spieler im laufenden Leg geworfen hat, zählt keine Statistik, und die Legs davor bleiben, wie sie waren. Das Match selbst gehört denen, die geblieben sind: Wer gegangen ist, hat es weder gespielt noch verloren. War er an der Reihe, wirft der nächste, und Darts, die noch im Board stecken, zählen für niemanden. Beim Ausbullen werfen alle noch einmal, die bleiben. In Killer ist er, sobald die Zahlen gewählt sind, ohne Leben aus dem Spiel, und der Letzte mit einem Leben gewinnt. Sein Platz bleibt bis zum Ende des Matches auf der Anzeigetafel, aber weder das nächste Leg noch eine Revanche wartet auf ihn, und solange noch ein Leg folgt, müssen zwei bleiben. Ein Match zu zweit und ein Teammatch brauchen alle ihre Spieler: Beende stattdessen das Spiel. Die letzte Aufnahme davor lässt sich nicht mehr zurücknehmen.
 
@@ -573,7 +584,7 @@ Killer, Round the World und Gotcha laufen, bis es jemand geschafft hat, und das 
 
 ## Trainingsspiele
 
-Neun klassische Übungen für einen Spieler. Jede folgt den Darts der aktuellen Aufnahme, verbucht die Aufnahme, wenn du die Darts ziehst, und umrandet ihr Ziel auf der Scheibe. Ein beendetes Spiel bleibt auf den Karten, bis der nächste Dart es neu startet; *Übungsspiel neues Leg* startet es sofort neu. Jedes Spiel behält seine letzten 10 Ergebnisse, und sein bestes Ergebnis ist eine [Bestleistung](statistics.de.md#bestleistungen-serie-und-tagesziel). `drill_finished` und `checkout_attempt` melden die Ergebnisse. Im Checkout-Training, bei 121 und Catch 40 zählt wie bei X01 jeder Dart auf einen Rest, den ein Double checkt, für deine [Doppelanalyse](statistics.de.md#doppelanalyse).
+Neun klassische Übungen für einen Spieler. Jede folgt den Darts der aktuellen Aufnahme, verbucht die Aufnahme, wenn du die Darts ziehst, und umrandet ihr Ziel auf der Scheibe. Ein beendetes Spiel bleibt auf den Karten, bis der nächste Dart es neu startet; *Übungsspiel neues Leg* startet es sofort neu. Wo [nur Spiele in HomeDarts zählen](entities.de.md#was-zählt), macht das kein Dart. Jedes Spiel behält seine letzten 10 Ergebnisse, und sein bestes Ergebnis ist eine [Bestleistung](statistics.de.md#bestleistungen-serie-und-tagesziel). `drill_finished` und `checkout_attempt` melden die Ergebnisse. Im Checkout-Training, bei 121 und Catch 40 zählt wie bei X01 jeder Dart auf einen Rest, den ein Double checkt, für deine [Doppelanalyse](statistics.de.md#doppelanalyse).
 
 ### Around the Clock
 

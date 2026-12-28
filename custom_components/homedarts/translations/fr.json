@@ -122,7 +122,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "La cible est configurée. Vient ensuite le tableau de bord avec le tableau des scores, l'entraînement et les statistiques\u00a0: ouvrez [Paramètres → Tableaux de bord](/config/lovelace/dashboards), sélectionnez **Ajouter un tableau de bord** puis, tout en bas, **HomeDarts**. Vous le trouvez ensuite dans la barre latérale."
+      "default": "La cible est configurée. Vient ensuite le tableau de bord avec le tableau des scores, l'entraînement et les statistiques\u00a0: ouvrez {open}Paramètres → Tableaux de bord{close}, sélectionnez **Ajouter un tableau de bord** puis, tout en bas, **HomeDarts**. Vous le trouvez ensuite dans la barre latérale.\n\nLà où Home Assistant est ouvert sur un autre écran, comme une tablette, une télévision ou un téléphone, rechargez-y la page une fois."
     }
   },
   "options": {
@@ -502,6 +502,13 @@
       }
     },
     "select": {
+      "what_counts": {
+        "name": "Ce qui compte",
+        "state": {
+          "every_dart": "Toutes les fléchettes",
+          "only_games": "Seulement les parties de HomeDarts"
+        }
+      },
       "standby_minutes": {
         "name": "Veille des caméras",
         "state": {
@@ -1064,6 +1071,12 @@
     "voice_pack_first": {
       "message": "commence."
     },
+    "voice_pack_dart_left": {
+      "message": "Encore une fléchette."
+    },
+    "voice_pack_darts_left": {
+      "message": "Encore deux fléchettes."
+    },
     "voice_pack_leads": {
       "message": "mène"
     },
@@ -1449,7 +1462,13 @@
       "message": "Un tournoi est en cours sur cette cible. Arrêtez-le d'abord pour lancer un plan d'entraînement."
     },
     "bot_dart": {
-      "message": "Les fléchettes du bot ne peuvent pas être corrigées."
+      "message": "Les fléchettes du bot ne peuvent être ni corrigées ni supprimées."
+    },
+    "score_dart": {
+      "message": "Une volée saisie par son score n'a pas de fléchettes à supprimer. Saisissez plutôt son score à nouveau."
+    },
+    "no_deleted_dart": {
+      "message": "Personne n'a supprimé de fléchette de la volée en cours."
     },
     "manual_entry_off": {
       "message": "La saisie manuelle est désactivée. Activez d'abord Saisie manuelle de la partie."
@@ -1588,6 +1607,12 @@
     },
     "voice_undone": {
       "message": "Annulé\u00a0: {score} pour {name}."
+    },
+    "voice_deleted": {
+      "message": "Supprimée\u00a0: {bed}."
+    },
+    "voice_brought_back": {
+      "message": "De retour\u00a0: {bed}."
     },
     "voice_left": {
       "message": "{name} est parti."
@@ -2497,7 +2522,7 @@
     },
     "withdraw_player": {
       "name": "Retirer un joueur",
-      "description": "Retire du jeu un joueur qui doit rentrer chez lui. Dans un tournoi, les matchs qui lui restaient comptent comme gagnés par ses adversaires, sans legs ni fléchettes, et aucune statistique ne les compte\u00a0; un match qu'il est en train de jouer s'arrête. Dans un match à trois joueurs ou plus, les autres continuent là où ils en sont.",
+      "description": "Retire du jeu un joueur qui arrête de jouer. Dans un tournoi, les matchs qui lui restaient comptent comme gagnés par ses adversaires, sans legs ni fléchettes, et aucune statistique ne les compte\u00a0; un match qu'il est en train de jouer s'arrête. Dans un match à trois joueurs ou plus, les autres continuent là où ils en sont.",
       "fields": {
         "config_entry_id": {
           "name": "Cible",
@@ -2559,6 +2584,30 @@
         }
       }
     },
+    "remove_dart": {
+      "name": "Supprimer une fléchette",
+      "description": "Supprime une fléchette de la volée en cours qui n'en était pas une, par exemple parce que quelqu'un a lancé avant son tour ou que la cible l'a seulement imaginée\u00a0: elle ne compte pour aucun joueur ni aucune statistique, et la personne à la cible en a une autre à la place. Dans la cible, elle ne compte pour personne jusqu'à ce qu'on la retire, et retirer seulement cette fléchette ne termine pas la volée. Récupérer une fléchette la fait revenir jusqu'à la fin de la volée. Si on lui demande une réponse, comme le fait un assistant vocal, elle dit en mots ce qu'elle a fait ou pourquoi pas.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cible",
+          "description": "La cible. Nécessaire uniquement avec plusieurs cibles."
+        },
+        "dart": {
+          "name": "Fléchette",
+          "description": "La fléchette de la volée en cours\u00a0: 1, 2 ou 3. Sans elle, la dernière."
+        }
+      }
+    },
+    "bring_back_dart": {
+      "name": "Récupérer une fléchette",
+      "description": "La dernière fléchette supprimée compte à nouveau, à son ancienne place dans la volée. C'est possible jusqu'à la fin de la volée, et plus dès que la volée a trois autres fléchettes. Si on lui demande une réponse, comme le fait un assistant vocal, elle dit en mots ce qu'elle a fait ou pourquoi pas.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cible",
+          "description": "La cible. Nécessaire uniquement avec plusieurs cibles."
+        }
+      }
+    },
     "throw_dart": {
       "name": "Saisir une fléchette",
       "description": "Ajoute une fléchette à la volée en cours comme si la cible l'avait détectée, marquée comme saisie à la main. Nécessite Saisie manuelle de la partie. Avec x et y, la fléchette est enregistrée à cet endroit. Si on lui demande une réponse, comme le fait un assistant vocal, elle dit en mots ce qu'elle a fait ou pourquoi pas.",
@@ -2617,7 +2666,7 @@
     },
     "next_player": {
       "name": "Joueur suivant",
-      "description": "Termine la volée en cours sans retirer les fléchettes, pour que le joueur suivant lance. Sans fléchette, le joueur à la cible passe son tour en X01, dans les jeux de Cricket et dans les jeux de soirée, où cela compte comme trois fléchettes manquées. Si on lui demande une réponse, comme le fait un assistant vocal, elle dit en mots ce qu'elle a fait ou pourquoi pas.",
+      "description": "Termine la volée en cours sans retirer les fléchettes, pour que le joueur suivant lance. Sans fléchette, le joueur à la cible passe son tour en X01, dans les jeux de Cricket et dans les jeux de soirée, où cela compte comme trois fléchettes manquées. Une partie qui attend un toucher reprend à la place. Si on lui demande une réponse, comme le fait un assistant vocal, elle dit en mots ce qu'elle a fait ou pourquoi pas.",
       "fields": {
         "config_entry_id": {
           "name": "Cible",

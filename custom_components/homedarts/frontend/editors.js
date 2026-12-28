@@ -20,6 +20,7 @@ import { OVERLAY_LAYOUTS, OVERLAY_MODES } from "./page.js";
 import { gameName, KNOWN_GAMES } from "./games.js";
 import { profileNames } from "./players.js";
 import { DART_CALLS } from "./caller.js";
+import { DETAIL_SIZES } from "./details.js";
 import { CHOSEN_FIELD_TYPE } from "./chosen-note.js";
 import { SAYINGS_FIELD_TYPE } from "./sayings-picker.js";
 import { SPEAKER_FIELD_TYPE } from "./speaker-picker.js";
@@ -57,7 +58,7 @@ const colorField = (name, defaultColor) => ({
 });
 const accentField = colorField("accent_color", "primary");
 // The voice of the caller: the browser's, a voice pack, or one to record.
-const voiceField = { name: "caller_voice", type: VOICE_FIELD_TYPE };
+const voiceField = { name: "caller_voice", type: VOICE_FIELD_TYPE, context: { device: "device_id" } };
 // What the caller has to say besides the numbers: the board keeps it, the form nothing.
 const sayingsField = { name: "caller_sayings", type: SAYINGS_FIELD_TYPE, context: { device: "device_id", pack: "caller_voice" } };
 // The speakers that the caller speaks from: the board keeps them, the form nothing.
@@ -113,6 +114,7 @@ const FORM_HELPERS = {
   music_volume: "music_volume_helper",
   replay: "replay_helper",
   tricks: "tricks_helper",
+  details: "details_helper",
   party_meter: "party_meter_helper",
   ...Object.fromEntries(MOMENT_KINDS.map((kind) => [kind, `moments_${kind}_helper`])),
   idle_section: "idle_section_helper",
@@ -289,6 +291,7 @@ export const FORMS = {
       ],
       SCOREBOARD_DEFAULTS
     ),
+    dropdown("details", "details", DETAIL_SIZES),
     secondsField("summary_seconds", 0, 600),
     // The calls matter only with the caller on, so they wait in a closed section.
     {
@@ -297,7 +300,7 @@ export const FORMS = {
       flatten: true,
       schema: [
         toggles(
-          ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn", "call_sounds", "call_sayings", "call_show", "call_route", "call_target"],
+          ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn", "call_sounds", "call_sayings", "call_show", "call_sentences", "call_route", "call_target"],
           SCOREBOARD_DEFAULTS
         ),
         dartCallsField(),
@@ -419,7 +422,7 @@ export const strategyForm = (hass) => [
       volumeField,
       speakerField,
       dartCallsField(),
-      toggles(["call_match", "call_turn", "call_sayings", "call_show", "call_route", "call_target"], SCOREBOARD_DEFAULTS),
+      toggles(["call_match", "call_turn", "call_sayings", "call_show", "call_sentences", "call_route", "call_target"], SCOREBOARD_DEFAULTS),
       sayingsField,
       { name: "lobby_games", selector: { select: { multiple: true, mode: "dropdown", options: gameOptions(hass) } } },
       {
@@ -450,6 +453,12 @@ export const strategyForm = (hass) => [
       },
       showToggles(["party_meter", "teasing", "moments_screen", "moments_sound", "music", "tension", "replay"]),
       musicVolumeField,
+      {
+        name: "details",
+        selector: {
+          select: { mode: "dropdown", options: DETAIL_SIZES.map((value) => ({ value, label: translate(hass, `details_${value}`) })) },
+        },
+      },
     ],
   },
   {

@@ -38,7 +38,10 @@ export const SHEET_CSS = `
   .mood { min-height: 86px; padding: 10px 12px; text-align: left; }
   .mood b, .mood small { display: block; }
   .mood b { font-size: 17px; }
-  .mood:disabled { opacity: 0.55; }
+  .mood:disabled:not(.shut), .mood.shut b { opacity: 0.55; }
+  /* The fifth has a row of its own. */
+  .mood:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 72px; }
+  .ask { display: grid; gap: 10px; }
   .rows { border: 1px solid var(--ad-line, rgba(127, 127, 127, 0.4)); border-radius: 16px; overflow: hidden; }
   .row { width: 100%; min-height: 60px; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 14px; border: 0; background: none; text-align: left; }
   .row + .row { border-top: 1px solid var(--ad-line, rgba(127, 127, 127, 0.4)); }
@@ -86,6 +89,7 @@ export const SHEET_CSS = `
   .rule > .tools > .pill { margin-inline-end: auto; padding: 8px 10px; }
   .tool { flex: none; width: 44px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; font-size: 20px; }
   .tool svg, .pill svg { width: 1.2em; height: 1.2em; vertical-align: -0.2em; }
+  .pill.main { color: #fff; border-color: var(--ad-accent-fill); background: var(--ad-accent-fill); }
   .pill.sure { color: #fff; border-color: #b3261e; background: #b3261e; }
   .row.chosen { border: 2px solid var(--ad-accent); border-radius: 16px; }
   .sentence { min-height: 56px; padding: 10px 14px; border: 2px solid var(--ad-line, rgba(127, 127, 127, 0.4)); border-radius: 16px; background: none; text-align: start; overflow-wrap: anywhere; }

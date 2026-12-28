@@ -319,6 +319,10 @@ class PersonalRecords:
             self.last_day, self.streak, self.best_streak = self.before
         self._reached(today)
 
+    def put_back(self, today: date) -> None:
+        """Such a dart is one after all. The day has heard of its goal."""
+        self._dart(today)
+
     @staticmethod
     def _candidates(
         kind: str, attributes: dict[str, Any]

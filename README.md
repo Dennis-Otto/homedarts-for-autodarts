@@ -380,7 +380,7 @@ Every guide is on the [documentation website](https://dennis-otto.github.io/home
 
 - **No cloud match data.** Autodarts issues no client IDs to third-party integrations, so there is no cloud link; everything works with the Board Manager in your network.
 - **Online matches through a browser extension.** Busts and game shots of online matches arrive only while the Autodarts page is open with Tools for Autodarts, a third-party extension. [Limitations](https://dennis-otto.github.io/homedarts-for-autodarts/online-matches.html#limitations).
-- **Training sessions count darts, not games.** A session counts every dart the board detects; players, legs and checkouts belong to the practice game, which keeps its own statistics.
+- **Training sessions count darts, not games.** A session counts every dart the board detects, or [only those of your games in HomeDarts](https://dennis-otto.github.io/homedarts-for-autodarts/entities.html#what-counts); players, legs and checkouts belong to the practice game, which keeps its own statistics.
 - **Board Manager updates are installed on the board PC.** The update entity reports new Board Manager 2 versions.
 - **Live camera view with Board Manager 2 only.** With Board Manager 1, the camera entities show snapshots.
 

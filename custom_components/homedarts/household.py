@@ -3,7 +3,8 @@
 - **A mood of the evening** holds on every screen of the board: a party, calm or with
   children. It changes no setting and goes by itself, six quiet hours after it was chosen
   or after the last dart, as the evening itself does. The caller goes by it in sayings.py,
-  a card in moods.js. What is off stays off, and nobody hears worse words than they chose.
+  a card in moods.js. What is off stays off, and nobody hears worse words than they chose,
+  but for one: Ragebait is nothing but words, and asks first whether everybody is grown up.
 - **Options for all screens** lie over those of the dashboards, until somebody takes them
   back. A dashboard keeps its own ones, so nothing is lost.
 - **Everybody who may control the board** chooses both, as taking all of it back is one tap,
@@ -24,6 +25,7 @@ import voluptuous as vol
 
 from .const import DOMAIN
 from .evening import QUIET
+from .guard import only_talks
 from .moments import parse_moment, stamp
 from .sayings import CHILDREN, MOODS, Settings
 
@@ -44,6 +46,7 @@ SWITCHES = (
     "call_sayings",
     "call_sounds",
     "call_show",
+    "call_sentences",
     "call_route",
     "call_target",
     "teasing",
@@ -58,6 +61,7 @@ OPTIONS: dict[str, Any] = {
     "moments": vol.In(("full", "light", "off")),
     "tricks": vol.In(("party", "normal", "rare", "off")),
     "caller_voice": vol.All(str, vol.Length(max=200)),
+    "details": vol.In(("normal", "large", "very_large")),
     "skin": vol.All(str, vol.Match(r"^[a-z][a-z0-9-]{1,31}\Z")),
 }
 # The settings of a skin, by its id: what each can be, only the skin itself knows.
@@ -82,11 +86,16 @@ class Household:
     """The choices of the people at a board, which no undo takes back."""
 
     def __init__(
-        self, sayings: Settings, darts: Callable[[], Iterable[datetime | None]]
+        self,
+        sayings: Settings,
+        darts: Callable[[], Iterable[datetime | None]],
+        playing: Callable[[], Iterable[str]],
     ) -> None:
-        """`darts` tells when the last ones landed, in a game and without one."""
+        """`darts` tells when the last ones landed, in a game and without one, and `playing`
+        who plays, by the names."""
         self._sayings = sayings
         self._darts = darts
+        self._playing = playing
         self.chosen: datetime | None = None
         self.options: dict[str, Any] = {}
         self.everybody = EVERYBODY
@@ -99,6 +108,13 @@ class Household:
 
     def choose(self, mood: str, now: datetime) -> None:
         self._sayings.mood, self.chosen = mood, now
+
+    @property
+    @only_talks(lambda: "children")
+    def closed(self) -> str:
+        """Why nobody can choose Ragebait now; nothing where somebody can. Nobody can while
+        that isn't known."""
+        return self._sayings.closes(self._playing())
 
     def usual(self) -> None:
         """What everybody has set holds again."""
@@ -143,6 +159,7 @@ class Household:
                 "often": said.often,
                 "cheek": said.cheek,
                 "children": said.children,
+                "closed": self.closed,
             },
         }
 

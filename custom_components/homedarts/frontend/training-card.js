@@ -6,7 +6,7 @@
 import { styles } from "./older-browsers.js";
 import { cssColor, escapeHtml, fill, formatDateTime, language } from "./texts.js";
 import { bedPath, boardSvg, fmt, numbersSvg, STATUS_COLORS, VISIT_COLORS } from "./board.js";
-import { finite, HEAT_MODES, named, nameKey, TRAINING_DEFAULTS, TRAINING_KEYS, usable } from "./entities.js";
+import { finite, HEAT_MODES, named, nameKey, TRAINING_DEFAULTS, TRAINING_KEYS, usable, waitsFor } from "./entities.js";
 import { openPage, viewPage, withFocus } from "./page.js";
 import { BASE_CSS, cueHtml, DIALOG_CSS } from "./styles.js";
 import {
@@ -772,7 +772,8 @@ export function trainingCard(CardBase) {
       el.totals.visits.textContent = this._format(this._number("visits"));
       el.empty.hidden = darts > 0;
       const idle = this._state("session")?.state === "off";
-      el.empty.textContent = this._t(idle ? "no_session_hint" : "no_darts");
+      const outside = waitsFor((name) => this._state(name)) !== null;
+      el.empty.textContent = this._t(outside ? "only_games_hint" : idle ? "no_session_hint" : "no_darts");
 
       const tiles = el.tiles;
       if (tiles.highest) {

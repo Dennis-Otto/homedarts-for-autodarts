@@ -206,7 +206,7 @@ test("the dialog takes one of your own, and a new one every evening", async () =
   const card = await opened(board, TWO);
   await tap(card, ".lobby-player .nick");
   assert.equal(dialog(card).open, true);
-  assert.equal(dialog(card).querySelector("h2").textContent, "Nickname of Lisa");
+  assert.equal(dialog(card).querySelector("h2").textContent, "Lisa");
   assert.deepEqual([field(card).value, field(card).maxLength, fresh(card).checked], ["Lightning Lisa", 32, false]);
   // A second tap opens no second one.
   $(card, ".lobby-player .nick").click();
@@ -244,6 +244,9 @@ test("the die of the dialog rolls until one fits, and none is a choice too", asy
   type(card, "Old Tin");
   dialog(card).querySelector('[data-nick="none"]').click();
   await settle();
+  // The dialog stays for whatever else is in it.
+  assert.deepEqual([field(card).value, dialog(card).open], ["", true]);
+  await done(card);
   assert.equal(dialog(card), null);
   assert.deepEqual(board.wishes.at(-1), [2, { words: "", fresh: false }]);
   assert.deepEqual(nicks(card), ["“Lightning Lisa”", "+ Nickname"]);
@@ -263,8 +266,43 @@ test("a guest without a nickname stays without one in another row", async () => 
   await tap(card, '.nick[data-value="1"]');
   dialog(card).querySelector('[data-nick="none"]').click();
   await settle();
+  await done(card);
   await tap(card, '[data-lobby="up"][data-value="1"]');
   assert.deepEqual(nicks(card), ["+ Nickname", "“The Kettle”"]);
+});
+
+test("a nickname that comes during a tap waits for it, so that the tap finds what it is for", async () => {
+  const waiting = [];
+  const board = integration();
+  board.wait = () => new Promise((done) => waiting.push(done));
+  const callWS = async (question) => (question.type === "homedarts/bot_name" ? { name: question.another ? "Theo" : "Nora" } : board.callWS(question));
+  const states = { ...BOARD, "number.practice_bot_level": "60", "select.practice_bot": "adaptive", "select.practice_bot_mood": "even" };
+  const card = await opened({ callWS }, [["add", "Lisa"]], { states });
+  const does = (target, type) => target.dispatchEvent(new window.PointerEvent(type, { bubbles: true, composed: true }));
+  const bot = () => $(card, ".lobby-player.bot .bot-name").textContent;
+  // A finger is on the die of the bot while the nickname of Lisa comes. A browser gives the click to
+  // what was pressed, as long as it is there.
+  const die = $(card, ".bot-die");
+  does(die, "pointerdown");
+  waiting.splice(0).forEach((done) => done());
+  await settle();
+  assert.deepEqual([die.isConnected, nicks(card), bot()], [true, [], "Nora (Bot)"]);
+  does(die, "pointerup");
+  die.click();
+  await settle();
+  assert.deepEqual([nicks(card), bot()], [["“Lightning Lisa”"], "Theo (Bot)"]);
+  // So does the one that the die of a player rolls.
+  $(card, '[data-lobby="nick-roll"]').click();
+  await settle();
+  const again = $(card, ".bot-die");
+  does(again, "pointerdown");
+  waiting.splice(0).forEach((done) => done());
+  await settle();
+  assert.deepEqual([again.isConnected, nicks(card)], [true, ["“Lightning Lisa”"]]);
+  does(again, "pointerup");
+  again.click();
+  await settle();
+  assert.deepEqual(nicks(card), ["“The Kettle”"]);
 });
 
 test("without an answer nothing is lost, and an earlier integration has no nicknames", async () => {
@@ -503,6 +541,6 @@ test("the menu of the players card opens the same dialog", async () => {
 test("every language quotes a nickname and has all its words", () => {
   for (const [language, words] of Object.entries(TEXT)) {
     assert.match(words.nick_quoted, /^\S.*\{nick\}.*\S$/, language);
-    for (const key of ["nick", "nick_of", "nick_change", "nick_roll", "nick_about", "nick_fresh", "nick_none", "nick_done"]) assert.ok(words[key], `${language} ${key}`);
+    for (const key of ["nick", "nick_change", "nick_roll", "nick_about", "nick_fresh", "nick_none", "nick_done"]) assert.ok(words[key], `${language} ${key}`);
   }
 });

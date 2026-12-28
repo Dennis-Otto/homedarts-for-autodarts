@@ -64,8 +64,15 @@ from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import CLIP_RECORDED, signed
 from .household import CHANGES, USUAL
 from .moods import EXPRESSIVE, Feeling, Mood
+from .own_callers import async_callers
 from .pack_files import Answers, Voice
 from .pack_recording import PACK_CHANGED
+from .photos import (
+    LARGEST_SENT,
+    LockedPhotosError,
+    NoPhotoError,
+    TooManyPhotosError,
+)
 from .plans import (
     MAX_DARTS,
     MAX_NAME,
@@ -87,6 +94,7 @@ from .sayings import (
     NICE,
     OFF,
     PACE,
+    RAGEBAIT,
     SAYINGS,
     Half,
 )
@@ -102,6 +110,7 @@ from .shared_voices import (
     async_shared_pack,
     async_tell_origin,
 )
+from .speaker_sounds import async_own_voice
 from .voice_ahead import Much, ahead
 from .voice_budget import MOST
 from .voice_names import (
@@ -197,6 +206,8 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_bot_name)
     websocket_api.async_register_command(hass, ws_nicknames)
     websocket_api.async_register_command(hass, ws_birthday)
+    websocket_api.async_register_command(hass, ws_own_caller)
+    websocket_api.async_register_command(hass, ws_photo)
     websocket_api.async_register_command(hass, ws_sayings)
     websocket_api.async_register_command(hass, ws_set_sayings)
     websocket_api.async_register_command(hass, ws_set_household)
@@ -375,8 +386,8 @@ async def ws_voice_pack(
     """Every sound of a voice pack by its key, with the addresses the scoreboard
     loads them from with its login, whether the integration recorded it, here or in the home
     that shared it, and in which language of the integration, whether it gets the names of the
-    players, and whether it learns a new one by itself; not found for a pack without
-    sounds."""
+    players, whether it learns a new one by itself, and whether its engine is at home, which
+    says on a speaker what the pack lacks; not found for a pack without sounds."""
     pack = msg["pack"]
     mark = await async_mark(hass, pack) or await async_shared_pack(hass, pack)
     sounds = await async_voice_pack(hass, msg["pack"], mark)
@@ -396,6 +407,7 @@ async def ws_voice_pack(
             "language": speaks(mark.voice.language) if mark and mark.voice else None,
             "names": mark is not None and mark.speaks_names,
             "learns": await async_learns_names(hass, mark),
+            "helps": await async_own_voice(hass, pack) is not None,
         },
     )
 
@@ -1198,6 +1210,20 @@ def ws_sayings(
     )
 
 
+def _closed(
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    board: AutodartsGamesCoordinator,
+) -> bool:
+    """Says no to Ragebait while somebody plays who must not hear it."""
+    if closed := board.games.household.closed:
+        why = "children play" if closed == "children" else "somebody wants it nice"
+        connection.send_error(
+            msg["id"], websocket_api.ERR_NOT_ALLOWED, f"No Ragebait while {why}"
+        )
+    return bool(closed)
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/set_sayings",
@@ -1225,7 +1251,7 @@ async def ws_set_sayings(
     wants to hear again, and what he keeps to himself of the evenings before. For every
     user who may control the board; only an administrator takes the lock for children off
     or has him forget the evenings before, and nobody chooses worse words while children
-    play."""
+    play, nor Ragebait while somebody does who wants it nice."""
     board = _board(hass, msg["device_id"])
     if board is None:
         no_board(connection, msg)
@@ -1248,6 +1274,8 @@ async def ws_set_sayings(
             websocket_api.ERR_NOT_ALLOWED,
             "While children play, only the nice sayings",
         )
+        return
+    if msg.get("cheek") == RAGEBAIT and _closed(connection, msg, board):
         return
     named = (
         "often",
@@ -1310,6 +1338,8 @@ async def ws_set_household(
             websocket_api.ERR_UNAUTHORIZED,
             "Only an administrator changes that",
         )
+        return
+    if msg.get("mood") == RAGEBAIT and _closed(connection, msg, board):
         return
     wanted = {key: msg[key] for key in ("mood", "options", "everybody") if key in msg}
     await board.async_set_household(**wanted)
@@ -1489,6 +1519,84 @@ async def ws_birthday(
     # Whoever takes a day back hears where it stays.
     away = _away(hass) if msg.get("birthday") == "" else []
     connection.send_result(msg["id"], {**told, **({"away": away} if away else {})})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/own_caller",
+        vol.Required("device_id"): str,
+        vol.Required("player"): vol.All(str, vol.Length(min=1, max=100)),
+        # The voice from now on, empty for that of the board.
+        vol.Optional("pack"): vol.Any("", PACK),
+    }
+)
+@websocket_api.async_response
+async def ws_own_caller(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The voice that says what a player throws, see own_callers.py, after a change of it, and
+    those to choose from, for whoever may play at the board."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        no_board(connection, msg)
+        return
+    if not controls_board(hass, connection, msg, board.board_id):
+        return
+    voices = await async_callers(hass)
+    if name := clean_name(msg["player"]):
+        # What isn't there any more can only be taken back.
+        if (pack := msg.get("pack")) and pack not in [one["pack"] for one in voices]:
+            connection.send_error(
+                msg["id"], websocket_api.ERR_NOT_FOUND, "No such voice pack"
+            )
+            return
+        if pack is not None:
+            await board.async_choose_caller(name, pack)
+    chosen = board.games.practice.caller_of(name)
+    connection.send_result(msg["id"], {"pack": chosen, "voices": voices})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/photo",
+        vol.Required("device_id"): str,
+        vol.Required("name"): vol.All(str, vol.Length(min=1, max=100)),
+        # A JPEG in base64, or null to take the photo away. How long it may be is asked below:
+        # Home Assistant writes the beginning of what a schema refuses into its log.
+        vol.Required("photo"): vol.Any(None, str),
+    }
+)
+@websocket_api.async_response
+async def ws_photo(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Keep the photo of a player for every board of the house, or take it away, see
+    photos.py. For every user who may control the board, as with the nickname, so that
+    whoever stands at the tablet can also take their own photo away."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        no_board(connection, msg)
+        return
+    if not controls_board(hass, connection, msg, board.board_id):
+        return
+    try:
+        if not (name := clean_name(msg["name"])):
+            raise NoPhotoError
+        photo = msg["photo"]
+        if photo is not None and len(photo) > LARGEST_SENT:
+            raise NoPhotoError
+        picture = None if photo is None else base64.b64decode(photo, validate=True)
+        token = await board.async_photo(name, picture)
+    except TooManyPhotosError:
+        connection.send_error(msg["id"], "photos_full", "The house has its photos")
+    except LockedPhotosError:
+        connection.send_error(msg["id"], "photos_locked", "The photos can't be read")
+    except ValueError:
+        connection.send_error(
+            msg["id"], websocket_api.ERR_INVALID_FORMAT, "No photo that can be kept"
+        )
+    else:
+        connection.send_result(msg["id"], {"photo": token})
 
 
 @websocket_api.websocket_command(

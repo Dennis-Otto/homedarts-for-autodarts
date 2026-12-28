@@ -29,7 +29,7 @@ from .test_games import Reports
 
 LATER = NOW + timedelta(hours=1)
 # How it is before anybody has chosen.
-SAYINGS = {"often": "sometimes", "cheek": "nice", "children": False}
+SAYINGS = {"often": "sometimes", "cheek": "nice", "children": False, "closed": ""}
 PLAIN = {
     "mood": None,
     "options": {},
@@ -128,6 +128,7 @@ def test_the_cards_hear_what_the_caller_says_as_it_was_set():
         "often": "always",
         "cheek": "cheeky",
         "children": True,
+        "closed": "children",
     }
     assert "sayings" not in games.household.stored()
 
@@ -135,7 +136,12 @@ def test_the_cards_hear_what_the_caller_says_as_it_was_set():
 def test_the_choices_are_stored_and_what_is_broken_is_left_out():
     games = games_at()
     games.household.choose(CHILDREN, NOW)
-    chosen = {"skin": "big-show", "teasing": False, "skin_big-show": {"crowd": False}}
+    chosen = {
+        "skin": "big-show",
+        "details": "large",
+        "teasing": False,
+        "skin_big-show": {"crowd": False},
+    }
     games.household.change(chosen)
     games.household.everybody = False
     again = games_at()
@@ -145,7 +151,7 @@ def test_the_choices_are_stored_and_what_is_broken_is_left_out():
         "options": chosen,
         "everybody": False,
         "night": False,
-        "sayings": SAYINGS,
+        "sayings": {**SAYINGS, "closed": "children"},
     }
     assert again.household.ends() == NOW + QUIET
     assert again.practice_snapshot()["household"] == again.household.snapshot()
@@ -157,6 +163,7 @@ def test_the_choices_are_stored_and_what_is_broken_is_left_out():
         {"mood": PARTY, "chosen": "2026-10-01T20:00:00"},
         {"options": ["skin"], "everybody": True},
         {"options": {"skin": "Big Show!", "call_sounds": 1, "of_a_later_release": 2}},
+        {"options": {"details": "huge"}},
         {"options": {"skin_Big Show": {"crowd": True}, "skin_pixel": {"Led": "red"}}},
         {"options": {"skin_pixel": "red", "skin_big-show": {"world": ["moon"]}}},
     ):
@@ -270,7 +277,7 @@ async def test_who_may_change_what(
         "options": {"skin": "pixel", "tricks": "off"},
         "everybody": True,
         "night": False,
-        "sayings": SAYINGS,
+        "sayings": {**SAYINGS, "closed": "children"},
     }
     for wrong in (
         {"mood": "wild"},

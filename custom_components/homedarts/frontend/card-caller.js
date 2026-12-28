@@ -61,6 +61,7 @@ import { playerName } from "./games.js";
 import { HouseRuleVoice } from "./house-rules.js";
 import { PartyCalls } from "./party-calls.js";
 import { nameSound } from "./joints.js";
+import { byTurns, OwnCallers } from "./own-callers.js";
 import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingIn, sayingOf, sayingSounds, sayingWords, STAYING, TONES } from "./sayings.js";
 import { sign } from "./signs.js";
 import { placeCall, SILENT_SPEAKER, speakerOf, USUAL } from "./speaker.js";
@@ -179,6 +180,7 @@ export class CardCaller {
     // Whether this card wants to hear sayings.
     this.says = false;
     this.party = new PartyCalls(this);
+    this.owners = new OwnCallers(this);
   }
 
   get config() {
@@ -251,6 +253,12 @@ export class CardCaller {
     const { caller, call_sayings: sayings } = this.config;
     const speaks = !this.dumb || (this.told.on && this.told.words);
     return Boolean(caller && sayings) && speaks && (!this.voice || this.hosts);
+  }
+
+  // Whether every sound is as loud as the next one: those of a pack that HomeDarts recorded, and those of all packs once
+  // players have voices of their own. Else a pack from elsewhere keeps the loudness that its maker gave it.
+  get even() {
+    return Boolean(this.voice?.recorded) || this.owners.speak;
   }
 
   // Who can walk on here before a match, by the seats: nobody without the show, nor whoever has no name in this
@@ -377,7 +385,10 @@ export class CardCaller {
       this.quiet();
       hushCrowd();
     }
-    if (this.told.on) this.follow();
+    if (this.told.on) {
+      this.follow();
+      this.followOwners();
+    }
     this.look();
     this.card._showtime.switched();
     this.card._sheet?.follow();
@@ -393,6 +404,7 @@ export class CardCaller {
         if (this.config.call_sayings || this.config.call_show) loadReactions();
       }
       this.follow();
+      this.followOwners();
     }
     this.look();
     this.card._showtime.switched();
@@ -498,18 +510,28 @@ export class CardCaller {
     this.pack = pack;
     this.lacks = false;
     this.asked = Date.now();
-    const hass = this.card._hass;
-    const asks = pack && typeof hass.callWS === "function" && typeof hass.fetchWithAuth === "function";
-    this.coming = asks ? this.load(pack) : null;
-    this.listen(asks);
+    this.coming = pack && this.loads ? this.load(pack) : null;
+    this.listen(this.coming || this.owners.packs.size);
     return this.coming;
+  }
+
+  // The voices that the players of this game have chosen for what they throw, see own-callers.js.
+  followOwners(state = this.card._callerState) {
+    if (state && this.config.caller && this.loads) this.owners.follow(state.seats);
+    if (this.owners.packs.size) this.listen(true);
+  }
+
+  // Whether Home Assistant can send sounds to this page.
+  get loads() {
+    const { callWS, fetchWithAuth } = this.card._hass;
+    return typeof callWS === "function" && typeof fetchWithAuth === "function";
   }
 
   // Home Assistant tells of new sounds, such as the name of somebody who has just joined.
   listen(on) {
     if (Boolean(this.news) === Boolean(on)) return;
     if (on) {
-      const told = ({ pack }) => pack === this.pack && this.load(pack);
+      const told = ({ pack }) => (pack === this.pack ? this.load(pack) : this.owners.changed(pack));
       const { connection } = this.card._hass;
       this.news = connection?.subscribeMessage(told, { type: "homedarts/voice_pack_changes" }).catch(() => () => {});
     } else {
@@ -518,6 +540,7 @@ export class CardCaller {
       // Whatever changes until somebody listens again.
       this.lacks = true;
       this.asked = 0;
+      this.owners.packs.clear();
     }
   }
 
@@ -549,8 +572,10 @@ export class CardCaller {
   // that is only looked at loads none.
   ahead() {
     const state = this.card._callerState;
-    if (!this.voice || !callerAudio.context || !state || (state.mode === "idle" && !state.darts)) return;
-    loadAhead(this.pack, soundsAhead(this.voice, state, this.config).map(soundUrl), this.fetch);
+    if (!callerAudio.context || !state || (state.mode === "idle" && !state.darts)) return;
+    const lists = [...(this.voice ? [soundsAhead(this.voice, state, this.config)] : []), ...this.owners.ahead(state)];
+    // Another board of the page may have the same host, and other players.
+    if (lists.length) loadAhead(`${this.card._deviceId} ${this.pack}`, byTurns(lists).map(soundUrl), this.fetch);
   }
 
   fetch = (url) => this.card._hass.fetchWithAuth(url);
@@ -568,6 +593,7 @@ export class CardCaller {
       return;
     }
     this.follow();
+    this.followOwners(current);
     this.link();
     const board = this.card._deviceId;
     const news = previous && newsOf(previous, current);
@@ -668,16 +694,19 @@ export class CardCaller {
     if (call.kind === "wish") return this.birthdays.cue(call);
     if (call.kind === "walk") return this.walkCue(call);
     if (call.kind === "rule") return this.rules.cue(call, before);
-    if (this.voice) {
+    const own = this.owners.says(call);
+    if (this.voice && !own) {
       const missing = this.namesMissing(call);
       if (this.awaits(missing)) await this.namesCome(missing);
     }
-    const { voice, pack } = this;
-    if (voice && this.namesMissing(call).length) this.lacks = true;
-    const how = voice ? { language: this.lang, pack, even: voice.recorded } : { language: this.lang };
+    const { voice, pack, even } = this;
+    if (voice && !own && this.namesMissing(call).length) this.lacks = true;
+    const how = { language: this.lang, ...(voice && { pack }), ...((voice || own) && { even }) };
     const { volume } = call.whisper ? TONES.whisper : {};
-    const file = ({ sound, text, ...rest }) => ({ ...(sound ? { file: soundUrl(voice.sounds.get(sound)) } : { text }), ...(volume && { volume }), ...rest });
-    const parts = (this.partsOf(call, true, this.told.engine) ?? []).filter(({ sound, text }) => sound || text);
+    const file = ({ sound, text, url, ...rest }) => ({ ...(sound ? { file: url ?? soundUrl(voice.sounds.get(sound)) } : { text }), ...(volume && { volume }), ...rest });
+    // Whatever the pack lacks is said by its own engine at home, or by the one that somebody chose for it.
+    const helps = this.told.engine || Boolean(voice?.helps);
+    const parts = own?.parts ?? (this.partsOf(call, true, helps) ?? []).filter(({ sound, text }) => sound || text);
     if (this.celebrates(call)) {
       // A speaker gets all of it at once. The desk of this screen sees for itself whether a skin still has music when it
       // is the turn of the band, as many a skin ends its own with the picture of the winner, which comes after the call.
@@ -718,14 +747,15 @@ export class CardCaller {
   }
 
   // The parts of a call in the sounds of the pack where that `plays`, with words for what it lacks, also for a name
-  // where another voice `helps` out; null for a call that is left out then. Without a pack, it is said in words.
+  // and for the start of a match where another voice `helps` out; null for a call that is left out without one.
+  // Without a pack, it is said in words.
   partsOf(call, plays, helps = false) {
     const { voice } = this;
     const words = [{ text: callerText(call, this.t) }];
     if (!voice || !plays) return words;
-    const said = callerSounds(call, (key) => voice.sounds.has(key), this.t);
+    const said = callerSounds(call, (key) => voice.sounds.has(key), this.t, helps);
     const sounds = voice.names ? inOneVoice(call, said, helps) : said;
-    if (!sounds && isExtra(call)) return null;
+    if (!sounds && isExtra(call) && !helps) return null;
     const parts = sounds ?? words;
     if (voice.recorded && parts.some((part) => part.text)) this.lacks = true;
     return parts;
@@ -734,7 +764,7 @@ export class CardCaller {
   // The calls as the show has them.
   staged(calls, current) {
     if (!this.shows) return calls;
-    return calls.map((call) => directed(call, current, this.aids)).filter(Boolean);
+    return calls.map((call) => directed(call, current, this.aids, this.config.call_sentences === true)).filter(Boolean);
   }
 
   // What a new state of the game means for what sounds behind the calls: the music under the end of a match,
@@ -889,7 +919,7 @@ export class CardCaller {
     const whole = sounds.every(({ sound }) => has(sound)) && !(saying.turns && !sounds.length);
     // A sentence in one go needs none of the sounds, also where the voice lacks one of them.
     const parts = whole && !take ? sounds.map(({ sound, ...rest }) => ({ url: soundUrl(voice.sounds.get(sound)), ...rest })) : [];
-    return { saying, spoken: Boolean(take) || whole, plan: take ? [{ url: take }] : parts, words: sayingWords(saying, who), even: voice?.recorded };
+    return { saying, spoken: Boolean(take) || whole, plan: take ? [{ url: take }] : parts, words: sayingWords(saying, who), even: this.even };
   }
 
   // What the crowd does: it may clap for a throw of which the pack says nothing, but it never laughs or groans
@@ -1020,13 +1050,13 @@ export class CardCaller {
   // Everybody walks on, one after the other, and whoever is there already is named after them. Whoever has no
   // name in this voice doesn't, as the band would play for nobody.
   async walkOn(walks, over) {
-    const { volume, voice } = this;
+    const { volume } = this;
     const { context } = callerAudio;
     const { round } = callerVoice;
     const here = () => !over() && this.walking === round;
     const { bands } = this;
     const files = WALK_ON.filter((file) => bands || file !== MARCH.file);
-    const how = { round, lang: this.lang, fetch: this.fetch, context, even: voice?.recorded, volume };
+    const how = { round, lang: this.lang, fetch: this.fetch, context, even: this.even, volume };
     // What is said of somebody, and the name: sounds of the pack, or words in the browser's voice.
     const speaks = ({ url, text, tone: { volume: level = 1, ...tone } = {} }) =>
       url ? playCall([{ url }], "", how) : sayWords(text, this.lang, volume * level, tone);
@@ -1092,7 +1122,7 @@ export class CardCaller {
     const parts = this.entrance({ ...walk, saying: await this.sentence(walk.say).catch(() => null) }, take, true);
     this.knows(walk, parts);
     if (!parts || over()) return {};
-    const how = voice ? { language: lang, pack, even: voice.recorded } : { language: lang };
+    const how = voice ? { language: lang, pack, even: this.even } : { language: lang };
     const said = parts.map(({ url, text, tone }) => (url ? { file: url } : { text, ...(tone.volume && { volume: tone.volume }) }));
     if (walk.here) return { ...how, voice: said };
     const sheet = walkOnSheet(said, { last, crowd, brief: walk.brief, afar: true });
@@ -1189,12 +1219,14 @@ export class CardCaller {
     const { round } = callerVoice;
     if (call.pause) return this.later(call.pause, { ...call, pause: 0 });
     const plays = Boolean(callerAudio.context);
-    if (this.voice && plays) {
+    const own = plays && !call.voice ? this.owners.says(call) : null;
+    if (own) return this.owners.comes(own).then((here) => (round === callerVoice.round ? this.say(here ? own : { ...call, own: null }) : null));
+    if (this.voice && plays && !call.voice) {
       const missing = this.namesMissing(call);
       if (this.awaits(missing)) return this.waitFor(missing, call);
       if (missing.length) this.lacks = true;
     }
-    const parts = this.partsOf(call, plays);
+    const parts = call.parts ?? this.partsOf(call, plays);
     if (!parts) return null;
     if (this.plays && this.celebrates(call)) return this.win(call, parts);
     const said = this.aloud(() => this.speak(parts, callerText(call, this.t), call));
@@ -1203,16 +1235,16 @@ export class CardCaller {
     return said.then(() => (round === callerVoice.round && callerVoice.sounded < this.landed ? react(call.crowd, volume) : null));
   }
 
-  // Says the parts of a call, or `words` where a sound of the pack doesn't come.
-  speak(parts, words, { kind, whisper }) {
-    const { fetch, lang, voice } = this;
+  // Says the parts of a call in the `voice` that it has or in that of the board, or `words` where a sound doesn't come.
+  speak(parts, words, { kind, whisper, voice = this.voice }) {
+    const { even, fetch, lang } = this;
     const { context } = callerAudio;
     const { volume: soft, ...tone } = whisper ? TONES.whisper : { volume: 1 };
     const volume = this.volume * soft;
     if (!voice || !context) return sayWords(words, lang, volume, tone);
-    const plan = parts.map(({ sound, ...part }) => (sound ? { ...part, url: soundUrl(voice.sounds.get(sound)) } : part));
+    const plan = parts.map(({ sound, ...part }) => (sound ? { url: soundUrl(voice.sounds.get(sound)), ...part } : part));
     const wait = callerAudio.voice === false && !passes(kind) ? { wait: SOUND_PATIENCE } : {};
-    const playing = playCall(plan, words, { round: callerVoice.round, lang, fetch, context, even: voice.recorded, volume, ...wait });
+    const playing = playCall(plan, words, { round: callerVoice.round, lang, fetch, context, even, volume, ...wait });
     playing.then(() => parts.forEach(({ sound }, index) => sound && nextSound(voice.sounds.get(sound), plan[index].url, fetch)));
     return playing;
   }

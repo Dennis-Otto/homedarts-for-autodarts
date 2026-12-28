@@ -1,0 +1,3 @@
+### Bug fixes
+
+- **One hiccup of a speaker no longer moves the caller to the phone:** if a speaker refused a single call, such as a Bluetooth speaker whose connection breaks off for a moment, the call was lost, and the phone or tablet at the board said everything for the next minute. HomeDarts now gives the speaker a second try half a second later, so the call is heard and the game goes on from there. Only a speaker that refuses this one as well is left out for a minute. [The page of the speakers](https://dennis-otto.github.io/homedarts-for-autodarts/speakers.html#if-something-is-off) says how to hear everything from the speaker, and nothing from the phone.

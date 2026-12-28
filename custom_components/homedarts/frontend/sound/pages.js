@@ -6,16 +6,16 @@
 
 import { DEMO } from "./demo.js";
 
-export const MOOD_ICONS = { usual: "🎯", party: "🎉", calm: "🤫", children: "🧒" };
+export const MOOD_ICONS = { usual: "🎯", party: "🎉", calm: "🤫", children: "🧒", ragebait: "😈" };
 const EFFECTS = ["call_sounds", "call_show", "teasing", "tension", "moments_sound"];
-const CALLS = ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn"];
+const CALLS = ["call_scores", "call_checkouts", "call_sentences", "call_results", "call_match", "call_turn"];
 const LOW_VISION = ["call_route", "call_target"];
 // The options of each page that can hold for one screen alone.
 export const PAGE_OPTIONS = {
   voice: ["caller_voice"],
   sayings: ["call_sayings"],
   effects: ["moments", "tricks", "party_meter", ...EFFECTS],
-  look: ["skin"],
+  look: ["skin", "details"],
   calls: [...CALLS, "call_darts", ...LOW_VISION],
 };
 // Why somebody who tried a look didn't see it.
@@ -57,6 +57,18 @@ function music(sheet, line, level) {
   return `<div class="now">${line("music", "music", sounds, words, STEPS.music, household.mood === "calm")}</div>${level("music-volume", sheet.music.volume, sheet.t("music_volume"))}`;
 }
 
+// Below the moods: the question before it begins, and what the voice still has to record for it.
+function ragebait(sheet, closed) {
+  const button = (value, words, more = "") => `<button type="button" class="pill${more}" data-do="ragebait" data-value="${value}" data-key="ragebait ${value}">${words}</button>`;
+  const question =
+    sheet.asks && closed === "" && sheet.household.mood !== sheet.tools.RAGEBAIT
+      ? `<div class="note ask" role="alert"><p>${sheet.t("sayings_ragebait_sure")}</p><div class="tools">${button("yes", sheet.t("sayings_ragebait_yes"), " main")}${button("no", sheet.t("sayings_sure_no"))}</div></div>`
+      : "";
+  const { words, tap, error } = sheet.gap.says() ?? {};
+  const lacks = words ? `<div class="note ask"><p>${sheet.html(words)}</p>${tap && button("record", sheet.html(tap), " main")}</div>` : "";
+  return question + lacks + (error ? `<p class="error" role="alert">${sheet.html(error)}</p>` : "");
+}
+
 function home(sheet) {
   const { aloud, bound, household, may, admin } = sheet;
   const { mood } = household;
@@ -77,15 +89,21 @@ function home(sheet) {
     `<section>${heading(sheet.t("sound_here"))}${night}<div class="now">` +
     `${line("caller", speaks ? "speaker" : "muted", speaks, sheet.t(speaks ? "sound_caller_on" : "sound_caller_off"), STEPS.caller)}</div>${level("volume", volume)}` +
     `${speaks ? `<p class="words">${sheet.playing()}</p>` : ""}${aloud ? `<p class="note">${sheet.t("sound_aloud", { names: aloud })}</p>` : ""}${mute}${music(sheet, line, level)}</section>`;
+  // Ragebait is closed while children play, and while somebody does who hears nice things only: its tile says which.
+  const { RAGEBAIT, WHY_CLOSED } = sheet.tools;
+  const { closed } = household.sayings ?? {};
   const tile = (name) => {
     const on = name === (mood ?? "usual");
+    const shut = name === RAGEBAIT && closed;
     return (
-      `<button type="button" class="big mood" data-do="mood" data-value="${name}" data-key="mood ${name}" ${pressed(on)}${bound && !on ? " disabled" : ""}>` +
-      `<b>${MOOD_ICONS[name]} ${sheet.t(`sound_${name}`)}</b><small>${sheet.t(`sound_${name}_hint`)}</small></button>`
+      `<button type="button" class="big mood${shut ? " shut" : ""}" data-do="mood" data-value="${name}" data-key="mood ${name}" ${pressed(on)}${shut || (bound && !on) ? " disabled" : ""}>` +
+      `<b>${MOOD_ICONS[name]} ${sheet.t(`sound_${name}`)}</b><small>${sheet.t(shut ? WHY_CLOSED[closed] : `sound_${name}_hint`)}</small></button>`
     );
   };
+  // An integration of before Ragebait tells nothing of it, and gets no tile for it.
+  const moods = Object.keys(MOOD_ICONS).filter((name) => name !== RAGEBAIT || closed !== undefined);
   const tonight =
-    `<section>${heading(sheet.t("sound_tonight"), sheet.t("sound_all_screens"))}<div class="moods">${Object.keys(MOOD_ICONS).map(tile).join("")}</div>` +
+    `<section>${heading(sheet.t("sound_tonight"), sheet.t("sound_all_screens"))}<div class="moods">${moods.map(tile).join("")}</div>${ragebait(sheet, closed)}` +
     `<p class="words">${sheet.t("sound_ends")}${mood === "children" ? ` ${sheet.t("sound_children_stay")}` : ""}</p></section>`;
   const row = (icon, page, name, value, opens = may) =>
     `<button type="button" class="row" data-do="open" data-value="${page}" data-key="open ${page}"${opens ? "" : " disabled"}>` +
@@ -96,7 +114,7 @@ function home(sheet) {
     row("👥", "second", sheet.t("second_voice"), sheet.secondWords(), admin) +
     (sheet.rules.board ? row("📜", "rules", sheet.t("rules"), sheet.rules.summary()) : "") +
     row("✨", "effects", sheet.t("sound_effects"), sheet.momentsWords()) +
-    row("🎨", "look", sheet.t("skin"), sheet.lookName()) +
+    row("🎨", "look", sheet.t("skin"), sheet.lookWords()) +
     row("📣", "calls", sheet.t("sound_calls"), sheet.callsWords(PAGE_OPTIONS.calls)) +
     row("📻", "speakers", sheet.t("caller_speaker"), sheet.speakersWords(), admin);
   const everybody = admin
@@ -211,7 +229,8 @@ function look(sheet) {
     );
   };
   const more = sheet.admin ? `<a class="pill" data-key="more" href="${sheet.moreLooks}" target="_blank" rel="noreferrer">${sheet.t("skin_more")}</a>` : "";
-  return `${where(sheet)}<section class="looks${sheet.rows.length ? " set" : ""}">${sheet.looks().map(tile).join("")}</section>${more}`;
+  const details = `<section>${heading(sheet.t("details"))}<p class="words">${sheet.t("details_helper")}</p>${choices(sheet, "details", ["normal", "large", "very_large"], sheet.lasting().details)}</section>`;
+  return `${where(sheet)}${details}<section class="looks${sheet.rows.length ? " set" : ""}">${sheet.looks().map(tile).join("")}</section>${more}`;
 }
 
 // The voice, the sayings and the speakers are the fields of the editors, below what a page draws

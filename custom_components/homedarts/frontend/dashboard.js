@@ -255,6 +255,7 @@ const STRATEGY_SCOREBOARD = [
   "call_turn",
   "call_sayings",
   "call_show",
+  "call_sentences",
   "call_darts",
   "call_route",
   "call_target",
@@ -269,6 +270,7 @@ const STRATEGY_SCOREBOARD = [
   "teasing",
   "tension",
   "replay",
+  "details",
   "keypad",
   "corrections",
   "idle",
@@ -373,7 +375,7 @@ function trainingTrends(board) {
     "sensor.practice_doubles_rate",
   ]);
   if (practice.length) trends.push(week(t("practice_trend"), practice));
-  const settings = rows(["switch.training_auto_start", "number.training_idle_timeout"]);
+  const settings = rows(["select.what_counts", "switch.training_auto_start", "number.training_idle_timeout"]);
   if (settings.length) trends.push({ type: "entities", title: t("training_settings"), entities: settings });
   return trends;
 }

@@ -15,11 +15,15 @@ import { musicOf, sampleMusic, showConfig, showLoader } from "./showtime.js";
 import { sign } from "./signs.js";
 import { PAGE_COLOURS_CSS } from "./styles.js";
 import { cssColor, documentation, escapeHtml, fill, language, learn, translate, worth } from "./texts.js";
+import { RAGEBAIT, VoiceGap, WHY_CLOSED } from "./voice-gap.js";
 import { VoiceMic } from "./voice-mic.js";
 import { sampleContext } from "./voice-picker.js";
 
 const SOUND_TOOLS = {
+  RAGEBAIT,
+  VoiceGap,
   VoiceMic,
+  WHY_CLOSED,
   callerAudio,
   chooseHere,
   cssColor,

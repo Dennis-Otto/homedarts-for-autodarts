@@ -29,7 +29,7 @@ Install the integration first: steps 1 to 3 of [From zero to the scoreboard](get
 1. Select the button above, or open **Settings → Devices & services → Add integration → HomeDarts for Autodarts**.
 2. Choose **Dartboard without Autodarts**.
 3. Give the board a name, such as *Garage*, and select **Submit**. The integration creates a device with this name and the entities of the games, the training and the statistics.
-4. Create the dashboard: **Settings → Dashboards → Add dashboard → HomeDarts**. Its *Live* and *Scoreboard* views have the keypad.
+4. Create the dashboard: **Settings → Dashboards → Add dashboard → HomeDarts**. If HomeDarts isn't offered there, [load the page again](troubleshooting.md#the-card-is-missing-or-outdated) first. Its *Live* and *Scoreboard* views have the keypad.
 
 <img src="images/en/setup-manual.png" alt="The setup form for a dartboard without Autodarts, with the name Dartboard filled in" width="580">
 
@@ -44,14 +44,14 @@ On a dartboard without Autodarts, the live card and the scoreboard show the keyp
     <img src="images/en/manual-score.webp" alt="Animation: the scoreboard of a dartboard without Autodarts in a 101 leg; Alex has 40 left, taps Score, 4, 0 and OK; the keypad asks for the darts of the checkout, 2, and for the darts at a double, 1; Alex wins the match against Sam, and the match summary counts the checkout and one dart at a double" width="760">
 
 - **The visit:** after the third dart the status says *Visit complete*. **Next player** ends the visit; it takes a second tap, so a stray tap never passes the turn. Without a dart, it passes, which counts as a visit of three misses.
-- **A mistake:** tap a dart of the visit to put it into another bed. While no dart of the next visit is in, the curved arrow of **Undo** takes the last visit back, with the game as it was.
+- **A mistake:** tap a dart of the visit to put it into another bed, or to delete it. While no dart of the next visit is in, the curved arrow of **Undo** takes the last visit back, with the game as it was.
 - **Out of the way:** **Keypad** at the top of the card hides the keypad and shows it again. Each screen keeps its own choice, so a phone can show only the scores while the tablet at the board keeps the keys. A [dartboard over Bluetooth](bluetooth.md) enters its own darts, so its keypad starts hidden.
 
 <img src="images/en/manual-live.png" alt="The live card of the dartboard without Autodarts, named Garage: Sam has entered T20 and S19 for 79 in a 501 match against Alex, who needs 324; the board shows both beds, the keypad below the darts and no footer with connections or detection" width="760">
 
-The [actions](entities.md#enter-a-dart-homedartsthrow_dart) `homedarts.throw_dart`, [`homedarts.enter_visit`](entities.md#enter-a-visits-score-homedartsenter_visit), `homedarts.next_player` and `homedarts.undo_visit` do the same from an automation, a script or a button of your own; with several boards, name the board's `config_entry_id`.
+The [actions](entities.md#enter-a-dart-homedartsthrow_dart) `homedarts.throw_dart`, [`homedarts.enter_visit`](entities.md#enter-a-visits-score-homedartsenter_visit), `homedarts.next_player`, `homedarts.undo_visit` and `homedarts.remove_dart` do the same from an automation, a script or a button of your own; with several boards, name the board's `config_entry_id`.
 
-**By voice:** with the blueprint [Enter darts by voice](automations.md#enter-darts-by-voice), you tell Assist your darts, as at a dart machine: "Alex has 140", "Checkout with two darts", "Triple 20", "Next player" or "Undo", in English, German, Spanish, French or Dutch. Assist answers in the words of the scoreboard's caller, such as "140 for Alex, 361 left. Sam, you require 501.", and refuses a visit for a player who is not at the board.
+**By voice:** with the blueprint [Enter darts by voice](automations.md#enter-darts-by-voice), you tell Assist your darts, as at a dart machine: "Alex has 140", "Checkout with two darts", "Triple 20", "Next player", "Undo" or "Delete the last dart", in English, German, Spanish, French or Dutch. Assist answers in the words of the scoreboard's caller, such as "140 for Alex, 361 left. Sam, you require 501.", and refuses a visit for a player who is not at the board.
 
 <img src="images/en/manual-voice.webp" alt="Animation: the scoreboard of a dartboard without Autodarts with Assist open on top; Alex has 140, Triple 20 and Single bull are typed to Assist, which answers 140 for Alex, 361 left. Sam, you require 501, then Triple 20, 441 left, and 25, 416 left; the dialog closes on Alex at 361 and Sam at 416 with Triple 20 and 25 in his visit" width="760">
 

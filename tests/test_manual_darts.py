@@ -222,8 +222,8 @@ def test_a_withdrawn_detection_keeps_the_visit_and_a_missed_takeout_ends_it():
     manual.apply(board(T20, S20))
     manual.add(parse_bed("S5"), None, "manual")
     assert names(manual.apply(board(T20))) == ["T20", "S5"]
-    # The dart entered after two darts of the board comes last now.
-    assert manual.extras[0].after == 2
+    # The dart entered after two darts of the board stays ahead of the next one.
+    assert manual.extras[0].after == 1
     # Another reading of the same number of darts is a correction.
     assert names(manual.apply(board(MISS))) == ["M", "S5"]
     # Fewer and other darts without an empty board in between: a missed takeout.
@@ -344,3 +344,273 @@ async def test_the_visit_shows_while_the_board_is_off(hass, aioclient_mock):
         assert state(hass, "sensor", "local_status") == "unavailable"
         await coordinator.async_set_practice_option("manual_entry", False)
         assert state(hass, "sensor", "local_visit_score") == "unavailable"
+
+
+# -- darts that somebody deletes -----------------------------------------------------
+
+
+def opened(manual: ManualDarts, *hits, **changes) -> list[str]:
+    """What the visit has with this state of the board while more can be thrown in it."""
+    manual.open = True
+    return names(manual.apply(board(*hits, **changes)))
+
+
+TAKEOUT = {"status": "Takeout in progress", "event": "Takeout started"}
+
+
+@pytest.mark.parametrize("changes", [{}, TAKEOUT], ids=["alone", "with a takeout"])
+@pytest.mark.parametrize("place", [0, 1, 2])
+def test_a_deleted_dart_is_pulled_alone(place, changes):
+    """Also where another dart is in the same bed, and whoever is over with the visit."""
+    hits = [S20, T20, S20]
+    manual = ManualDarts()
+    manual.apply(board(*hits))
+    manual.correct(place, parse_bed("D1"))
+    manual.apply(board(*hits))
+    manual.delete(place)
+    assert manual.removed and manual.last_removed["name"] == "D1"
+    rest = [one[0] for at, one in enumerate(hits) if at != place]
+    assert names(manual.apply(board(*hits))) == rest
+    assert manual.board_darts(board(*hits)) == 2
+    left = [one for at, one in enumerate(hits) if at != place]
+    assert names(manual.apply(board(*left, **changes))) == rest
+    assert manual.sources == [("board", 0), ("board", 1)] and not manual.hidden
+    # It can still come back, to where it was.
+    where, dart, undone = manual.bring_back()
+    assert (where, dart, undone) == (
+        place,
+        {"name": "D1", "number": 1, "multiplier": 2, "corrected": True},
+        False,
+    )
+    assert names(manual.apply(board(*left)))[place] == "D1" and not manual.removed
+
+
+def test_a_deleted_dart_that_is_still_stuck_comes_back_as_the_boards():
+    manual = ManualDarts()
+    manual.apply(with_coords(T20, S20, S1))
+    manual.delete(1)
+    manual.apply(with_coords(T20, S20, S1))
+    manual.delete(0)
+    assert names(manual.apply(with_coords(T20, S20, S1))) == ["S1"]
+    # The last one first.
+    assert manual.bring_back()[:2] == (0, segments(board(T20))[0])
+    assert manual.bring_back()[:2] == (1, segments(board(S20))[0])
+    assert manual.apply(with_coords(T20, S20, S1)) == with_coords(T20, S20, S1)
+
+
+def test_a_takeout_does_not_end_an_open_visit():
+    manual = ManualDarts()
+    manual.apply(with_coords(T20, S20))
+    manual.correct(0, parse_bed("S5"), (0.3, 0.4))
+    manual.add(parse_bed("S7"), None, "manual")
+    manual.apply(with_coords(T20, S20))
+    manual.delete(2)
+    manual.apply(with_coords(T20, S20))
+    manual.correct(1, parse_bed("T20"))
+    manual.correct(1, parse_bed("S20"))
+    assert not manual.waits
+    # What is pulled later counts for nobody again.
+    assert opened(manual, S20, **TAKEOUT) == ["S5", "S20"]
+    assert manual.waits and manual.hidden == segments(board(S20))
+    assert opened(manual) == ["S5", "S20"]
+    state = manual.apply(with_coords(S1))
+    assert names(state) == ["S5", "S20", "S1"]
+    spots = [throw.get("coords") for throw in state["throws"]]
+    assert spots == [{"x": 0.3, "y": 0.4}, {"x": 0.2, "y": 0.4}, {"x": 0.1, "y": 0.2}]
+    # Once nothing more can be thrown, the takeout ends it.
+    manual.open = False
+    assert names(manual.apply(board(**TAKEOUT))) == []
+    assert not manual.waits and not manual.removed and not manual.extras
+
+
+def test_a_visit_without_a_dart_that_counts_does_not_wait():
+    manual = ManualDarts()
+    manual.apply(board(T20))
+    manual.delete(0)
+    assert opened(manual, T20) == [] == opened(manual)
+    assert manual.removed and not manual.waits
+
+
+def test_the_board_misses_the_takeout_of_an_open_visit():
+    """What it shows then begins with the darts that it knew, however it reads them."""
+    manual = ManualDarts()
+    manual.apply(board(T20, S20, S1))
+    manual.delete(2)
+    manual.apply(board(T20, S20, S1))
+    manual.open = True
+    assert not manual.missed_takeout(board(D16))
+    assert opened(manual, D16) == ["T20", "S20", "D16"]
+    assert manual.waits and not manual.hidden
+    manual = ManualDarts()
+    manual.apply(board(T20, S20, S1))
+    manual.delete(0)
+    manual.apply(board(T20, S20, S1))
+    assert opened(manual, D16, S1) == ["S20", "S1"]
+    assert manual.hidden == segments(board(D16, S1))
+    # One that falls out on its own is none, and the others stay the board's.
+    manual = ManualDarts()
+    manual.apply(board(T20, S20, S1))
+    manual.delete(0)
+    manual.apply(board(T20, S20, S1))
+    assert opened(manual, T20, S20) == ["S20"] and not manual.waits
+    assert opened(manual, S20) == ["S20"] and manual.last_removed["name"] == "T20"
+
+
+def test_a_missed_takeout_leaves_a_deleted_dart_that_is_still_stuck_with_nobody():
+    manual = ManualDarts()
+    manual.apply(board(S1, T20, S20))
+    manual.delete(0)
+    shown = board(S1, D16)
+    manual.apply(board(S1, T20, S20))
+    assert manual.missed_takeout(shown)
+    manual.hide_deleted(shown)
+    assert names(manual.apply(manual.held(shown))) == []
+    assert names(manual.apply(shown)) == ["D16"]
+    # So it is where the games did not ask first.
+    manual = ManualDarts()
+    manual.apply(board(S1, T20, S20))
+    manual.delete(0)
+    manual.delete(1)
+    manual.apply(board(S1, T20, S20))
+    assert names(manual.apply(shown)) == ["D16"]
+    assert manual.hidden == segments(board(S1)) and not manual.removed
+
+
+def test_a_deleted_dart_stays_so_whatever_bed_the_board_reads():
+    manual = ManualDarts()
+    manual.apply(board(T20, S20))
+    manual.delete(1)
+    manual.apply(board(T20, S20))
+    assert names(manual.apply(board(T20, S1))) == ["T20"]
+    # Two others at once are the darts of a visit whose beginning nobody saw.
+    assert names(manual.apply(board(MISS, D16))) == ["M", "D16"]
+
+
+def test_a_stopped_detection_ends_an_open_visit():
+    manual = ManualDarts()
+    manual.apply(board(T20, S20))
+    manual.delete(0)
+    opened(manual)
+    stopped = {**board(S1), "running": False, "status": "Stopped"}
+    assert manual.apply(stopped) is stopped
+    assert not manual.removed and not manual.waits
+    # The darts that are entered then can be deleted, too.
+    for name in ("S5", "S7"):
+        manual.add(parse_bed(name), None, "manual")
+        manual.apply(stopped)
+    manual.delete(1)
+    manual.apply(stopped)
+    manual.delete(1)
+    assert manual.apply(stopped) is stopped
+    dart = {"name": "S7", "number": 7, "multiplier": 1, "manual": True}
+    assert manual.bring_back() == (1, dart, False)
+    assert names(manual.apply(stopped)) == ["S1", "S7"]
+
+
+def test_another_game_takes_no_deleted_dart_back():
+    manual = ManualDarts()
+    manual.apply(board(T20, S20))
+    manual.delete(0)
+    manual.waits = True
+    manual.lapse()
+    assert not manual.removed and not manual.waits and manual.last_removed is None
+    assert names(manual.apply(board(T20, S20))) == ["S20"]
+    # One that is deleted in the new game is another matter.
+    manual.delete(0)
+    assert manual.last_removed["name"] == "S20"
+
+
+def test_the_next_player_takes_over_what_they_threw_into_an_open_visit():
+    manual = ManualDarts()
+    manual.apply(board(T20, S20))
+    manual.delete(1)
+    opened(manual)
+    # A dart of the player who has one left, and then two of the next one.
+    manual.apply(board(S20, S20, S1))
+    for _ in range(2):
+        manual.delete(2)
+        manual.apply(board(S20, S20, S1))
+    manual.hand_over()
+    assert manual.apply(board(S20, S20, S1))["throws"] == []
+    assert manual.handed() and not manual.handed()
+    assert names(manual.apply(board(S20, S20, S1))) == ["S20", "S1"]
+    # Before anybody has pulled the darts, nobody else threw one.
+    manual.delete(1)
+    manual.hand_over()
+    manual.apply(board(S20, S20, S1))
+    assert not manual.handed()
+
+
+def test_no_darts_are_handed_over_that_are_gone():
+    manual = ManualDarts()
+    manual.apply(board(T20, S20))
+    manual.delete(1)
+    opened(manual)
+    manual.apply(board(S1))
+    manual.delete(1)
+    manual.hand_over()
+    manual.apply(board())
+    assert not manual.handed()
+
+
+def test_an_undone_visit_leaves_a_deleted_dart_with_nobody():
+    manual = ManualDarts()
+    manual.apply(board(S1))
+    manual.delete(0)
+    manual.apply(board(S1))
+    darts = segments(board(T20, S20))
+    manual.replay(darts, [None, None])
+    assert names(manual.apply(board(S1))) == ["T20", "S20"] and not manual.removed
+    manual.delete(0)
+    manual.apply(board(S1))
+    assert manual.bring_back() == (0, darts[0], True)
+
+
+def test_a_restart_keeps_the_deleted_darts():
+    manual = ManualDarts()
+    manual.apply(with_coords(T20, S20, S1))
+    manual.delete(0)
+    opened(manual, T20, S20, S1)
+    manual.lapse()
+    manual.delete(0)
+    before = manual.stored()
+    after = ManualDarts()
+    after.restore(before)
+    assert after.stored() == before
+    after.open = True
+    after.apply(with_coords(T20, S20, S1))
+    assert names(after.apply(board(**TAKEOUT))) == ["S1"]
+    assert after.waits and [one.deleted for one in after.extras] == [1, 2, 0]
+    assert after.extras[2].position == (0.3, 0.6)
+    before = after.stored()
+    again = ManualDarts()
+    again.restore(before)
+    assert again.stored() == before and again.last_removed["name"] == "S20"
+
+
+def test_what_is_broken_in_a_store_deletes_nothing():
+    manual = ManualDarts()
+    manual.apply(board(T20, S20))
+    broken = {
+        **manual.stored(),
+        "spots": [[1, "x"]],
+        "deleted": [None, [0], [2, 1], [-1, 1], ["0", 1], [0, 0], [1, "1"]],
+        "lapsed": -1,
+        "waits": 1,
+    }
+    after = ManualDarts()
+    after.restore(broken)
+    assert after.deleted == {} and after.lapsed == 0 and after.waits is False
+    assert names(after.apply(board(T20, S20))) == ["T20", "S20"]
+
+
+def test_who_enters_a_dart_at_the_bull_beside_a_deleted_one():
+    manual = ManualDarts()
+    manual.apply(board(S20))
+    manual.end_visit()
+    manual.apply(board(S20, S1))
+    assert not manual.pulled_beside(board())
+    manual.delete(0)
+    manual.add(parse_bed("BULL"), None, "manual")
+    manual.apply(board(S20, S1))
+    assert manual.pulled_beside(board())

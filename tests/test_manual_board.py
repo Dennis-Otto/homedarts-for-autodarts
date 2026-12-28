@@ -17,7 +17,10 @@ from pytest_homeassistant.common import (
     async_fire_time_changed,
 )
 
-from custom_components.homedarts.config_flow import AutodartsConfigFlow
+from custom_components.homedarts.config_flow import (
+    DASHBOARDS_LINK,
+    AutodartsConfigFlow,
+)
 from custom_components.homedarts.const import DISCOVERY_URL
 from custom_components.homedarts.diagnostics import async_get_config_entry_diagnostics
 from custom_components.homedarts.games_coordinator import AutodartsGamesCoordinator
@@ -91,6 +94,7 @@ async def test_setup_offers_a_dartboard_without_autodarts(hass):
     )
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["description_placeholders"] == DASHBOARDS_LINK
     assert result["title"] == "Garage"
     entry = result["result"]
     board_id = entry.data["board_id"]

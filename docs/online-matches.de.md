@@ -21,6 +21,8 @@ Die optionale **Online-Brücke** bringt diese Momente mit der Browser-Erweiterun
   <img src="images/de/online-moments-light.png" alt="Die Momente eines Online-Matches: Ein Match auf play.autodarts.io zählt der Browser. Für jeden seiner Momente ruft Tools for Autodarts im Browser einen geheimen Webhook von Home Assistant auf, und die Online-Brücke macht aus dem Trigger des Aufrufs ein Board-Ereignis wie online_busted und online_game_shot, für die Lichtshow und deine Automationen." width="560">
 </picture>
 
+Die Darts eines Online-Matches zählen für dein Training, die Darts des Tages und die Bestleistungen wie alle anderen. Sollen nur deine Spiele in HomeDarts zählen, stelle [*Was zählt*](entities.de.md#was-zählt) auf *Nur Spiele in HomeDarts*; die Ereignisse des Boards und der Brücke kommen trotzdem an.
+
 ## Brücke einrichten
 
 1. Öffne **Einstellungen → Geräte & Dienste → HomeDarts for Autodarts**, dort **Konfigurieren** (das Zahnrad) deines Boards, schalte **Online-Matches von Tools for Autodarts empfangen** ein und sende ab. Diesen Schalter haben nur Einträge mit lokalem Board; die Optionen einer Dartscheibe ohne Autodarts haben nur ihre Trainingspläne und ihren [Strom und ihr Licht](cards.de.md#strom-und-licht).

@@ -99,13 +99,15 @@ Home Assistant shows these notices under **Settings → Repairs**:
 - *Name the bed with segment, or where the dart is with x and y*: `homedarts.correct_dart` and `homedarts.throw_dart` need the bed, the position, or both.
 - *Give the position with both x and y …*: A position needs `x` and `y`, each from -3 to 3: 0 is the center, 1 the outer edge of the double ring, and `y` points to the 20.
 - *The position given is in …, not in …*: The bed follows from the position. Leave out `segment`, or give the bed at that spot.
-- *The current visit has no dart …*: `homedarts.correct_dart` corrects dart 1, 2 or 3 of the current visit once it is on the board. A visit whose darts were pulled comes back with `homedarts.undo_visit`.
-- *The darts of the bot cannot be corrected*: The bot's darts come from Home Assistant, not from the board. Only the darts of a player can be corrected.
+- *The current visit has no dart …*: `homedarts.correct_dart` and `homedarts.remove_dart` take dart 1, 2 or 3 of the current visit once it is on the board. A visit whose darts were pulled comes back with `homedarts.undo_visit`.
+- *The bot's darts cannot be corrected or deleted*: They come from Home Assistant, not from the board. Only the darts of a player can be corrected or deleted.
+- *A visit that was entered as its score has no darts of its own to delete*: Take the visit back with `homedarts.undo_visit`, and enter its score again.
+- *Nobody has deleted a dart of the current visit*: `homedarts.bring_back_dart` brings a dart back until its visit ends. After that, `homedarts.undo_visit` takes the visit back, without the deleted dart.
 - *Manual entry is off*: `homedarts.throw_dart` enters darts only while the *Practice manual entry* switch is on. Switch it on first.
 - *The bot is at the board*: The bot is throwing its visit. Wait for it, or end it with `homedarts.next_player`.
 - *The visit already has three darts*: Pass the turn with `homedarts.next_player`, or pull the darts, before you enter the next dart.
 - *The visit has no darts to end*: Without darts, `homedarts.next_player` passes the turn only where a player may pass: in X01, the Cricket and the party games, but not in the training games, in a bull-off or while the Killer numbers are chosen.
-- *There is no visit to undo*: `homedarts.undo_visit` takes back the last completed visit, while no dart is in the board and neither the game nor the training session has changed since. Pull the darts first; the darts of the current visit are corrected with `homedarts.correct_dart`.
+- *There is no visit to undo*: `homedarts.undo_visit` takes back the last completed visit, while the current visit has no dart and neither the game nor the training session has changed since. Pull the darts first, or delete those that do not count with `homedarts.remove_dart`; the darts of the current visit are corrected with `homedarts.correct_dart`.
 - *The bot level is 0, for no bot, or a 3-dart average of 5 to 120*: Correct `bot_level` in the action or the *Practice bot level* setting.
 - *The export folder … must not be hidden, and Home Assistant must allow writing to it*: Leave the folder empty for `homedarts/exports` of the media folder, or choose a folder that does not start with a dot in `www`, in a media folder or in a folder listed in `allowlist_external_dirs`.
 - *The export could not be written*: The folder is not writable or the disk is full; the message names the reason.
@@ -165,7 +167,11 @@ Since 2.0 the actions of the integration start with `homedarts.`, such as `homed
 - If the connection is interrupted during a visit, the visit continues when the board still shows its darts afterwards. If the darts were pulled meanwhile, the visit is completed with the darts known before the interruption; darts thrown after that during the interruption are not counted.
 - The training session counts what the board detects. If the board detects a wrong segment and you correct it in Autodarts, the session follows the correction only if the board reports it.
 
-To start over, press **New training session** or *New session* on the training card. To stop counting, turn off the **Training session** switch and *Start sessions automatically*.
+To start over, press **New training session** or *New session* on the training card. To stop counting in sessions, turn off the **Training session** switch and *Start sessions automatically*. If the darts of another app, such as Autodarts itself, shall count for nothing at all, set [*What counts*](entities.md#what-counts) to *Only games in HomeDarts*.
+
+### My darts count for nothing
+
+*What counts*, in the **Training** view of the automatic dashboard, is on *Only games in HomeDarts*. Then darts count only in a game that somebody has started in HomeDarts, and no dart starts one, also not after a match. The status on the cards says what comes first: start a game, or tap **Continue**, for which the next leg waits when you play alone. To count free practice as well, choose *Every dart*. [What counts](entities.md#what-counts)
 
 ### The bull-off measures a wrong distance
 
@@ -212,6 +218,8 @@ Remove all darts and confirm the notice, or press *Start automatic calibration*.
 
 ### The card is missing or outdated
 
+- ***Error loading the dashboard strategy: Timeout waiting for strategy element ll-strategy-dashboard-homedarts-dashboard to be registered*:** load the page again, on every screen that says so. Home Assistant gives a page the parts of HomeDarts only while it loads. A page that was open before you set up your first board, or one that you opened while Home Assistant was still starting, is without them until then. In the companion app, close the app completely and open it again. If the message comes back, use *Settings → Companion app → Debugging → Reset frontend cache* there, or a private window in a browser, and look at *Settings → Dashboards → ⋮ → Resources*: where `homedarts-strategy.js` is missing, restart Home Assistant.
+- ***Add dashboard* doesn't offer HomeDarts:** for the same reason. Load the page again, then open *Settings → Dashboards → Add dashboard*. The link in the dialog at the end of the setup does that by itself.
 - **Custom element doesn't exist: homedarts-card:** restart Home Assistant after installing, then reload the browser page.
 - **A blank space where a card should be, or *This card did not load* there:** the browser could not load the cards, such as over Wi-Fi that dropped out for a moment. Tap the message, or reload the page. When it comes back each time, the browser console says `HomeDarts: the card module did not load`, with the reason; behind a proxy, check that it doesn't cut off the large file `homedarts-card.js`.
 - **Nothing or *Custom element doesn't exist* on Home Assistant Cast:** restart Home Assistant once after installing or updating the integration, then cast again. *Settings → Dashboards → ⋮ → Resources* lists `homedarts-strategy.js` under `/homedarts/`, in the folder of the version; with resources in YAML, add the [lines](cards.md#home-assistant-cast) yourself.
@@ -229,6 +237,10 @@ Follow the [online bridge](online-matches.md) step by step and watch the *Online
 - **The address itself:** open it with `?event=gameon` added in a browser of your home network. If the sensor does not change, the browser cannot reach Home Assistant at this address: use the address you open Home Assistant with. An address from outside your home network needs *Accept calls from outside your home network*.
 - **Only from the Autodarts page:** check that the WLED feature of Tools for Autodarts is on, the effects are enabled and the Autodarts page is open. The developer tools of the browser (F12, *Console*) show calls that the browser blocked, for example as *Mixed Content*; see [mixed content](online-matches.md#limitations).
 - **Some moments only:** a trigger the bridge does not know is named once in a warning in the Home Assistant log. Tools for Autodarts plays one effect per trigger, so remove other effects with the same trigger.
+
+### The speaker says no names
+
+You hear "you require 40", but never who throws first, who leads or who has won. The voice that you chose has no names, as many finished ones, and a speaker can't borrow the voice of your browser. Open **Sound & show → Voice** on the scoreboard, or the voice in the settings of the card: right below the voice, HomeDarts says so and names the text-to-speech engine that can say the names. One tap chooses it. If you see nothing there, Home Assistant has no such engine yet, for example [Piper](https://www.home-assistant.io/integrations/piper/), which is free and speaks at home. [If something is off](speakers.md#if-something-is-off) has the other reasons.
 
 ## From Autodarts 1.x to 2.x
 

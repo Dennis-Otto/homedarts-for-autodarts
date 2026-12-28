@@ -5,6 +5,7 @@
  * screen. Nothing changes the dashboard, so whoever takes a choice back has it as it was.
  */
 
+import { DETAIL_SIZES } from "./details.js";
 import { hasOwn } from "./older-browsers.js";
 import { keepHere, keptHere } from "./page.js";
 import { momentsOf, TRICK_LEVELS } from "./showtime.js";
@@ -23,6 +24,7 @@ export const HOUSE_OPTIONS = {
   call_sayings: isSwitch,
   call_sounds: isSwitch,
   call_show: isSwitch,
+  call_sentences: isSwitch,
   call_route: isSwitch,
   call_target: isSwitch,
   teasing: isSwitch,
@@ -33,6 +35,7 @@ export const HOUSE_OPTIONS = {
   moments: anyOf("full", "light", "off"),
   tricks: anyOf(...TRICK_LEVELS),
   caller_voice: isText,
+  details: anyOf(...DETAIL_SIZES),
   skin: isText,
 };
 // The settings of a skin, by its id. What each of them can be, the skin says itself (skins/settings.js).
@@ -45,14 +48,18 @@ const SCREEN_OPTIONS = { ...HOUSE_OPTIONS, caller: isSwitch, caller_volume: Numb
 
 // What a mood changes for the evening. Whoever has no use for something doesn't get it with a mood.
 const isOff = (value) => value === false || value === "off";
+const partyTricks = ({ tricks }) => ({ tricks: isOff(tricks) ? "off" : "party" });
 export const EVENING_MOODS = {
-  party: ({ tricks }) => ({ tricks: isOff(tricks) ? "off" : "party" }),
+  party: partyTricks,
   calm: (config) => ({
     tricks: "off",
     moments: momentsOf(config) === "off" ? "off" : "light",
     ...Object.fromEntries(["moments_sound", "music", "tension", "call_sounds", "call_show", "call_sayings"].map((name) => [name, false])),
   }),
   children: () => ({ teasing: false }),
+  // The only one that switches something on: whoever says yes to it wants to be put down. With the surprises
+  // of a party, but for a house that has none. It rests while somebody plays who must not hear it.
+  ragebait: (config, { sayings }) => (sayings?.closed ? {} : { ...partyTricks(config), call_sayings: true, teasing: true }),
 };
 
 function known(options, checks) {
@@ -94,5 +101,5 @@ export function chooseHere(deviceId, changes) {
 // The settings of a dashboard with everything that lies over them.
 export function layered(dashboard, household, here) {
   const chosen = laidOver(laidOver(dashboard, known(household?.options, HOUSE_OPTIONS)), here);
-  return { ...chosen, ...EVENING_MOODS[household?.mood]?.(chosen) };
+  return { ...chosen, ...EVENING_MOODS[household?.mood]?.(chosen, household) };
 }

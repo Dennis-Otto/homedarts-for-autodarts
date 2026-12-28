@@ -58,13 +58,17 @@ Oui, sur la cible elle-même : pas besoin d'une seconde cible. Activez *Saisie 
 
 Oui, sur play.autodarts.io comme avant. L'intégration voit alors les fléchettes de votre propre cible : `dart_detected`, `visit_thrown` et le retrait arrivent comme d'habitude. Les busts, les manches et les matchs gagnés se passent dans le navigateur ; la passerelle en ligne facultative les amène dans Home Assistant avec l'extension de navigateur Tools for Autodarts *(expérimental)*. [Online matches](online-matches.md)
 
+### Je joue aussi dans l'application Autodarts. Ces fléchettes comptent-elles ici ?
+
+Comme vous voulez. Au départ, chaque fléchette sur votre cible compte pour votre entraînement, les fléchettes du jour, la série et les records personnels, quelle que soit l'application. Pour que seules comptent les fléchettes de vos parties dans HomeDarts, ouvrez la vue **Entraînement** du tableau de bord automatique et réglez *Ce qui compte*, sous *Paramètres d'entraînement*, sur *Seulement les parties de HomeDarts*. Vos lumières et vos automatisations réagissent toujours à chaque fléchette. Quelqu'un lance alors chaque partie dans HomeDarts, car aucune fléchette n'en lance, et si vous jouez seul, la manche suivante attend que vous touchiez **Continuer**. Une partie que vous quittez en cours de route reçoit les fléchettes suivantes jusqu'à ce que vous touchiez **Terminer la partie**. [What counts](entities.md#what-counts)
+
 ### Plusieurs joueurs avec leur propre compte Autodarts sur un seul écran ?
 
 Oui, en ligne sur play.autodarts.io : l'extension Chrome [Player Switch for Autodarts](https://dennis-otto.github.io/player-switch-for-autodarts/), de l'auteur de cette intégration, garde le compte de chacun prêt, et une pression sur une vignette change de joueur, sans se connecter. Elle n'a pas besoin de Home Assistant, et l'intégration voit les fléchettes de votre cible, quel que soit le compte connecté. [Online matches](online-matches.md#several-accounts-at-one-display)
 
 ### La cible a mal lu une fléchette. Comment la corriger ?
 
-Touchez la fléchette sur le tableau des scores et choisissez où elle s'est plantée, sur les touches ou sur une image de la cible. Dans les automatisations, `homedarts.correct_dart` fait la même chose, et `homedarts.undo_visit` annule la dernière volée. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
+Touchez la fléchette sur le tableau des scores et choisissez où elle s'est plantée, sur les touches ou sur une image de la cible. **Supprimer la fléchette** y retire celle qui ne compte pas, par exemple celle de quelqu'un qui a lancé avant son tour : la personne à la cible en lance une autre à la place. Dans les automatisations, `homedarts.correct_dart` et `homedarts.remove_dart` font la même chose, et `homedarts.undo_visit` annule la dernière volée. [Correct and enter darts](scoreboard.md#correct-and-enter-darts)
 
 ### Puis-je utiliser plusieurs cibles ?
 

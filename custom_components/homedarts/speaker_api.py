@@ -70,6 +70,8 @@ _VOICE = vol.All(
         vol.Optional("volume"): _VOLUME,
         # By when the words that begin here have to be over, see BoardSpeaker.async_play.
         vol.Optional("by"): _MOMENT,
+        # Whether it says nothing without the part before it.
+        vol.Optional("with"): bool,
     },
     cv.has_at_least_one_key("file", "text"),
 )

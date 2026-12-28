@@ -374,7 +374,7 @@ export function eventsOf(facts, players, card, ui) {
     if (Object.values(named).flat().includes(undefined)) return [];
     const own = {
       personal_best: () => ({ previousName: text(held) }),
-      trick: () => ({ timesAll: whole(timesAll) ?? 1 }),
+      trick: () => ({ timesAll: whole(timesAll) ?? 1, scene: false }),
       visit: () => {
         const worth = card.worthView(fact.worth);
         return { worth: worthOf(worth, card, ui), great: card.greatOf(worth), heat: whole(fact.heat) ?? 0 };

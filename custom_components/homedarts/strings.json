@@ -122,7 +122,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "The board is set up. Next comes the dashboard with the scoreboard, training and statistics: open [Settings → Dashboards](/config/lovelace/dashboards), select **Add dashboard** and, at the very bottom, **HomeDarts**. You then find it in the sidebar."
+      "default": "The board is set up. Next comes the dashboard with the scoreboard, training and statistics: open {open}Settings → Dashboards{close}, select **Add dashboard** and, at the very bottom, **HomeDarts**. You then find it in the sidebar.\n\nWhere Home Assistant is open on another screen, such as a tablet, a TV or a phone, load the page there again once."
     }
   },
   "options": {
@@ -502,6 +502,13 @@
       }
     },
     "select": {
+      "what_counts": {
+        "name": "What counts",
+        "state": {
+          "every_dart": "Every dart",
+          "only_games": "Only games in HomeDarts"
+        }
+      },
       "standby_minutes": {
         "name": "Camera standby",
         "state": {
@@ -1064,6 +1071,12 @@
     "voice_pack_first": {
       "message": "to throw first."
     },
+    "voice_pack_dart_left": {
+      "message": "One dart left."
+    },
+    "voice_pack_darts_left": {
+      "message": "Two darts left."
+    },
     "voice_pack_leads": {
       "message": "leads"
     },
@@ -1449,7 +1462,13 @@
       "message": "A tournament is being played on this board. Stop it first to start a training plan."
     },
     "bot_dart": {
-      "message": "The darts of the bot cannot be corrected."
+      "message": "The bot's darts cannot be corrected or deleted."
+    },
+    "score_dart": {
+      "message": "A visit that was entered as its score has no darts of its own to delete. Enter its score again instead."
+    },
+    "no_deleted_dart": {
+      "message": "Nobody has deleted a dart of the current visit."
     },
     "manual_entry_off": {
       "message": "Manual entry is off. Switch on Practice manual entry first."
@@ -1588,6 +1607,12 @@
     },
     "voice_undone": {
       "message": "Taken back: {score} of {name}."
+    },
+    "voice_deleted": {
+      "message": "Deleted: {bed}."
+    },
+    "voice_brought_back": {
+      "message": "Back again: {bed}."
     },
     "voice_left": {
       "message": "{name} has left."
@@ -2496,8 +2521,8 @@
       }
     },
     "withdraw_player": {
-      "name": "Withdraw player",
-      "description": "Takes a player who has to go home out of the game. In a tournament, the matches the player still had count as won by the opponents, without legs or darts, and no statistic counts them; a match the player is playing stops. In a match of three or more players, the others play on from where they are.",
+      "name": "Take a player out",
+      "description": "Takes a player who stops playing out of the game. In a tournament, the matches the player still had count as won by the opponents, without legs or darts, and no statistic counts them; a match the player is playing stops. In a match of three or more players, the others play on from where they are.",
       "fields": {
         "config_entry_id": {
           "name": "Board",
@@ -2559,6 +2584,30 @@
         }
       }
     },
+    "remove_dart": {
+      "name": "Delete dart",
+      "description": "Deletes a dart of the current visit that was none, such as one that somebody threw before their turn or that the board only imagined: it counts for no player and no statistic, and the player at the board has another one instead. In the board, it counts for nobody until it is pulled, and pulling only this dart doesn't end the visit. Bring back dart takes it back until the visit ends. Asked for a response, as by a voice assistant, it answers in words what it did or why not.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "The board. Needed only with more than one board."
+        },
+        "dart": {
+          "name": "Dart",
+          "description": "The dart of the current visit: 1, 2 or 3. Without it, the last one."
+        }
+      }
+    },
+    "bring_back_dart": {
+      "name": "Bring back dart",
+      "description": "The dart that somebody deleted last counts again, at its old place in the visit. It works until the visit ends, and not once the visit has three other darts. Asked for a response, as by a voice assistant, it answers in words what it did or why not.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "The board. Needed only with more than one board."
+        }
+      }
+    },
     "throw_dart": {
       "name": "Enter dart",
       "description": "Adds a dart to the current visit as if the board had detected it, marked as entered by hand. Needs Practice manual entry. With x and y, the dart is logged where they say. Asked for a response, as by a voice assistant, it answers in words what it did or why not.",
@@ -2617,7 +2666,7 @@
     },
     "next_player": {
       "name": "Next player",
-      "description": "Ends the current visit without pulling the darts, so the next player throws. Without darts, the player at the board passes in X01, the Cricket and the party games, where the pass counts as three misses. Asked for a response, as by a voice assistant, it answers in words what it did or why not.",
+      "description": "Ends the current visit without pulling the darts, so the next player throws. Without darts, the player at the board passes in X01, the Cricket and the party games, where the pass counts as three misses. A game that waits for a tap goes on instead. Asked for a response, as by a voice assistant, it answers in words what it did or why not.",
       "fields": {
         "config_entry_id": {
           "name": "Board",

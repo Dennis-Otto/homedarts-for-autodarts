@@ -4,6 +4,7 @@
  * darts of the visit, the status of the board and the people behind the players.
  */
 
+import { photoTokens, photoUrl } from "./photos.js";
 import { escapeHtml } from "./texts.js";
 
 export const CARD_TYPE = "homedarts-card";
@@ -127,6 +128,8 @@ export const SCOREBOARD_DEFAULTS = {
   call_sayings: true,
   // The match as a show: everybody walks on, music, silence before the last darts, and a band for whoever wins.
   call_show: true,
+  // What a player requires in the whole sentence, also where the show would say the number alone.
+  call_sentences: false,
   call_match: true,
   // Whose turn it is, by the name alone where no other call has it.
   call_turn: false,
@@ -161,6 +164,8 @@ export const SCOREBOARD_DEFAULTS = {
   tension: false,
   // The clip that a camera records of a highlight, once more in the next break.
   replay: false,
+  // How large the average, the legs, the route and the marks are beside the score, see details.js.
+  details: "normal",
   // How often a trick may come, a small surprise that the integration finds in a visit, and
   // whether it may tease the darts that went wrong, see showtime.js.
   tricks: "normal",
@@ -258,10 +263,12 @@ export const TRAINING_KEYS = {
   // The form of who practised alone last, and whether a game is on the board.
   form: "sensor.practise_next",
   game: "select.practice_game",
+  practice: "sensor.practice_remaining",
 };
 
 export const STATUS_KEYS = {
   ...BOARD_KEYS,
+  practice: "sensor.practice_remaining",
   restart: "button.restart",
   cloudLink: "binary_sensor.cloud_link",
   upstream: "switch.upstream",
@@ -371,6 +378,10 @@ export const visitThrows = (state) =>
     (dart) => dart && Number.isInteger(dart.number) && Number.isInteger(dart.multiplier)
   );
 
+// The dart that somebody deleted last from the visit and that can come back, how many are left to throw
+// for it, and whether the visit waits for those although its darts are pulled. Null where nobody deleted one.
+export const deletedDart = (stateOf) => stateOf("practice")?.attributes?.deleted ?? null;
+
 // The points of a dart as the game counts them: with the bull mode 50/50, the outer bull
 // scores 50. A dart read from its segment alone has none of its own.
 export const dartPoints = (dart) => finite(dart.score) ?? dart.number * dart.multiplier;
@@ -473,6 +484,11 @@ export function pictureUrl(value, hass) {
   return value.startsWith("/") && typeof hass?.hassUrl === "function" ? hass.hassUrl(value) : value;
 }
 
+// What stands for a photo that is on its way: nothing to see, and it keeps the place.
+export const COMING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+// The same for whoever asks for a picture and has no place to keep, such as a skin.
+export const arrived = (picture) => (picture === COMING ? null : picture);
+
 export const avatarHtml = (picture) =>
   picture ? `<img class="avatar" src="${escapeHtml(picture)}" alt="" draggable="false">` : "";
 
@@ -497,8 +513,9 @@ export const cleanName = (name) =>
 // both read their cases from tests/fixtures/name_keys.json.
 export const nameKey = (name) => cleanName(name).toLowerCase().toUpperCase().toLowerCase();
 
-// The person each player is linked to, with the picture and whether they are home.
-export function personLinks(hass, profiles) {
+// The person each player is linked to, with the picture and whether they are home. A photo of the player comes before the
+// picture of the person, and nothing shows until it is there.
+export function personLinks(hass, profiles, photos = true) {
   const links = new Map();
   const players = Array.isArray(profiles?.attributes?.players) ? profiles.attributes.players : [];
   for (const player of players) {
@@ -508,6 +525,18 @@ export function personLinks(hass, profiles) {
       person: player.person,
       picture: pictureUrl(state?.attributes?.entity_picture, hass),
       home: state?.state === "home",
+    });
+  }
+  for (const [name, token] of Object.entries((photos && photoTokens(profiles)) || {})) {
+    const link = links.get(nameKey(name));
+    links.set(nameKey(name), {
+      person: link?.person ?? null,
+      home: link?.home ?? false,
+      // Nobody fetches the photo of a player who isn't on the screen.
+      get picture() {
+        const url = photoUrl(hass, token);
+        return url === "" ? (link?.picture ?? null) : (url ?? COMING);
+      },
     });
   }
   return links;
@@ -529,6 +558,11 @@ export function visitOver(stateOf) {
 export const PLAY_STATUSES = ["status_ready", "status_full", "status_takeout", "status_hand"];
 // The same on a dartboard without Autodarts.
 export const MANUAL_STATUSES = ["status_manual", "status_manual_full"];
+// The same where only games in HomeDarts count and a dart starts nothing: what does.
+export const WAIT_STATUSES = { game: "status_start_game", go_on: "status_go_on", next_game: "status_next_game" };
+
+// What has to come before a dart counts, a key of WAIT_STATUSES; null where the next dart counts.
+export const waitsFor = (stateOf) => stateOf("practice")?.attributes?.waits_for ?? null;
 // What the status says while the board reports an error.
 export const ERROR_STATUSES = ["status_error", "status_calibration_failed"];
 
@@ -558,7 +592,8 @@ export function boardStatus(stateOf) {
   if (Number(stateOf("numThrows")?.state) >= 3) return ["takeout", "status_full"];
   // Ready is only a board that says so, or one whose status sensor is switched off while
   // its detection runs: a status that the integration doesn't know yet promises nothing.
-  return ["", "throw"].includes(status) ? ["ready", "status_ready"] : ["unknown", "status_unknown"];
+  if (!["", "throw"].includes(status)) return ["unknown", "status_unknown"];
+  return ["ready", WAIT_STATUSES[waitsFor(stateOf)] ?? "status_ready"];
 }
 
 // Whether detection runs: the detection switch tells, or without it the board status.

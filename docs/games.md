@@ -61,9 +61,19 @@ There are four ways to start a game. All of them end in the same place: the *Pra
 
 4. **By voice** with Assist: "Start Cricket for Alex and Sam". The [automation guide](automations.md#start-a-game-by-voice) has the automation.
 
-To end a game, choose *Off* in *Practice game*, or tap **End game** at the top of the new game screen. *New practice leg* starts the leg again, and what that leg added to the match averages and the match summary counts no more; *New practice match* starts the match from zero legs and sets.
-
 Player names cannot contain curly brackets, the percent sign, the number sign (#) or control characters, because Home Assistant would read them as a template where a name goes into a message or a file name. The name entities and the actions refuse such a name.
+
+### End a game
+
+Tap **Menu → End game** on the scoreboard, twice. **End game** at the top of the new game screen does the same, and so does *Off* in *Practice game*. A game that ends early leaves this behind:
+
+- **Finished legs** count: in the averages, the legs won and the best legs.
+- **The leg being played and the match** don't: no win and no defeat, no rating and no entry in the history.
+- **What a dart is worth at once** stays: the number of darts, the 180s, the highest visit and how often you hit your doubles.
+- **In training,** the darts stay. A record only comes from a game that was played to its end, or in the checkout trainings from each checkout.
+- **In a tournament,** the finished matches count as well. **Menu → Stop tournament** ends the match being played too; the table or the bracket goes, and nobody wins the tournament.
+
+To play the same again instead: *New practice leg* starts the leg again, and what that leg added to the match averages and the match summary counts no more; *New practice match* starts the match from zero legs and sets.
 
 ## At the board
 
@@ -79,12 +89,13 @@ Player names cannot contain curly brackets, the percent sign, the number sign (#
 
 <img src="images/en/correct-dart.webp" alt="Animation: the scoreboard shows T20, S20 and T20 for 140; a tap on the second dart opens the pad, a tap on T and on 20 corrects it, and the visit reads 180" width="760">
 
-A dart the board read wrong, a dart it missed, or the visits of a player without cameras: Home Assistant puts the visit right before it counts.
+A dart the board read wrong, a dart it missed, one that does not count, or the visits of a player without cameras: Home Assistant puts the visit right before it counts.
 
 - **Correct a dart:** tap the dart on the [scoreboard](scoreboard.md#correct-and-enter-darts) and choose the right bed, or use [`homedarts.correct_dart`](entities.md#correct-a-dart-homedartscorrect_dart). The remaining score, a bust or a win, the Cricket marks and the statistics follow at once. The board keeps its own reading; when it corrects the dart itself later, its reading counts again. Tap the spot on the pad's board, and the dart also counts where it really is for the dart positions.
+- **Delete a dart:** one that somebody threw before their turn, or that the board only imagined, counts for nobody after a tap on it and **Delete dart**, or with [`homedarts.remove_dart`](entities.md#delete-a-dart-homedartsremove_dart). The player at the board throws another one instead, also after the takeout: the visit waits for it until its last dart is pulled or somebody taps *Next player*. A bust, a win or a leg that the dart brought goes with it. A tap brings the dart back until the visit ends. [Step by step](scoreboard.md#correct-and-enter-darts).
 - **Enter a dart:** with *Practice manual entry* on, the scoreboard's keypad or [`homedarts.throw_dart`](entities.md#enter-a-dart-homedartsthrow_dart) adds a dart as if the board had detected it. This works with the detection stopped too, so a player without cameras can play along.
 - **Next player:** ends the visit without pulling the darts; the darts in the board count for nobody until they are pulled. Without darts, the player at the board passes in X01, the Cricket and the party games; in a party game the pass counts as a visit of three misses, so Halve-It halves the points and Golf scores 5 strokes, and a pass that ends the last round counts the leg and the match like a visit with darts. A training game, a bull-off and Killer while the numbers are chosen do not pass.
-- **Undo the last visit:** when a wrong reading is noticed after the takeout, a tap on the last visit beside the darts of the scoreboard or [`homedarts.undo_visit`](entities.md#undo-a-visit-homedartsundo_visit) takes the visit back, also after a won leg: its darts become the current visit again, to correct them, and *Next player* ends it. Tap once more, and the visit before it comes back instead, up to the last ten: so a whole round can be played again. This works while no dart is in the board and nobody has changed the game since; a setting that the game goes on with, such as the daily goal or the pause of the bot, is no such change. A visit that decided a tournament match can go until the first dart of the next one. The statistics, the personal bests, the players' progress with their achievements, the weekly report and the training calendar go back with the visit, so it counts once when it is booked again.
+- **Undo the last visit:** when a wrong reading is noticed after the takeout, a tap on the last visit beside the darts of the scoreboard or [`homedarts.undo_visit`](entities.md#undo-a-visit-homedartsundo_visit) takes the visit back, also after a won leg: its darts become the current visit again, to correct them, and *Next player* ends it. Tap once more, and the visit before it comes back instead, up to the last ten: so a whole round can be played again. This works while the current visit has no dart, also once its darts are deleted, and nobody has changed the game since; a setting that the game goes on with, such as the daily goal or the pause of the bot, is no such change. A visit that decided a tournament match can go until the first dart of the next one. The statistics, the personal bests, the players' progress with their achievements, the weekly report and the training calendar go back with the visit, so it counts once when it is booked again.
 - **Marked:** darts entered or corrected in Home Assistant carry `manual`, so automations can tell them apart. [The exact rules](how-it-works.md#corrections-and-darts-entered-by-hand).
 
 ## Matches, legs and sets
@@ -94,7 +105,7 @@ A dart the board read wrong, a dart it missed, or the visits of a player without
 - **Players:** set *Practice players* to 2, 3 or 4, in a [party game](#party-games) up to 8, or choose them on the new game screen. After every visit the next player throws; a bust passes the turn too.
 - **Legs and sets:** the first player to win as many legs as *Practice legs to win a set* says wins the set; there is no tie-break and no need for two clear legs. The first player to win *Practice sets to win* sets wins the match. With one set to win, a match is simply the first to that many legs. With one player, legs just count up.
 - **Throwing first:** as in PDC set play, the first throw passes to the next player every leg within a set, and every new set starts with the player after the one who started the previous set. With two players, player 1 starts sets 1, 3 and 5 and player 2 sets 2 and 4. The first leg of a match starts with player 1, or with the winner of the [bull-off](#bull-off).
-- **Result:** the result stays on the cards until the next dart, which starts a new match. The winner keeps the legs of the deciding set, so a first-to-3 match ends 3–2 on the scoreboard. `match_won`, the match history and the [player profiles](statistics.md#player-profiles) keep every player's legs and sets; `match_legs` counts the legs of the whole match.
+- **Result:** the result stays on the cards until the next dart, which starts a new match, or until somebody starts one where [only games in HomeDarts count](entities.md#what-counts). The winner keeps the legs of the deciding set, so a first-to-3 match ends 3–2 on the scoreboard. `match_won`, the match history and the [player profiles](statistics.md#player-profiles) keep every player's legs and sets; `match_legs` counts the legs of the whole match.
 - **Averages:** each player's average and marks per round cover the whole match.
 
 ## Match summary
@@ -320,7 +331,7 @@ How a player goes through a double elimination:
 
 ### A player leaves
 
-Somebody has to go home before the game is over: open **New game** on the scoreboard, tap **A player has to go home** and then the player, twice. The action [`homedarts.withdraw_player`](entities.md#take-a-player-out-homedartswithdraw_player) and a [sentence to Assist](automations.md#start-a-game-by-voice) do the same.
+Somebody stops playing before the game is over: tap **Menu → Take a player out** on the scoreboard, and then the player, twice. **Take a player out** at the top of the new game screen does the same. The action [`homedarts.withdraw_player`](entities.md#take-a-player-out-homedartswithdraw_player) and a [sentence to Assist](automations.md#start-a-game-by-voice) do the same.
 
 **In a match** of three or more players, the others play on from where they are, in their order and in the same round, and a player without a name keeps their number: when *Player 2* goes home, *Player 4* is still *Player 4*. What the player threw in the leg being played counts for no statistic, and the legs before it stay as they were. The match itself is one of those who stayed: whoever left has neither played nor lost it. If the player was up, the next one throws, and darts still in the board count for nobody. In a bull-off, those who stay all throw again. In Killer, once the numbers are chosen, the player is out of the game with all lives lost, and the last one with a life wins. The seat stays on the scoreboard until the match is over, but neither the next leg nor a rematch waits for them, and as long as another leg follows, two have to stay. A match of two and a team match need all their players: end the game instead. The last visit before the player left can't be undone any more.
 
@@ -573,7 +584,7 @@ Killer, Round the World and Gotcha go on until somebody has done it, which can t
 
 ## Training games
 
-Nine classic drills for one player. Each follows the darts of the current visit, books the visit when you pull the darts and outlines its target on the board. A finished game stays on the cards until the next dart starts it again; *New practice leg* starts it again at once. Every game keeps its last 10 results, and its best result is a [personal best](statistics.md#personal-bests-streak-and-daily-goal). `drill_finished` and `checkout_attempt` announce the results. In the checkout training, 121 and Catch 40, as in X01, every dart at a score that one double finishes counts for your [doubles analysis](statistics.md#doubles-analysis).
+Nine classic drills for one player. Each follows the darts of the current visit, books the visit when you pull the darts and outlines its target on the board. A finished game stays on the cards until the next dart starts it again; *New practice leg* starts it again at once. Where [only games in HomeDarts count](entities.md#what-counts), no dart does. Every game keeps its last 10 results, and its best result is a [personal best](statistics.md#personal-bests-streak-and-daily-goal). `drill_finished` and `checkout_attempt` announce the results. In the checkout training, 121 and Catch 40, as in X01, every dart at a score that one double finishes counts for your [doubles analysis](statistics.md#doubles-analysis).
 
 ### Around the Clock
 

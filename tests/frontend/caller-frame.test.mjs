@@ -155,6 +155,18 @@ test("the frame in the sounds of a pack: those of darts-caller, those of HomeDar
   assert.deepEqual(sounds({ ...first, players: 1 }, "alex", "matchon"), ["matchon"]);
   assert.deepEqual(sounds({ ...first, name: null, bot: true }, "bot", "gameon"), ["bot", "gameon"]);
 
+  // Another voice that helps out says the name, and what is nothing without it goes with it. Where the pack
+  // lacks that as well, it says all that comes before the "Game on!".
+  const helped = (call, ...keys) => callerSounds(call, (key) => keys.includes(key), en, true)?.map(({ sound, text, with: goes }) => (goes ? [sound] : (sound ?? { text }))) ?? null;
+  assert.deepEqual(helped(first, "first_to_throw", "gameon"), [{ text: "Alex" }, ["first_to_throw"], "gameon"]);
+  assert.deepEqual(helped(first, "first_to_throw"), [{ text: "Alex" }, ["first_to_throw"]]);
+  assert.deepEqual(helped(first, "gameon"), [{ text: "Alex to throw first." }, "gameon"]);
+  assert.deepEqual(helped({ ...first, name: null }, "gameon"), [{ text: "Player 1 to throw first." }, "gameon"]);
+  assert.deepEqual(helped(first, "alex", "first_to_throw", "gameon"), ["alex", "first_to_throw", "gameon"]);
+  assert.deepEqual(helped({ ...first, players: 1 }, "gameon"), ["gameon"]);
+  assert.equal(helped(first, "alex"), null);
+  assert.equal(helped(first), null);
+
   const score = ["leg_leads", "leg_to", "leg_zero", "1", "2"];
   const leads = { kind: "standing", player: 1, name: "Alex", legs: 2, to: 1 };
   assert.deepEqual(sounds(leads, "alex", ...score), ["alex", "leg_leads", "2", "leg_to", "1"]);
@@ -164,6 +176,10 @@ test("the frame in the sounds of a pack: those of darts-caller, those of HomeDar
   assert.deepEqual(sounds({ ...leads, to: 0 }, "alex", "leads_2_1", ...score), ["alex", "leg_leads", "2", "leg_to", "leg_zero"]);
   assert.equal(sounds(leads, "leads_2_1", ...score), null);
   assert.equal(sounds(leads, "alex"), null);
+  assert.deepEqual(helped(leads, "leads_2_1"), [{ text: "Alex" }, ["leads_2_1"]]);
+  assert.deepEqual(helped(leads, ...score), [{ text: "Alex" }, ["leg_leads"], ["2"], ["leg_to"], ["1"]]);
+  assert.deepEqual(helped(leads, "alex", "leads_2_1"), ["alex", "leads_2_1"]);
+  assert.equal(helped(leads, "2"), null);
   assert.deepEqual(sounds({ kind: "standing", legs: 2, to: 2 }, "legs_level_2"), ["legs_level_2"]);
   assert.equal(sounds({ kind: "standing", legs: 2, to: 2 }, "2"), null);
 });

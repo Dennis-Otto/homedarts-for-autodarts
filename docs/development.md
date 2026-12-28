@@ -39,17 +39,21 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `awake.js` | What [holds the screen on](#how-the-screen-stays-on) in full screen: the wake lock of the browser, or a silent video |
 | `styles.js` | The [building blocks](#ui-building-blocks): shared styles and icons |
 | `training.js`, `form.js`, `games.js` | What the entities tell of the training, of the form of a player and of the game being played |
-| `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, the keypad, the idle mode |
+| `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `game-menu.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, what the menu does with the game, the keypad, the idle mode |
+| `details.js` | The [large details](scoreboard.md#large-details) of the scoreboard: how wide each line can become, and the styles that share the room |
 | `lobby-options.js`, `lineup.js` | The rules that each game can be played by, one entry each, for the new game screen and a page of a skin; who plays with whom: the order, other partners and even teams |
 | `caller.js`, `aim-map.js` | What the caller says, in words or in the sounds of a voice pack, and where a player scores the most per dart |
 | `card-caller.js`, `caller-queue.js`, `caller-voice.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, and the crowd after a 180 |
 | `voice-picker.js`, `voice-names.js`, `voice-sentences.js`, `shared-voices.js`, `new-voice.js`, `library-voices.js`, `invent-voice.js`, `free-voice.js` | The voice of the caller in the settings: the voices that are there and the recording of a better one, the names, the whole sentences, the voices of others, and the ways to a new voice, each a layer on the one before |
 | `second-voice.js` | [The second commentator](scoreboard.md#the-second-commentator) on the page *Sound & show*: who answers the host, and what that costs, on the settings of the voice |
 | `own-name.js` | What the players card says of a name that somebody has spoken, after a rename, with the microphone for the new one |
+| `photos.js`, `photo-field.js` | [The photos of the players](decisions/1188-a-photo-belongs-to-its-player.md): fetched once with the login of the user, where `personLinks()` of `entities.js` asks for one; and how somebody chooses, takes, cuts and removes one |
+| `tile-faces.js` | The large faces on the tiles of the scoreboard: by the shape of a tile beside the score, beside the name or above it, in the room that the score leaves |
+| `moment-faces.js` | The faces in the confetti of a great moment: where the game leaves the most room beside whoever it is about, so that nothing covers their name or the words of the win |
 | `voice-mic.js`, `voice-take.js` | A call that somebody speaks into the microphone there, and how its words are cut out of the room around them |
 | `direction.js`, `victories.js`, `desk.js` | [The show around the caller](#how-a-match-becomes-a-show): what sounds when and how a call is said then, how much of a victory there is, and the desk that plays it |
 | `house-rules.js` | The [house rules](#how-a-house-rule-holds) on the scoreboard and in the voice of the caller |
-| `sayings.js`, `sayings-picker.js` | What the caller [says besides the numbers](#how-the-caller-finds-something-to-say), and its settings |
+| `sayings.js`, `sayings-picker.js`, `voice-gap.js` | What the caller [says besides the numbers](#how-the-caller-finds-something-to-say), its settings, and what a recorded voice still lacks for *Ragebait* |
 | `speaker.js`, `speaker-picker.js` | The caller on [speakers of Home Assistant](#how-a-call-reaches-a-speaker): what comes from there and when, and how somebody chooses them |
 | `signs.js` | The signs that the cards draw themselves, such as the triangle of a sample: an iPhone makes a colored emoji of many a character |
 | `editors.js`, `dashboard.js` | The forms of the cards in the visual editor, and the automatic dashboard |
@@ -168,6 +172,7 @@ A [saying](scoreboard.md#more-than-numbers-sayings) is what the caller says besi
 - **How often is measured:** `test_an_evening_keeps_the_rules` lets the bot play evenings at every level. After a change of `PACE` or of what a moment is worth, look at the numbers in the documentation again.
 - **On the scoreboard,** a call of the kind `saying` in `caller-queue.js` ends with the next dart. Any other call waits behind one that has begun, and gives one that hasn't a second (`SOON`); `speaker.js` keeps the same rule for a play (`said()`). What the host says before a match or a leg is an `opening`: it comes before *Game on!* and goes with the first throw. `sayings.js` has the words once the first saying comes, and `crowd-*.mp3` are the sounds of the crowd, made by the code of the skin [Big Show](https://github.com/Dennis-Otto/homedarts-big-show) (`tools/sounds`, MIT).
 - **A new saying** needs a line in the file of its language and nothing else; `tests/test_sayings.py` checks that it can be said. Read it aloud: short, one joke, about the throwing and never about the player, for women and men alike, understood when it is only heard, with numbers in words, and with `{name}` only beside a pause. A swear word belongs to `unfiltered`.
+- **Ragebait has files of its own,** `sayings/ragebait/<language>.json`, with the level `ragebait` and moments that nobody else hears, such as `any` for every visit ([decision](decisions/1198-ragebait-asks-first-and-costs-nothing-by-itself.md)). `role=court` makes a line part of a role, which never speaks twice in a row, and `chapter=job:3` the third step of the story `job`, which `follows()` keeps in order. A voice pack has a story only as a whole. What a line counts is in `when` as well, such as `dry=21-` for the darts since the last triple, and `tests/claims.py` checks each of these words with numbers of its own.
 
 ### How the report of an evening is written
 
@@ -207,6 +212,7 @@ A [house rule](scoreboard.md#house-rules) is what somebody at the board wrote: w
 - **A walk-on belongs to what the host says before a match.** `walk_ons()` in `host.py` chooses who walks on and with which line, and the fact of the opening brings it in `walks`. In `card-caller.js`, `walkOn()` says it within the same call of the kind `opening`, so *Game on!* waits for it and the first dart ends all of it. For a speaker, `shared()` makes a call of its own of each, `walkCue()` has its cue sheet, and `SpeakerTurns` begins a play with it. The page tells the integration which seats it has a name for, `walkers`, and a bot waits only for those, see `lasts()` in `host.py`. The name is a take of its own, which the page asks for with `walk`, see `walk_on_of()` in `voice_takes.py`, and has the nickname in it. That one goes to the whole room, so it follows the level of whoever minds most (`seats_called` in `practice.py`), unlike the one on the scoreboard; `nick` in `walks` tells it to a page that speaks with the voice of the browser.
 - **A birthday belongs to the same opening.** `birthdays.py` says who celebrates and what of it they have had, and the fact brings `wishes` beside `walks`. `birthday-voice.js` says them within the call of the opening, before the walk-ons, and has the band play `SONG` of `direction.js`; for a speaker, all of them are one call of the kind `wish` and a play of its own. The song isn't music of the desk (`isBand()`), as it plays while the conductor of a skin rests, see `rest()`. `SONG` in `host.py` has its length for the bot that waits, and a test compares both.
 - **`tools/sounds/` makes the sounds:** strings, brass, drums and people out of sines and noise, without a recording of anybody. `node tools/sounds/make.mjs` makes `desk-*.mp3` anew, about two minutes with ffmpeg, which `FFMPEG` can take from a container, and writes down in `made.json` what they were made of. `tests/frontend/sounds.test.mjs` fails after a change of the code until that is done. The band has three pieces, each of them with an end after two hits, after a phrase and after all of it: `BANDS` in `direction.js` has the times, and a test looks whether a chord rings out there. No piece is louder than a recorded voice, `VOICE` in `make.mjs`. A loop has a quarter of a second of itself at both ends, as every browser reads the start of an mp3 a little differently: the desk plays the part in between round and round.
+- **A player may have a voice of their own.** The profile keeps the folder of the pack, `caller`, and the state of the game has it as `own_caller` in the row of the player; `own_callers.py` lists what can be chosen. Which calls are theirs, `caller.js` says with `own` on the call (`inOwnVoice()`), as only the facts of the board know who threw what. `own-callers.js` holds the packs of whoever plays and gives the parts of such a call, or null where the host says it: a call is all in one voice or not at all. A sound that isn't here after `OWN_SOUND_WAIT` leaves the whole call to the host. For a speaker, the parts are files like any others, so the integration needs to know nothing about it.
 
 ### How a choice at the board reaches the scoreboard
 
@@ -255,6 +261,8 @@ The page [Sound & show](scoreboard.md#sound-and-show) changes no dashboard: that
 The cards are made of shared building blocks in `styles.js` and `card-base.js`: a change to a block reaches every card, and `tests/frontend/building-blocks.test.mjs` fails where a card leaves one out. Use them instead of styling a part anew.
 
 Nothing may move while a game goes on. A line that comes and goes, such as a route, a note or the details of a player, keeps its room while empty (`.route-line`, `.details-line`), and a narrow tile keeps two lines where a long one could wrap. A control that shows only at times takes the place of something, not a row of its own: the undo of the last visit is the tile beside the darts. The browser step *steady heights* checks it.
+
+The [large details](scoreboard.md#large-details) go one step further: whoever draws a line of the scoreboard also says how wide it can become (`room` in `game-panels.js`), and the styles in `details.js` make its size of that. So a new line of a game needs its longest words there; `tests/frontend/details.test.mjs` fails where a game shows a line that is wider than its room.
 
 | Block | Where | Rule |
 | --- | --- | --- |
@@ -1199,13 +1207,19 @@ runs on demand from the Actions tab.
 `[tool.mutmut]` in `pyproject.toml` decides what changes. `only_mutate` lists eight
 modules of the game rules: the board, the checkouts, the scores of the darts, the doubles, the
 positions, Cricket, the bot and the party games. Most tests check them directly, and
-one run on the four cores of a runner reaches all of their 2,804 mutants in under
-two hours. The X01 practice game, the training games and the tournaments would add
-about 5,900 mutants, more than the 320 minutes of a run allow; they join once the
-workflow splits the run into parts. The [Mutation run of 13 October 2026](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/runs/38461492820)
-took 1 h 51 min: it killed 2,503 of the 2,804 mutants, let 294 survive and stopped 7
+the run reaches their about 4,800 mutants in two parts, in under three hours. The X01
+practice game, the training games and the tournaments would more than double them. The
+[Mutation run of 13 October 2026](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/runs/38461492820)
+had 2,804 mutants and took 1 h 51 min: it killed 2,503, let 294 survive and stopped 7
 at the time limit, a score of 89 %. Most of the survivors are in the party games, the
 bot and the positions.
+
+Before the first mutant, mutmut runs every test once to record the functions that it
+calls, and the tests of the mutants once more without any mutant. Both runs share the
+four cores of a runner (`pytest_add_cli_args_stats_run` and
+`pytest_add_cli_args_clean_run`), since one process took longer than the 25 minutes that
+a pull request has for the first one. All tests run: a selection of those that import the
+modules would leave out tests that reach them another way.
 
 Four rules keep the tests right under mutmut, and `tests/test_mutation.py` checks
 each of them:

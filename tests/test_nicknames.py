@@ -105,7 +105,8 @@ def parts(words: str) -> list[str]:
 def test_every_language_has_enough_that_fit_everywhere(language):
     words, made = WORDS[language], lists(language)
     assert len(made) > 200 and len({one for one, _ in made}) == len(made)
-    assert {cheek for _, cheek in made} == set(CHEEK)
+    # Ragebait has none of its own.
+    assert {cheek for _, cheek in made} == set(CHEEK[:-1])
     # The nice ones never run out, however many are taken.
     assert len(words.nonsense[NICE]) > PAST + MOST // 2
     assert all(clean_nick(one) == one and one[0].isupper() for one, _ in made)
@@ -163,7 +164,7 @@ def test_no_roll_brings_the_same_so_soon():
 @pytest.mark.parametrize("level", CHEEK)
 def test_none_goes_further_than_it_may(level):
     rolled = {one.cheek for one in rolls(level)}
-    assert rolled == set(CHEEK[: CHEEK.index(level) + 1])
+    assert rolled == set(CHEEK[:-1][: CHEEK.index(level) + 1])
     assert all(one.allowed(level) for one in rolls(level))
     assert not Nick("Later", "worse").allowed(level)
 

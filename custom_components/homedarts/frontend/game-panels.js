@@ -33,8 +33,10 @@ import {
   WORLD_TARGETS,
   x01Title,
 } from "./games.js";
+import { detailParts, headWidth, ofWidth, routeWidth, widest } from "./details.js";
 import { nickLine, nickRoom, nickWidth, quoted } from "./nicknames.js";
 import { planMeta, planTitle } from "./plans.js";
+import { facesOf } from "./tile-faces.js";
 
 // Players, tables and facts ---------------------------------------------------
 
@@ -83,14 +85,21 @@ function winnerText(game, ui) {
 // "1 dart", "2 darts".
 const dartsKey = (count) => (count === 1 ? "leg_dart" : "leg_darts");
 
-const bedChips = (ui, route) =>
-  route.map((bed) => `<span class="bed">${escapeHtml(ui.label(bed))}</span>`).join("");
+const chips = (ui, words) => {
+  const width = ui.large ? ` style="${routeWidth(words)}"` : "";
+  return words.map((word) => `<span class="bed"${width}>${escapeHtml(word)}</span>`).join("");
+};
+const bedChips = (ui, route) => chips(ui, route.map((bed) => ui.label(bed)));
 
 // Legs and sets of a player, where the match has them.
 const matchScore = (game, score, t) => [
   game.legsToWin > 1 ? `${t("score_legs")} ${score.legs}` : "",
   game.setsToWin > 1 ? `${t("score_sets")} ${score.sets}` : "",
 ];
+// The most that they can become: whoever has so many has won.
+const matchScoreRoom = (game, t) => matchScore(game, { legs: game.legsToWin, sets: game.setsToWin }, t);
+// An average of three digits, which is as wide as one can be, and stays on one line.
+const averageRoom = (format) => `Ø\u00a0${format(100, 1)}`;
 
 // What the player at the board needs in X01: the route, a bust or the game shot.
 function x01Note(practice, ui) {
@@ -105,9 +114,14 @@ function x01Note(practice, ui) {
 }
 
 // The setup darts, and the score they leave for the next visit.
-const setupHtml = (setup, ui) =>
-  `<span class="setup" title="${escapeHtml(ui.t("setup_hint"))}">${bedChips(ui, setup.route)}` +
-  `<span class="leave">${escapeHtml(fill(ui.t("setup_leave"), { leave: setup.leave }))}</span></span>`;
+function setupHtml(setup, ui) {
+  const leave = fill(ui.t("setup_leave"), { leave: setup.leave });
+  const width = ui.large ? ` style="${routeWidth(setup.route.map((bed) => ui.label(bed)), leave)}"` : "";
+  return (
+    `<span class="setup" title="${escapeHtml(ui.t("setup_hint"))}"${width}>${bedChips(ui, setup.route)}` +
+    `<span class="leave">${escapeHtml(leave)}</span></span>`
+  );
+}
 
 // Who the bot is beside its name: one of the players it can be, or the level it plays now.
 const botBadge = (bot, t) => (bot.figure ? t(`bot_${bot.figure}`) : fill(t("bot_level"), { level: bot.level }));
@@ -130,11 +144,14 @@ function x01Players(practice, ui) {
     : [{ player: 1, name: practice.name, remaining: practice.remaining, legs: 0, sets: 0, average: null }];
   const match = scores.length > 1;
   const starts = handicap(practice);
+  const room = [[averageRoom(format), ...(match ? matchScoreRoom(practice, t) : [`100 ${t(dartsKey(100))}`])]];
   return scores.map((score) => {
     const active = !over(practice) && score.player === practice.player;
     return {
+      room,
       name: playerName(ui, score, match),
       html: nameHtml(ui, score, match),
+      celebrates: score.celebrates,
       // The bot shows who it is or its level; players their own start score.
       badge: score.bot && practice.bot ? botBadge(practice.bot, t) : starts && score.start ? String(score.start) : "",
       badgeKind: score.bot ? "bot" : "",
@@ -174,8 +191,10 @@ function x01Teams(practice, ui) {
           name: playerName(ui, score, true),
           up: up && score.player === practice.player,
           detail: score.average === null ? "" : `Ø ${format(score.average, 1)}`,
+          room: averageRoom(format),
         })),
         details: matchScore(practice, first, t),
+        room: [matchScoreRoom(practice, t)],
       };
     });
 }
@@ -224,10 +243,13 @@ function partyNote(party, ui) {
   // The bot shows its next bed, and whom it goes for.
   if (party.bot?.aim) {
     const prey = botHunts(party, ui);
-    return bedChips(ui, [party.bot.aim]) + (prey ? ` ${note(prey, "hunt")}` : "");
+    const bed = bedChips(ui, [party.bot.aim]);
+    if (!prey) return bed;
+    if (!ui.large) return `${bed} ${note(prey, "hunt")}`;
+    return `<span class="setup" style="${routeWidth([ui.label(party.bot.aim)], prey)}">${bed}<span class="leave">${escapeHtml(prey)}</span></span>`;
   }
   if (pointsDecide(party)) return note(t("playoff_points"));
-  if (party.target) return `<span class="bed">${escapeHtml(targetText(ui, party.target))}</span>`;
+  if (party.target) return chips(ui, [targetText(ui, party.target)]);
   if (current?.left !== null && current?.left !== undefined) return note(fill(t("gotcha_left"), { points: current.left }));
   if (killer && current?.killer) return note(t("killer_hunt"));
   return "";
@@ -243,10 +265,34 @@ function matchLine(party, score, active, ui) {
   return legs.length || !active || party.kind !== "killer" || !party.target ? legs : [t("killer_own")];
 }
 
+// Everything that the details of a party game can be, each as wide as it becomes.
+function partyRoom(party, ui) {
+  const { t } = ui;
+  const legs = party.scores.length > 1 ? matchScoreRoom(party, t) : [];
+  if (party.kind === "killer") {
+    const steps = legs.some(Boolean) ? [] : [[t("killer_own")]];
+    return [[...legs, t("party_killer")], [...legs, t("out")], ...steps, [killerStep({ taken: false }, ui)], [killerStep({ taken: true }, ui)]];
+  }
+  const points = `000 ${t("drill_points")}`;
+  const has = (key) => party.scores.some((score) => score[key] !== null && score[key] !== undefined);
+  const targets = party.rounds ? points : `${WORLD_TARGETS}/${WORLD_TARGETS}`;
+  // Points and those to go are together what the game ends at, so this many digits it never has more of.
+  const left = "0".repeat(longest(party.scores.map((score) => String(score.points + (score.left ?? 0))), 3));
+  return [
+    [
+      ...legs,
+      has("progress") ? targets : "",
+      has("thrown") ? points : "",
+      has("left") ? fill(t("gotcha_left"), { points: left }) : "",
+    ],
+  ];
+}
+
 function partyPlayers(party, ui) {
   const { t } = ui;
   const match = party.scores.length > 1;
   const killer = party.kind === "killer";
+  const room = partyRoom(party, ui);
   // The darts of a player can make another one win, who then has the game shot.
   const winners = legWinners(party);
   const noteOf = (score, active) => {
@@ -262,8 +308,10 @@ function partyPlayers(party, ui) {
     // The targets decide a last round of Round the World, not the points, so they are the large number then.
     const counts = targets && party.rounds;
     return {
+      room,
       name: playerName(ui, score, match),
       html: nameHtml(ui, score, match),
+      celebrates: score.celebrates,
       // Everybody aims at the doubles of the others, so a number stands beside its name; until
       // it is thrown for, a question mark keeps its place. Elsewhere, the bot shows who it is.
       badge: killer ? String(score.number ?? "?") : score.bot && party.bot ? botBadge(party.bot, t) : "",
@@ -299,9 +347,13 @@ function bullOffPlayers(bullOff, ui) {
   // Each player has one dart. Whoever has thrown another one reads why it counts for nobody.
   const extra = bullOffExtra(bullOff);
   const rule = note(ui.t(extra ?? "bull_off_one"), "rule");
+  const distance = `${ui.format(100, 1)}\u00a0mm`;
+  const room = [[distance, `${ui.t("dart")} 0`], [distance, ui.t("bull_off_leads")]];
   return bullOff.throws.map((item) => ({
+    room,
     name: playerName(ui, item, match),
     html: nameHtml(ui, item, match),
+    celebrates: item.celebrates,
     nickname: item.nickname,
     value: item.hit ? ui.label(item.hit) : "–",
     state: item.player === bullOff.player ? "active" : item.player === leader ? "winner" : "",
@@ -322,13 +374,37 @@ const badge = (player) =>
     : "") + (player.trend ?? "");
 
 // The partners of a team, the one at the board in bold.
-const membersHtml = (members) =>
+const membersHtml = (members, between) =>
   members
     .map((member) => {
       const text = escapeHtml([member.name, member.detail].filter(Boolean).join(" "));
       return member.up ? `<b>${text}</b>` : `<span>${text}</span>`;
     })
-    .join(" · ");
+    .join(between);
+
+// The line below the score. Among the large details the average comes first, which stays longest.
+function detailsHtml(player, large) {
+  const shown = player.details.filter(Boolean);
+  if (!large) return escapeHtml(shown.join(" · "));
+  const isAverage = (part) => part.startsWith("Ø");
+  // Until there is one, a dash keeps its place.
+  const average = player.room.some((parts) => parts.some(isAverage)) ? (shown.find(isAverage) ?? "Ø –") : "";
+  return detailParts([average, ...shown.filter((part) => !isAverage(part))], player.room.length === 1 ? player.room[0] : []);
+}
+
+// How wide the large details of these tiles can become.
+function roomOf(players, ui) {
+  // A number of two digits takes the place of the question mark in Killer. The mark of the player at the board
+  // stands before the name, and so does a picture.
+  const names = players.map((player) => [player.name, player.badgeKind === "number" ? "00" : player.badge].filter(Boolean).join(" "));
+  const before = players.some(({ name }) => ui.avatar?.(name)) ? 3 : 1.6;
+  return [
+    `--name-line:${(Number(widest(names)) + before).toFixed(2)}`,
+    `--name-word:${widest(names.flatMap((name) => name.split(/[\s-]/)))}`,
+    ofWidth("detail", players.flatMap(({ room }) => room)),
+    ofWidth("partner", players.map(({ members = [] }) => members.map(({ name, room }) => `${name} ${room}`))),
+  ].join(";");
+}
 
 // Who is up and who won, for assistive technology: the page shows both by colour.
 const turnMark = (player) => (player.state === "active" ? ' aria-current="true"' : "");
@@ -360,23 +436,26 @@ const widestNick = (players, t) => Math.max(...players.map(({ nickname }) => (ni
 // Players as large tiles on the scoreboard, with the picture of a linked person.
 function playerTiles(players, ui = {}) {
   const nicks = nicked(players, NICKED_TILES) && widestNick(players, ui.t);
-  const tiles = players.map(
-    (player) =>
-      `<div class="player${player.state ? ` ${player.state}` : ""}"${turnMark(player)}><div class="sheet"><div class="name${nicks && player.badge ? " badged" : ""}">` +
-      `${avatarHtml(ui.avatar?.(player.name))}${player.html ?? escapeHtml(player.name)}${badge(player)}${winnerMark(player, ui)}${nicks ? nickLine(player.nickname, ui.t) : ""}</div>` +
-      valueHtml("div", "big", player) +
-      `<div class="route"><div class="route-line">${player.note}</div></div>` +
-      (player.members ? `<div class="members">${membersHtml(player.members)}</div>` : "") +
-      `<div class="details"><span class="details-line">${escapeHtml(player.details.filter(Boolean).join(" · "))}</span></div></div></div>`
-  );
-  const teams = players.some((player) => player.members) ? " teams" : "";
   const names = players.map((player) => [player.name, player.badge].filter(Boolean).join(" "));
   const long = players.length > 2 && longest(names, 0) > LONG_NAME ? " long-names" : "";
   const chars = longest(players.map((player) => player.value), SCORE_CHARACTERS);
+  const faces = facesOf(players, ui, { chars, long: Boolean(long), lines: 1.15 + (long ? 1.15 : 0) + (nicks ? 0.72 : 0) });
+  const tiles = players.map(
+    (player, index) =>
+      `<div class="player${player.state ? ` ${player.state}` : ""}${faces?.tiles[index] ? " faced" : ""}"${turnMark(player)}><div class="sheet">${faces?.tiles[index] ?? ""}<div class="name${nicks && player.badge ? " badged" : ""}">` +
+      `${avatarHtml(ui.avatar?.(player.name))}${player.html ?? escapeHtml(player.name)}${badge(player)}${winnerMark(player, ui)}${nicks ? nickLine(player.nickname, ui.t) : ""}</div>` +
+      valueHtml("div", "big", player) +
+      `<div class="route"><div class="route-line">${player.note}</div></div>` +
+      (player.members ? `<div class="members">${membersHtml(player.members, ui.large ? " " : " · ")}</div>` : "") +
+      `<div class="details"><span class="details-line">${detailsHtml(player, ui.large)}</span></div></div></div>`
+  );
+  const teams = players.some((player) => player.members) ? " teams" : "";
   const wide = chars > SCORE_CHARACTERS ? " long-values" : "";
   const letters = longest(names, NAME_LETTERS) + MARK_LETTERS;
+  // Whether a line of details ever stands in these tiles.
+  const told = ui.large && players.some(({ room }) => room.some((parts) => parts.some(Boolean))) ? " told" : "";
   return (
-    `<div class="players n${Math.max(players.length, 1)}${teams}${long}${wide}${nicks ? ` ${nickRoom(nicks)}` : ""}" style="--chars:${chars};--letters:${letters}${nicks ? `;--nick:${nicks.toFixed(1)}` : ""}">` +
+    `<div class="players n${Math.max(players.length, 1)}${teams}${long}${wide}${told}${nicks ? ` ${nickRoom(nicks)}` : ""}${faces?.classes ?? ""}" style="--chars:${chars};--letters:${letters}${nicks ? `;--nick:${nicks.toFixed(1)}` : ""}${faces?.style ?? ""}${ui.large ? `;${roomOf(players, ui)}` : ""}">` +
     `${tiles.join("")}</div>`
   );
 }
@@ -399,6 +478,8 @@ const playerRows = (players, ui = {}) =>
 function cricketColumns(cricket, ui, nicknames) {
   const mpr = (score) => (score.mpr === null ? "–" : ui.format(score.mpr, 2));
   const playing = !over(cricket);
+  // What stands in a head, by which the large ones know their lines: a dot is a picture or a hat, which is no wider.
+  const words = (score, match) => [score.celebrates ? "●" : "", ...playerName(ui, score, match).split(/[\s-]+/), score.bot && cricket.bot?.trend ? "▲" : ""].filter(Boolean);
   const teams = cricket.teams
     .map((team) => ({ team, members: cricket.scores.filter((score) => team.players.includes(score.player)) }))
     .filter(({ members }) => members.length)
@@ -410,6 +491,7 @@ function cricketColumns(cricket, ui, nicknames) {
           return playing && score.player === cricket.player ? `<b>${name}</b>` : name;
         })
         .join(" &#38; "),
+      words: members.flatMap((score, index) => [index ? "&" : "", ...words(score, true)]).filter(Boolean),
       mpr: members.map(mpr).join(" · "),
       active: playing && team.players.includes(cricket.player),
       winner: team.players.includes(cricket.winner),
@@ -424,6 +506,7 @@ function cricketColumns(cricket, ui, nicknames) {
       nameHtml(ui, score, match) +
       (score.bot ? botTrend(cricket.bot, ui) : "") +
       (nicks ? nickLine(score.nickname, ui.t) : ""),
+    words: [ui.avatar?.(playerName(ui, score, match)) ? "●" : "", ...words(score, match)].filter(Boolean),
     mpr: mpr(score),
     active: playing && cricket.player === score.player,
     winner: cricket.winner === score.player,
@@ -496,10 +579,21 @@ export function cricketTable(cricket, ui, { aim = true } = {}) {
   const size = keys.length > CRICKET_NUMBERS.length ? " many" : "";
   // The lines that a low screen shares its height among: the names, which take two in the narrow
   // columns of three and more, the numbers, and the points or alone the marks per round.
-  const lines = keys.length + (columns.length > 2 ? 3 : 2);
+  const names = columns.length > 2 ? 2 : 1;
+  const lines = keys.length + names + 1;
+  // What the large rows share the height and the width by.
+  const chalkRoom = () => {
+    const words = ["cricket_points", "cricket_mpr", "score_legs", "score_sets"].map(t);
+    const headings = keys.map((key) => (WILD_TARGETS.includes(key) ? t(`wild_${key}`) : "Bull"));
+    const points = columns.map((column) => String(column.points).padStart(3, "0"));
+    return (
+      `${headWidth(columns.map((column) => column.words))};--numbers:${keys.length};--total:${match ? 1 : 0};--lines-below:${rows.length - keys.length - (match ? 1 : 0)};--columns:${Math.max(columns.length, 1)};` +
+      `--word:${widest(cricket.scores.flatMap((score) => playerName(ui, score, match).split(/[\s-]/)))};--heading:${widest(headings)};--label:${widest(words)};--points:${widest(points)};--rate:${widest(columns.map((column) => column.mpr.replaceAll("–", ui.format(1, 2))))}`
+    );
+  };
   // The next number sits above the numbers, so the chalkboard fits a landscape screen.
   return (
-    `<table class="cricket${size}${nicks ? ` ${nickRoom(nicks)}` : ""}" style="--rows:${lines}${nicks ? `;--nick:${nicks.toFixed(1)}` : ""}">${
+    `<table class="cricket${size}${nicks ? ` ${nickRoom(nicks)}` : ""}" style="--rows:${lines}${nicks ? `;--nick:${nicks.toFixed(1)}` : ""}${ui.large ? `;${chalkRoom()}` : ""}">${
       corner || columns.some((column) => column.head) ? `<thead><tr><th class="aim">${corner}</th>${head}</tr></thead>` : ""
     }<tbody>${rows.join("")}</tbody></table>`
   );
@@ -533,7 +627,7 @@ function scorecardTable(party, ui) {
   });
   const head = rounds.map((round) => `<th${now(round)}>${number(round)}</th>`).join("");
   return (
-    `<table class="scorecard${played > SHORT_CARD ? " many" : ""}"><thead><tr><th></th>${head}<th class="total">${escapeHtml(ui.t("total"))}</th></tr></thead>` +
+    `<table class="scorecard${played > SHORT_CARD ? " many" : ""}"${ui.large ? ` style="--lines:${party.scores.length + 1}"` : ""}><thead><tr><th></th>${head}<th class="total">${escapeHtml(ui.t("total"))}</th></tr></thead>` +
     `<tbody>${rows.join("")}</tbody></table>`
   );
 }
@@ -646,8 +740,10 @@ function drillBoard(drill, ui) {
   const parts = drillParts(drill, ui);
   // "Bull (25/50)" fits the screen in smaller type than a number.
   const long = parts.big.length > 4 ? " long" : "";
+  // The line below the target belongs to a checkout, and in the other games to their end alone.
+  const aimless = ui.large && !parts.note && !CHECKOUT_DRILLS.includes(drill.kind) ? " aimless" : "";
   return (
-    `<div class="single"><div class="big${long}">${escapeHtml(parts.big)}</div><div class="route"><div class="route-line">${parts.note}</div></div>` +
+    `<div class="single${aimless}"><div class="big${long}">${escapeHtml(parts.big)}</div><div class="route"><div class="route-line">${parts.note}</div></div>` +
     `${factsBlock(factsHtml(parts.facts))}</div>`
   );
 }
@@ -730,7 +826,8 @@ export function summaryOf(numbers, winner, ended, format) {
   };
 }
 
-// The rows of the summary: the result, then the numbers of the game.
+// The rows of the summary: the result, then the numbers of the game. Those that are the least leave large ones the room.
+const LEAST = "least";
 function summaryRows(summary, ui) {
   const { t, format, percent } = ui;
   const value = (number, digits = 0) => (number === null ? "–" : format(number, digits));
@@ -747,10 +844,10 @@ function summaryRows(summary, ui) {
       ...(doubles ? [[t("summary_checkout"), checkout]] : []),
       [t("highest_checkout"), (player) => value(player.highestCheckout)],
       [t("max"), (player) => value(player.scores180)],
-      [t("scores_140"), (player) => value(player.scores140)],
-      [t("scores_100"), (player) => value(player.scores100)],
+      [t("scores_140"), (player) => value(player.scores140), LEAST],
+      [t("scores_100"), (player) => value(player.scores100), LEAST],
       [t("summary_best_leg"), (player) => darts(player.bestLeg)],
-      ...(doubles ? [[t("summary_at_double"), (player) => value(player.atDouble)]] : []),
+      ...(doubles ? [[t("summary_at_double"), (player) => value(player.atDouble), LEAST]] : []),
     ],
     cricket: [
       [t("cricket_mpr"), (player) => value(player.mpr, 2)],
@@ -764,7 +861,7 @@ function summaryRows(summary, ui) {
   return [
     ...(sets ? [[t("score_sets"), (player) => String(player.sets)], legs] : [legs]),
     ...rows,
-    [t("darts"), (player) => value(player.darts)],
+    [t("darts"), (player) => value(player.darts), LEAST],
   ];
 }
 
@@ -782,16 +879,20 @@ export function summaryTable(summary, ui, teams = []) {
       return `<th class="${state}">${avatarHtml(ui.avatar?.(name))}${nameHtml(ui, player, true)}${winnerMark({ state }, ui)}</th>`;
     })
     .join("");
-  const rows = summaryRows(summary, ui)
-    .map(
-      ([name, cell], index) =>
-        `<tr${index ? "" : ` class="result"`}><th>${escapeHtml(name)}</th>${summary.players
-          .map((player) => `<td class="${column(player)}">${escapeHtml(cell(player))}</td>`)
-          .join("")}</tr>`
-    )
+  const all = summaryRows(summary, ui);
+  const room = `--columns:${summary.players.length};--lines:${all.length};--fewer:${all.filter(([, , rank]) => rank !== LEAST).length};--label:${widest(all.map(([name]) => name))}`;
+  const rows = all
+    .map(([name, cell, rank], index) => {
+      const cells = summary.players.map((player) => cell(player));
+      const kind = index ? ui.large && rank : "result";
+      const width = ui.large ? ` style="--value:${widest(cells)}"` : "";
+      return `<tr${kind ? ` class="${kind}"` : ""}${width}><th>${escapeHtml(name)}</th>${summary.players
+        .map((player, place) => `<td class="${column(player)}">${escapeHtml(cells[place])}</td>`)
+        .join("")}</tr>`;
+    })
     .join("");
   return (
-    `<table class="summary n${summary.players.length}"><thead><tr><th class="caption">` +
+    `<table class="summary n${summary.players.length}"${ui.large ? ` style="${room}"` : ""}><thead><tr><th class="caption">` +
     `<span class="visually-hidden">${escapeHtml(ui.t("summary"))}</span></th>${head}</tr></thead>` +
     `<tbody>${rows}</tbody></table>`
   );

@@ -119,7 +119,7 @@ test("a note says what it is about, and most in few letters", () => {
     "Start with a double": ["aim", "Any double"],
     "Killer – hit the others' doubles": ["aim", "Killer"],
     "7 is taken · Pull your dart, then throw again": ["aim", "7 is taken"],
-    "Below zero – the next dart starts again": ["info", "Below zero"],
+    "Below zero – the game is over": ["info", "Below zero"],
     "Done in 21 darts": ["info", "21 darts"],
     "": [null, ""],
   };
@@ -159,7 +159,7 @@ test("a trick says how often it has come this evening, for its player and for al
   const fact = { id: 9, visit: item.practice.attributes.visit_id, seat: 1, type: "trick", dart: null, trick: "breakfast", mood: "fail", times: 2 };
   const told = (more) => made(changed(item, { moments: [{ ...fact, ...more }] })).state.visit.events[0];
   assert.deepEqual(pick(told({ times_all: 5 }), "trick", "times", "timesAll", "times_all"), ["breakfast", 2, 5, undefined]);
-  assert.equal(told({}).timesAll, 1);
+  assert.deepEqual([told({}).timesAll, told({}).scene], [1, false]);
 });
 
 test("a best of the board says who held it", () => {

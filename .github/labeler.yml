@@ -103,6 +103,7 @@
           - custom_components/homedarts/highlights.py
           - custom_components/homedarts/journal.py
           - custom_components/homedarts/media_source.py
+          - custom_components/homedarts/photos.py
           - custom_components/homedarts/positions.py
           - custom_components/homedarts/profiles.py
           - custom_components/homedarts/progress.py
@@ -151,6 +152,7 @@
           - custom_components/homedarts/mixing.py
           - custom_components/homedarts/moods.py
           - custom_components/homedarts/night.py
+          - custom_components/homedarts/own_callers.py
           - custom_components/homedarts/pack_*.py
           - custom_components/homedarts/shared_voices.py
           - custom_components/homedarts/short_calls.py

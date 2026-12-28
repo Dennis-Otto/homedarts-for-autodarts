@@ -5,7 +5,7 @@ from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.homedarts.const import DOMAIN
 
-from .local_helpers import board, entity_id, record, setup_local, state, switch
+from .local_helpers import T20, board, entity_id, record, setup_local, state, switch
 from .test_practice_setup import select_game, set_number, throw
 
 D20 = ("D20", 20, 2)
@@ -79,6 +79,38 @@ async def test_profiles_the_last_match_and_deleting_a_player(hass, aioclient_moc
     # The match history keeps the names.
     last = hass.states.get(entity_id(hass, "sensor", "last_match"))
     assert last.attributes["winner"] == "Alex"
+
+
+async def test_what_stays_of_a_match_that_ends_early(hass, aioclient_mock):
+    """What the menu and the documentation say about "End game": a finished leg
+    counts, the leg being played and the match don't, and what a visit is worth at
+    once stays."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    coordinator = entry.runtime_data.local
+    await hass.services.async_call(
+        DOMAIN,
+        "start_game",
+        {"game": "501", "players": ["Alex", "Nora"], "legs": 2},
+        blocking=True,
+    )
+    coordinator.games.practice.players[0].remaining = 40
+    await throw(hass, coordinator, D20)
+
+    def alex() -> dict:
+        players = hass.states.get(entity_id(hass, "sensor", "player_profiles"))
+        return next(
+            item for item in players.attributes["players"] if item["name"] == "Alex"
+        )
+
+    after_the_leg = alex()
+    await throw(hass, coordinator, T20)
+    await throw(hass, coordinator, T20, T20, T20)
+    await select_game(hass, "off")
+    ended = alex()
+    assert (ended["legs_won"], ended["matches_played"]) == (1, 0)
+    assert ended["average"] == after_the_leg["average"]
+    assert (after_the_leg["highest_visit"], ended["highest_visit"]) == (40, 180)
+    assert state(hass, "sensor", "last_match") == "unknown"
 
 
 async def test_renaming_and_merging_players(hass, aioclient_mock):

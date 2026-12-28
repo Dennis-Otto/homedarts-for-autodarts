@@ -136,7 +136,7 @@ Events of the [bot](#bot)'s seat carry `bot: true`, its first name in `bot_name`
 
 - **Start:** the game starts when it is set up, before the first dart, so that an automation can play the walk-ons or set the light. Several settings changed in one step, as the lobby, a voice command and `homedarts.start_game` change them, start it once. A setting changed afterwards that starts the match anew, such as the number of players or legs through the entities, ends the game as `replaced` and starts the new one.
 - **Won:** a match ends once the darts of its winning visit are pulled, as the match counts then; `match_won` comes before, with the winning dart. A game alone and a training game have no winner: they end when they are stopped or replaced, or after the idle time.
-- **Idle:** when the training session ends after its *Session idle timeout*, the game ends as `idle`; its next dart starts it again with `resumed: true`, and so does the undo of the winning visit. Every `game_started` is followed by exactly one `game_ended`.
+- **Idle:** when the training session ends after its *Session idle timeout*, the game ends as `idle`; its next dart starts it again with `resumed: true`, or a tap on **Continue** where [only games in HomeDarts count](#what-counts), and so does the undo of the winning visit. Every `game_started` is followed by exactly one `game_ended`.
 - **Restarts:** the board keeps the game it announced, so a restart of Home Assistant announces no game again, and a game in progress ends as usual afterwards.
 
 The [walk-on music blueprint](automations.md#walk-on-music) plays the songs of the players with `game_started`, and the [light show](automations.md#light-show) sets the scene for playing.
@@ -146,7 +146,7 @@ The [walk-on music blueprint](automations.md#walk-on-music) plays the songs of t
 The integration counts your darts in training sessions, in Home Assistant and independent of Autodarts games. Sessions survive restarts.
 
 - **Start and end:** the *Training session* switch starts a session from zero and ends it. *New training session* ends the running session and starts the next one.
-- **Automatically:** with *Start sessions automatically* on, the first dart starts a session when none runs. *Session idle timeout* ends a session that many minutes after its last dart; `0` keeps it running.
+- **Automatically:** with *Start sessions automatically* on, the first dart starts a session when none runs, or with [only games in HomeDarts](#what-counts) the first dart of a game. *Session idle timeout* ends a session that many minutes after its last dart; `0` keeps it running.
 - **Without a session,** darts and visits are still announced as [board events](#board-events), for example for a 180 celebration during an online game, but they are not counted.
 - **By hand and the bot:** darts entered by hand count like detected ones, and a corrected dart counts as corrected; the bot's darts count for no session, and neither do those at the bull in a [bull-off](games.md#bull-off).
 - **History:** a finished session keeps its totals until the next one starts. *Last session average* keeps the 3-dart average of every finished session with darts, so its history shows your progress.
@@ -170,7 +170,8 @@ The defaults, automatic start on and no pause limit, count every dart as version
 | Training session start | Sensor, timestamp | When the session started. |
 | Training session | Switch | On while a session runs. Turning it on starts a session from zero; turning it off ends it. |
 | New training session | Button | Ends the running session and starts the next one. The board itself is not touched. |
-| Start sessions automatically | Switch, *Configuration* | The first dart starts a session when none runs. On by default. |
+| What counts | Select, *Configuration* | Which darts count: *Every dart*, the default, or [only games in HomeDarts](#what-counts). A [dartboard without Autodarts](without-autodarts.md) doesn't have it, as it gets its darts in HomeDarts alone. |
+| Start sessions automatically | Switch, *Configuration* | The first dart that counts starts a session when none runs. On by default. |
 | Session idle timeout | Number, *Configuration* | Minutes without darts, 0–240, after which a session ends by itself. `0`, the default, keeps it running. |
 | Last session average | Sensor, points | 3-dart average of the last finished session. |
 
@@ -182,9 +183,24 @@ In detail:
 
 Totals use the state class *total*, with the start of the session as `last_reset`: Home Assistant's statistics sum them per session, and a correction or an undone visit may lower them. The 100+, 140+ and 180 visits count once a visit is complete, when its darts are pulled. [How the counting works](how-it-works.md#training-session).
 
+### What counts
+
+You also play in the Autodarts app and want only your games in HomeDarts in the statistics? Set *What counts* to *Only games in HomeDarts*, in the **Training** view of the [automatic dashboard](cards.md#automatic-dashboard) under *Training settings*, or on the device page of the board.
+
+- **Outside a game, no dart counts:** not for a session, the last visits, the heatmap, the darts of the day, the streak, the daily goal, the personal bests, the doubles or the weekly report. The [board events](#board-events) still come, so lights and automations go on as before.
+- **In a game, every dart counts as ever.** A game is a match, a party game, a training game, a training plan or a match of a tournament, from the moment somebody starts it in HomeDarts until it is decided.
+- **Nobody starts a game by accident:** the first dart after a match or a training game starts no other one, as it can be one of the Autodarts app. **Rematch**, **Play again** or the [new game screen](cards.md#new-game-screen) does. Between two matches of a tournament, darts count for nothing either. A tournament and a training plan go on by themselves, as ever.
+- **Alone, the next leg waits for a tap,** as nobody else ends your game: after a leg that you have won, tap **Continue** and play on. Until then, your darts count for nothing.
+- **A game that you leave in the middle** goes on with the next dart, whatever you play then. Tap **End game** on the new game screen before you go over to the Autodarts app. If you have set a *Session idle timeout*, the game waits for **Continue** after so long a pause.
+- **A session changes nothing about that,** also one that you or an automation starts: it counts the darts of your games. To count free practice as well, choose *Every dart*, one tap away.
+- ***Start sessions automatically*** says only whether the first dart that counts also begins a session. Off, your games count for the day and the personal bests all the same, but in no session.
+- **The cards say what comes first:** *Start a game*, *Tap “Continue”* or, in a tournament, *The next game is coming up*, instead of *Ready – throw!*.
+
+Another choice holds from the next dart on; what has counted stays.
+
 ## Personal bests, streak and daily goal
 
-Home Assistant keeps your best values, the days you trained and your darts per day. Every detected dart counts for the day, in a session or not. The records are those of the board: with several players, the best before may be somebody else's. The first value of each record sets it quietly; beating it fires `personal_best`, and equal values do not count. The records of a leg count when the leg is booked, as its darts are pulled, so a win that a correction takes back sets none; those of a training game count with its last visit in the same way. An [undone visit](#undo-a-visit-homedartsundo_visit) takes back the records it set; its darts are the current visit again and still count for the day, the streak and the daily goal. Darts that a further undo takes away, and one that the board takes back, count for none of them any more.
+Home Assistant keeps your best values, the days you trained and your darts per day. Every detected dart counts for the day, in a session or not, unless you let [only games in HomeDarts](#what-counts) count. The records are those of the board: with several players, the best before may be somebody else's. The first value of each record sets it quietly; beating it fires `personal_best`, and equal values do not count. The records of a leg count when the leg is booked, as its darts are pulled, so a win that a correction takes back sets none; those of a training game count with its last visit in the same way. An [undone visit](#undo-a-visit-homedartsundo_visit) takes back the records it set; its darts are the current visit again and still count for the day, the streak and the daily goal. Darts that a further undo takes away, and one that the board takes back, count for none of them any more.
 
 | Record | Best value | From |
 | --- | --- | --- |
@@ -213,7 +229,7 @@ In detail:
 
 ## Weekly report
 
-Home Assistant sums up your training week. Every detected dart counts, in a session or not, like the darts of the day. When the week ends, by default on Monday at midnight in Home Assistant's time zone, the event `weekly_report` announces the week, and the next week starts from zero. The [weekly report blueprint](automations.md#weekly-report-on-your-phone) sends it to your phone.
+Home Assistant sums up your training week. Every detected dart counts, in a session or not, like the darts of the day, and with [only games in HomeDarts](#what-counts) those of the games. When the week ends, by default on Monday at midnight in Home Assistant's time zone, the event `weekly_report` announces the week, and the next week starts from zero. The [weekly report blueprint](automations.md#weekly-report-on-your-phone) sends it to your phone.
 
 | Value | Meaning |
 | --- | --- |
@@ -269,7 +285,7 @@ Play X01, [Cricket](#cricket) or a [party game](#party-games) on the local board
 - **Bull-off:** with *Practice bull-off* and two or more players, a match starts with one dart per player at the bull. As in the official rules, the bullseye beats the outer bull, which beats every other bed; two darts in the same bull bed throw again, in reverse order. Outside the bull, and inside it with *Practice bull-off by distance*, the dart closest to the center wins, measured from the dart positions the board reports; a dart without a position never beats a measured one. A dart beside one that is still in the board is the next player's, with three darts in the board at most, and one that bounced off is thrown again. [The bull-off rules](games.md#bull-off).
 - **Visits:** a visit ends when you pull the darts. After a bust, the score of the visit start stays. Darts after a bust or after the winning dart do not count.
 - **Checkout:** the route for the darts left in the visit, for example `T20 T20 BULL` for 170. [How the route is chosen](how-it-works.md#practice-game).
-- **Matches:** set *Practice players* to 2, 3 or 4, in a [party game](#party-games) up to 8. After a visit, the next player throws; a bust passes the turn too. The first player to win as many legs as *Practice legs to win a set* says wins the set, and the first to win *Practice sets to win* sets wins the match. The first throw passes every leg within a set, and every set starts with the next player. The result, with the legs of the deciding set, stays on the card until the next dart, which starts a new match. With one player, legs count up; there are no sets and no match. [The match rules](games.md#matches-legs-and-sets).
+- **Matches:** set *Practice players* to 2, 3 or 4, in a [party game](#party-games) up to 8. After a visit, the next player throws; a bust passes the turn too. The first player to win as many legs as *Practice legs to win a set* says wins the set, and the first to win *Practice sets to win* sets wins the match. The first throw passes every leg within a set, and every set starts with the next player. The result, with the legs of the deciding set, stays on the card until the next dart, which starts a new match unless [only games in HomeDarts count](#what-counts). With one player, legs count up; there are no sets and no match. [The match rules](games.md#matches-legs-and-sets).
 - **Match summary:** a finished match of several players is summed up for every player: legs, sets and darts; in X01 the 3-dart and first-9 average, the checkout rate, the highest checkout, 100+, 140+ and 180 visits, the best leg and the darts at a double; in Cricket the marks per round and the marks. The [scoreboard](cards.md#match-summary) shows it after an X01 or Cricket match, `match_won` announces it, and *Practice remaining score* keeps it in `summary` until the next match ends. [How the numbers are counted](how-it-works.md#match-summary).
 - **Sessions:** the practice game and [training sessions](#training-session) are independent. A dart counts in both.
 - **Corrections and darts entered by hand:** a dart the board read wrong is corrected with an action or a tap on the scoreboard, missed darts are entered by hand, and the last visit can be taken back; see [Corrections and darts entered by hand](#corrections-and-darts-entered-by-hand).
@@ -336,11 +352,12 @@ In detail:
 - **The match:** `match`, a number that goes up with every new match, and `fresh`, which is `true` until its first dart.
 - **The leg:** `leg`, its number in the match, from 1, which also counts a leg that ended in a tie (in a training game, how often it was started), `starter`, the player who threw first in it, `round` (from 1), `darts` and `average`, and `start`, the start score of the player at the board.
 - **The player at the board,** in a bull-off whoever throws at the bull: `player`, `name`, `place` (as with every player below) and `opened` (has opened with double in, or plays without it).
-- **The visit:** `visit_id`, a number that goes up with every visit and comes back when the visit is undone, `visit` (its segments), `checkout`, `setup` (the [setup hint](#setup-hints) where no checkout exists), `bust`, `won`, `worth`, what the visit is worth in the game so far, with each dart in `darts`, as [below](#what-the-last-visits-did), and `undo`, which is `true` while [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) can take the last visit back.
+- **The visit:** `visit_id`, a number that goes up with every visit and comes back when the visit is undone, `visit` (its segments), `checkout`, `setup` (the [setup hint](#setup-hints) where no checkout exists), `bust`, `won`, `worth`, what the visit is worth in the game so far, with each dart in `darts`, as [below](#what-the-last-visits-did), and `undo`, which is `true` while [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) can take the last visit back. While somebody has deleted a dart of the visit, `deleted` holds it in `segment`, null once three other darts are there, how many darts are left to throw in `left`, and in `waits` whether the darts are pulled and the visit waits for those; otherwise it is null.
 - **The result:** `winner` (the player who won the match, until the next dart), `draws` (whether the tournament match can end in a draw) and `draw` (it did, until the next dart). `result` says who won the leg from the dart that decides it, and none while the leg goes on: `decides` (`leg`, `set` or `match`, the most that the leg decides), `winners` (the players who won, both partners of a team, nobody in a draw), `draw`, and `final`, which is `false` until the darts are pulled, as a correction can still take it back. The winner isn't always the player at the board: in Killer and in Cut-Throat, a dart can make somebody else win.
 - **What is at stake,** in `stakes`: the most that the next dart can decide for the player at the board or their team, `leg`, `set` or `match`, and none while no single dart can. It counts a dart that wins the leg, such as the double that is left in X01, the last life in Killer or the last number in Cricket for whoever isn't behind on points, and the last dart of a leg's last round. A dart that makes somebody else win is none, and `match` can also be the end of a [match that is drawn](games.md#best-of-and-draws). There is none in a bull-off, once the visit is complete, and in the training games, also for the last dart of a checkout there. `stakes_beds` lists every bed that does it, such as `D20`, or `S20` and `D10` with straight out, and `MISS` where the last dart of the last round wins anywhere.
 - **How tense it is,** in `tension`, from 0 to 4: 1 is a relaxed leg, 2 the last third of it or a leg with which somebody can win the match, 3 a dart that can win the leg or the set, or a leg that decides the match for everybody, and 4 a dart that can win the match, or the very end of a leg for it. Alone it is 1 at most, and in a training game, in a bull-off and while nobody plays, it is 0. A light can follow it, and the caller does: the more tension, the fewer words, and before a dart that can win the match only [the number](scoreboard.md#the-end-of-a-match-silence-and-victory).
 - **Who throws next,** in `next_player`: the player whose turn it is once the darts are pulled, as it stands; in Killer, whoever is out is passed over. There is none alone and in training games, once the match is won, and while it isn't decided: in a bull-off, and in the last visit of a leg with a limit of rounds.
+- **What has to come before a dart counts,** in `waits_for`, where [only games in HomeDarts count](#what-counts): `game`, that somebody starts one, `go_on`, that somebody taps **Continue** or calls [`homedarts.next_player`](#pass-the-turn-homedartsnext_player), or `next_game`, that the next match of the tournament begins, which it does by itself. None where the next dart counts.
 - **The leg before,** in `last_leg` until the match ends: `leg` (its number), `winners`, `tied` (nobody won it, and it is played again), `darts` of the winner or their team, and `checkout` in X01.
 - **How close the leg is to its end,** in `leg_progress`, from 0 to 1: the share of it that whoever is furthest has done, or in a game with rounds the share of its visits. It is 1 only once somebody has won the leg, and none without a game.
 - **The darts of the players,** in `darts_worn`, by their seats: `color`, `face` and `hat` of [the dart that each of them wears](tricks.md#your-own-dart), `now` with `hot`, `plaster` or `sleepy`, and `earned` with `cape`.
@@ -349,6 +366,7 @@ In detail:
 - **Every player,** in `scores`: `player`, `name`, `remaining`, `opened`, `start`, `legs` (in the current set, or the deciding set of a finished match), `sets`, `match_legs` (legs of the whole match), the match `average`, in a team match the `team`, and `key`, which stays the same for a player to the end of the match, also when the players behind somebody who left move up or a player gets another name, `place` for a player without a name who is [called by another number](#board-events) than the one of the seat, and `lead`, which says from 0 to 1 how far the player is ahead in the leg: how many good visits the best of the others needs to catch up, where 1 is five of them, or the whole leg where that is shorter ([what a good visit is](how-it-works.md#how-a-game-stands)).
 - **Nicknames,** in `nickname` beside the `name` of whoever has [one](tricks.md#nicknames), in `scores` and in the `throws` of a bull-off. They are for the show: automations go by the `name`.
 - **A birthday,** as `celebrates: true` beside the `name` of whoever [celebrates this evening](scoreboard.md#a-birthday), in `scores` alone, also during a bull-off; everybody else has no such field. Which day it is, no entity says.
+- **A voice of a player's own,** as `own_caller` beside the `name` of whoever [chose one](scoreboard.md#a-voice-for-each-player), in `scores` alone: the folder of the voice pack. The scoreboard goes by it, and so can an automation that calls the scores itself.
 - **Teams,** in `teams` in a [team match](#teams-and-start-scores), otherwise none: `team`, `name` and `players` of both.
 - **The [bot](#bot),** in `bot`: its `player`, the `level` it plays now, and [who it is and what it is doing](#bot), otherwise none. Its entries in `scores`, in the `throws` of the bull-off and in the `players` of the summary carry `bot: true` and its first name in `bot_name`; their `name` stays empty, as it isn't a player.
 - **A bull-off,** in `bull_off`: the `player` at the board, `rethrow`, `by_distance` and `throws` with `player`, `name`, `hit` and `distance`. `dart` is the dart of the visit that counts, from 1, none until one stays in the board, `bounced` how many of the same player bounced off before it, and `extra` how many the same player has thrown after it, which count for nobody.
@@ -359,7 +377,7 @@ In detail:
 - **The [house rules](scoreboard.md#house-rules) of the board,** in `house_rules`: `hold`, how many of them hold, and `changes`, which grows with every change of one, so that an open page knows when to look again. The list of them stands on the page alone. What a visit has fulfilled is in `moments` with its words, and in the event [`house_rule`](#board-events).
 - **The [report of the evening](scoreboard.md#the-evening-as-a-sports-report):** `broadcast` with `from`, when the scoreboard offers it, and `matches`, of how many it tells, or none while there is nothing to tell. The report itself stands on its page alone.
 
-The recorder stores neither `visit`, `visit_id`, `scores`, `result`, `stakes`, `stakes_beds`, `tension`, `next_player`, `legs`, `last_leg`, `leg_progress`, `darts_worn`, `moments`, `evening`, `summary`, `plan_result`, `household`, `house_rules` nor `broadcast`.
+The recorder stores neither `visit`, `visit_id`, `scores`, `result`, `stakes`, `stakes_beds`, `tension`, `next_player`, `waits_for`, `legs`, `last_leg`, `leg_progress`, `darts_worn`, `moments`, `evening`, `summary`, `plan_result`, `household`, `house_rules` nor `broadcast`.
 
 ### What the last visits did
 
@@ -456,6 +474,7 @@ evening:
 <img src="images/en/correct-dart.webp" alt="Animation: the scoreboard shows T20, S20 and T20 for 140; a tap on the second dart opens the pad, a tap on T and on 20 corrects it, and the visit reads 180" width="760">
 
 - **Correct a dart:** when the board reads a dart wrong, [`homedarts.correct_dart`](#correct-a-dart-homedartscorrect_dart) or a tap on the dart on the [scoreboard](cards.md#correcting-and-entering-darts) puts it into the right bed. The practice game and the training session count the corrected dart at once: the remaining score, a bust or a win, the marks and the statistics follow. The board keeps its own reading; the correction holds until the darts are pulled or until the board corrects the dart itself. `dart_corrected` announces it with `previous` and `manual`. A dart corrected into another bed has no position, because the board misread the spot as well, unless the correction says where it is: the *Board* view of the scoreboard's pad, or `x` and `y` of the action.
+- **Delete a dart:** [`homedarts.remove_dart`](#delete-a-dart-homedartsremove_dart) or the pad of the dart takes one out of the visit that does not count. In the board, it belongs to nobody until it is pulled, and pulling it alone does not end the visit. A takeout ends the visit only once its player has thrown everything: until then, `deleted` of the sensor *Practice remaining score* says how many darts are left, and *Next player* ends it. [`homedarts.bring_back_dart`](#bring-a-deleted-dart-back-homedartsbring_back_dart) takes it back until the visit ends.
 - **Enter a dart:** with *Practice manual entry* on, [`homedarts.throw_dart`](#enter-a-dart-homedartsthrow_dart) or the scoreboard's keypad adds a dart the board missed, or the darts of a player without cameras, as if the board had detected it, marked `manual`. The detection need not run: while it is stopped, the darts entered make the visit on their own. A [dartboard without Autodarts](without-autodarts.md) has no switch for it, because all its darts are entered.
 - **Next player:** [`homedarts.next_player`](#pass-the-turn-homedartsnext_player) ends the visit without pulling the darts. The darts in the board belong to no visit until they are pulled, and new darts count for the next player. Without darts, the player at the board passes in X01, the Cricket and the party games; a pass that ends the last round of a party game books the leg and the match like a visit with darts.
 - **Undo a visit:** when the darts were pulled before a wrong reading was noticed, [`homedarts.undo_visit`](#undo-a-visit-homedartsundo_visit) takes the last visit back: the game returns to where it was before it, also after a won leg, and the visit's darts leave the training totals and become the current visit again, to correct them and end the visit with *Next player*. The personal bests, the players' progress, the weekly report and the training calendar return with it, so the visit counts once when it ends again. Visits of the [bot](#bot) after it are taken back with it. The next undo takes the visit before it back, up to the last ten. `visit_undone` announces each.
@@ -525,6 +544,7 @@ Every named player of a practice game gets a profile with lifetime numbers. Name
 In detail:
 
 - **Player profiles:** Attribute `players` with, for every player: `name`, `legs_played`, `legs_won`, `matches_played`, `matches_won`, `average`, `first_9_average`, `checkout_rate`, `mpr`, `highest_visit`, `highest_checkout`, `best_mpr`, `dart` (the [dart](tricks.md#your-own-dart) of the player), `fewest_darts` (start score → fewest darts for a won leg), `last_played`, `person` (the [linked person](#link-a-player-to-a-person-homedartslink_player), or none), `rating` (the [rating](statistics.md#rating), none before the first match that moves it), `rated_matches` and `recent_average` (the 3-dart average of the last 30 X01 legs, which a [fair start](games.md#fair-start) goes by), and the player's [progress](#player-progress): `darts_thrown`, `maximums`, `streak`, `best_streak`, `hits`, `spread`, `best_aim`, `expected_ppd`, `trend`, `practise_next` and `skills` (the skills that are `up`, `down` or `steady`, see [*Practise next*](#practise-next)). `highest_visit` is the highest X01 score of the player; `highest_checkout` and `fewest_darts` come from legs with double out only. The recorder does not store the list.
+- **Photos:** Attribute `photos` of the same sensor has a token for each player of the house with [a photo](scoreboard.md#a-photo-of-a-player), by the name. The cards fetch the photo with it at `/api/homedarts/photo/<token>`, with the login of their user; without one, the token opens nothing. Another photo has another token. The recorder does not store them.
 - **Last match:** Attributes: `game` and `winner` of that match, `matches` with the last 50 matches (`ended`, `game`, `legs_to_win`, `sets_to_win`, `winner`, `draw` for a drawn tournament match, in a team match `winners` with both winners, every player's `name`, `legs` and `sets` at the end, `match_legs` and `average`, `mpr` or `points`, and `team` in a team match, and `details` when the history keeps the numbers of the match summary, which the players card reads with the WebSocket command `homedarts/match_summary`), and `head_to_head` with the wins of every pair of named opponents. The recorder stores neither list.
 
 The [players card](cards.md#players-card) shows all of it, and its menu renames, merges and deletes profiles for administrators. A typo in a name, or one player under two names, is fixed with [`homedarts.rename_player`](#rename-or-merge-players-homedartsrename_player), which keeps everything; [`homedarts.delete_player`](#delete-a-player-profile-homedartsdelete_player) removes a profile.
@@ -654,7 +674,7 @@ In Shanghai and Halve-It, a tie in points goes to the player with more hits; if 
 
 ## Training games
 
-Nine classic drills, chosen in *Practice game*. Each follows the darts of the current visit and books the visit when you pull the darts. Darts already on the board when a game starts do not count. A finished game stays on the card until the next dart starts it again; *New practice leg* starts it again at once. Every game keeps its last 10 results.
+Nine classic drills, chosen in *Practice game*. Each follows the darts of the current visit and books the visit when you pull the darts. Darts already on the board when a game starts do not count. A finished game stays on the card until the next dart starts it again, unless [only games in HomeDarts count](#what-counts); *New practice leg* starts it again at once. Every game keeps its last 10 results.
 
 <img src="images/en/training-game.webp" alt="Animation: Around the Clock. Each hit moves the target from 1 to 6 and outlines every bed of the next number on the board" width="620">
 
@@ -705,7 +725,7 @@ A tournament for three to 32 named players at one board or [on several boards at
 - **Matches:** the tournament sets the practice game up for every match: the game, the two players with their start scores, the legs and sets, double out, double in and the bull-off. Its matches play straight or double in and out, the bull 25/50 and no round limit. The first named player throws first, unless a bull-off decides; the schedule gives every player the first throw about equally often.
 - **Between matches:** the result counts when the darts of the winning visit are pulled. First the [summary](cards.md#match-summary) of the match shows for *Tournament summary duration*, 8 seconds by default; then *Tournament pause* begins, 10 seconds by default, in which the scoreboard shows the table or the bracket with the next match. So the next match starts 18 seconds after the end of the last one, but never while darts are on the board: then it starts as soon as they are pulled. With a pause of 0, it waits for *Next tournament match*. Darts thrown during the pause count for no match; the training session counts them as always.
 - **A wrong result:** when the board saw the last dart in the wrong bed, [Undo](#undo-a-visit-homedartsundo_visit) takes the visit that decided the match back until the first dart of the next match: the result leaves the table or the bracket, and the match goes on.
-- **A player has to go home:** [`homedarts.withdraw_player`](#take-a-player-out-homedartswithdraw_player) takes the player out, and the others [play on](games.md#a-player-leaves).
+- **Take a player out:** [`homedarts.withdraw_player`](#take-a-player-out-homedartswithdraw_player) takes the player out, and the others [play on](games.md#a-player-leaves).
 - **Other games:** a game chosen during a tournament is played as usual and does not count for the tournament. After the pause, the next match waits until that game is decided or ended; *Next tournament match* starts it at once, and during a match of the tournament sets that match up again. *Stop tournament* ends the tournament; the match being played goes on as a practice match.
 - **Restarts:** the tournament, its results and its pause survive a restart of Home Assistant. When the pause ended meanwhile, the next match starts right away.
 
@@ -1021,6 +1041,33 @@ data:
 
 The action fails with a clear message, which names the accepted beds, when the bed is unknown, when neither a bed nor a position is given, when only `x` or `y` is given or a value lies outside -3 to 3, when the bed is not the bed at the position, and when the visit has no such dart or the dart is the bot's.
 
+### Delete a dart: `homedarts.remove_dart`
+
+Takes a dart out of the current visit that was none, such as one that somebody threw before their turn or that the board only imagined. It counts for no player, no statistic, no record and not for the day, and the player at the board has another one instead. [What happens in the board](#corrections-and-darts-entered-by-hand).
+
+| Field | Values | Description |
+| --- | --- | --- |
+| `dart` | 1–3 | The dart of the current visit; without it, the last one |
+| `config_entry_id` | HomeDarts entry | Only needed with more than one board |
+
+```yaml
+action: homedarts.remove_dart
+data:
+  dart: 3
+```
+
+The action fails with a clear message when the visit has no such dart, when the dart is the bot's, and when the visit was entered as its score.
+
+**Response:** with `response_variable`, the action answers instead of failing: `deleted` is `true` and `message` names the bed, such as "Deleted: Triple 20.", or `deleted` is `false` and `message` says why. The blueprint [Enter darts by voice](automations.md#enter-darts-by-voice) says the message.
+
+### Bring a deleted dart back: `homedarts.bring_back_dart`
+
+The dart that somebody deleted last counts again, at its old place in the visit, with the bust, the win or the leg that it brought; called again, the one deleted before it. This works until the visit ends, and not while the visit has three other darts. Takes `config_entry_id` when there is more than one board, and answers with `brought_back` and `message` with `response_variable`.
+
+```yaml
+action: homedarts.bring_back_dart
+```
+
 ### Enter a dart: `homedarts.throw_dart`
 
 Adds a dart to the current visit as if the board had detected it, marked `manual`: a dart the board missed, or the darts of a player without cameras. Needs *Practice manual entry*.
@@ -1087,7 +1134,7 @@ data:
 
 ### Pass the turn: `homedarts.next_player`
 
-Ends the current visit without pulling the darts, so the next player throws; the darts in the board count for nobody until they are pulled. Without darts, the player at the board passes in X01, the Cricket and the party games; in a party game the pass counts as a visit of three misses, and a pass that ends the last round books the leg and the match. In a training game, a bull-off and Killer while the numbers are chosen, the action then fails with a clear message.
+Ends the current visit without pulling the darts, so the next player throws; the darts in the board count for nobody until they are pulled. Without darts, the player at the board passes in X01, the Cricket and the party games; in a party game the pass counts as a visit of three misses, and a pass that ends the last round books the leg and the match. In a training game, a bull-off and Killer while the numbers are chosen, the action then fails with a clear message. A game that waits for **Continue**, as [only games in HomeDarts count](#what-counts), goes on with the first call, and nobody passes.
 
 ```yaml
 action: homedarts.next_player
@@ -1115,7 +1162,7 @@ action: homedarts.new_evening
 
 ### Delete a player profile: `homedarts.delete_player`
 
-Forgets a player's statistics, personal bests, head-to-head records, progress and badges, the link to a person, and what [the evening](#the-evening-so-far) has brought. The name also disappears from the board's [personal bests](#personal-bests-streak-and-daily-goal), whose values stay, and from the practice player names, so the next leg does not create the profile again. The match history keeps the name, but the caller [remembers](scoreboard.md#what-he-remembers) nothing of that player any more. With more than one board, delete the profile at each of them; only the [birthday](scoreboard.md#a-birthday) goes at all of them at once, other than at one that isn't loaded. For administrators.
+Forgets a player's statistics, personal bests, head-to-head records, progress and badges, the link to a person, and what [the evening](#the-evening-so-far) has brought. The name also disappears from the board's [personal bests](#personal-bests-streak-and-daily-goal), whose values stay, and from the practice player names, so the next leg does not create the profile again. The match history keeps the name, but the caller [remembers](scoreboard.md#what-he-remembers) nothing of that player any more. With more than one board, delete the profile at each of them; only the [birthday](scoreboard.md#a-birthday) goes at all of them at once, other than at one that isn't loaded, and so does the [photo](scoreboard.md#a-photo-of-a-player), of which the house has one. For administrators.
 
 | Field | Values | Description |
 | --- | --- | --- |
@@ -1177,7 +1224,7 @@ action: homedarts.backup
 response_variable: backup
 ```
 
-The response has `path` (the file in `homedarts/backups/<board ID>` of the media folder, `/media/homedarts/backups/…` on Home Assistant OS), `download` (an address below `/api/` from which administrators download the file until Home Assistant restarts, as for exports), `id` and `created`. A backup is one JSON file named after the board and the time, such as `kitchen-board-20261024-201500.json`. The newest five of every board stay, and older ones are deleted. Backups contain player names, so they go to the media folder, which needs a login.
+The response has `path` (the file in `homedarts/backups/<board ID>` of the media folder, `/media/homedarts/backups/…` on Home Assistant OS), `download` (an address below `/api/` from which administrators download the file until Home Assistant restarts, as for exports), `id` and `created`. A backup is one JSON file named after the board and the time, such as `kitchen-board-20261024-201500.json`. The newest five of every board stay, and older ones are deleted. Backups contain player names and the [photos](scoreboard.md#a-photo-of-a-player) of the players of the board, so they go to the media folder, which needs a login.
 
 ### Restore a backup: `homedarts.restore`
 
@@ -1193,6 +1240,7 @@ In detail:
 
 - **`file`:** Hidden folders such as `.storage`, control characters and paths that `..` or a symbolic link lead elsewhere are refused.
 - **`config_entry_id`:** A board that does not start, for example because its store comes from a newer version, can get a backup, too.
+- **[Photos](scoreboard.md#a-photo-of-a-player):** Whoever has none now gets the one of the backup, also somebody whose photo was removed since. Remove it again then.
 
 ```yaml
 action: homedarts.restore
@@ -1363,7 +1411,7 @@ The action fails with a clear message when there is no profile by that name.
 
 ### Rename or merge players: `homedarts.rename_player`
 
-Gives a player profile a new name and keeps everything that goes with it: the statistics and personal bests, the progress and badges, the match history and the head-to-head records, the matches of the [training calendar](#training-calendar), the board's [personal bests](#personal-bests-streak-and-daily-goal) and the [weekly report](#weekly-report), the link to a person, the practice player names and the players of the next tournament and of a finished one. A new spelling of the same name, such as `Sam` for `sam`, renames too. For administrators; the [players card](cards.md#players-card) offers it in the menu of a profile. Each board has profiles of its own: with more than one board, rename the player at each of them. The [birthday](scoreboard.md#a-birthday) goes along with the new name, and no board that is loaded keeps it under the old one. Where another day is saved for the new name, also at another board, that one stays.
+Gives a player profile a new name and keeps everything that goes with it: the statistics and personal bests, the progress and badges, the match history and the head-to-head records, the matches of the [training calendar](#training-calendar), the board's [personal bests](#personal-bests-streak-and-daily-goal) and the [weekly report](#weekly-report), the link to a person, the practice player names and the players of the next tournament and of a finished one. A new spelling of the same name, such as `Sam` for `sam`, renames too. For administrators; the [players card](cards.md#players-card) offers it in the menu of a profile. Each board has profiles of its own: with more than one board, rename the player at each of them. The [birthday](scoreboard.md#a-birthday) goes along with the new name, and no board that is loaded keeps it under the old one. Where another day is saved for the new name, also at another board, that one stays. The same holds for the [photo](scoreboard.md#a-photo-of-a-player).
 
 A name that another profile has already **merges** the two profiles into that one, under the new name, as if one player had thrown every dart:
 
@@ -1451,7 +1499,7 @@ action: homedarts.next_tournament_match
 
 ### Take a player out: `homedarts.withdraw_player`
 
-Takes a player who has to go home out of the tournament or the match being played; see [the rules](games.md#a-player-leaves). In a tournament, the matches the player still had go to the opponents, without legs or darts, and no statistic counts them; a match the player is playing stops, and the next one starts after the pause. On several boards, any of them takes the action. In a match of three or more players, the others play on from where they are.
+Takes a player who stops playing out of the tournament or the match being played; see [the rules](games.md#a-player-leaves). In a tournament, the matches the player still had go to the opponents, without legs or darts, and no statistic counts them; a match the player is playing stops, and the next one starts after the pause. On several boards, any of them takes the action. In a match of three or more players, the others play on from where they are.
 
 | Field | Values | Description |
 | --- | --- | --- |

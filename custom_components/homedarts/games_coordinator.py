@@ -58,6 +58,7 @@ from .house_rules import Rule
 from .household import USUAL, VOICE_CHOSEN
 from .listeners import async_follow_listeners, has_band, heard, shown
 from .night import async_follow_night
+from .photos import photos_of
 from .plans import Plan, own_plans, own_stored
 from .positions import Aim
 from .practice import PracticeGame
@@ -536,7 +537,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         the pause of the bot, leaves the visit too. The bot's next dart waits anew."""
         self._cancel_bot()
         games = self.games
-        if (games.manual.extras and ends_visit) or games.left_over:
+        if (games.manual.own and ends_visit) or games.left_over:
             games.manual.end_visit()
             self._refresh("manual")
         self._schedule_bot()
@@ -640,6 +641,11 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             partial(setattr, self.games.training, "auto_start", enabled)
         )
 
+    async def async_set_what_counts(self, counts: str) -> None:
+        """Which darts count from now on, see training.WHAT_COUNTS; what counted before
+        stays."""
+        await self._async_set(partial(setattr, self.games.training, "counts", counts))
+
     async def async_set_daily_goal(self, darts: int) -> None:
         today = dt_util.now().date()
         await self._async_set(lambda: self.games.records.set_goal(darts, today))
@@ -730,15 +736,20 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if deleted:
             # The voices forget the name with the others, see voice_recorder.py.
             async_dispatcher_send(self.hass, PLAYER_DELETED, name)
+            await photos_of(self.hass).async_forget(name)
             await self._async_changed()
-            await self._async_day_leaves(name)
+            await self._async_leaves(name)
         return deleted
 
-    async def _async_day_leaves(self, name: str, new_name: str | None = None) -> None:
-        """No other board keeps the birthday of a player who is deleted or has a new name,
-        see Birthdays.leave."""
+    async def _async_leaves(self, name: str, new_name: str | None = None) -> None:
+        """No other board keeps the birthday and the voice of a player who is deleted or has
+        a new name, see Birthdays.leave."""
         for other in self.others:
-            if other.games.practice.birthdays.leave(name, new_name):
+            practice = other.games.practice
+            profile = practice.profiles.players.get(key_of(name))
+            spoke = bool(profile and profile.caller)
+            practice.profiles.choose_caller(name, "")
+            if practice.birthdays.leave(name, new_name) or spoke:
                 await other._async_dressed()
 
     async def async_set_sayings(
@@ -833,22 +844,25 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Rename a player profile or merge it into another, see
         BoardGames.rename_player, and announce it with player_renamed; the same
         name again is no change. A merged player's aim model is worked out anew
-        from the darts of both. The birthday goes along, also one that only another board
-        has."""
+        from the darts of both. The birthday and the voice go along, also where only another
+        board has them."""
         practice = self.games.practice
         day = practice.birthdays.day_of(new_name, name)
+        caller = practice.caller_of(new_name) or practice.caller_of(name)
         with refusals():
             renamed = self.games.rename_player(name, new_name, dt_util.now())
         if renamed["old"] == renamed["new"]:
             return
         practice.profiles.born(renamed["new"], day)
+        practice.profiles.choose_caller(renamed["new"], caller)
         if not renamed["merged"]:
             async_dispatcher_send(
                 self.hass, PLAYER_RENAMED, renamed["old"], renamed["new"]
             )
+        await photos_of(self.hass).async_rename(renamed["old"], renamed["new"])
         await self._async_changed()
         if key_of(renamed["old"]) != key_of(renamed["new"]):
-            await self._async_day_leaves(renamed["old"], renamed["new"])
+            await self._async_leaves(renamed["old"], renamed["new"])
         self._schedule_aim()
         self._emit("player_renamed", renamed, "training")
 
@@ -859,6 +873,17 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         It changes no game, so the visit before can still be undone."""
         self.games.practice.dress(name, place, dart, dt_util.now())
         await self._async_dressed()
+
+    async def async_photo(self, name: str, picture: bytes | None) -> str | None:
+        """The photo of a player, or None to take it away, for every board of the house, see
+        photos.py; its token. Whoever has one has a profile here, with which it goes."""
+        if picture is None:
+            await photos_of(self.hass).async_remove(name)
+            return None
+        token = await photos_of(self.hass).async_set(name, picture)
+        self.games.practice.profiles.meet(name)
+        await self._async_dressed()
+        return token
 
     async def _async_dressed(self) -> None:
         """Something about a player changed that no game counts."""
@@ -924,13 +949,23 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> None:
         await self._async_set(lambda: self.games.practice.set_format(legs, sets))
 
+    def _is_player(self, name: str) -> bool:
+        """Whether a name is a player's for sure: they have a photo, or play at another board."""
+        return photos_of(self.hass).has(name) or any(
+            key_of(name) in practice.profiles.players
+            for practice in self._practices_elsewhere()
+        )
+
     async def async_set_player_name(self, index: int, name: str) -> bool:
         """Name a seat, see PracticeGame.rename; whether it took the name. A
         refused name changes nothing but the practice settings from before a
-        tournament, which come back with any change of a setting."""
+        tournament, which come back with any change of a setting. A photo stays with whoever
+        it shows: only a new name for the player takes it along, see async_rename_player."""
         practice = self.games.practice
         resumes = practice.resume is not None
-        named, same = self.games.adjust(lambda: practice.rename(index, name))
+        named, same = self.games.adjust(
+            lambda: practice.rename(index, name, self._is_player)
+        )
         if named or resumes:
             await self._async_changed(keeps_undo=same)
         return named
@@ -1005,6 +1040,16 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for board in (self, *others) if wanted else ():
             await board._async_dressed()
         return told
+
+    async def async_choose_caller(self, name: str, pack: str) -> None:
+        """The voice that says what a player throws, see own_callers.py, here and at every other
+        board that knows them; empty for that of the board. It changes no game, so the visit
+        before can still be undone."""
+        for board in (self, *self.others):
+            profiles = board.games.practice.profiles
+            if board is self or key_of(name) in profiles.players:
+                profiles.choose_caller(name, pack)
+                await board._async_dressed()
 
     async def async_set_bot(
         self,
@@ -1331,6 +1376,23 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         with refusals():
             self.games.correct_dart(dart, segment, position)
         self._refresh("manual")
+
+    async def async_remove_dart(self, dart: int | None = None) -> str:
+        """Delete a dart of the current visit, the last one unless told which, see
+        BoardGames.remove_dart. Its bed, as an event names it."""
+        self._start_without_board()
+        with refusals():
+            bed = self.games.remove_dart(dart)
+        self._refresh("manual")
+        return bed
+
+    async def async_bring_back_dart(self) -> str:
+        """The dart deleted last counts again, see BoardGames.bring_back_dart. Its bed."""
+        self._start_without_board()
+        with refusals():
+            bed = self.games.bring_back_dart()
+        self._refresh("manual")
+        return bed
 
     async def async_throw_dart(
         self, segment: dict[str, Any], position: tuple[float, float] | None = None

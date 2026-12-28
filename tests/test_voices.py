@@ -43,9 +43,9 @@ ENGINE = "tts.piper"
 MP3 = b"ID3 a recorded call"
 # How many sounds a recorded pack has: every call once, without any feeling, and with the
 # further takes of the great ones, the calls of a party and the loud scores for what is left.
-CALLS = 532
+CALLS = 534
 CALLED = ("0", "1", "180", "s20", "single_20", "d20", "t20")
-SOUNDS = 640
+SOUNDS = 642
 
 
 def folders(hass, tmp_path: Path) -> Path:
@@ -161,6 +161,7 @@ async def test_a_pack_of_darts_caller_works_as_it_is(
         "language": None,
         "names": False,
         "learns": False,
+        "helps": False,
     }
     response = await (await hass_client()).get(f"{base}/names/alex%20bee.mp3")
     assert response.status == 200

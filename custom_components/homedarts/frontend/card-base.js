@@ -6,6 +6,7 @@
 import { containerQueries, lastOf, LegacyContainers, styles } from "./older-browsers.js";
 import {
   escapeHtml,
+  fill,
   formatClock,
   formatDateTime,
   formatNumber,
@@ -17,6 +18,7 @@ import {
 import { NORM } from "./board.js";
 import {
   boardStatus,
+  deletedDart,
   detectionRunning,
   entityIndex,
   homedartsDevices,
@@ -31,13 +33,16 @@ import {
   visitBust,
   visitOver,
   visitThrows,
+  waitsFor,
 } from "./entities.js";
 import { chooseKeypad, keypadChoice, madeApart, neighbours, onCast, onDark, scrollerOf, setParts, withFocus } from "./page.js";
+import { PHOTO_CAME } from "./photos.js";
 import { Hand } from "./hand.js";
+import { closeNickname } from "./nicknames.js";
 import { askForCards, cardComes, cardGoes } from "./new-version.js";
 import { BASE_CSS } from "./styles.js";
 import { hitLabel } from "./training.js";
-import { gameView, playerName } from "./games.js";
+import { gameView, playerName, upScore } from "./games.js";
 import { summaryView } from "./game-panels.js";
 import {
   boardPoint,
@@ -196,6 +201,8 @@ export function cardBases(Base) {
     // A pending confirmation ends with the card, so it shows no "Confirm?" when it returns.
     disconnectedCallback() {
       cardGoes(this);
+      closeNickname(this);
+      window.removeEventListener(PHOTO_CAME, this._photoCame);
       window.removeEventListener("homedarts-keypad", this._keypadListener);
       this._keypadListener = null;
       this._hand.goes();
@@ -207,11 +214,19 @@ export function cardBases(Base) {
       clearTimeout(this._summaryTimer);
     }
 
+    _photoCame = () => this._built && this._came();
+
+    // A photo of a player that comes later than the names is drawn at once, and none after the card has left the page.
+    _awaitPhotos() {
+      if (this.constructor.avatars) window.addEventListener(PHOTO_CAME, this._photoCame);
+    }
+
     // A summary whose time ran out while the card was away is gone when it returns, and
     // the keypad shows as another card of the board chose it meanwhile.
     connectedCallback() {
       cardComes(this);
       this._followTheme();
+      this._awaitPhotos();
       if (this._built && (this._summarySeen || this._el.keypadToggle)) this._update();
     }
 
@@ -271,6 +286,7 @@ export function cardBases(Base) {
       if (!deviceId || (this._config.device_id && !knownDevice(hass, deviceId))) {
         const message = translate(hass, "no_board");
         if (this._message !== message) {
+          closeNickname(this);
           this.shadowRoot.innerHTML = `<style>${styles(this._css())}</style><ha-card><div class="message">${escapeHtml(
             message
           )}</div></ha-card>`;
@@ -298,6 +314,7 @@ export function cardBases(Base) {
       if (rebuild) {
         this._language = lang;
         this._deviceId = deviceId;
+        closeNickname(this);
         this._build();
         this._built = true;
       }
@@ -338,7 +355,8 @@ export function cardBases(Base) {
 
     // Texts, numbers, beds and the pictures of players as the shared renderers read them.
     _ui() {
-      const links = personLinks(this._hass, this._state("profiles"));
+      // What everybody watches in a stream shows no photo that somebody gave for the board at home.
+      const links = personLinks(this._hass, this._state("profiles"), !this._overlay);
       return {
         t: (key) => this._t(key),
         format: (value, digits) => this._format(value, digits),
@@ -365,6 +383,18 @@ export function cardBases(Base) {
 
     _status() {
       return boardStatus((name) => this._state(name));
+    }
+
+    // Whether the game goes on only with a tap, where only games in HomeDarts count.
+    _waitsForTap() {
+      return waitsFor((name) => this._state(name)) === "go_on";
+    }
+
+    // The tap that goes on with it. A second one, before the game does, would pass the turn.
+    _playOn() {
+      if (this.preview || this._passing) return;
+      this._passing = setTimeout(() => this._passed(), 4000);
+      this._call("homedarts", "next_player", this._entryData());
     }
 
     // A dartboard without Autodarts, whose darts are all entered by hand.
@@ -498,7 +528,7 @@ export function cardBases(Base) {
     // would take the turn of the next player as well.
     _passes() {
       if (!this._oneTap) return this._confirmed("next");
-      if (this._passing) return false;
+      if (this._passing || this._justDeleted()) return false;
       clearTimeout(this._confirmTimer);
       this._confirm = null;
       this._passing = setTimeout(() => this._passed(), 4000);
@@ -737,12 +767,13 @@ export function cardBases(Base) {
       const [full, bust] = [visitOver(state), visitBust(state)];
       // In Golf the last dart counts, so to keep an early one is as good a choice as to throw on.
       const kept = view.party?.kind === "golf" && view.party.visit.length > 0;
-      Object.assign(this, { _visitFull: full, _visitBust: bust, _oneTap: full || kept });
+      const waits = this._waitsForTap();
+      Object.assign(this, { _visitFull: full, _visitBust: bust, _oneTap: full || kept || waits });
       if (!this._oneTap) this._passed();
       // The question goes when the third dart comes: one tap is enough from then on.
       const confirm = this._oneTap && extra.confirm === "next" ? null : extra.confirm;
       const up = this._nextUp(view, next);
-      return { dart: null, multiplier: this._multiplier, disabled, full, bust, scoreable: Boolean(entry), score, next, up, ...extra, confirm, ...base };
+      return { dart: null, multiplier: this._multiplier, disabled, full, bust, waits, scoreable: Boolean(entry), score, next, up, ...extra, confirm, ...base };
     }
 
     // What the button that ends the visit says: alone, nobody else throws next, and after the
@@ -751,7 +782,7 @@ export function cardBases(Base) {
       const game = view.practice ?? view.cricket ?? view.party ?? view.drill;
       const over = Number.isInteger(game?.winner) || game?.draw === true || game?.finished === true;
       if (over && !visitThrows(this._state("visit")).length) return null;
-      if (game?.won === true) return "go_on";
+      if (game?.won === true || this._waitsForTap()) return "go_on";
       return view.drill || game?.scores?.length === 1 ? "next_turn" : "next_player";
     }
 
@@ -765,6 +796,44 @@ export function cardBases(Base) {
       const ui = this._ui();
       const name = playerName(ui, score, true);
       return { name, picture: ui.avatar(name) };
+    }
+
+    // The visit that goes on although its darts are pulled, as somebody deleted one of them: how many more
+    // its player has, and what the button of whoever has thrown all of them already says.
+    _openVisit(view) {
+      const { left, waits } = deletedDart((name) => this._state(name)) ?? {};
+      if (!waits) return null;
+      const game = view.practice ?? view.cricket ?? view.party;
+      const darts = fill(this._t(left === 1 ? "dart_left" : "darts_left"), { darts: left });
+      const name = game?.scores?.length > 1 ? playerName(this._ui(), upScore(game), true) : null;
+      const next = this._nextKey(view);
+      const up = this._nextUp(view, next);
+      return {
+        left: name === null ? darts : fill(this._t("left_for"), { left: darts, name }),
+        next: up ? fill(this._t("next_name"), { name: up.name }) : this._t(next),
+      };
+    }
+
+    // What comes up where Delete dart was gets no second tap of two quick ones: the deleted dart to bring back, or
+    // the button for the next player.
+    _justDeleted() {
+      return Date.now() - this._deletedAt < 500;
+    }
+
+    // Passes the turn or brings a dart back with one tap. A second one before Home Assistant has answered is a
+    // double tap: it would take the turn of the next player as well, or bring back a dart more.
+    _once(service) {
+      if (this._justDeleted()) return;
+      const state = this._state("practice");
+      if (this._sent?.state === state && Date.now() - this._sent.at < 4000) return;
+      this._sent = { state, at: Date.now() };
+      this._call("homedarts", service, this._entryData());
+    }
+
+    // The pad of the dart being corrected. The darts of a visit entered as its score are none of their own.
+    _pickPad(darts, disabled, base) {
+      const { dart, multiplier } = this._pick;
+      return { dart, multiplier, disabled, deletable: !darts.find((item) => item.dart === dart)?.total, ...base };
     }
 
     // A score typed on the keypad goes in with what it takes besides itself.
@@ -967,6 +1036,12 @@ export function cardBases(Base) {
       } else if (action === "bed") {
         this._call("homedarts", "throw_dart", data({ segment: value }));
         this._multiplier = 1;
+      } else if (action === "delete" && pick) {
+        this._call("homedarts", "remove_dart", data({ dart: pick.dart }));
+        this._deletedAt = Date.now();
+        this._pick = null;
+      } else if (action === "bring-back") {
+        this._once("bring_back_dart");
       } else if (action === "spot") {
         // The bed follows from the spot, in Home Assistant as on the board.
         if (!value) return;

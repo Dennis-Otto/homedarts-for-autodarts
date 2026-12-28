@@ -242,6 +242,10 @@ class WeeklyReport:
         """A dart that counted was none. The week may have begun since."""
         self.counts["darts"] = max(self.counts["darts"] - 1, 0)
 
+    def put_back(self) -> None:
+        """Such a dart is one after all."""
+        self.counts["darts"] += 1
+
     def booked(self, kind: str) -> None:
         """A leg or match the practice game booked. The live leg_won and
         match_won of a winning dart can be corrected away; a booking stays,
@@ -519,6 +523,11 @@ class BoardReports:
     def take_back(self) -> None:
         """A dart was none, see WeeklyReport.take_back."""
         self.report.take_back()
+        self._save_report()
+
+    def put_back(self) -> None:
+        """Such a dart is one after all."""
+        self.report.put_back()
         self._save_report()
 
     def _save_report(self) -> None:

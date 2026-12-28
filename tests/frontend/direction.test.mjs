@@ -1111,6 +1111,25 @@ test("the silence before a call is that of the speaker as well, and a whisper st
   assert.deepEqual(only(), []);
 });
 
+test("whoever wants whole sentences hears them to the end, with the music, the silence and the whisper", async (t) => {
+  const { shows, pass, says } = await scoreboard(t, { call_sentences: true });
+  await shows(game({ left: 121, checkout: "T20 T11 D14", tension: 3, progress: 0.72, visit_id: 2 }));
+  assert.deepEqual(only(), ["Alex, you require 121", "desk-tight.mp3 at 0"]);
+  await says();
+  await shows(game({ ...LAST, visit_id: 4 }));
+  assert.deepEqual(only(), ["stop desk-tight.mp3 in 30"]);
+  await pass(910);
+  assert.deepEqual(only(), ["(Alex, you require 40)"]);
+});
+
+test("the speaker says whole sentences as well, but before a bot that throws soon, only what there is time for", async (t) => {
+  const { shows, pass, plays } = await scoreboard(t, { call_sentences: true }, { speaker: { delay: 600, aloud: true } });
+  await shows(game({ ...NEAR, visit_id: 2 }));
+  await shows(game({ ...LAST, visit_id: 4 }));
+  await pass(100);
+  assert.deepEqual(plays.pop().voice, [{ text: "Alex, you require 40", volume: 0.6, rest_after: 350 }]);
+});
+
 test("whoever groans on the screen does so before the words of the speaker, unless somebody has thrown since", async (t) => {
   const { card, pass } = await scoreboard(t, {}, { speaker: { delay: 1000, everything: false, aloud: true } });
   card._caller.landed = Date.now();
@@ -1336,6 +1355,11 @@ test("the closer the end, the fewer the words, unless somebody goes by them", ()
   assert.deepEqual(directed(requires, at(4)), { ...requires, whisper: true, pause: 900 });
   assert.deepEqual(directed(requires, at(4), true), requires);
   assert.deepEqual(directed(requires, at(4, { players: 1 })), requires);
+  // Somebody likes the whole sentence better, which is still whispered into the silence.
+  assert.deepEqual([2, 3].map((tension) => directed(requires, at(tension), false, true)), [requires, requires]);
+  assert.deepEqual(directed(requires, at(4), false, true), { ...requires, whisper: true, pause: 900, whole: true });
+  assert.deepEqual(directed(requires, at(4), true, true), requires);
+  assert.deepEqual([3, 4].map((tension) => directed({ kind: "setup" }, at(tension), false, true)), [{ kind: "setup" }, { kind: "setup" }]);
   assert.equal(directed({ kind: "setup" }, at(3)), null);
   // But for whoever wants to hear whose turn it is, which is short enough.
   assert.equal(directed({ kind: "setup", names: true }, at(3)).kind, "turn");
@@ -1358,6 +1382,10 @@ test("fewer words are a name and a number, in every voice", async (t) => {
   const say = (keys) => callerSounds(call, (key) => keys.includes(key), (key) => key)?.map(({ sound, text }) => sound ?? text);
   assert.deepEqual(say(["alex", "40", "you_require"]), ["alex", "40"]);
   assert.deepEqual(say(["alex", "yr_40"]), ["alex", "yr_40"], "a pack without the number says what it has");
+  // A whisper that keeps its sentence has it from a voice pack, too.
+  const whole = (keys) => callerSounds({ ...call, brief: undefined, whisper: true, whole: true }, (key) => keys.includes(key), (key) => key)?.map(({ sound, text }) => sound ?? text);
+  assert.deepEqual(whole(["alex", "40", "you_require"]), ["alex", "you_require", "40"]);
+  assert.deepEqual(whole(["alex", "yr_40"]), ["alex", "yr_40"]);
 });
 
 // A pack that records names asks for one that it lacks, also for a whisper with one.

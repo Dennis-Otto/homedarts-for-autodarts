@@ -183,6 +183,7 @@ test("the training view adds the training settings, the board view the detection
       ...board("dev1", "b"),
       entity("switch.b_auto_start", "training_auto_start", "dev1"),
       entity("number.b_idle", "training_idle_timeout", "dev1"),
+      entity("select.b_counts", "what_counts", "dev1"),
       entity("sensor.b_corrected", "correction_rate", "dev1"),
     ])
   );
@@ -190,7 +191,7 @@ test("the training view adds the training settings, the board view the detection
   assert.deepEqual(training.sections[1].cards.at(-1), {
     type: "entities",
     title: "Training settings",
-    entities: ["switch.b_auto_start", "number.b_idle"],
+    entities: ["select.b_counts", "switch.b_auto_start", "number.b_idle"],
   });
   const maintenance = config.views.find((view) => view.path === "board").sections[1].cards;
   assert.deepEqual(maintenance.slice(-2), [
@@ -543,7 +544,7 @@ test("every board gets a second screen that the tabs leave out, whatever the tab
   // A calm tablet leaves the moments to the TV; the rest counts for both, but for the music: two screens in one room
   // would play it beside each other.
   const moment_rules = { fails: "off" };
-  const scoreboard = { moments: "off", moment_rules, moments_screen: false, moments_sound: false, music: true, music_volume: 40, tricks: "party", teasing: false, tension: true, replay: true };
+  const scoreboard = { details: "large", moments: "off", moment_rules, moments_screen: false, moments_sound: false, music: true, music_volume: 40, tricks: "party", teasing: false, tension: true, replay: true };
   assert.deepEqual(show({ scoreboard }).cards, [{ ...card, moment_rules, moments_sound: false, tricks: "party", teasing: false, tension: true, replay: true }]);
   const [tablet] = dashboardStrategy(hass(board("dev1", "a")), { scoreboard }).views.filter((view) => view.path === "scoreboard");
   assert.deepEqual(tablet.cards[0], { type: card.type, device_id: "dev1", full_height: true, ...scoreboard });

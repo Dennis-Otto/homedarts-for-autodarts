@@ -212,6 +212,9 @@ class Profile:
     # The day on which the player celebrates, MM-DD, see birthdays.py; empty for whoever has
     # told none. It is in no summary: nobody hears of it who doesn't ask for it.
     birthday: str = ""
+    # The voice pack that says what the player throws, see own_callers.py; empty for that of
+    # the board.
+    caller: str = ""
     # Visits of 26 points in X01, which a nickname can tell of.
     breakfasts: int = 0
     # The strength of the player, and the matches that moved it.
@@ -282,6 +285,7 @@ class Profile:
         self.dart = self.dart or other.dart
         self.nick = self.nick or other.nick
         self.birthday = self.birthday or other.birthday
+        self.caller = self.caller or other.caller
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -343,6 +347,8 @@ class Profile:
         profile.dart = valid(saved.get("dart")) or {}
         profile.nick = valid_nick(saved.get("nick"))
         profile.birthday = valid_birthday(saved.get("birthday"))
+        if isinstance(saved.get("caller"), str):
+            profile.caller = saved["caller"]
         rating = saved.get("rating")
         if (
             isinstance(rating, int | float)
@@ -736,6 +742,10 @@ class Profiles:
         if nick and not (profile and profile.nick):
             self.call(name, nick)
 
+    def meet(self, name: str) -> None:
+        """Somebody has a profile from now on, if only for a photo, see photos.py."""
+        self.players.setdefault(_key(name), Profile(name=clean_name(name)))
+
     def born(self, name: str, birthday: str) -> None:
         """The day on which a player celebrates, empty for none, as with a dart."""
         if birthday:
@@ -750,15 +760,31 @@ class Profiles:
         if birthday and not (profile and profile.birthday):
             self.born(name, birthday)
 
+    def choose_caller(self, name: str, pack: str) -> None:
+        """The voice that says what a player throws, a pack by its folder, empty for that of
+        the board, as with a dart."""
+        if pack:
+            made = Profile(name=clean_name(name))
+            self.players.setdefault(_key(name), made).caller = pack
+        elif profile := self.players.get(_key(name)):
+            profile.caller = ""
+
+    def hand_caller(self, name: str, pack: str) -> None:
+        """The voice of somebody who has this name now, unless the player has one."""
+        profile = self.players.get(_key(name))
+        if pack and not (profile and profile.caller):
+            self.choose_caller(name, pack)
+
     def only_dressed(self, name: str, *, thrown: bool = False) -> bool:
-        """Whether a profile holds nothing but a dart, a nickname and a birthday, or with
-        `thrown`, no more than that besides when somebody threw."""
+        """Whether a profile holds nothing but a dart, a nickname, a birthday and a voice, or
+        with `thrown`, no more than that besides when somebody threw."""
         profile = self.players.get(_key(name))
         return profile is not None and profile == Profile(
             name=profile.name,
             dart=profile.dart,
             nick=profile.nick,
             birthday=profile.birthday,
+            caller=profile.caller,
             last_played=profile.last_played if thrown else None,
             first_played=profile.first_played if thrown else None,
         )

@@ -38,7 +38,7 @@ from .evening import QUIET, Seat, key_of
 from .guard import nothing, only_talks
 from .moments import parse_moment, stamp
 from .profiles import NICK_LENGTH, clean_nick, valid_nick
-from .sayings import CHEEK, CHEEKY, NICE, Settings, milder
+from .sayings import CHEEK, CHEEKY, NICE, UNFILTERED, Settings, milder
 
 if TYPE_CHECKING:
     from .profiles import Profile, Profiles
@@ -333,7 +333,8 @@ class Nicknames:
 
     def draw(self, name: str | None, level: str, profiles: Profiles) -> Nick:
         """A nickname for a name that goes as far as `level`, or less: nobody else has it,
-        and it was none of the last ones."""
+        and it was none of the last ones. Ragebait has none of its own."""
+        level = milder(level, UNFILTERED)
         words = words_of(self.language)
         does = habits(profiles, profiles.players.get(key_of(name or "")))
         letter = plain(name or "")[:1].upper()

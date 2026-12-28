@@ -196,9 +196,10 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
       "keep_awake",
       "sound_button",
     ],
+    "details",
     "summary_seconds",
     [
-      ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn", "call_sounds", "call_sayings", "call_show", "call_route", "call_target"],
+      ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn", "call_sounds", "call_sayings", "call_show", "call_sentences", "call_route", "call_target"],
       "call_darts",
       "caller_voice",
       "caller_volume",
@@ -230,7 +231,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     ]
   );
   assert.match(form.computeHelper(form.schema[4].schema[7]), /at an https:\/\/ address, such as with Home Assistant Cloud/);
-  const [caller, lobby, idle] = form.schema.slice(6, 9);
+  const [caller, lobby, idle] = form.schema.slice(7, 10);
   assert.deepEqual([caller.type, caller.name, caller.flatten], ["expandable", "caller_options", true]);
   assert.equal(form.computeLabel(caller), "Caller options");
   assert.equal(form.computeHelper(caller), "These calls are made while the caller is on.");
@@ -244,6 +245,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     [
       ["call_sayings", "Say something besides the numbers", true],
       ["call_show", "The match as a show: everybody walks on, music under the game, silence before the last darts, a band for whoever wins", true],
+      ["call_sentences", "Whole sentences until the end: “Alex, you require 40” instead of only “40”", false],
       ["call_route", "Call the checkout route", false],
       ["call_target", "Call the next target", false],
     ]
@@ -255,7 +257,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
   form.assertConfig({ call_darts: "bed", call_route: true, call_target: false });
   assert.throws(() => form.assertConfig({ call_darts: true }), /The option call_darts does not accept true/);
   // The voice has an element of its own, see voice-picker.test.mjs; any name of a pack fits.
-  assert.deepEqual(caller.schema[2], { name: "caller_voice", type: "homedarts_voice" });
+  assert.deepEqual(caller.schema[2], { name: "caller_voice", type: "homedarts_voice", context: { device: "device_id" } });
   assert.equal(form.computeLabel(caller.schema[2]), "Voice");
   assert.match(form.computeHelper(caller.schema[2]), /^Recorded calls sound like a person/);
   form.assertConfig({ caller_voice: "russ-bray" });
@@ -308,6 +310,15 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
   assert.throws(() => form.assertConfig({ lobby_games: ["pool"] }), /lobby_games/);
   assert.throws(() => form.assertConfig({ idle_panels: "clock" }), /idle_panels/);
   assert.throws(() => form.assertConfig({ idle_after: "soon" }), /idle_after/);
+});
+
+test("the details can be large from the start, for whoever reads them from far away", async () => {
+  const form = await formOf("homedarts-scoreboard-card");
+  const field = form.schema.find(({ name }) => name === "details");
+  assert.deepEqual([form.computeLabel(field), labels(field)], ["Details", ["Normal", "Large", "Very large"]]);
+  assert.match(form.computeHelper(field), /^Average, legs, checkout route and marks/);
+  assert.throws(() => form.assertConfig({ details: "huge" }), /The option details does not accept "huge"/);
+  form.assertConfig({ details: "very_large" });
 });
 
 test("the big moments have a section of their own, and stay off where they were off before", async () => {
@@ -387,7 +398,7 @@ test("the editor offers the games of the board on the page", async () => {
   const other = { entity_id: "select.other_game", platform: "other", translation_key: "practice_game" };
   hass.entities = { "select.other_game": other, ...hass.entities };
   mount("homedarts-scoreboard-card", hass).remove();
-  const games = (await formOf("homedarts-scoreboard-card")).schema[7].schema[1];
+  const games = (await formOf("homedarts-scoreboard-card")).schema[8].schema[1];
   assert.deepEqual(games.selector.select.options, [
     { value: "501", label: "501" },
     { value: "cricket", label: "Cricket" },
@@ -396,7 +407,7 @@ test("the editor offers the games of the board on the page", async () => {
   // A board without the practice game leaves the list of every game the card knows.
   mount("homedarts-scoreboard-card", makeHass({ states: READY })).remove();
   const known = await formOf("homedarts-scoreboard-card");
-  assert.equal(known.schema[7].schema[1].selector.select.options.length, 30);
+  assert.equal(known.schema[8].schema[1].selector.select.options.length, 30);
 });
 
 test("the doubles form offers the named players and takes any other name", () => {
@@ -534,6 +545,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
       ["call_turn", false],
       ["call_sayings", true],
       ["call_show", true],
+      ["call_sentences", false],
       ["call_route", false],
       ["call_target", false],
     ]

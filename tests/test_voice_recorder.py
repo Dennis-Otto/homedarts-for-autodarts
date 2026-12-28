@@ -43,11 +43,11 @@ from custom_components.homedarts.pack_files import (
     read_mark,
 )
 from custom_components.homedarts.sayings import (
+    CHEEK,
     CHEEKY,
     NICE,
     OFF,
     OFTEN,
-    UNFILTERED,
     recordings,
 )
 from custom_components.homedarts.shared_voices import CHECKED
@@ -104,7 +104,7 @@ def told():
             if call.file in LOOKED_FOR or crc32(call.file.encode()) % 3 == 0
         ]
         # With all sayings, it is what a pack keeps, and no more than that.
-        if how["cheek"] != UNFILTERED:
+        if how["cheek"] != CHEEK[-1]:
             told[:] = these
         return these
 
@@ -709,6 +709,8 @@ async def test_a_name_comes_as_soon_as_its_player_takes_part(
     assert (await scoreboard.receive_json())["event"] == {"pack": PACK}
     answer = (await ask(client, "voice_pack", pack=PACK))["result"]
     assert answer["names"] is True and answer["sounds"]["anatoli"]
+    # The engine at home says on a speaker what the pack still lacks.
+    assert answer["helps"] is True
     # Whoever has thrown is known from then on, and stays without a finished leg.
     board.local.games.practice.profiles.visit("Anatoli", 60, dt_util.now())
     await board.local.async_play(0)

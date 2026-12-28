@@ -29,7 +29,7 @@ Installiere zuerst die Integration: Die Schritte 1 bis 3 von [Vom Start bis zur 
 1. Wähle den Knopf oben, oder öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen → HomeDarts for Autodarts**.
 2. Wähle **Dartscheibe ohne Autodarts**.
 3. Gib dem Board einen Namen, etwa *Keller*, und wähle **OK**. Die Integration legt ein Gerät mit diesem Namen an, mit den Entitäten der Spiele, des Trainings und der Statistiken.
-4. Lege das Dashboard an: **Einstellungen → Dashboards → Dashboard hinzufügen → HomeDarts**. Seine Ansichten *Live* und *Anzeigetafel* haben das Tastenfeld.
+4. Lege das Dashboard an: **Einstellungen → Dashboards → Dashboard hinzufügen → HomeDarts**. Wird HomeDarts dort nicht angeboten, [lade die Seite zuerst neu](troubleshooting.de.md#karte-fehlt-oder-ist-veraltet). Seine Ansichten *Live* und *Anzeigetafel* haben das Tastenfeld.
 
 <img src="images/de/setup-manual.png" alt="Das Formular der Einrichtung für eine Dartscheibe ohne Autodarts, mit dem eingetragenen Namen Dartboard" width="580">
 
@@ -44,14 +44,14 @@ An einer Dartscheibe ohne Autodarts zeigen die Live-Karte und die Anzeigetafel d
     <img src="images/de/manual-score.webp" alt="Animation: die Anzeigetafel einer Dartscheibe ohne Autodarts in einem 101-Leg; Alex hat noch 40, tippt Punkte, 4, 0 und OK; das Tastenfeld fragt nach den Darts für den Checkout, 2, und den Darts aufs Double, 1; Alex gewinnt das Match gegen Sam, und die Match-Zusammenfassung zählt den Checkout und einen Dart aufs Double" width="760">
 
 - **Die Aufnahme:** Nach dem dritten Dart sagt der Status *Aufnahme komplett*. **Nächster Spieler** beendet die Aufnahme; er braucht einen zweiten Tipp, damit ein versehentlicher Tipp nie weitergibt. Ohne Dart gibt er weiter, was als Aufnahme mit drei Fehlwürfen zählt.
-- **Ein Fehler:** Tippe auf einen Dart der Aufnahme, um ihn in ein anderes Feld zu legen. Solange kein Dart der nächsten Aufnahme eingegeben ist, nimmt der gebogene Pfeil von **Letzte Aufnahme zurück** die letzte Aufnahme zurück, samt dem Spiel, wie es war.
+- **Ein Fehler:** Tippe auf einen Dart der Aufnahme, um ihn in ein anderes Feld zu legen oder zu löschen. Solange kein Dart der nächsten Aufnahme eingegeben ist, nimmt der gebogene Pfeil von **Letzte Aufnahme zurück** die letzte Aufnahme zurück, samt dem Spiel, wie es war.
 - **Aus dem Weg:** **Tastenfeld** oben in der Karte blendet das Tastenfeld aus und wieder ein. Jeder Bildschirm behält seine eigene Wahl, sodass ein Handy nur die Punkte zeigen kann, während das Tablet am Board die Tasten behält. Eine [Dartscheibe über Bluetooth](bluetooth.de.md) trägt ihre Darts selbst ein, deshalb ist ihr Tastenfeld zuerst ausgeblendet.
 
 <img src="images/de/manual-live.png" alt="Die Live-Karte der Dartscheibe ohne Autodarts namens Garage: Sam hat T20 und S19 für 79 eingegeben, in einem 501-Match gegen Alex, der noch 324 braucht; die Scheibe zeigt beide Felder, das Tastenfeld steht unter den Darts, und es gibt keine Fußzeile mit Verbindungen oder Erkennung" width="760">
 
-Die [Aktionen](entities.de.md#dart-eingeben-homedartsthrow_dart) `homedarts.throw_dart`, [`homedarts.enter_visit`](entities.de.md#aufnahmepunkte-eingeben-homedartsenter_visit), `homedarts.next_player` und `homedarts.undo_visit` tun dasselbe aus einer Automation, einem Skript oder einem eigenen Knopf; bei mehreren Boards nennst du die `config_entry_id` des Boards.
+Die [Aktionen](entities.de.md#dart-eingeben-homedartsthrow_dart) `homedarts.throw_dart`, [`homedarts.enter_visit`](entities.de.md#aufnahmepunkte-eingeben-homedartsenter_visit), `homedarts.next_player`, `homedarts.undo_visit` und `homedarts.remove_dart` tun dasselbe aus einer Automation, einem Skript oder einem eigenen Knopf; bei mehreren Boards nennst du die `config_entry_id` des Boards.
 
-**Per Sprache:** Mit dem Blueprint [Enter darts by voice](automations.de.md#enter-darts-by-voice) sagst du Assist deine Darts, wie am Dartautomaten: „Alex hat 140“, „Checkout mit zwei Darts“, „Triple 20“, „Nächster Spieler“ oder „Rückgängig“, auf Deutsch, Englisch, Spanisch, Französisch oder Niederländisch. Assist antwortet in den Worten des Callers der Anzeigetafel, etwa „140 für Alex, noch 361. Sam, du brauchst 501.“, und lehnt eine Aufnahme für einen Spieler ab, der nicht am Board ist.
+**Per Sprache:** Mit dem Blueprint [Enter darts by voice](automations.de.md#enter-darts-by-voice) sagst du Assist deine Darts, wie am Dartautomaten: „Alex hat 140“, „Checkout mit zwei Darts“, „Triple 20“, „Nächster Spieler“, „Rückgängig“ oder „Dart löschen“, auf Deutsch, Englisch, Spanisch, Französisch oder Niederländisch. Assist antwortet in den Worten des Callers der Anzeigetafel, etwa „140 für Alex, noch 361. Sam, du brauchst 501.“, und lehnt eine Aufnahme für einen Spieler ab, der nicht am Board ist.
 
 <img src="images/de/manual-voice.webp" alt="Animation: die Anzeigetafel einer Dartscheibe ohne Autodarts mit Assist darüber; Alex hat 140, Triple 20 und Single Bull werden Assist eingetippt, das 140 für Alex, noch 361. Sam, du brauchst 501 antwortet, dann Triple 20, noch 441, und 25, noch 416; der Dialog schließt bei Alex mit 361 und Sam mit 416, mit Triple 20 und 25 in seiner Aufnahme" width="760">
 

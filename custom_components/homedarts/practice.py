@@ -440,6 +440,12 @@ class PracticeGame:
         # after it, or with the next change of a setting.
         self.hold = False
         self.resume: dict[str, Any] | None = None
+        # Whether only games count that somebody starts in HomeDarts: then the first dart
+        # after the end of one starts no other, as it can be one of the Autodarts app.
+        self.only_started: Callable[[], bool] = lambda: False
+        # Whether somebody may be done with the game: it ended as idle, or a leg played
+        # alone is over. The next dart goes on with it, or a tap where only games count.
+        self.paused = False
         # What Home Assistant calls the room of the board, if it knows it.
         self.room: Callable[[], str | None] = lambda: None
         self._visit: list[dict[str, Any]] = []
@@ -489,6 +495,43 @@ class PracticeGame:
     def goes_on(self) -> bool:
         """Whether a game or a training game is played, also one that waits for darts."""
         return self.played != "" and not self.over
+
+    @property
+    def takes_darts(self) -> bool:
+        """Whether a dart that lands now is one of a game that somebody has started, and
+        of none that is over."""
+        drill = self.drills.get(self.drill or "")
+        if not self.goes_on or (drill and drill.finished):
+            return False
+        # A visit that began before the pause is still one of the game.
+        return not self.waits_for_tap or bool(self._thrown()) or self.bot_up
+
+    @property
+    def waits_for_tap(self) -> bool:
+        """Whether no dart goes on with the game, but only somebody who says so."""
+        return self.paused and self.only_started()
+
+    @property
+    def waits_for(self) -> str | None:
+        """What has to come before a dart counts, where only games in HomeDarts do: the
+        next match of a tournament, which comes by itself, a tap that goes on with the
+        game, or a new one. None where the next dart counts."""
+        if not self.only_started() or self.takes_darts:
+            return None
+        if self.goes_on and self.paused:
+            return "go_on"
+        return "next_game" if self._holds() else "game"
+
+    def _holds(self) -> bool:
+        """Whether a tournament keeps its match until the next one."""
+        return self.hold and self.drill is None
+
+    def _stays_out(self) -> bool:
+        """Whether a dart that lands now is none of the game and starts no other one: the
+        next match of a tournament comes by itself, and somebody starts every other game
+        where only those count."""
+        waits = self.only_started() or self._holds()
+        return self.played != "" and waits and not self.takes_darts
 
     def at_the_board(self) -> list[str]:
         """The names of the players of the game that goes on, none between games."""
@@ -555,6 +598,7 @@ class PracticeGame:
         self.bot_tries = bounded_count(kept.get("tries"), 0, 10**6, 0)
         self.bot_names.restore(saved.get("bot_names"))
         self._moved = kept.get("moved") is True
+        self.paused = saved.get("paused") is True
         self.bot_delay = (
             float(delay)
             if isinstance(delay, int | float) and valid_delay(delay)
@@ -762,6 +806,7 @@ class PracticeGame:
             "summary": copy.deepcopy(self.summary),
             "match_started": self.match_started,
             "serial": self.serial,
+            "paused": self.paused,
             "moments": self.facts.stored(),
             "tricks": self.tricks.stored(),
             "sayings": self.sayings.stored(),
@@ -1094,8 +1139,15 @@ class PracticeGame:
                 self.evening.waiting.pop(index, None)
             self.bot_makes_room()
 
-    def rename(self, index: int, name: str) -> bool:
+    def rename(
+        self,
+        index: int,
+        name: str,
+        is_player: Callable[[str], bool] = lambda _name: False,
+    ) -> bool:
         """Name one seat, as *Practice player N* does; whether it took the name.
+        `is_player` says of a name whether it is a player's for sure, also of one who has never
+        thrown at this board.
 
         A name is one player, in any upper and lower case: a seat in play
         keeps a name it has, so another seat cannot take it, while a resting
@@ -1114,16 +1166,17 @@ class PracticeGame:
         for seat in twins:
             self.names[seat] = ""
         if key and index < len(self.players) and index != self.bot_seat:
-            self._called(index, clean_name(name))
+            self._called(index, clean_name(name), is_player)
         self.set_name(index, name)
         self.meet_players()
         return True
 
-    def _called(self, index: int, name: str) -> None:
+    def _called(self, index: int, name: str, is_player: Callable[[str], bool]) -> None:
         """Another name for a seat in the middle of a match, or while its result still
         shows: for the evening, a guest who gets a name stays the same person, and so
         does a name that was mistyped, which has finished no leg and is new tonight. The
-        dart that somebody dressed goes along, also when nobody has thrown yet."""
+        dart that somebody dressed goes along, also when nobody has thrown yet. A name that
+        is a player's wasn't mistyped: somebody else takes the seat, and inherits nothing."""
         old, fresh = self.names[index], self.fresh
         profiles = self.profiles
         known = key_of(name) in profiles.players
@@ -1136,6 +1189,8 @@ class PracticeGame:
             profiles.hand_dart(name, waiting or here)
             if not fresh:
                 self.evening.name(index, name)
+            return
+        if key_of(old) != key_of(name) and is_player(old):
             return
         profile = profiles.players.get(key_of(old))
         mistyped = not fresh and (
@@ -1156,7 +1211,9 @@ class PracticeGame:
             profiles.hand_dart(name, profile.dart)
             profiles.hand_nick(name, profile.nick)
             profiles.hand_birthday(name, profile.birthday)
-            profile.dart, profile.nick, profile.birthday = {}, {}, ""
+            profiles.hand_caller(name, profile.caller)
+            profile.dart, profile.nick = {}, {}
+            profile.birthday = profile.caller = ""
             if alone:
                 self.birthdays.rename(key_of(old), name)
                 del profiles.players[key_of(old)]
@@ -1398,6 +1455,7 @@ class PracticeGame:
         if self.bot_adapts:
             self.rival.leg()
         self.bot_tries, self._moved = 0, False
+        self.paused = False
         self.current = self.starter
         # A leg can start again while they throw at the bull, which goes on.
         self._up_at_the_bull()
@@ -1604,12 +1662,14 @@ class PracticeGame:
     def throws(self, dart: int | None = None) -> dict[str, str | None]:
         """Who throws the darts of an event: the name, if they have one, and that of
         the bot at the board. A `dart` of the visit, from 1, can be of a player who has
-        left the match since then, and of who begins the next one with it. Between two
-        matches of a tournament, it is nobody's."""
+        left the match since then, and of who begins the next one with it. One that is
+        none of the game is nobody's, such as between two matches of a tournament."""
         if dart is not None and self._gone is not None and dart <= self._skip:
             return {"name": self._gone or None}
+        if dart is not None and self._stays_out():
+            return {"name": None}
         if dart is not None and self.mode.playing and self.over:
-            return {"name": None if self.hold else self._name(self._stay_first()[0])}
+            return {"name": self._name(self._stay_first()[0])}
         bot = self.mode.playing and self.up == self.bot_seat
         return {"name": self.thrower, **({"bot_name": self.bot_name} if bot else {})}
 
@@ -1826,18 +1886,23 @@ class PracticeGame:
         positions: list[tuple[float, float] | None] | None,
         now: datetime,
     ) -> Events:
+        stays_out, before = self._stays_out(), len(self._visit)
         self._visit = list(visit)
         self._positions = list(positions or [])
         self._skip = min(self._skip, len(self._visit))
+        if self._thrown() and stays_out:
+            # Darts thrown between two games count for none.
+            self._skip = len(self._visit)
+            return []
+        if len(self._visit) > before and not self._visit[-1].get("bot"):
+            self.paused = False
         if self.mode.playing:
             if self.over and self._thrown():
-                if self.hold:
-                    # Darts thrown while a tournament waits count for no match.
-                    self._skip = len(self._visit)
-                    return []
-                # The first dart after a finished match starts the next one.
+                # The first dart after a finished match starts the next one, without those
+                # that landed while no dart did.
+                before = self._skip
                 self.new_match()
-                self._skip = 0
+                self._skip = before
             if self.match_started is None and self._thrown():
                 self.match_started = stamp(now)
         events = [] if self.bulling else self.mode.track()
@@ -1884,19 +1949,23 @@ class PracticeGame:
         each = {} if ended else {"darts": [dart.told() for dart in count.each]}
         return {**count.worth.told(), **each}
 
-    def finish_visit(self, empty: bool = False, *, now: datetime) -> Events:
+    def finish_visit(
+        self, empty: bool = False, *, now: datetime, outside: Collection[int] = ()
+    ) -> Events:
         """Book the visit whose darts were pulled; then the next player throws.
 
         With empty, a visit without darts is booked as well where passes()
         allows it: the player at the board passes. A training game books
-        every visit, a match none after its end.
+        every visit, a match none after its end. The darts `outside` count for
+        nothing, see TrainingSession.outside.
         """
         events: Events = []
         # Every double hit counts, in a game or not and whatever the dart was aimed
         # at; the bot's darts count for nobody.
         if not self.bot_up:
             counted = (self.bull_dart or 0) + 1 if self.bulling else VISIT_DARTS
-            self.double_hits.record(self._thrown()[:counted])
+            darts = enumerate(self._thrown()[:counted], self._skip)
+            self.double_hits.record([dart for at, dart in darts if at not in outside])
         played = self.drill is not None or (self.mode.playing and not self.over)
         # The last one of Killer wins with the darts of those who left.
         ends = bool(self._thrown()) or self.last_one or (empty and self.passes())
@@ -2058,6 +2127,30 @@ class PracticeGame:
         """The darts that can still land in the visit, with those that were on the board
         before it."""
         return max(0, VISIT_DARTS - len(self._visit))
+
+    @property
+    def visit_done(self) -> bool:
+        """Whether nothing more can be thrown in the visit on the board: it has its three
+        darts, went bust, or decided the leg or who throws first. Without a game, nobody
+        here knows whose darts they are, such as those of a match on Autodarts itself."""
+        if self.bulling:
+            return self.bull_dart is not None
+        if not self.goes_on:
+            return True
+        count = self.mode.count(False) if self._thrown() else None
+        return not self.darts_left or (count is not None and count.done is not None)
+
+    def lose_dart(self, index: int) -> None:
+        """Somebody deletes the dart at this index of the visit, which track follows
+        then: one that was on the board before the visit is none of those any more."""
+        self._skip -= index < self._skip
+        self.facts.delete(self.visit_id, index + 1)
+
+    def regain_dart(self, index: int, outside: bool) -> None:
+        """A deleted dart counts again at this index of the visit, which track follows;
+        one from `outside` the game is none of it again."""
+        self._skip += outside
+        self.facts.bring_back(self.visit_id, index + 1)
 
     def decision(self, winner: int) -> tuple[str, bool]:
         """The most that the leg decides if the seat wins it, the leg, the set or the
@@ -2428,6 +2521,7 @@ class PracticeGame:
         else:
             self.starter = self._there(self.starter + 1)
         self._next_leg()
+        self.paused = len(self.players) == 1
 
     def _ended_leg(
         self, winners: list[int], darts: int | None, checkout: int | None = None
@@ -2613,16 +2707,22 @@ class PracticeGame:
         booked, and what follows goes on after the last one that was told.
         """
         self.mode = GameMode(self)
-        # Whoever dressed a dart, chose a nickname or became somebody of Home Assistant's
-        # since then stays so.
+        # Whoever takes a visit back goes on with the game.
+        self.paused = False
+        # Whoever dressed a dart, chose a nickname or a voice, or became somebody of Home
+        # Assistant's since then stays so.
         named = list(self.profiles.players.values())
         dresses, given = self.evening.dresses(), self.evening.given()
         nicknames, birthdays = self.nicknames.stored(), self.birthdays.stored()
         self.restore(checkpoint)
         for one in named:
+            if one == Profile(name=one.name):
+                # Somebody who has nothing yet but a photo, see photos.py.
+                self.profiles.meet(one.name)
             self.profiles.dress(one.name, one.dart)
             self.profiles.call(one.name, one.nick)
             self.profiles.born(one.name, one.birthday)
+            self.profiles.choose_caller(one.name, one.caller)
             self.profiles.unlink(one.name)
             if one.person:
                 self.profiles.link(one.name, one.person)
@@ -2656,7 +2756,9 @@ class PracticeGame:
         self._gone = gone if isinstance(gone, str) else None
         self._announced = None
         self.mode.rewind(saved)
+        paused, self.paused = self.paused, False
         self.track(visit, positions, now=now)
+        self.paused = paused
 
     # -- state -----------------------------------------------------------------
 
@@ -2719,6 +2821,20 @@ class PracticeGame:
         """That somebody wears the hat of a birthday; which day it is stays at home."""
         celebrates = self.birthdays.celebrates(seat, self._now())
         return {"celebrates": True} if celebrates else {}
+
+    @only_talks(str)
+    def caller_of(self, name: str | None) -> str:
+        """The voice that says what a player throws, see own_callers.py, as they chose it at
+        this board or at another one of the house; empty for that of the board."""
+        key = key_of(name or "")
+        games = (self, *self.birthdays.others()) if key else ()
+        found = (game.profiles.players.get(key) for game in games)
+        return next((one.caller for one in found if one and one.caller), "")
+
+    def _voiced(self, seat: Seat) -> dict[str, str]:
+        """The voice of a player for what they throw, where that isn't the one of the board."""
+        pack = "" if seat.bot else self.caller_of(seat.name)
+        return {"own_caller": pack} if pack else {}
 
     def _level(self, seat: Seat, seats: Sequence[Seat] = ()) -> str:
         """How far a nickname for somebody in a seat may go."""
@@ -2903,6 +3019,8 @@ class PracticeGame:
             "stakes": (stakes := self.stakes()),
             "stakes_beds": self.winning_beds() if stakes else [],
             "next_player": None,
+            # What has to come before a dart counts.
+            "waits_for": self.waits_for,
             "last_leg": self.last_leg,
             "moments": list(self.facts.told),
             "evening": evening.snapshot(self.seats_taken),
@@ -2922,7 +3040,7 @@ class PracticeGame:
         for score, lead in zip(game.get("scores", []), ahead, strict=False):
             score["lead"] = lead
         for score, who in zip(game.get("scores", []), self.seats_taken, strict=False):
-            score.update(self._nicked(who) | self._celebrating(who))
+            score.update(self._nicked(who) | self._celebrating(who) | self._voiced(who))
         game["tension"] = self.tension(game["leg_progress"] or 0)
         # What the visit is worth in the game, which its beds don't say.
         game["worth"] = self.worth()

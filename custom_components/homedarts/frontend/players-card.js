@@ -14,6 +14,8 @@ import { askDarts, DART_CSS, keepDart, openDresser } from "./dresser.js";
 import { askBirthday, birthdayWords } from "./birthday-field.js";
 import { BROADCAST_CSS, broadcastButton, broadcastIn, openBroadcast } from "./broadcast-button.js";
 import { askNicknames, NICK_CSS, openNickname } from "./nicknames.js";
+import { askOwnCaller } from "./own-caller-field.js";
+import { photoWish } from "./photo-field.js";
 import {
   badgesHtml,
   badgesView,
@@ -415,7 +417,9 @@ export function playersCard(CardBase) {
       this._focusLater = name;
       const closed = () => this._focusMenuButton();
       const birthday = (wanted) => askBirthday(this, { players: [name], seat: 1 }, wanted);
-      if (nick) openNickname(this, { shown: name, nick, change: (wanted) => ask({ seat: 1, ...wanted }), birthday, closed });
+      const voice = (wanted) => askOwnCaller(this, name, wanted);
+      const change = (wanted) => ask({ seat: 1, ...wanted });
+      if (nick) openNickname(this, { shown: name, nick, change, birthday, voice, photo: photoWish(this, name), closed });
       else closed();
     }
 

@@ -89,7 +89,7 @@ EARLY = (*TIMED, *host.OPENINGS)
 # Nobody plays a tournament.
 NO_TOUR = Tour()
 # What the fact of a saying says of it.
-OF_A_SAYING = ("seat", "moment", "teases", "say")
+OF_A_SAYING = ("seat", "moment", "teases", "say", "other")
 
 # What the facts of a bot that adapts to the players say of it: it speeds up or slackens,
 # see `trend`, or stands closer to the board.
@@ -274,9 +274,9 @@ class Moments:
         was = self.landed
         if was.visit != visit or darts > was.darts:
             self.landed = Landed(visit, darts, int(now.timestamp() * 1000))
-        elif not darts:
+        elif darts < was.darts:
             # They were none, such as a hand that the board took for a dart.
-            self.landed = was._replace(darts=0)
+            self.landed = was._replace(darts=darts)
         return self.landed_at(now)
 
     def landed_at(self, now: datetime | None = None) -> datetime:
@@ -338,6 +338,32 @@ class Moments:
         told[:0] = [entry for entry in before if entry.get("moment") in EARLY]
         earlier = [entry for entry in self.told if entry["visit"] != visit]
         self._keep(earlier, told)
+
+    @only_talks(nothing)
+    def delete(self, visit: int, place: int) -> None:
+        """Somebody deleted the dart at this place of the visit, from 1 on: it tells
+        nothing any more, and those behind it move up and tell nothing anew. What is
+        being said of it is said to its end."""
+        self._move(visit, place, -1)
+
+    @only_talks(nothing)
+    def bring_back(self, visit: int, place: int) -> None:
+        """A deleted dart is at this place again: known already, so nobody hears of it as
+        of one that has just landed."""
+        self._move(visit, place, 1)
+        self._known = visit, self._known[1] + 1
+
+    def _move(self, visit: int, place: int, by: int) -> None:
+        told = []
+        for entry in self.told:
+            dart = entry.get("dart")
+            if entry["visit"] == visit and dart is not None and dart >= place:
+                if dart + by >= place:
+                    entry = {**entry, "dart": dart + by}
+                elif entry["type"] != "saying":
+                    continue
+            told.append(entry)
+        self.told = tuple(told)
 
     def tell_best(
         self, visit: int, seat: int, best: dict[str, Any], now: datetime, **more: bool
@@ -964,7 +990,10 @@ class Teller(Moments):
         side = match._side(match.current)
         left: list[int] = []
         bot = 0 if match.bot_seat is None else match.bot_seat + 1
-        bot_next = bot if bot and match.following(None) == bot else None
+        following = match.following(None)
+        bot_next = bot if bot and following == bot else None
+        named = following and match.seats_taken[following - 1].name
+        story = match.tricks.story(match.serial, bot)
         if seen.left is not None:
             left = [player.remaining for player in match.players]
             for seat in side:
@@ -990,7 +1019,7 @@ class Teller(Moments):
             match_dart=self._match_dart(left),
             tension=match.tension(played),
             bot_next=bot_next,
-            boots=not match.tricks.story(match.serial, bot).visits,
+            boots=not story.visits,
             known=all(
                 match.profiles.seasoned(seat.name)
                 for seat in match.seats_taken
@@ -1000,7 +1029,9 @@ class Teller(Moments):
             dawdles=match.bot_delay >= DAWDLES,
             pace=self._bot_changed(seen.seat) if seen.bot else None,
             toasts=match.birthdays.toasts(seen.now),
-            cheek=match.sayings.settings.level(match.seats_taken, seen.seat),
+            cheek=match.sayings.goes(match.seats_taken, seen.seat),
+            other=following if named and not bot_next else None,
+            bot_brought=story.before if bot else -1,
         )
 
     def _match_dart(self, left: list[int]) -> bool:
@@ -1235,7 +1266,10 @@ class Teller(Moments):
     def _said(self, at: int | None, *, whole: bool) -> list[Fact]:
         """What was said in the visit on the board, besides what came before its darts."""
         return [
-            Fact("saying", {key: fact[key] for key in OF_A_SAYING}, at, whole=whole)
+            Fact(
+                *("saying", {key: fact[key] for key in OF_A_SAYING if key in fact}, at),
+                whole=whole,
+            )
             for fact in self._of_visit(self._match.visit_id)
             if fact["type"] == "saying" and fact["moment"] not in EARLY
         ]
@@ -1452,6 +1486,7 @@ class Teller(Moments):
             board,
             short=match.bot_up,
             others=self._in_the_room(now),
+            pair=host.pair(step.people or seats) if step.pair is None else step.pair,
         )
         wanted = self._wanted()
         told = host.speak(sayings, moment, stage, visit, evening, wanted)
@@ -1707,7 +1742,10 @@ class Teller(Moments):
         said = _speaks(facts) or any(one["speaks"] for one in best)
         if ended.visit == self._hushed or (said and now - ended.at < host.APART):
             return []
-        step = Step(true=true, alone=self._was_brief(ended.at))
+        pair = self._two(leg["seat"])
+        if pair and players == 2:
+            true["two"] = pair
+        step = Step(true=true, alone=self._was_brief(ended.at), pair=pair)
         told = self._host(host.BREAK, step, ended.visit, now, host.BREAKS)
         return [Fact("saying", told, whole=True)] if told else []
 
@@ -1906,7 +1944,17 @@ class Teller(Moments):
         settings = match.sayings.settings
         true = host.closing(seats, evening, settings, winner, near, now)
         past = self._remembers(moment, evening, now)
-        return Step(true=true, numbers=host.numbers(evening), memories=past)
+        pair = self._two(winner)
+        numbers = host.numbers(evening)
+        return Step(true=true, numbers=numbers, memories=past, pair=pair)
+
+    def _two(self, winner: int) -> tuple[int, ...]:
+        """Whoever has won, in a seat from 1, and one of those who haven't; nobody where one
+        of the two is missing."""
+        match = self._match
+        side = {seat + 1 for seat in match._side(winner - 1)} if winner else set()
+        left = host.gone(match.seats_taken, match.evening)
+        return host.pair(match.seats_taken, winner, (side - {winner}) | left)
 
     @only_talks(nothing)
     def _seen(self, visit: Fact, count: Count, now: datetime) -> Seen | None:

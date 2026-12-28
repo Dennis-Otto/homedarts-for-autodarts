@@ -12,7 +12,7 @@ Most people never throw a 180. But everybody throws 26, hits three doubles by ac
 
 You need to do nothing for it: it works in every game, on phone, tablet and TV, for a beginner as often as for a strong player.
 
-**On this page:** [What you see](#what-you-see) · [How often](#how-often) · [The party meter](#the-party-meter) · [Teasing](#teasing) · [Your own dart](#your-own-dart) · [Nicknames](#nicknames) · [The tricks](#the-tricks) · [There are more](#there-are-more) · [Your own film](#your-own-film) · [The light joins in](#the-light-joins-in) · [How often, measured](#how-often-measured)
+**On this page:** [What you see](#what-you-see) · [The whole screen](#the-whole-screen) · [How often](#how-often) · [The party meter](#the-party-meter) · [Teasing](#teasing) · [Your own dart](#your-own-dart) · [Nicknames](#nicknames) · [The tricks](#the-tricks) · [There are more](#there-are-more) · [Your own film](#your-own-film) · [The light joins in](#the-light-joins-in) · [How often, measured](#how-often-measured)
 
 ## What you see
 
@@ -26,6 +26,32 @@ You need to do nothing for it: it works in every game, on phone, tablet and TV, 
 - **Over a stream** there is none, unless you set `tricks` for the overlay itself. Then it comes in the layout *full* alone, and nothing goes dark over the video.
 
 A [skin](skins.md) can have pictures of its own for the tricks. Where it has none, the sticker shows, but never in place of what the skin has for the points. It then rests where the skin [has room for it](skins.md#settings-fonts-and-files), or in the middle at the bottom.
+
+## The whole screen
+
+With *Party*, the surprises that everybody gets again and again take the whole screen in place of the sticker: each is a joke of a few seconds, with noises of its own. The story goes on with the evening, whoever throws the darts: the second and the third time are pictures of their own. In between, the stickers go on, so that there is always something left for later. Only a long evening shows a scene once more.
+
+| When | What you see |
+| --- | --- |
+| Three darts beside the board | The last one hits the screen, and a plaster fixes it. For a while. |
+| Three darts beside the board, once more | A search party with a torch and a dog |
+| 5 points or less | The scoreboard is a desert, and somebody comes by to look at your points |
+| Your best visit of the match | The show of a real 180, with a small star beside it |
+| The first double, triple or bull of the match | Breaking news, live from the board |
+| Two darts in the neighbours of your number | A dart opens the wrong door |
+| The third weak visit in a row | An ambulance for the dart, which feels offended |
+| Three darts, each worth less than the one before | Three numbers go down the slide |
+| Killer: your last life holds on for another round | It walks a tightrope over the sharks |
+| A bust with the first dart | The terminal checks your card |
+| The second bust in a row | The scoreboard is under water |
+| 26 with 20, 5 and 1 | Breakfast is served |
+| Far more than usual, right after a visit for nothing | Something rises from the ashes |
+| The lead, after three visits behind | You overtake the others on a snail |
+
+- **Nobody has to wait for it.** The next dart ends a scene at once, and so does a tap anywhere or a key: that first tap only ends it and presses nothing below, and the next one works as always. None comes while somebody throws for the leg, and it makes room for whoever throws for the match and for everything that the scoreboard asks you. A house rule of the visit shows as soon as the scene is over.
+- **The sticker comes instead** in the quiet hours, over a stream, on a device that can't keep up, with two scoreboards on one page, and where you switched *Films on the whole screen* off. One in gold is always a sticker.
+- **Where a device asks for less motion,** the last picture of the scene stands still.
+- **A [skin](skins.md)** that has a picture of its own for the visit or the surprise shows that one alone.
 
 ## How often
 
@@ -64,7 +90,7 @@ With *Party*, everybody fills a meter together. It is a line in the gap between 
 - **It is full about every twenty minutes,** for beginners and for club players alike. Four friends throw about fifty visits for it, so everybody has a part in it. In *Gotcha*, where points go back to 0, it takes about half an hour.
 - **Then comes the fever.** It begins with the next dart and lasts a minute: the edge of the scoreboard glows, every surprise is golden, and most visits have one, if need be a *Gold rush*. Whoever doesn't want to be teased gets one too: a *Gold rush* takes the place of what would tease. Hurry up, and everybody gets a turn. The music goes along: a skin with [music](skins.md#music) plays its loudest part, and without one the [show of the caller](scoreboard.md#before-a-match-everybody-walks-on) has its march, until somebody can win the leg.
 - **The caller goes along:** he says when the meter is nearly full, when it is full, and that the fever is over, and he counts its last ten seconds down. He never speaks over somebody who throws for the leg or the match, and with [speakers in the room](speakers.md), which are late, he leaves the countdown out.
-- **After a match,** the surprises of the evening take a bow around the dart of the winner, once the winner has had their moment and as soon as there are three new ones. A tap or a dart ends it.
+- **After a match,** the surprises of the evening take a bow around the dart of the winner, or around the [photo](scoreboard.md#a-photo-of-a-player) where there is one, once the winner has had their moment and as soon as there are three new ones. A tap or a dart ends it.
 
 <img src="images/en/party-bows.png" alt="The bow after a match on a tablet: under The stars of the evening stand eight stickers in two groups, and between them in two spotlights the little dart of the winner with the name Alex" width="760">
 

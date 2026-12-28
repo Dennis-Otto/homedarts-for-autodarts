@@ -44,9 +44,17 @@ The [card guide](cards.md#scoreboard-card) lists every option.
 
 ## The menu at the top
 
-What you need now and then waits behind one button, **Menu** at the top right of the scoreboard, so that the scores have the room and the top stays calm: the [caller](#the-caller), [Sound & show](#sound-and-show), [full screen](#full-screen), the [films](films.md) and the [pages of a skin](skins.md#pages). Below them, it says how the running game is played, with a link to all of its rules.
+What you need now and then waits behind one button, **Menu** at the top right of the scoreboard, so that the scores have the room and the top stays calm: the [caller](#the-caller), [Sound & show](#sound-and-show), [full screen](#full-screen), the [films](films.md) and the [pages of a skin](skins.md#pages). Below them stands what you can do with the game that is on, and how it is played, with a link to all of its rules.
 
-<img src="images/en/scoreboard-menu.png" alt="The open menu of the scoreboard on a landscape tablet, over a game of 501 between Alex and Sam: Caller, Sound & show and the pressed Full screen, and below them how the game is played. The button of the menu has a small speaker that is crossed out, as the caller is off; New game stays beside it" width="760">
+<img src="images/en/scoreboard-menu.png" alt="The open menu of the scoreboard on a landscape tablet, over a game of 501 between Alex and Sam: Caller, Sound & show and the pressed Full screen, below them the group Game with Take a player out and End game, and how the game is played. The button of the menu has a small speaker that is crossed out, as the caller is off; New game stays beside it" width="760">
+
+**The game that is on** has a group of its own there, for everybody who can start a game on this scoreboard. Each of the three takes a second tap:
+
+- **Take a player out**, when somebody stops playing: tap it, and then the player twice. The others play on, in a match as in a tournament; [what counts then](games.md#a-player-leaves). With only two, or in a team match, nobody can leave: then it says so, and *End game* is the way.
+- **Undo last visit** does the same as a tap on *Last* beside the darts, and is only there while the visit [can be taken back](games.md#corrections-and-darts-entered-by-hand).
+- **End game**, or **Stop tournament**. Finished legs count, an unfinished leg or match doesn't, and a tournament ends without a winner; [what stays](games.md#end-a-game).
+
+And about the menu itself:
 
 - **One tap away as before:** **New game**, the keypad's switch and the 👎 for a saying of the caller stay at the top.
 - **The caller at a glance:** a small speaker on the button says whether he is on, crossed out when he isn't. Without the caller, it is the sound of the films. An orange dot on the button, and in the menu on what it is about, says that a film needs a look or this device has no voice.
@@ -138,7 +146,7 @@ The scoreboard adapts to the shape of the screen. With `full_height: true` it is
 
 - **Phone:** everything fits one screen, upright or on its side. Where the keypad or the board to tap leaves a tile too little height, the name and the score share one line, so all scores stay in sight; on its side, the keypad takes the right half of the screen, below one row with the title and the buttons, and the new game screen keeps the game being played and the start to one line each, so that the games are in sight at once. To [correct a dart](#correct-and-enter-darts), the board opens zoomed in, with a loupe under the finger.
 - **Touch monitor:** on a 24 or 27 inch touch screen beside the board, every button is large enough for a finger, also with a mouse plugged in, and the board to tap has the loupe and the two-finger zoom of a phone.
-- **Distance:** every tile fills itself: the score is as large as its tile allows, and the name, the checkout route, the legs and the average grow with it, so they read from the oche too. All tiles of a game use the same sizes, and a long name takes two lines instead of making the others small. The bigger the screen, the farther away it reads, so a TV also serves the people watching.
+- **Distance:** every tile fills itself: the score is as large as its tile allows, and the name, the checkout route, the legs and the average grow with it, so they read from the oche too. All tiles of a game use the same sizes, and a long name takes two lines instead of making the others small. The bigger the screen, the farther away it reads, so a TV also serves the people watching. Are the average or the marks still too small for you? Make them [large or very large](#large-details), also for this one screen alone.
 
 ## Choose the next game
 
@@ -153,7 +161,7 @@ Beside **New game**, one tap starts the training for [your weakest skill](statis
 1. **Game:** X01, the Cricket games, the party games and the training games, grouped, each with a small picture of what it is about. A [skin](skins.md) can bring pictures of its own, or a [page of its own](skins.md#pages) in the place of this screen. `lobby_games` limits the choice to the games you play. Below the games, *How to play* explains the chosen game in a sentence or two, for guests who have never played it, and *All rules* opens its rules on the documentation website.
 2. **Players:** tap a name to add the player, ▲ and ▼ to change the order, ✕ to remove them; *Shuffle* draws the order. Players [linked to a person](statistics.md#players-and-persons) who is at home come first, with their picture. Type a new name, or add a guest without one. Four players of X01 or Cricket, the bot included, can play as [*Two teams*](games.md#teams), and the screen says who plays with whom. In X01, the Cricket and the party games, **+ Bot** seats the [bot](games.md#playing-against-the-bot) after the players, and below them you choose who it is: one that adapts to you, or a player from *First time ever* to *Pro*. The die beside its name rolls another one.
 3. **Format and rules:** legs to win a set and sets to win. The rule that most depends on the game stands below it, such as how X01 ends or how many holes Golf has. The others wait behind *Options*, which says what isn't as usual: double in, the [bull-off](games.md#bull-off), a [last round](games.md#the-last-round) for games that end late, and in X01 [start scores of their own](games.md#start-scores-handicap) or a [fair start](games.md#fair-start) by the averages. Half a sentence below each says what it means.
-4. **Start.** The scoreboard shows the game at once. If detection is stopped, the start switches it on, and the screen says so above the button beforehand, as it does while the board reports an error. The start button stays at the bottom of the screen while the page scrolls. While a game runs, the top of the screen ends it with *End game* and a second tap, or lets a player go home.
+4. **Start.** The scoreboard shows the game at once. If detection is stopped, the start switches it on, and the screen says so above the button beforehand, as it does while the board reports an error. The start button stays at the bottom of the screen while the page scrolls. While a game runs, the top of the screen ends it with *End game* and a second tap, or takes a player out, as the [menu](#the-menu-at-the-top) does.
 
 <img src="images/en/scoreboard-lobby.png" alt="The new game screen on a landscape tablet: the games by group with 501 chosen, Alex and Sam with their pictures, Sam starting from 301, three legs to win a set, double out and the start button" width="760">
 
@@ -208,10 +216,15 @@ Every game brings a screen of its own:
 
     <img src="images/en/correct-dart-loupe.webp" alt="Animation on a phone: the board read the second dart as T20 for 180; a tap on it and on Board opens the board zoomed in around the dashed ring where the board saw it; a finger slides up from the ring, the loupe above it shows the single 20 under a cross, and where the finger lets go the visit becomes 140" width="360">
 
+- **A dart that does not count:** somebody threw before their turn, or the board saw a dart that was none. Tap it and then **Delete dart**. It scores for nobody, and the player at the board has another one instead. It can stay in the board, or you pull it alone: neither ends the visit.
+    - **All darts pulled?** Then a line across the scoreboard says whose turn it still is, such as *1 dart left for Alex*. Alex throws it, or, where all three were thrown, a tap on **Next: Kim** beside it goes on. The caller says it once.
+    - **Kim has thrown into it already?** Delete that dart and tap **Next: Kim**: it counts as Kim's first.
+    - **Deleted by mistake:** the dart stays as a faint tile with a curved arrow until the visit ends or another dart takes its place. A tap brings it back.
+    - **Noticed once the next player has thrown:** delete the darts of the next visit, take the one before back as below, and delete the wrong dart there.
 - **A visit noticed too late:** after the takeout, the tile *Last* beside the darts shows the last visit with a curved arrow; a tap on it and a second one on the red *Undo?* take it back. Correct its darts, then end it with *Next player*. **Was it the visit before that?** Then tap the tile, which now says *Visit*, twice again: the visit before comes back instead, up to the last ten.
 - **Darts entered by hand:** for darts the board missed, or a player without cameras, switch on *Practice manual entry* and the card's `keypad` option. The keypad enters every tapped bed as a dart; *Next player* ends the visit. On a landscape screen, the pad and the keypad sit beside the scores, so both fit the screen. A [dartboard without Autodarts](without-autodarts.md) has the keypad without either; on one [over Bluetooth](bluetooth.md), which enters its own darts, it waits hidden until **Keypad** or the card's `keypad: true` shows it. On such a dartboard, **Keypad** at the top, before the other buttons and on a phone in the title's row, hides the keypad and shows it again; each screen, such as the tablet at the board and a phone, keeps its own choice.
 - **The score of a visit:** in X01, *Score* at the top of the keypad takes a visit as its score, such as 140, with **OK**; a checkout asks for its darts and the darts at a double. With a keyboard, type the score and press Enter, and a digit answers a question; the pad keeps the keys for the next visit. [How it counts](without-autodarts.md#enter-your-darts).
-- **What you see:** a pencil marks every dart that a tap corrects; darts entered or corrected by hand get a dashed frame, and the bot's darts a tint of the accent color.
+- **What you see:** a pencil marks every dart that a tap corrects or deletes; darts entered or corrected by hand get a dashed frame, and the bot's darts a tint of the accent color.
 
 <img src="images/en/scoreboard-keypad.png" alt="The scoreboard with the keypad: Alex has entered T20 and S19 by hand, marked with dashed frames; below, S, D and T, the numbers 1 to 20, 25, Bull, Miss and Next player" width="760">
 
@@ -225,7 +238,7 @@ For a [tournament](games.md#tournaments) of three to 32 players, the screen at t
 2. **During a match,** the title line names the round and the match, for example *Tournament · Semi-final · Match 5 of 7* or *Tournament · Group B · Round 2 · Match 6 of 63*.
 3. **Between the matches,** the summary of the match stays for a few seconds, then the table of a round robin, the tables of the groups or the bracket shows, with the losers' bracket of a double elimination below it, with the next match, a countdown and the time at which the tournament is expected to end. **Start now** starts the match at once; otherwise it starts by itself as soon as the darts are out of the board.
 4. **A wrong last dart:** **Undo the result** beside the next match takes the visit back that decided the last one, after a second tap, and the match goes on. Once the next match has started, a tap on the last visit does it, until its first dart.
-5. **Somebody has to go home, or comes late:** open **New game**, tap *A player has to go home* or *A player comes late*, and then the player, twice. The matches of somebody who leaves go to the opponents, and the table and the bracket say so. [The rules](games.md#a-player-leaves).
+5. **Somebody stops playing, or comes late:** tap **Menu → Take a player out**, and then the player, twice. For *A player comes late*, open **New game**. The matches of somebody who leaves go to the opponents, and the table and the bracket say so. [The rules](games.md#a-player-leaves).
 6. **At the end,** a banner names the winner of the tournament, and the table or the bracket stays until a new match begins. *Stop tournament* on the new game screen ends a tournament early. Starting a new tournament while one is played stops that one first, after a second tap.
 7. **On several boards,** the scoreboard of every board shows its own match, and between the matches a box for every board above the table or the bracket: what it plays, or when its next match starts, its own box marked, and the expected end of the tournament. [A tournament on several boards](games.md#a-tournament-on-several-boards).
 
@@ -256,8 +269,9 @@ From top to bottom, the page goes from what holds for a moment to what holds for
     | **Party** | The caller has something to say as often as he can, and the [surprises](tricks.md) come as often as they can, with the [party meter](tricks.md#the-party-meter) and its fever |
     | **Calm** | Only the calls: no sayings, no surprises, no films, no music and no crowd |
     | **With children** | Only nice words, and nobody gets teased |
+    | **Ragebait** | For adults: he puts everybody down after every visit, a good one too, always about the throwing. The page asks first whether everybody in the room is fine with it, see [Ragebait](#ragebait) |
 
-    A mood never switches on what you switched off, and it never brings worse words than you allowed. *With children* works while the caller is off, too, and only an administrator ends it earlier. Until then, the page of the sayings has only the nice ones as well, also in its samples.
+    A mood never switches on what you switched off, and it never brings worse words than you allowed. Only *Ragebait* does, and it asks first. *With children* works while the caller is off, too, and only an administrator ends it earlier. Until then, the page of the sayings has only the nice ones as well, also in its samples.
 
     Does somebody sleep next door every night? Then let the board do it by the clock: the [quiet hours](speakers.md#voice-volume-and-quiet-hours) below **Speakers** make its screens softer, and nothing flashes.
 
@@ -271,6 +285,17 @@ From top to bottom, the page goes from what holds for a moment to what holds for
 
 - **Your choice:** `sound_button: false` hides the button. It isn't on a TV with Home Assistant Cast and not in the [stream overlay](#stream-overlay), as nobody can tap there; both follow the choices for all screens.
 - **For automations:** the attribute [`household`](entities.md#attributes-of-practice-remaining-score) of the practice sensor says which mood it is.
+
+### Large details
+
+The big numbers read from the oche, but the average, the legs and the marks per round stand small beside them. **Menu → Sound & show → Look** has three sizes for these **Details**: *Normal*, *Large* and *Very large*. They hold for all screens or for this one alone, as the TV on the wall needs other sizes than the phone in your hand.
+
+- **What becomes larger:** in X01 the average, the legs, the sets and the checkout route, in Cricket the marks, the points and the marks per round (MPR), and in the party games, the training games and the summary of a match what stands around the big number. *Large* makes the average and the MPR at least one and a half times as large wherever the tile has the room, and *Very large* mostly twice as large, a little less in a match with sets and in teams.
+- **What gives way:** the big number, which keeps more than half of its size, the nickname, and the large [photo](#a-photo-of-a-player), which is small beside the name then. Where that isn't enough, the least important goes first; the average and the MPR go last.
+- **Nothing jumps:** every line has the size that its longest words need, from the first dart to the last.
+- **Skins:** colors and pictures of a [skin](skins.md) stay as they are. A skin that draws the game itself has sizes of its own, and so has the [stream overlay](#stream-overlay).
+
+The option [`details`](cards.md#scoreboard-card) of the card and of the automatic dashboard sets it from the start.
 
 ### House rules
 
@@ -321,7 +346,7 @@ A screen that was away, on another view or without its connection to Home Assist
 
 Two scoreboards of one board in a view, such as a large one and a smaller one beside it, call each call once: one tap on **Menu → Caller** switches the caller on for both, and what one of them called the other leaves out. A call that only one of them makes, because the other has that kind of call switched off, is called by that one. A dart or a route that the two word differently, such as a dart by its bed on one and by its score on the other, is called once, in the words of one of them.
 
-`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_turn`, `call_sounds`, [`call_sayings`](#more-than-numbers-sayings) and [`call_show`](#before-a-match-everybody-walks-on) switch each kind of call on or off, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
+`call_scores`, `call_checkouts`, `call_results`, `call_match`, `call_turn`, `call_sounds`, [`call_sayings`](#more-than-numbers-sayings) and [`call_show`](#before-a-match-everybody-walks-on) switch each kind of call on or off, [`call_sentences`](#the-end-of-a-match-silence-and-victory) keeps them whole to the end of a match, and `caller_volume` sets how loud the caller is, in percent beside the volume of the device. Which voice speaks depends on the browser and the operating system: offline voices of the operating system keep the calls in your home; some browsers use online voices that send the text to their provider. Where the device has a better offline voice of your language than its usual one, such as an *Enhanced* or *Premium* voice of an iPhone, the caller takes it. A device without any voice, such as the app of Home Assistant on Android, says *No voice* on the button. A [better voice](#a-better-voice) takes a tap in the settings. For speakers in the room, use the [dart caller and practice caller blueprints](automations.md#which-caller), which play voice packs, too.
 
 ### More than numbers: sayings
 
@@ -346,7 +371,7 @@ The caller also has something to say besides the numbers: he teases three darts 
 
 #### The prize giving
 
-After at least three matches in at least 45 minutes, he calls you all to the front, from the last place to the first. **Nobody goes home without a prize, and each one has a reason that is true:** the highest visit of the day, the most breakfasts, the most darts in the wall, the comeback that nobody expected, or the one dart that was missing. Then he crowns whoever won, says what he has counted, and good night. It comes when you tap *New evening* on the players card within half an hour of the last dart, or by itself after a quarter of an hour without one. It happens once in an evening, and a game that somebody begins ends it at once. He calls only players with a name, and at least two. Whoever left a match with *A player has to go home* isn't called any more until they play again, but is still named as the winner of the evening. Whoever hears only nice things hears them here as well. Where a guest or the bot did better than all of you, there is no prize for that, and nobody gets a prize for what went wrong twice in a row, or right after hearing about a lost match.
+After at least three matches in at least 45 minutes, he calls you all to the front, from the last place to the first. **Nobody goes home without a prize, and each one has a reason that is true:** the highest visit of the day, the most breakfasts, the most darts in the wall, the comeback that nobody expected, or the one dart that was missing. Then he crowns whoever won, says what he has counted, and good night. It comes when you tap *New evening* on the players card within half an hour of the last dart, or by itself after a quarter of an hour without one. It happens once in an evening, and a game that somebody begins ends it at once. He calls only players with a name, and at least two. Whoever left a match with *Take a player out* isn't called any more until they play again, but is still named as the winner of the evening. Whoever hears only nice things hears them here as well. Where a guest or the bot did better than all of you, there is no prize for that, and nobody gets a prize for what went wrong twice in a row, or right after hearing about a lost match.
 
 **A tournament has its own,** right after its last match, with third, second and first place. A tournament on several boards has one for everybody, at the board where it ends. It also comes when somebody has to go home before the last match, or in the middle of the final, and that decides the tournament. Whoever has left gets their place on the podium and a friendly line, but isn't called to the front. If Home Assistant restarts right after the last match, it comes as soon as that is done, unless somebody has begun another game or half an hour has passed. The final is announced as one, and in a break of a minute or more he sends you to get a drink and, in a break of at least three minutes, calls you back one minute before it ends. [*Tournament pause*](entities.md#tournaments) sets how long the break is.
 
@@ -357,7 +382,7 @@ What he says is about the throwing, never about you. How much of it you want to 
 | Setting | Choices |
 | --- | --- |
 | How often | *Never*, *Now and then* (about every eighth visit, the default), *Often* (about every fifth, and every third with *Cheeky* or *No filter*) or *Whenever he can* (every second or third; with *Cheeky* or *No filter* more than every second one, and about two of three among beginners) |
-| How cheeky | *Nice* (the default) winks and praises. *Cheeky* really teases, without swearing. *No filter* is for adults: he swears and roasts, and asks before you switch it on |
+| How cheeky | *Nice* (the default) winks and praises. *Cheeky* really teases, without swearing. *No filter* is for adults: he swears and roasts, and asks before you switch it on. [*Ragebait*](#ragebait) goes further still, and asks as well |
 | Children are playing | Everybody hears only the nice ones, and only an administrator switches it off again. A backup that you restore doesn't take the lock off either, nor makes the caller cheekier than he is |
 | Only nice ones for | Players who are left out of the cheek. While one of them plays, the caller swears at nobody, not even at the bot. What he says to everybody, such as the good night, stays nice for the whole evening once one of them has played |
 | What he remembers | How many evenings he knows, whether he talks about them, and the players about whose past he says nothing, see [below](#what-he-remembers) |
@@ -368,6 +393,16 @@ What he says is about the throwing, never about you. How much of it you want to 
 **Heard enough of one?** The 👎 at the top of the scoreboard shows for some seconds after he has said something. Tap it, and the caller falls silent at once and never says that one again, on any board; in the list, you can switch it on again.
 
 `call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices, and the board chooses among that: a voice that lacks the cheekier ones goes on with the nice ones, and repeats one after a while rather than say nothing. When HomeDarts records it, the sayings that your settings allow are part of it; if you make the caller cheekier later, the new ones come by themselves once nobody plays, or with a tap where the voice may cost something, and the number of characters stands beside it. If you make him tamer or switch the sayings off, those that are recorded stay, so nobody waits or pays for them again. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
+
+#### Ragebait
+
+**For adults who want to be put down.** He has a go at everybody, after good visits too, and swears while he does. It is about the throwing alone: never about somebody's looks, origin or family, or anything else.
+
+- **For tonight, or for good.** On the page [Sound & show](#sound-and-show), *Ragebait* is a mood for the evening: he has something to say at every visit, also where the sayings are on *Never* or switched off for a screen, and with `teasing: false`, and the [surprises](tricks.md) come as often as with *Party*, unless you have switched them off. Among the sayings, it is the level above *No filter*, as often as you have chosen there, and changes nothing else. Both ask first whether everybody in the room is fine with it.
+- **He loses it himself.** He begins with contempt, gets into a rage as the poor visits add up, and breaks down in the end. Then he pulls himself together and begins anew.
+- **He counts what is true:** the darts in the wall, the darts since the last treble, your average. Over an evening, he tells stories in several steps and plays parts, such as a judge, a satnav or an airport. So far, the stories, the parts and the dialogues are only in German; English, Spanish, French and Dutch have the short lines.
+- **Children come first, and whoever hears only nice ones.** While one of them plays, or waits for the next match of a tournament, nobody can choose *Ragebait*, and the page says why. Where it is on already, it rests until then. With children, everything is as you have set it, and everybody hears only the nice ones, or none with *Never*. With somebody of *Only nice ones for*, that player hears the nice ones, and the others hear what is set for the house, without swearing, and as often as in this mood, also with *Never*.
+- **A recorded voice has to learn it.** Where the voice lacks some of these lines, the page says how many, and an administrator records them with one tap. If the voice may cost something, the number of characters stands on the button, and nothing is recorded before that tap, even if the voice may otherwise record new calls by itself. After it, the rest follows within your limit.
 
 #### The second commentator
 
@@ -444,6 +479,23 @@ Somebody celebrates today? Then the evening has a moment of its own, before the 
 
 The date stays in the profile of the player in Home Assistant, and in the [backups](entities.md#back-up-a-board-homedartsbackup) of the board, which have to bring it back. No entity has it, no log, no diagnosis and no shared voice; the scoreboard only knows who celebrates this evening. Whoever empties the field or deletes the player takes it away at every board of the house that is loaded.
 
+### A photo of a player
+
+A face says faster than a name who throws next. A player can have a photo, and it shows wherever the picture of a player shows: on the scoreboard and its keypad, in a new game, in the players card, in a tournament, while nobody plays, and in every skin that shows pictures.
+
+1. Tap the nickname below the name on the [new game screen](cards.md#new-game-screen), or open *Edit profile* in the menu of the [players card](cards.md#players-card).
+2. Tap **Choose a photo**. A phone offers its camera there as well. **Use the camera** takes the photo right in the dialog, such as at the tablet on the wall; it is there only under an address with https, as browsers give a camera to no other.
+3. Move, zoom and turn the photo until the face is in the circle, and tap **Use the photo**.
+
+- **Large where there is room.** With up to four players, the face is large on the tile of the player, beside or above the name, so you recognize it from the oche. The score keeps its size. With more players, with [large details](#large-details) and where a tile is small, the face is small beside the name. The picture of a [person](statistics.md#players-and-persons) shows the same way.
+- **In the great moments.** Whoever wins a leg or the match, or throws a 180 or nine marks, shows large in the confetti, beside their own tile, so that the name, the score and *Game shot* stay free. Only when you type in a score, the turn passes at once: then the face lies over the thrower's own name and new score for 2.8 seconds, and the tile of whoever throws next stays free. The winner also stands above the words of the [second screen](films.md#a-second-screen), at the top of the match summary and among the surprises that take a bow. A new best shows whose it is, and a tournament who plays next. Nobody's face shows for a bust or a defeat.
+- **Ask first,** and for a child the parents. *Remove the photo* takes it away at once, for everybody who may control the board, so also for whoever is on it.
+- **One photo in the whole house.** It belongs to the player, not to a board or to a skin: every board shows it, it goes along when you [rename the player](entities.md#rename-or-merge-players-homedartsrename_player), and it is gone as soon as somebody deletes the player at one of the boards. When two players become one, the photo of the one who stays comes first. Whoever takes the seat of a player in a game doesn't take over the photo. A player who is [linked to a person](statistics.md#players-and-persons) shows the photo instead of the picture of the person.
+- **Only for whoever is signed in.** The photo stays in your Home Assistant. Only a page that is signed in there gets it, and no browser keeps it on the device. It is in no report of an evening, no [picture of a stream](#stream-overlay), no file that you share, no export, no log and no diagnosis.
+- **Only the face.** The page sends a small square of 400 × 400 pixels, and Home Assistant draws it anew. So the place, the time and the phone, which are hidden in many photos, are gone.
+- **In the backups** of Home Assistant and in those of the [board](entities.md#back-up-a-board-homedartsbackup), which have to bring it back. A backup that you restore gives its photos to whoever has none. So a photo that somebody has removed stays in the backups from before, and is back once you restore one of them: remove it again then.
+- **A guest without a name** has no photo, and a house keeps no more than 200.
+
 ### The end of a match: silence and victory
 
 The closer a match comes to its end, the less the caller says, and whoever wins it gets a show, as on television:
@@ -455,6 +507,8 @@ The closer a match comes to its end, the less the caller says, and whoever wins 
 - **A leg on the way there** gets applause. Nobody cheers for the bot, and whoever plays alone has no audience.
 
 It works with the voice of the browser and with every voice pack, in every game. A film or a skin with a sound of its own takes the place of the victory. While a skin plays music of its own, that of HomeDarts stays out, the ticking, the march and the band alike, as two at once would be nothing but noise. A skin can also bring [music for the whole evening](skins.md#music), which takes over all of that: it accompanies whoever walks on, gets fuller towards the end of a leg, and celebrates the winner. Whoever wants to hear [every dart, the route or the target](#for-blind-and-low-vision-players) keeps the whole words and has no music under the game and no march at the walk-on, so that nothing comes late. An old tablet with little memory, a television that gets the scoreboard by Cast and a browser that saves data leave out the music under the game.
+
+**Whole sentences, please?** Some like to hear "Alex, you require 40" to the last dart. Switch on *Whole sentences*, on the page [Sound & show](#sound-and-show) below **Calls**, or in the caller options of the card's editor and in the settings of the automatic dashboard: `call_sentences: true`. The walk-on, the music, the silence and the victory stay, and before the dart that can win the match, he still whispers. Only before a bot that throws at once does he say less, as there is no time for more.
 
 **Only the calls, please?** Switch off *The match as a show* in the caller options of the card's editor, or for the automatic dashboard in its settings, *Scoreboard view*: `call_show: false`. Without the results, `call_results: false`, there is no show either. All of it is as loud as the caller, by `caller_volume`, and ends when you mute him or edit the dashboard. The sayings and the crowd after a 180 have switches of their own, `call_sayings` and `call_sounds`.
 
@@ -566,10 +620,12 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | with the nice sayings | 29,500 |
 | with the cheeky ones as well | 37,000 |
 | with no filter | 41,500 |
+| with Ragebait | 53,000 |
 | **Party** instead of **Lively**, on top | 2,100 |
 | The nice dialogues with a second commentator, on top | 5,000 |
 | the nice and the cheeky ones | 7,500 |
-| all of them, also those with no filter | 9,300 |
+| also those with no filter | 9,300 |
+| all of them, also with Ragebait | 9,300 |
 
 The table counts no names: each of your players adds about 75 characters once, with **Party** about 90. And without sayings, **Party** itself adds only about 850.
 
@@ -585,7 +641,7 @@ So the characters of a free account last for the names, all scores and the first
 | A clone of a real voice | No, [from the plan *Starter* on](https://elevenlabs.io/docs/overview/administration/billing) |
 
 1. A new free account has no voice yet, and Home Assistant can't connect it like that: create one at ElevenLabs with *Voice Design* first. Then, under **Record a better voice**, tap **Connect with ElevenLabs**. It opens the setup of [Home Assistant's own integration](https://www.home-assistant.io/integrations/elevenlabs), which asks for an API key.
-2. Create the key at ElevenLabs, under *Developers*, *API Keys*, with the permissions for *Text to Speech*, *Speech to Text*, *Voices* and *Models*, and for *User*, so that the settings can say how many characters you have left. You can give the key a limit there as well. It stays with Home Assistant: HomeDarts never sees it.
+2. Create the key at ElevenLabs, under *Developers*, *API Keys*, with the permissions for *Text to Speech*, *Speech to Text*, *Voices* and *Models*, and for *User*, so that the settings can say how many characters you have left and HomeDarts knows when your month ends. You can give the key a limit there as well. It stays with Home Assistant: HomeDarts never sees it.
 3. Go back to the settings. The voices are there by themselves, those for announcers first. Tap **Listen** to hear one, and its moods behind **More**. A voice that you create later appears once you have reloaded the integration *ElevenLabs* in Home Assistant.
 4. Set the limit: how many characters ElevenLabs may count in a month. Then tap **Record this voice**. Where not all of the voice fits into this month, the settings ask first whether the rest comes by itself each month. Where all of it fits, what comes later waits for a tap, unless you allow it behind **More**.
 
@@ -593,6 +649,7 @@ So the characters of a free account last for the names, all scores and the first
 - <a id="what-the-button-says"></a>**You pay what the button says.** With your tap, HomeDarts first asks your account at ElevenLabs what a character costs right now with this voice and this model, which is free. If that makes it more than the button said, nothing is recorded: the button gets the new number, and you decide again. If only the answers of ElevenLabs show that the voice costs more, the recording pauses once it has used up the number that you have seen, and the rest waits for another tap, also after a restart. Only the last sentence may go beyond that number, and what failed without a word from ElevenLabs about its cost: HomeDarts tries that sentence again and counts both tries for your monthly limit, in case ElevenLabs does as well. That goes for a new voice, new calls, names, dialogues, [sentences](#sentences-with-your-names-in-one-go) and [house rules](#house-rules), and a sample ends with the first sentence that costs more than the page says. If a voice already has the names of the bot, and you record it with another model, they stay as they are until you tap **Record names of the bot**.
 - **The limit is a promise.** Every sentence counts before ElevenLabs hears it, also a sample, and what no longer fits is never asked for. One that fails counts with what ElevenLabs says that it has cost, and as a whole one where it says nothing. The limit holds for ElevenLabs as a whole: for all its voices together, for names, samples, new calls, words for the [speakers](speakers.md) and automations. Its month is that of your account, where ElevenLabs tells it. What is said in the minutes around the turn of the month counts in both, so neither costs more than you allow.
 - **Nothing beyond your account.** Recordings also stop at what your account has left, even where your limit is higher and even where your account goes on after that and charges extra. HomeDarts asks ElevenLabs before each recording, and once a minute while it runs, so credits that you buy count a few minutes later. A key without the permission for *User* can't answer that; then your limit alone counts, and the settings say so.
+- **Whose month counts:** with the permission for *User*, your account tells when its month ends. Without it, HomeDarts goes by the calendar and the clock of Home Assistant. If that clock is ahead for a while, HomeDarts can begin a new month too early, and with it another limit. Once the clock is right again, all of that counts, so what is left may have to last for as long as the clock was ahead. A clock that is more than a year behind can begin a month too early as well. So a limit for the key itself is a good second guard.
 - **When the limit or your credits are used up,** what is there stays and speaks, and that is most of a game: the names come first, then the scores and the calls of the great moments, then the sayings, with what you hear most in front. If you said yes, the rest follows by itself, next month or once your account has credits again. If you said no, it waits for a tap.
 - **Changed your mind?** **Limit** beside the voice has all of it: the limit, the monthly recording and the names of new players and of the bot. It holds from the next sentence on, also while a recording goes on, and with 0, nothing is said any more. **Stop** ends a recording, and what is there stays.
 - **Without a limit,** nothing is recorded in the settings. Samples, the names of new players and of the bot and words for the [speakers](speakers.md) together then count at most 500 characters a month. Whoever removes ElevenLabs from Home Assistant and adds it again starts without a limit.
@@ -683,6 +740,21 @@ Whoever wants to shout the 180 themselves does: **Say it yourself**, beside a vo
 - **A name goes along with its player.** It stays when you rename them, which is just right for a nickname. For a new name, the dialog of the [players card](cards.md#players-card) says so and takes the new one with the microphone right there. Once a player is gone, because you deleted the profile or removed their board, nobody hears the name any more: it lies in the hidden folder `.before/own names` of the voice and is there again with the next player of that name. The bot, which may be called the same, never gets your voice. The card says that before it deletes a player, or merges one into another. To delete the name for good, use **Remove your recording** while the player is still there, or delete that folder.
 - **It stays at home.** Your recording goes to Home Assistant and nowhere else. It is a file of the voice, so whoever gets the folder from you hears you.
 
+### A voice for each player
+
+At a party, everybody can hear who is up: each player may choose another voice of the house, and it says what they throw.
+
+- **It says the points** of the player's visits, or in Cricket the marks, *No score* or a bust, and the game shot that wins a leg or the match. Everything else stays with the host: who throws next, what somebody requires, every single dart, the sayings, the walk-on and the prize giving.
+- **Choose it** in the dialog of the [nickname](tricks.md#nicknames), on the new game screen below the name or in the menu of the [players card](cards.md#players-card). The part is called *Own caller*, and at first it says *None*: the host says everything. The button **Listen** says a 180, a 26 and a bust with the voice. The choice holds in every game, at every board of the house that knows the player.
+- **The list has every voice pack that is in the house,** recorded here, [from others](#voices-from-others) or copied. Choosing one records nothing and costs nothing. The voice of an engine is recorded once as [a voice of its own](#a-better-voice) first, with its price and your limit in view; then it is in the list. Without any voice pack, the dialog says nothing about it.
+- **A call is never half in one voice and half in another.** Where the voice lacks one of the sounds, or a sound would come late, the host says all of it. The one exception is the name of the winner: a voice that never recorded it leaves it out, as everybody hears whose voice it is.
+- **A voice that speaks another language than the host** says only the points, so "sixty" can sound in a German round. The words stay with the host.
+- **In a [team match](games.md#teams),** each player's points come in the voice of the player, and the win of the team from the host. A guest without a name and the bot have no voice of their own.
+- **[Speakers](speakers.md) as well:** the calls of a speaker have the same voices.
+- **When somebody [deletes the voice](#delete-a-voice),** the question names the players who chose it, and the host speaks for them. The choice stays, for the case that you bring the voice back.
+
+The choice stays in the profile of the player and goes along with a new name. When you delete the profile, it goes at every board. And it is in the [backups](entities.md#back-up-a-board-homedartsbackup) of the board.
+
 ### Voice packs
 
 A recorded voice is a voice pack, and so are the packs of others. A voice pack gives the caller a voice of its own: recorded calls in the media folder of Home Assistant, which the screen plays through its speaker. Its files are named as in the voice packs of [darts-caller](https://github.com/Peschi90/darts-caller), so a pack of darts-caller works as it is. The integration never changes a pack that you copied there, also one that HomeDarts recorded in another home: your players' names never go to its engine.
@@ -712,6 +784,7 @@ A recorded voice is a voice pack, and so are the packs of others. A voice pack g
 | Only in packs that HomeDarts records: Cricket and Baseball | `marks_1` to `marks_9`, `runs_1` to `runs_9`; a number that Hidden Cricket shows `shown_17`; the numbers of Random Cricket `numbers`, `s20`, `s15` and so on, `and_the_bull` |
 | Only there: legs, matches and tournaments | `gameshot_set` for a set; the score in legs with a name and `leads_2_1`, or `leg_leads`, `2`, `leg_to` and `1` or `leg_zero`, or `legs_level_2` without a name; `draw`, `leg_tied`, `limit_leg` and `limit_match` for the round limit, `next_match`, a name, `against` and a name, a name and `wins_tournament` |
 | Only there: a [saying](#more-than-numbers-sayings) | `say_` and its identifier, such as `say_en_bust_01`; with the name of a player in it, the parts around the name, `say_en_wait_01_1` |
+| Only there: a dart left after the takeout, as somebody [deleted one](#correct-and-enter-darts) | `dart_left` for one, `darts_left` for two |
 | Only there, and not in a plain one: a party | `fever_near`, `fever` and `fever_over` for the fever of the evening, `count_10` to `count_1` for its last seconds, `bows` for the bow after a match. See [the party meter](tricks.md#the-party-meter) |
 | Only there: everything else | `leave_yourself` and a score, `bs_any_triple`, `player_1` to `player_4` for players without a name, `the_bot` and `the_bot_calm_on` for a bot whose name is missing, `caller_on` |
 
@@ -834,7 +907,7 @@ overlay_color: "#FF00FF"
 - **Films at the big moments:** put a clip for the 180, the game shot or the match [onto the scoreboard](films.md), as at a bowling alley, and a TV beside the tablet can be [the stage](films.md#a-second-screen) for them.
 - **Another look:** a [skin](skins.md) gives the scoreboard other colors or a picture of its own, such as the 3D hall of [Big Show](skins.md#big-show) or the LEDs of [Pixel](skins.md#pixel), and you can make one yourself.
 - **The live card on a second screen:** a phone or a second tablet with the [live card](cards.md#live-card) shows the board with every dart where it landed, next to the scoreboard.
-- **Pictures of the players:** [link the players to persons](statistics.md#players-and-persons) of Home Assistant; the scoreboard, the new game screen and idle mode show their pictures, and players who are at home come first.
+- **Pictures of the players:** [link the players to persons](statistics.md#players-and-persons) of Home Assistant; the scoreboard, the new game screen and idle mode show their pictures, and players who are at home come first. Or give a player [a photo](#a-photo-of-a-player).
 - **Light and sound:** the [light show](automations.md#light-show) and the [practice caller](automations.md#practice-caller) react to the same game, with the lights and speakers of your home.
 - **Several boards:** every board gets its own *Scoreboard* view in the automatic dashboard; choose the board in the card's editor for a view of your own.
 - **Accessibility:** the scoreboard follows your theme with text that stays readable in its colors, announces the winner to screen readers, marks the player at the board, reads the Cricket marks as words and Killer's hearts as lives, keeps the focus on the button you pressed, and when the device asks for reduced motion, it fills the tournament bracket without sliding and changes the panels of idle mode without fading. [Accessibility](cards.md#accessibility).
@@ -858,6 +931,6 @@ overlay_color: "#FF00FF"
 - **OBS shows Home Assistant around the overlay:** The browser source of OBS before version 31 is too old to put the overlay above the page, which then shows it inside the card: update OBS.
 - **The overlay covers the dashboard, and *Edit dashboard* can't be reached:** Open the address of the view with `?edit=1` at its end, such as `http://homeassistant.local:8123/darts/overlay?edit=1`: in edit mode the overlay shows inside the card, which you can then edit or delete.
 - **The overlay shows nothing:** No game runs: between games the overlay leaves the picture to the stream. Start a game, and the board shows.
-- **No picture next to a name:** The player is not linked to a person, or the person has no picture. See [players and persons](statistics.md#players-and-persons).
+- **No picture next to a name:** The player has no [photo](#a-photo-of-a-player) and is not linked to a person, or the person has no picture. See [players and persons](statistics.md#players-and-persons).
 
 More help: [troubleshooting](troubleshooting.md).

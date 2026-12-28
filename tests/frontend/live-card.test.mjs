@@ -793,7 +793,7 @@ test("Bob's 27 shows the score and the round, and how it ended", () => {
   assert.equal(text(card, ".practice-meta"), "150 points · Round 21 / 21");
   assert.equal(text(card, ".practice-route .note.won"), "Done with 150 points");
   card.hass = update(hass, drill("unknown", { ...finished, score: -3, results: [{ completed: false }] }));
-  assert.equal(text(card, ".practice-route .note.bust"), "Below zero – the next dart starts again");
+  assert.equal(text(card, ".practice-route .note.bust"), "Below zero – the game is over");
   card.hass = update(hass, drill("unknown", { drill: "bobs_27", progress: 0 }));
   assert.equal(text(card, ".practice-meta"), "– points · Round 1 / 21");
 });

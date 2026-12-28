@@ -13,7 +13,7 @@ import { BY_NIGHT, onCast } from "./page.js";
 import { sign } from "./signs.js";
 import { clearsMoments, factsOf } from "./caller.js";
 import { botTitle, greatOf, worthText } from "./games.js";
-import { callerAudio, callerTurns, callerVoice, desk, switchSound } from "./caller-voice.js";
+import { callerAudio, callerTurns, callerVoice, desk, showSound, switchSound } from "./caller-voice.js";
 import { isModest, isOver } from "./direction.js";
 import { gainOf, PartyTime } from "./party-time.js";
 
@@ -28,6 +28,7 @@ const SHOW_TOOLS = {
   GOLD,
   greatOf,
   nameKey,
+  showSound,
   sign,
   styles,
   switchSound,
@@ -160,6 +161,18 @@ function listFilms(hass, anew) {
 const onPage = new Set();
 // So long after the last dart somebody still throws for the leg, in milliseconds, as in show/tension.js.
 const WALKED_OFF = 180_000;
+// A background that lets something through, or is none: a browser says `rgb()` for any other.
+const CLEAR = /^$|transparent|^rgba|\//;
+// The first background from here upwards that hides what is behind it, such as that of the card, or of the page.
+const groundOf = (part) => {
+  for (let one = part; one; one = one.parentElement ?? one.getRootNode().host) {
+    const { backgroundColor } = window.getComputedStyle(one);
+    if (!CLEAR.test(backgroundColor)) return backgroundColor;
+  }
+  return null;
+};
+// How light a color is, from 0 to 1.
+const lightOf = (color) => color.match(/[\d.]+/g).slice(0, 3).reduce((sum, part) => sum + part / (color.startsWith("rgb") ? 765 : 3), 0);
 
 // What the page says about the network, where the browser knows it: a phone away from home loads no
 // films.
@@ -268,6 +281,38 @@ export class Showtime {
     return this.card._config.moments_screen !== false && !this.preview && !this.card._overlay && alone;
   }
 
+  // Whether some of the surprises are scenes over the whole screen here.
+  get stages() {
+    return TRICK_LEVELS[tricksOf(this.card._config)] === "party" && this.level === "full" && this.fills;
+  }
+
+  // Whether one may come for this visit: once its darts are thrown and nobody can throw the next one, and not while the
+  // scoreboard asks something.
+  mayFill({ visit }) {
+    const { stakes, told, darts, bust } = this.card._callerState;
+    return this.stages && !stakes && told && told.visit === visit && (darts >= 3 || bust) && this.card._el.rule.hidden && this.mayStay;
+  }
+
+  // Whether it may go on: not over whoever throws for the match, nor over a question. A house rule that comes with the
+  // visit waits until it is over, see house-rules.js.
+  get mayStay() {
+    const { _lobby: lobby, _pick: pick, _confirm: confirm, _el: el, shadowRoot } = this.card;
+    const open = el.menu?.hidden === false || [shadowRoot, document].some((where) => where.querySelector("dialog[open]"));
+    return !(this.decides || lobby || pick || confirm || open);
+  }
+
+  // What the scoreboard shows of each player, for a scene that breaks it: the score, or the lives, and its colors.
+  table(seat) {
+    const { scores = [] } = this.card._state("practice").attributes;
+    const { names } = this;
+    const ink = window.getComputedStyle(this.parts.board).color || "rgb(244, 244, 244)";
+    return {
+      rows: scores.map(({ player, remaining, lives, points }) => ({ name: names[player] ?? "", has: remaining ?? lives ?? points ?? "", on: player === seat })),
+      ink,
+      ground: groundOf(this.parts.board) ?? (lightOf(ink) > 0.5 ? "#1c1c1c" : "#ffffff"),
+    };
+  }
+
   // Whether Home Assistant is out of reach: what the scoreboard shows may be long over.
   get lost() {
     return this.hass.connected === false;
@@ -340,7 +385,7 @@ export class Showtime {
   // Whether the next player is at the board already, who wants to see the score: a visit of two darts,
   // whose best is known only now that they are pulled, or anything else that comes late.
   tooLate({ visit }) {
-    return this.card._callerState.told.visit !== visit && this.card._followed.state === "running";
+    return this.card._callerState.told?.visit !== visit && this.card._followed.state === "running";
   }
 
   // The dart of the player in this seat, for the picture of a trick.
@@ -350,6 +395,11 @@ export class Showtime {
 
   get names() {
     return this.named(this.card._callerState);
+  }
+
+  // The faces of the players in these seats, of those who have one.
+  faces(seats) {
+    return this.card._faces(seats);
   }
 
   // Who sits in which seat, for the films of a player and the words of the second screen: the players by
@@ -543,8 +593,8 @@ export class Showtime {
     const ready = this.show && this.stickers;
     const trick = ready ? null : facts.find((fact) => fact.type === "trick");
     if (trick && !this.show?.taken(facts)) {
-      const { beds } = facts.find((fact) => fact.type === "visit") ?? {};
-      this.surprise({ facts: [{ ...trick, beds }], clear: false, names, stakes });
+      const { beds, points } = facts.find((fact) => fact.type === "visit") ?? {};
+      this.surprise({ facts: [{ ...trick, beds, points }], clear: false, names, stakes });
     }
     if (!this.show) return false;
     return this.show.follow({ facts: facts.filter((fact) => fact !== trick), clear, names, stakes, otherwise, over: isOver(current) });

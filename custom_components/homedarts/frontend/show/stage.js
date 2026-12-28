@@ -9,9 +9,10 @@
  * - The card has drawn the game before, so what plays never holds up a dart.
  * - Whatever a moment brought goes with it: its element, its sounds and its WebGL contexts.
  *
- * What plays for a fact is an answer: { over, ms, best, beside, through, heard, complain, mount(place) }.
+ * What plays for a fact is an answer: { over, ms, best, beside, through, keys, heard, complain, mount(place) }.
  * `over` is the "scene", the "card" or the "screen", and a wish; `beside` says that the glow and
- * the confetti of the card come as well, `best` that it tells the best that the visit has set, `through` that taps go to what lies below, and
+ * the confetti of the card come as well, `best` that it tells the best that the visit has set, `through` that taps go to what lies below,
+ * `keys` that where it covers everything, a key that would press or type something below only ends it, and
  * `heard` is the sound that it begins with, and `complain(error)` is told of a fault in place of the card. mount() fills `place` and returns { done, update, destroy }, each of them if it has
  * one; `done` is a promise. A place has:
  *
@@ -179,7 +180,7 @@ export class Stage {
     const ended = new AbortController();
     const sounds = new Set();
     const complain = answer.complain ?? host.complain;
-    const playing = { fact, facts, best: answer.best === true, otherwise, again, above, complain, layer, root, ended, sounds, live: null, began: Date.now(), pictures: [] };
+    const playing = { fact, facts, best: answer.best === true, otherwise, again, above, complain, layer, root, ended, sounds, live: null, began: Date.now(), pictures: [], covers: !answer.through, keys: answer.keys === true && over !== "scene" };
     this.playing = playing;
     if (answer.through) {
       // A tap ends it and does what it was meant for, wherever on the card that is.
@@ -245,9 +246,16 @@ export class Stage {
     });
   }
 
+  // Whether something lies over the scoreboard and hides what is below.
+  get covers() {
+    return this.playing?.covers === true;
+  }
+
   // Escape ends the moment and nothing else, such as the list of films below it.
   key = (event) => {
-    if (event.key !== "Escape") return;
+    const presses = this.playing.keys && (event.key === "Enter" || (event.key.length === 1 && ![event.ctrlKey, event.altKey, event.metaKey].includes(true)));
+    if (event.key !== "Escape" && !presses) return;
+    if (presses) event.preventDefault();
     event.stopPropagation();
     this.clear("escape");
   };

@@ -21,10 +21,10 @@ import {
   STATUS_COLORS,
   VISIT_COLORS,
 } from "./board.js";
-import { dartPoints, DEFAULTS, detectionRunning, KEYS, usable, visitThrows } from "./entities.js";
+import { dartPoints, DEFAULTS, deletedDart, detectionRunning, KEYS, usable, visitThrows, waitsFor } from "./entities.js";
 import { newGamePage, openPage } from "./page.js";
-import { BASE_CSS, EDIT_ICON, PAD_CSS, SUMMARY_CSS } from "./styles.js";
-import { recentVisits, visitBucket } from "./training.js";
+import { BASE_CSS, EDIT_ICON, PAD_CSS, SUMMARY_CSS, UNDO_CUE } from "./styles.js";
+import { hitLabel, recentVisits, visitBucket } from "./training.js";
 import { aimBeds, bullOffDart, deadDarts, deadWhy, gameView } from "./games.js";
 import { planButtons } from "./plans.js";
 import { livePanel } from "./game-panels.js";
@@ -99,11 +99,13 @@ const CSS = `${BASE_CSS}${PAD_CSS}
   .practice-route .note { font-weight: 700; }
   .practice-plan:not([hidden]) { margin-top: 8px; }
   .plan-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .plan-buttons + .plan-buttons { margin-top: 8px; }
   .plan-buttons button {
     min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-weight: 700;
     cursor: pointer; touch-action: manipulation;
     color: var(--ad-accent-text); border: 1px solid var(--ad-accent); background: none;
   }
+  .plan-buttons .go-on { color: #fff; background: var(--ad-accent-fill); }
   .practice-route .note:not(.won, .bust) { font-size: 11px; font-weight: 400; }
   .scoreboard { display: grid; gap: 4px; }
   .player-score {
@@ -180,11 +182,23 @@ ${SUMMARY_CSS}
   .slot.bull .segment, .slot.outer-bull .segment { color: color-mix(in srgb, #e5484d 80%, var(--primary-text-color)); }
   .slot.miss .segment { color: var(--secondary-text-color); }
   /* A dart that counted nothing in a Cricket game. */
-  .slot.dead .segment { color: var(--ad-muted-text); text-decoration: line-through 2px; }
+  .slot:is(.dead, .deleted) .segment { color: var(--ad-muted-text); text-decoration: line-through 2px; }
+  .slot.deleted { border: 1px dashed var(--divider-color); }
   .slot > span { display: block; }
   button.slot { width: 100%; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
   button.slot:focus-visible { outline: 3px solid var(--ad-accent); outline-offset: 2px; }
   .slot.picked { border-color: var(--ad-accent); box-shadow: inset 0 0 0 2px var(--ad-accent); }
+  /* A visit from which somebody deleted a dart goes on after the takeout: in the colours of the scoreboard's band. */
+  .open-visit {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; padding: 8px 12px; border-radius: 14px;
+    color: #1d1500; background: #ffb300;
+  }
+  .open-visit b { flex: 1 1 auto; font-size: 18px; font-weight: 800; }
+  .open-visit button {
+    min-height: 44px; padding: 0 16px; border: none; border-radius: 12px; font: inherit; font-weight: 800; color: #fff; background: #1d1500;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .open-visit button:focus-visible { outline: 3px solid var(--ad-accent); outline-offset: 2px; }
   /* The pad below the darts fits their column, however wide the card is. */
   .visit > .pad-area { margin-top: 2px; container-type: inline-size; }
   .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
@@ -288,6 +302,7 @@ export function liveCard(PadCard) {
           </div>
           ${c.show_practice ? practice + next : ""}
           <div class="slots"></div>
+          <div class="open-visit" role="status" hidden></div>
           <div class="pad-area appear" hidden></div>
           ${c.show_recent ? recent : ""}
         </div>`;
@@ -384,6 +399,7 @@ export function liveCard(PadCard) {
         aim: root.querySelector(".aim"),
         layout: root.querySelector(".layout"),
         slots: root.querySelector(".slots"),
+        open: root.querySelector(".open-visit"),
         pad: root.querySelector(".pad-area"),
         loupe: root.querySelector(".loupe"),
         since: root.querySelector(".since"),
@@ -398,6 +414,9 @@ export function liveCard(PadCard) {
         svg: root.querySelector("svg"),
       };
       this._initPad(this._el.slots, this._el.layout);
+      this._el.open.addEventListener("click", (event) => {
+        if (event.target.closest("button")) this._once("next_player");
+      });
       this._el.keypadToggle.addEventListener("click", () => this._toggleKeypad());
       this._el.controls?.addEventListener("click", (event) => this._onControl(event));
       this._el.newGame?.addEventListener("click", () => {
@@ -406,6 +425,7 @@ export function liveCard(PadCard) {
       this._el.practicePlan?.addEventListener("click", (event) => {
         const plan = event.target.closest("[data-plan]");
         if (plan) this._planAction(plan.dataset.plan);
+        else if (event.target.closest(".go-on")) this._playOn();
       });
       this._el.chips?.addEventListener("click", (event) => {
         const id = event.target.closest(".chip")?.dataset.entity;
@@ -492,6 +512,16 @@ export function liveCard(PadCard) {
     _slotHtml(dart, index, count, tappable, nothing = "") {
       const t = (key) => escapeHtml(this._t(key));
       const head = `<span class="index">${t("dart")} ${index + 1}</span>`;
+      const deleted = tappable && index === count ? deletedDart((name) => this._state(name))?.segment : null;
+      if (deleted) {
+        // One that somebody deleted keeps the place of the next dart, until that lands.
+        const bed = hitLabel(this._hass, deleted);
+        return (
+          `<button type="button" class="slot deleted tappable" data-pad="bring-back" data-focus="bring-back:"` +
+          ` aria-label="${escapeHtml(`${bed} – ${this._t("bring_back")}`)}">${head} <span class="segment">${escapeHtml(bed)}</span> ` +
+          `<span class="value">${t("bring_back_short")}</span>${UNDO_CUE}</button>`
+        );
+      }
       if (!dart) {
         const unknown = index < count;
         return (
@@ -529,9 +559,13 @@ export function liveCard(PadCard) {
       const pick = this._pick;
       const view = gameView((name) => this._state(name));
       const disabled = botAtBoard(view);
+      const open = this.preview ? null : this._openVisit(view);
+      el.open.hidden = !open;
+      const next = open && `<button type="button" data-focus="open-visit">${escapeHtml(open.next)}</button>`;
+      this._setHtml(el.open, open ? `<b>${escapeHtml(open.left)}</b> ${next}` : "");
       let pad = null;
       if (pick) {
-        pad = { dart: pick.dart, multiplier: pick.multiplier, disabled, ...base };
+        pad = this._pickPad(known, disabled, base);
       } else if (this._keypad() && !this.preview) {
         // The last visits can be undone while no dart of the next one is in.
         const undo = this._state("practice")?.attributes?.undo === true;
@@ -548,7 +582,9 @@ export function liveCard(PadCard) {
       if (!el.practice) return;
       el.practice.hidden = view.mode === "idle";
       // A board without the practice game has no new game screen.
-      if (el.newGame) el.newGame.hidden = view.mode !== "idle" || !usable(this._state("game"));
+      // It is there after a game as well, where only somebody starts the next one.
+      const next = view.mode === "idle" || waitsFor((name) => this._state(name)) === "game";
+      if (el.newGame) el.newGame.hidden = !next || !usable(this._state("game"));
       if (view.mode === "idle") return;
       const panel = livePanel({ ...view, summary: this._matchSummary(view) }, this._ui());
       el.practiceTitle.textContent = panel.title;
@@ -558,8 +594,14 @@ export function liveCard(PadCard) {
       this._setHtml(el.practiceRoute, panel.route);
       el.scoreboard.hidden = !panel.rows;
       this._setHtml(el.scoreboard, panel.rows);
-      el.practicePlan.hidden = !view.plan;
-      this._setHtml(el.practicePlan, view.plan ? planButtons(this._ui(), this._confirm) : "");
+      // The keypad has the button to go on with the game itself.
+      const waits = this._waitsForTap() && !this._keypad();
+      const goOn = waits
+        ? `<div class="plan-buttons"><button type="button" class="go-on" data-focus="go-on">${escapeHtml(this._t("go_on"))}</button></div>`
+        : "";
+      const buttons = goOn + (view.plan ? planButtons(this._ui(), this._confirm) : "");
+      el.practicePlan.hidden = !buttons;
+      this._setHtml(el.practicePlan, buttons);
     }
 
     _updateBoard(darts, view) {

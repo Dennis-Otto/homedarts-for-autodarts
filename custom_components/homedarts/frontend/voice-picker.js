@@ -19,6 +19,7 @@ import { profileNames } from "./players.js";
 import { ELEVENLABS, sharedVoices } from "./shared-voices.js";
 import { sign } from "./signs.js";
 import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, formatter, language, TEXT, translate, voiceLanguage, worth } from "./texts.js";
+import { VoiceHelper } from "./voice-helper.js";
 import { VoiceMic } from "./voice-mic.js";
 import { VoiceNames } from "./voice-names.js";
 import { VoiceSentences } from "./voice-sentences.js";
@@ -174,6 +175,7 @@ export function voiceElements(Base) {
       // The language of the caller, null for that of the page.
       this._language = null;
       this._people = new VoiceNames(this);
+      this._helper = new VoiceHelper(this);
       this._whole = new VoiceSentences(this);
       this._own = new VoiceMic(this);
       // The voice chosen before in which somebody has spoken themselves, and whether that comes
@@ -619,6 +621,10 @@ export function voiceElements(Base) {
       }
     }
 
+    _sayNames({ engine }) {
+      return this._helper.choose(engine);
+    }
+
     async _sentences({ act, pack }) {
       if (act === "toggle") await this._whole.toggle(pack);
       else await this._whole.keep();
@@ -857,7 +863,7 @@ export function voiceElements(Base) {
         return;
       }
       this._error = "";
-      this._used = await this._ask({ type: "homedarts/voice_pack_use", pack }, { dashboards: [], boards: [], automations: [], records: [] });
+      this._used = await this._ask({ type: "homedarts/voice_pack_use", pack }, { dashboards: [], boards: [], players: [], automations: [], records: [] });
       this._shares = null;
       this._askAbout(pack);
     }
@@ -912,6 +918,7 @@ export function voiceElements(Base) {
       if (!this._hass || !this.isConnected) return;
       this._late = this._pressed !== null;
       if (this._late) return;
+      this._helper.follow(voicePackName(this._data));
       const root = this.shadowRoot;
       const { dataset: { focus } = {}, selectionStart: from, selectionEnd: to } = root.activeElement ?? {};
       const kept = [...root.querySelectorAll("select, textarea"), ...[root.activeElement].filter((one) => one?.matches("[name=spoken]"))];
@@ -952,7 +959,7 @@ export function voiceElements(Base) {
       const recording = this._records();
       return `<fieldset><legend>${escapeHtml(this.label ?? "")}</legend>
         <p>${escapeHtml(this.helper ?? "")}</p>
-        ${this._voices(recording)}</fieldset>
+        ${this._voices(recording)}${this._packs?.length ? `<p>${escapeHtml(this._t("own_caller_where"))}</p>` : ""}</fieldset>
         ${this._gone()}${this._wentWrong()}${this._admin ? this._people.html() : ""} ${recording ? this._progress(recording) : this._better()} ${this._othersPart()}`;
     }
 
@@ -1031,7 +1038,7 @@ export function voiceElements(Base) {
       const follows = this._admin && budget ? this._follows(one.successor, budget.engine, `follows ${pack}`) : "";
       const box = open ? this._moreBox(one, goes) + (goes && this._asks === pack ? this._deleteBox(one) : "") : "";
       const along = this._asks === `own/${pack}` ? this._alongBox(one) : "";
-      return this._row(pack, pack, hint, pack === own, "_pack", speak + sentences + limit + complete + named + goesOn + more, note) + along + follows + shown + (speaks ? this._whole.html(one) : "") + names + box + spoken;
+      return this._row(pack, pack, hint, pack === own, "_pack", speak + sentences + limit + complete + named + goesOn + more, note) + (pack === own ? this._helper.html(one) : "") + along + follows + shown + (speaks ? this._whole.html(one) : "") + names + box + spoken;
     }
 
     // The last day of a voice that its provider switches off, the same day in every time zone.
@@ -1066,7 +1073,7 @@ export function voiceElements(Base) {
     }
 
     _deleteBox({ pack, size, recorded, own, aside, origin, voice_refused: gone, until }) {
-      const { dashboards, boards, again } = this._used;
+      const { dashboards, boards, players = [], again } = this._used;
       // Nothing records a voice again that its provider refuses.
       const records = gone ? [] : this._used.records;
       const automations = gone ? [...this._used.automations, ...this._used.records].sort() : this._used.automations;
@@ -1080,6 +1087,7 @@ export function voiceElements(Base) {
         aside && this._t("voice_delete_aside", { count: aside }),
         dashboards.length && this._t("voice_delete_dashboards", { names: dashboards.join(", ") }),
         boards.length && this._t("voice_delete_boards", { names: boards.join(", ") }),
+        players.length && this._t("voice_delete_players", { names: players.join(", ") }),
         automations.length && this._t("voice_delete_automations", { names: automations.join(", ") }),
         records.length && this._t(cost ? "voice_delete_records_cost" : "voice_delete_records", { ...cost, names: records.join(", ") }),
         anew,

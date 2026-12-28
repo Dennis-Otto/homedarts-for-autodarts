@@ -4,7 +4,7 @@
 
 import { escapeHtml, fill } from "./texts.js";
 import { boardSvg, fmt, NORM, numbersSvg, R } from "./board.js";
-import { UNDO_ICON } from "./styles.js";
+import { BIN_ICON, UNDO_ICON } from "./styles.js";
 import { avatarHtml } from "./entities.js";
 import { BOARD_NUMBERS, over, upScore } from "./games.js";
 
@@ -341,9 +341,11 @@ export function padHtml(pad, ui) {
       ? `<span class="up">${avatarHtml(pad.up.picture)}${escapeHtml(fill(t("next_name"), { name: pad.up.name }))}</span>`
       : confirm("next", pad.next ?? "next_player");
   const confirming = (action) => (pad.confirm === action ? " confirm" : "");
+  // A dart that was none goes with one tap, as it can come back.
   const actions = pad.dart
-    ? button("cancel", undefined, escapeHtml(t("pad_cancel")), ` class="secondary"`)
-    : (pad.next === null ? "" : button("next", undefined, next(), ` class="secondary${pad.full ? " go" : ""}${confirming("next")}"`)) +
+    ? (pad.deletable ? button("delete", undefined, `${BIN_ICON} ${escapeHtml(t("pad_delete"))}`, ` class="secondary"`) : "") +
+      button("cancel", undefined, escapeHtml(t("pad_cancel")), ` class="secondary"`)
+    : (pad.next === null ? "" : button("next", undefined, next(), ` class="secondary${pad.full || pad.waits ? " go" : ""}${confirming("next")}"`)) +
       (pad.undo === undefined
         ? ""
         : button(

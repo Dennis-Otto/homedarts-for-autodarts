@@ -26,6 +26,7 @@ from custom_components.homedarts.listeners import (
 )
 from custom_components.homedarts.speaker_sounds import sounds_of
 from custom_components.homedarts.speakers import Settings, speakers_of
+from custom_components.homedarts.voice_budget import books
 
 from .local_helpers import setup_local, until
 from .speaker_helpers import (
@@ -310,6 +311,19 @@ async def test_a_call_comes_without_a_name_that_takes_too_long(
     rest = {"file": f"{PACK}/yr_40.wav", "rest_after": 0}
     answer = await world.board.async_play([name, rest], [], start_by=900, language="en")
     assert (answer["played"], answer["said"]) == (True, [300, 600])
+    # What is nothing without the name goes with it, one after the other, and what follows is said.
+    goes = {**rest, "with": True}
+    answer = await world.board.async_play(
+        [name, goes, goes, rest], [], start_by=900, language="en"
+    )
+    assert (answer["played"], answer["said"]) == (True, [300, 300, 300, 600])
+    alex = {"file": f"{PACK}/alex.wav", "rest_after": 0}
+    answer = await world.board.async_play(
+        [alex, goes, rest], [], start_by=900, language="en"
+    )
+    assert answer["said"] == [500, 800, 1100]
+    only = await world.board.async_play([name, goes], [], start_by=900, language="en")
+    assert only == {"played": False, "why": "silent"}
     # Without a recording there is nothing to say meanwhile, and the screen may do it.
     late = await world.board.async_play([name], [], start_by=100, language="en")
     assert late == {"played": False, "why": "late"}
@@ -346,6 +360,50 @@ async def test_an_engine_that_hangs_holds_up_one_call_alone(hass, world):
         answers.set()
         await asyncio.sleep(0.2)
         assert await call("Ruben") == await call("Nora") == (True, True)
+
+
+async def test_the_voice_of_a_player_is_heard_beyond_the_limit_of_the_month(
+    hass, world, tmp_path
+):
+    """What a player throws comes from the files of a pack, which nobody pays for, while the
+    host has said all that he may."""
+    will = tmp_path / "media" / "homedarts" / "voices" / "will"
+    will.mkdir()
+    (will / "60.wav").write_bytes(tone_file(300))
+    choose(world, world.add("kitchen", PLAYS), engine="tts.cloud")
+    listens(world)
+    await books(hass).async_allow("tts.cloud", limit=5)
+
+    async def spent() -> float:
+        return (await books(hass).async_of("tts.cloud")).said
+
+    async def ends(*voice: dict) -> int | None:
+        """When the words are over, None where there are none; a silence comes before them."""
+        answer = await world.board.async_play(
+            [{"rest_after": 0, **part} for part in voice],
+            [],
+            start_by=3000,
+            language="en",
+            pack="show",
+        )
+        return answer.get("spoken")
+
+    paid = []
+
+    async def audio(_, source: str) -> tuple[str, bytes]:
+        paid.append(source)
+        return "wav", tone_file(200)
+
+    own = {"file": "/media/local/homedarts/voices/will/60.wav"}
+    with Engine("wav") as engine:
+        engine.supported_languages = ["en-GB"]
+        engine.module.async_get_media_source_audio = audio
+        hass.states.async_set("tts.cloud", "unknown")
+        assert await ends(own) == 600 and (len(paid), await spent()) == (0, 0)
+        assert await ends({"text": "Ruben"}) == 500 and await spent() == 5
+        assert await ends({"text": "Robin"}) is None
+        assert await ends(own) == 600
+        assert (len(paid), await spent()) == (1, 5)
 
 
 async def test_a_call_that_comes_too_late_is_none(hass, world, monkeypatch):
@@ -824,6 +882,84 @@ async def test_a_speaker_that_was_just_stopped_gets_a_second_try(hass, world, ca
     orders = [data["media_content_id"] for data in world.of("play_media")]
     assert len(orders) == 3 and orders[1] == orders[2] != orders[0]
     assert world.board.players[0].here and "leaves it alone" not in caplog.text
+
+
+async def test_one_hiccup_of_a_speaker_leaves_the_caller_there(hass, world, caplog):
+    """Otherwise the phone in somebody's hand would call for a minute, in the middle of a leg."""
+    choose(world, world.add("kitchen", STOPS))
+    told, _ = listens(world)
+    world.refuses = {"play_media"}
+    assert (await play(world, "180"))["played"] is True
+    await until(lambda: world.of("play_media"))
+    world.refuses = set()
+    # The call itself is heard as well.
+    await until(lambda: world.sounds)
+    orders = [data["media_content_id"] for data in world.of("play_media")]
+    assert len(orders) == 2 and orders[0] == orders[1]
+    assert (await play(world, "alex"))["played"] is True
+    await until(lambda: len(world.sounds) == 2)
+    assert told[-1]["on"] is True and "leaves it alone" not in caplog.text
+
+
+async def test_what_is_refused_late_is_not_said_again(hass, world, monkeypatch):
+    """The call may be over by then, or somebody has heard a part of it."""
+    monkeypatch.setattr(speakers, "_AT_ONCE", -1)
+    choose(world, world.add("kitchen", STOPS))
+    told, _ = listens(world)
+    world.refuses = {"play_media"}
+    await play(world, "180")
+    await until(lambda: told[-1]["on"] is False)
+    assert len(world.of("play_media")) == 1
+
+
+async def test_what_was_refused_is_not_said_after_the_next_call(hass, world):
+    """On a player that can't stop, nothing else would take it back."""
+    choose(world, world.add("kitchen", PLAYS))
+    told, _ = listens(world)
+    world.refuses = {"play_media"}
+    await play(world, "180")
+    await until(lambda: world.of("play_media"))
+    first = world.board.players[0].play
+    world.refuses = set()
+    await play(world, "alex")
+    await until(first.task.done)
+    await until(lambda: world.sounds)
+    orders = [data["media_content_id"] for data in world.of("play_media")]
+    assert len(orders) == 2 and orders[0] != orders[1]
+    assert told[-1]["on"] is True
+
+
+@pytest.mark.parametrize("features", [PLAYS, STOPS, ANNOUNCES])
+async def test_a_speaker_that_has_the_sound_and_complains_says_it_once(
+    hass, world, features
+):
+    async def complains(call):
+        await world._do(call)
+        raise HomeAssistantError("Something else")
+
+    hass.services.async_register("media_player", "play_media", complains)
+    choose(world, world.add("kitchen", features))
+    told, _ = listens(world)
+    await play(world, "180")
+    await until(lambda: told[-1]["on"] is False)
+    assert len(world.of("play_media")) == len(world.sounds) == 1
+
+
+@pytest.mark.parametrize("features", [PLAYS, STOPS, ANNOUNCES])
+async def test_what_was_refused_can_be_taken_back(hass, world, features):
+    """Also from a player that can't stop: nothing sounds there yet."""
+    choose(world, world.add("kitchen", features))
+    told, _ = listens(world)
+    world.refuses = {"play_media"}
+    await play(world, "180")
+    await until(lambda: world.of("play_media"))
+    refused = world.board.players[0].play
+    await until(lambda: not refused.ordered)
+    world.refuses = set()
+    assert await world.board.async_hush() is True
+    await until(refused.task.done)
+    assert len(world.of("play_media")) == 1 and world.sounds == []
+    assert told[-1]["on"] is True
 
 
 # -- what goes wrong ----------------------------------------------------------------

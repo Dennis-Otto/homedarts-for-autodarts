@@ -36,7 +36,7 @@ Another board with Bluetooth, such as the DARTSLIVE-200S, a Viper Vtooth or a bo
 
 1. Switch the board on. Home Assistant finds it on its own and offers it under **Settings → Devices & services → Discovered**; select **Add**. If you dismissed that offer, select the button above, or open **Settings → Devices & services → Add integration → HomeDarts for Autodarts**, choose **Dartboard over Bluetooth** and the board.
 2. Give the board a name, such as *Granboard* or *Pub*. A **Unicorn Smartboard** also asks for the **number beside the button**: the number of the ring next to the button of the board, 15 as it comes. Select **Submit**. The integration creates a device with this name and the make as its model, and the entities of the games, the training and the statistics, plus the diagnostic entity *Bluetooth connection*. A Granboard set up before version 2.7 keeps its *Granboard connection*.
-3. Create the dashboard: **Settings → Dashboards → Add dashboard → HomeDarts**. Its *Live* and *Scoreboard* views show the darts as they hit the board.
+3. Create the dashboard: **Settings → Dashboards → Add dashboard → HomeDarts**. If HomeDarts isn't offered there, [load the page again](troubleshooting.md#the-card-is-missing-or-outdated) first. Its *Live* and *Scoreboard* views show the darts as they hit the board.
 
 **The ring of a Unicorn Smartboard turns,** so that the beds wear evenly. The board counts its numbers as if the 15 were beside the button, so after you turn the ring, open **Settings → Devices & services → HomeDarts for Autodarts**, select **Configure** at the board, and choose the number that is beside the button now. Every dart counts in its number again.
 

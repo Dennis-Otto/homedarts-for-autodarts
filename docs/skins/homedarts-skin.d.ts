@@ -304,7 +304,7 @@ export interface Place {
 
 export interface Font {
   family: string;
-  /** `"rye.woff2"`, beside the skin: the Marketplace of Home Assistant brings no folders. The browser loads a font once a scene has text in it. */
+  /** `"rye.woff2"`, beside the skin and not on the internet: the Marketplace of Home Assistant brings no folders. The browser loads a font once a scene has text in it. */
   file: string;
   /** As in CSS. Default: `normal`. */
   weight?: string;
@@ -985,7 +985,7 @@ export interface Player extends Standing {
   bot: number | null;
   /** The bot as an opponent; `null` for a person. */
   rival: Rival | null;
-  /** The address of the picture of the person whom the player is linked to. */
+  /** The address of the player's photo, else of the picture of their person. Only this page can open it. */
   avatar: string | null;
   /** The little dart of the player, for the figures of your scenes. */
   dart: HeroDart;
@@ -2031,6 +2031,8 @@ export interface TrickEvent extends EventBase {
   timesAll: number;
   /** One in twenty comes in gold, never one that teases: larger, with a fanfare. */
   golden: boolean;
+  /** Only `moment` hears `true`: the page has a scene over the whole screen for it, which shows where you return `undefined`. */
+  scene: boolean;
   /**
    * From 0 up to 1, the same on every screen: `Math.floor(event.dice * versions)` chooses one of your versions. For the same
    * trick and player it goes on by a third to two thirds, so of three versions or more none comes twice in a row.

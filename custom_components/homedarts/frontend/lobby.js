@@ -7,6 +7,7 @@ import { hasOwn, lastOf } from "./older-browsers.js";
 import { documentation, escapeHtml, fill, TEXT } from "./texts.js";
 import { avatarHtml, cleanName, finite, LOBBY_LIMITS, named, nameKey } from "./entities.js";
 import { cueHtml } from "./styles.js";
+import { endWords } from "./game-menu.js";
 import { BOT_MOODS, botChange, botChoice, botPickerHtml, botRowHtml, botStart, closestLevel, lineupKey } from "./bot-picker.js";
 import { botTitle, gameGroup, hatHtml } from "./games.js";
 import { evenTeams, longestWaiting, meanOf, nextPartners, shuffled } from "./lineup.js";
@@ -500,6 +501,10 @@ export function rematchHtml(choice, ui, starting = false) {
   );
 }
 
+// The same button where the game waits for a tap to go on.
+export const goOnHtml = ({ t }) =>
+  `<button type="button" class="rematch" data-lobby="go_on" data-focus="go_on"><span class="rematch-name">${escapeHtml(t("go_on"))}</span></button>`;
+
 // The seats of the players in a match: players beyond them sit out.
 export const seatsFor = (choice) => gameRules(choice.game).maxPlayers;
 
@@ -671,15 +676,7 @@ function lobbyNowHtml(choice, ui, button, text) {
     button(
       "end",
       undefined,
-      text(
-        ui.confirm === "end"
-          ? now.tournament
-            ? "confirm_tournament"
-            : "confirm_end"
-          : now.tournament
-            ? "tournament_stop"
-            : "lobby_end"
-      ),
+      text(endWords(now.tournament, ui.confirm === "end")),
       ` class="secondary${ui.confirm === "end" ? " confirm" : ""}"`
     ) +
     `</div>${opened[choice.now] ? `<div class="now-opened">${opened[choice.now]}</div>` : ""}</div>`

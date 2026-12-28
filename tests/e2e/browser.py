@@ -1551,9 +1551,8 @@ def lobby(browser: Browser) -> None:
     before = who.text_content() or ""
     check(before.endswith(" (Bot)"), f"The name of the bot is {before!r}")
     page.locator(f"{card} .bot-die").click()
-    page.locator(f"{card} .lobby-player.bot", has_text=before).wait_for(
-        state="detached", timeout=15000
-    )
+    # The whole name: "Bella (Bot)" has "Ella (Bot)" in it.
+    expect(who).not_to_have_text(before, timeout=15000)
     rolled = who.text_content()
     page.locator(f"{card} .lobby .start").click()
     page.wait_for_function(
@@ -1634,8 +1633,11 @@ def lobby(browser: Browser) -> None:
     nick.click()
     dialog.locator("[data-birthday='today']").uncheck(timeout=15000)
     page.locator(f"{card} .lobby-player .hat").wait_for(state="detached", timeout=15000)
+    # The dialog stays for whatever else is in it, until "Done".
     dialog.locator("[data-nick='none']").click()
     page.locator(f"{card} .lobby-player .nick.none").first.wait_for(timeout=15000)
+    dialog.locator("[type='submit']").click()
+    dialog.wait_for(state="detached", timeout=15000)
     page.locator(f"{card} [data-lobby='close']").click()
     page.locator(f"{card} .lobby-cta").wait_for(timeout=15000)
 
@@ -3023,7 +3025,7 @@ def touch_screen(
         fits(f"four players with long names in {game}", targets=False)
         control({"status": "Throw", "event": "Takeout finished", "throws": []})
         if game == "501":
-            # One of them has to go home: two taps, and the others play on.
+            # One of them stops playing: two taps, and the others play on.
             page.locator(f"{card} .lobby-toggle").tap()
             page.locator(f"{card} [data-lobby='now'][data-value='leave']").tap()
             fits("the question who goes home", high=False)
@@ -5989,7 +5991,19 @@ def sound_and_show(browser: Browser) -> None:
     expect(levels).to_have_count(1, timeout=15000)
     expect(levels).to_have_attribute("data-level", "nice")
     tap("back")
+    # Ragebait is closed while children play, and otherwise it asks before it begins.
+    ragebait = host.locator("[data-key='mood ragebait']")
+    expect(ragebait).to_be_disabled()
     tap("mood usual")
+    tap("mood ragebait")
+    fits("ragebait")
+    tap("ragebait no")
+    expect(ragebait).to_have_attribute("aria-pressed", "false")
+    tap("mood ragebait")
+    tap("ragebait yes")
+    expect(ragebait).to_have_attribute("aria-pressed", "true")
+    tap("mood usual")
+    expect(ragebait).to_have_attribute("aria-pressed", "false")
     # This dashboard has no surprises, and a mood brings none where nobody wants them.
     tap("open effects")
     tap("tricks rare")
@@ -6019,6 +6033,14 @@ def sound_and_show(browser: Browser) -> None:
     )
     tap("back")
     tap("open look")
+    # Large details reach the tablet at once, and only there and here.
+    tap("where true")
+    tap("details large")
+    follows("details", "large")
+    large = "homedarts-scoreboard-card .scoreboard.large-details"
+    expect(tablet.locator(large)).to_have_count(1)
+    tap("details normal")
+    expect(tablet.locator(large)).to_have_count(0)
     # What a look lets somebody set stands below it, for all screens or for one.
     tap("skin neon")
     expect(host.locator("[data-setting]")).to_have_count(5)
@@ -6059,6 +6081,7 @@ def sound_and_show(browser: Browser) -> None:
     tap("reset")
     follows("tricks", usual["tricks"])
     follows("moments", usual["moments"])
+    follows("details", usual["details"])
     follows("skin_neon", None)
     phone.keyboard.press("Escape")
     expect(host).to_have_count(0)
@@ -6501,16 +6524,19 @@ def strategy_editor(browser: Browser) -> None:
     settings.locator("input[name=often][value=always]").check(force=True)
     drawn.wait_for_element_state("hidden")
     expect(often).to_have_attribute("value", "always")
-    settings.locator("input[name=cheek][value=unfiltered]").check(force=True)
-    settings.locator("[data-sure=no]").click()
-    expect(settings.locator("input[name=cheek]:checked")).to_have_value("nice")
+    # Both of the hardest levels ask first.
+    for level, question in (("unfiltered", "gets rude"), ("ragebait", "For adults")):
+        settings.locator(f"input[name=cheek][value={level}]").check(force=True)
+        expect(settings.get_by_role("alert")).to_contain_text(question)
+        settings.locator("[data-sure=no]").click()
+        expect(settings.locator("input[name=cheek]:checked")).to_have_value("nice")
     # Those that he says alone; the dialogues with the second commentator have a list of their own.
     alone = settings.locator("#sayings")
     alone.locator("summary").click()
     listed = alone.locator("li").count()
     check(listed > 100, f"The list has {listed} sayings")
     # Only what may be said here stands there in words, and how much more there would be.
-    expect(alone.locator("p")).to_have_text(re.compile("Cheeky, No filter$"))
+    expect(alone.locator("p")).to_have_text(re.compile("Cheeky, No filter, Ragebait$"))
     check(settings.locator("li small").count() == 0, "The list has more than nice ones")
     # The answer of the board draws all of it anew, also below a scroll of this step.
     drawn = settings.locator("fieldset").element_handle()
@@ -7391,14 +7417,19 @@ def keep_trace(browser: Browser, step: str, timeline: Timeline) -> None:
 
 # A dartboard without Autodarts beside the demo board, on a dashboard of its own.
 MANUAL_DASHBOARD = "homedarts-manual"
-ADD_MANUAL_BOARD = """
-async (name) => {
+# As a tap in Home Assistant goes there, within the page, unlike page.goto.
+WITHIN_THE_PAGE = """
+(path) => {
+  history.pushState(null, '', path);
+  window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
+  window.sameAsBefore = true;
+}
+"""
+BOARD_NAMED = """
+async (title) => {
   const hass = document.querySelector('home-assistant').hass;
-  const flow = (path, data) => hass.callApi('POST', `config/config_entries/flow${path}`, data);
-  const menu = await flow('', { handler: 'homedarts' });
-  const form = await flow(`/${menu.flow_id}`, { next_step_id: 'manual' });
-  const done = await flow(`/${form.flow_id}`, { name });
-  return done.result.entry_id;
+  const entries = await hass.callWS({ type: 'config_entries/get', domain: 'homedarts' });
+  return entries.find((entry) => entry.title === title)?.entry_id ?? null;
 }
 """
 MANUAL_DEVICE = """
@@ -7494,15 +7525,56 @@ def what_a_visit_is_worth(page: Page, entry: str) -> None:
     says("Visit 4 marks", "3 marks", "1 mark", "No marks")
 
 
+def set_up_by_hand(page: Page, name: str) -> str:
+    """The setup of a dartboard without Autodarts, tap by tap, and the link at its end:
+    it loads the page anew. A page that was open before the first board has no module of
+    HomeDarts, so "Add dashboard" doesn't offer it there, and its dashboard says "Timeout
+    waiting for strategy element" in the sidebar."""
+    # Home Assistant looks up the pictures of other integrations on the internet, which this
+    # one doesn't reach: they would keep every connection of the browser waiting, and the
+    # words of the last dialog with them.
+    page.route(
+        re.compile(r"/api/brands/(?!.*homedarts)"),
+        lambda route: route.fulfill(
+            content_type="image/svg+xml",
+            body='<svg xmlns="http://www.w3.org/2000/svg"/>',
+        ),
+    )
+    page.goto(f"{HA}/homedarts-demo/board")
+    page.wait_for_function(CARDS_DRAWN, timeout=30000)
+    page.evaluate(
+        WITHIN_THE_PAGE, "/config/integrations/dashboard/add?domain=homedarts"
+    )
+    # It asks first whether to set up HomeDarts, as the link came from outside.
+    page.get_by_role("button", name=re.compile("^(Yes|OK)$")).first.click()
+    # A row of the menu has another name in Home Assistant 2026.8.
+    page.locator(
+        "ha-list-item-button, ha-list-item", has_text="You enter every dart yourself"
+    ).click()
+    field = page.get_by_role("textbox", name="Name")
+    field.fill(name)
+    page.get_by_role("button", name="Submit").click()
+    link = page.get_by_role("link", name="Settings → Dashboards")
+    link.wait_for(timeout=30000)
+    entry = page.evaluate(BOARD_NAMED, name)
+    link.click()
+    page.wait_for_function(
+        """() => !window.sameAsBefore && location.pathname === '/config/lovelace/dashboards'
+          && document.querySelector('home-assistant')?.hass?.connected""",
+        timeout=30000,
+    )
+    page.get_by_role("button", name="Add dashboard").first.click()
+    page.locator("dashboard-card", has_text="HomeDarts").wait_for(timeout=15000)
+    return entry
+
+
 def manual_board(browser: Browser) -> None:
     """A dartboard without Autodarts: set up from the menu, its darts entered with
     taps on the keypad of the live card and the scoreboard, its status card with
     nothing to show, and every view on every screen size; removed again after."""
     page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 1000})
     page.add_init_script(CAPTURE_ERRORS)
-    page.goto(f"{HA}/homedarts-demo/board")
-    page.wait_for_function(CARDS_DRAWN, timeout=30000)
-    entry = page.evaluate(ADD_MANUAL_BOARD, "Garage")
+    entry = set_up_by_hand(page, "Garage")
     page.wait_for_function(f"() => ({MANUAL_DEVICE})('{entry}')", timeout=30000)
     device = page.evaluate(MANUAL_DEVICE, entry)
     try:
@@ -7914,7 +7986,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step(
             "scoreboard editor",
             1,
-            lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 13),
+            lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 14),
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
         Step("a theme of the dashboard", 1, lambda: dashboard_theme(browser)),

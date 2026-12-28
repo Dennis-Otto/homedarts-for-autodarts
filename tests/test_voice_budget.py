@@ -5,7 +5,8 @@ import asyncio
 import json
 import random
 import shutil
-from contextlib import suppress
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -20,17 +21,23 @@ from homeassistant.helpers.storage import Store
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.homedarts import engines, voice_recorder, voices
+from custom_components.homedarts import (
+    engines,
+    pack_recording,
+    voice_recorder,
+    voices,
+)
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.deleted_packs import async_delete_pack, async_pack_use
 from custom_components.homedarts.moods import Mood
-from custom_components.homedarts.pack_calls import Call
+from custom_components.homedarts.pack_calls import Call, is_ragebait, pack_calls
 from custom_components.homedarts.pack_files import MARK, Voice
 from custom_components.homedarts.pack_recording import (
     Performer,
     async_complete_voice_pack,
 )
 from custom_components.homedarts.pack_use import RECORDS
+from custom_components.homedarts.sayings import RAGEBAIT
 from custom_components.homedarts.voice_budget import (
     BOOKS,
     STANDARD,
@@ -59,7 +66,7 @@ from .test_elevenlabs import (  # noqa: F401
     seconds,
 )
 from .test_elevenlabs_make import Maker
-from .test_pack_recording import SOUNDS, few  # noqa: F401
+from .test_pack_recording import FEW, SOUNDS, few  # noqa: F401
 from .test_voice_recorder import (
     ask,
     board,  # noqa: F401
@@ -224,7 +231,7 @@ async def test_the_account_tells_later_which_month_it_is(hass, hass_storage, fre
         await book.async_pay("tts.a", 6, Why.TAP, turns=turn)
     await book.async_pay("tts.a", 5, Why.TAP, turns=turn)
     now = await book.async_of("tts.a")
-    assert (now.spent, now.until, now.before) == (100, turn, 0)
+    assert (now.spent, now.until, now.ended) == (100, turn, [])
 
 
 @pytest.mark.parametrize(
@@ -359,6 +366,102 @@ async def test_an_account_that_is_silent_confirms_no_clock(hass, hass_storage, f
     assert await books_of(hass, turn) == (121, 90, turn)
 
 
+@pytest.mark.freeze_time("2026-12-20 12:00:00+00:00")
+async def test_a_month_goes_on_once_the_clock_that_ended_it_is_right_again(
+    hass, hass_storage, freezer
+):
+    """It was weeks ahead while the account was silent, and the account stays silent."""
+    turn = when("2027-01-10 08:00")
+
+    async def pay(characters: int, turns: float | None = None) -> None:
+        await books(hass).async_pay("tts.a", characters, Why.TAP, turns=turns)
+
+    async def full(turns: float | None = None) -> bool:
+        with pytest.raises(NoRoomError):
+            await pay(1, turns)
+        return True
+
+    await books(hass).async_allow("tts.a", limit=100)
+    await pay(70, turn)
+    freezer.move_to("2027-01-24 12:00:00+00:00")
+    await pay(10)
+    freezer.move_to("2026-12-20 12:05:00+00:00")
+    assert (await books(hass).async_of("tts.a")).said == 80
+    await pay(20)
+    assert await full()
+    # Also after a restart, and by the account itself.
+    restart(hass)
+    assert await full()
+    assert (await books(hass).async_of("tts.a", turn, sure=True)).spent == 100
+    # Until the month is over for sure, and what was said since then counts in the next one.
+    freezer.move_to("2027-01-11 07:59:00+00:00")
+    assert await full()
+    freezer.move_to("2027-01-11 08:00:00+00:00")
+    await pay(70)
+    assert await full(when("2027-02-10 08:00"))
+
+
+@pytest.mark.parametrize("told", [True, False], ids=["silent", "never tells"])
+@pytest.mark.parametrize("jumps", [[40], [40, 80], [80, 40, 120], [500], [500, 540]])
+@pytest.mark.freeze_time("2026-12-20 12:00:00+00:00")
+async def test_a_clock_that_is_ahead_again_and_again_opens_no_month(
+    hass, hass_storage, freezer, told, jumps
+):
+    """However often it was ahead, and whether the account has ever told its month: what was
+    said counts until the month is over, and closes none for good."""
+    turn, now = when("2027-01-10 08:00"), dt_util.utcnow()
+
+    async def pay(characters: int, turns: float | None = None) -> None:
+        await books(hass).async_pay("tts.a", characters, Why.TAP, turns=turns)
+
+    await books(hass).async_allow("tts.a", limit=100)
+    await pay(80, turn if told else None)
+    for days in jumps:
+        freezer.move_to(now + timedelta(days=days))
+        await pay(2)
+    freezer.move_to(now)
+    left = 20 - 2 * len(jumps)
+    for _ in range(2):
+        with pytest.raises(NoRoomError):
+            await pay(left + 1)
+        restart(hass)
+    if told:
+        assert (await books(hass).async_of("tts.a", turn)).spent == 100 - left
+    await pay(left)
+    # At most as long as it was ahead, and never for more than two months where it was years.
+    freezer.move_to(now + timedelta(days=min(max(jumps), 62) + 62))
+    await pay(80)
+
+
+@pytest.mark.freeze_time("2026-12-20 12:00:00+00:00")
+async def test_months_that_are_over_dont_count_again(hass, hass_storage, freezer):
+    """An account that is silent for months, with a clock that is right: each month has its
+    limit, and once the account tells again, only the month counts that its own began in."""
+    book = books(hass)
+    await book.async_allow("tts.a", limit=100)
+    for month in range(1, 13):
+        freezer.move_to(f"2027-{month:02}-15 12:00:00+00:00")
+        await book.async_pay("tts.a", 90, Why.TAP)
+        assert (await book.async_of("tts.a")).said == 90
+    freezer.move_to("2028-01-02 12:00:00+00:00")
+    await book.async_pay("tts.a", 5, Why.TAP)
+    assert len((await book.async_of("tts.a")).ended) == 12
+    now = await book.async_of("tts.a", when("2028-01-20 08:00"))
+    assert (now.spent, now.ended) == (95, [])
+
+
+@pytest.mark.freeze_time("2027-02-02 12:00:00+00:00")
+async def test_the_month_before_that_an_earlier_release_kept_counts_as_well(
+    hass, hass_storage
+):
+    kept = {"limit": 100, "spent": 5, "until": when("2027-03-01 08:00"), "before": 90}
+    data = {"tts.a": kept | {"upto": when("2027-03-04 08:00")}}
+    hass_storage[STORAGE_KEY] = {"version": 1, "key": STORAGE_KEY, "data": data}
+    book = books(hass)
+    assert (await book.async_of("tts.a")).said == 5
+    assert (await book.async_of("tts.a", when("2027-02-27 08:00"))).spent == 95
+
+
 @pytest.mark.freeze_time("2036-02-10 12:00:00+00:00")
 async def test_a_clock_that_was_far_ahead_closes_no_month_for_good(
     hass, hass_storage, freezer
@@ -464,6 +567,8 @@ async def test_a_sentence_of_the_last_month_changes_nothing_in_this_one(
         ({"limit": -1, "spent": 0, "until": 0}, None),
         ({"limit": 1.5, "spent": 0, "until": 0}, None),
         ({"limit": 90, "spent": 0, "until": 0, "names": 1, "grows": "yes"}, 90),
+        ({"limit": 90, "spent": 0, "until": 0, "ended": [{"said": "much"}]}, 0),
+        ({"limit": 90, "spent": 0, "until": 0, "before": -1}, 0),
     ],
 )
 async def test_numbers_that_nobody_can_count_with_allow_nothing(
@@ -1236,6 +1341,53 @@ async def test_a_recording_across_the_turn_counts_each_sentence_in_its_month(
     assert await spent(hass) == months[1]
 
 
+async def test_nobody_pays_for_ragebait_without_a_tap(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """Neither the mood nor the level begins it, also where a voice may grow by itself. Once
+    somebody has said yes to it, the rest comes as any other call does."""
+
+    def some_calls(*args, **how) -> list[Call]:
+        """Those that every test here has, and what is said of a poor visit."""
+        poor = ("say_de_low_", "say_de_rage_low_", "say_de_rage_any_")
+        return [
+            call
+            for call in pack_calls(*args, **how)
+            if call.file in FEW or call.file.startswith(poor)
+        ]
+
+    def mean() -> int:
+        return sum(map(is_ragebait, words(board.folder / PACK)))
+
+    socket, local = await hass_ws_client(hass), board.local
+    much = 200_000
+    with patch.object(pack_recording, "pack_calls", some_calls):
+        await record(hass, socket, voice=VOICE, budget=allows(much, grows=True))
+        before = said(client)
+        await local.async_set_household(mood=RAGEBAIT)
+        await spoken(hass)
+        assert (said(client), mean()) == (before, 0)
+        await local.async_set_household(mood="usual")
+        # What any louder level brings comes by itself, and nothing of Ragebait.
+        await local.async_set_sayings(cheek=RAGEBAIT)
+        await spoken(hass)
+        assert said(client) > before and mean() == 0
+        # The limit ends what somebody has tapped for, and the rest follows with another.
+        change = {"language": "de", "pack": PACK, "budget": allows(said(client) + 400)}
+        assert (await ask(socket, "voice_budget", **change))["success"] is True
+        await record(hass, socket, pack=PACK)
+        some = mean()
+        assert some > 5
+        change["budget"] = allows(much, grows=True)
+        assert (await ask(socket, "voice_budget", **change))["success"] is True
+        await voice_recorder.async_keep_packs(hass)
+        await spoken(hass)
+        assert mean() > 5 * some
+
+
 @pytest.mark.parametrize("off", [-120, 0, 120])
 @pytest.mark.freeze_time("2027-01-01 07:50:00+00:00")
 async def test_the_month_may_turn_within_the_minute_of_a_look(
@@ -1547,8 +1699,9 @@ class Bill:
         if self.little:
             client.account.character_limit = 4 * SOME
             client.account.character_count = 0
-        # Two voices of the library may cost more, of which Home Assistant knows one.
-        self.rates = {"b1": chance.choice([1, 2]), "a1": chance.choice([1, 3])}
+        # Two voices of the library may cost more, of which Home Assistant knows one. What
+        # invents one has no name yet.
+        self.rates = {"b1": chance.choice([1, 2]), "a1": chance.choice([1, 3]), "": 1}
         client.entry.runtime_data.voices = [self.voice("b1")]
         client.voices = SimpleNamespace(get=self.asked_for)
         self.heard = 0
@@ -1557,26 +1710,116 @@ class Bill:
         # A day that every month has: none of an account is longer than 31 days.
         self.turn, self.month = datetime(2026, 12, 28, 12, tzinfo=UTC), 0
         self.silent = True
-        # How far the clock of Home Assistant is off.
+        # How far the clock of Home Assistant is off, and whether a sentence was counted
+        # while that was so and the account had said nothing.
         self.wrong = 0.0
+        self.guessed = False
         self.limit = 0
         self.sums: dict[object, float] = {}
         self.costs: dict[str, float | None] = {}
-        # Whether a sentence is being counted, in which month and moment that was, and the
-        # limit then.
-        self.pays: ContextVar[bool] = ContextVar("pays", default=False)
+        # Who asks the account right now, and who is about to count a sentence.
+        self.looking: list[Purse] = []
+        self.paying: list[Purse] = []
+        # Who counts a sentence, in which month and moment that was, and the limit then.
+        self.pays: ContextVar[Purse | None] = ContextVar("pays", default=None)
         self.counted: ContextVar[tuple[object, float]] = ContextVar("counted")
         self.paid: ContextVar[tuple[object, float, float]] = ContextVar("paid")
         self.newest: tuple[int, int] = (0, 0)
+        # What happened up to the first month that has cost too much.
+        self.diary: list[str] = []
+        self.invented = 0
         client.text_to_speech.convert = self.hears
         client.text_to_voice = Maker(self.makes)
         client.heads = self.heads
         engine.module.async_get_media_source_audio = self.hears_action
         self.account()
 
+    def note(self, what: str) -> None:
+        """A line of the diary, with the clock of Home Assistant and how far it is off."""
+        if not self.over:
+            off = f" ({self.wrong / 86_400:+.0f} days)" if self.wrong else ""
+            silent = ", silent" if self.silent else ""
+            clock = f"{dt_util.utcnow():%Y-%m-%d %H:%M:%S}{off}"
+            self.diary.append(f"{clock}, month {self.month}{silent}: {what}")
+
+    def story(self) -> str:
+        """The end of the diary, for whoever has to find out how that could happen."""
+        return "\n".join(["What happened before:", *self.diary[-80:]])
+
+    @contextmanager
+    def watched(self) -> Iterator[None]:
+        """See every question to the account, every sentence that is counted, and every
+        limit that somebody sets."""
+        look, pay = Purse._known, Purse.async_pay
+        allow, keep = Books.async_allow, Books._keep
+
+        async def looks(purse: Purse) -> Terms:
+            self.looking.append(purse)
+            try:
+                return await look(purse)
+            finally:
+                self.looking.remove(purse)
+
+        async def pays(purse: Purse, *args):
+            self.paying.append(purse)
+            self.pays.set(purse)
+            try:
+                receipt = await pay(purse, *args)
+            finally:
+                self.pays.set(None)
+                if purse in self.paying:
+                    self.paying.remove(purse)
+            self.paid.set((*self.counted.get(), self.limit))
+            return receipt
+
+        async def kept(book: Books, key: str, now: Allowance) -> None:
+            if purse := self.pays.get():
+                # The clock may jump while the disk is busy.
+                self.counted.set((self.of_now(), self.now))
+                self.paying.remove(purse)
+                told = purse._terms.turns is not None
+                self.guessed |= self.known and bool(self.wrong) and not told
+                until = f"{dt_util.utc_from_timestamp(now.until):%Y-%m-%d %H:%M}"
+                self.note(
+                    f"counted, {now.spent:g} of {now.limit} until {until}, "
+                    f"{sum(one.said for one in now.ended):g} before, {now.late:g} late, "
+                    f"{'told' if told else 'by the clock'}"
+                )
+            await keep(book, key, now)
+
+        async def allowed(book: Books, which: str, **changes) -> None:
+            await allow(book, which, **changes)
+            self.limit = changes.get("limit", self.limit)
+            self.note(f"allowed {changes}")
+
+        with (
+            patch.object(Purse, "_known", looks),
+            patch.object(Purse, "async_pay", pays),
+            patch.object(Books, "_keep", kept),
+            patch.object(Books, "async_allow", allowed),
+        ):
+            yield
+
+    @property
+    def known(self) -> bool:
+        """Whether the month is that of the account, which it tells."""
+        return self.tells or self.little
+
+    def sure(self) -> bool:
+        """Whether the clock may go wrong: nobody asks the account right now, whose answer
+        a jump would cut off, or is about to count a sentence without one."""
+        counts = all(purse._terms.turns is not None for purse in self.paying)
+        return not self.known or (counts and not self.looking)
+
+    async def jumps(self, time: float, wrong: float, freezer) -> None:
+        """The clock goes on by some time, and is `wrong` then."""
+        if wrong:
+            await until(self.sure)
+        self.passes(time, wrong, freezer)
+
     def account(self) -> None:
         """What the account tells. It is silent at times, but not twice in a row and not
-        while the clock is wrong: then nobody could know."""
+        while the clock is wrong: then nobody could know, see `sure`."""
         self.client.account.next_character_count_reset_unix = int(self.turn.timestamp())
         quiet = not (self.silent or self.wrong) and self.chance.random() < 0.2
         self.silent = not self.little and (not self.tells or quiet)
@@ -1608,11 +1851,12 @@ class Bill:
             has.character_count += self.chance.randrange(max(1, left - 100))
         self.account()
         freezer.move_to(datetime.fromtimestamp(self.now + wrong, UTC))
+        self.note(f"the clock went on by {time:g} seconds")
 
     def of_now(self) -> object:
         """The month of a sentence: that of the account, or by the clock of Home Assistant,
         in which no month comes back."""
-        if self.tells or self.little:
+        if self.known:
             return self.month
         local = dt_util.now()
         self.newest = max(self.newest, (local.year, local.month))
@@ -1626,7 +1870,7 @@ class Bill:
             raise ApiError(429 if fails == "busy" else 400)
         cost = 0 if fails == "free" else len(text) * self.rates[voice]
         month, at, limit = self.paid.get()
-        if (self.tells or self.little) and self.now - at <= MINUTE:
+        if self.known and self.now - at <= MINUTE:
             # The account counts it once it hears it, which may be after the turn. No sentence
             # is on its way for longer: that is only the clock of this test, which jumps.
             month = self.month
@@ -1634,6 +1878,7 @@ class Bill:
         self.heard += 1
         self.client.account.character_count += cost
         used = self.client.account.character_count
+        self.note(f"billed {cost} in {month}, {self.sums[month]:g} of {limit} so far")
         if used > self.client.account.character_limit:
             self.over.append((month, used, "more than the account had"))
         # An error in here would only be one more of the engine.
@@ -1650,7 +1895,8 @@ class Bill:
         yield b"ID3 " + how["text"].encode()
 
     async def makes(self, text: str) -> dict[str, str]:
-        await self.bills(text)
+        await self.bills("", text)
+        self.invented += 1
         return self.heads(text)
 
     async def hears_action(self, hass, media_id: str) -> tuple[str, bytes]:
@@ -1661,6 +1907,65 @@ class Bill:
     def heads(self, text: str) -> dict[str, str]:
         tells = self.chance.random() < 0.8
         return {"character-cost": str(self.costs[text])} if tells else {}
+
+
+async def test_the_bill_knows_what_an_invention_costs(
+    hass,
+    hass_storage,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+    engine,  # noqa: F811
+):
+    """The test below would miss an overspending there if every try ended before the bill."""
+    bill = Bill(client, engine, random.Random(0), "account")
+    page = await hass_ws_client(hass)
+    asked = {"language": "de", "engine": ELEVEN, "spoken": "de", "words": "Laut"}
+    with bill.watched():
+        for _ in range(5):
+            await ask(page, "invent_voice", limit=5 * SOME, **asked)
+    each = len(client.text_to_voice.asked[0]["text"])
+    assert bill.invented and bill.sums[0] >= bill.invented * each > 0
+
+
+@pytest.mark.freeze_time("2026-12-20 12:00:00+00:00")
+@pytest.mark.parametrize("busy", ["account", "disk"])
+async def test_no_sentence_is_counted_by_a_clock_that_nobody_can_know(
+    hass,
+    hass_storage,
+    client,  # noqa: F811
+    engine,  # noqa: F811
+    freezer,
+    busy,
+):
+    """The clock of the test below waits for a sentence that the account says nothing about,
+    also where a busy machine takes long to count it: a wrong one would open a new month."""
+    bill = Bill(client, engine, random.Random(0), "account")
+    terms, slow = [Terms(turns=bill.turn.timestamp())], asyncio.Lock()
+
+    async def look() -> Terms:
+        async with slow:
+            return terms[-1]
+
+    with bill.watched():
+        await books(hass).async_allow("tts.a", limit=100)
+        purse = Purse(hass, "tts.a", look)
+        await purse.async_pay("x" * 80, Why.TAP)
+        # A minute later, it asks again, and gets no answer.
+        terms.append(Terms())
+        bill.passes(61, 0, freezer)
+        if busy == "disk":
+            await purse.async_pay("x", Why.TAP)
+        async with slow if busy == "account" else books(hass)._lock:
+            last = hass.async_create_task(purse.async_pay("x" * 30, Why.TAP))
+            await until(lambda: bill.looking if busy == "account" else bill.paying)
+            jump = hass.async_create_task(bill.jumps(5, 35 * 86_400, freezer))
+            await asyncio.sleep(0)
+            assert not bill.wrong
+        with pytest.raises(NoRoomError):
+            await last
+        await jump
+    assert bill.wrong and not bill.guessed
 
 
 @pytest.mark.freeze_time("2026-12-20 12:00:00+00:00")
@@ -1682,27 +1987,6 @@ async def test_whatever_happens_the_bill_stays_within_the_limit(
     allowed."""
     chance = random.Random(seed)
     bill = Bill(client, engine, chance, tells)
-    pay, allow, keep = Books.async_pay, Books.async_allow, Books._keep
-
-    async def kept(self, *args):
-        if bill.pays.get():
-            # The clock may jump while the disk is busy.
-            bill.counted.set((bill.of_now(), bill.now))
-        await keep(self, *args)
-
-    async def paid(self, *args, **how):
-        bill.pays.set(True)
-        try:
-            receipt = await pay(self, *args, **how)
-        finally:
-            bill.pays.set(False)
-        bill.paid.set((*bill.counted.get(), bill.limit))
-        return receipt
-
-    async def allowed(self, which, **changes):
-        await allow(self, which, **changes)
-        bill.limit = changes.get("limit", bill.limit)
-
     pages = [await hass_ws_client(hass), await hass_ws_client(hass)]
     speakers = [VOICE, VOICE | {"voice": "a1", "name": "Anna"}]
     actions: list[asyncio.Task] = []
@@ -1750,7 +2034,7 @@ async def test_whatever_happens_the_bill_stays_within_the_limit(
         wrong = chance.choice([0, 0, -40, -3, 2, 35]) * 86_400
         # Often within the minute in which nobody asks the account again.
         times = [5, 40, 661, 86_461, 777_661]
-        bill.passes(chance.choice(times), wrong, freezer)
+        await bill.jumps(chance.choice(times), wrong, freezer)
 
     async def turn() -> None:
         """Two recordings right across the turn of the account's month."""
@@ -1777,6 +2061,7 @@ async def test_whatever_happens_the_bill_stays_within_the_limit(
                 task.cancel()
             await asyncio.gather(*running, return_exceptions=True)
         restart(hass)
+        bill.note("restarted")
 
     async def stop() -> None:
         await ask(chance.choice(pages), "stop_recording")
@@ -1799,14 +2084,13 @@ async def test_whatever_happens_the_bill_stays_within_the_limit(
     steps = [tap] * 6 + [clock] * 3 + [turn] + [change] * 2 + [rest] * 2 + [lose] * 3
     steps += [sample, automation, player, off, stop, voice_recorder.async_keep_packs]
     steps += [invent] * 2
-    with (
-        patch.object(Books, "_keep", kept),
-        patch.object(Books, "async_pay", paid),
-        patch.object(Books, "async_allow", allowed),
-    ):
+    with bill.watched():
         budget = allows(SOME, grows=True)
         await record(hass, pages[0], voice=VOICE, budget=budget)
-        for _ in range(80):
+        for number in range(400):
+            # On a busy machine, less is said in as many steps.
+            if number >= 80 and bill.heard > 10:
+                break
             step = chance.choice(steps)
             await (step(hass) if step is voice_recorder.async_keep_packs else step())
             # The next step comes in the middle of what goes on, or once it is done.
@@ -1815,6 +2099,8 @@ async def test_whatever_happens_the_bill_stays_within_the_limit(
         await off()
         # What follows by itself ends as well, while the engine is still the one of the test.
         await spoken(hass)
-    assert bill.over == []
+    assert bill.over == [], bill.story()
+    # Nobody could have known better, so that would say nothing about the limit.
+    assert not bill.guessed, bill.story()
     # It did speak, and the checks have seen it.
-    assert bill.heard > 10
+    assert bill.heard > 10, bill.story()

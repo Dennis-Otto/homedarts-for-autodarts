@@ -122,7 +122,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "La diana está configurada. Ahora viene el panel con el marcador, el entrenamiento y las estadísticas: abre [Configuración → Paneles de control](/config/lovelace/dashboards), selecciona **Añadir panel de control** y, al final del todo, **HomeDarts**. Después lo encuentras en la barra lateral."
+      "default": "La diana está configurada. Ahora viene el panel con el marcador, el entrenamiento y las estadísticas: abre {open}Configuración → Paneles de control{close}, selecciona **Añadir panel de control** y, al final del todo, **HomeDarts**. Después lo encuentras en la barra lateral.\n\nDonde Home Assistant esté abierto en otra pantalla, como una tableta, un televisor o un móvil, vuelve a cargar allí la página una vez."
     }
   },
   "options": {
@@ -502,6 +502,13 @@
       }
     },
     "select": {
+      "what_counts": {
+        "name": "Qué cuenta",
+        "state": {
+          "every_dart": "Todos los dardos",
+          "only_games": "Solo las partidas de HomeDarts"
+        }
+      },
       "standby_minutes": {
         "name": "Reposo de las cámaras",
         "state": {
@@ -1064,6 +1071,12 @@
     "voice_pack_first": {
       "message": "empieza."
     },
+    "voice_pack_dart_left": {
+      "message": "Queda un dardo."
+    },
+    "voice_pack_darts_left": {
+      "message": "Quedan dos dardos."
+    },
     "voice_pack_leads": {
       "message": "gana"
     },
@@ -1449,7 +1462,13 @@
       "message": "Hay un torneo en curso en esta diana. Deténlo primero para iniciar un plan de entrenamiento."
     },
     "bot_dart": {
-      "message": "Los dardos del bot no se pueden corregir."
+      "message": "Los dardos del bot no se pueden corregir ni borrar."
+    },
+    "score_dart": {
+      "message": "Una tirada introducida como puntuación no tiene dardos propios que borrar. Introduce de nuevo su puntuación."
+    },
+    "no_deleted_dart": {
+      "message": "Nadie ha borrado un dardo de la tirada actual."
     },
     "manual_entry_off": {
       "message": "La entrada manual está desactivada. Activa primero Entrada manual de la partida."
@@ -1588,6 +1607,12 @@
     },
     "voice_undone": {
       "message": "Deshecho: {score} de {name}."
+    },
+    "voice_deleted": {
+      "message": "Borrado: {bed}."
+    },
+    "voice_brought_back": {
+      "message": "De vuelta: {bed}."
     },
     "voice_left": {
       "message": "{name} se ha ido."
@@ -2497,7 +2522,7 @@
     },
     "withdraw_player": {
       "name": "Retirar a un jugador",
-      "description": "Saca del juego a un jugador que tiene que irse a casa. En un torneo, los partidos que le quedaban cuentan como ganados por los rivales, sin legs ni dardos, y ninguna estadística los cuenta; un partido que esté jugando termina. En un partido de tres o más jugadores, los demás siguen jugando desde donde están.",
+      "description": "Saca del juego a un jugador que deja de jugar. En un torneo, los partidos que le quedaban cuentan como ganados por los rivales, sin legs ni dardos, y ninguna estadística los cuenta; un partido que esté jugando termina. En un partido de tres o más jugadores, los demás siguen jugando desde donde están.",
       "fields": {
         "config_entry_id": {
           "name": "Diana",
@@ -2559,6 +2584,30 @@
         }
       }
     },
+    "remove_dart": {
+      "name": "Borrar dardo",
+      "description": "Borra un dardo de la tirada actual que no lo era, por ejemplo porque alguien lanzó antes de su turno o porque la diana solo se lo imaginó: no cuenta para ningún jugador ni para ninguna estadística, y quien está en la diana tiene otro dardo en su lugar. En la diana no cuenta para nadie hasta que se retira, y retirar solo ese dardo no termina la tirada. Recuperar dardo lo devuelve hasta que termina la tirada. Si se le pide una respuesta, como hace un asistente de voz, dice con palabras lo que hizo o por qué no.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Diana",
+          "description": "La diana. Solo es necesaria si tienes más de una diana."
+        },
+        "dart": {
+          "name": "Dardo",
+          "description": "El dardo de la tirada actual: 1, 2 o 3. Sin él, el último."
+        }
+      }
+    },
+    "bring_back_dart": {
+      "name": "Recuperar dardo",
+      "description": "El último dardo borrado vuelve a contar, en su antiguo lugar de la tirada. Se puede hasta que termina la tirada, y ya no cuando la tirada tiene otros tres dardos. Si se le pide una respuesta, como hace un asistente de voz, dice con palabras lo que hizo o por qué no.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Diana",
+          "description": "La diana. Solo es necesaria si tienes más de una diana."
+        }
+      }
+    },
     "throw_dart": {
       "name": "Introducir dardo",
       "description": "Añade un dardo a la tirada actual como si la diana lo hubiera detectado, marcado como introducido a mano. Requiere Entrada manual de la partida. Con x e y, el dardo se guarda en ese punto. Si se le pide una respuesta, como hace un asistente de voz, dice con palabras lo que hizo o por qué no.",
@@ -2617,7 +2666,7 @@
     },
     "next_player": {
       "name": "Siguiente jugador",
-      "description": "Termina la tirada actual sin retirar los dardos, para que lance el siguiente jugador. Sin dardos, el jugador en la diana pasa turno en X01, los juegos de Cricket y los juegos de fiesta, donde el pase cuenta como tres fallos. Si se le pide una respuesta, como hace un asistente de voz, dice con palabras lo que hizo o por qué no.",
+      "description": "Termina la tirada actual sin retirar los dardos, para que lance el siguiente jugador. Sin dardos, el jugador en la diana pasa turno en X01, los juegos de Cricket y los juegos de fiesta, donde el pase cuenta como tres fallos. Una partida que espera un toque continúa en su lugar. Si se le pide una respuesta, como hace un asistente de voz, dice con palabras lo que hizo o por qué no.",
       "fields": {
         "config_entry_id": {
           "name": "Diana",

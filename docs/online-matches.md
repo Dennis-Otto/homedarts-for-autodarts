@@ -21,6 +21,8 @@ The optional **online bridge** brings these moments into Home Assistant with the
   <img src="images/en/online-moments-light.png" alt="The moments of an online match: a match on play.autodarts.io is counted in the browser. For each of its moments, Tools for Autodarts in the browser calls a secret webhook of Home Assistant, and the online bridge turns the trigger of the call into a board event, such as online_busted and online_game_shot, for the light show and your automations." width="560">
 </picture>
 
+The darts of an online match count for your training, the darts of the day and the personal bests like any others. If only your games in HomeDarts shall count, set [*What counts*](entities.md#what-counts) to *Only games in HomeDarts*; the events of the board and of the bridge arrive all the same.
+
 ## Set up the bridge
 
 1. Go to **Settings → Devices & services → HomeDarts for Autodarts**, open **Configure** (the cog) of your board, turn on **Receive online matches from Tools for Autodarts** and submit. Only entries with a local board have this switch; the options of a dartboard without Autodarts hold only its training plans and its [power and light](cards.md#power-and-light).

@@ -32,7 +32,7 @@ const DOWNLOADS = "/api/homedarts/export/";
 const namesOf = (pack) => `names/${pack}`;
 
 // A language in the words of the user, such as German (Austria).
-function languageName(code, own) {
+export function languageName(code, own) {
   try {
     return new Intl.DisplayNames([own], { type: "language" }).of(code.replace("_", "-"));
   } catch {

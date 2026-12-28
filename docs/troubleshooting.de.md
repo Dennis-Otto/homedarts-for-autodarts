@@ -99,13 +99,15 @@ Unter **Einstellungen → Reparaturen** kann Home Assistant diese Hinweise anzei
 - *Nenne das Feld mit segment oder die Stelle des Darts mit x und y.*: `homedarts.correct_dart` und `homedarts.throw_dart` brauchen das Feld, die Position oder beides.
 - *Gib die Position mit x und y an …*: Eine Position braucht `x` und `y`, beide von -3 bis 3: 0 ist die Mitte, 1 der äußere Rand des Doppelrings, und `y` zeigt zur 20.
 - *Die angegebene Position liegt in …, nicht in …*: Das Feld ergibt sich aus der Position. Lass `segment` weg oder gib das Feld an dieser Stelle an.
-- *Die aktuelle Aufnahme hat keinen Dart …*: `homedarts.correct_dart` korrigiert Dart 1, 2 oder 3 der aktuellen Aufnahme, sobald er im Board steckt. Eine Aufnahme, deren Darts gezogen sind, holst du mit `homedarts.undo_visit` zurück.
-- *Die Darts des Bots lassen sich nicht korrigieren.*: Die Darts des Bots kommen von Home Assistant, nicht vom Board. Korrigieren lassen sich nur die Darts eines Spielers.
+- *Die aktuelle Aufnahme hat keinen Dart …*: `homedarts.correct_dart` und `homedarts.remove_dart` nehmen Dart 1, 2 oder 3 der aktuellen Aufnahme, sobald er im Board steckt. Eine Aufnahme, deren Darts gezogen sind, holst du mit `homedarts.undo_visit` zurück.
+- *Die Darts des Bots lassen sich weder korrigieren noch löschen.*: Sie kommen von Home Assistant, nicht vom Board. Korrigieren und löschen lassen sich nur die Darts eines Spielers.
+- *Eine Aufnahme, die als Punktzahl eingegeben wurde, hat keine einzelnen Darts zum Löschen. …*: Nimm die Aufnahme mit `homedarts.undo_visit` zurück und gib ihre Punkte neu ein.
+- *Aus der aktuellen Aufnahme hat niemand einen Dart gelöscht.*: `homedarts.bring_back_dart` holt einen Dart zurück, bis seine Aufnahme endet. Danach nimmt `homedarts.undo_visit` die Aufnahme zurück, ohne den gelöschten Dart.
 - *Die manuelle Eingabe ist aus.*: `homedarts.throw_dart` nimmt Darts nur an, solange der Schalter *Übungsspiel manuelle Eingabe* an ist. Schalte ihn zuerst ein.
 - *Der Bot ist am Board.*: Der Bot wirft gerade seine Aufnahme. Warte sie ab oder beende sie mit `homedarts.next_player`.
 - *Die Aufnahme hat schon drei Darts.*: Gib mit `homedarts.next_player` weiter oder zieh die Darts, bevor du den nächsten Dart eingibst.
 - *Die Aufnahme hat keine Darts zum Beenden.*: Ohne Darts gibt `homedarts.next_player` nur weiter, wo ein Spieler aussetzen darf: in X01, den Cricket- und den Partyspielen, nicht aber in Trainingsspielen, beim Ausbullen und während bei Killer die Zahlen gewählt werden.
-- *Es gibt keine Aufnahme zum Zurücknehmen.*: `homedarts.undo_visit` nimmt die letzte abgeschlossene Aufnahme zurück, solange kein Dart im Board steckt und sich weder das Spiel noch die Trainingssession seitdem geändert haben. Zieh zuerst die Darts; die Darts der aktuellen Aufnahme korrigierst du mit `homedarts.correct_dart`.
+- *Es gibt keine Aufnahme zum Zurücknehmen.*: `homedarts.undo_visit` nimmt die letzte abgeschlossene Aufnahme zurück, solange die aktuelle Aufnahme keinen Dart hat und sich weder das Spiel noch die Trainingssession seitdem geändert haben. Zieh zuerst die Darts, oder lösche mit `homedarts.remove_dart`, was nicht zählt; die Darts der aktuellen Aufnahme korrigierst du mit `homedarts.correct_dart`.
 - *Die Bot-Stärke ist 0 (kein Bot) oder ein 3-Dart-Average von 5 bis 120.*: Korrigiere `bot_level` in der Aktion oder die Einstellung *Übungsspiel Bot-Stärke*.
 - *Der Exportordner … darf nicht versteckt sein, und Home Assistant muss dort Schreiben erlauben: …*: Lass den Ordner leer für `homedarts/exports` im Medienordner, oder wähle einen Ordner, der nicht mit einem Punkt beginnt, in `www`, in einem Medienordner oder in einem Ordner aus `allowlist_external_dirs`.
 - *Der Export konnte nicht geschrieben werden: …*: Der Ordner ist nicht beschreibbar oder der Speicher voll; die Meldung nennt den Grund.
@@ -165,7 +167,11 @@ Die Details stehen unter [Was du selbst änderst](new-name.de.md#was-du-selbst-�
 - Reißt die Verbindung während einer Aufnahme ab, geht die Aufnahme weiter, wenn das Board danach noch ihre Darts zeigt. Wurden die Darts inzwischen gezogen, wird die Aufnahme mit den Darts abgeschlossen, die vor der Unterbrechung bekannt waren; Darts, die danach noch während der Unterbrechung geworfen wurden, zählen nicht.
 - Das Training zählt, was das Board erkennt. Korrigierst du ein falsch erkanntes Feld in Autodarts, übernimmt das Training die Korrektur nur, wenn das Board sie meldet.
 
-Neu beginnen: **Neue Trainingssession** oder *Neue Session* auf der Trainingskarte. Soll nichts mehr gezählt werden, schalte **Trainingssession** und *Sessions automatisch starten* aus.
+Neu beginnen: **Neue Trainingssession** oder *Neue Session* auf der Trainingskarte. Soll keine Session mehr zählen, schalte **Trainingssession** und *Sessions automatisch starten* aus. Sollen die Darts einer anderen App, etwa von Autodarts selbst, für gar nichts zählen, stelle [*Was zählt*](entities.de.md#was-zählt) auf *Nur Spiele in HomeDarts*.
+
+### Meine Darts zählen für nichts
+
+*Was zählt*, in der Ansicht **Training** des automatischen Dashboards, steht auf *Nur Spiele in HomeDarts*. Dann zählen Darts nur in einem Spiel, das jemand in HomeDarts gestartet hat, und kein Dart startet eins, auch nicht nach einem Match. Der Status auf den Karten sagt, was zuerst kommt: Starte ein Spiel, oder tippe auf **Weiter**, worauf das nächste Leg wartet, wenn du allein spielst. Soll auch freies Training zählen, wähle *Jeder Dart*. [Was zählt](entities.de.md#was-zählt)
 
 ### Der Abstand beim Ausbullen stimmt nicht
 
@@ -212,6 +218,8 @@ Zieh alle Darts und bestätige den Hinweis, oder drücke *Automatische Kalibrier
 
 ### Karte fehlt oder ist veraltet
 
+- ***Error loading the dashboard strategy: Timeout waiting for strategy element ll-strategy-dashboard-homedarts-dashboard to be registered*:** Lade die Seite neu, auf jedem Bildschirm, der das meldet. Home Assistant gibt einer Seite die Teile von HomeDarts nur, während sie lädt. Einer Seite, die schon offen war, bevor du dein erstes Board eingerichtet hast, oder die du geöffnet hast, während Home Assistant noch startete, fehlen sie bis dahin. Schließe die Companion-App dafür ganz und öffne sie wieder. Kommt die Meldung zurück, hilft dort *Einstellungen → Companion-App → Fehlerbehebung → Frontend-Cache zurücksetzen*, im Browser ein privates Fenster. Sieh dann auch unter *Einstellungen → Dashboards → ⋮ → Ressourcen* nach: Fehlt dort `homedarts-strategy.js`, starte Home Assistant neu.
+- ***Dashboard hinzufügen* bietet HomeDarts nicht an:** Das hat denselben Grund. Lade die Seite neu und öffne dann *Einstellungen → Dashboards → Dashboard hinzufügen*. Der Link im Dialog am Ende der Einrichtung macht das von selbst.
 - **Custom element doesn't exist: homedarts-card:** Starte Home Assistant nach der Installation neu und lade die Seite neu.
 - **Eine leere Stelle, wo eine Karte sein sollte, oder dort *Diese Karte wurde nicht geladen*:** Der Browser konnte die Karten nicht laden, etwa weil das WLAN einen Moment ausfiel. Tippe auf die Meldung oder lade die Seite neu. Kommt sie jedes Mal wieder, meldet die Browser-Konsole `HomeDarts: the card module did not load` mit dem Grund; hinter einem Proxy prüfst du, ob er die große Datei `homedarts-card.js` abschneidet.
 - **Nichts oder *Custom element doesn't exist* bei Home Assistant Cast:** Starte Home Assistant nach der Installation oder einem Update der Integration einmal neu und streame dann noch einmal. *Einstellungen → Dashboards → ⋮ → Ressourcen* listet `homedarts-strategy.js` unter `/homedarts/`, im Ordner der Version; mit Ressourcen in YAML trägst du die [Zeilen](cards.de.md#home-assistant-cast) selbst ein.
@@ -229,6 +237,10 @@ Gehe die [Online-Brücke](online-matches.de.md) Schritt für Schritt durch und b
 - **Die Adresse selbst:** Öffne sie mit angehängtem `?event=gameon` in einem Browser in deinem Heimnetz. Ändert sich der Sensor nicht, erreicht der Browser Home Assistant unter dieser Adresse nicht: Nimm die Adresse, mit der du Home Assistant öffnest. Eine Adresse von außerhalb deines Heimnetzes braucht *Aufrufe von außerhalb deines Heimnetzes annehmen*.
 - **Nur von der Autodarts-Seite nicht:** Prüfe, ob die WLED-Funktion von Tools for Autodarts an ist, die Effekte aktiviert sind und die Autodarts-Seite offen ist. Die Entwicklertools des Browsers (F12, *Konsole*) zeigen Aufrufe, die der Browser blockiert hat, etwa als *Mixed Content*; siehe [gemischte Inhalte](online-matches.de.md#grenzen).
 - **Nur manche Momente:** Einen Trigger, den die Brücke nicht kennt, nennt einmalig eine Warnung im Protokoll von Home Assistant. Tools for Autodarts spielt pro Trigger einen Effekt, entferne also andere Effekte mit demselben Trigger.
+
+### Der Lautsprecher sagt keine Namen
+
+Du hörst „du brauchst 40“, aber nie, wer beginnt, wer führt oder wer gewonnen hat. Die gewählte Stimme hat keine Namen, wie viele fertige, und ein Lautsprecher kann sich die Stimme deines Browsers nicht leihen. Öffne an der Anzeigetafel **Ton & Show → Stimme** oder die Stimme in den Einstellungen der Karte: Direkt unter der Stimme sagt HomeDarts es und nennt die Sprachausgabe, die die Namen sagen kann. Ein Tipp wählt sie. Steht dort nichts, hat Home Assistant noch keine Sprachausgabe, etwa [Piper](https://www.home-assistant.io/integrations/piper/), das kostenlos ist und zu Hause spricht. Die anderen Gründe stehen unter [Wenn etwas nicht stimmt](speakers.de.md#wenn-etwas-nicht-stimmt).
 
 ## Von Autodarts 1.x auf 2.x
 

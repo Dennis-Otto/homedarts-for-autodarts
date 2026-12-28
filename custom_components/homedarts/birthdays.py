@@ -31,7 +31,7 @@ from .const import LANGUAGES
 from .darts import EARLY
 from .evening import Evening, Seat, key_of
 from .guard import nothing, only_talks
-from .sayings import CHEEK, EVERY, NAME, NICE, OFF, SAYINGS, is_evening
+from .sayings import CHEEK, EVERY, NAME, NICE, OFF, SAYINGS, is_evening, wanted
 
 if TYPE_CHECKING:
     from .practice import PracticeGame
@@ -280,7 +280,7 @@ class Birthdays:
                     chance = sayings.luck(match.visit_id).random()
                     luck = random.Random(f"{chance}.{host.BIRTHDAY}.{seat.place}")
                     weights = [
-                        (3 if one.cheek == level else 1)
+                        wanted(one.cheek, level)
                         * (1 if one.id in lately else host.FRESH)
                         for one in fitting
                     ]

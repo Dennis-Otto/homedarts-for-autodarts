@@ -143,8 +143,11 @@ _AFTER_TEST = 2
 _THROWN = {"dart_detected", "visit_thrown"}
 # So many seconds after its end, nothing of a sound is left to be stopped.
 _TAIL = 2
-# A player that was stopped may refuse the next sound for a moment, such as a HomePod, so it
-# gets a second try. All in seconds.
+# One hiccup, such as of a Bluetooth speaker or of the connection to a player, is no reason to
+# leave it alone: whatever is refused within so many seconds gets a second try soon after. Later,
+# the call may be over, or somebody has heard a part of it. A player that was stopped may take
+# longer to refuse the next sound, such as a HomePod.
+_AT_ONCE = 1
 _JUST_STOPPED = 3
 _SECOND_TRY = 0.5
 # The sounds that have an address, together, in bytes: each lasts for a while, and a film is
@@ -359,13 +362,23 @@ class Player:
                 self._fail(str(err) or type(err).__name__)
 
     async def _tell(self, play: Play, data: dict[str, Any]) -> None:
+        asked = self.hass.loop.time()
         try:
             await self.act(SERVICE_PLAY_MEDIA, **data)
-        except Exception:
-            since = self.hass.loop.time() - self.stopped
-            if since > _JUST_STOPPED or self.play is not play:
+        except Exception as err:
+            now = self.hass.loop.time()
+            late = now - asked > _AT_ONCE and now - self.stopped > _JUST_STOPPED
+            # Whoever has the sound may play it all the same, and nobody wants to hear it twice.
+            if late or play.fetched:
                 raise
+            _LOGGER.debug("%s refused a sound at first: %s", self.entity_id, err)
+            # Until then nothing sounds, so it can be taken back, see hush().
+            play.ordered = False
             await asyncio.sleep(_SECOND_TRY)
+            # The next sound may have taken its place, now or before.
+            if self.play is not play:
+                raise
+            play.ordered = True
             await self.act(SERVICE_PLAY_MEDIA, **data)
 
     async def _stop(self) -> None:
@@ -704,7 +717,8 @@ class BoardSpeaker:
         host says as the second commentator. One with a `by` begins words of their own, up to
         the next such part: where they aren't over so many milliseconds after the first one
         could begin, they are left out as a whole with all that follow, and the answer has
-        under `kept` how many parts it says. A sound is a `file` of the
+        under `kept` how many parts it says. One that goes `with` the part before it says nothing
+        without that, such as "to throw first" without a name. A sound is a `file` of the
         media folder or one that a page `brought`, and begins `at` a millisecond or so many
         `after` a part of the voice, counted from 1; one that `lasts` has faded out by
         then. Both have a `volume` of up to 1. A part that can't be had is left out. So is
@@ -808,9 +822,13 @@ class BoardSpeaker:
                 asked.get("behind", BEHIND),
             )
 
-        return await asyncio.gather(
+        said, behind = await asyncio.gather(
             asyncio.gather(*map(part, voice)), asyncio.gather(*map(sound, sounds))
         )
+        for index, asked in enumerate(voice[1:]):
+            if asked.get("with") and not said[index].samples:
+                said[index + 1] = Voice(silence(0))
+        return said, behind
 
     @contextmanager
     def until_a_dart(self) -> Iterator[Callable[[], bool]]:

@@ -95,7 +95,7 @@ Switch the board on. Home Assistant finds it by itself and offers it under **Set
 
 ### After setup
 
-Home Assistant creates one device, named after your board, with all [entities](entities.md). For a dashboard with everything, go to **Settings → Dashboards → Add dashboard → HomeDarts**, as the dialog at the end of the setup says: the [automatic dashboard](cards.md#automatic-dashboard) builds its views from your boards. On a dashboard of your own, **Add card** finds the cards when you search for *HomeDarts*; see the [card guide](cards.md).
+Home Assistant creates one device, named after your board, with all [entities](entities.md). For a dashboard with everything, go to **Settings → Dashboards → Add dashboard → HomeDarts**, as the dialog at the end of the setup says: the [automatic dashboard](cards.md#automatic-dashboard) builds its views from your boards. If HomeDarts isn't offered there, [load the page again](troubleshooting.md#the-card-is-missing-or-outdated) first. Where Home Assistant is open on another screen, such as a tablet at the board, load the page there again once as well. On a dashboard of your own, **Add card** finds the cards when you search for *HomeDarts*; see the [card guide](cards.md).
 
 ## Reconfigure
 

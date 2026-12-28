@@ -540,7 +540,7 @@ test("the menu of the players card has it as well, and each language its words",
   await settle();
   $(card, ".manage").click();
   await settle();
-  assert.equal(text(card, '[data-action="nick"]'), "Nickname and birthday");
+  assert.equal(text(card, '[data-action="nick"]'), "Edit profile");
   $(card, '[data-action="nick"]').click();
   await settle();
   assert.equal(shown(card), "07-04");
