@@ -5,7 +5,8 @@ only what its words claim, see tests/claims.py. Between the evenings, somebody g
 name, two become one, somebody is deleted, wants to hear nothing of it, or has the host
 forget everything; on them, a visit is undone, a match ends in a draw, the bot plays along,
 midnight passes and somebody ends the evening by hand. Some houses have two boards, at which
-they play in turns, and some of them children, or somebody whom he never teases.
+they play in turns, and some of them children, or somebody whom he never teases. And some
+have calendars that are soon full and forget an evening in the middle.
 `MEMORIES=100 pytest tests/test_random_memories.py --timeout=900` plays a hundred others.
 """
 
@@ -558,7 +559,10 @@ def no_sayings():
 
 
 @pytest.mark.parametrize("seed", SEEDS)
-def test_what_he_remembers_is_true(freezer, seed):
+def test_what_he_remembers_is_true(freezer, monkeypatch, seed):
+    if size := {1: 9, 2: 25}.get(seed % 5):
+        monkeypatch.setattr("custom_components.homedarts.journal.JOURNAL_SIZE", size)
+        monkeypatch.setattr("custom_components.homedarts.memory.HOLDS", size - 1)
     weeks = Weeks(seed, freezer)
     every = weeks.rng.choice((None, None, 7))
     for _ in range(10 if every else 25):
