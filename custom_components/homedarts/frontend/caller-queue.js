@@ -11,9 +11,11 @@
  *   for a player who throws while the caller speaks, or as fast as if nobody spoke.
  * - What the player at the board needs to know before the next throw, such as the score they
  *   require and the bed to aim at, is over with that throw, even in the middle of a word.
- * - A saying only fills a silence: the next dart ends it, and so does any call that comes. What
- *   the host says before a match or a leg belongs to its beginning: it goes with the first throw.
- *   And what he says to a dart that counts for nobody in the bull-off goes with its visit.
+ * - A saying only fills a silence: the next dart ends it. Once it is being said, it is said to its
+ *   end until then, and what whoever is next needs to know waits behind it, as they still pull the
+ *   darts and walk. One that hasn't begun by then has a second left for it.
+ * - What the host says before a match or a leg belongs to its beginning: it goes with the first
+ *   throw. And what he says to a dart that counts for nobody in the bull-off goes with its visit.
  * - A house rule comes last, and never while the next dart can win the match. What the next visit
  *   brought takes its place, also in the middle of a word: no score is late because of a rule.
  *
@@ -88,6 +90,8 @@ const QUICK = 2500;
 const OLD = 15_000;
 // And a saying is no joke any more after so long.
 const FLAT = 6000;
+// How long one that waits may still begin once somebody else is up, in milliseconds.
+export const SOON = 1000;
 
 // What the host says before a match, whom he congratulates and whoever walks on after it, which are calls of their own on
 // a speaker.
@@ -103,8 +107,13 @@ export function queue(waiting, item, here = () => true) {
 // Whether a call is only for a moment of the game, and gone with it.
 export const passes = (kind) => kind in PASSING;
 
-// Whether a call that has waited is still any news.
-export const fresh = (item) => Date.now() - item.at < (fills(item) ? FLAT : OLD);
+// Other calls have come: a saying that hasn't begun has so long for it.
+export const hurry = (items) => {
+  for (const item of items) if (fills(item)) item.until ??= Date.now() + SOON;
+};
+
+// Whether a call that has waited is still any news, and still has its turn.
+export const fresh = ({ at, until = Infinity, ...item }) => Date.now() - at < (fills(item) ? FLAT : OLD) && Date.now() <= until;
 
 // Which facts of the news a call tells, by their numbers. A visit can fulfil more than one house rule.
 export const factsTold = (news, { kind, fact }) => (kind === "rule" ? [fact] : (news ?? []).filter(({ type }) => type === TOLD_BY[kind]).map(({ id }) => id));
@@ -114,8 +123,8 @@ const moved = ({ state }, now, place) => JSON.stringify(place(state)) !== JSON.s
 // Nobody hears a house rule while the next dart can win the match.
 const hushed = (item, { stakes }) => saysRule(item) && stakes === "match";
 const overtaken = (item, now) => saysRule(item) && Boolean(now.told) && moved(item, now, booking);
-export const passed = (item, now) =>
-  hushed(item, now) || overtaken(item, now) || (passes(item.call.kind) && moved(item, now, item.call.stays ? visiting : PASSING[item.call.kind]));
+const landsOf = ({ kind, stays }) => (stays ? visiting : (PASSING[kind] ?? landed));
+export const passed = (item, now) => hushed(item, now) || overtaken(item, now) || ((passes(item.call.kind) || fills(item)) && moved(item, now, landsOf(item.call)));
 
 // Whether no dart of this visit counts any more.
 const visitEnded = ({ darts, voided, won, winner }) => darts > 2 || Boolean(voided || won || winner);
@@ -151,6 +160,8 @@ export class CallerQueue {
     this.waiting = [];
     this.speaking = null;
     this.breath = null;
+    // When a saying ends that still hasn't begun, see limit().
+    this.late = null;
     this.listeners = [];
     this.dart = { visit: null, at: 0 };
   }
@@ -166,7 +177,15 @@ export class CallerQueue {
     // they hear what the visit brought.
     const quick = this.quick(state, calls) || this.speaking || this.waiting.length;
     const behind = quick && visitEnded(state) && calls.some(brought);
-    if (calls.length) this.make();
+    if (calls.length) {
+      this.hurry();
+      // Somebody throws here: they wait for no joke of another board.
+      const theirs = (item) => fills(item) && !here(item);
+      if (!calls.every(({ kind }) => ADVICE.includes(kind))) {
+        this.waiting = this.waiting.filter((item) => !theirs(item));
+        if (theirs(this.speaking)) this.cut();
+      }
+    }
     this.waiting = this.waiting.filter((item) => !here(item) || !passed(item, state));
     if (calls.some(({ kind }) => kind === "opening")) this.reopen(here);
     for (const item of this.waiting) if (here(item) && thrownPast(item, state)) item.call = { ...item.call, name: undefined };
@@ -181,7 +200,20 @@ export class CallerQueue {
     this.next();
   }
 
-  // Makes room for a call: whatever only fills a silence goes.
+  // Other calls wait behind a saying, but not for one that takes its time to begin: its call is `coming` as long
+  // as its sounds are on their way.
+  hurry() {
+    hurry([this.speaking, ...this.waiting]);
+    this.limit();
+  }
+
+  limit() {
+    const { speaking } = this;
+    clearTimeout(this.late);
+    if (fills(speaking) && speaking.until !== undefined) this.late = setTimeout(() => speaking.call.coming && this.cut(), speaking.until - Date.now());
+  }
+
+  // Makes room at once: whatever only fills a silence goes.
   make() {
     this.waiting = this.waiting.filter((item) => !fills(item));
     if (fills(this.speaking)) this.cut();
@@ -204,7 +236,8 @@ export class CallerQueue {
   // A call that no state of a game brings, such as "Caller on", or one that a speaker didn't say, with
   // the `board`, the `state` and the `facts` that it is from.
   add(call, say, { board = null, state = null, facts = [] } = {}) {
-    this.make();
+    if (state === null || fills({ call })) this.make();
+    else this.hurry();
     this.waiting.push({ board, state, call, facts, say, at: Date.now() });
     this.next();
   }
@@ -222,15 +255,18 @@ export class CallerQueue {
     this.speaking = item;
     const ended = () => {
       if (this.speaking !== item) return;
+      clearTimeout(this.late);
       this.speaking = null;
       // Whoever walked on took their time, and what waited for them, such as "Game on!", is as new as before.
       if (isOpening(item)) for (const one of this.waiting) one.at = Date.now();
       this.next();
     };
     new Promise((resolve) => resolve(item.say(item.call))).then(ended, ended);
+    this.limit();
   }
 
   cut() {
+    clearTimeout(this.late);
     this.speaking = null;
     this.hush();
     this.breath = setTimeout(() => {
@@ -241,6 +277,7 @@ export class CallerQueue {
 
   // Nobody wants to hear anything any more.
   clear() {
+    clearTimeout(this.late);
     clearTimeout(this.breath);
     this.breath = null;
     this.speaking = null;

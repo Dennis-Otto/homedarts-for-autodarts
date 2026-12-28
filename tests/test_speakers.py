@@ -21,6 +21,7 @@ from custom_components.homedarts.listeners import (
     Listener,
     async_follow_listeners,
     has_band,
+    packs,
     shown,
 )
 from custom_components.homedarts.speaker_sounds import sounds_of
@@ -1035,6 +1036,30 @@ async def test_who_walks_on_where_somebody_hears_it(hass, world):
     assert changes[4:] == [{2, 3}]
     away()
     assert changes[5:] == [set()]
+
+
+async def test_the_board_knows_in_which_voices_somebody_hears_the_host(hass, world):
+    entry_id = world.entry.entry_id
+    assert packs(hass, entry_id) == frozenset() == packs(hass, "another")
+    _, first = listens(world, packs=frozenset({"anna", "bert"}))
+    # Nobody sees this page, that one only counts, and the last one is of an earlier release.
+    _, unseen = listens(world, packs=frozenset({"carl"}), visible=False)
+    _, counts = listens(world, packs=frozenset(), sayings=False)
+    assert packs(hass, entry_id) == {"anna", "bert"}
+    # A voice without the lines of the host may have others.
+    _, few = listens(world, packs=frozenset({"dora"}), sayings=False)
+    assert packs(hass, entry_id) == {"anna", "bert", "dora"}
+    few()
+    _, old = listens(world)
+    assert packs(hass, entry_id) == {"anna", "bert", ""}
+    unseen()
+    counts()
+    # From a speaker, only the page that leads is heard.
+    choose(world, world.add("kitchen", STOPS))
+    assert packs(hass, entry_id) == {"anna", "bert"}
+    first()
+    assert packs(hass, entry_id) == {""}
+    old()
 
 
 async def test_the_scoreboards_hear_of_every_change(hass, world, freezer):

@@ -150,6 +150,8 @@ def test_a_bot_waits_for_nothing_once_somebody_has_thrown():
     party.game.facts.open(party.now)
     assert speaks(party.now, {1, 2}) > 12
     party.now += timedelta(seconds=4)
+    # Nobody says anything to the visit, for which a bot waits as well.
+    party.game.sayings.of = lambda scene: None
     party.throw("S20", "S20", "S20")
     assert speaks(party.now, {1, 2}) == 0
     party.game.new_match()

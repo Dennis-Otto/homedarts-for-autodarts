@@ -51,16 +51,19 @@ class Context {
   async resume() {}
   addEventListener() {}
   createGain() {
-    return { gain: { value: 1, setTargetAtTime() {} }, connect() {} };
+    return { gain: { value: 1, setTargetAtTime() {} }, connect: (to) => to, disconnect() {} };
   }
   createBufferSource() {
-    const source = { playbackRate: {}, connect() {} };
+    const source = { playbackRate: {}, connect: (to) => to };
     source.start = () => {
       heard.push(source.buffer.file);
       Context.last = source;
     };
     source.stop = () => heard.push(`stop ${source.buffer.file}`);
     return source;
+  }
+  createBuffer(channels, length, sampleRate) {
+    return { length, sampleRate, duration: length / sampleRate, copyToChannel() {}, getChannelData: () => new Float32Array(length) };
   }
   async decodeAudioData({ file }) {
     return { file, sampleRate: 1000, length: 500, numberOfChannels: 1, getChannelData: () => [0, 0.5, 0] };
@@ -366,6 +369,25 @@ test("the sound of a film ends what he says", async () => {
   card._showtime.sound();
   await settle();
   assert.deepEqual(heard, ["Lovely stuff!", "cancel"]);
+  card.remove();
+});
+
+test("the tune of a surprise leaves him what he has to say to the visit", async () => {
+  const breakfast = { visit: 1, seat: 1, type: "trick", trick: "breakfast", mood: "fail", rarity: 2, level: "rare", first: true, times: 1, times_all: 1, golden: false, dice: 0.5, value: 26 };
+  const { card, shows } = await scoreboard();
+  // A tune is made on the page, so it has no file.
+  const [plays, tunes] = [() => heard.filter(Boolean), () => heard.filter((one) => one === undefined).length];
+  // The first picture comes a moment later, as the page has to load it, and all others at once.
+  await shows(x01([{ ...breakfast, id: 99 }, LOVELY]));
+  await settle();
+  assert.ok($(card, ".show-layer"));
+  assert.deepEqual([plays(), tunes()], [["Lovely stuff!"], 1]);
+  await ends();
+  // The crowd claps as well.
+  assert.deepEqual(plays(), ["Lovely stuff!", "crowd-applause.mp3"]);
+  heard.length = 0;
+  await shows(x01([{ ...breakfast, id: 99 }, LOVELY, { ...breakfast, id: 199, visit: 2 }, { ...LOVELY, id: 200, visit: 2 }], { visit_id: 2 }));
+  assert.deepEqual([heard.includes("Lovely stuff!"), tunes()], [true, 1]);
   card.remove();
 });
 
@@ -692,19 +714,159 @@ test("where every dart is called, he calls none that counts for nobody, and spea
   card.remove();
 });
 
-test("a call that comes takes its place", async () => {
+test("whoever pulls the darts hears it to its end, and what they require after it", async () => {
   const { said, turns, state, shows } = queue();
-  shows(state([LOVELY]), [FILLS]);
-  shows(state([LOVELY], { player: 2 }), [{ kind: "require", remaining: 40 }]);
-  assert.deepEqual(said, ["saying", "cut"]);
-  await sleep(BREATH + 20);
-  assert.deepEqual(said, ["saying", "cut", "require"]);
-  // Also while it waits, and for a call that no game brings.
-  shows(state([LOVELY], { player: 2 }), [FILLS]);
-  turns.add({ kind: "on" }, () => said.push("on"));
+  shows(state([dart(1), LOVELY]), [FILLS]);
+  shows(state([dart(1), LOVELY], { player: 2 }), [{ kind: "require", remaining: 40 }]);
+  shows(state([dart(1), LOVELY], { player: 2 }), [{ kind: "route", route: ["D20"] }]);
+  assert.deepEqual(said, ["saying"]);
   turns.done();
   await settle();
-  assert.deepEqual(said, ["saying", "cut", "require", "on"]);
+  assert.deepEqual(said, ["saying", "require"]);
+  turns.done();
+  await settle();
+  assert.deepEqual(said, ["saying", "require", "route"]);
+  turns.clear();
+});
+
+test("the next dart ends it, and with it goes what waited for it", async () => {
+  const { said, turns, state, shows } = queue();
+  shows(state([dart(1), LOVELY]), [FILLS]);
+  shows(state([dart(1), LOVELY], { player: 2 }), [{ kind: "require", remaining: 40 }]);
+  shows(state([dart(1), LOVELY, dart(102)], { player: 2, visit: "T20", darts: 1 }), [{ kind: "dart", key: "T20" }]);
+  assert.deepEqual(said, ["saying", "cut"]);
+  await sleep(BREATH + 20);
+  assert.deepEqual(said, ["saying", "cut", "dart"]);
+  turns.clear();
+});
+
+test("one that hasn't begun when somebody else is up has a second left for it", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 0 });
+  const { said, turns, state, shows } = queue();
+  const both = [{ kind: "score", score: 60 }, FILLS];
+  const next = [{ kind: "require", remaining: 40 }];
+  for (const [ms, comes] of [[900, ["score", "saying"]], [1100, ["score", "require"]]]) {
+    shows(state([dart(1), LOVELY]), both);
+    shows(state([dart(1), LOVELY], { player: 2 }), next);
+    t.mock.timers.tick(ms);
+    turns.done();
+    await settle();
+    assert.deepEqual(said.splice(0), comes);
+    turns.clear();
+  }
+  // Its sounds are still on their way: the others don't wait for them any longer than that either.
+  const call = { ...FILLS, coming: true };
+  shows(state([dart(1), LOVELY]), [call]);
+  shows(state([dart(1), LOVELY], { player: 2 }), next);
+  t.mock.timers.tick(990);
+  assert.deepEqual(said, ["saying"]);
+  t.mock.timers.tick(20);
+  t.mock.timers.tick(BREATH);
+  assert.deepEqual(said.splice(0), ["saying", "cut", "require"]);
+  turns.clear();
+  // Also where it only began to load them once the score was said.
+  shows(state([dart(1), LOVELY]), [{ kind: "score", score: 60 }, { ...call }]);
+  shows(state([dart(1), LOVELY], { player: 2 }), next);
+  t.mock.timers.tick(600);
+  turns.done();
+  await settle();
+  t.mock.timers.tick(390);
+  assert.deepEqual(said, ["score", "saying"]);
+  t.mock.timers.tick(20);
+  t.mock.timers.tick(BREATH);
+  assert.deepEqual(said.splice(0), ["score", "saying", "cut", "require"]);
+  turns.clear();
+  // Those that are there by then go on.
+  shows(state([dart(1), LOVELY]), [call]);
+  shows(state([dart(1), LOVELY], { player: 2 }), next);
+  shows(state([dart(1), LOVELY], { player: 2 }), []);
+  call.coming = false;
+  t.mock.timers.tick(2000);
+  assert.deepEqual(said, ["saying"]);
+  turns.clear();
+});
+
+// The darts are pulled, and the next player needs a double.
+const pulled = (moments, attributes = {}) => {
+  const sensor = x01(moments, { player: 2, name: "Sam", remaining: 40, checkout: "D20", visit_id: 2, ...attributes })["sensor.practice_remaining"];
+  return { "sensor.practice_remaining": { ...sensor, state: "40" } };
+};
+
+test("in the browser's voice and in that of a pack, pulling the darts ends nothing, and the next dart does", async () => {
+  const sounds = Object.fromEntries(["180", "say_en_good_01", "you_require", "40", "sam"].map((key) => [key, [`/media/${key}.mp3`]]));
+  const packs = [
+    [null, "Lovely stuff!", ["Sam, you require 40"], "cancel", ends],
+    [{ recorded: true, names: true, language: "en", sounds }, "say_en_good_01.mp3", ["sam.mp3", "you_require.mp3", "40.mp3"], "stop say_en_good_01.mp3", async () => {
+      Context.last.onended();
+      await settle();
+    }],
+  ];
+  for (const [pack, words, needs, stops, over] of packs) {
+    for (const throws of [false, true]) {
+      const { card, shows } = await scoreboard({}, { pack });
+      await shows(x01([dart(99)]));
+      heard.length = 0;
+      await shows(x01([dart(99), LOVELY]));
+      await shows(pulled([dart(99), LOVELY]));
+      assert.deepEqual(heard, [words]);
+      if (throws) {
+        await shows(pulled([dart(99), LOVELY, { ...dart(101), visit: 2, seat: 2 }], { visit: ["S5"] }));
+        assert.equal(heard[1], stops);
+        await sleep(BREATH + 20);
+        assert.ok(!heard.includes(needs.at(-1)), String(heard));
+      } else {
+        await over();
+        await sleep(BREATH + 20);
+        assert.ok(heard.includes(needs[0]), String(heard));
+        assert.ok(!heard.includes(stops));
+      }
+      card.remove();
+      anew();
+    }
+  }
+});
+
+test("whoever chooses a calm evening, or switches the sayings off, hears not even this one to its end", async () => {
+  for (const household of [
+    { mood: "calm", options: {}, everybody: true },
+    { mood: null, options: { call_sayings: false }, everybody: true },
+  ]) {
+    const { card, shows } = await scoreboard();
+    await shows(x01([LOVELY]));
+    await shows(x01([LOVELY], { household: { ...household, mood: "children" } }));
+    assert.deepEqual(heard, ["Lovely stuff!", ...(household.mood ? [] : ["cancel"])]);
+    await shows(x01([LOVELY], { household }));
+    assert.deepEqual(heard, ["Lovely stuff!", "cancel"]);
+    card.remove();
+    anew();
+  }
+});
+
+test("a tap, and a dart at another board of the page, don't wait for it", async () => {
+  const { said, turns, state, shows } = queue();
+  shows(state([LOVELY]), [FILLS]);
+  turns.add({ kind: "on" }, () => said.push("on"));
+  assert.deepEqual(said, ["saying", "cut"]);
+  await sleep(BREATH + 20);
+  assert.deepEqual(said.splice(0), ["saying", "cut", "on"]);
+  turns.clear();
+  // What a speaker couldn't say waits, though, as what comes with the game does.
+  shows(state([LOVELY]), [FILLS]);
+  turns.add({ kind: "require" }, () => said.push("require"), { board: "board", state: state([LOVELY]) });
+  assert.deepEqual(said, ["saying"]);
+  const elsewhere = (kind) => turns.follow("another", state([]), { news: [], calls: [{ kind }], say: (one) => said.push(one.kind) });
+  elsewhere("turn");
+  assert.deepEqual(said, ["saying"]);
+  elsewhere("score");
+  assert.deepEqual(said.splice(0), ["saying", "cut"]);
+  turns.clear();
+  // Nor for one that still waits for its turn.
+  shows(state([LOVELY]), [{ kind: "score", score: 60 }, FILLS]);
+  elsewhere("score");
+  turns.done();
+  await settle();
+  assert.deepEqual(said, ["score", "score"]);
+  turns.clear();
 });
 
 test("one that an undo took back, or that waited for too long, is not said", async (t) => {

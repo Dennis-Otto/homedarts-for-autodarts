@@ -176,6 +176,8 @@ export class CardCaller {
     // The speakers of the board, see speaker.js, while the card is on the page.
     this.here = false;
     this.speaker = null;
+    // Whether this card wants to hear sayings.
+    this.says = false;
     this.party = new PartyCalls(this);
   }
 
@@ -313,6 +315,14 @@ export class CardCaller {
     });
   }
 
+  // Somebody has switched the sayings off, or wants a calm evening: it ends with the one that is being said.
+  hush() {
+    callerTurns.make();
+    hushCrowd();
+    this.speaker?.turns.quit();
+    this.offer(null);
+  }
+
   come() {
     this.here = true;
     callerComes(this);
@@ -344,11 +354,19 @@ export class CardCaller {
   // The speakers of the board know each card that has something to hear, and what it can.
   link() {
     const { _deviceId: board, _hass: hass } = this.card;
-    const speaker = this.here && board && this.wants ? speakerOf(board) : null;
+    const { here } = this;
+    const says = here && Boolean(this.config.caller && this.config.call_sayings);
+    if (here && this.says && !says) this.hush();
+    this.says = says;
+    const speaker = here && board && this.wants ? speakerOf(board) : null;
     if (speaker !== this.speaker) this.speaker?.leave(this);
     this.speaker = speaker;
+    if (!speaker) return;
     const words = Boolean(this.voice || this.coming);
-    speaker?.come(this, hass, { caller: Boolean(this.config.caller), words, sayings: this.hosted, show: this.walkers });
+    const { caller, caller_voice: voice } = this.config;
+    // The board chooses among what this voice has to say, "" for a browser, which says everything.
+    const packs = says ? [(words && voicePackName(voice)) || ""] : [];
+    speaker.come(this, hass, { caller: Boolean(caller), words, sayings: this.hosted, show: this.walkers, packs });
   }
 
   // They were switched on or off, or this page leads now. It only does with a voice, where another
@@ -888,7 +906,9 @@ export class CardCaller {
     const { round } = callerVoice;
     // A film may begin while he waits, also for the crowd: he doesn't talk into it.
     const over = () => round !== callerVoice.round || callerVoice.sounded >= this.landed;
+    call.coming = true;
     const told = await this.wordsOf(call, Boolean(callerAudio.context));
+    call.coming = false;
     if (told && !over()) await this.remark(told, over);
     if (call.wishes.length && !over()) await this.birthdays.say(call.wishes, over);
     const walks = [];

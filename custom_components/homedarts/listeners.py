@@ -38,12 +38,15 @@ class Listener:
     visible: bool
     show: frozenset[int] = frozenset()
     page: object = None
+    # The packs in whose voices more than numbers is said there, "" for one that says
+    # whatever there is.
+    packs: frozenset[str] = frozenset({""})
     told: dict[str, Any] | None = None
 
     @property
-    def hears(self) -> bool:
-        """Whether somebody hears there what the host says."""
-        return self.caller and self.sound and self.visible and self.sayings
+    def calls(self) -> bool:
+        """Whether somebody hears the caller there."""
+        return self.caller and self.sound and self.visible
 
 
 class Heard(Protocol):
@@ -54,6 +57,8 @@ class Heard(Protocol):
     def shown(self, entry_id: str) -> frozenset[int]: ...
 
     def has_band(self, entry_id: str) -> bool: ...
+
+    def packs(self, entry_id: str) -> frozenset[str]: ...
 
 
 HEARD: HassKey[Heard] = HassKey(f"{DOMAIN}_heard")
@@ -78,6 +83,13 @@ def has_band(hass: HomeAssistant, entry_id: str) -> bool:
     """Whether the band plays for a birthday where somebody hears the host."""
     boards = hass.data.get(HEARD)
     return boards.has_band(entry_id) if boards else True
+
+
+def packs(hass: HomeAssistant, entry_id: str) -> frozenset[str]:
+    """The packs in whose voices somebody hears the sayings, "" for a voice that says whatever
+    there is; none where nobody does."""
+    boards = hass.data.get(HEARD)
+    return boards.packs(entry_id) if boards else frozenset()
 
 
 @callback

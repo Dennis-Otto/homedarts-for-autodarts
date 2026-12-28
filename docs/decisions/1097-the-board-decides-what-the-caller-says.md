@@ -33,7 +33,7 @@ Option 3. `sayings.py` finds the moments of a visit and chooses, and the journal
 
 Whoever is simply slow is asked once where they are: the call teaches the caller their pace. A second one needs a pace that is known, a turn that is far from it, and ten visits of peace before.
 
-**It only fills a silence.** In the queue of the caller, the next dart ends it, and so does every other call. Nobody says anything before a dart that can win the match. A screen that was away says nothing of what it missed.
+**It only fills a silence.** In the queue of the caller, the next dart ends it. Every other call waits for its end: at first they ended it as well, so whoever pulled the darts after two seconds heard hardly any of them to its end. Nobody says anything before a dart that can win the match. A screen that was away says nothing of what it missed.
 
 **A visit has one saying at most, chosen once.** As long as its darts are the same, the board keeps it, whatever changes in the settings. When somebody doesn't want it, the fact goes, every screen falls silent, and nothing comes in its place.
 

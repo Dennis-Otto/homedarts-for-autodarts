@@ -114,7 +114,7 @@ def shared(fact: dict) -> bool:
 
 def test_the_two_talk_only_where_nobody_throws():
     assert {talk.moment for talk in TALKS.values()} == PLACES
-    assert all(experts.TALK in talk for talk in TALKS)
+    assert all("_duo_" in talk for talk in TALKS)
     assert all(moment.startswith(HOST) for moment in PLACES)
 
 
@@ -1375,6 +1375,19 @@ async def test_other_packs_and_a_deleted_one_change_what_the_host_shares(
     async_dispatcher_send(hass, PACK_CHANGED, PACK)
     await spoken(hass)
     assert len(talks()) == 2
+    # In its voice, somebody hears the host: the board knows what it has. A pack that nobody
+    # knows and the browser say everything.
+    [entry] = hass.config_entries.async_loaded_entries("homedarts")
+    sayings = board.local.games.practice.sayings
+    assert list(sayings.voices()) == []
+    with patch.object(
+        experts, "packs_heard", return_value={PACK, "", "gone"}
+    ) as packs_heard:
+        told = sayings.voices()
+        packs_heard.assert_called_once_with(hass, entry.entry_id)
+    assert told[:1] == [None] and told.count(None) == 2
+    [voice] = filter(None, told)
+    assert voice.languages == {"en"} and "say_en_duo_between_01_1" in voice.sounds
     with patch.object(experts, "voice_folder", return_value=None):
         await experts.async_look(hass)
     assert talks() == frozenset()

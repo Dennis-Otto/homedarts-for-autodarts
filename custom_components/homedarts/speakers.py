@@ -599,6 +599,12 @@ class BoardSpeaker:
         return frozenset().union(*(one.show for one in self._hosts))
 
     @property
+    def packs(self) -> frozenset[str]:
+        """In which voices somebody hears the sayings, see listeners.packs. One that lacks
+        the lines of the host may have others."""
+        return frozenset().union(*(one.packs for one in self._callers))
+
+    @property
     def has_band(self) -> bool:
         """Whether the band plays for a birthday where somebody hears the host. Speakers
         that play everything to its end get only the words, as whoever throws would wait
@@ -609,15 +615,20 @@ class BoardSpeaker:
 
     @property
     def _hosts(self) -> list[Listener]:
-        """The pages whose host somebody hears: the one that leads from the speakers, as
+        """The pages whose host somebody hears."""
+        return [one for one in self._callers if one.sayings]
+
+    @property
+    def _callers(self) -> list[Listener]:
+        """The pages whose caller somebody hears: the one that leads from the speakers, as
         long as they aren't too slow for him, and otherwise each that somebody sees, see
         callPlace() of speaker.js."""
         told, leader = self.told, self.leader
         if told["muted"]:
             return []
         if leader and self._speaks(told, leader):
-            return [leader] if leader.sayings else []
-        return [one for one in self.listeners if one.hears]
+            return [leader]
+        return [one for one in self.listeners if one.calls]
 
     @staticmethod
     def _speaks(told: dict[str, Any], leader: Listener | None) -> bool:
@@ -993,6 +1004,10 @@ class Speakers:
     def shown(self, entry_id: str) -> frozenset[int]:
         board = self.boards.get(entry_id)
         return board.shown if board else frozenset()
+
+    def packs(self, entry_id: str) -> frozenset[str]:
+        board = self.boards.get(entry_id)
+        return board.packs if board else frozenset()
 
     def has_band(self, entry_id: str) -> bool:
         board = self.boards.get(entry_id)

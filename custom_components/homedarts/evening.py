@@ -145,9 +145,10 @@ class Share(Kept):
     teased: dict[str, int] = field(default_factory=dict)
     last: dict[str, str] = field(default_factory=dict)
     kind: dict[str, str] = field(default_factory=dict)
-    # How often each moment of the sayings came, and whether the last one teased.
+    # How often each moment of the sayings came, and how many that tease came in a row,
+    # as long as the player's level has an end to that.
     moments: dict[str, int] = field(default_factory=dict)
-    mocked: bool = False
+    mocked: int = 0
     # The usual seconds to the first dart and between two, see clock.py.
     pace: dict[str, float] = field(default_factory=dict)
     # What a prize is given for, by its name, see ceremony.py: how often, how many darts, or
@@ -843,7 +844,8 @@ class Evening:
                     same = Share(key=str(whole.players), name=share.name, bot=share.bot)
                     whole.shares[same.key] = same
                     same.gone = share.gone
-                mocked, gone = same.mocked or share.mocked, same.gone and share.gone
+                mocked = max(same.mocked, share.mocked)
+                gone = same.gone and share.gone
                 same.join(share)
                 # Whoever left and threw again at one of the boards is there.
                 same.mocked, same.gone = mocked, gone

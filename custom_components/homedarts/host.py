@@ -62,6 +62,7 @@ from .sayings import (
     Settings,
     gag,
     is_evening,
+    sayable,
 )
 
 WELCOME, MATCH, BREAK = "host_welcome", "host_match", "host_between"
@@ -104,6 +105,10 @@ LETTERS, BEGINS, BREATH = 14, 0.5, 2.5
 # A bot would throw into every line: before the first dart of a leg it waits for a short one,
 # of so many letters, so many seconds at most.
 SHORT, WAITS = 75, 6.0
+# And in a leg for what was said to the visit before, behind its score: how long that takes, and
+# how long the bot has patience after the darts were pulled, in seconds. Whoever has it throw
+# after a shorter pause than the last one wants to play on.
+NUMBER, PATIENT, QUICK_BOT = 1.5, 4.0, 1.0
 # What the band, the name and the crowd need for each player who walks on, in seconds, and
 # what a nickname adds to that; the name with only the hit of the band; and the name alone of
 # somebody who is there already.
@@ -703,6 +708,28 @@ def _short(lines: Lines) -> Lines:
     return found
 
 
+def _spoken(lines: Lines, sayings: Sayings) -> Lines:
+    """Those that a recorded voice has in which somebody hears him; a language keeps all of
+    them where it has none, as whoever walks on does so without his words, too."""
+    for language in LANGUAGES:
+        voices = [voice.has for voice in sayings.spoken(language)]
+        every = [one for words in lines.values() for one in words.get(language, ())]
+        if voices and (can := {one.id for one in sayable(every, voices)}):
+            lines = {
+                about: {
+                    **words,
+                    language: [one for one in words.get(language, ()) if one.id in can],
+                }
+                for about, words in lines.items()
+            }
+    # Nobody is chosen of whom nothing is left to say.
+    kept = {
+        about: {language: some for language, some in words.items() if some}
+        for about, words in lines.items()
+    }
+    return {about: words for about, words in kept.items() if words}
+
+
 def speak(
     sayings: Sayings,
     moment: str,
@@ -722,6 +749,7 @@ def speak(
         lines = _lines(moment, stage, allowed, settings.banned)
     if not lines:
         return None
+    lines = _spoken(lines, sayings)
     if stage.short:
         lines = _short(lines)
     lately = evening.lately(stage.now)

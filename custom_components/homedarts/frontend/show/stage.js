@@ -208,7 +208,7 @@ export class Stage {
         if (playing.why) return SILENCE;
         count += 1;
         if (afar && count === 1) return afar;
-        const played = host.play(sound, { ...options, key: `${fact.id}.${count}` });
+        const played = host.play(sound, { ...options, key: `${fact.id}.${count}`, beside: answer.beside === true });
         sounds.add(played);
         return played;
       },

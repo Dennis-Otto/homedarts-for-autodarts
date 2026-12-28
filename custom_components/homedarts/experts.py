@@ -35,6 +35,7 @@ from .calls import speaks
 from .const import DOMAIN
 from .elevenlabs import async_ask_voices, async_look_after, known_price, last_day
 from .engines import acts, async_may_cost, async_purse, require_engine
+from .listeners import packs as packs_heard
 from .moods import Feeling
 from .pack_calls import Call, dialogue_calls
 from .pack_files import (
@@ -70,14 +71,14 @@ from .pack_recording import (
     price,
     require_same,
 )
-from .sayings import Half, complete
+from .sayings import Half, Repertoire, complete
 from .voice_budget import DearerError, PausedError, Purse, Why
 from .voices import async_home, valid_pack, voice_folder
 
-# What the identifiers of all dialogues have in them, and so the names of their sounds.
-TALK = "_duo_"
-# The dialogues that each voice of this home can play from the first turn to the last.
-TALKS: HassKey[dict[str, frozenset[str]]] = HassKey(f"{DOMAIN}_voice_dialogues")
+# What the names of the sounds of all sayings begin with, and so those of the dialogues.
+SAYS = ("say_", "expert_")
+# What each voice of this home has to say.
+REPERTOIRES: HassKey[dict[str, Repertoire]] = HassKey(f"{DOMAIN}_voice_repertoires")
 
 
 # -- which dialogues somebody can hear --------------------------------------------------
@@ -86,8 +87,16 @@ TALKS: HassKey[dict[str, frozenset[str]]] = HassKey(f"{DOMAIN}_voice_dialogues")
 @callback
 def talks(hass: HomeAssistant) -> frozenset[str]:
     """The dialogues that the host can share a line for, see Sayings.talks."""
-    known = hass.data.get(TALKS)
-    return frozenset().union(*(known or {}).values())
+    known = hass.data.get(REPERTOIRES) or {}
+    return frozenset().union(*(one.talks for one in known.values()))
+
+
+@callback
+def voices(hass: HomeAssistant, entry_id: str) -> list[Repertoire | None]:
+    """In which voices somebody hears the host of a board, see Sayings.voices. A pack that
+    nobody knows leaves its words to the browser."""
+    known = hass.data.get(REPERTOIRES) or {}
+    return [known.get(pack) for pack in sorted(packs_heard(hass, entry_id))]
 
 
 def playable(keys: Collection[str], mark: Mark | None) -> frozenset[str]:
@@ -95,15 +104,20 @@ def playable(keys: Collection[str], mark: Mark | None) -> frozenset[str]:
     return complete({*keys} - (mark.silent(keys) if mark else set()))
 
 
-def _heard(folder: Path, home: str) -> frozenset[str]:
-    """The dialogues of a pack in its folder. Runs in the executor."""
-    # A pack tells of new sounds again and again while it is recorded, and most have no turn
-    # of a dialogue: their names say so, before anything else is read.
+def _heard(folder: Path, home: str) -> Repertoire:
+    """What a pack in its folder has to say. Runs in the executor."""
+    # A pack tells of new sounds again and again while it is recorded, and one that only calls
+    # has no saying: the names say so, before anything else is read.
     names = (name for _, _, files in os.walk(folder) for name in files)
-    if not any(TALK in name.lower() for name in names):
-        return frozenset()
+    if not any(name.lower().startswith(SAYS) for name in names):
+        return Repertoire()
     sounds = pack_sounds(folder, home) or {}
-    return playable(sounds.keys(), read_mark(folder, home))
+    return repertoire(sounds.keys(), read_mark(folder, home))
+
+
+def repertoire(keys: Collection[str], mark: Mark | None) -> Repertoire:
+    """What a pack with these sounds has to say."""
+    return Repertoire(frozenset(keys), playable(keys, mark))
 
 
 @callback
@@ -130,20 +144,20 @@ def async_watch_dialogues(hass: HomeAssistant) -> None:
 
 
 async def async_look(hass: HomeAssistant, *packs: str) -> None:
-    """See which dialogues there are in these packs, or in every one."""
+    """See what these packs have to say, or every one."""
     if (found := voice_folder(hass)) is None:
-        hass.data[TALKS] = {}
+        hass.data[REPERTOIRES] = {}
         return
     folder, home = found[1], await async_home(hass)
 
-    def look() -> dict[str, frozenset[str]]:
+    def look() -> dict[str, Repertoire]:
         every = folder.iterdir() if folder.is_dir() and not packs else ()
         names = packs or [one.name for one in every]
         return {pack: _heard(folder / pack, home) for pack in names if valid_pack(pack)}
 
     there = await hass.async_add_executor_job(look)
-    known = hass.data.get(TALKS) if packs else None
-    hass.data[TALKS] = {**(known or {}), **there}
+    known = hass.data.get(REPERTOIRES) if packs else None
+    hass.data[REPERTOIRES] = {**(known or {}), **there}
 
 
 # -- what the second voice says ---------------------------------------------------------

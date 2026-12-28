@@ -215,21 +215,28 @@ test("nobody waits for a saying, but it is quiet behind it, and a sound without 
   assert.deepEqual([turns.playing.sounds.length, turns.speaks(200)], [1, null]);
 });
 
-test("the next call doesn't wait for a saying, and the next dart ends it", async (t) => {
+test("the next call waits for the end of a saying, and the next dart ends it", async (t) => {
   const { turns, follow, log, passes } = turnsOf(t, { spoken: 4000, told: 1000 });
-  follow(at(1, 3), "score", "saying");
-  await passes(2500);
-  // The score is said, and the saying plays: the next player hears what they require at once.
-  follow(at(2, 0, { player: 2 }), "require");
-  await passes(100);
-  assert.deepEqual(log().map(([time, what]) => [time, what]), [[60, "score saying"], [2560, "require"]]);
-  await passes(6000);
-  // While the score is being said, the next call waits for its end.
+  for (const pulls of [2500, 1500]) {
+    follow(at(1, 3), "score", "saying");
+    // The darts are pulled while the saying plays, or while the score is still being said.
+    await passes(pulls);
+    follow(at(2, 0, { player: 2 }), "require");
+    follow(at(2, 0, { player: 2 }), "route");
+    await passes(5300 - pulls);
+    assert.deepEqual(log().map(([, what]) => what), ["score saying"]);
+    await passes(200);
+    assert.deepEqual(log().map(([, what]) => what), ["require route"]);
+    await passes(6000);
+  }
+  // Somebody has thrown by then: they hear nothing of what they required any more.
   follow(at(3, 3), "score", "saying");
-  await passes(1500);
+  await passes(2500);
   follow(at(4, 0, { player: 2 }), "require");
-  await passes(1500);
-  assert.deepEqual(log().map(([, what]) => what), ["score saying", "require"]);
+  await passes(500);
+  follow(at(4, 1, { player: 2, told: { visit: 4, facts: [{ type: "dart", id: 41 }] } }), "dart");
+  await passes(100);
+  assert.deepEqual(log().map(([, what]) => what), ["score saying", "hush", "dart"]);
   await passes(6000);
   // The words before it are said to their end when the next dart lands, and the saying isn't.
   follow(at(5, 3), "score", "saying");
@@ -295,15 +302,15 @@ test("a score that comes while the one before it is still being said waits for t
   assert.deepEqual(log(), [[4420, "score", 3000]]);
 });
 
-test("a house rule goes before a dart that can win the match, and a saying behind it with any call", async (t) => {
+test("a house rule goes before a dart that can win the match, and a saying behind it with a dart", async (t) => {
   const { follow, log, passes } = turnsOf(t, { ruled: 1000, told: 3000, spoken: 12_000 });
   follow(booked(1, 3), "score", "rule", "saying");
   await passes(2500);
-  // What is required is no score: it waits for the rule, and not for the saying.
+  // What is required is no score: it waits for the rule, and for the saying.
   follow(booked(1, 0, { player: 2 }), "require");
-  await passes(1500);
+  await passes(10_800);
   assert.deepEqual(log().map(([, what]) => what), ["score rule saying"]);
-  await passes(500);
+  await passes(300);
   assert.deepEqual(log().map(([, what]) => what), ["require"]);
   await passes(20_000);
   follow(booked(2, 3), "score", "rule");
@@ -367,10 +374,69 @@ test("a call that comes while a play with a saying is on its way waits only for 
   follow(at(1, 3), "score", "saying");
   await passes(100);
   follow(at(2, 0, { player: 2 }), "require");
-  answers({ played: true, delay: 500, told: 1000, spoken: 4000, length: 4000 });
-  await passes(1700);
+  // Before the saying comes more than somebody who is up wants to wait for.
+  answers({ played: true, delay: 500, told: 3000, spoken: 7000, length: 7000 });
+  await passes(3700);
   assert.deepEqual(log().map(([, what]) => what), ["score saying"]);
   await passes(300);
+  assert.deepEqual(log().map(([, what]) => what), ["require"]);
+});
+
+test("a dart that lands while the score is being said ends the saying behind it before it begins", async (t) => {
+  const { follow, log, passes } = turnsOf(t, { spoken: 4000, told: 1000 });
+  follow(at(1, 3), "score", "saying");
+  await passes(1500);
+  follow(at(2, 1, { player: 2, told: { visit: 2, facts: [{ type: "dart", id: 21 }] } }));
+  await passes(500);
+  assert.deepEqual(log().map(([, what]) => what), ["score saying"]);
+  await passes(100);
+  assert.deepEqual(log().map(([, what]) => what), ["hush"]);
+});
+
+test("whoever wants no sayings any more hears the score to its end, and no saying", async (t) => {
+  const { turns, follow, log, passes } = turnsOf(t, { spoken: 4000, told: 1000 });
+  turns.quit();
+  // The score is being said, or the saying behind it, or the speaker hasn't begun yet.
+  for (const [after, hush] of [[1500, 2060], [2500, 2520], [20, null], [700, 2060]]) {
+    follow(at(1, 3), "score", "saying");
+    await passes(after);
+    const time = Date.now() - after;
+    turns.quit();
+    await passes(6000);
+    const told = log().map(([at, what]) => [at + 1_000_000 - time, what]);
+    if (hush === null) assert.deepEqual(told, [[60, "score"]]);
+    else assert.deepEqual([told[0], told[1][1], Math.abs(told[1][0] - hush) <= 40, told.length], [[60, "score saying"], "hush", true, 2], JSON.stringify(told));
+  }
+  // One alone goes at once.
+  follow(at(2, 3), "saying");
+  await passes(500);
+  turns.quit();
+  await passes(20);
+  assert.deepEqual(log().map(([, what]) => what), ["saying", "hush"]);
+});
+
+test("a saying that is still on its way to the speaker as nobody wants it any more ends as it begins", async (t) => {
+  let answers;
+  const { turns, follow, log, passes } = turnsOf(t, { answer: () => new Promise((done) => (answers = done)) });
+  follow(at(1, 3), "score", "saying");
+  await passes(100);
+  turns.quit();
+  answers({ played: true, delay: 500, told: 1000, spoken: 4000, length: 4000 });
+  await passes(1400);
+  assert.deepEqual(log().map(([, what]) => what), ["score saying"]);
+  await passes(200);
+  assert.deepEqual(log().map(([, what]) => what), ["hush"]);
+});
+
+test("a saying that is on its way as the darts are pulled is a play of its own, before what comes next", async (t) => {
+  const { follow, log, passes } = turnsOf(t, { delay: 0, spoken: 500, told: 0 });
+  follow(at(1, 3), "score");
+  await passes(100);
+  follow(at(1, 3), "saying");
+  follow(at(2, 0, { player: 2 }), "require");
+  await passes(1100);
+  assert.deepEqual(log().map(([, what]) => what), ["score", "saying"]);
+  await passes(1300);
   assert.deepEqual(log().map(([, what]) => what), ["require"]);
 });
 
@@ -402,7 +468,7 @@ test("the band and a saying give way to the next call also where nobody can stop
   await passes(18_000);
   follow(at(3, 0), "saying");
   await passes(1500);
-  follow(at(4, 0), "game_on");
+  follow(at(4, 0, { match: 2 }), "game_on");
   await passes(100);
   assert.deepEqual(log().map(([, what]) => what), ["saying", "game_on"]);
 });
@@ -518,10 +584,11 @@ test("a saying that isn't ready yet comes by itself once the crowd is quiet, unl
   follow(at(4, 3), "leg", "saying");
   await passes(100);
   turns.waiting.push({ state: null, call: { kind: "on" }, cue: null, facts: [], at: Date.now() });
-  answers({ played: true, delay: 0, spoken: 100, length: 100 });
+  answers({ played: true, delay: 0, spoken: 900, length: 900 });
   await passes(20);
-  assert.deepEqual(turns.waiting.map(({ call }) => call.kind), ["on"]);
-  await passes(1000);
+  assert.deepEqual(turns.waiting.map(({ call }) => call.kind), ["saying", "on"]);
+  await passes(1300);
+  assert.deepEqual(turns.playing.items.map(({ call }) => call.kind), ["on"]);
   answers({ played: true, delay: 0, spoken: 100, length: 100 });
   await passes(1000);
   follow(at(5, 3), "leg", "saying");
@@ -966,9 +1033,9 @@ test("a silent screen, such as a television, calls from the speaker", async (t) 
   clock(t);
   const home = atHome();
   const { card, said, shows, button } = await tablet(home);
-  assert.deepEqual(home.lines[0].message, { type: "homedarts/speaker", device_id: DEVICE, caller: true, words: false, sayings: true, sound: false, visible: true, show: [1, 2] });
+  assert.deepEqual(home.lines[0].message, { type: "homedarts/speaker", device_id: DEVICE, caller: true, words: false, sayings: true, sound: false, visible: true, packs: [""], show: [1, 2] });
   // The pack is asked for as soon as there is a speaker.
-  assert.equal(home.lines.at(-1).message.words, true);
+  assert.deepEqual([home.lines.at(-1).message.words, home.lines.at(-1).message.packs], [true, ["home"]]);
   assert.deepEqual([button.getAttribute("aria-pressed"), button.title], ["true", "The caller speaks from the speakers. Tap to switch it on or off for everybody"]);
   await shows(T180);
   await passes(t, 100);
@@ -1722,6 +1789,42 @@ test("a saying comes from the speaker right behind the call, with the crowd", as
   await shows(told([joke(5000300, "en_miss_02")], { visit_id: 3 }));
   await passes(t, 1500);
   assert.deepEqual([home.played.length, ban.hidden, said], [2, true, []]);
+  card.remove();
+});
+
+test("a surprise that plays its tune on the screen leaves the speaker what it says to the visit", async (t) => {
+  clock(t);
+  forgetBooks();
+  const home = atHome({ sounds: { ...VOICE, say_en_good_01_1: ["/media/lovely.mp3"] }, pack: { language: "en" } });
+  const { card, shows } = await tablet(home, { sound: true });
+  const surprise = { id: 5000098, visit: 1, seat: 1, type: "trick", trick: "breakfast", mood: "fail", rarity: 2, level: "rare", first: true, times: 1, times_all: 1, golden: false, dice: 0.5, value: 26 };
+  await shows(told([]));
+  for (const visit of [1, 2]) {
+    const facts = [{ ...surprise, id: surprise.id + 100 * visit, visit }, { ...counted(5000099 + 100 * visit, 1), visit }, { ...joke(5000100 + 100 * visit, "en_good_01"), visit }];
+    await shows(told(facts, { visit_id: visit }));
+    await passes(t, 100);
+    assert.ok($(card, ".show-layer"));
+    assert.deepEqual(home.played.at(-1).voice.map(({ file }) => file), ["/media/180.mp3", "/media/alex.mp3", "/media/lovely.mp3"]);
+    await passes(t, 8000);
+  }
+  assert.equal(home.played.length, 2);
+  card.remove();
+});
+
+test("a calm evening begins at once for the speaker as well", async (t) => {
+  clock(t);
+  forgetBooks();
+  const home = atHome({ sounds: { ...VOICE, say_en_good_01_1: ["/media/lovely.mp3"] }, pack: { language: "en" } });
+  const { card, shows } = await tablet(home);
+  const ban = $(card, ".saying-ban");
+  const facts = [counted(5000099, 1), joke(5000100, "en_good_01")];
+  await shows(told([]));
+  await shows(told(facts));
+  await passes(t, 1100);
+  assert.equal(ban.hidden, false);
+  await shows(told(facts, { household: { mood: "calm", options: {}, everybody: true } }));
+  await passes(t, 1000);
+  assert.deepEqual([home.asked.map(({ type }) => type), $(card, ".saying-ban").hidden], [["homedarts/speaker_play", "homedarts/speaker_hush"], true]);
   card.remove();
 });
 

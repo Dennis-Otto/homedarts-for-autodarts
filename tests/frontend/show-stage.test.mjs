@@ -315,7 +315,7 @@ test("a moment hears of what changes while it shows, and its sounds end with it"
   stage.tell();
   assert.deepEqual(heard, ["takeout"]);
   // Two scoreboards of a board play the same sounds in the same order: each is known by its place.
-  assert.deepEqual([sounds[0].sound, sounds[0].options], ["cheer", { volume: 0.5, key: `${won.id}.1` }]);
+  assert.deepEqual([sounds[0].sound, sounds[0].options], ["cheer", { volume: 0.5, key: `${won.id}.1`, beside: false }]);
   stage.tell();
   // It failed early, so it is asked for once more.
   assert.deepEqual([log, sounds[0].stopped, sounds.length], [["fault: not this one"], true, 2]);

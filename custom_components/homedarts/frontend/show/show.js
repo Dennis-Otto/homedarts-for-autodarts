@@ -77,8 +77,10 @@ export class Show {
       rests: () => this.party.rests(),
       // A speaker takes the sound of a moment from here, and the picture waits for it.
       ahead: (heard, key) => (time.sounds ? (time.speaker?.show(heard, `${time.board} ${key}`) ?? null) : null),
-      play: (sound, options) => {
-        if (time.sounds) time.sound();
+      // The tune of a small surprise is over in a second: what the caller has to say to the visit is the other
+      // half of the joke, and the crowd belongs to it.
+      play: (sound, { beside, ...options }) => {
+        if (time.sounds && !beside) time.sound();
         return this.play(sound, options);
       },
       complain: (error) => console.warn("HomeDarts: a big moment didn't play", error),
