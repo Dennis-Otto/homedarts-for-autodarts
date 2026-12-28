@@ -182,7 +182,7 @@ test("nobody is asked to leave where the game can't go on without them", () => {
   assert.equal(leaving(practice(["Alex", "Sam", "Kim", "Lea"], { teams: [{ team: 1 }] })), null);
   assert.equal(leaving(practice(["Alex", "Sam", "Kim"], { scores: "broken" })), null);
   assert.equal(
-    leaving({ ...practice([]), "sensor.practice_drill": { state: "1", attributes: { drill: "bobs_27", target: "D1", darts: 0 } } }),
+    leaving({ ...practice([]), "sensor.practice_target": { state: "1", attributes: { drill: "bobs_27", target: "D1", darts: 0 } } }),
     null
   );
   // A finished match can only be put away, and its place is free for the next one.
@@ -269,7 +269,7 @@ test("every format takes who comes late and says how, and a full one whoever lef
   // Nobody left a full round robin, so nobody can join it either.
   const full = setup(tournament({ players: Array(8).fill("x"), withdrawn: [] })).card;
   open(full);
-  assert.deepEqual(chips(full, "now"), ["A player has to go home"]);
+  assert.deepEqual(chips(full, "now"), ["Take a player out"]);
   const older = setup(tournament({ players: undefined, withdrawn: [], active_players: [] })).card;
   open(older);
   assert.deepEqual(chips(older, "now"), ["A player comes late"]);

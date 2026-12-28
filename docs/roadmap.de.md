@@ -69,7 +69,7 @@ Erschienen als 2.10.0 im Dezember 2026.
 
 - **Die Anzeigetafel ist vom Abwurf aus lesbar:** Auf dem Fernseher oder Tablet füllen der Rest, der Checkout-Weg und die Namen die Kachel jedes Spielers ([die Anzeigetafel](scoreboard.de.md)).
 - **Revanche und neues Spiel mit einem Tippen:** *Revanche* neben dem Ergebnis und *Neues Spiel* auf der ersten Ansicht des Dashboards ([Spielauswahl](cards.de.md#spielauswahl)).
-- **Ein Spieler, der nach Hause muss,** verlässt das Turnier, und die anderen spielen weiter. Ein falscher letzter Dart nimmt sein Ergebnis wieder mit ([ein Spieler geht](games.de.md#ein-spieler-geht)).
+- **Ein Spieler, der nicht mehr mitspielt,** verlässt das Turnier, und die anderen spielen weiter. Ein falscher letzter Dart nimmt sein Ergebnis wieder mit ([ein Spieler geht](games.de.md#ein-spieler-geht)).
 - **Ein Neustart von Home Assistant** mitten in einer Aufnahme behält ihre Darts.
 - **Wohin zielen, auch aus Cricket:** Die Zielkarte und die Streuung lernen aus jeder Zahl, die du schließt ([wohin zielen](statistics.de.md#wohin-zielen)).
 

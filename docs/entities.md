@@ -705,7 +705,7 @@ A tournament for three to 32 named players at one board or [on several boards at
 - **Matches:** the tournament sets the practice game up for every match: the game, the two players with their start scores, the legs and sets, double out, double in and the bull-off. Its matches play straight or double in and out, the bull 25/50 and no round limit. The first named player throws first, unless a bull-off decides; the schedule gives every player the first throw about equally often.
 - **Between matches:** the result counts when the darts of the winning visit are pulled. First the [summary](cards.md#match-summary) of the match shows for *Tournament summary duration*, 8 seconds by default; then *Tournament pause* begins, 10 seconds by default, in which the scoreboard shows the table or the bracket with the next match. So the next match starts 18 seconds after the end of the last one, but never while darts are on the board: then it starts as soon as they are pulled. With a pause of 0, it waits for *Next tournament match*. Darts thrown during the pause count for no match; the training session counts them as always.
 - **A wrong result:** when the board saw the last dart in the wrong bed, [Undo](#undo-a-visit-homedartsundo_visit) takes the visit that decided the match back until the first dart of the next match: the result leaves the table or the bracket, and the match goes on.
-- **A player has to go home:** [`homedarts.withdraw_player`](#take-a-player-out-homedartswithdraw_player) takes the player out, and the others [play on](games.md#a-player-leaves).
+- **Take a player out:** [`homedarts.withdraw_player`](#take-a-player-out-homedartswithdraw_player) takes the player out, and the others [play on](games.md#a-player-leaves).
 - **Other games:** a game chosen during a tournament is played as usual and does not count for the tournament. After the pause, the next match waits until that game is decided or ended; *Next tournament match* starts it at once, and during a match of the tournament sets that match up again. *Stop tournament* ends the tournament; the match being played goes on as a practice match.
 - **Restarts:** the tournament, its results and its pause survive a restart of Home Assistant. When the pause ended meanwhile, the next match starts right away.
 
@@ -1451,7 +1451,7 @@ action: homedarts.next_tournament_match
 
 ### Take a player out: `homedarts.withdraw_player`
 
-Takes a player who has to go home out of the tournament or the match being played; see [the rules](games.md#a-player-leaves). In a tournament, the matches the player still had go to the opponents, without legs or darts, and no statistic counts them; a match the player is playing stops, and the next one starts after the pause. On several boards, any of them takes the action. In a match of three or more players, the others play on from where they are.
+Takes a player who stops playing out of the tournament or the match being played; see [the rules](games.md#a-player-leaves). In a tournament, the matches the player still had go to the opponents, without legs or darts, and no statistic counts them; a match the player is playing stops, and the next one starts after the pause. On several boards, any of them takes the action. In a match of three or more players, the others play on from where they are.
 
 | Field | Values | Description |
 | --- | --- | --- |

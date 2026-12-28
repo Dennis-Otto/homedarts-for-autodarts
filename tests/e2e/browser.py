@@ -3023,7 +3023,7 @@ def touch_screen(
         fits(f"four players with long names in {game}", targets=False)
         control({"status": "Throw", "event": "Takeout finished", "throws": []})
         if game == "501":
-            # One of them has to go home: two taps, and the others play on.
+            # One of them stops playing: two taps, and the others play on.
             page.locator(f"{card} .lobby-toggle").tap()
             page.locator(f"{card} [data-lobby='now'][data-value='leave']").tap()
             fits("the question who goes home", high=False)

@@ -70,6 +70,7 @@ export * from "./lineup.js";
 export * from "./lobby-options.js";
 export * from "./nicknames.js";
 export * from "./birthday-field.js";
+export * from "./game-menu.js";
 export * from "./lobby.js";
 export * from "./game-pictures.js";
 export * from "./keypad.js";

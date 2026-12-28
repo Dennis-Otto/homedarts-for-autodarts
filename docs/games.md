@@ -61,9 +61,18 @@ There are four ways to start a game. All of them end in the same place: the *Pra
 
 4. **By voice** with Assist: "Start Cricket for Alex and Sam". The [automation guide](automations.md#start-a-game-by-voice) has the automation.
 
-To end a game, choose *Off* in *Practice game*, or tap **End game** at the top of the new game screen. *New practice leg* starts the leg again, and what that leg added to the match averages and the match summary counts no more; *New practice match* starts the match from zero legs and sets.
-
 Player names cannot contain curly brackets, the percent sign, the number sign (#) or control characters, because Home Assistant would read them as a template where a name goes into a message or a file name. The name entities and the actions refuse such a name.
+
+### End a game
+
+Tap **Menu → End game** on the scoreboard, twice. **End game** at the top of the new game screen does the same, and so does *Off* in *Practice game*. A game that ends early leaves this behind:
+
+- **Finished legs** count: in the averages, the legs won and the best legs.
+- **The leg being played and the match** don't: no win and no defeat, no rating and no entry in the history.
+- **What a dart is worth at once** stays: the number of darts, the 180s, the highest visit and how often you hit your doubles.
+- **In training,** the darts stay. A record only comes from a game that was played to its end, or in the checkout trainings from each checkout.
+
+To play the same again instead: *New practice leg* starts the leg again, and what that leg added to the match averages and the match summary counts no more; *New practice match* starts the match from zero legs and sets.
 
 ## At the board
 
@@ -320,7 +329,7 @@ How a player goes through a double elimination:
 
 ### A player leaves
 
-Somebody has to go home before the game is over: open **New game** on the scoreboard, tap **A player has to go home** and then the player, twice. The action [`homedarts.withdraw_player`](entities.md#take-a-player-out-homedartswithdraw_player) and a [sentence to Assist](automations.md#start-a-game-by-voice) do the same.
+Somebody stops playing before the game is over: tap **Menu → Take a player out** on the scoreboard, and then the player, twice. **Take a player out** at the top of the new game screen does the same. The action [`homedarts.withdraw_player`](entities.md#take-a-player-out-homedartswithdraw_player) and a [sentence to Assist](automations.md#start-a-game-by-voice) do the same.
 
 **In a match** of three or more players, the others play on from where they are, in their order and in the same round, and a player without a name keeps their number: when *Player 2* goes home, *Player 4* is still *Player 4*. What the player threw in the leg being played counts for no statistic, and the legs before it stay as they were. The match itself is one of those who stayed: whoever left has neither played nor lost it. If the player was up, the next one throws, and darts still in the board count for nobody. In a bull-off, those who stay all throw again. In Killer, once the numbers are chosen, the player is out of the game with all lives lost, and the last one with a life wins. The seat stays on the scoreboard until the match is over, but neither the next leg nor a rematch waits for them, and as long as another leg follows, two have to stay. A match of two and a team match need all their players: end the game instead. The last visit before the player left can't be undone any more.
 

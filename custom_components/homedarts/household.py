@@ -44,6 +44,7 @@ SWITCHES = (
     "call_sayings",
     "call_sounds",
     "call_show",
+    "call_sentences",
     "call_route",
     "call_target",
     "teasing",

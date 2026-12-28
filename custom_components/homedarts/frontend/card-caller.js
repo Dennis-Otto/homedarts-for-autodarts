@@ -734,7 +734,7 @@ export class CardCaller {
   // The calls as the show has them.
   staged(calls, current) {
     if (!this.shows) return calls;
-    return calls.map((call) => directed(call, current, this.aids)).filter(Boolean);
+    return calls.map((call) => directed(call, current, this.aids, this.config.call_sentences === true)).filter(Boolean);
   }
 
   // What a new state of the game means for what sounds behind the calls: the music under the end of a match,

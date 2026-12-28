@@ -377,11 +377,14 @@ const CARD_STYLE = `
 const ICON_STYLE = `
   :host { display: inline-flex; width: var(--mdc-icon-size, 24px); height: var(--mdc-icon-size, 24px); }
   svg { width: 100%; height: 100%; fill: currentColor; }`;
-// The icons that the cards ask Home Assistant for: full screen, the keypad, and a medal for the
-// badges, whichever they are.
+// The icons that the cards ask Home Assistant for: full screen, the keypad, what the menu does with the
+// game, and a medal for the badges, whichever they are.
 const ICONS = {
   "mdi:fullscreen": "M5 5h5v2H7v3H5zM14 5h5v5h-2V7h-3zM5 14h2v3h3v2H5zM17 14h2v5h-5v-2h3z",
   "mdi:dialpad": "M5 3h3v3H5zM10.5 3h3v3h-3zM16 3h3v3h-3zM5 8h3v3H5zM10.5 8h3v3h-3zM16 8h3v3h-3zM5 13h3v3H5zM10.5 13h3v3h-3zM16 13h3v3h-3zM10.5 18h3v3h-3z",
+  "mdi:account-minus-outline": "M9 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8m0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4M2 20v-2c0-2.7 3.5-4.3 7-4.3s7 1.6 7 4.3v2zm2.2-2h9.6c-.6-1.2-2.6-2.3-4.8-2.3S4.8 16.8 4.2 18M16 8h6v2h-6z",
+  "mdi:undo-variant": "M9 4v4h5a6 6 0 0 1 0 12H7v-2h7a4 4 0 0 0 0-8H9v4L4 9z",
+  "mdi:stop-circle-outline": "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18m0 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14M9 9h6v6H9z",
 };
 const MEDAL = "M12 8a6 6 0 1 1 0 12 6 6 0 0 1 0-12m0 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8M8 2h8l-2 5h-4z";
 

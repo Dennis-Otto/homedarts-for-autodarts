@@ -80,6 +80,10 @@ test("the bot hears what is over before it throws: a call, the number alone, or 
   const whisper = { ...require, whisper: true, pause: 900 };
   assert.deepEqual([0, 1000, 1001].map((delay) => says(whisper, delay, 2000, silent)), ["speaker number", "speaker number", null]);
   assert.deepEqual([says(whisper, 1001), says(whisper, 1001, 1899)], ["screen number", null]);
+  // One that keeps its sentence is the number where there is no time for more.
+  const whole = { ...whisper, whole: true };
+  assert.deepEqual([0, 1000, 1001].map((delay) => says(whole, delay, 2000, silent)), ["speaker number", "speaker number", null]);
+  assert.equal(says(whole, 0, 4000), "speaker all");
   // A bot that takes its time, and anybody else.
   assert.deepEqual([says(require, 1500, 3400), says({ ...require, bot: false }, 2500), says({ kind: "leg" }, 2500)], ["speaker all", "speaker all", "speaker all"]);
   // A bot can be too quick for a screen, too, also where the speaker is off or never says such a call.

@@ -2496,8 +2496,8 @@
       }
     },
     "withdraw_player": {
-      "name": "Withdraw player",
-      "description": "Takes a player who has to go home out of the game. In a tournament, the matches the player still had count as won by the opponents, without legs or darts, and no statistic counts them; a match the player is playing stops. In a match of three or more players, the others play on from where they are.",
+      "name": "Take a player out",
+      "description": "Takes a player who stops playing out of the game. In a tournament, the matches the player still had count as won by the opponents, without legs or darts, and no statistic counts them; a match the player is playing stops. In a match of three or more players, the others play on from where they are.",
       "fields": {
         "config_entry_id": {
           "name": "Board",
