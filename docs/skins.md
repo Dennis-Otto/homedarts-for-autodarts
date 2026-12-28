@@ -92,7 +92,7 @@ A small skin needs no Marketplace: put its files into the folder `www` of your c
 
 <img src="images/en/playground.png" alt="The playground: on the left the scoreboard on a TV during a 501, the score of the player at the board large and glowing, below it buttons to play the game and to jump to a 180, a bust or a won leg; on the right the code of the skin with a field for each of its colors and buttons with ideas to try" width="760">
 
-- **34 recorded games** play by themselves or move by move, and a button leads to each event: a 180, a bust, a life lost in Killer.
+- **38 recorded games** play by themselves or move by move, and a button leads to each event: a 180, a bust, a life lost in Killer.
 - **On a TV, a tablet, a phone and in a column,** or on all of them at once; light and dark, with long names, with the keypad, with less motion, with sound, in five languages, and with the new game screen over the game.
 - **Your own files,** too: drop them onto the page, or let it follow a folder while you write in your own editor.
 - **For an AI:** *Copy for an AI* takes the code, the rules and what is wrong along.
@@ -399,11 +399,11 @@ const pages = {
 
 - **`settings`** is a list of what users can choose: `select`, `switch`, `number`, `text` or `color`. The card editor shows them, and so does [Sound & show](scoreboard.md#sound-and-show) on the scoreboard. `ui.settings` has their values. An `id` has up to 64 lower-case letters, digits and `_`, and a text as a value up to 200 letters. A setting that is broken is left out, and the others stay.
 - **`fonts`** loads fonts that lie beside the skin, each once a scene has text in it, as *Chalk* does. A font has a licence: put its text beside it. `@font-face` in `styles` does nothing.
-- **`pictures`** has your pictures of the games for the new game screen, by the names of the games: `{ 501: "501.svg", killer: "killer.png" }`. Each is a square of 200 by 200 pixels or a drawing, without words, as the name stands beside it. Make one or all of them: a game without one keeps that of the card, which takes a tint of your `accent`. A picture [may move](#a-picture-that-moves).
+- **`pictures`** has your pictures of the games for the new game screen, by the names of the games: `{ 501: "501.svg", killer: "killer.png" }`, with `from: import.meta.url` beside `id`. Each is a square of 200 by 200 pixels or a drawing, without words, as the name stands beside it. Make one or all of them: a game without one keeps that of the card, which takes a tint of your `accent`. A picture [may move](#a-picture-that-moves).
 - **`shape`** is the width of a scene divided by its height, where the card has no height of its own.
 - **`rest`** is where the small sticker of a [trick](tricks.md) may rest over your scene, so that it covers no score: `{ x: 0.62, y: 0.7, width: 0.36, height: 0.26 }` is a place in the lower right corner, in parts of the scene from its upper left corner. As a function, it follows the game and `state.room`, such as for a screen that stands upright. A sticker is a quarter wider than high, and one that is as high as a quarter of the shorter side can be read from the line. Without `rest`, it lies in the middle at the bottom, whatever is there.
 - **A large skin** pushes a few lines and names the file with the rest: `from: import.meta.url, file: "arcade-parts.js"`. The card loads it once somebody has chosen the skin. That file exports its parts by their names, such as `export const scenes = { … }`.
-- **`ui.file("board.svg")`** is the address of a file beside the skin, always that of its version. For another module, use `import(ui.file("killer.js"))`: browsers keep the file of a plain `import` for a month, also after an update.
+- **`ui.file("board.svg")`** is the address of a file beside the skin, always that of its version. Like every other file beside it, it needs `from: import.meta.url` beside `id`. For another module, use `import(ui.file("killer.js"))`: browsers keep the file of a plain `import` for a month, also after an update.
 - **All files lie side by side,** without folders: the Marketplace brings only the files directly in `dist/`.
 - **You write in many modules?** Join them with a bundler, such as esbuild or Rollup, into the one file that `file` names. So an update brings all of them at once.
 
