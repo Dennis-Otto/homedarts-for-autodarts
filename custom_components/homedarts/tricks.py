@@ -100,7 +100,7 @@ TIGHT_MM = 20
 WIRE_MM = 3
 # Whoever is ahead of everybody by so many of the own visits, of so many points at least,
 # can lie in the sun for a while.
-FAR_AHEAD, A_VISIT = 3, 20
+FAR_AHEAD, A_VISIT = 2, 20
 # A round in which nobody has more points than these is one to sleep through.
 SLEEPY = 26
 # The ones of a match that bring a stamp card, and then these again with every ten.

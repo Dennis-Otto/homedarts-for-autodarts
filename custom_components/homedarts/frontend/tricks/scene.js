@@ -8,14 +8,18 @@
  */
 
 import { ambulance } from "./ambulance.js";
+import { award } from "./award.js";
 import { breakfast } from "./breakfast.js";
 import { crack } from "./crack.js";
+import { deckchair } from "./deckchair.js";
 import { doors } from "./doors.js";
+import { duel } from "./duel.js";
 import { HERO_CSS, heroOf } from "./hero.js";
 import { noise, warm } from "./noises.js";
 import { flood } from "./flood.js";
 import { hundred } from "./hundred.js";
 import { news } from "./news.js";
+import { notice } from "./notice.js";
 import { terminal } from "./terminal.js";
 import { tightrope } from "./tightrope.js";
 import { MOVES_CSS } from "./parts.js";
@@ -24,6 +28,7 @@ import { phoenix } from "./phoenix.js";
 import { search } from "./search.js";
 import { slide } from "./slide.js";
 import { tumbleweed } from "./tumbleweed.js";
+import { review } from "./var.js";
 
 // How often a scene comes before it begins anew: each time it has grown.
 export const ROUNDS = 3;
@@ -45,6 +50,11 @@ export const SCENES = {
   first_dart_bust: { scenes: [terminal] },
   serial_bust: { scenes: [flood], anew: 4 },
   phoenix: { scenes: [phoenix] },
+  wire: { scenes: [review] },
+  deck_chair: { scenes: [deckchair] },
+  fallen_dart: { scenes: [notice] },
+  duel: { scenes: [duel] },
+  last_place: { scenes: [award] },
 };
 
 // The scene for what has just happened, with its round from 1 on, or null. One in gold is rarer than any scene, so it stays
@@ -90,7 +100,8 @@ const SCENE_CSS = `
 // it, `points` of the visit and its `beds`, `name` of the player, and `stays()`, whether the scene may go on.
 export function scene(found, fact, about) {
   return {
-    over: "screen",
+    // One that comes to the table of a match leaves the buttons free: a tap on them does what it is meant for.
+    ...(found.part ? { over: "scene", part: found.part, through: true } : { over: "screen" }),
     ms: found.ms,
     beside: true,
     keys: true,

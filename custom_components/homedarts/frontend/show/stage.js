@@ -166,7 +166,10 @@ export class Stage {
     layer.setAttribute("aria-hidden", "true");
     if (over === "scene") {
       const { offsetTop: top, offsetLeft: left, offsetWidth: width, offsetHeight: height } = host.main;
-      Object.assign(layer.style, { top: `${top}px`, left: `${left}px`, width: `${width}px`, height: `${height}px` });
+      // What has buttons above it leaves them free, as the table of a match does.
+      const part = answer.part && host.main.querySelector(answer.part);
+      const above = part ? part.getBoundingClientRect().top - host.main.getBoundingClientRect().top : 0;
+      Object.assign(layer.style, { top: `${top + above}px`, left: `${left}px`, width: `${width}px`, height: `${height - above}px` });
     }
     const root = layer.attachShadow({ mode: "open" });
     const room = document.createElement("div");

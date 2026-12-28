@@ -287,10 +287,13 @@ export class Showtime {
   }
 
   // Whether one may come for this visit: once its darts are thrown and nobody can throw the next one, and not while the
-  // scoreboard asks something.
+  // scoreboard asks something. Once the match is over, nobody throws any more, and its darts may have been pulled.
   mayFill({ visit }) {
-    const { stakes, told, darts, bust } = this.card._callerState;
-    return this.stages && !stakes && told && told.visit === visit && (darts >= 3 || bust) && this.card._el.rule.hidden && this.mayStay;
+    const { _callerState: current, _el: el } = this.card;
+    const { stakes, told, darts, bust } = current;
+    const over = isOver(current);
+    const here = told && (told.visit === visit || (over && told.visit === visit + 1));
+    return this.stages && !stakes && here && (darts >= 3 || bust || over) && el.rule.hidden && this.mayStay;
   }
 
   // Whether it may go on: not over whoever throws for the match, nor over a question. A house rule that comes with the

@@ -5,7 +5,7 @@
  */
 
 import { film } from "./film.js";
-import { Finale } from "./finale.js";
+import { AWARD, Finale } from "./finale.js";
 import { atHome } from "./films.js";
 import { Panel, PANEL_CSS } from "./panel.js";
 import { Party, PARTY_CSS } from "./party.js";
@@ -312,12 +312,15 @@ export class Show {
     const { playing } = this.stage;
     // Over the next player, a best is no moment: the card has a small line for it.
     const late = (fact) => fact.type === "personal_best" && this.time.tooLate(fact);
-    const wanted = facts.filter((fact) => this.time.rule(fact) !== "off" && !late(fact));
+    const all = facts.filter((fact) => this.time.rule(fact) !== "off" && !late(fact));
+    const award = all.find(({ trick }) => trick === AWARD);
+    const wanted = all.filter((fact) => fact !== award);
     const plays = this.stage.follow({ facts: wanted, clear, otherwise });
     if (clear || over === false) this.finale.ends();
     const won = wanted.find(({ type }) => type === "match_won");
     // The words of a second screen are no celebration of their own.
     if (won && (!plays || this.time.only)) this.finale.comes(won);
+    if (award) this.finale.gives(award);
     // What goes on hears of the takeout, and of everything else that doesn't end it.
     if (playing && playing === this.stage.playing) this.stage.tell();
     if (this.stage.playing) this.hint?.remove();
