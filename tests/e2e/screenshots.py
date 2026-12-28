@@ -2920,6 +2920,18 @@ def caller_voice(page: Page) -> None:
     page.set_viewport_size(size)
 
 
+# The page hears of a new speaker a moment after Home Assistant has added it.
+SPEAKER_IN = """
+() => {
+  const { hass } = document.querySelector('home-assistant');
+  return (
+    Object.values(hass.states).some(({ attributes }) => attributes.plays) &&
+    Object.values(hass.entities).some(
+      ({ platform, translation_key: key }) => platform === 'homedarts' && key === 'practice_game'
+    )
+  );
+}
+"""
 # Names the stand-in of a speaker, and tells Home Assistant what somebody measured.
 SPEAKS_THERE = """
 async ([name, delay]) => {
@@ -2942,6 +2954,7 @@ def caller_speakers(page: Page) -> None:
     size = page.viewport_size
     settings_of_caller(page, 1300)
     entries = [page.evaluate(add) for add in (ADD_VOICE, ADD_SPEAKER)]
+    page.wait_for_function(SPEAKER_IN)
     page.evaluate(SPEAKS_THERE, ["HomePod", 2300])
     page.evaluate(f"() => ({find('hui-root')})()[0]._enableEditMode()")
     picker = open_scoreboard_options(page).locator("ha-form-homedarts_speaker")
