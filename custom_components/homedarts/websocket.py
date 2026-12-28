@@ -64,6 +64,7 @@ from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import CLIP_RECORDED, signed
 from .household import CHANGES, USUAL
 from .moods import EXPRESSIVE, Feeling, Mood
+from .own_callers import async_callers
 from .pack_files import Answers, Voice
 from .pack_recording import PACK_CHANGED
 from .plans import (
@@ -197,6 +198,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_bot_name)
     websocket_api.async_register_command(hass, ws_nicknames)
     websocket_api.async_register_command(hass, ws_birthday)
+    websocket_api.async_register_command(hass, ws_own_caller)
     websocket_api.async_register_command(hass, ws_sayings)
     websocket_api.async_register_command(hass, ws_set_sayings)
     websocket_api.async_register_command(hass, ws_set_household)
@@ -1489,6 +1491,41 @@ async def ws_birthday(
     # Whoever takes a day back hears where it stays.
     away = _away(hass) if msg.get("birthday") == "" else []
     connection.send_result(msg["id"], {**told, **({"away": away} if away else {})})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/own_caller",
+        vol.Required("device_id"): str,
+        vol.Required("player"): vol.All(str, vol.Length(min=1, max=100)),
+        # The voice from now on, empty for that of the board.
+        vol.Optional("pack"): vol.Any("", PACK),
+    }
+)
+@websocket_api.async_response
+async def ws_own_caller(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The voice that says what a player throws, see own_callers.py, after a change of it, and
+    those to choose from, for whoever may play at the board."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        no_board(connection, msg)
+        return
+    if not controls_board(hass, connection, msg, board.board_id):
+        return
+    voices = await async_callers(hass)
+    if name := clean_name(msg["player"]):
+        # What isn't there any more can only be taken back.
+        if (pack := msg.get("pack")) and pack not in [one["pack"] for one in voices]:
+            connection.send_error(
+                msg["id"], websocket_api.ERR_NOT_FOUND, "No such voice pack"
+            )
+            return
+        if pack is not None:
+            await board.async_choose_caller(name, pack)
+    chosen = board.games.practice.caller_of(name)
+    connection.send_result(msg["id"], {"pack": chosen, "voices": voices})
 
 
 @websocket_api.websocket_command(

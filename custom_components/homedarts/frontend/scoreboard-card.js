@@ -89,6 +89,7 @@ import {
 import { askBotName, botShown, lineupKey, rollDie, rolled } from "./bot-picker.js";
 import { optionSaid } from "./lobby-options.js";
 import { askBirthday } from "./birthday-field.js";
+import { askOwnCaller } from "./own-caller-field.js";
 import { askNicknames, closeNickname, guestsOf, NICK_CSS, openNickname, quoted, sameSeats, seatsKey } from "./nicknames.js";
 import {
   lastChoice,
@@ -2777,6 +2778,7 @@ export function scoreboardCard(PadCard) {
         guest: !players[index],
         change: (wanted) => this._callPlayer(index, wanted),
         birthday: (wanted) => this._wishDay(index, wanted),
+        voice: players[index] ? (wanted) => askOwnCaller(this, players[index], wanted) : null,
         closed: () => this._lobby && this._lobbyFocus(`nick:${index}`),
       });
     }

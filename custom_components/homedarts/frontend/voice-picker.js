@@ -857,7 +857,7 @@ export function voiceElements(Base) {
         return;
       }
       this._error = "";
-      this._used = await this._ask({ type: "homedarts/voice_pack_use", pack }, { dashboards: [], boards: [], automations: [], records: [] });
+      this._used = await this._ask({ type: "homedarts/voice_pack_use", pack }, { dashboards: [], boards: [], players: [], automations: [], records: [] });
       this._shares = null;
       this._askAbout(pack);
     }
@@ -952,7 +952,7 @@ export function voiceElements(Base) {
       const recording = this._records();
       return `<fieldset><legend>${escapeHtml(this.label ?? "")}</legend>
         <p>${escapeHtml(this.helper ?? "")}</p>
-        ${this._voices(recording)}</fieldset>
+        ${this._voices(recording)}${this._packs?.length ? `<p>${escapeHtml(this._t("own_caller_where"))}</p>` : ""}</fieldset>
         ${this._gone()}${this._wentWrong()}${this._admin ? this._people.html() : ""} ${recording ? this._progress(recording) : this._better()} ${this._othersPart()}`;
     }
 
@@ -1066,7 +1066,7 @@ export function voiceElements(Base) {
     }
 
     _deleteBox({ pack, size, recorded, own, aside, origin, voice_refused: gone, until }) {
-      const { dashboards, boards, again } = this._used;
+      const { dashboards, boards, players = [], again } = this._used;
       // Nothing records a voice again that its provider refuses.
       const records = gone ? [] : this._used.records;
       const automations = gone ? [...this._used.automations, ...this._used.records].sort() : this._used.automations;
@@ -1080,6 +1080,7 @@ export function voiceElements(Base) {
         aside && this._t("voice_delete_aside", { count: aside }),
         dashboards.length && this._t("voice_delete_dashboards", { names: dashboards.join(", ") }),
         boards.length && this._t("voice_delete_boards", { names: boards.join(", ") }),
+        players.length && this._t("voice_delete_players", { names: players.join(", ") }),
         automations.length && this._t("voice_delete_automations", { names: automations.join(", ") }),
         records.length && this._t(cost ? "voice_delete_records_cost" : "voice_delete_records", { ...cost, names: records.join(", ") }),
         anew,

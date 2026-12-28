@@ -35,6 +35,8 @@ TO_REDACT = {
     "team_name",
     "previous_name",
     "nickname",
+    # A voice is often called after whoever speaks.
+    "own_caller",
     # The words of a house rule, which somebody wrote for their friends.
     "text",
     # Goes by the names of the players.

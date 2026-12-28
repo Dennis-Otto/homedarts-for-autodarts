@@ -736,14 +736,18 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # The voices forget the name with the others, see voice_recorder.py.
             async_dispatcher_send(self.hass, PLAYER_DELETED, name)
             await self._async_changed()
-            await self._async_day_leaves(name)
+            await self._async_leaves(name)
         return deleted
 
-    async def _async_day_leaves(self, name: str, new_name: str | None = None) -> None:
-        """No other board keeps the birthday of a player who is deleted or has a new name,
-        see Birthdays.leave."""
+    async def _async_leaves(self, name: str, new_name: str | None = None) -> None:
+        """No other board keeps the birthday and the voice of a player who is deleted or has
+        a new name, see Birthdays.leave."""
         for other in self.others:
-            if other.games.practice.birthdays.leave(name, new_name):
+            practice = other.games.practice
+            profile = practice.profiles.players.get(key_of(name))
+            spoke = bool(profile and profile.caller)
+            practice.profiles.choose_caller(name, "")
+            if practice.birthdays.leave(name, new_name) or spoke:
                 await other._async_dressed()
 
     async def async_set_sayings(
@@ -838,22 +842,24 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Rename a player profile or merge it into another, see
         BoardGames.rename_player, and announce it with player_renamed; the same
         name again is no change. A merged player's aim model is worked out anew
-        from the darts of both. The birthday goes along, also one that only another board
-        has."""
+        from the darts of both. The birthday and the voice go along, also where only another
+        board has them."""
         practice = self.games.practice
         day = practice.birthdays.day_of(new_name, name)
+        caller = practice.caller_of(new_name) or practice.caller_of(name)
         with refusals():
             renamed = self.games.rename_player(name, new_name, dt_util.now())
         if renamed["old"] == renamed["new"]:
             return
         practice.profiles.born(renamed["new"], day)
+        practice.profiles.choose_caller(renamed["new"], caller)
         if not renamed["merged"]:
             async_dispatcher_send(
                 self.hass, PLAYER_RENAMED, renamed["old"], renamed["new"]
             )
         await self._async_changed()
         if key_of(renamed["old"]) != key_of(renamed["new"]):
-            await self._async_day_leaves(renamed["old"], renamed["new"])
+            await self._async_leaves(renamed["old"], renamed["new"])
         self._schedule_aim()
         self._emit("player_renamed", renamed, "training")
 
@@ -1010,6 +1016,16 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for board in (self, *others) if wanted else ():
             await board._async_dressed()
         return told
+
+    async def async_choose_caller(self, name: str, pack: str) -> None:
+        """The voice that says what a player throws, see own_callers.py, here and at every other
+        board that knows them; empty for that of the board. It changes no game, so the visit
+        before can still be undone."""
+        for board in (self, *self.others):
+            profiles = board.games.practice.profiles
+            if board is self or key_of(name) in profiles.players:
+                profiles.choose_caller(name, pack)
+                await board._async_dressed()
 
     async def async_set_bot(
         self,

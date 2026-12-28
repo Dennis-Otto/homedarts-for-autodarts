@@ -1,0 +1,3 @@
+### Features
+
+- **A voice for each player:** everybody can choose another voice of the house, and it says their points, their bust and their game shot, so at a party you hear at once who is up. Everything else stays with the host. You find it in the dialog of the nickname, on the new game screen and in the menu of the players card, as soon as there is a voice pack in the house; *None* is the start, and then the host says everything. It records nothing and costs nothing, and the calls from the speakers in the room have the same voices. [A voice for each player](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#a-voice-for-each-player)

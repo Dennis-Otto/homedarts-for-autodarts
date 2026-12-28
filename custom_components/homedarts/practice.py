@@ -1201,7 +1201,9 @@ class PracticeGame:
             profiles.hand_dart(name, profile.dart)
             profiles.hand_nick(name, profile.nick)
             profiles.hand_birthday(name, profile.birthday)
-            profile.dart, profile.nick, profile.birthday = {}, {}, ""
+            profiles.hand_caller(name, profile.caller)
+            profile.dart, profile.nick = {}, {}
+            profile.birthday = profile.caller = ""
             if alone:
                 self.birthdays.rename(key_of(old), name)
                 del profiles.players[key_of(old)]
@@ -2673,8 +2675,8 @@ class PracticeGame:
         self.mode = GameMode(self)
         # Whoever takes a visit back goes on with the game.
         self.paused = False
-        # Whoever dressed a dart, chose a nickname or became somebody of Home Assistant's
-        # since then stays so.
+        # Whoever dressed a dart, chose a nickname or a voice, or became somebody of Home
+        # Assistant's since then stays so.
         named = list(self.profiles.players.values())
         dresses, given = self.evening.dresses(), self.evening.given()
         nicknames, birthdays = self.nicknames.stored(), self.birthdays.stored()
@@ -2683,6 +2685,7 @@ class PracticeGame:
             self.profiles.dress(one.name, one.dart)
             self.profiles.call(one.name, one.nick)
             self.profiles.born(one.name, one.birthday)
+            self.profiles.choose_caller(one.name, one.caller)
             self.profiles.unlink(one.name)
             if one.person:
                 self.profiles.link(one.name, one.person)
@@ -2781,6 +2784,20 @@ class PracticeGame:
         """That somebody wears the hat of a birthday; which day it is stays at home."""
         celebrates = self.birthdays.celebrates(seat, self._now())
         return {"celebrates": True} if celebrates else {}
+
+    @only_talks(str)
+    def caller_of(self, name: str | None) -> str:
+        """The voice that says what a player throws, see own_callers.py, as they chose it at
+        this board or at another one of the house; empty for that of the board."""
+        key = key_of(name or "")
+        games = (self, *self.birthdays.others()) if key else ()
+        found = (game.profiles.players.get(key) for game in games)
+        return next((one.caller for one in found if one and one.caller), "")
+
+    def _voiced(self, seat: Seat) -> dict[str, str]:
+        """The voice of a player for what they throw, where that isn't the one of the board."""
+        pack = "" if seat.bot else self.caller_of(seat.name)
+        return {"own_caller": pack} if pack else {}
 
     def _level(self, seat: Seat, seats: Sequence[Seat] = ()) -> str:
         """How far a nickname for somebody in a seat may go."""
@@ -2986,7 +3003,7 @@ class PracticeGame:
         for score, lead in zip(game.get("scores", []), ahead, strict=False):
             score["lead"] = lead
         for score, who in zip(game.get("scores", []), self.seats_taken, strict=False):
-            score.update(self._nicked(who) | self._celebrating(who))
+            score.update(self._nicked(who) | self._celebrating(who) | self._voiced(who))
         game["tension"] = self.tension(game["leg_progress"] or 0)
         # What the visit is worth in the game, which its beds don't say.
         game["worth"] = self.worth()

@@ -216,23 +216,23 @@ export class HouseRuleVoice {
 
   // In the sounds of the pack, or in the voice of the browser where there are none.
   speak(call, sounds) {
-    const { fetch, voice, volume } = this.caller;
+    const { even, fetch, volume } = this.caller;
     const { context } = callerAudio;
     const [lang, words] = [this.langOf(call), this.wordsOf(call)];
     const plan = context && this.plan(call, sounds);
     if (!plan) return sayWords(words, lang, volume, TONES.happy);
-    return playCall(plan, words, { round: callerVoice.round, lang, fetch, context, even: voice.recorded, volume });
+    return playCall(plan, words, { round: callerVoice.round, lang, fetch, context, even, volume });
   }
 
   // The same as the speaker gets it, see card-caller.js. What nobody says there for nothing comes by itself, and finds
   // no speaker: then a screen says it, see SpeakerTurns.failed.
   async cue(call, before) {
-    const { lang, pack, voice } = this.caller;
+    const { even, lang, pack, voice } = this.caller;
     const behind = before.length > 0;
     const wait = behind ? RULE_WAITS.behind : RULE_WAITS.first;
     const { sounds, words } = await inTime(call.sounds, call.told + wait - Date.now()).catch(() => NOTHING);
     const plan = this.plan(call, sounds);
-    if (plan) return { language: lang, pack, even: voice.recorded, voice: plan.map(({ url, ...rest }) => ({ file: url, ...rest })) };
+    if (plan) return { language: lang, pack, even, voice: plan.map(({ url, ...rest }) => ({ file: url, ...rest })) };
     // One play has one language for all of its words.
     const fits = !behind || this.langOf(call) === lang;
     if (words && fits) return { language: this.langOf(call), ...(voice && { pack }), voice: [{ text: this.wordsOf(call) }] };
