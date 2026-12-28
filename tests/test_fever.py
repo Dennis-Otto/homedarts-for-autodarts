@@ -23,7 +23,7 @@ from .test_tricks import Match, bot_plays, games
 UNLUCKY = Rolls(chance=1, pick=0.5, dice=0.5, gold=1)
 QUIET = "S20 S1 S20"
 # Three darts in which even a party sees nothing.
-PLAIN = "S19 S2 S9"
+PLAIN = "S5 S20 S18"
 
 
 @pytest.fixture(autouse=True)

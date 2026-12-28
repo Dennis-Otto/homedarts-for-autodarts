@@ -20,7 +20,7 @@ const THINGS = [
 ];
 const lamp = line("M0 -60V-14", INK, 3) + path("M-24 8Q-20 -16 0 -16T24 8Z", GOLD) + circle(0, 11, 6, "#fff6c8", 'stroke-width="3"');
 const door = box(-34, -92, 68, 152, 3, "#5d3a21") + box(-26, -84, 52, 144, 2, "#101626");
-const leaf = `<g class="leaf">${box(-26, -84, 52, 144, 2, "#b0713b")}${box(-17, -74, 34, 48, 2, "#9a5f2e", 'stroke-width="3"')}${box(-17, -14, 34, 60, 2, "#9a5f2e", 'stroke-width="3"')}${circle(17, -20, 4, GOLD, 'stroke-width="2.5"')}</g>`;
+const doorleaf = `<g class="leaf">${box(-26, -84, 52, 144, 2, "#b0713b")}${box(-17, -74, 34, 48, 2, "#9a5f2e", 'stroke-width="3"')}${box(-17, -14, 34, 60, 2, "#9a5f2e", 'stroke-width="3"')}${circle(17, -20, 4, GOLD, 'stroke-width="2.5"')}</g>`;
 const OPEN = "translate(-46%, -52%) rotate(-100deg)";
 const AJAR = "scaleX(.16)";
 
@@ -74,7 +74,7 @@ export const notice = {
     stage.innerHTML =
       `<div class="full room"></div>${backdrop(place, stripes + box(0, floor, width, height - floor, 0, "#9c6a3f", PLAIN) + box(0, floor - 2.4, width, 2.4, 0, WHITE, PLAIN) + line(`M0 ${floor + 5}H${width}M0 ${floor + 12}H${width}`, "#87582f", 0.5), "fades")}<div class="full lit"></div>` +
       layer(drawing(lamp, [-30, -62, 60, 82]), { width: 20, height: 27.3, name: "lamp fades", more: laid(width * 0.5 - 10, -3) }) +
-      layer(drawing(door + leaf, [-36, -94, 72, 156]), { width: (exit.tall * 72) / 156, height: exit.tall, name: "door fades", more: laid(exit.x, floor - exit.tall) }) +
+      layer(drawing(door + doorleaf, [-36, -94, 72, 156]), { width: (exit.tall * 72) / 156, height: exit.tall, name: "door fades", more: laid(exit.x, floor - exit.tall) }) +
       `<div class="part hangs" style="${laid(hangs.x, hangs.y)}">${layer(drawing(board(60, { mouth: round > 2 ? "oh" : "wave", look: [0.4, 1] }), [-64, -64, 128, 128]), { width: target, name: "fades" })}` +
       `${layer(drawing(path("M-40 -30H40V34H-40Z", WHITE) + circle(0, -26, 4.5, RED, 'stroke-width="2.5"') + text(word, 0, -4, Math.min(17, 100 / word.length).toFixed(1), INK, 'text-anchor="middle"') + line("M-28 8H28M-28 17H12", GREY, 3) + line("M8 27Q14 18 18 26T30 24", "#3a86ff", 3), [-44, -34, 88, 72]), { width: target * 0.62, height: target * 0.51, name: "letter", more: laid(target * 0.2, target * 0.5) })}</div>` +
       `<div class="part case">${layer(drawing(bottom, [-48, -8, 96, 44]), { width: bag, height: (bag * 44) / 96, more: laid(0, (bag * 24) / 96) })}${layer(drawing(lid, [-48, -32, 96, 36]), { width: bag, height: (bag * 36) / 96, name: "lid", more: laid(0, 0) })}</div>` +

@@ -37,6 +37,16 @@ import "./tricks/slide.js";
 import "./tricks/tightrope.js";
 import "./tricks/flood.js";
 import "./tricks/terminal.js";
+import "./tricks/var.js";
+import "./tricks/deckchair.js";
+import "./tricks/notice.js";
+import "./tricks/duel.js";
+import "./tricks/award.js";
+import "./tricks/lift.js";
+import "./tricks/shop.js";
+import "./tricks/bonus.js";
+import "./tricks/snores.js";
+import "./tricks/cobwebs.js";
 
 // Every text that a page gets with them, by language.
 const texts = Object.fromEntries(Object.entries(TITLES).map(([lang, titles]) => [lang, { ...titles, ...DART_WORDS[lang], ...SCENE_WORDS[lang] }]));

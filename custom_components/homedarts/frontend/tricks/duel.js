@@ -10,9 +10,9 @@ import { arms, at, box, BLUE, BROWN, circle, CREAM, dart, heart, INK, line, mirr
 import { drawing, layer, laid, safe } from "./scene-parts.js";
 import { backdrop, hops, journey } from "./scene-ways.js";
 
-const FIGURE = [-46, -124, 92, 128];
+const GUNMAN = [-46, -124, 92, 128];
 const ready = arms([-24, -18], [24, -18]);
-const drawn = arms([-24, -18], [36, -46]);
+const aims = arms([-24, -18], [36, -46]);
 // `up` turns it upwards: on a narrow screen, two of them have no room beside each other.
 const flag = (bang, turned, up) => at(36, -46, line("M0 0L34 -6", BROWN, 5) + path("M34 -30L74 -34V-2L34 2Z", WHITE, 'stroke-width="3"') + at(54, -11, ((word) => (turned ? mirrored(word) : word))(text(bang, 0, 0, Math.min(17, 54 / bang.length).toFixed(1), RED, 'text-anchor="middle"'))), up);
 const pistol = at(36, -46, path("M-4 8L0 -10H26V-2H12L8 10Z", "#2ec4b6", 'stroke-width="3"') + circle(16, -14, 5, "#ff8fc0", 'stroke-width="2.5"'));
@@ -24,7 +24,7 @@ const glare = (brow, iris) =>
   [-1, 1].map((side) => at(side * 46, 6, oval(0, 0, 26, 17, WHITE) + `<g class="stares">${circle(0, 1, 11, iris, 'stroke-width="3"')}${circle(0, 1, 5, INK, PLAIN)}${circle(3, -2, 2.4, WHITE, PLAIN)}</g>` + path(`M-32 ${side > 0 ? -8 : -22}L32 ${side > 0 ? -22 : -8}V-34H-32Z`, brow))).join("") +
   path("M-150 -30H150V-20Q0 -34 -150 -20Z", brow);
 
-const house = (wide, high, color, sign, dark) =>
+const front = (wide, high, color, sign, dark) =>
   box(0, -high, wide, high, 0, color, 'stroke-width=".7"') + box(-1.5, -high - 4, wide + 3, 6, 0.6, dark, 'stroke-width=".7"') +
   (sign ? box(wide * 0.16, -high + 4, wide * 0.68, 7, 0.5, CREAM, 'stroke-width=".6"') + text(sign, wide / 2, -high + 9.3, 5, INK, 'text-anchor="middle"') : "") +
   [0.14, 0.62].map((share) => box(wide * share, -high + 15, wide * 0.24, 9, 0.4, "#40281a", 'stroke-width=".6"')).join("") + box(wide * 0.36, -16, wide * 0.28, 16, 0.4, "#40281a", 'stroke-width=".6"') + line(`M${wide / 2} -14V-4`, dark, 0.8);
@@ -79,20 +79,20 @@ export const duel = {
     const size = upright ? 31 : 32;
     const tall = (size * 128) / 92;
     const [mine, other] = [upright ? 1 : width * 0.11, width - size - (upright ? 1 : width * 0.11)];
-    const words = t(`scene_duel_${round}`).replace("|", upright ? "<br>" : " ");
+    const words = t(`scene_duel_${round}`).replaceAll("|", upright ? "<br>" : " ");
     const bang = safe(t("scene_duel_bang"));
     const score = safe(value);
     const sheriff = { hat: HERO_HATS.cowboy, eyes: "open" };
     const extra = (turned) => ["", flag(bang, turned, upright && turned ? -42 : 0), pistol, ""][round];
-    const held = round > 2 ? ready : drawn;
+    const held = round > 2 ? ready : aims;
     // Each stands there twice: with the hands down, and as it is once both have drawn.
     const figure = (name, make, left, turned) => {
-      const both = [make(ready), make(held) + extra(turned)].map((one, index) => layer(drawing(turned ? mirrored(one) : one, FIGURE), { width: size, height: tall, name: index ? "with" : "without", more: laid(0, 0) }));
+      const both = [make(ready), make(held) + extra(turned)].map((one, index) => layer(drawing(turned ? mirrored(one) : one, GUNMAN), { width: size, height: tall, name: index ? "with" : "without", more: laid(0, 0) }));
       return `<div class="part ${name}" style="${laid(left, floor - tall * 0.97)}width:calc(var(--u) * ${size});height:calc(var(--u) * ${tall})">${both.join("")}</div>`;
     };
     const houses = upright
-      ? at(-4, street, house(34, 58, "#c98d56", "SALOON", "#7b4a28")) + at(32, street, house(26, 44, "#a86f49", "", "#6b3f22")) + at(76, street, house(30, 52, "#d1a06a", "BANK", "#7b4a28"))
-      : at(-6, street, house(36, 46, "#c98d56", "SALOON", "#7b4a28")) + at(30, street, house(26, 34, "#a86f49", "", "#6b3f22")) + at(width - 58, street, house(24, 36, "#b67a4c", "", "#6b3f22")) + at(width - 34, street, house(38, 44, "#d1a06a", "BANK", "#7b4a28"));
+      ? at(-4, street, front(34, 58, "#c98d56", "SALOON", "#7b4a28")) + at(32, street, front(26, 44, "#a86f49", "", "#6b3f22")) + at(76, street, front(30, 52, "#d1a06a", "BANK", "#7b4a28"))
+      : at(-6, street, front(36, 46, "#c98d56", "SALOON", "#7b4a28")) + at(30, street, front(26, 34, "#a86f49", "", "#6b3f22")) + at(width - 58, street, front(24, 36, "#b67a4c", "", "#6b3f22")) + at(width - 34, street, front(38, 44, "#d1a06a", "BANK", "#7b4a28"));
     const middle = width / 2;
     const wide = upright ? 44 : 40;
     const strip = upright ? 34 : 27;

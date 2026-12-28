@@ -14,7 +14,7 @@ const sunhat =
   at(0, 18, path("M-15 -4H15V1Q15 7 8.5 7Q3 7 2 1H-2Q-3 7 -8.5 7Q-15 7 -15 1Z", INK, 'stroke-width="2"') + line("M-11 -1L-8 3M5 -1L8 3", "#8fa3c8", 2));
 const frame = line("M-52 30L30 -6M-38 34L-8 -2M12 34L-30 4", "#8a5a33", 6);
 const cloth = path("M-54 24Q-14 30 4 6L46 -46L54 -40L14 14Q-8 42 -56 34Z", WHITE) + ["M-40 27L-41 35", "M-20 24L-17 34", "M12 -3L20 5", "M29 -25L37 -18"].map((stripe) => line(stripe, RED, 7)).join("");
-const parasol = line("M0 -6V104", "#8a5a33", 6) + path("M-66 6Q-56 -48 0 -50T66 6Q44 -6 33 6Q17 -6 0 6Q-17 -6 -33 6Q-44 -6 -66 6Z", RED) + path("M-33 6Q-26 -34 0 -50Q-6 -20 0 6Q-17 -6 -33 6ZM33 6Q26 -34 0 -50Q44 -44 66 6Q44 -6 33 6Z", WHITE);
+const sunshade = line("M0 -6V104", "#8a5a33", 6) + path("M-66 6Q-56 -48 0 -50T66 6Q44 -6 33 6Q17 -6 0 6Q-17 -6 -33 6Q-44 -6 -66 6Z", RED) + path("M-33 6Q-26 -34 0 -50Q-6 -20 0 6Q-17 -6 -33 6ZM33 6Q26 -34 0 -50Q44 -44 66 6Q44 -6 33 6Z", WHITE);
 const cone = path("M-9 0H9L0 28Z", "#d9a05b") + circle(-5, -5, 8, PINK) + circle(6, -5, 8, CREAM) + circle(0, -13, 8, "#a86b42");
 const wing = (side) => `<g class="flaps">${path(side > 0 ? "M0 0Q14 -30 44 -26Q32 -8 0 4Z" : "M0 0Q-14 -30 -44 -26Q-32 -8 0 4Z", WHITE)}${path(side > 0 ? "M30 -27L44 -26Q40 -20 33 -16Z" : "M-30 -27L-44 -26Q-40 -20 -33 -16Z", INK, PLAIN)}</g>`;
 const gull = wing(-1) + oval(0, 6, 24, 13, WHITE) + path("M-22 8L-38 2L-36 14Z", WHITE) + circle(20, -6, 10, WHITE) + path("M28 -8L44 -3L28 1Z", ORANGE) + circle(23, -8, 2.2, INK, PLAIN) + line("M17 -14L26 -12", INK, 3) + line("M-4 18V28M6 18V28", ORANGE, 4) + wing(1);
@@ -83,7 +83,7 @@ export const deckchair = {
       layer(drawing(boat, [-40, -36, 80, 54]), { width: upright ? 17 : 15, height: upright ? 11.5 : 10, name: "rows", more: laid(width * 0.8, sea - (upright ? 6 : 5)) }) +
       `<div class="full sways two">${backdrop(place, wave(width, sea + (beach - sea) * 0.45, "#2f9fdd", height) + wave(width, beach - 3, "#8fdcf5", height))}</div>` +
       backdrop(place, `<path d="M0 ${beach}Q${width * 0.3} ${beach - 5} ${width * 0.6} ${beach + 1}T${width} ${beach - 1}V${height}H0Z" fill="#f4d79a"/>` + times(26, (index) => circle(((index * 41) % 97) * (width / 97), beach + 5 + ((index * 29) % 31) * ((height - beach) / 34), 0.55, "#d9b26a", PLAIN)), "fades") +
-      `<div class="part parasol" style="${laid(shade.x, shade.y)}">${layer(drawing(parasol, [-70, -54, 140, 162]), { width: size * 1.28, height: size * 1.48, name: "fades" })}</div>` +
+      `<div class="part parasol" style="${laid(shade.x, shade.y)}">${layer(drawing(sunshade, [-70, -54, 140, 162]), { width: size * 1.28, height: size * 1.48, name: "fades" })}</div>` +
       `<div class="part leaves" style="left:0;top:0">${layer(drawing(frame + cloth + lies, [-64, -64, 128, 104]), { width: size * 1.2, height: size * 0.975, name: "fades", more: laid(left, floor - size * 0.93) })}</div>` +
       layer(drawing(box(-22, 0, 44, 7, 3, BROWN) + line("M-14 7L-18 34M14 7L18 34", BROWN, 5) + path("M-17 -22H-3L-5 0H-15Z", SKY) + line("M-9 -22L-3 -34", GREEN, 3) + circle(-16, -23, 5, ORANGE, 'stroke-width="2.5"'), [-26, -38, 52, 74]), { width: 17, height: 24.2, name: "fades", more: laid(table, floor - 21.5) }) +
       layer(drawing(cone, [-18, -26, 36, 58]), { width: 9.4, height: 15.1, name: "cone fades", more: laid(table + 8.5, floor - 23) }) +

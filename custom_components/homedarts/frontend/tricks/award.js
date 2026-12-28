@@ -15,7 +15,7 @@ const cup = path("M-14 -20H14V-6Q12 10 0 10T-14 -6Z", BRONZE) + line("M-14 -15H-
 const cushion = path("M-46 4Q-52 -10 -36 -8H36Q52 -10 46 4Q52 22 36 18H-36Q-52 22 -46 4Z", "#7b2ff2") + [-44, 44].map((x) => circle(x, 17, 5, GOLD, 'stroke-width="2.5"')).join("");
 // Somebody small brings it, on a cushion.
 const carrier = dart("#3a86ff", { arms: arms([-30, -98], [30, -98]), mouth: "oh", look: [0.6, -1] }) + at(0, -122, cushion + at(0, -13, cup, 0, 0.55));
-const microphone = line("M0 0V64M-16 64H16", INK, 5) + line("M0 0L10 -14", INK, 5) + circle(13, -20, 8, "#3a4150", 'stroke-width="3"');
+const speaker = line("M0 0V64M-16 64H16", INK, 5) + line("M0 0L10 -14", INK, 5) + circle(13, -20, 8, "#3a4150", 'stroke-width="3"');
 // A speech without an end: it hangs down the podium.
 const speech = path("M-15 -14H15V150Q8 158 0 150T-15 150Z", WHITE, 'stroke-width="3"') + times(17, (index) => line(`M-9 ${-6 + index * 9}H${9 - (index % 3) * 4}`, "#9aa7ba", 2.4));
 
@@ -90,7 +90,7 @@ export const award = {
       layer("", { width: size * 2.1, height: floor + 1, name: "cone", more: laid(stands - size * 1.05, 0) }) +
       layer(drawing(person, FIGURE), { width: size, height: tall, name: "stands", more: laid(stands - size / 2, top - tall * 0.97) }) +
       (round === 2 ? layer(drawing(carrier, [-54, -160, 108, 164]), { width: size, height: (size * 164) / 108, name: "brings", more: laid(stands - size * (upright ? 1.3 : 1.45), floor - size * 1.42) }) : "") +
-      (round === 3 ? layer(drawing(microphone, [-20, -34, 46, 102]), { width: size * 0.42, height: size * 0.93, name: "fades", more: laid(stands + size * (upright ? -0.94 : 0.52), top - size * 0.93) }) + layer(drawing(speech, [-18, -18, 36, 180]), { width: size * 0.24, height: size * 1.2, name: "paper", more: laid(stands + size * (side * 0.29 - 0.12), top - tall * 0.44) }) : "") +
+      (round === 3 ? layer(drawing(speaker, [-20, -34, 46, 102]), { width: size * 0.42, height: size * 0.93, name: "fades", more: laid(stands + size * (upright ? -0.94 : 0.52), top - size * 0.93) }) + layer(drawing(speech, [-18, -18, 36, 180]), { width: size * 0.24, height: size * 1.2, name: "paper", more: laid(stands + size * (side * 0.29 - 0.12), top - tall * 0.44) }) : "") +
       lonely.map(([x, _], index) => layer("", { width: 2.6, height: 1.6, name: `bit b${index}`, more: `${laid(stands + x, -4)}background:${[GOLD, "#ff5d8f", "#4dd0a5"][index]};` })).join("") +
       `<div class="part drape left" style="left:0;width:calc(var(--u) * ${half.toFixed(1)})">${backdrop({ width: half, height }, curtain(half, height))}</div><div class="part drape right" style="width:calc(var(--u) * ${half.toFixed(1)})">${backdrop({ width: half, height }, curtain(half, height))}</div>` +
       `<div class="part plate" style="top:calc(var(--u) * ${title.toFixed(1)});font-size:calc(var(--u) * ${large.toFixed(2)})">${words}</div>` +

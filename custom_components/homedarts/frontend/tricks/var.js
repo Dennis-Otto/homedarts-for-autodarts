@@ -9,11 +9,11 @@ import { drawing, layer, laid } from "./scene-parts.js";
 import { backdrop, hops, journey } from "./scene-ways.js";
 
 const BLACK = "#20242f";
-const cap = path("M-14 4Q-15 -11 0 -12T14 4Z", BLACK) + path("M8 4Q25 2 27 7Q17 9 6 7Z", BLACK);
+const peaked = path("M-14 4Q-15 -11 0 -12T14 4Z", BLACK) + path("M8 4Q25 2 27 7Q17 9 6 7Z", BLACK);
 const whistle = path("M9 -33H24V-26H19Q19 -18 11 -19T5 -29Z", ORANGE, 'stroke-width="2.5"') + circle(12, -25, 2.2, INK, PLAIN);
 const phone = box(17, -62, 9, 20, 3, "#3b4354", 'stroke-width="2.5"') + line("M20 -58H23", "#8fd3ff", 2);
 const referee = (round) =>
-  dart(GOLD, { arms: arms([-25, -26], round > 2 ? [22, -46] : [32, -44]), look: [1, -0.4], mouth: round > 2 ? "oh" : "none", hat: cap }) + (round > 2 ? phone : whistle);
+  dart(GOLD, { arms: arms([-25, -26], round > 2 ? [22, -46] : [32, -44]), look: [1, -0.4], mouth: round > 2 ? "oh" : "none", hat: peaked }) + (round > 2 ? phone : whistle);
 
 // What the monitor shows: the double, its wire, and the number of the picture.
 const replay =
