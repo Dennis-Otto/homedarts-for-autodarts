@@ -111,7 +111,7 @@ export function sentenceParts(say, spoken = LETTER) {
 }
 
 // Whoever answers has listened first, so many seconds.
-const LISTENS = 0.35;
+export const LISTENS = 0.35;
 
 // The sounds of a dialogue, one for each turn: those of the expert in the second voice, or in that of the host, who
 // speaks a bit deeper then, see pack_files.py.

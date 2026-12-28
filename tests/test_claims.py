@@ -9,10 +9,14 @@ these evenings, to hunt for a claim that nobody has doubted yet.
 
 import os
 import random
+from unittest.mock import patch
 
 import pytest
 
-from .claims import HOST, LINES, MOMENTS, STATES, UNCHECKED, VALUES, WALKS
+from custom_components.homedarts import voice_recorder
+from custom_components.homedarts.sayings import TALKS
+
+from .claims import HOST, LINES, MOMENTS, REPLIES, STATES, UNCHECKED, VALUES, WALKS
 from .evenings import Evening
 from .local_helpers import board, setup_local
 from .referee import Ledger, Seat, Table
@@ -28,7 +32,9 @@ def no_tricks():
 
 @pytest.fixture(autouse=True)
 def no_sayings():
-    """Here, he speaks."""
+    """Here, he speaks, and so does the expert, as in a home with a voice for them."""
+    with patch.object(voice_recorder, "talks_there", lambda hass: frozenset(TALKS)):
+        yield
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -61,6 +67,11 @@ def test_every_word_says_what_it_claims():
     """A new moment, or a new word of `when`, needs its line in tests/claims.py."""
     for line in LINES.values():
         if line["moment"] == "host_break":
+            continue
+        if line["moment"] in {*REPLIES, "answer_host"}:
+            for word in line.get("when", "").split():
+                name, _, value = word.partition("=")
+                assert name in (VALUES if value else STATES), line
             continue
         if line["moment"] == "host_walkon":
             assert {*line.get("when", "").split()} <= WALKS.keys(), line

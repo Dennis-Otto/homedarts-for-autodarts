@@ -10,6 +10,7 @@ from functools import cached_property
 import pytest
 
 from custom_components.homedarts import (
+    answers,
     ceremony,
     clock,
     evening,
@@ -38,6 +39,7 @@ COUNTS = (
     *("house_rules.HouseRules.restore",),
 )
 MODULES = {
+    "answers": answers,
     "ceremony": ceremony,
     "clock": clock,
     "facts": facts,
@@ -123,6 +125,8 @@ class Night:
     def fresh(self) -> BoardGames:
         games = BoardGames(self.reports, NOW, random.Random(1))
         games.sayings.often = ALWAYS
+        # A home with a voice for the second commentator.
+        games.practice.sayings.talks = lambda: sayings.TALKS.keys()
         for event in house_rules.EVENTS:
             points = 1 if event in house_rules.NUMBERED else None
             games.keep_rule(house_rules.Rule(0, event, "{name} sings.", "en", points))

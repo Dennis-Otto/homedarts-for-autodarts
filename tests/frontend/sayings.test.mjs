@@ -1059,6 +1059,96 @@ test("the host answers himself where nobody has chosen a second voice", async ()
   card.remove();
 });
 
+// Within a leg, the expert answers a saying of his in one sentence.
+const DRY = { id: "en_answer_good_01", moment: "answer_good", cheek: "cheeky", turns: [{ who: "expert", mood: "calm", say: "I will have that checked." }] };
+const ANSWERED = { ...LOVELY, answer: { teases: true, say: { en: DRY.id } } };
+const REPLY = "expert_en_answer_good_01_1";
+const REPLIES = media("say_en_good_01", REPLY);
+const voices = () => heard.filter((name) => name !== "cancel" && !name.startsWith("crowd-"));
+
+test("the expert answers a saying right behind it, and the thumb is for whoever speaks", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { card, asked, ban, shows } = await scoreboard({}, { pack: { ...NAMED, sounds: REPLIES }, dialogues: [DRY] });
+  await shows(x01([ANSWERED]));
+  assert.deepEqual(voices(), ["say_en_good_01.mp3"]);
+  const before = ban.title;
+  assert.ok(before.startsWith("Never again: ") && !before.includes("checked"));
+  Context.last.onended();
+  await settle();
+  // He has listened first.
+  t.mock.timers.tick(300);
+  await settle();
+  assert.deepEqual([voices().length, ban.title], [1, before]);
+  t.mock.timers.tick(50);
+  await settle();
+  assert.deepEqual([voices()[1], ban.title], [`${REPLY}.mp3`, "Never again: I will have that checked."]);
+  ban.click();
+  await settle();
+  assert.deepEqual(asked.at(-1).banned, { [DRY.id]: true });
+  card.remove();
+});
+
+test("whoever throws next waits for no answer: the dart ends it at once, or it never begins", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const begins of [true, false]) {
+    anew();
+    const { card, shows } = await scoreboard({ call_darts: "bed" }, { pack: { ...NAMED, sounds: { ...REPLIES, ...media("s1") } }, dialogues: [DRY] });
+    await shows(x01([ANSWERED]));
+    // The darts are pulled, and he goes on.
+    const next = { player: 2, name: "Sam", visit_id: 2 };
+    await shows(x01([ANSWERED], next));
+    assert.deepEqual(voices(), ["say_en_good_01.mp3"]);
+    if (begins) {
+      Context.last.onended();
+      await settle();
+      t.mock.timers.tick(400);
+      await settle();
+      assert.deepEqual(voices(), ["say_en_good_01.mp3", `${REPLY}.mp3`]);
+    }
+    const thrown = { ...dart(200), visit: 2, seat: 2, bed: "S1", points: 1 };
+    await shows(x01([ANSWERED, thrown], { ...next, visit: ["S1"], remaining: 500 }));
+    const speaks = begins ? REPLY : "say_en_good_01";
+    assert.equal(voices().at(-1), `stop ${speaks}.mp3`);
+    t.mock.timers.tick(150);
+    for (let turn = 0; turn < 6; turn += 1) await settle();
+    assert.equal(voices().at(-1), "s1.mp3");
+    t.mock.timers.tick(2000);
+    await settle();
+    assert.equal(voices().includes(`${REPLY}.mp3`), begins);
+    card.remove();
+  }
+});
+
+test("nobody answers whom nobody may hear, and nobody who comes too late", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const says = async ({ config = {}, sounds = REPLIES, told = ANSWERED, dialogues = [DRY], meanwhile = () => {}, then = () => {} } = {}) => {
+    anew();
+    const { card, shows } = await scoreboard(config, { pack: { ...NAMED, sounds }, dialogues });
+    await shows(x01([told]));
+    meanwhile();
+    Context.last?.onended();
+    await settle();
+    then();
+    t.mock.timers.tick(400);
+    await settle();
+    card.remove();
+    return voices();
+  };
+  const [alone, both] = [["say_en_good_01.mp3"], ["say_en_good_01.mp3", `${REPLY}.mp3`]];
+  assert.deepEqual(await says(), both);
+  assert.deepEqual(await says({ sounds: media("say_en_good_01") }), alone);
+  assert.deepEqual(await says({ sounds: media(REPLY) }), []);
+  // An older page of Home Assistant doesn't know the sentence.
+  assert.deepEqual(await says({ dialogues: [] }), alone);
+  assert.deepEqual(await says({ config: { teasing: false } }), alone);
+  const kind = { ...ANSWERED, answer: { ...ANSWERED.answer, teases: false } };
+  assert.deepEqual(await says({ config: { teasing: false }, told: kind }), both);
+  // The next dart ends both of them, and so does a film.
+  const next = () => (callerVoice.round += 1);
+  assert.deepEqual(await says({ meanwhile: next }), alone);
+  assert.deepEqual(await says({ then: next }), alone);
+});
+
 test("nobody hears half a dialogue: he then says what he says alone", async () => {
   const says = async (options, told = TALK) => {
     anew();

@@ -4,7 +4,7 @@ description: "Why the second commentator belongs to the voice of the host, says 
 
 # An expert answers the host
 
-- Status: accepted
+- Status: accepted; since [1208](1208-the-expert-answers-within-a-leg.md), he also answers within a leg, and more lines of the host between two legs are a dialogue
 - Date: 2026-12-28
 
 ## Context

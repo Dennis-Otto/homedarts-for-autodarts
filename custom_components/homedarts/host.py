@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
+from .answers import Choice
 from .ceremony import JOKES
 from .const import LANGUAGES
 from .evening import Evening, Seat, key_of
@@ -122,9 +123,9 @@ WALKS, NICKED, BRIEF_WALK, NAMED = 6.0, 1.5, 2.5, 1.5
 SONG = 10.0
 # Later than so long after it was time for it, nobody wants to hear it any more.
 MISSED = timedelta(seconds=30)
-# How surely a line of his is a dialogue with the expert, where one fits. Never two of them in a
-# row, and a treat that comes too often is none.
-SHARES = {SOMETIMES: 0.35, OFTEN: 0.35, ALWAYS: 0.5}
+# How surely a line of his is a dialogue with the expert, where one fits. Whoever wants to hear
+# something only now and then never gets two of them in a row.
+SHARES = {SOMETIMES: 0.35, OFTEN: 0.65, ALWAYS: 0.65}
 # After a leg that took no longer, nobody needs that much entertainment.
 BRIEFLY = timedelta(minutes=1)
 # Who comes in: the only dialogues before everybody walks on, as those are about it.
@@ -870,42 +871,36 @@ def with_expert(
     nobody has heard tonight and that was said longest ago. A bot that throws next waits for
     none."""
     moment, known = told["moment"], sayings.talks()
-    if not known or stage.short or not _shares(told, evening):
+    pace = sayings.settings.pace
+    if not known or stage.short or not _shares(told, evening, pace):
         return told
     said = evening.together.moments.get(moment, 0)
     luck = random.Random(f"{sayings.luck(visit).random()}.{moment}.{said}.talk")
     # The pace is that of this board: those of the others at the end of a tournament only
     # say how far he may go.
-    if luck.random() >= SHARES[sayings.settings.pace]:
+    if luck.random() >= SHARES[pace]:
         return told
     level = settings.level_of_all([*stage.seats, *(stage.board or ())], stage.others)
-    allowed = CHEEK[: CHEEK.index(level) + 1]
-    heard = {*settings.banned, *(() if evening.new(stage.now) else evening.said)}
-    nights = [night.get("said", ()) for night in evening.before(stage.now)]
+    choice = Choice(
+        known,
+        level,
+        settings.banned,
+        () if evening.new(stage.now) else evening.said,
+        [night.get("said", ()) for night in evening.before(stage.now)],
+    )
 
-    def lately(talk: Dialogue) -> int:
-        """How near the last evening is on which somebody has heard it, 0 for none."""
-        return max(
-            (at for at, lines in enumerate(nights, 1) if talk.id in lines), default=0
-        )
+    def weight(talk: Dialogue) -> int:
+        return _weight(talk, level)
 
     say = {}
     for language in LANGUAGES:
-        fitting = [
+        true = [
             talk
             for talk in DIALOGUES[language].get(moment, ())
-            if talk.id in known
-            and talk.id not in heard
-            and talk.cheek in allowed
-            and stage.about(talk) is not None
+            if stage.about(talk) is not None
         ]
-        if level == RAGEBAIT:
-            fitting = [talk for talk in fitting if talk.cheek != NICE]
-        if fitting:
-            longest = min(map(lately, fitting))
-            fitting = [talk for talk in fitting if lately(talk) == longest]
-            weights = [_weight(talk, level) for talk in fitting]
-            say[language] = luck.choices(fitting, weights)[0].id
+        if talk := choice.of(true, weight, luck):
+            say[language] = talk.id
     if not say:
         return told
     return {
@@ -918,9 +913,9 @@ def with_expert(
     }
 
 
-def _shares(told: Mapping[str, Any], evening: Evening) -> bool:
+def _shares(told: Mapping[str, Any], evening: Evening, pace: str) -> bool:
     """Whether a line of his may be a dialogue: not what he alone can say, not right after
-    another one, and once in a ceremony."""
+    another one where he says little, and once in a ceremony."""
     if "memory" in told or not ALONE.isdisjoint(asked_for(told["say"].values())):
         return False
     lines = [
@@ -931,7 +926,7 @@ def _shares(told: Mapping[str, Any], evening: Evening) -> bool:
     last = next((one for one in lines[::-1] if one.moment != WALK_ON), None)
     shared = [one.moment for one in lines if one.id in TALKS]
     twice = told["moment"] == CEREMONY and CEREMONY in shared
-    return not twice and (last is None or last.id not in TALKS)
+    return not twice and (pace != SOMETIMES or last is None or last.id not in TALKS)
 
 
 def alone(told: dict[str, Any]) -> dict[str, Any]:

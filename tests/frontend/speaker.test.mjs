@@ -954,6 +954,7 @@ const TALKS = [
     cheek: "nice",
     turns: [{ who: "host", mood: "happy", say: "One more?" }, { who: "expert", mood: "calm", say: "Two." }],
   },
+  { id: "en_answer_wall_01", moment: "answer_wall", cheek: "nice", turns: [{ who: "expert", mood: "calm", say: "For the record: nothing." }] },
 ];
 const joke = (id, say) => ({ id, visit: 1, seat: 1, type: "saying", dart: null, moment: say.split("_")[1], teases: false, say: { en: say } });
 const counted = (id, visit) => ({ id, visit, seat: 1, type: "visit", beds: ["T20", "T20", "T20"], scored: 180, points: 180, marks: null, bust: false });
@@ -1895,6 +1896,26 @@ test("two talk from the speaker as well, and without a second voice the host ans
   await passes(t, 1500);
   assert.deepEqual(home.played.map((sheet) => sheet.voice.map(({ text }) => text)), [["Oh dear."]]);
   card.remove();
+});
+
+test("the answer of the expert comes from the speaker behind the saying", async (t) => {
+  clock(t);
+  forgetBooks();
+  const answered = (id) => ({ ...joke(id, "en_miss_02"), answer: { teases: false, say: { en: "en_answer_wall_01" } } });
+  const sounds = { ...VOICE, say_en_miss_02: ["/media/dear.mp3"] };
+  const answer = { expert_en_answer_wall_01_1: ["/media/dry.mp3"] };
+  for (const [more, voice] of [
+    [answer, [{ file: "/media/dear.mp3", rest_after: 350 }, { file: "/media/dry.mp3", rest_after: 350 }]],
+    [{}, [{ file: "/media/dear.mp3", rest_after: 350 }]],
+  ]) {
+    const home = atHome({ sounds: { ...sounds, ...more }, pack: { language: "en" } });
+    const { card, shows } = await tablet(home);
+    await shows(told([]));
+    await shows(told([answered(5000100)], { visit_id: 2 }));
+    await passes(t, 1500);
+    assert.deepEqual(home.played.map((sheet) => sheet.voice), [voice]);
+    card.remove();
+  }
 });
 
 test("without a pack, the engine says it, and a crowd that the speaker doesn't play stays silent", async (t) => {

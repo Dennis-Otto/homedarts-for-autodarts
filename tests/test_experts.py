@@ -79,7 +79,7 @@ from .test_voice_recorder import (
 )
 from .test_voices import generate, words
 
-# Where the two talk: never within a leg.
+# Where the two talk, besides what comes within a leg, see test_answers.py.
 PLACES = {host.BREAK, host.MATCH, host.NEXT, host.BYE, host.CEREMONY}
 
 
@@ -113,14 +113,15 @@ def shared(fact: dict) -> bool:
 
 
 def test_the_two_talk_only_where_nobody_throws():
-    assert {talk.moment for talk in TALKS.values()} == PLACES
-    assert all("_duo_" in talk for talk in TALKS)
+    talks = [talk for talk in TALKS.values() if len(talk.turns) > 1]
+    assert {talk.moment for talk in talks} == PLACES
+    assert all("_duo_" in talk.id for talk in talks)
     assert all(moment.startswith(HOST) for moment in PLACES)
 
 
 @pytest.mark.parametrize(
     ("often", "least", "most"),
-    [(SOMETIMES, 0.25, 0.45), (OFTEN, 0.25, 0.45), (ALWAYS, 0.4, 0.6)],
+    [(SOMETIMES, 0.25, 0.45), (OFTEN, 0.55, 0.75), (ALWAYS, 0.55, 0.75)],
 )
 def test_now_and_then_the_host_shares_his_line(often, least, most):
     """It takes the place of what he would have said, which stays beside it for a voice that
@@ -170,13 +171,16 @@ def test_only_what_a_voice_has_in_full_is_said():
     assert said and all(say == {"de": one.id} for say in said)
 
 
-def test_never_two_in_a_row_and_none_twice_in_an_evening():
+@pytest.mark.parametrize(("often", "in_a_row"), [(SOMETIMES, False), (ALWAYS, True)])
+def test_none_twice_in_an_evening_nor_two_in_a_row_for_who_wants_little(
+    often, in_a_row
+):
     party = table(legs=60)
-    party.settings.cheek = UNFILTERED
+    party.settings.often, party.settings.cheek = often, UNFILTERED
     told = [fact for leg in range(60) if (fact := slowly(party, 1 + leg % 2))]
     both = [shared(fact) for fact in told]
-    assert sum(both) > 8
-    assert not any(one and two for one, two in pairwise(both))
+    assert sum(both) > 4
+    assert any(one and two for one, two in pairwise(both)) is in_a_row
     said = [fact["say"]["de"] for fact in told if shared(fact) and "de" in fact["say"]]
     assert len(said) == len(set(said))
 
@@ -296,15 +300,16 @@ def test_a_ceremony_has_one_of_them():
     party = table()
     evening = party.game.evening
     told = {"seat": 1, "moment": host.CEREMONY, "say": {"de": "de_host_ceremony_01"}}
-    assert host._shares(told, evening) is True
+    assert host._shares(told, evening, OFTEN) is True
     evening.said = {"de_duo_ceremony_01": 1, "de_host_ceremony_01": 1}
-    assert host._shares(told, evening) is False
+    assert host._shares(told, evening, OFTEN) is False
     # Elsewhere another line in between is enough, and those who walk on are none.
     told["moment"] = host.BYE
-    assert host._shares(told, evening) is True
+    assert host._shares(told, evening, SOMETIMES) is True
     walk = SAYINGS["de"][host.WALK_ON][0].id
     evening.said = {"de_duo_next_01": 1, walk: 1, "gone_with_an_update": 1}
-    assert host._shares(told, evening) is False
+    assert host._shares(told, evening, SOMETIMES) is False
+    assert host._shares(told, evening, OFTEN) is True
 
 
 def test_before_everybody_walks_on_they_talk_only_about_that():

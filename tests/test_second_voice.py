@@ -75,6 +75,11 @@ SAID = {
     language: [talk for some in TALKS[language].values() for talk in some]
     for language in LANGUAGES
 }
+# Those with more than one answer of the expert, which test_answers.py has.
+BOTH = {
+    language: [talk for talk in talks if len(talk.turns) > 1]
+    for language, talks in SAID.items()
+}
 # Where he talks with the expert, and how many letters one of the two may need there: between
 # two legs nobody waits, and afterwards everybody has the time.
 PLACES = {
@@ -98,7 +103,7 @@ def no_sayings():
 def test_a_dialogue_is_short_and_goes_back_and_forth(language):
     entries = [
         entry
-        for folder in (FOLDER, FOLDER / RAGEBAIT)
+        for folder in (FOLDER, FOLDER / RAGEBAIT, FOLDER / "answers")
         for entry in json.loads((folder / f"{language}.json").read_text("utf-8"))
     ]
     assert sum("turns" in entry for entry in entries) == len(SAID[language])
@@ -106,7 +111,7 @@ def test_a_dialogue_is_short_and_goes_back_and_forth(language):
     assert len(set(ids)) == len(ids) and set(ids) < IDS and not set(ids) & {*EVERY}
     whole = [tuple(turn.say for turn in talk.turns) for talk in SAID[language]]
     assert len(set(whole)) == len(whole)
-    for talk in SAID[language]:
+    for talk in BOTH[language]:
         place = talk.moment.removeprefix("host_")
         mean = "rage_" if talk.cheek == RAGEBAIT else ""
         assert re.fullmatch(rf"{language}_duo_{mean}{place}_\d\d", talk.id), talk
@@ -135,11 +140,12 @@ def test_a_dialogue_is_short_and_goes_back_and_forth(language):
 def test_nobody_hears_the_same_dialogues_all_the_time(language, least):
     """Most of them come where the two talk most, and the nice ones alone are plenty. The
     expert has nearly always the last word."""
-    talks = SAID[language]
+    talks = BOTH[language]
     assert len(talks) >= least
     assert sum(talk.cheek == NICE for talk in talks) >= least / 2
     often = [talk for talk in talks if talk.moment in ("host_between", "host_match")]
-    assert len(often) > 0.6 * len(talks) and TALKS[language].keys() == PLACES.keys()
+    assert len(often) > 0.6 * len(talks)
+    assert {talk.moment for talk in talks} == PLACES.keys()
     assert sum(talk.turns[-1].who == "expert" for talk in talks) > 0.9 * len(talks)
 
 
@@ -184,8 +190,11 @@ def test_every_turn_is_a_sound_of_its_own(language):
     assert {*nice} < {*bold} < {*rough} <= {*every}
     assert {one.key for one in every} <= DIALOGUES
     assert DIALOGUES < CALLS
-    # Both halves are there, one after the other.
-    assert [one.key[-2:] for one in nice[:3]] == ["_1", "_2", "_3"]
+    # The answers come first, and then both halves of a dialogue, one after the other.
+    short = ["_answer_" in one.key for one in every]
+    assert short == sorted(short, reverse=True) and any(short)
+    both = [one for one in nice if "_duo_" in one.key]
+    assert [one.key[-2:] for one in both[:3]] == ["_1", "_2", "_3"]
     # The voice of somebody who shares it says so when they swear.
     swears = {one.key for one in every} - {one.key for one in bold}
     assert swears == {one.key for one in every} & UNFILTERED_CALLS
@@ -196,7 +205,7 @@ def test_a_referee_and_who_wants_no_sayings_have_none():
     assert dialogue_calls("de", Feeling.LIVELY, cheek=None) == []
     [first, *_] = dialogue_calls("de", Feeling.LIVELY, cheek=NICE)
     assert first == Call(
-        "say_de_duo_between_01_1", "Und was sagt die Fachwelt?", Mood.HAPPY
+        "say_de_answer_weak_01_1", "Es waren immerhin drei Darts.", Mood.CALM
     )
 
 

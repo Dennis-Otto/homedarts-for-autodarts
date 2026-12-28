@@ -703,14 +703,14 @@ test("the voice and the sayings are the fields of the editors", async () => {
 
 test("the second commentator is that of the voice, and for administrators alone", async () => {
   const { card, tap, part, words } = await board({ config: { caller: true, caller_voice: "ben" } });
-  assert.match(words(), /Second commentator Dialogues between the legs ›/);
+  assert.match(words(), /Second commentator Dialogues and answers ›/);
   await tap("open second");
   const field = part(".own").firstElementChild;
   assert.deepEqual([field.localName, field.data, field._device], ["ha-form-homedarts_second", "ben", DEVICE]);
   assert.doesNotMatch(words(), /The sayings are off/);
   await tap("back");
   // Once this screen knows the voice, the row says who answers.
-  for (const [answers, says] of [["voice", "A second voice"], ["host", "The host himself"], [null, "Dialogues between the legs"]]) {
+  for (const [answers, says] of [["voice", "A second voice"], ["host", "The host himself"], [null, "Dialogues and answers"]]) {
     Object.assign(card._caller, { voice: { sounds: new Map(), recorded: true }, answers });
     card.hass = { ...card._hass };
     await settle();
@@ -725,7 +725,7 @@ test("the second commentator is that of the voice, and for administrators alone"
     document.body.innerHTML = "";
   }
   const friend = await board({ admin: false });
-  assert.match(friend.words(), /Second commentator Dialogues between the legs 🔒/);
+  assert.match(friend.words(), /Second commentator Dialogues and answers 🔒/);
   assert.equal(friend.key("open second").disabled, true);
   friend.sheet.open("second");
   assert.equal(friend.sheet.page, "home");

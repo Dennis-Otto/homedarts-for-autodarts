@@ -62,7 +62,7 @@ import { HouseRuleVoice } from "./house-rules.js";
 import { PartyCalls } from "./party-calls.js";
 import { nameSound } from "./joints.js";
 import { byTurns, OwnCallers } from "./own-callers.js";
-import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingIn, sayingOf, sayingSounds, sayingWords, STAYING, TONES } from "./sayings.js";
+import { ASKING, CROWD_FIRST, followConnection, LISTENS, OPENING, sayingIn, sayingOf, sayingSounds, sayingWords, STAYING, TONES } from "./sayings.js";
 import { sign } from "./signs.js";
 import { placeCall, SILENT_SPEAKER, speakerOf, USUAL } from "./speaker.js";
 import { victoriesOf } from "./victories.js";
@@ -872,7 +872,8 @@ export class CardCaller {
     const told = wanted && typeof this.card._hass.callWS === "function" && sayingOf(news, this.card._hass.states);
     // What he remembers of an earlier evening comes with what he would have said without it: for whoever wants
     // no teasing, and for a voice from before he remembered anything, see wordsOf().
-    const [first, instead] = [told, told?.instead].filter((one) => one && !(one.teases && teasing === false));
+    const suits = (one) => one && !(one.teases && teasing === false);
+    const [first, instead] = [told, told?.instead].filter(suits);
     if (!first) return null;
     // Whoever corrects a dart or sets up a game is there.
     if (ASKING.includes(told.moment) && (this.card._pick || this.card._lobby)) return null;
@@ -892,14 +893,15 @@ export class CardCaller {
       }))
       .filter(({ player }) => player);
     const wishes = this.birthdays.of(told, seats);
-    return { kind, stays, ...line(first), instead: instead && line(instead), whole: first === told, fact: told.id, wishes, walks };
+    const answer = suits(told.answer) ? told.answer.say : null;
+    return { kind, stays, ...line(first), answer, instead: instead && line(instead), whole: first === told, fact: told.id, wishes, walks };
   }
 
   // A saying in the language that the pack speaks, or the browser's voice, and its sounds where the
   // pack `plays`; null where nobody knows it, or a film or a skin has sounds of its own for the
   // moment. A pack says it in its own voice or not at all, see `spoken`: as one sentence, where
   // that is there by now, or else in its parts.
-  async wordsOf({ say, who, instead, take: coming, told }, plays) {
+  async wordsOf({ say, who, answer, instead, take: coming, told }, plays) {
     const saying = await this.sentence(say);
     if (callerVoice.sounded >= this.landed) return null;
     // Nobody waits longer than that since it was told.
@@ -907,7 +909,16 @@ export class CardCaller {
     if (callerVoice.sounded >= this.landed) return null;
     const words = saying && this.partsIn(saying, who, take, plays);
     // A voice that lacks one of these sounds says what it has always had.
-    return !words?.spoken && instead ? ((await this.wordsOf({ ...instead, told }, plays)) ?? words) : words;
+    if (!words?.spoken && instead) return (await this.wordsOf({ ...instead, told }, plays)) ?? words;
+    return words && { ...words, reply: answer && words.plan.length ? await this.replyOf(answer) : null };
+  }
+
+  // What the expert answers to it, see answers.py: null where this voice has no sound for that, as then nobody
+  // but the host has ever said anything here.
+  async replyOf(answer) {
+    const saying = await this.sentence(answer);
+    const reply = saying && this.partsIn(saying, {}, null, true);
+    return reply?.spoken ? reply : null;
   }
 
   // The words of a saying and their sounds, whether the voice has them all.
@@ -951,7 +962,7 @@ export class CardCaller {
     const { volume } = this;
     const { context } = callerAudio;
     const { round } = callerVoice;
-    const { saying, spoken, plan, words, even } = told;
+    const { saying, spoken, plan, words, even, reply } = told;
     const crowd = this.crowdFor(told);
     const first = CROWD_FIRST.includes(crowd);
     if (first) {
@@ -963,7 +974,14 @@ export class CardCaller {
       this.offer(saying);
       const { volume: level = 1, ...tone } = TONES[saying.mood];
       const how = { round, lang: this.lang, fetch: this.fetch, context, even, volume };
+      // The answer is here by the time it is due.
+      for (const { url } of reply?.plan ?? []) loadSound(url, this.fetch, context);
       await (plan.length ? playCall(plan, "", how) : sayWords(words, this.lang, volume * level, tone));
+      if (reply && !over()) await new Promise((done) => setTimeout(done, LISTENS * 1000));
+      if (reply && !over()) {
+        this.offer(reply.saying);
+        await playCall(reply.plan, "", how);
+      }
     }
     if (crowd && !first && round === callerVoice.round) react(crowd, volume);
   }
@@ -1030,9 +1048,11 @@ export class CardCaller {
   }
 
   // The words of a saying as a speaker gets them: the sounds of the pack, or words for an engine.
-  voiced({ saying, spoken, plan, words, even }) {
+  voiced({ saying, spoken, plan, words, even, reply }) {
     const { lang, pack } = this;
-    if (plan.length) return { language: lang, pack, even, voice: plan.map(({ url, ...rest }) => ({ file: url, ...rest })) };
+    const last = plan.length - 1;
+    const all = reply ? [...plan.slice(0, last), { ...plan[last], pause: LISTENS }, ...reply.plan] : plan;
+    if (plan.length) return { language: lang, pack, even, voice: all.map(({ url, ...rest }) => ({ file: url, ...rest })) };
     const { volume } = TONES[saying.mood];
     return { language: lang, voice: spoken ? [{ text: words, ...(volume && { volume }) }] : [] };
   }

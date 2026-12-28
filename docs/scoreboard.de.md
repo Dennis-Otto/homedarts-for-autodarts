@@ -408,7 +408,14 @@ Mit `call_sayings: false` sagt ein einzelner Bildschirm keine, und mit `teasing:
 
 > „Dein Tipp für dieses Spiel?“ „Jemand gewinnt.“ „Mutig.“ „Ich lege mich da fest.“
 
-Der Moderator muss nicht allein sein. Ein Experte kann ihm antworten: sachlich, emotionslos, ein Vollprofi. Etwa jeder dritte Satz des Moderators ist dann ein kurzes Gespräch der beiden, vor einem Match, zwischen zwei Legs, nach einem Match, bei der Siegerehrung oder zur guten Nacht. **Nie, während jemand ein Leg wirft:** Kein Gespräch kommt zwischen einen Dart und seine Punkte oder vor einen Dart, der gewinnen kann. Dein nächster Dart beendet es sofort, wie jeden anderen Spruch.
+Der Moderator muss nicht allein sein. Ein Experte kann ihm antworten: sachlich, emotionslos, ein Vollprofi.
+
+| Wann | Was du von ihm hörst |
+| --- | --- |
+| **Mitten im Leg** | Zu etwa jedem dritten Spruch gibt er einen trockenen Satz ab: „Rein rechnerisch: schade.“ Alle paar Minuten kommt statt eines Spruchs ein kurzes Gespräch der beiden |
+| **Zwischen den Legs** und vor oder nach einem Match, bei der Siegerehrung und zur guten Nacht | Ein kurzes Gespräch statt eines Satzes des Moderators: in etwa zwei von drei Fällen, mit *Ab und zu* in einem von dreien |
+
+Mit drei Anfängern am Board und frechen Sprüchen hörst du ihn so etwa alle drei Minuten, mit *Bei jeder Gelegenheit* alle zwei. Sind nur nette erlaubt, gibt es weniger Sprüche und damit auch weniger Antworten. **Er steht nie im Weg:** Nichts davon kommt zwischen einen Dart und seine Punkte oder vor einen Dart, der ein Leg gewinnen kann. Wer die Darts herauszieht, hört den Satz zu Ende, und der nächste Dart beendet ihn sofort, wie jeden anderen Spruch.
 
 1. Der Moderator braucht eine Stimme, die [hier aufgenommen wurde](#eine-bessere-stimme), und zwar **Lebendig** oder als **Party**. Der Browser hat nur eine Stimme und unterhält sich deshalb mit niemandem.
 2. Öffne als Administrator auf der Anzeigetafel **Menü → Ton & Show → Zweiter Kommentator** und wähle, wer ihm antwortet:
@@ -420,13 +427,13 @@ Der Moderator muss nicht allein sein. Ein Experte kann ihm antworten: sachlich, 
     | **Niemand** | Keine Gespräche. Was aufgenommen ist, bleibt da |
 
 3. Mit ElevenLabs steht unser Vorschlag ganz oben: der **Trockene Experte**. **Erfinden** hat seine Beschreibung schon parat, ElevenLabs macht daraus drei Stimmen, und du behältst eine. Was die drei zusammen zählen, steht vorher daneben.
-4. Eine Stimme zu wählen kostet nichts. Danach sagt die Seite, wie viele Gespräche du hören kannst und was die fehlenden zählen, für den Moderator und für die zweite Stimme. Erst der Tipp auf **Gespräche aufnehmen** bezahlt es, innerhalb deines [monatlichen Limits](#elevenlabs). Zwei Anbieter haben jeder ihr eigenes.
+4. Eine Stimme zu wählen kostet nichts. Danach sagt die Seite, wie viele Gespräche und Antworten du hören kannst und was die fehlenden zählen, für den Moderator und für die zweite Stimme. Erst der Tipp auf **Gespräche aufnehmen** bezahlt es, die Antworten zuerst, innerhalb deines [monatlichen Limits](#elevenlabs). Zwei Anbieter haben jeder ihr eigenes.
 
-<img src="images/de/second-commentator.png" alt="Die Seite Zweiter Kommentator auf einem Handy. Oben ein Gespräch: Moderator, Und was sagt die Fachwelt? Experte, Der Dart muss in die Scheibe. Moderator, Das ist alles? Experte, Neun Jahre Studium. Darunter, wer dem Moderator antwortet: Gewählt ist eine zweite Stimme, der Trockene Experte, vor Der Moderator selbst und Niemand. Auswählen kostet nichts. 0 von 114 Gesprächen sind zu hören, es fehlen noch 381 Ansagen, zusammen 9.435 Zeichen: 5.639 für den Moderator und 3.796 für die zweite Stimme. Die Knöpfe Gespräche aufnehmen (9.435 Zeichen), Limit und Andere Stimme aussuchen" width="380">
+<img src="images/de/second-commentator.png" alt="Die Seite Zweiter Kommentator auf einem Handy. Oben ein Gespräch: Moderator, Und was sagt die Fachwelt? Experte, Der Dart muss in die Scheibe. Moderator, Das ist alles? Experte, Neun Jahre Studium. Darunter, wer dem Moderator antwortet: Gewählt ist eine zweite Stimme, der Trockene Experte, vor Der Moderator selbst und Niemand. Auswählen kostet nichts. 0 von 174 Gesprächen und Antworten sind zu hören, es fehlen noch 441 Ansagen, zusammen 11.261 Zeichen: 5.639 für den Moderator und 5.622 für die zweite Stimme. Die Knöpfe Gespräche aufnehmen (11.261 Zeichen), Limit und Andere Stimme aussuchen" width="380">
 
-- **Die zweite Stimme sagt nur ihren eigenen Teil,** nie eine ganze Stimme: Alles zusammen sind das mit ElevenLabs auf Deutsch etwa 3.800 Zeichen, mit netteren Sprüchen weniger. Eine Stimme, die nichts kostet, etwa Piper, nimmt ihn von selbst auf, solange niemand spielt, oder sofort mit **Jetzt aufnehmen**. Dass der Moderator gerade nichts aufnehmen darf, etwa weil sein Limit erreicht ist, hält sie nicht auf.
-- **Niemand hört ein halbes Gespräch.** Sobald beide Hälften da sind, kann es kommen. Hat der Moderator schon beide gesagt, antwortet er sich in jedem Gespräch weiter selbst, bis die zweite Stimme ihren ganzen Teil davon hat: Wer eine wählt, hört also kein Gespräch weniger. Bis dahin, und auf einem Bildschirm, dessen Stimme es nicht hat, sagt der Moderator, was er allein gesagt hätte.
-- **Es sind Sprüche wie die anderen:** *Wie oft* und *Wie frech* gelten auch für sie, ebenso Kinder, die Stimmung *Ruhig* und die Spieler, die nur Nettes hören, und ein Tipp auf 👎 verbannt das ganze Gespräch. Jedes kommt höchstens einmal am Abend, nie zwei hintereinander, und keines nach einem Leg von weniger als einer Minute oder während ein Bot auf seinen Wurf wartet. Auch die Liste der Sprüche hat sie, mit Schalter und Hörprobe.
+- **Die zweite Stimme sagt nur ihren eigenen Teil,** nie eine ganze Stimme: Alles zusammen sind das mit ElevenLabs auf Deutsch etwa 5.600 Zeichen, mit netteren Sprüchen weniger. Eine Stimme, die nichts kostet, etwa Piper, nimmt ihn von selbst auf, solange niemand spielt, oder sofort mit **Jetzt aufnehmen**. Dass der Moderator gerade nichts aufnehmen darf, etwa weil sein Limit erreicht ist, hält sie nicht auf.
+- **Niemand hört ein halbes Gespräch.** Sobald beide Hälften da sind, kann es kommen. Hat der Moderator schon beide gesagt, antwortet er sich in jedem Gespräch weiter selbst, bis die zweite Stimme ihren ganzen Teil davon hat: Wer eine wählt, hört also kein Gespräch weniger. Bis dahin, und auf einem Bildschirm, dessen Stimme es nicht hat, sagt der Moderator, was er allein gesagt hätte. Eine Antwort, die niemand aufgenommen hat, fehlt einfach.
+- **Es sind Sprüche wie die anderen:** *Wie oft* und *Wie frech* gelten auch für sie, ebenso Kinder, die Stimmung *Ruhig* und die Spieler, die nur Nettes hören, und ein Tipp auf 👎 verbannt das ganze Gespräch. Während der Experte antwortet, gilt der Tipp seiner Antwort. Mit *Ragebait* sagt er nichts Nettes. Ein Gespräch kommt höchstens einmal am Abend, und keines nach einem Leg von weniger als einer Minute oder während ein Bot auf seinen Wurf wartet. Antworten kommen nie zwei hintereinander, auf Fragen gibt er keine, und wieder von vorn beginnen sie erst, wenn du alle gehört hast. Auch die Liste der Sprüche hat sie, mit Schalter und Hörprobe.
 - **Jede Stimme des Moderators hat ihre eigene zweite Stimme.** Hat eine andere Stimme in diesem Zuhause schon etwas von deren Teil aufgenommen, kommt das kostenlos mit.
 - **Deine zweite Stimme geht,** etwa eine der *Default Voices* von ElevenLabs am 31. Dezember 2026? Die Seite sagt, bis wann sie noch etwas aufnehmen kann. Was da ist, bleibt und spricht weiter. Wählst du eine andere, hörst du die alte nicht mehr, und die neue muss ihren Teil aufnehmen; der Moderator behält seinen.
 - **Auch aus den [Lautsprechern](speakers.de.md),** wenn beide Stimmen aufgenommen sind. [Teilst](#eine-stimme-teilen) du die Stimme des Moderators, bleibt die zweite hier.
@@ -622,14 +629,14 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 | ohne Filter | 57.000 |
 | mit Ragebait | 85.000 |
 | **Party** statt **Lebendig**, dazu | 2.800 |
-| Die netten Gespräche mit einem zweiten Kommentator, dazu | 5.300 |
-| die netten und die frechen | 7.900 |
-| auch die ohne Filter | 9.800 |
-| alle, auch die von Ragebait | 11.500 |
+| Die netten Gespräche und Antworten eines zweiten Kommentators, dazu | 5.900 |
+| die netten und die frechen | 9.500 |
+| auch die ohne Filter | 11.700 |
+| alle, auch die von Ragebait | 13.400 |
 
 Namen zählt die Tabelle nicht mit: Jeder eurer Spieler kommt einmal mit etwa 75 Zeichen dazu, mit **Party** mit etwa 90. Und ohne Sprüche sind es bei **Party** nur etwa 850 mehr.
 
-Die Gespräche sind die mit dem [zweiten Kommentator](#der-zweite-kommentator). Etwas mehr als die Hälfte ihrer Zeichen gehört dem Moderator, der Rest der zweiten Stimme, die sonst nichts sagt. Mit **Party** sind es bis zu ein Zehntel mehr. Bei einer Stimme, die etwas kosten kann, kommen sie nie von selbst, und keine andere Zahl enthält sie: Die Seite **Zweiter Kommentator** sagt, wie viele Zeichen beide Hälften zählen, und nimmt sie mit einem Tipp auf.
+Die Gespräche und Antworten sind die mit dem [zweiten Kommentator](#der-zweite-kommentator). Etwa die Hälfte ihrer Zeichen gehört dem Moderator, der Rest der zweiten Stimme, die sonst nichts sagt. Mit **Party** sind es bis zu ein Zehntel mehr. Bei einer Stimme, die etwas kosten kann, kommen sie nie von selbst, und keine andere Zahl enthält sie: Die Seite **Zweiter Kommentator** sagt, wie viele Zeichen beide Hälften zählen, und nimmt sie mit einem Tipp auf.
 
 Die Zeichen eines kostenlosen Kontos reichen also im ersten Monat für die Namen, alle Punkte und die ersten Sprüche, und in den Monaten danach für den Rest. Genau zählen es die Einstellungen, bevor du aufnimmst, für deine Sprache und deine Wahl. Mit einem kostenlosen Konto geht aber nicht jede Stimme von ElevenLabs:
 

@@ -3029,8 +3029,8 @@ def on_the_phone(page: Page) -> tuple[Page, Locator]:
 # client of ElevenLabs can't come into a demo whose clock stands still. The dialogues cost as
 # much as in the table of docs/scoreboard.md.
 ANSWERED_BY = {
-    "en": (5_314, 3_627, "Dry expert"),
-    "de": (5_639, 3_796, "Trockener Experte"),
+    "en": (5_314, 5_431, "Dry expert"),
+    "de": (5_639, 5_622, "Trockener Experte"),
 }
 SPOKEN_BY_TWO = """
 async ([language, ours, theirs, name]) => {

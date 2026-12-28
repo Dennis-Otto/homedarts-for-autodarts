@@ -26,7 +26,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from . import ceremony, host
+from . import answers, ceremony, host
 from .board import bounced_off
 from .ceremony import Step, Tour
 from .clock import GONE, Clock
@@ -90,7 +90,7 @@ EARLY = (*TIMED, *host.OPENINGS)
 # Nobody plays a tournament.
 NO_TOUR = Tour()
 # What the fact of a saying says of it.
-OF_A_SAYING = ("seat", "moment", "teases", "say", "other")
+OF_A_SAYING = ("seat", "moment", "teases", "say", "other", "answer", "instead")
 
 # What the facts of a bot that adapts to the players say of it: it speeds up or slackens,
 # see `trend`, or stands closer to the board.
@@ -1065,6 +1065,7 @@ class Teller(Moments):
             ),
             match_dart=self._match_dart(left),
             tension=match.tension(played),
+            decisive=self._decisive(left),
             bot_next=bot_next,
             boots=not story.visits,
             known=all(
@@ -1093,6 +1094,15 @@ class Teller(Moments):
             wins = match.decision(following - 1)[0] == "match"
             return wins and left[following - 1] <= CLOSE
         return match.stakes_of(following - 1) == "match"
+
+    def _decisive(self, left: list[int]) -> bool:
+        """Whether the next dart can win a leg for whoever throws next."""
+        match = self._match
+        following = match.following(None)
+        if following is None:
+            # Whoever plays alone throws next, and what is left counts already.
+            return len(match.players) == 1 and bool(left) and left[0] <= CLOSE
+        return match.stakes_of(following - 1) is not None
 
     def _bot_changed(self, seat: int) -> str | None:
         """What has become of the bot in this seat since its visit before: up, down or
@@ -1131,7 +1141,13 @@ class Teller(Moments):
         for fact in told:
             if fact["type"] == "visit" and fact["beds"] == seen.beds:
                 return self._said(at, whole=True)
-        return self._new(self._match.sayings.of(scene), at)
+        said = self._match.sayings.of(scene)
+        return self._new(said and (self._shared(said, scene) or said), at)
+
+    @only_talks(nothing)
+    def _shared(self, told: dict[str, Any], scene: Scene) -> dict[str, Any] | None:
+        """The same, now and then with a word of the expert."""
+        return answers.with_expert(self._match.sayings, told, scene)
 
     # -- the house rules, see house_rules.py ---------------------------------------
 
@@ -1637,7 +1653,10 @@ class Teller(Moments):
             return 0
         # The score of that visit comes first.
         rest = host.NUMBER + host.takes(told["say"].values()) + late - since
-        return min(host.PATIENT, max(0, rest))
+        # Nobody cuts the answer of the expert off, which is no longer than a sentence.
+        answer = told.get("answer")
+        more = host.takes(answer["say"].values()) if answer else 0
+        return min(host.PATIENT + more, max(0, rest + more))
 
     def _unheard(self, now: datetime) -> list[dict[str, Any]]:
         """What the host has said tonight before a match and no evening remembers yet:

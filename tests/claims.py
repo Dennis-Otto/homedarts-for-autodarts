@@ -24,8 +24,9 @@ from homeassistant.util import dt as dt_util
 from .referee import DOUBLE, Person, Table, Turn
 
 FOLDER = Path(__file__).parent.parent / "custom_components/homedarts/sayings"
-LINES: dict[str, dict[str, str]] = {
-    line["id"]: line
+LINES: dict[str, dict[str, Any]] = {
+    # What two say, or the second one alone, is one text here.
+    line["id"]: {"say": " – ".join(turn[2] for turn in line.get("turns", ())), **line}
     for path in sorted(FOLDER.rglob("*.json"))
     for line in json.loads(path.read_text(encoding="utf-8"))
 }
@@ -813,6 +814,11 @@ def tight(case: Case) -> bool:
 
 # What a word of `when` claims, for a saying to a visit.
 STATES: dict[str, Callable[[Case], bool]] = {
+    "full": lambda case: len(case.turn.beds or ()) == 3,
+    # Whoever has just had a visit that is good for everybody has shown it before.
+    "once": lambda case: (
+        before(case) is None or before(case).counted <= max(100, usual(case))
+    ),
     "company": HOST["company"],
     "alone": HOST["alone"],
     "single": lambda case: len(case.people) == 1,
@@ -1073,12 +1079,45 @@ def wrong_of_before(case: Case, words: Iterable[str] = EARLIER) -> list[str]:
     return found
 
 
+# To what the expert answers with each group of his lines, and what he says to anything.
+REPLIES = {
+    "answer_weak": {"low", "twenty_six", "worse", "comfort", "roast", "any"},
+    "answer_wall": {"miss", "wall"},
+    "answer_good": {"good", "great", "hot", "recover"},
+    "answer_bust": {"bust"},
+    "answer_double": {"doubles"},
+}
+
+
+def answered(case: Case) -> list[str]:
+    """What of the expert's answer to a saying isn't true."""
+    found = []
+    for language, line in case.told.get("answer", {"say": {}})["say"].items():
+        to, group = LINES[case.told["say"][language]], LINES[line]["moment"]
+        if to["say"].endswith("?"):
+            found.append(f"{line} to a question: {to['say']}")
+        if group != "answer_host" and to["moment"] not in REPLIES[group]:
+            found.append(f"{line} to {to['moment']}: {to['say']}")
+        poor = to["moment"] != "any" or STATES["weak"](case)
+        if group == "answer_weak" and not poor:
+            found.append(f"{line} to a fair visit: {to['say']}")
+        for word in LINES[line].get("when", "").split():
+            what, _, value = word.partition("=")
+            if not (VALUES[what](case, value) if value else STATES[what](case)):
+                found.append(f"{line} {word}: {LINES[line]['say']}")
+    return found
+
+
 def wrong(case: Case) -> list[str]:
     """What of a saying isn't true, by its line."""
-    found = enters(case) + congratulated(case)
+    found = enters(case) + congratulated(case) + answered(case)
     # Each language runs out of new lines at a time of its own, and then speaks of something
     # else that is true.
     spoken = {LINES[line]["moment"] for line in case.told["say"].values()}
+    within = all(LINES[line].get("leg") for line in case.told["say"].values())
+    if within and not case.moment.startswith("host_"):
+        # A dialogue that is about nothing of the leg is as true within one.
+        return found + wrong(replace(case, told=case.told["instead"]))
     for moment in sorted({case.moment, *spoken} & MOMENTS.keys()):
         if not MOMENTS[moment](replace(case, moment=moment)):
             found.append(f"the moment {moment}")
@@ -1095,7 +1134,13 @@ def wrong(case: Case) -> list[str]:
             if word in ANSWERS and not asked(case, language):
                 found.append(f"{line} {word}: nobody has asked: {LINES[line]['say']}")
             what, _, value = word.partition("=")
-            true = VALUES[what](case, value) if value else states[what](case)
-            if not true:
+            # Two who talk name nobody, so it is true if it is true of anybody.
+            both = "turns" in LINES[line]
+            seats = range(1, len(case.table.seats) + 1) if both else (case.seat,)
+            cases = [replace(case, seat=seat) for seat in seats]
+            if not any(
+                VALUES[what](one, value) if value else states[what](one)
+                for one in cases
+            ):
                 found.append(f"{line} {word}: {LINES[line]['say']}")
     return found

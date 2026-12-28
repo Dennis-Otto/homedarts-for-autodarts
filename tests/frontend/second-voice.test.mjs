@@ -110,7 +110,7 @@ test("before anybody has chosen, the page shows a dialogue, and the dry expert c
 test("a voice is chosen for nothing, with what it will cost beside it", async () => {
   const { text, sent, tap, element, told, radio } = await second(OPEN);
   const price = () => $$(element, ".inside:not([hidden]) p").map(({ textContent }) => textContent).join(" ");
-  assert.match(price(), /Its part of all dialogues counts 3,595 characters. They count once you record them/);
+  assert.match(price(), /Its part of all dialogues and answers counts 3,595 characters. They count once you record them/);
   // The host's own voice is none to talk to: another one is chosen in the list.
   assert.equal($(element, "select[data-index='1']").value, "1");
   change($(element, "select[data-index='1']"), "0");
@@ -163,7 +163,7 @@ test("a choice stands on the page before Home Assistant answers", async () => {
 test("both halves of the dialogues stand on the button, and nobody pays more", async () => {
   const refuse = {};
   const { text, sent, tap, told, element } = await second(CHOSEN, { refuse });
-  assert.match(text(), /You can hear 0 of 40 dialogues. 160 calls are still missing, 8,133 characters in all. 4,538 of them are for the host and 3,595 for the second voice. Record the dialogues \(8,133 characters\)/);
+  assert.match(text(), /You can hear 0 of 40 dialogues and answers. 160 calls are still missing, 8,133 characters in all. 4,538 of them are for the host and 3,595 for the second voice. Record the dialogues \(8,133 characters\)/);
   await tap("record talks");
   assert.deepEqual(sent("record_voice"), [{ type: "homedarts/record_voice", language: "en", pack: "Brian en", second: 4538, expert: 3595 }]);
   told.tell({ pack: "Brian en", done: 3, total: 160, state: "recording", error: null });
@@ -174,7 +174,7 @@ test("both halves of the dialogues stand on the button, and nobody pays more", a
   told.tell({ pack: "Brian en", done: 160, total: 160, state: "done", error: null });
   await settle();
   await settle();
-  assert.match(text(), /You can hear 40 of 40 dialogues. Limit/);
+  assert.match(text(), /You can hear 40 of 40 dialogues and answers. Limit/);
   assert.equal($(element, "[data-focus='record talks']"), null);
   // Another board wants bolder ones by now.
   told.packs = [{ ...CHOSEN, second: null }];
@@ -274,7 +274,7 @@ test("a voice that goes says until when, and one that is gone that it records no
   const theirs = await second({ ...until, second: null });
   assert.match(theirs.text(), /only until February 1, 2027/);
   const gone = await second({ ...CHOSEN, second: null, expert: { ...CHOSEN.expert, talks: 12, refused: "over" } });
-  assert.match(gone.text(), /You can hear 12 of 40 dialogues.*This second voice records nothing new right now. You still hear what is there/);
+  assert.match(gone.text(), /You can hear 12 of 40 dialogues and answers.*This second voice records nothing new right now. You still hear what is there/);
 });
 
 test("what costs nothing comes by itself, or with a tap", async () => {
@@ -282,7 +282,7 @@ test("what costs nothing comes by itself, or with a tap", async () => {
   const { text, radio, sent, tap, element, choose, told } = await second(free, { engines: [AT_HOME] });
   // Until somebody chooses, he answers himself.
   assert.deepEqual(answers(radio), [false, true, false]);
-  assert.match(text(), /3 of 40 dialogues. 90 calls are still missing. They cost nothing and come by themselves while nobody plays. Record now/);
+  assert.match(text(), /3 of 40 dialogues and answers. 90 calls are still missing. They cost nothing and come by themselves while nobody plays. Record now/);
   assert.equal($(element, "[data-focus^='limit of']"), null);
   assert.match(text(), /This voice costs nothing. Take this voice/);
   assert.equal($(element, "select").value, "1");
@@ -336,7 +336,7 @@ test("each turn counts for itself, in the prices of the voice", async () => {
   // Two turns of 51 characters at 0.4 are 21 each, and not 41 together.
   const cheap = { ...ELEVENLABS, expert: { 51: 2 }, voices: ELEVEN.voices.map((voice) => ({ ...voice, rate: 0.4 })) };
   const { text } = await second(OPEN, { engines: [AT_HOME, cheap] });
-  assert.match(text(), /Its part of all dialogues counts 42 characters/);
+  assert.match(text(), /Its part of all dialogues and answers counts 42 characters/);
 });
 
 test("a new voice answers at once", async () => {

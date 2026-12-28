@@ -19,6 +19,7 @@ import pytest
 import yaml
 
 from custom_components.homedarts.achievements import ACHIEVEMENTS
+from custom_components.homedarts.answers import ANSWERS, REMARKS
 from custom_components.homedarts.binary_sensor import MOTION_SENSORS
 from custom_components.homedarts.bot import FIGURES
 from custom_components.homedarts.calls import DECIMAL_MARKS
@@ -691,7 +692,7 @@ CARD_TEXT_SOURCES = {
     ("achievement_", "_goal"): frozenset(ACHIEVEMENTS),
     ("details_", ""): frozenset(("normal", "large", "very_large")),
     ("drill_", ""): frozenset(DRILLS),
-    ("saying_", ""): frozenset(MOMENTS),
+    ("saying_", ""): frozenset((*MOMENTS, *ANSWERS, REMARKS)),
     ("second_", ""): frozenset(("host", "expert")),
     ("second_says_", ""): frozenset(Answers),
     ("second_says_", "_hint"): frozenset(Answers),
