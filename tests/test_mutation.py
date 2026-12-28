@@ -232,10 +232,14 @@ def test_the_property_tests_draw_the_same_examples_in_ci_and_under_mutmut():
     assert set(ci.phases) - set(mutation.phases) == {Phase.shrink, Phase.explain}
 
 
-def test_mutmut_collects_the_tests_with_snapshots():
+@pytest.mark.parametrize(
+    "run", ["pytest_add_cli_args_stats_run", "pytest_add_cli_args_clean_run"]
+)
+def test_mutmut_collects_the_tests_with_snapshots(run):
     # mutmut collects the tests with pytest --collect-only before its first mutant
     # and stops when that fails, as syrupy 7 makes it for the snapshots that a run
-    # leaves unused: the weekly run then had no mutant (#919).
+    # leaves unused: the weekly run then had no mutant (#919). Its first two runs have
+    # arguments of their own for the workers of pytest-xdist.
     environment = {
         name: value
         for name, value in os.environ.items()
@@ -252,6 +256,7 @@ def test_mutmut_collects_the_tests_with_snapshots():
             "no:cacheprovider",
             "tests/test_local_setup.py",
             *MUTMUT["pytest_add_cli_args"],
+            *MUTMUT[run],
         ],
         cwd=ROOT,
         env=environment,

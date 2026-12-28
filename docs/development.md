@@ -1184,13 +1184,19 @@ runs on demand from the Actions tab.
 `[tool.mutmut]` in `pyproject.toml` decides what changes. `only_mutate` lists eight
 modules of the game rules: the board, the checkouts, the scores of the darts, the doubles, the
 positions, Cricket, the bot and the party games. Most tests check them directly, and
-one run on the four cores of a runner reaches all of their 2,804 mutants in under
-two hours. The X01 practice game, the training games and the tournaments would add
-about 5,900 mutants, more than the 320 minutes of a run allow; they join once the
-workflow splits the run into parts. The [Mutation run of 13 October 2026](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/runs/38461492820)
-took 1 h 51 min: it killed 2,503 of the 2,804 mutants, let 294 survive and stopped 7
+the run reaches their about 4,800 mutants in two parts, in under three hours. The X01
+practice game, the training games and the tournaments would more than double them. The
+[Mutation run of 13 October 2026](https://github.com/Dennis-Otto/homedarts-for-autodarts/actions/runs/38461492820)
+had 2,804 mutants and took 1 h 51 min: it killed 2,503, let 294 survive and stopped 7
 at the time limit, a score of 89 %. Most of the survivors are in the party games, the
 bot and the positions.
+
+Before the first mutant, mutmut runs every test once to record the functions that it
+calls, and the tests of the mutants once more without any mutant. Both runs share the
+four cores of a runner (`pytest_add_cli_args_stats_run` and
+`pytest_add_cli_args_clean_run`), since one process took longer than the 25 minutes that
+a pull request has for the first one. All tests run: a selection of those that import the
+modules would leave out tests that reach them another way.
 
 Four rules keep the tests right under mutmut, and `tests/test_mutation.py` checks
 each of them:
