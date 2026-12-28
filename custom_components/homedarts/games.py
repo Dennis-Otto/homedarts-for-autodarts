@@ -43,8 +43,9 @@ from .progress import Pending, Progress
 from .quality import DetectionQuality
 from .rating import fair_starts, team_averages
 from .records import LEG_RECORDS, PersonalRecords, points_counted
-from .sayings import Settings
+from .sayings import MOODS, PARTY, Settings
 from .scoring import BULL_25_50
+from .series import Series, SeriesCheckpoint, SeriesDirector
 from .sports import Night, night_of, since
 from .tournament import (
     FINISHED,
@@ -160,7 +161,8 @@ class Checkpoint:
 
     # And the tournament, for the visit that decided a match of it, with the
     # tournament after that, or after its next match started at the board: the
-    # visit can be undone while nothing else changed in it.
+    # visit can be undone while nothing else changed in it. The same goes for a party and
+    # the visit that decided a game of it.
 
     practice: dict[str, Any]
     positions: list[tuple[float, float] | None]
@@ -175,6 +177,7 @@ class Checkpoint:
     # a visit to take back, such as a leg that the bot won.
     rules: list[dict[str, Any]] = field(default_factory=list)
     tournament: TournamentCheckpoint | None = None
+    series: SeriesCheckpoint | None = None
     standing: dict[str, Any] | None = None
 
 
@@ -202,7 +205,12 @@ class BoardGames:
         self.house_rules = self.practice.house_rules
         self.progress = Progress()
         self.tournament = TournamentDirector()
-        self.practice.sayings.company = lambda: self._seat()[0].entrants()
+        # The party on the board, several short games with one table.
+        self.series = SeriesDirector()
+        self.practice.sayings.company = lambda: [
+            *self._seat()[0].entrants(),
+            *self.series.entrants(),
+        ]
         # What the caller can remember of earlier evenings; a scratch copy of the game takes
         # a function as it is, and a method with all that it belongs to.
         self.practice.sayings.past.matches = lambda: reports.matches()
@@ -267,7 +275,8 @@ class BoardGames:
             stored.get("progress"), self.practice.profiles, now, self.records
         )
         self.tournament.restore(stored.get("tournament"))
-        self.practice.hold = self.tournament.waiting
+        self.series.restore(stored.get("series"), now)
+        self.practice.hold = self.tournament.waiting or self.series.holds(self.practice)
         self.plans.day = now.date()
         self.plans.restore(stored.get("plan"), self.practice, now)
         self.life.restore(stored.get("lifecycle"))
@@ -339,6 +348,7 @@ class BoardGames:
             "records": self.records.stored(),
             "progress": self.progress.stored(),
             "tournament": self.tournament.stored(),
+            "series": self.series.stored(),
             "plan": self.plans.stored(),
             "lifecycle": self.life.stored(),
             "sayings": self.sayings.stored(),
@@ -704,15 +714,18 @@ class BoardGames:
 
     @only_talks(Tour)
     def _tour(self) -> Tour:
-        """What the host has to know of the tournament that the board plays."""
+        """What the host has to know of the tournament that the board plays, or of the
+        party."""
+        if self.series.running:
+            return self.series.tour()
         director, board = self._seat()
         return director.tour(board)
 
     def new_evening(self, now: datetime) -> None:
         """Begins the evening of the board anew. The host says good night to the one that
-        ends, but not while a tournament goes on."""
+        ends, but not while a tournament or a party goes on."""
         director, _ = self._seat()
-        if not director.running:
+        if not (director.running or self.series.running):
             self.practice.facts.end_evening(now)
         self.practice.new_evening(now)
 
@@ -852,18 +865,24 @@ class BoardGames:
     def _undoable(self) -> Checkpoint | None:
         """The visit that undo_visit can take back now. The visit that decided a
         match of a tournament can go until the first dart of the next match at the
-        board, while no other board and no player who left changed the tournament."""
+        board, while no other board and no player who left changed the tournament. So
+        can the one that decided a game of a party."""
         aside = self._aside
         if aside == len(self._undo) or not self.training.can_undo(aside):
             return None
         undo = self._undo[-1 - aside]
-        if undo.tournament is not None:
-            director, _ = self._seat()
-            if director.standing() != undo.standing or not (
-                self.practice.over or self.practice.fresh
-            ):
+        director = self._deciding(undo)
+        if director is not None:
+            early = self.practice.over or self.practice.fresh
+            if director.standing() != undo.standing or not early:
                 return None
         return undo
+
+    def _deciding(self, undo: Checkpoint) -> TournamentDirector | SeriesDirector | None:
+        """What the visit decided a match or a game of: the tournament or the party."""
+        if undo.tournament is not None:
+            return self._seat()[0]
+        return None if undo.series is None else self.series
 
     def snapshots(self) -> dict[str, Any]:
         """The training session and the practice game for the entities, with
@@ -916,6 +935,7 @@ class BoardGames:
         game took the place of."""
         self.practice.facts.watch(now)
         self.cool(now)
+        self.series.follow(self.practice)
         director, board = self._seat()
         replaced = self.plans.follow(self.practice, now)
         if replaced:
@@ -961,6 +981,7 @@ class BoardGames:
         game on the board, but no match of a tournament gives way to it."""
         if self.host is not None or self.tournament.running:
             raise ActionRefused("plan_in_tournament")
+        self.series.steps_aside(self.practice)
         if (
             steps is None
             and (plan or name) == WEAK_SPOT
@@ -1030,16 +1051,20 @@ class BoardGames:
         return tournament is not None and tournament.several
 
     def board_free(self) -> bool:
-        """Whether the next match of a tournament can start at the board: no
-        darts are left on it and the practice game makes way."""
+        """Whether the next match of a tournament or the next game of a party can start
+        at the board: no darts are left on it and the practice game makes way."""
+        if self.series.running:
+            return not self.training.visit()
         director, board = self._seat()
         return not self.training.visit() and director.free(self.practice, board)
 
     def _fixture(self, now: datetime) -> list[Event]:
         """After a visit: the result of a tournament match, and the next match
         once the pause is over, no darts are left on the board and no other
-        game is being played."""
+        game is being played. The same for a game of a party."""
         utc = now.astimezone(UTC)
+        if self.series.running:
+            return self._party_game(utc)
         director, board = self._seat()
         before = director.checkpoint() if self.practice.over else None
         events = director.booked(self.practice, utc, board)
@@ -1101,6 +1126,197 @@ class BoardGames:
         else:
             self._undo.clear()
 
+    # -- the party -----------------------------------------------------------------
+
+    def _party_game(self, now: datetime) -> list[Event]:
+        """After a visit: the result of a game of the party, or the next game."""
+        director, series = self.series, self.series.going()
+        before = director.checkpoint() if self.practice.over else None
+        events = director.booked(self.practice, now)
+        if events:
+            # The last visit of a player, also where the bot has won since or somebody has
+            # passed. Without one in this game, the last one decided the game before.
+            if self._undo and self._deciding(self._undo[-1]) is None:
+                self._undo[-1].series = before
+                self._undo[-1].standing = director.standing()
+            if not director.running:
+                self._party_over(series)
+            self.fixtures += 1
+        elif director.due(now) and self.board_free():
+            self._next_game(now)
+        return events
+
+    def _next_game(self, now: datetime) -> None:
+        """The next game of the party begins. A wrong result of the one before can still be
+        undone, until the first dart."""
+        undo = self._undoable()
+        self.series.begin(self.practice, now)
+        if undo is not None and undo.series is not None:
+            undo.standing = self.series.standing()
+        else:
+            self._undo.clear()
+        self.fixtures += 1
+
+    def _party_over(self, series: Series, now: datetime | None = None) -> None:
+        """The mood goes with the party that brought it, and the host crowns the winner; see
+        Teller.crown for `now`. He calls nobody without a name, and no two for one place."""
+        self.fixtures += 1
+        if series.mood and self.household.mood == PARTY:
+            self.household.usual()
+        if series.status == FINISHED and (podium := series.podium()):
+            left = [one.name for one in series.players if one.gone and one.name]
+            self.practice.facts.crown(podium, [], left, now, cup=False)
+
+    def _party_mood(self, now: datetime) -> bool:
+        """Puts everybody in the mood for a party, unless they want it calm or have it
+        already; whether it did."""
+        household = self.household
+        quiet = household.night or household.mood in MOODS or self.sayings.children
+        if quiet or household.options.get("tricks") == "off":
+            return False
+        household.choose(PARTY, now)
+        return True
+
+    def start_party(
+        self,
+        now: datetime,
+        players: list[str] | None = None,
+        length: str = "medium",
+        games: list[dict[str, Any]] | None = None,
+        *,
+        bot_level: int | None = None,
+        bot_adapts: bool = False,
+        bot_mood: str | None = None,
+        bot_name: str | None = None,
+        mood: bool = True,
+        **options: Any,
+    ) -> list[Event]:
+        """A party begins, see SeriesDirector.start: with these players, empty names for
+        guests, or with those of the last match, and with a mixture of games or with these.
+        As with a tournament, everything else that would refuse it comes before the refusal
+        that one is being played: that one means that it begins once the other is stopped."""
+        practice, director = self.practice, self.series
+        bot = bot_adapts or bool(bot_level)
+        there = [at for at in range(practice.humans) if at not in practice.gone]
+        same = [practice.names[at] for at in there]
+        names = director.check_players(same if players is None else players, bot)
+        if games is None:
+            games = director.mixed(practice, length, names, bot)
+        listed = director.check_games(games, len(names) + bot)
+        if self.host is not None or self.tournament.running:
+            raise ActionRefused("tournament_running")
+        if director.running:
+            raise ActionRefused("party_running")
+        if players is None:
+            practice.free_seats()
+        practice.nicknames.start([name or None for name in names])
+        machine = None
+        if bot:
+            level = MIN_LEVEL if bot_adapts or not bot_level else bot_level
+            figure = bot_mood or practice.rival.mood
+            machine = {"level": level, "adapts": bot_adapts, "mood": figure}
+        utc = now.astimezone(UTC)
+        director.start(practice, utc, names, listed, bot=machine, **options)
+        if bot:
+            practice.bot_names.wanted = clean_name(bot_name or "") or None
+            practice.name_bot()
+            practice.bot_names.wanted = None
+        for seat in practice.seats_taken:
+            # Whoever plays is back.
+            practice.evening.leaves(seat, gone=False)
+        director.follow(practice)
+        director.going().mood = mood and self._party_mood(utc)
+        self.fixtures += 1
+        return [director.started()]
+
+    @property
+    def at_party(self) -> bool:
+        """Whether whoever goes home now leaves a party, and not another match that
+        somebody has begun meanwhile."""
+        going = self.series.running
+        return going and (self.practice.at_party or not self.match_on)
+
+    def next_party_game(self, now: datetime, skip: bool = False) -> list[Event]:
+        """The next game begins at once, or, with `skip`, the one after the game that is on
+        the board or would be next: that one is left out."""
+        director, series = self.series, self.series.going()
+        utc = now.astimezone(UTC)
+        if not skip and director.plays(self.practice) and not self.practice.over:
+            raise ActionRefused("party_game_running")
+        events = director.skip(self.practice, utc) if skip else []
+        if director.running:
+            self._next_game(utc)
+        else:
+            self._party_over(series, utc)
+        return events
+
+    def party_due(self, now: datetime) -> bool:
+        """What the clock brings the party: the next game, once the board is free, or the
+        end after hours without a dart, without a winner. Whether anything has changed."""
+        director, utc = self.series, now.astimezone(UTC)
+        ends = director.silent(self._last_darts())
+        if ends is not None and ends <= utc:
+            series = director.going()
+            director.stop(self.practice)
+            self._party_over(series)
+            return True
+        if not director.due(utc) or not self.board_free():
+            return False
+        self._next_game(utc)
+        return True
+
+    def join_party(self, name: str, now: datetime) -> list[Event]:
+        """Somebody joins the party, or is back, see SeriesDirector.join."""
+        events = self.series.join(name, now.astimezone(UTC))
+        if name.strip():
+            self.practice.evening.leaves(name, gone=False)
+        return events
+
+    def leave_party(self, name: str, now: datetime) -> list[Announcement]:
+        """Somebody goes home from the party, which goes on without them, and so does the
+        game on the board if it can. Once only one is left, the party is over, with a
+        ceremony."""
+        director, practice, utc = self.series, self.practice, now.astimezone(UTC)
+        series, who = director.going(), director.who(name)
+        player, seat = series.players[who], director.seat_of(practice, who)
+        ended: list[Event] = []
+        booked = False
+        if seat is not None and practice.leaves_enough(seat):
+            self._leaves_seat(seat, now)
+            booked = not director.running
+        else:
+            self._undo.clear()
+            self.revision += 1
+            if player.name:
+                practice.evening.leaves(player.name)
+            elif who in series.seats:
+                practice.evening.leaves(Seat(series.seats.index(who), None))
+            director.left(practice, who, None)
+            if seat is not None:
+                ended = director.skip(practice, utc)
+        if director.running and director.alone:
+            ended += director.end(practice, utc)
+        if not (director.running or booked):
+            self._party_over(series, utc)
+        self.fixtures += 1
+        parted = series.parted(who)
+        self._announced += [
+            (kind, details, "training") for kind, details in [parted, *ended]
+        ]
+        return self.drain()
+
+    def stop_party(self, now: datetime, ceremony: bool = False) -> list[Event]:
+        """The party ends early: with a ceremony for the table as it is, or just so."""
+        utc, series = now.astimezone(UTC), self.series.series
+        if ceremony:
+            events = self.series.end(self.practice, utc)
+        else:
+            events = []
+            self.series.stop(self.practice)
+        assert series is not None
+        self._party_over(series, utc)
+        return events
+
     # -- tournaments on several boards -------------------------------------------
 
     def start_tournament(
@@ -1134,13 +1350,16 @@ class BoardGames:
             if games is self or any(key == other for other, _, _ in others):
                 continue
             ours = games is playing or games.host is playing
-            if not ours and (games.host is not None or games.tournament.running):
+            busy = games.tournament.running or games.series.running
+            if not ours and (games.host is not None or busy):
                 raise ActionRefused("board_in_tournament", board=called)
             others.append((key, called, games))
         if len(others) >= MAX_BOARDS:
             raise ActionRefused("tournament_boards", max=str(MAX_BOARDS))
         if self.host is not None:
             raise ActionRefused("tournament_running")
+        if self.series.running:
+            raise ActionRefused("party_running")
         seats = [(self.key, name), *((key, called) for key, called, _ in others)]
         director = self.tournament
         if not director.running:
@@ -1267,7 +1486,9 @@ class BoardGames:
 
     def next_fixture(self) -> datetime | None:
         """When the next match of the tournament this board holds is due at one
-        of its boards that are loaded; None without one."""
+        of its boards that are loaded, or the next game of its party; None without one."""
+        if self.series.running:
+            return self.series.next_at(self._last_darts())
         due = [
             at
             for board, at in self.tournament.due_boards()
@@ -1286,9 +1507,10 @@ class BoardGames:
             or games.key in self.guests
         ):
             return False
-        if games.tournament.running or games.host is not None:
-            # The board left for a tournament of its own, or of another board:
-            # others play its match.
+        busy = games.tournament.running or games.series.running
+        if busy or games.host is not None:
+            # The board left for a tournament or a party of its own, or for a tournament
+            # of another board: others play its match.
             director.vacate(games.key)
             return False
         self.guests[games.key] = games
@@ -1317,6 +1539,19 @@ class BoardGames:
 
     # -- settings and players ----------------------------------------------------
 
+    def choose_game(self, game: int | str) -> None:
+        """Another game on the board, with the players and the rules as they are; those from
+        before a party where one goes on."""
+        self.series.steps_aside(self.practice)
+        self.practice.play(game)
+
+    def new_match(self, now: datetime) -> None:
+        """The match anew, from zero; a game of a party stays one."""
+        if self.series.plays(self.practice) and not self.practice.over:
+            self.series.begin(self.practice, now.astimezone(UTC))
+        else:
+            self.practice.new_match()
+
     def set_practice_option(self, option: str, enabled: bool) -> None:
         """Routes and the bull-off rule apply at once, and double out until the
         first dart of a leg, otherwise from the next leg; double in, the
@@ -1344,7 +1579,9 @@ class BoardGames:
         that name. A player of the tournament being played stays."""
         if self.host is not None:
             self.host.tournament.check(name)
+        self.series.check(name)
         self.tournament.forget(name)
+        self.series.forget(name)
         # Whoever has finished no leg yet has no profile, but a share of the evening.
         known = self.practice.evening.knows(name)
         deleted = self.practice.profiles.delete(name) or known
@@ -1379,12 +1616,14 @@ class BoardGames:
         if self.host is not None:
             self.host.tournament.check(old)
         self.tournament.check(old)
+        self.series.check(old)
         if not self.practice.rename_player(old, spelled):
             raise ActionRefused(
                 "merge_in_play", name=old, other=profiles.spelled(spelled)
             )
         merged = profiles.rename(old, spelled) is True
         self.tournament.rename(old, spelled)
+        self.series.rename(old, spelled)
         self.plans.rename(old, spelled)
         self.progress.rename(old, spelled, profiles, now)
         self.records.rename(old, spelled)
@@ -1432,6 +1671,7 @@ class BoardGames:
         bot, bot_before = practice.bot_names, practice.bot_name
         if names and not all(valid_name(name) for name in names):
             raise ActionRefused("invalid_player_name")
+        self.series.steps_aside(practice)
         bot.wanted = clean_name(bot_name or "") or None
         for option, value in (
             ("double_out", double_out),
@@ -1519,7 +1759,7 @@ class BoardGames:
     def keeps_dart(self, name: str) -> bool:
         """Whether a player has a profile, or plays the game or the tournament."""
         seat = Seat(-1, name)
-        entrants = {key_of(one) for one in self.entrants}
+        entrants = {key_of(one) for one in (*self.entrants, *self.series.entrants())}
         return self.practice.keeps_dart(seat) or key_of(name) in entrants
 
     def leave_match(self, name: str, now: datetime) -> list[Announcement]:
@@ -1534,8 +1774,17 @@ class BoardGames:
             raise ActionRefused("team_player_leaves")
         if not practice.leaves_enough(seat):
             raise ActionRefused("last_two_players", name=name.strip())
+        self._leaves_seat(seat, now)
+        return self.drain()
+
+    def _leaves_seat(self, seat: int, now: datetime) -> None:
+        """The player in this seat leaves the match, which can go on without them."""
+        practice, party = self.practice, self.series
         practice.evening.leaves(practice.seated(seat))
+        who = party.going().seats[seat] if party.plays(practice) else None
         events = practice.leave(seat)
+        if who is not None:
+            party.left(practice, who, seat)
         if practice.match_started is None:
             # Those who stay may still walk on.
             practice.facts.open(now)
@@ -1548,7 +1797,6 @@ class BoardGames:
         if practice.last_one and not self.training.visit():
             # Whoever is left of Killer has won, without another dart.
             self._book_visit("training", now, empty=True)
-        return self.drain()
 
     def rematch(self) -> None:
         """The match that has just ended once more, with its players and rules. As
@@ -1690,6 +1938,14 @@ class BoardGames:
             # The match is played on, and its result leaves the table or the bracket.
             director, _ = self._seat()
             director.rewind(checkpoint.tournament)
+            self.practice.hold = False
+            self.fixtures += 1
+        if checkpoint.series is not None:
+            # The game of the party is played on, also after its ceremony.
+            party, over = checkpoint.series, not self.series.running
+            self.series.rewind(party)
+            if over and self.series.going().mood and self.household.mood is None:
+                self.household.choose(PARTY, now)
             self.practice.hold = False
             self.fixtures += 1
         # Booked again once it ends, the visit must not count twice.

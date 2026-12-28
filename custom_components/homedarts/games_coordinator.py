@@ -279,7 +279,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for games in self._boards_elsewhere():
             practice = games.practice
             bot = [practice.bot_name] if practice.goes_on and practice.bot_name else []
-            names += [*practice.at_the_board(), *bot, *games.tournament.entrants()]
+            names += [*practice.at_the_board(), *bot]
+            names += [*games.tournament.entrants(), *games.series.entrants()]
         return names
 
     async def async_bot_makes_room(self) -> None:
@@ -715,7 +716,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_play(self, game: int | str) -> None:
         """Start an X01 match or a training game, or stop playing with 0."""
-        self.games.practice.play(game)
+        self.games.choose_game(game)
         await self._async_changed()
 
     async def async_new_leg(self) -> None:
@@ -911,7 +912,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._async_set(lambda: games.progress.enable(enabled, profiles, now))
 
     async def async_new_match(self) -> None:
-        self.games.practice.new_match()
+        self.games.new_match(dt_util.now())
         await self._async_changed()
 
     async def async_set_players(self, count: int) -> None:
@@ -1149,6 +1150,9 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if (host := self._tournament_host()) is not None:
             await host.async_withdraw_player(name)
             return
+        if self.games.at_party:
+            await self._async_leave_party(name)
+            return
         if self.games.match_on:
             await self._async_leave_match(name)
             return
@@ -1179,6 +1183,56 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 return
         with refusals():
             self._play(lambda: games.leave_match(name, dt_util.now()))
+        self._cancel_bot()
+        if games.left_over:
+            games.manual.end_visit()
+        self._refresh("manual")
+
+    # -- the party ---------------------------------------------------------------
+
+    async def _async_party(self, events: list[Event], keeps_undo: bool = False) -> None:
+        await self._async_changed(events, keeps_undo=keeps_undo)
+        self._schedule_fixture()
+
+    async def async_start_party(self, **options: Any) -> None:
+        """A party begins, see BoardGames.start_party."""
+        with refusals():
+            events = self.games.start_party(dt_util.now(), **options)
+        await self._async_party(events)
+
+    async def async_next_party_game(self, skip: bool = False) -> None:
+        """The next game begins without the rest of the pause, or, with `skip`, this one is
+        left out."""
+        with refusals():
+            events = self.games.next_party_game(dt_util.now(), skip)
+        await self._async_party(events, keeps_undo=not skip)
+
+    async def async_change_party(self, **changes: Any) -> None:
+        """The games to come, the pause or the wait of the party, see SeriesDirector.change;
+        a visit before it can still be undone."""
+        with refusals():
+            self.games.series.change(dt_util.utcnow(), **changes)
+        await self._async_party([], keeps_undo=True)
+
+    async def async_join_party(self, name: str) -> None:
+        with refusals():
+            events = self.games.join_party(name, dt_util.now())
+        await self._async_party(events)
+
+    async def async_stop_party(self, ceremony: bool = False) -> None:
+        """The party ends early, see BoardGames.stop_party."""
+        with refusals():
+            events = self.games.stop_party(dt_util.now(), ceremony)
+        await self._async_party(events)
+
+    async def _async_leave_party(self, name: str) -> None:
+        """Somebody goes home from the party, see BoardGames.leave_party. A visit of theirs
+        that decides the game is ended first, and the game with it."""
+        games = self.games
+        if games.leaves_last(name):
+            await self.async_next_player()
+        with refusals():
+            self._play(lambda: games.leave_party(name, dt_util.now()))
         self._cancel_bot()
         if games.left_over:
             games.manual.end_visit()
@@ -1300,13 +1354,17 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """The pause is over: the next match starts, or with the takeout of the
         darts still on the board, or once another game is decided. A board
         holding a tournament on several boards starts the matches of every
-        board that is clear."""
+        board that is clear. The next game of a party starts the same way."""
         self._fixture_unsub = None
         if not self._fixture_due():
             # Woken early, or the pause changed meanwhile.
             self._schedule_fixture()
             return
-        if self.games.several_boards:
+        if self.games.series.running:
+            if self.games.party_due(dt_util.now()):
+                await self._async_party([], keeps_undo=True)
+                return
+        elif self.games.several_boards:
             self._settle_boards()
             if not self._fixture_due():
                 self._time_fixture()

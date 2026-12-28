@@ -16,6 +16,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
+    MATCH_ALL,
     PERCENTAGE,
     EntityCategory,
     UnitOfInformation,
@@ -47,6 +48,7 @@ from .online import SENSOR_KEY as ONLINE_SENSOR_KEY
 from .online import OnlineBridge
 from .runtime import AutodartsConfigEntry
 from .scoring import BULL_25_50, average, score
+from .series import SERIES_STATES
 from .topics import Topic
 from .tournament import STATES as TOURNAMENT_STATES
 from .training import COUNTERS, DART_FLAGS
@@ -287,6 +289,7 @@ async def async_setup_entry(
             AutodartsWeeklyReport(local),
             AutodartsAchievements(local),
             AutodartsTournament(local),
+            AutodartsParty(local),
         )
     )
     # Without a board, nothing counts the darts in it or reports its events.
@@ -1145,6 +1148,27 @@ class AutodartsTournament(AutodartsStoredEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         # A board of a tournament on several boards shows it with its own match.
         return self.coordinator.games.tournament_snapshot()
+
+
+class AutodartsParty(AutodartsStoredEntity, SensorEntity):
+    """The party of several short games, with its games and its table."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = SERIES_STATES
+    # The games, the table and the clock are for cards and automations; the recorder keeps
+    # the state.
+    _unrecorded_attributes = frozenset({MATCH_ALL})
+
+    def __init__(self, coordinator: AutodartsGamesCoordinator) -> None:
+        super().__init__(coordinator, "party")
+
+    @property
+    def native_value(self) -> str:
+        return self.coordinator.games.series.state
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return self.coordinator.games.series.snapshot()
 
 
 class AutodartsCorrectionRate(AutodartsLocalEntity, SensorEntity):

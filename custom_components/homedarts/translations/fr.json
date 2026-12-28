@@ -381,6 +381,15 @@
             }
           }
         }
+      },
+      "party": {
+        "name": "Soirée",
+        "state": {
+          "idle": "Pas de soirée",
+          "playing": "Partie en cours",
+          "waiting": "En attente de la partie suivante",
+          "finished": "Terminée"
+        }
       }
     },
     "button": {
@@ -790,6 +799,11 @@
               "tournament_player_withdrawn": "Un joueur a quitté le tournoi",
               "tournament_player_joined": "Un joueur a rejoint le tournoi",
               "tournament_finished": "Tournoi terminé",
+              "party_started": "Soirée commencée",
+              "party_game_finished": "Partie de la soirée terminée",
+              "party_player_joined": "Un joueur a rejoint la soirée",
+              "party_player_left": "Un joueur a quitté la soirée",
+              "party_finished": "Soirée terminée",
               "online_game_on": "En ligne\u00a0: game on",
               "online_visit": "En ligne\u00a0: volée",
               "online_dart": "En ligne\u00a0: fléchette",
@@ -1137,7 +1151,7 @@
       "message": "Il y a maintenant un nouveau pack de voix {pack}. Supprimez d'abord celui-là, et celui-ci pourra revenir."
     },
     "voice_pack_stuck": {
-      "message": "Le dossier du pack de voix {pack} reste tel quel, car il est impossible de le déplacer ou de le supprimer : {error}"
+      "message": "Le dossier du pack de voix {pack} reste tel quel, car il est impossible de le déplacer ou de le supprimer\u00a0: {error}"
     },
     "voice_shared_address": {
       "message": "Ce n'est pas l'adresse d'une voix sur GitHub. Elle ressemble à propriétaire/dépôt ou à github.com/propriétaire/dépôt."
@@ -1200,7 +1214,7 @@
       "message": "HomeDarts ne sait pas ce qui a parlé dans {pack}. Enregistrez la voix encore une fois pour la partager."
     },
     "voice_share_leaves": {
-      "message": "Cette voix reste ici : ElevenLabs la désactive le 31 décembre 2026, et ensuite personne ne pourrait plus l'enregistrer."
+      "message": "Cette voix reste ici\u00a0: ElevenLabs la désactive le 31 décembre 2026, et ensuite personne ne pourrait plus l'enregistrer."
     },
     "voice_share_private": {
       "message": "Tout le monde n'a pas cette voix, ou HomeDarts ne peut pas le savoir. Son nom seul peut dire de qui il s'agit, elle reste donc ici."
@@ -1335,7 +1349,7 @@
       "message": "ElevenLabs n'a pas répondu à temps. Cela compte peut-être quand même. Réessayez plus tard."
     },
     "voice_pack_dearer": {
-      "message": "La phrase suivante coûterait plus que ce qu'indiquait le bouton, donc rien d'autre n'est enregistré. Ce qui est là reste. La page montre maintenant le nouveau prix : appuyez encore une fois s'il vous convient."
+      "message": "La phrase suivante coûterait plus que ce qu'indiquait le bouton, donc rien d'autre n'est enregistré. Ce qui est là reste. La page montre maintenant le nouveau prix\u00a0: appuyez encore une fois s'il vous convient."
     },
     "voice_second_none": {
       "message": "Personne n’a encore choisi de deuxième voix pour cette voix. Choisissez-en une d’abord."
@@ -1756,6 +1770,42 @@
     },
     "reminder_streak_days": {
       "message": "Lancez une fléchette aujourd'hui pour garder votre série de {count} jours."
+    },
+    "no_party": {
+      "message": "Aucune soirée n'est en cours."
+    },
+    "party_running": {
+      "message": "Une soirée est déjà en cours. Terminez-la avant de commencer autre chose."
+    },
+    "party_players": {
+      "message": "Une soirée nécessite entre {min} et {max} joueurs, pas {count}."
+    },
+    "party_games": {
+      "message": "Une soirée a entre {min} et {max} jeux, pas {count}."
+    },
+    "party_game": {
+      "message": "«\u00a0{game}\u00a0» n'est pas un jeu pour une soirée. Prenez X01, un jeu de Cricket ou un jeu de soirée."
+    },
+    "party_game_players": {
+      "message": "{game} se joue à {max} au maximum, et la soirée compte {count} joueurs. Prenez un autre jeu."
+    },
+    "party_game_running": {
+      "message": "Une partie de la soirée est en cours. Terminez-la d'abord, ou passez-la."
+    },
+    "party_shootout": {
+      "message": "On lance maintenant pour la première place. Il n'y a plus de jeu après cela."
+    },
+    "party_full": {
+      "message": "Une soirée compte {max} joueurs au maximum, bot compris."
+    },
+    "in_party": {
+      "message": "{name} participe déjà à la soirée."
+    },
+    "not_in_party": {
+      "message": "{name} ne participe pas à cette soirée."
+    },
+    "player_in_party": {
+      "message": "{name} participe à la soirée. Terminez la soirée avant de renommer, de fusionner ou de supprimer ce joueur."
     }
   },
   "issues": {
@@ -2322,7 +2372,7 @@
     },
     "delete_voice_pack": {
       "name": "Supprimer un pack de voix",
-      "description": "Supprime un pack de voix de homedarts/voices du dossier multimédia, avec tout ce qu'il contient, vos propres fichiers compris. Il peut revenir pendant 30 jours dans les réglages de l'annonceur, puis disparaît pour de bon. Les tableaux de score qui l'utilisent parlent alors avec la voix du navigateur. Un pack en cours d'enregistrement reste. Réservée aux administrateurs ; les automatisations peuvent aussi l'utiliser.",
+      "description": "Supprime un pack de voix de homedarts/voices du dossier multimédia, avec tout ce qu'il contient, vos propres fichiers compris. Il peut revenir pendant 30 jours dans les réglages de l'annonceur, puis disparaît pour de bon. Les tableaux de score qui l'utilisent parlent alors avec la voix du navigateur. Un pack en cours d'enregistrement reste. Réservée aux administrateurs\u00a0; les automatisations peuvent aussi l'utiliser.",
       "fields": {
         "pack": {
           "name": "Pack de voix",
@@ -2495,6 +2545,128 @@
         "config_entry_id": {
           "name": "Cible",
           "description": "La cible. Nécessaire uniquement avec plusieurs cibles."
+        }
+      }
+    },
+    "start_party": {
+      "name": "Commencer une soirée",
+      "description": "Commence une soirée\u00a0: plusieurs jeux courts que tout le monde joue ensemble. Les places rapportent des points, le jeu suivant commence tout seul, et celui qui a le plus de points à la fin a gagné.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cible",
+          "description": "La cible. Nécessaire uniquement avec plusieurs cibles."
+        },
+        "players": {
+          "name": "Joueurs",
+          "description": "Noms des joueurs dans l'ordre où ils lancent, de deux à huit\u00a0; un nom vide est un invité. Sans noms, ce sont les joueurs de la dernière partie qui jouent."
+        },
+        "length": {
+          "name": "Durée",
+          "description": "Le nombre de jeux\u00a0: ils conviennent au nombre de joueurs et à leur niveau. Pas en même temps que les jeux."
+        },
+        "games": {
+          "name": "Jeux",
+          "description": "De trois à six jeux dans leur ordre, avec les noms de start_game\u00a0: X01, les jeux de Cricket et les jeux de soirée\u00a0; à partir de cinq joueurs, seulement des jeux de soirée. Un jeu X01 peut avoir son mode Out, par exemple 101 avec le mode straight."
+        },
+        "pause": {
+          "name": "Pause",
+          "description": "Secondes entre deux jeux, 30 sans autre indication\u00a0; avec 0, on attend Jeu suivant de la soirée."
+        },
+        "double_last": {
+          "name": "Le dernier jeu compte double",
+          "description": "Le dernier jeu rapporte le double de points\u00a0: presque tout le monde peut encore gagner. Activé tant que vous ne le désactivez pas."
+        },
+        "fair_start": {
+          "name": "Départ équitable",
+          "description": "X01\u00a0: chaque joueur part du score que vaut sa moyenne des 30 dernières manches face au joueur le plus fort, qui garde le score de départ du jeu, tout comme un joueur sans manche. Le bot compte pour son niveau, une équipe pour la moyenne de ses deux joueurs. Pas en même temps que les scores de départ."
+        },
+        "mood": {
+          "name": "Ambiance de fête",
+          "description": "Met la cible dans l'ambiance Fête jusqu'à la fin de la soirée, avec plus de surprises et la jauge de fête. Activé tant que vous ne le désactivez pas, et jamais là où vous voulez du calme, avec des enfants ou sans surprises."
+        },
+        "bot": {
+          "name": "Bot",
+          "description": "Contre qui vous jouez en X01, dans les jeux de Cricket et dans les jeux de soirée\u00a0: un bot qui s'adapte à vous et joue après chaque volée à peu près aussi bien que vous, ou un joueur, de quelqu'un qui lance pour la toute première fois jusqu'au pro. Pas en même temps que le niveau du bot."
+        },
+        "bot_mood": {
+          "name": "Humeur du bot",
+          "description": "Comment le bot qui s'adapte joue contre vous\u00a0: il vous laisse gagner plus souvent, joue d'égal à égal ou vous met au défi. Cela reste pour les parties suivantes."
+        },
+        "bot_name": {
+          "name": "Nom du bot",
+          "description": "Le prénom du bot dans cette partie, par exemple Alex. Les cartes l'affichent comme « Alex (Bot) » et l'annonceur dit Alex. Sans nom, ou avec celui de quelqu'un qui joue en ce moment, le bot en reçoit un à lui."
+        },
+        "bot_level": {
+          "name": "Niveau du bot",
+          "description": "Jouez contre le bot en X01, dans les jeux de Cricket et dans les jeux de soirée\u00a0: la moyenne 3 fléchettes qu'il joue, de 5 à 120\u00a0; 0 joue sans le bot. Le bot prend la place après les joueurs. Pas en même temps que Bot."
+        }
+      }
+    },
+    "next_party_game": {
+      "name": "Jeu suivant de la soirée",
+      "description": "Lance le jeu suivant de la soirée sans attendre la fin de la pause, ou reprend la soirée après une autre partie.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cible",
+          "description": "La cible. Nécessaire uniquement avec plusieurs cibles."
+        },
+        "skip": {
+          "name": "Passer ce jeu",
+          "description": "Passe le jeu en cours ou le suivant, qui ne rapporte alors de points à personne, et lance celui d'après."
+        }
+      }
+    },
+    "change_party": {
+      "name": "Modifier la soirée",
+      "description": "Modifie les jeux de la soirée qui restent à jouer, ou la pause entre eux.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cible",
+          "description": "La cible. Nécessaire uniquement avec plusieurs cibles."
+        },
+        "games": {
+          "name": "Jeux à venir",
+          "description": "Les jeux à partir du suivant, dans leur ordre, six au maximum. Ils remplacent ceux qui étaient prévus."
+        },
+        "pause": {
+          "name": "Pause",
+          "description": "Secondes entre deux jeux\u00a0; avec 0, on attend Jeu suivant de la soirée."
+        },
+        "wait": {
+          "name": "Attendre",
+          "description": "Activé, arrête le compte à rebours jusqu'à ce que quelqu'un lance le jeu suivant\u00a0; désactivé, le fait repartir."
+        },
+        "double_last": {
+          "name": "Le dernier jeu compte double",
+          "description": "Le dernier jeu rapporte le double de points."
+        }
+      }
+    },
+    "join_party": {
+      "name": "Rejoindre la soirée",
+      "description": "Fait entrer un joueur dans la soirée à partir du jeu suivant, avec les points de celui qui est alors dernier. Quelqu'un qui était parti revient avec ses propres points.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cible",
+          "description": "La cible. Nécessaire uniquement avec plusieurs cibles."
+        },
+        "player": {
+          "name": "Joueur",
+          "description": "Le nom du joueur. Sans nom, un invité entre dans la soirée."
+        }
+      }
+    },
+    "stop_party": {
+      "name": "Terminer la soirée",
+      "description": "Termine la soirée. La partie en cours continue comme un match à part.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cible",
+          "description": "La cible. Nécessaire uniquement avec plusieurs cibles."
+        },
+        "ceremony": {
+          "name": "Avec une remise des prix",
+          "description": "La soirée se termine avec les points acquis, et l'animateur couronne le vainqueur. La partie en cours s'arrête et ne compte pour personne."
         }
       }
     },
@@ -2755,6 +2927,13 @@
         "sober": "Sobre",
         "lively": "Animé",
         "party": "Fête"
+      }
+    },
+    "party_length": {
+      "options": {
+        "short": "Courte, 3 jeux",
+        "medium": "Moyenne, 4 jeux",
+        "long": "Longue, 6 jeux"
       }
     }
   }

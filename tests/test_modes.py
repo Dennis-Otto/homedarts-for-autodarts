@@ -167,7 +167,7 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     assert stored.pop("bot_invited") is False
     assert stored.pop("last_round") is False
     # A game of a party came with 2.31, with its rounds.
-    assert stored.pop("at_party") is False
+    assert stored.pop("party_serial") is None
     assert stored.pop("short_rounds") == 0
     if stored["game"] in ("killer", "round_the_world", "gotcha"):
         party, seats = stored["party"], len(stored["players"])

@@ -22,8 +22,10 @@ def game(kind: str | int, players: int, *, short: int = 0, **settings) -> Practi
         made.set_name(seat, name)
     for option, value in settings.items():
         setattr(made, option, value)
-    made.short_rounds, made.at_party = short, bool(short)
-    made.play(kind, players)
+    if short:
+        made.play_at_party(kind, players, False, short, list(range(1, players + 1)))
+    else:
+        made.play(kind, players)
     return made
 
 
@@ -300,8 +302,9 @@ def test_a_party_has_shorter_games():
     assert made.party.rounds == 10 and not made.last_round
     back = again(made)
     assert back.party.rounds == 10
+    # The match anew is one of its own, by the rules of the board.
     back.new_match()
-    assert back.party.rounds == 10
+    assert back.party.rounds is None and not back.at_party
     for kind in ("shanghai", "halve_it", "count_up"):
         back = again(game(kind, 5, short=5))
         assert (back.party.rounds, back.at_party) == (5, True)

@@ -47,6 +47,7 @@ from .local_api import (
 )
 from .online import ONLINE_EVENT_TYPES
 from .reads import BoardReads
+from .series import SERIES_EVENTS
 from .stuck_hand import STUCK_HAND_SECONDS, HandWatch
 from .topics import BoardTopics, Topic
 from .tournament import TOURNAMENT_EVENTS
@@ -142,6 +143,7 @@ EVENT_TYPES = [
     "achievement_unlocked",
     "form_improved",
     *TOURNAMENT_EVENTS,
+    *SERIES_EVENTS,
     "visit_undone",
     "player_left",
     "player_renamed",
@@ -958,6 +960,7 @@ class AutodartsLocalCoordinator(AutodartsGamesCoordinator):
             and count == 0
             and not games.life.running
             and not games.tournament.running
+            and not games.series.running
             and games.host is None
         )
 

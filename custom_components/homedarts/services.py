@@ -64,6 +64,8 @@ from .scoring import (
     UNWINNABLE_START,
     unwinnable_rules,
 )
+from .series import LENGTHS, MAX_GAMES
+from .series import MAX_PAUSE as PARTY_PAUSE
 from .tournament import (
     FORMATS,
     MAX_ADVANCE,
@@ -110,6 +112,11 @@ SERVICE_RESTORE = "restore"
 SERVICE_START_TOURNAMENT = "start_tournament"
 SERVICE_STOP_TOURNAMENT = "stop_tournament"
 SERVICE_NEXT_TOURNAMENT_MATCH = "next_tournament_match"
+SERVICE_START_PARTY = "start_party"
+SERVICE_NEXT_PARTY_GAME = "next_party_game"
+SERVICE_CHANGE_PARTY = "change_party"
+SERVICE_JOIN_PARTY = "join_party"
+SERVICE_STOP_PARTY = "stop_party"
 SERVICE_WITHDRAW_PLAYER = "withdraw_player"
 SERVICE_JOIN_TOURNAMENT = "join_tournament"
 SERVICE_REMATCH = "rematch"
@@ -280,6 +287,52 @@ START_TOURNAMENT_SCHEMA = vol.Schema(
 BOARD_SCHEMA = vol.Schema({vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string})
 # Which plan: by its name, by its steps, or with neither the plan of the day. The
 # games check the steps, as they check those of the options.
+# A game of a party: its key or its name, or with the Out mode of X01.
+GAME_NAME = vol.All(vol.Any(str, int), vol.Coerce(str), vol.Length(min=1))
+PARTY_GAME = vol.Any(
+    vol.Schema(
+        {vol.Required("game"): GAME_NAME, vol.Optional("out_mode"): vol.In(MODES)}
+    ),
+    GAME_NAME,
+)
+PARTY_GAMES_LIST = vol.All(cv.ensure_list, [PARTY_GAME], vol.Length(max=2 * MAX_GAMES))
+# Seconds between two games; 0 waits for somebody to start the next one.
+PARTY_PAUSE_LENGTH = vol.All(vol.Coerce(int), vol.Range(min=0, max=PARTY_PAUSE))
+START_PARTY_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
+        # An empty name is a guest.
+        vol.Optional("players"): vol.All(cv.ensure_list, [cv.string]),
+        vol.Exclusive("length", "games"): vol.In(LENGTHS),
+        vol.Exclusive("games", "games"): PARTY_GAMES_LIST,
+        vol.Optional("pause"): PARTY_PAUSE_LENGTH,
+        vol.Optional("double_last"): cv.boolean,
+        vol.Optional("fair_start"): cv.boolean,
+        vol.Optional("mood"): cv.boolean,
+        vol.Exclusive("bot_level", "bot"): vol.Coerce(int),
+        vol.Exclusive("bot", "bot"): vol.In((OFF, ADAPTIVE, *FIGURES)),
+        vol.Optional("bot_mood"): vol.In(MOODS),
+        vol.Optional("bot_name"): vol.All(cv.string, vol.Strip, vol.Length(min=1)),
+    }
+)
+CHANGE_PARTY_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
+        vol.Optional("games"): PARTY_GAMES_LIST,
+        vol.Optional("pause"): PARTY_PAUSE_LENGTH,
+        vol.Optional("wait"): cv.boolean,
+        vol.Optional("double_last"): cv.boolean,
+    }
+)
+JOIN_PARTY_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
+        # Without a name, a guest joins.
+        vol.Optional("player", default=""): vol.All(cv.string, vol.Strip),
+    }
+)
+
+
 START_PLAN_SCHEMA = vol.Schema(
     {
         vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
@@ -1032,6 +1085,75 @@ def async_setup_services(hass: HomeAssistant) -> None:
         schema=BOARD_SCHEMA,
     )
 
+    async def party_games(call: ServiceCall) -> dict[str, Any]:
+        """The games that a call names, as the party takes them."""
+        if "games" not in call.data:
+            return {}
+        games: list[dict[str, Any]] = []
+        for one in call.data["games"]:
+            given = one if isinstance(one, dict) else {"game": one}
+            key = await _game_key(hass, given["game"])
+            games.append({**given, "game": int(key) if key.isdigit() else key})
+        return {"games": games}
+
+    async def start_party(call: ServiceCall) -> None:
+        coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        spelled = coordinator.games.practice.profiles.spelled
+        players: list[str] | None = call.data.get("players")
+        _check_names([*(players or []), call.data.get("bot_name", "")])
+        level = _bot(call)
+        if level is not None:
+            _check_level(level)
+        given = ("length", "pause", "double_last", "fair_start", "mood")
+        options = {key: call.data[key] for key in given if key in call.data}
+        await coordinator.async_start_party(
+            players=players and [spelled(name) for name in players],
+            bot_level=level,
+            bot_adapts=call.data.get("bot") == ADAPTIVE,
+            bot_mood=call.data.get("bot_mood"),
+            bot_name=call.data.get("bot_name"),
+            **await party_games(call),
+            **options,
+        )
+
+    async def next_party_game(call: ServiceCall) -> None:
+        coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        await coordinator.async_next_party_game(call.data["skip"])
+
+    async def change_party(call: ServiceCall) -> None:
+        coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        given = ("pause", "wait", "double_last")
+        changes = {key: call.data[key] for key in given if key in call.data}
+        await coordinator.async_change_party(**changes, **await party_games(call))
+
+    async def join_party(call: ServiceCall) -> None:
+        coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        name: str = call.data["player"]
+        _check_names([name])
+        spelled = coordinator.games.practice.profiles.spelled
+        await coordinator.async_join_party(spelled(name))
+
+    async def stop_party(call: ServiceCall) -> None:
+        coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        await coordinator.async_stop_party(call.data["ceremony"])
+
+    for name, handler, schema in (
+        (SERVICE_START_PARTY, start_party, START_PARTY_SCHEMA),
+        (
+            SERVICE_NEXT_PARTY_GAME,
+            next_party_game,
+            BOARD_SCHEMA.extend({vol.Optional("skip", default=False): cv.boolean}),
+        ),
+        (SERVICE_CHANGE_PARTY, change_party, CHANGE_PARTY_SCHEMA),
+        (SERVICE_JOIN_PARTY, join_party, JOIN_PARTY_SCHEMA),
+        (
+            SERVICE_STOP_PARTY,
+            stop_party,
+            BOARD_SCHEMA.extend({vol.Optional("ceremony", default=False): cv.boolean}),
+        ),
+    ):
+        hass.services.async_register(DOMAIN, name, handler, schema=schema)
+
     async def correct_dart(call: ServiceCall) -> None:
         coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
         dart, position = _dart_at(call.data)
@@ -1057,8 +1179,11 @@ def async_setup_services(hass: HomeAssistant) -> None:
             games, practice = coordinator.games, coordinator.games.practice
             match = games.match_on
             playing = practice.names[: practice.humans] if match else games.entrants
-            name = heard(call.data["player"], playing)
+            party = games.series.entrants() if games.at_party else []
+            name = heard(call.data["player"], [*playing, *party])
             await coordinator.async_withdraw_player(name)
+            # At a party, the game may be over with whoever leaves it.
+            match = match and practice.kind is not None
             return await gone(hass, practice, name, match) if answer else None
 
         return await answered(call, "withdrawn", act)

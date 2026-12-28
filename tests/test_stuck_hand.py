@@ -532,9 +532,18 @@ async def test_someone_who_moves_as_the_wait_ends_gets_another_minute(hass, at_b
     assert notice(hass, entry) is not None
 
 
+async def no_game(hass) -> None:
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": entity_id(hass, "select", "practice_game"), "option": "off"},
+        blocking=True,
+    )
+
+
 @pytest.mark.parametrize(
     "keep",
-    ["switch off", "a dart on the board", "a game", "a tournament"],
+    ["switch off", "a dart on the board", "a game", "a tournament", "a party"],
 )
 async def test_the_detection_stays_as_it_is_until_it_is_safe(hass, at_board, keep):
     entry, _, board = at_board
@@ -552,6 +561,12 @@ async def test_the_detection_stays_as_it_is_until_it_is_safe(hass, at_board, kee
         )
     if keep == "a tournament":
         tournament.start()
+    if keep == "a party":
+        # It waits for its next game, and nothing is on the board.
+        await hass.services.async_call(
+            "homedarts", "start_party", {"players": ["Alex", "Sam"]}, blocking=True
+        )
+        await no_game(hass)
     await stuck_at(board)
     assert notice(hass, entry) is not None
     assert board.commands == []
@@ -561,12 +576,9 @@ async def test_the_detection_stays_as_it_is_until_it_is_safe(hass, at_board, kee
     if keep == "a dart on the board":
         board.show(running_2_1())
     if keep == "a game":
-        await hass.services.async_call(
-            "select",
-            "select_option",
-            {"entity_id": entity_id(hass, "select", "practice_game"), "option": "off"},
-            blocking=True,
-        )
+        await no_game(hass)
+    if keep == "a party":
+        await hass.services.async_call("homedarts", "stop_party", {}, blocking=True)
     if keep == "a tournament":
         tournament.stop()
     await board.hold(11)

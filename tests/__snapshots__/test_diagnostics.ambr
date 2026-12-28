@@ -405,6 +405,7 @@
     'online_bridge': dict({
       'enabled': False,
     }),
+    'party': None,
     'poll_interval_seconds': 2.0,
     'practice_game': dict({
       'bermuda_halve_on_miss': True,
@@ -707,6 +708,7 @@
     'online_bridge': dict({
       'enabled': False,
     }),
+    'party': None,
     'poll_interval_seconds': 2.0,
     'practice_game': dict({
       'bermuda_halve_on_miss': True,

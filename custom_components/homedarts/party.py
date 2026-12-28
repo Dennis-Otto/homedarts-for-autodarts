@@ -69,6 +69,7 @@ HALVE_IT_START = 40
 BERMUDA_TARGETS = (
     "12", "13", "14", "D", "15", "16", "17", "T", "18", "19", "20", "25", "50",
 )  # fmt: skip
+BERMUDA_SHORT = ("14", "D", "17", "T", "25")
 # Round the World: the numbers 1 to 20 in an order, then the bull.
 ASCENDING, DESCENDING, RANDOM_ORDER = "ascending", "descending", "random"
 WORLD_ORDERS = (ASCENDING, DESCENDING, RANDOM_ORDER)
@@ -521,12 +522,13 @@ class HalveIt(PartyGame):
     kind = "halve_it"
     start = HALVE_IT_START
     targets: tuple[str, ...] = HALVE_IT_TARGETS
+    few = HALVE_IT_SHORT
     rounds = len(HALVE_IT_TARGETS)
     halves = True
 
     def shorten(self, rounds: int) -> None:
         """Five of the targets, whatever number is asked for."""
-        self.targets = HALVE_IT_SHORT
+        self.targets = self.few
         super().shorten(len(self.targets))
 
     def target(self, player: int) -> str | None:
@@ -598,6 +600,7 @@ class Bermuda(HalveIt):
     kind = "bermuda"
     start = 0
     targets = BERMUDA_TARGETS
+    few = BERMUDA_SHORT
     rounds = len(BERMUDA_TARGETS)
 
     def __init__(self, players: int, halve: bool = True) -> None:

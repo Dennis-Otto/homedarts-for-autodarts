@@ -75,6 +75,11 @@ Die Entität **Ereignisse** (etwa `event.autodarts_board_ereignisse` in einem de
 | `tournament_player_withdrawn` | Ein Spieler hat [das Turnier verlassen](#spieler-herausnehmen-homedartswithdraw_player) | `format`, `game`, `matches`, `name`, `walkovers`, `withdrawn` |
 | `tournament_player_joined` | Ein Spieler ist [ins Turnier zurückgekommen oder später eingestiegen](#einem-turnier-beitreten-homedartsjoin_tournament) | `format`, `game`, `matches`, `name`, `returned`, `players`, `withdrawn` |
 | `tournament_finished` | Das letzte Match des Turniers zählt | `format`, `game`, `matches`, `winner`, `runner_up`, `third` (keiner im K.-o.-System ohne Spiel um Platz 3; im Doppel-K.-o.-System der Verlierer des Finales der Verlierer), `players` |
+| `party_started` | Eine [Party](#party) startet | `players`, `games`, `double_last`, `pause` |
+| `party_game_finished` | Ein Spiel der Party zählt | `game`, `number`, `of`, `double`, `places` (wer auf welchen Platz kam, mit den `points` dafür), `table` (alle mit Platz und Punkten), `next` (das nächste Spiel; nach dem letzten keines), `shootout` (`true`, wenn die Gleichplatzierten an der Spitze als Nächstes darum werfen), `next_at` |
+| `party_player_joined` | Jemand steigt in die Party ein oder ist zurück | `name`, oder `guest`, die Nummer von jemandem ohne Namen; `from` (die Nummer des nächsten Spiels für ihn), `players`, `games` (die kommenden) |
+| `party_player_left` | Jemand geht nach Hause | `name` oder `guest`, `points`, `players` (wie viele noch da sind) |
+| `party_finished` | Die Party ist vorbei, mit einem Sieger oder einem geteilten ersten Platz | `winner` (der Name; keiner bei einem Gast oder einem geteilten ersten Platz), `winners`, `podium`, `games`, `table` |
 | `personal_best` | Ein Wert übertrifft deine [Bestleistung](#bestleistungen-serie-und-tagesziel) | `record`, `value`, `previous`, `name` (der Spieler, falls bekannt), `previous_name` (wer den Rekord bis dahin hielt, falls bekannt) |
 | `trick` | Eine Aufnahme ist [etwas Besonderes](tricks.de.md), etwa drei Doppel oder wieder einmal 26; gemeldet wird es einmal je Aufnahme, auch wenn das Board einen Dart korrigiert, und nie für den Bot | `trick` (sein Name), `mood` (`cheer` für Jubel, `funny` für einen Scherz oder `fail` für ein Zwinkern), `rarity` (1 bis 3), `level` (`rare`, `normal` oder `party`: ab welcher Einstellung die Anzeigetafeln es zeigen), `first` (zum ersten Mal in diesem Match), `times` und `times_all` (wie oft es an diesem Abend schon kam, bei diesem Spieler und bei allen), `golden`, `value` (worum es geht, etwa die Punkte), `dice`, `game`, `player`, `name`, `players` |
 | `house_rule` | Eine Aufnahme hat eine [Hausregel](scoreboard.de.md#hausregeln) des Boards erfüllt; gemeldet wird es, sobald die Darts gezogen sind, einmal je Regel und nie für den Bot | `rule` (ihre Nummer an diesem Board), `rule_event` (was passiert ist, etwa `twenty_six` oder `leg_lost`), `text` (was zu tun ist, mit dem Namen darin), `player`, `name`, `players`, `times` (wie oft diese Regel diesen Spieler heute Abend getroffen hat) |
@@ -744,6 +749,22 @@ Im Einzelnen:
 - Eine Zeile der **Tabelle** (`standings`) hat `position`, `name`, `played`, `won`, `drawn`, `lost`, `legs_for`, `legs_against`, `leg_difference`, `points` und `average` oder `mpr`.
 
 Der Recorder speichert weder `fixtures`, `standings`, `bracket`, `active_players`, `current`, `next`, `next_ready`, `last_result`, `boards` noch `ends_at`. Die [Anzeigetafel](cards.de.md#turniere) zeigt während eines Matches die Runde und zwischen den Matches die Tabelle oder den Turnierbaum.
+
+## Party
+
+Eine [Party](games.de.md#party) sind mehrere kurze Spiele, die alle zusammen spielen, mit Punkten für die Plätze. Die Aktionen unten starten und leiten sie: [`start_party`](#eine-party-starten-homedartsstart_party), [`next_party_game`](#das-nächste-spiel-einer-party-homedartsnext_party_game), [`change_party`](#eine-party-ändern-homedartschange_party), [`join_party`](#bei-einer-party-einsteigen-homedartsjoin_party) und [`stop_party`](#eine-party-beenden-homedartsstop_party).
+
+| Entität | Typ | Beschreibung |
+| --- | --- | --- |
+| Party | Sensor (Aufzählung) | `idle` ohne Party, `playing` während eines Spiels, `waiting` in der Pause zwischen zweien, `finished` nach dem Ende, bis die nächste startet |
+
+*Party* hat diese Attribute, die der Recorder nicht aufzeichnet:
+
+- **Die Spiele:** `games`, jedes mit `game`, `out_mode`, `state` (`next`, `playing`, `played` oder `skipped`) und `double`; `number` und `of`, das wievielte davon am Board oder das nächste ist; `game`, `shootout` (`true` beim Stechen um den ersten Platz) und `begins`, wer darin zuerst wirft.
+- **Die Tabelle:** `table`, alle in der Reihenfolge ihrer Plätze, mit `name`, oder `guest`, der Nummer von jemandem ohne Namen, `bot`, `place`, `points`, `wins`, `start` (die Punkte, mit denen jemand begonnen hat, der später kam), `since` (sein erstes Spiel), `gone` und `games`, dem `place` und den `points` jedes Spiels.
+- **Die Zeit:** `pause`, `double_last`, `next_at`, wann das nächste Spiel von selbst startet, und `ends_at`, das erwartete Ende nach dem Tempo der Spiele bis jetzt.
+- **Das Ende:** `winner` und `podium`, die Namen der ersten drei.
+- `id`, die bei jeder Party eine andere ist.
 
 ## Steuerung
 
@@ -1451,7 +1472,7 @@ action: homedarts.next_tournament_match
 
 ### Spieler herausnehmen: `homedarts.withdraw_player`
 
-Nimmt einen Spieler, der nach Hause muss, aus dem laufenden Turnier oder Match; siehe [die Regeln](games.de.md#ein-spieler-geht). In einem Turnier gehen die Matches, die er noch vor sich hatte, an die Gegner, ohne Legs und Darts, und keine Statistik zählt sie; ein Match, das er gerade spielt, endet, und das nächste beginnt nach der Pause. Auf mehreren Boards nimmt jedes davon die Aktion an. In einem Match mit drei oder mehr Spielern spielen die anderen von ihrem Stand aus weiter.
+Nimmt einen Spieler, der nach Hause muss, aus dem laufenden Turnier oder Match; siehe [die Regeln](games.de.md#ein-spieler-geht). Auf einer [Party](games.de.md#während-einer-party) behält der Spieler seine Punkte, und die anderen spielen weiter. In einem Turnier gehen die Matches, die er noch vor sich hatte, an die Gegner, ohne Legs und Darts, und keine Statistik zählt sie; ein Match, das er gerade spielt, endet, und das nächste beginnt nach der Pause. Auf mehreren Boards nimmt jedes davon die Aktion an. In einem Match mit drei oder mehr Spielern spielen die anderen von ihrem Stand aus weiter.
 
 | Feld | Werte | Beschreibung |
 | --- | --- | --- |
@@ -1495,6 +1516,78 @@ Nimmt `config_entry_id` bei mehreren Boards. **Antwort:** mit `response_variable
 Beendet das Turnier, auf mehreren Boards auf jedem Board; das laufende Match geht als Übungsmatch weiter. Die Aktion bricht mit einer klaren Meldung ab, wenn es kein Turnier gibt.
 
 Beide Aktionen nehmen `config_entry_id`, wenn es mehr als ein Board gibt.
+
+### Eine Party starten: `homedarts.start_party`
+
+Startet eine [Party](games.de.md#party) mit ihrem ersten Spiel.
+
+| Feld | Werte | Beschreibung |
+| --- | --- | --- |
+| `players` | 2–8 Namen | Die Spieler in der Reihenfolge, in der sie werfen; ein leerer Name ist ein Gast. Ohne Namen spielen die Spieler des letzten Matches. |
+| `length` | `short`, `medium`, `long` | Drei, vier oder sechs Spiele, die zu den Spielern passen; ohne Angabe `medium`. Nicht zusammen mit `games`. |
+| `games` | 3–6 Spiele | Die Spiele in ihrer Reihenfolge, mit den Namen aus [`homedarts.start_game`](#übungsspiel-starten-homedartsstart_game). Ein X01-Spiel kann einen eigenen Out-Modus haben. |
+| `pause` | 0–600 | Sekunden zwischen zwei Spielen, ohne Angabe 30; bei 0 startet jemand das nächste |
+| `double_last` | `true`, `false` | Das letzte Spiel zählt doppelt; ohne Angabe an |
+| `fair_start` | `true`, `false` | X01 mit Startpunkten nach den Averages der Spieler, wie in `homedarts.start_game` |
+| `mood` | `true`, `false` | Die Stimmung *Party*, bis die Party vorbei ist; ohne Angabe an |
+| `bot`, `bot_level`, `bot_mood`, `bot_name` | wie in `homedarts.start_game` | Der Bot spielt mit, als einer von höchstens acht |
+| `config_entry_id` | HomeDarts-Eintrag | Nur bei mehreren Boards nötig |
+
+```yaml
+action: homedarts.start_party
+data:
+  players: [Alex, Sam, Kim, ""]
+  games:
+    - count_up
+    - game: 101
+      out_mode: straight
+    - killer
+  pause: 60
+```
+
+Die Aktion bricht mit einer klaren Meldung ab, solange eine Party oder ein Turnier läuft, bei zu wenigen oder zu vielen Spielern oder Spielen, wenn ein Name doppelt vorkommt oder nicht erlaubt ist und wenn ein Spiel nicht zu einer Party gehört oder zu wenig Plätze hat.
+
+### Das nächste Spiel einer Party: `homedarts.next_party_game`
+
+Startet das nächste Spiel ohne den Rest der Pause oder macht nach einem anderen Spiel mit der Party weiter. Mit `skip: true` fällt das laufende oder das nächste Spiel aus: Es bringt niemandem Punkte, und das Spiel danach startet. Die Aktion bricht mit einer klaren Meldung ab, wenn keine Party läuft, und ohne `skip`, solange ein Spiel der Party läuft.
+
+```yaml
+action: homedarts.next_party_game
+data:
+  skip: true
+```
+
+### Eine Party ändern: `homedarts.change_party`
+
+Ändert die laufende Party: `games`, die kommenden Spiele ab dem nächsten, höchstens sechs; `pause`, die Sekunden zwischen zwei Spielen; `double_last`; und `wait`, das den Countdown anhält, bis jemand das nächste Spiel startet, oder ihn mit `false` neu beginnen lässt.
+
+```yaml
+action: homedarts.change_party
+data:
+  games: [golf, killer]
+```
+
+### Bei einer Party einsteigen: `homedarts.join_party`
+
+Holt einen `player` ab dem nächsten Spiel in die Party, oder einen Gast ohne Namen; siehe [die Regeln](games.de.md#während-einer-party). Die Aktion bricht mit einer klaren Meldung ab, wenn der Spieler schon da ist und wenn die Party voll ist. Wer nach Hause geht, den nimmt [`homedarts.withdraw_player`](#spieler-herausnehmen-homedartswithdraw_player) heraus.
+
+```yaml
+action: homedarts.join_party
+data:
+  player: Lea
+```
+
+### Eine Party beenden: `homedarts.stop_party`
+
+Beendet die Party. Das laufende Spiel geht als eigenes Match weiter. Mit `ceremony: true` ist die Party mit den Punkten bis jetzt vorbei: Das laufende Spiel hört auf und zählt für niemanden, und der Moderator krönt den Sieger.
+
+```yaml
+action: homedarts.stop_party
+data:
+  ceremony: true
+```
+
+Alle fünf nehmen `config_entry_id` an, wenn es mehrere Boards gibt.
 
 ## Verfügbarkeit
 

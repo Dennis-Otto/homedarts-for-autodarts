@@ -381,6 +381,15 @@
             }
           }
         }
+      },
+      "party": {
+        "name": "Party",
+        "state": {
+          "idle": "Geen party",
+          "playing": "Spel bezig",
+          "waiting": "Wacht op het volgende spel",
+          "finished": "Afgelopen"
+        }
       }
     },
     "button": {
@@ -790,6 +799,11 @@
               "tournament_player_withdrawn": "Speler heeft het toernooi verlaten",
               "tournament_player_joined": "Speler doet mee aan het toernooi",
               "tournament_finished": "Toernooi afgerond",
+              "party_started": "Party gestart",
+              "party_game_finished": "Spel van de party afgelopen",
+              "party_player_joined": "Speler doet mee aan de party",
+              "party_player_left": "Speler heeft de party verlaten",
+              "party_finished": "Party afgelopen",
               "online_game_on": "Online: game on",
               "online_visit": "Online: beurt",
               "online_dart": "Online: dart",
@@ -1756,6 +1770,42 @@
     },
     "reminder_streak_days": {
       "message": "Gooi vandaag een dart om je reeks van {count} dagen te houden."
+    },
+    "no_party": {
+      "message": "Er is geen party bezig."
+    },
+    "party_running": {
+      "message": "Er is al een party bezig. Stop die voordat je iets nieuws start."
+    },
+    "party_players": {
+      "message": "Een party heeft {min} tot {max} spelers nodig, niet {count}."
+    },
+    "party_games": {
+      "message": "Een party heeft {min} tot {max} spellen, niet {count}."
+    },
+    "party_game": {
+      "message": "\"{game}\" is geen spel voor een party. Neem X01, een Cricket- of een partyspel."
+    },
+    "party_game_players": {
+      "message": "{game} kan met hoogstens {max} spelers, en op de party zijn er {count}. Neem een ander spel."
+    },
+    "party_game_running": {
+      "message": "Er wordt een spel van de party gespeeld. Speel het eerst uit of sla het over."
+    },
+    "party_shootout": {
+      "message": "Er wordt nu om de eerste plaats gegooid. Daarna komen er geen spellen meer."
+    },
+    "party_full": {
+      "message": "Een party heeft hoogstens {max} spelers, de bot telt mee."
+    },
+    "in_party": {
+      "message": "{name} is al op de party."
+    },
+    "not_in_party": {
+      "message": "{name} is niet op deze party."
+    },
+    "player_in_party": {
+      "message": "{name} is op de party. Stop de party voordat je de speler hernoemt, samenvoegt of verwijdert."
     }
   },
   "issues": {
@@ -2498,6 +2548,128 @@
         }
       }
     },
+    "start_party": {
+      "name": "Party starten",
+      "description": "Start een party: een paar korte spellen die iedereen samen speelt. De plaatsen leveren punten op, het volgende spel begint vanzelf en wie aan het eind de meeste punten heeft, wint.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bord",
+          "description": "Het bord. Alleen nodig bij meer dan één bord."
+        },
+        "players": {
+          "name": "Spelers",
+          "description": "Namen van de spelers in de volgorde waarin ze gooien, twee tot acht; een lege naam is een gast. Zonder namen spelen de spelers van het laatste spel."
+        },
+        "length": {
+          "name": "Lengte",
+          "description": "Hoeveel spellen er zijn: ze passen bij het aantal spelers en bij hoe goed ze spelen. Niet samen met spellen."
+        },
+        "games": {
+          "name": "Spellen",
+          "description": "Drie tot zes spellen in hun volgorde, met de namen van start_game: X01, de Cricket- en de partyspellen; vanaf vijf spelers alleen partyspellen. Een X01-spel kan zijn Out-modus meekrijgen, bijvoorbeeld game: 101, out_mode: straight."
+        },
+        "pause": {
+          "name": "Pauze",
+          "description": "Seconden tussen twee spellen, 30 als je niets opgeeft; bij 0 wordt gewacht op Volgend partyspel."
+        },
+        "double_last": {
+          "name": "Laatste spel telt dubbel",
+          "description": "Het laatste spel levert dubbele punten op, zodat bijna iedereen nog kan winnen. Aan zolang je het niet uitzet."
+        },
+        "fair_start": {
+          "name": "Eerlijke start",
+          "description": "X01: elke speler start met de score die zijn gemiddelde van de laatste 30 legs waard is tegen de sterkste speler, die de startscore van het spel houdt, net als een speler zonder legs. De bot telt met zijn niveau, een team met het gemiddelde van beide partners. Niet samen met startscores."
+        },
+        "mood": {
+          "name": "Partystemming",
+          "description": "Zet het bord in de stemming Party tot de party voorbij is, met meer verrassingen en de partymeter. Aan zolang je het niet uitzet, en nooit waar je het rustig, voor kinderen of zonder verrassingen wilt."
+        },
+        "bot": {
+          "name": "Bot",
+          "description": "Tegen wie je speelt in X01, de Cricket- en de partyspellen: tegen een bot die zich aan jou aanpast en na elke beurt ongeveer zo goed speelt als jij, of tegen een speler, van iemand die voor het allereerst gooit tot een prof. Niet samen met het botniveau."
+        },
+        "bot_mood": {
+          "name": "Bothumeur",
+          "description": "Hoe de bot die zich aanpast tegen jou speelt: hij laat je vaker winnen, speelt gelijk op of daagt je uit. Dat blijft zo voor de volgende spellen."
+        },
+        "bot_name": {
+          "name": "Naam van de bot",
+          "description": "De voornaam van de bot in dit spel, bijvoorbeeld Alex. De kaarten tonen hem als \"Alex (Bot)\" en de caller zegt Alex. Zonder naam, of met die van iemand die nu speelt, krijgt de bot een eigen naam."
+        },
+        "bot_level": {
+          "name": "Botniveau",
+          "description": "Speel tegen de bot in X01, de Cricket- en de partyspellen: het 3-dart-gemiddelde waarop hij speelt, 5 tot 120; bij 0 speel je zonder bot. De bot neemt de plaats na de spelers in. Niet samen met Bot."
+        }
+      }
+    },
+    "next_party_game": {
+      "name": "Volgend partyspel",
+      "description": "Start het volgende spel van de party zonder het einde van de pauze af te wachten, of gaat na een ander spel verder met de party.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bord",
+          "description": "Het bord. Alleen nodig bij meer dan één bord."
+        },
+        "skip": {
+          "name": "Dit spel overslaan",
+          "description": "Slaat het spel dat bezig is of het volgende over, dat dan niemand punten oplevert, en start het spel daarna."
+        }
+      }
+    },
+    "change_party": {
+      "name": "Party wijzigen",
+      "description": "Wijzigt de spellen van de party die nog komen, of de pauze ertussen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bord",
+          "description": "Het bord. Alleen nodig bij meer dan één bord."
+        },
+        "games": {
+          "name": "Komende spellen",
+          "description": "De spellen vanaf het volgende, in hun volgorde, hoogstens zes. Ze komen in de plaats van de geplande."
+        },
+        "pause": {
+          "name": "Pauze",
+          "description": "Seconden tussen twee spellen; bij 0 wordt gewacht op Volgend partyspel."
+        },
+        "wait": {
+          "name": "Wachten",
+          "description": "Aan stopt het aftellen tot iemand het volgende spel start; uit laat het opnieuw beginnen."
+        },
+        "double_last": {
+          "name": "Laatste spel telt dubbel",
+          "description": "Het laatste spel levert dubbele punten op."
+        }
+      }
+    },
+    "join_party": {
+      "name": "Meedoen aan de party",
+      "description": "Laat een speler vanaf het volgende spel meedoen aan de party, met de punten van wie dan laatste is. Wie weg was, komt terug met de eigen punten.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bord",
+          "description": "Het bord. Alleen nodig bij meer dan één bord."
+        },
+        "player": {
+          "name": "Speler",
+          "description": "De spelersnaam. Zonder naam doet een gast mee."
+        }
+      }
+    },
+    "stop_party": {
+      "name": "Party stoppen",
+      "description": "Stopt de party. Het spel dat bezig is, gaat verder als een eigen wedstrijd.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bord",
+          "description": "Het bord. Alleen nodig bij meer dan één bord."
+        },
+        "ceremony": {
+          "name": "Met prijsuitreiking",
+          "description": "De party eindigt met de punten tot nu toe en de presentator kroont de winnaar. Het spel dat bezig is, stopt en telt voor niemand."
+        }
+      }
+    },
     "withdraw_player": {
       "name": "Speler afmelden",
       "description": "Haalt een speler die naar huis moet uit het spel. In een toernooi tellen de wedstrijden die de speler nog had als gewonnen voor de tegenstanders, zonder legs of darts, en geen statistiek telt ze mee; een wedstrijd die de speler speelt, stopt. In een wedstrijd met drie of meer spelers spelen de anderen verder vanaf hun stand.",
@@ -2755,6 +2927,13 @@
         "sober": "Zakelijk",
         "lively": "Levendig",
         "party": "Feest"
+      }
+    },
+    "party_length": {
+      "options": {
+        "short": "Kort, 3 spellen",
+        "medium": "Middel, 4 spellen",
+        "long": "Lang, 6 spellen"
       }
     }
   }

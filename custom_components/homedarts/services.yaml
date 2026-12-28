@@ -732,6 +732,157 @@ next_tournament_match:
         config_entry:
           integration: homedarts
 
+start_party:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: homedarts
+    players:
+      required: false
+      example: '["Alex", "Sam", "Kim"]'
+      selector:
+        text:
+          multiple: true
+    length:
+      required: false
+      example: medium
+      selector:
+        select:
+          translation_key: party_length
+          options:
+            - short
+            - medium
+            - long
+    games:
+      required: false
+      example: '["count_up", "shanghai", "killer"]'
+      selector:
+        object:
+    pause:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 600
+          mode: box
+          unit_of_measurement: s
+    double_last:
+      required: false
+      selector:
+        boolean: {}
+    fair_start:
+      required: false
+      selector:
+        boolean: {}
+    mood:
+      required: false
+      selector:
+        boolean: {}
+    bot:
+      required: false
+      example: "adaptive"
+      selector:
+        select:
+          translation_key: bot
+          options:
+            - "off"
+            - adaptive
+            - first_time
+            - beginner
+            - pub
+            - club
+            - pro
+    bot_mood:
+      required: false
+      selector:
+        select:
+          translation_key: bot_mood
+          options:
+            - kind
+            - even
+            - tough
+    bot_name:
+      required: false
+      example: "Alex"
+      selector:
+        text:
+    bot_level:
+      required: false
+      example: "60"
+      selector:
+        number:
+          min: 0
+          max: 120
+          mode: box
+
+next_party_game:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: homedarts
+    skip:
+      required: false
+      selector:
+        boolean: {}
+
+change_party:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: homedarts
+    games:
+      required: false
+      example: '["count_up", "shanghai", "killer"]'
+      selector:
+        object:
+    pause:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 600
+          mode: box
+          unit_of_measurement: s
+    wait:
+      required: false
+      selector:
+        boolean: {}
+    double_last:
+      required: false
+      selector:
+        boolean: {}
+
+join_party:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: homedarts
+    player:
+      required: false
+      example: "Kim"
+      selector:
+        text:
+
+stop_party:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: homedarts
+    ceremony:
+      required: false
+      selector:
+        boolean: {}
+
 withdraw_player:
   fields:
     config_entry_id:

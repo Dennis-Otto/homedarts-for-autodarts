@@ -41,6 +41,7 @@
     'board-1_local_status': 'sensor.autodarts_board_detection_status | - | enabled | enum | - | - | local_status | named',
     'board-1_local_visit_score': 'sensor.autodarts_board_detected_visit_score | - | enabled | - | points | - | local_visit_score | named',
     'board-1_num_throws': 'sensor.autodarts_board_darts_in_visit | - | enabled | - | darts | - | num_throws | named',
+    'board-1_party': 'sensor.autodarts_board_party | - | enabled | enum | - | - | party | named',
     'board-1_personal_best': 'sensor.autodarts_board_last_personal_best | - | enabled | timestamp | - | - | personal_best | named',
     'board-1_player_profiles': 'sensor.autodarts_board_player_profiles | - | enabled | - | players | - | player_profiles | named',
     'board-1_practice_bermuda_halve_on_miss': 'switch.autodarts_board_practice_bermuda_halving_on_a_miss | config | enabled | - | - | - | practice_bermuda_halve_on_miss | named',

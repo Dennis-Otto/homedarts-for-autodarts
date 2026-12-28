@@ -381,6 +381,15 @@
             }
           }
         }
+      },
+      "party": {
+        "name": "Party",
+        "state": {
+          "idle": "No party",
+          "playing": "Game in play",
+          "waiting": "Waiting for the next game",
+          "finished": "Finished"
+        }
       }
     },
     "button": {
@@ -790,6 +799,11 @@
               "tournament_player_withdrawn": "Player left the tournament",
               "tournament_player_joined": "Player joined the tournament",
               "tournament_finished": "Tournament finished",
+              "party_started": "Party started",
+              "party_game_finished": "Game of the party finished",
+              "party_player_joined": "Player joined the party",
+              "party_player_left": "Player left the party",
+              "party_finished": "Party finished",
               "online_game_on": "Online: game on",
               "online_visit": "Online: visit",
               "online_dart": "Online: dart",
@@ -1756,6 +1770,42 @@
     },
     "reminder_streak_days": {
       "message": "Throw a dart today to keep your streak of {count} days."
+    },
+    "no_party": {
+      "message": "No party is being played."
+    },
+    "party_running": {
+      "message": "A party is being played. Stop it before you start something new."
+    },
+    "party_players": {
+      "message": "A party takes {min} to {max} players, not {count}."
+    },
+    "party_games": {
+      "message": "A party has {min} to {max} games, not {count}."
+    },
+    "party_game": {
+      "message": "\"{game}\" is no game for a party. Take X01, a Cricket game or a party game."
+    },
+    "party_game_players": {
+      "message": "{game} takes {max} players at most, and the party has {count}. Take another game."
+    },
+    "party_game_running": {
+      "message": "A game of the party is being played. It has to end first, or you leave it out."
+    },
+    "party_shootout": {
+      "message": "Those who are level throw for the first place now: no more games come after that."
+    },
+    "party_full": {
+      "message": "A party takes {max} players at most, with the bot."
+    },
+    "in_party": {
+      "message": "{name} is at the party already."
+    },
+    "not_in_party": {
+      "message": "{name} is not at this party."
+    },
+    "player_in_party": {
+      "message": "{name} is at the party. End the party before you rename, merge or delete the player."
     }
   },
   "issues": {
@@ -2498,6 +2548,128 @@
         }
       }
     },
+    "start_party": {
+      "name": "Start party",
+      "description": "Starts a party: several short games that everybody plays together. The places bring points, the next game starts by itself, and whoever has the most points in the end has won.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "The board. Needed only with more than one board."
+        },
+        "players": {
+          "name": "Players",
+          "description": "Names of the players in the order in which they throw, two to eight; an empty name is a guest. Without names, the players of the last game play."
+        },
+        "length": {
+          "name": "Length",
+          "description": "How many games there are: they suit the number of the players and how well they play. Not together with games."
+        },
+        "games": {
+          "name": "Games",
+          "description": "Three to six games in their order, by the names of start_game: X01, the Cricket and the party games; with five or more players only party games. An X01 game can have its Out mode, as in game: 101, out_mode: straight."
+        },
+        "pause": {
+          "name": "Pause",
+          "description": "Seconds between two games, 30 unless you say otherwise; 0 waits for Next party game."
+        },
+        "double_last": {
+          "name": "Last game counts double",
+          "description": "The last game brings twice the points, so that almost everybody can still win. On unless you switch it off."
+        },
+        "fair_start": {
+          "name": "Fair start",
+          "description": "X01: every player starts from the score that their average of the last 30 legs is worth against the strongest player, who keeps the game's score, as does a player without legs yet. The bot counts by its level, a team by the average of its partners. Not together with start scores."
+        },
+        "mood": {
+          "name": "Party mood",
+          "description": "Puts the board in the mood Party until the party is over, with more surprises and the party meter. On unless you switch it off, and never where you want it calm, for children or without surprises."
+        },
+        "bot": {
+          "name": "Bot",
+          "description": "Who you play against in X01, the Cricket and the party games: one who adapts to you and plays about as well as you do after every visit, or a player from somebody who throws for the first time to a pro. Not together with Bot level."
+        },
+        "bot_mood": {
+          "name": "Bot mood",
+          "description": "How the bot that adapts plays against you: it lets you win more often, plays even or challenges you. It stays for the next games."
+        },
+        "bot_name": {
+          "name": "Bot name",
+          "description": "The first name of the bot in this game, such as Alex. The cards show it as \"Alex (Bot)\", and the caller says Alex. Without one, or with that of somebody who plays right now, the bot gets a name of its own."
+        },
+        "bot_level": {
+          "name": "Bot level",
+          "description": "Play against the bot in X01, the Cricket and the party games: the 3-dart average it plays, 5 to 120; 0 plays without the bot. The bot takes the seat after the players. Not together with Bot."
+        }
+      }
+    },
+    "next_party_game": {
+      "name": "Next party game",
+      "description": "Starts the next game of the party without waiting for the pause to end, or goes on with the party after another game.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "The board. Needed only with more than one board."
+        },
+        "skip": {
+          "name": "Leave this game out",
+          "description": "Leaves out the game that is being played, or the next one, which brings nobody points, and starts the one after it."
+        }
+      }
+    },
+    "change_party": {
+      "name": "Change party",
+      "description": "Changes the games of the party that are still to come, or the pause between them.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "The board. Needed only with more than one board."
+        },
+        "games": {
+          "name": "Games to come",
+          "description": "The games from the next one on, in their order, up to six. They take the place of those that were planned."
+        },
+        "pause": {
+          "name": "Pause",
+          "description": "Seconds between two games; 0 waits for Next party game."
+        },
+        "wait": {
+          "name": "Wait",
+          "description": "On stops the countdown until somebody starts the next game; off lets it begin anew."
+        },
+        "double_last": {
+          "name": "Last game counts double",
+          "description": "The last game brings twice the points."
+        }
+      }
+    },
+    "join_party": {
+      "name": "Join party",
+      "description": "Brings a player into the party, from the next game on: with the points of whoever is last then. One who left it comes back with their own points.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "The board. Needed only with more than one board."
+        },
+        "player": {
+          "name": "Player",
+          "description": "The player name. Without a name, a guest joins."
+        }
+      }
+    },
+    "stop_party": {
+      "name": "Stop party",
+      "description": "Ends the party. The game being played goes on as a match of its own.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "The board. Needed only with more than one board."
+        },
+        "ceremony": {
+          "name": "With a ceremony",
+          "description": "The party is over with the points so far, and the host crowns the winner. The game being played stops and counts for nobody."
+        }
+      }
+    },
     "withdraw_player": {
       "name": "Withdraw player",
       "description": "Takes a player who has to go home out of the game. In a tournament, the matches the player still had count as won by the opponents, without legs or darts, and no statistic counts them; a match the player is playing stops. In a match of three or more players, the others play on from where they are.",
@@ -2755,6 +2927,13 @@
         "sober": "Plain",
         "lively": "Lively",
         "party": "Party"
+      }
+    },
+    "party_length": {
+      "options": {
+        "short": "Short, 3 games",
+        "medium": "Medium, 4 games",
+        "long": "Long, 6 games"
       }
     }
   }

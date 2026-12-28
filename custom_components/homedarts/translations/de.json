@@ -381,6 +381,15 @@
             }
           }
         }
+      },
+      "party": {
+        "name": "Party",
+        "state": {
+          "idle": "Keine Party",
+          "playing": "Spiel läuft",
+          "waiting": "Wartet auf das nächste Spiel",
+          "finished": "Beendet"
+        }
       }
     },
     "button": {
@@ -790,6 +799,11 @@
               "tournament_player_withdrawn": "Spieler hat das Turnier verlassen",
               "tournament_player_joined": "Spieler ist ins Turnier gekommen",
               "tournament_finished": "Turnier beendet",
+              "party_started": "Party gestartet",
+              "party_game_finished": "Spiel der Party beendet",
+              "party_player_joined": "Spieler ist zur Party gekommen",
+              "party_player_left": "Spieler hat die Party verlassen",
+              "party_finished": "Party beendet",
               "online_game_on": "Online: Game on",
               "online_visit": "Online: Aufnahme",
               "online_dart": "Online: Dart",
@@ -1756,6 +1770,42 @@
     },
     "reminder_streak_days": {
       "message": "Wirf heute einen Dart, um deine Serie von {count} Tagen zu halten."
+    },
+    "no_party": {
+      "message": "Es läuft keine Party."
+    },
+    "party_running": {
+      "message": "Es läuft bereits eine Party. Beende sie, bevor du etwas Neues startest."
+    },
+    "party_players": {
+      "message": "Eine Party braucht {min} bis {max} Spieler, nicht {count}."
+    },
+    "party_games": {
+      "message": "Eine Party hat {min} bis {max} Spiele, nicht {count}."
+    },
+    "party_game": {
+      "message": "„{game}“ ist kein Spiel für eine Party. Nimm X01, ein Cricket- oder ein Partyspiel."
+    },
+    "party_game_players": {
+      "message": "{game} geht mit höchstens {max} Spielern, und auf der Party sind {count}. Nimm ein anderes Spiel."
+    },
+    "party_game_running": {
+      "message": "Ein Spiel der Party läuft gerade. Spiel es erst zu Ende oder lass es aus."
+    },
+    "party_shootout": {
+      "message": "Gerade wird um den ersten Platz geworfen. Danach kommen keine Spiele mehr."
+    },
+    "party_full": {
+      "message": "Eine Party hat höchstens {max} Spieler, der Bot zählt mit."
+    },
+    "in_party": {
+      "message": "{name} ist schon auf der Party."
+    },
+    "not_in_party": {
+      "message": "{name} ist nicht auf dieser Party."
+    },
+    "player_in_party": {
+      "message": "{name} ist auf der Party. Beende die Party, bevor du den Spieler umbenennst, zusammenführst oder löschst."
     }
   },
   "issues": {
@@ -2498,6 +2548,128 @@
         }
       }
     },
+    "start_party": {
+      "name": "Party starten",
+      "description": "Startet eine Party: mehrere kurze Spiele, die alle zusammen spielen. Die Plätze bringen Punkte, das nächste Spiel startet von selbst, und wer am Ende die meisten Punkte hat, gewinnt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "Das Board. Nur bei mehreren Boards nötig."
+        },
+        "players": {
+          "name": "Spieler",
+          "description": "Namen der Spieler in der Reihenfolge, in der sie werfen, zwei bis acht; ein leerer Name ist ein Gast. Ohne Namen spielen die Spieler des letzten Spiels."
+        },
+        "length": {
+          "name": "Länge",
+          "description": "Wie viele Spiele es gibt. Welche das sind, richtet sich nach der Zahl der Spieler und danach, wie gut sie spielen. Nicht zusammen mit Spielen."
+        },
+        "games": {
+          "name": "Spiele",
+          "description": "Drei bis sechs Spiele in ihrer Reihenfolge, mit den Namen aus start_game: X01, die Cricket- und die Partyspiele; ab fünf Spielern nur Partyspiele. Ein X01-Spiel kann seinen Out-Modus mitbringen, etwa game: 101, out_mode: straight."
+        },
+        "pause": {
+          "name": "Pause",
+          "description": "Sekunden zwischen zwei Spielen, ohne Angabe 30; 0 wartet auf Nächstes Party-Spiel."
+        },
+        "double_last": {
+          "name": "Letztes Spiel zählt doppelt",
+          "description": "Das letzte Spiel bringt doppelte Punkte, so kann fast immer noch jeder gewinnen. An, solange du es nicht ausschaltest."
+        },
+        "fair_start": {
+          "name": "Fairer Start",
+          "description": "X01: Jeder Spieler startet mit den Punkten, die sein Average der letzten 30 Legs gegen den stärksten Spieler wert ist. Der stärkste Spieler behält die Startpunkte des Spiels, ebenso ein Spieler ohne Legs. Der Bot zählt mit seiner Stärke, ein Team mit dem Average beider Partner. Nicht zusammen mit Startpunkten."
+        },
+        "mood": {
+          "name": "Party-Stimmung",
+          "description": "Schaltet am Board die Stimmung Party ein, bis die Party vorbei ist, mit mehr Überraschungen und dem Partymeter. An, solange du es nicht ausschaltest, und nie, wo es ruhig, für Kinder oder ohne Überraschungen sein soll."
+        },
+        "bot": {
+          "name": "Bot",
+          "description": "Gegen wen du in X01, den Cricket- und den Partyspielen spielst: gegen einen, der sich dir anpasst und nach jeder Aufnahme etwa so gut spielt wie du, oder gegen einen Spieler, von jemandem, der zum allerersten Mal wirft, bis zum Profi. Nicht zusammen mit der Bot-Stärke."
+        },
+        "bot_mood": {
+          "name": "Bot-Laune",
+          "description": "Wie der Bot, der sich anpasst, gegen dich spielt: Er lässt dich öfter gewinnen, spielt auf Augenhöhe oder fordert dich heraus. Das gilt auch für die nächsten Spiele."
+        },
+        "bot_name": {
+          "name": "Name des Bots",
+          "description": "Der Vorname des Bots in diesem Spiel, zum Beispiel Alex. Die Karten zeigen ihn als „Alex (Bot)“, und der Caller sagt Alex. Ohne Namen, oder mit dem von jemandem, der gerade spielt, bekommt der Bot einen eigenen."
+        },
+        "bot_level": {
+          "name": "Bot-Stärke",
+          "description": "Gegen den Bot spielen, in X01, den Cricket- und den Partyspielen: der 3-Dart-Average, den er spielt, 5 bis 120; 0 spielt ohne Bot. Der Bot wirft nach den Spielern. Nicht zusammen mit Bot."
+        }
+      }
+    },
+    "next_party_game": {
+      "name": "Nächstes Party-Spiel",
+      "description": "Startet das nächste Spiel der Party, ohne das Ende der Pause abzuwarten, oder macht nach einem anderen Spiel mit der Party weiter.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "Das Board. Nur bei mehreren Boards nötig."
+        },
+        "skip": {
+          "name": "Dieses Spiel auslassen",
+          "description": "Lässt das laufende oder das nächste Spiel aus, das dann niemandem Punkte bringt, und startet das Spiel danach."
+        }
+      }
+    },
+    "change_party": {
+      "name": "Party ändern",
+      "description": "Ändert die Spiele der Party, die noch kommen, oder die Pause dazwischen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "Das Board. Nur bei mehreren Boards nötig."
+        },
+        "games": {
+          "name": "Kommende Spiele",
+          "description": "Die Spiele ab dem nächsten in ihrer Reihenfolge, höchstens sechs, statt der geplanten."
+        },
+        "pause": {
+          "name": "Pause",
+          "description": "Sekunden zwischen zwei Spielen; 0 wartet auf Nächstes Party-Spiel."
+        },
+        "wait": {
+          "name": "Warten",
+          "description": "An hält den Countdown an, bis jemand das nächste Spiel startet; aus lässt ihn neu beginnen."
+        },
+        "double_last": {
+          "name": "Letztes Spiel zählt doppelt",
+          "description": "Das letzte Spiel bringt doppelte Punkte."
+        }
+      }
+    },
+    "join_party": {
+      "name": "Bei der Party einsteigen",
+      "description": "Holt einen Spieler ab dem nächsten Spiel auf die Party: mit den Punkten dessen, der dann Letzter ist. Wer gegangen war, kommt mit seinen eigenen Punkten zurück.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "Das Board. Nur bei mehreren Boards nötig."
+        },
+        "player": {
+          "name": "Spieler",
+          "description": "Der Spielername. Ohne Namen steigt ein Gast ein."
+        }
+      }
+    },
+    "stop_party": {
+      "name": "Party beenden",
+      "description": "Beendet die Party. Das laufende Spiel geht als eigenes Match weiter.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "Das Board. Nur bei mehreren Boards nötig."
+        },
+        "ceremony": {
+          "name": "Mit Siegerehrung",
+          "description": "Die Party endet mit den Punkten bis jetzt, und der Moderator krönt den Sieger. Das laufende Spiel hört auf und zählt für niemanden."
+        }
+      }
+    },
     "withdraw_player": {
       "name": "Spieler abmelden",
       "description": "Nimmt einen Spieler, der nach Hause muss, aus dem Spiel. In einem Turnier zählen die Matches, die er noch vor sich hatte, für die Gegner als gewonnen, ohne Legs und Darts, und keine Statistik zählt sie; ein Match, das er gerade spielt, endet. In einem Match mit drei oder mehr Spielern spielen die anderen von ihrem Stand aus weiter.",
@@ -2755,6 +2927,13 @@
         "sober": "Sachlich",
         "lively": "Lebendig",
         "party": "Party"
+      }
+    },
+    "party_length": {
+      "options": {
+        "short": "Kurz, 3 Spiele",
+        "medium": "Mittel, 4 Spiele",
+        "long": "Lang, 6 Spiele"
       }
     }
   }

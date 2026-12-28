@@ -10,7 +10,7 @@ Your Autodarts board plays games in Home Assistant itself: X01 from 101 to 1001,
 
 <img src="images/en/lobby.webp" alt="Animation: on the tablet at the board, New game opens the game screen, Cricket is chosen, Sam joins Alex, the legs to win a set go up to three and the game starts on the scoreboard" width="760">
 
-**On this page:** [All games at a glance](#all-games-at-a-glance) · [Start a game](#start-a-game) · [At the board](#at-the-board) · [Corrections and darts entered by hand](#corrections-and-darts-entered-by-hand) · [Matches, legs and sets](#matches-legs-and-sets) · [Match summary](#match-summary) · [Teams](#teams) · [Start scores (handicap)](#start-scores-handicap) · [Bull-off](#bull-off) · [Playing against the bot](#playing-against-the-bot) · [Tournaments](#tournaments) · [X01](#x01) · [Cricket games](#cricket-games) · [Party games](#party-games) · [Training games](#training-games) · [Training plans](#training-plans) · [Statistics](#statistics)
+**On this page:** [All games at a glance](#all-games-at-a-glance) · [Start a game](#start-a-game) · [At the board](#at-the-board) · [Corrections and darts entered by hand](#corrections-and-darts-entered-by-hand) · [Matches, legs and sets](#matches-legs-and-sets) · [Match summary](#match-summary) · [Teams](#teams) · [Start scores (handicap)](#start-scores-handicap) · [Bull-off](#bull-off) · [Playing against the bot](#playing-against-the-bot) · [Tournaments](#tournaments) · [Party](#party) · [X01](#x01) · [Cricket games](#cricket-games) · [Party games](#party-games) · [Training games](#training-games) · [Training plans](#training-plans) · [Statistics](#statistics)
 
 ## All games at a glance
 
@@ -42,6 +42,7 @@ Your Autodarts board plays games in Home Assistant itself: X01 from 101 to 1001,
 | [**Singles training**](#singles-training) | 1 | One visit at each number, points per mark |
 | [**99 at treble 20**](#99-at-treble-20) | 1 | 33 visits for points: how well you score |
 | [**Tournament**](#tournaments) | 3–32 | A round robin, a knockout, a double elimination or groups with a knockout, of X01 or Cricket matches, at one board or on several at once |
+| [**Party**](#party) | 2–8 | Three to six short games that everybody plays together, with points for the places and a winner of the whole evening |
 
 ## Start a game
 
@@ -366,6 +367,52 @@ data:
 ```
 
 [Decision 0854](decisions/0854-tournament-matches-as-a-best-of-with-draws.md) explains why only a match of a table can end in a draw.
+
+## Party
+
+A tournament finds the best player at one game, two at a time. A party is for a mixed group: several short games one after the other, such as Count-Up, Shanghai and Killer, and everybody is back in for the next one. Each game brings points for the places, the next one starts by itself, and whoever has the most points in the end has won. Two to eight can play, also guests without a name, and the bot if you like.
+
+For now, an action starts it, from an automation, a script or **Settings → Tools → Actions**:
+
+```yaml
+action: homedarts.start_party
+data:
+  players: [Alex, Sam, Kim]
+  length: medium
+```
+
+The [entity reference](entities.md#start-a-party-homedartsstart_party) has every option, and the sensor [*Party*](entities.md#party) the games, the points and the time of the next game.
+
+### The games of a party
+
+- **A mixture:** a short party has three games, a medium one four and a long one six. They suit the number of players and how well they play: two play 301, Cricket and Shanghai; three or four who all have an average of 35 or more over their last legs play 301, Shanghai and Killer, and others Count-Up, Shanghai and Killer. From five players on, all of them are [party games](#party-games), the only ones with so many seats.
+- **Or your own:** three to six games in your order, of X01, the Cricket and the party games.
+- **Short on purpose:** every game is one leg. X01 ends after 10 rounds at the latest and goes to the lowest score. Killer, Gotcha and Round the World have 8 to 12 rounds, fewer the more of you play. From five players on, Count-Up, Shanghai, Halve-It and Bermuda have five rounds, and Golf and Baseball six. Cricket has no such limit and can take half an hour with four.
+- **Your rules hold:** Double Out, the bull and the rest are as you have set them; only legs, sets and the bull-off are left out. Afterwards, everything is as it was before the party.
+- **Who begins:** everybody moves up by one for the next game, so somebody else throws first each time. The bot always throws last.
+
+### The points
+
+| Players in the game | 1st | 2nd | 3rd | 4th | Everybody else |
+| --- | --- | --- | --- | --- | --- |
+| Up to four | 3 | 2 | 1 | 0 | – |
+| Five or more | One point for everybody who is behind you | | | | 0 for the last one |
+
+- **Level:** whoever shares a place gets its points, all of them. Whoever has nobody behind them gets nothing, except for the first place, which always brings its points.
+- **The last game counts double,** so that almost everybody can still win. `double_last: false` switches that off.
+- **Level at the top in the end:** those who share the first place throw three darts each, and the highest score wins the party; whoever is still level throws again. If you leave the throw out, they share the first place.
+
+### During a party
+
+- **Between two games** there is a pause of 30 seconds, or as long as you set it. Darts in it count for nothing. The next game starts once the board is clear; with a pause of 0, somebody starts it with [`homedarts.next_party_game`](entities.md#the-next-game-of-a-party-homedartsnext_party_game).
+- **A wrong result:** *Undo* takes the visit that decided a game back until the first dart of the next one, also after the last game.
+- **Somebody comes late:** they join from the next game on, with the points of whoever is last then. A game to come that has too few seats gives way to a party game.
+- **Somebody goes home:** they keep their points and their place in the table, and the others play on. A game of X01 or Cricket between two is left out then. Whoever comes back plays on with their own points. Once only one player is left, the party ends, with its ceremony.
+- **A game you don't like** can be left out; it brings nobody points. The games to come can be changed as well.
+- **Another game in between** is none of the party, which waits until somebody goes on with it.
+- **The mood *Party*** goes on with the party and off with it, with more [party fun](tricks.md). It stays off where you leave it out, where somebody has chosen another mood, for children, and where there are no surprises.
+- **Restarts:** the party, its points and its pause survive a restart of Home Assistant. If nobody has thrown for six hours, it ends without a winner.
+- **One board:** a party is on one board, and a board plays either a party or a tournament.
 
 ## X01
 

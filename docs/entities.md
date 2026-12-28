@@ -75,6 +75,11 @@ The **Events** entity (for example `event.autodarts_board_events` in a Home Assi
 | `tournament_player_withdrawn` | A player [left the tournament](#take-a-player-out-homedartswithdraw_player) | `format`, `game`, `matches`, `name`, `walkovers`, `withdrawn` |
 | `tournament_player_joined` | A player [came back into the tournament or joined it late](#join-a-tournament-homedartsjoin_tournament) | `format`, `game`, `matches`, `name`, `returned`, `players`, `withdrawn` |
 | `tournament_finished` | The last match of the tournament counts | `format`, `game`, `matches`, `winner`, `runner_up`, `third` (none in a knockout without the match for third place; in a double elimination the loser of the losers' final), `players` |
+| `party_started` | A [party](#party) starts | `players`, `games`, `double_last`, `pause` |
+| `party_game_finished` | A game of the party counts | `game`, `number`, `of`, `double`, `places` (who came where, with the `points` it brought), `table` (everybody with place and points), `next` (the next game; none after the last one), `shootout` (`true` if those who are level at the top throw for it next), `next_at` |
+| `party_player_joined` | Somebody joins the party or is back | `name`, or `guest`, the number of somebody without one; `from` (the number of their next game), `players`, `games` (those to come) |
+| `party_player_left` | Somebody goes home | `name` or `guest`, `points`, `players` (how many are left) |
+| `party_finished` | The party is over, with a winner or a shared first place | `winner` (the name; none for a guest or a shared first place), `winners`, `podium`, `games`, `table` |
 | `personal_best` | A value beats your [personal best](#personal-bests-streak-and-daily-goal) | `record`, `value`, `previous`, `name` (the player, if known), `previous_name` (who held the record until then, if known) |
 | `trick` | A visit is [something special](tricks.md), such as three doubles or 26 once more; it is told once for a visit, also where the board corrects a dart, and never for the bot | `trick` (its name), `mood` (`cheer`, `funny` or `fail`), `rarity` (1 to 3), `level` (`rare`, `normal` or `party`: from which setting on the scoreboards show it), `first` (for the first time in this match), `times` and `times_all` (how often it has come this evening, for this player and for everybody), `golden`, `value` (what it is about, such as the points), `dice`, `game`, `player`, `name`, `players` |
 | `house_rule` | A visit has fulfilled a [house rule](scoreboard.md#house-rules) of the board; told once the darts are pulled, once for each rule, and never for the bot | `rule` (its number at this board), `rule_event` (what happened, such as `twenty_six` or `leg_lost`), `text` (what has to be done, with the name in it), `player`, `name`, `players`, `times` (how often this rule has hit this player this evening) |
@@ -744,6 +749,22 @@ In detail:
 - A row of **standings** has `position`, `name`, `played`, `won`, `drawn`, `lost`, `legs_for`, `legs_against`, `leg_difference`, `points` and `average` or `mpr`.
 
 The recorder stores neither `fixtures`, `standings`, `bracket`, `active_players`, `current`, `next`, `next_ready`, `last_result`, `boards` nor `ends_at`. The [scoreboard](cards.md#tournaments) shows the round during a match and the table or the bracket between the matches.
+
+## Party
+
+A [party](games.md#party) is several short games that everybody plays together, with points for the places. The actions below start and lead it: [`start_party`](#start-a-party-homedartsstart_party), [`next_party_game`](#the-next-game-of-a-party-homedartsnext_party_game), [`change_party`](#change-a-party-homedartschange_party), [`join_party`](#join-a-party-homedartsjoin_party) and [`stop_party`](#stop-a-party-homedartsstop_party).
+
+| Entity | Type | Description |
+| --- | --- | --- |
+| Party | Sensor (enum) | `idle` without a party, `playing` during a game, `waiting` in the pause between two, `finished` once it is over, until the next one starts |
+
+*Party* has these attributes, which the recorder leaves out:
+
+- **The games:** `games`, each with `game`, `out_mode`, `state` (`next`, `playing`, `played` or `skipped`) and `double`; `number` and `of`, which one of them is on the board or next; `game`, `shootout` (`true` for the throw for the first place) and `begins`, who throws first in it.
+- **The table:** `table`, everybody in the order of their places, with `name`, or `guest`, the number of somebody without one, `bot`, `place`, `points`, `wins`, `start` (the points somebody began with who came late), `since` (their first game), `gone` and `games`, the `place` and the `points` of each game.
+- **The time:** `pause`, `double_last`, `next_at`, when the next game starts by itself, and `ends_at`, the expected end by the pace of the games so far.
+- **The end:** `winner` and `podium`, the names of the first three.
+- `id`, which is another one for every party.
 
 ## Controls
 
@@ -1451,7 +1472,7 @@ action: homedarts.next_tournament_match
 
 ### Take a player out: `homedarts.withdraw_player`
 
-Takes a player who has to go home out of the tournament or the match being played; see [the rules](games.md#a-player-leaves). In a tournament, the matches the player still had go to the opponents, without legs or darts, and no statistic counts them; a match the player is playing stops, and the next one starts after the pause. On several boards, any of them takes the action. In a match of three or more players, the others play on from where they are.
+Takes a player who has to go home out of the tournament or the match being played; see [the rules](games.md#a-player-leaves). At a [party](games.md#during-a-party), the player keeps their points, and the others play on. In a tournament, the matches the player still had go to the opponents, without legs or darts, and no statistic counts them; a match the player is playing stops, and the next one starts after the pause. On several boards, any of them takes the action. In a match of three or more players, the others play on from where they are.
 
 | Field | Values | Description |
 | --- | --- | --- |
@@ -1495,6 +1516,78 @@ Takes `config_entry_id` when there is more than one board. **Response:** with `r
 Ends the tournament, on several boards on every board; the match being played goes on as a practice match. It fails with a clear message when there is no tournament.
 
 Both actions take `config_entry_id` when there is more than one board.
+
+### Start a party: `homedarts.start_party`
+
+Starts a [party](games.md#party) with its first game.
+
+| Field | Values | Description |
+| --- | --- | --- |
+| `players` | 2–8 names | The players in the order in which they throw; an empty name is a guest. Without names, the players of the last match play. |
+| `length` | `short`, `medium`, `long` | Three, four or six games that suit the players; `medium` by default. Not together with `games`. |
+| `games` | 3–6 games | The games in their order, by the names of [`homedarts.start_game`](#start-a-practice-game-homedartsstart_game). A game of X01 can have an Out mode of its own. |
+| `pause` | 0–600 | Seconds between two games, 30 by default; 0 waits for somebody to start the next one |
+| `double_last` | `true`, `false` | The last game counts double; on by default |
+| `fair_start` | `true`, `false` | X01 with start scores by the averages of the players, as in `homedarts.start_game` |
+| `mood` | `true`, `false` | The mood *Party* until the party is over; on by default |
+| `bot`, `bot_level`, `bot_mood`, `bot_name` | as in `homedarts.start_game` | The bot plays along, as one of up to eight |
+| `config_entry_id` | HomeDarts entry | Only needed with more than one board |
+
+```yaml
+action: homedarts.start_party
+data:
+  players: [Alex, Sam, Kim, ""]
+  games:
+    - count_up
+    - game: 101
+      out_mode: straight
+    - killer
+  pause: 60
+```
+
+The action fails with a clear message while a party or a tournament is being played, with too few or too many players or games, when a name appears twice or isn't allowed, and when a game is none for a party or has too few seats.
+
+### The next game of a party: `homedarts.next_party_game`
+
+Starts the next game without the rest of the pause, or goes on with the party after another game. With `skip: true`, the game on the board or the next one is left out: it brings nobody points, and the one after it starts. It fails with a clear message without a party, and without `skip` while a game of the party is being played.
+
+```yaml
+action: homedarts.next_party_game
+data:
+  skip: true
+```
+
+### Change a party: `homedarts.change_party`
+
+Changes the party that is being played: `games`, the games to come from the next one on, up to six; `pause`, the seconds between two games; `double_last`; and `wait`, which holds the countdown until somebody starts the next game, or with `false` lets it begin anew.
+
+```yaml
+action: homedarts.change_party
+data:
+  games: [golf, killer]
+```
+
+### Join a party: `homedarts.join_party`
+
+Brings a `player` into the party from the next game on, or a guest without a name; see [the rules](games.md#during-a-party). It fails with a clear message when the player is there already and when the party is full. To take somebody out who goes home, use [`homedarts.withdraw_player`](#take-a-player-out-homedartswithdraw_player).
+
+```yaml
+action: homedarts.join_party
+data:
+  player: Lea
+```
+
+### Stop a party: `homedarts.stop_party`
+
+Ends the party. The game being played goes on as a match of its own. With `ceremony: true`, the party is over with the points so far: the game being played stops and counts for nobody, and the host crowns the winner.
+
+```yaml
+action: homedarts.stop_party
+data:
+  ceremony: true
+```
+
+All of them take `config_entry_id` when there is more than one board.
 
 ## Availability
 

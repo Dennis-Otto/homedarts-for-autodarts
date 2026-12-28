@@ -91,6 +91,7 @@ ENGLISH = [
         {"player": 1, "players": 1, "rounds": 1},
         "Round limit, and the match!",
     ),
+    ("match_drawn", {"players": 3, "shared": [1, 3]}, "First place is shared."),
     ("leg_tied", {"players": 2}, "The leg is a tie. It is played again."),
     ("visit_thrown", {"score": 180, "darts": 3}, "One hundred and eighty!"),
     ("visit_completed", {"score": 125, "darts": 3}, "125"),

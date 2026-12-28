@@ -408,10 +408,9 @@ class PracticeGame:
         # A tournament match of a best of an even number of legs, which ends in
         # a draw when both players are one leg short of the match; see _drawn.
         self.draws = False
-        # Whether the game is one of a party, see series.py: then nobody plays in a team,
-        # and those who are level at the top share the first place where a leg is played
-        # again otherwise. And how many rounds it has, 0 for as many as usual.
-        self.at_party = False
+        # The number of the match that a party plays here, see play_at_party, and how many
+        # rounds its games have, 0 for as many as usual.
+        self.party_serial: int | None = None
         self.short_rounds = 0
         self.names = [""] * PARTY_PLAYERS
         self.players = [Player()]
@@ -553,7 +552,8 @@ class PracticeGame:
         self.draws = saved.get("draws") is True
         # Up to version 2.30, there was no party.
         self.short_rounds = bounded_count(saved.get("short_rounds"), 0, MAX_ROUNDS, 0)
-        self.at_party = saved.get("at_party") is True
+        party_serial = saved.get("party_serial")
+        self.party_serial = party_serial if type(party_serial) is int else None
         level, delay = saved.get("bot_level"), saved.get("bot_delay")
         self.bot_level = level if type(level) is int and valid_level(level) else 0
         # Up to version 2.20, no bot adapted to the players or stepped closer.
@@ -751,7 +751,7 @@ class PracticeGame:
             "legs_to_win": self.legs_to_win,
             "sets_to_win": self.sets_to_win,
             "draws": self.draws,
-            "at_party": self.at_party,
+            "party_serial": self.party_serial,
             "short_rounds": self.short_rounds,
             "names": list(self.names),
             "players": [asdict(player) for player in self.players],
@@ -1272,11 +1272,29 @@ class PracticeGame:
         self.legs_to_win = saved["legs_to_win"]
         self.sets_to_win = saved["sets_to_win"]
         self.draws = False
-        self.at_party, self.short_rounds = False, 0
         for rule in (*MATCH_RULES, *X01_RULES):
             setattr(self, rule, saved[rule])
         self.out_mode_next = None
         self.set_players(saved["players"])
+
+    @property
+    def at_party(self) -> bool:
+        """Whether the match on the board is one of a party: then nobody plays in a team,
+        and those who are level at the top share the first place where a leg is played
+        again otherwise. Any other match that begins is none."""
+        return self.party_serial == self.serial
+
+    def play_at_party(
+        self, game: int | str, players: int, bot: bool, rounds: int, numbers: list[int]
+    ) -> None:
+        """Start the next game of a party, see series.py: with so many players besides the
+        bot, and so many rounds, 0 for as many as usual. The bot stays the one that it was,
+        and everybody keeps their number, by which a guest is called, wherever they sit."""
+        self.match_started, self.bot_invited = None, bot
+        self.party_serial, self.short_rounds = self.serial + 1, rounds
+        self.mode = self._mode(game, players)
+        self.set_players(players)
+        self._places = numbers
 
     def new_match(self, same_bot: bool = False) -> None:
         """Everybody starts from zero legs and sets; player 1 throws first,
@@ -1286,6 +1304,10 @@ class PracticeGame:
         self.free_seats()
         another_bot = self.match_started is not None and not same_bot
         self.serial += 1
+        if self.short_rounds and not self.at_party:
+            # The same game once more, but not at the party any more.
+            self.short_rounds = 0
+            self.mode = self._mode(self.mode.kind, len(self.players))
         self.players = [Player() for _ in self.players]
         self.tallies = [Tally() for _ in self.players]
         self.match_started = None

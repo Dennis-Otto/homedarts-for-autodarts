@@ -1769,13 +1769,15 @@ class Teller(Moments):
         left: Sequence[str] = (),
         now: datetime | None = None,
         final: bool = False,
+        cup: bool = True,
     ) -> None:
         """The match was the last one of a tournament on this board and these others, which
         some have left. It has one ceremony, here and for everybody, so the evening of none
         of them has another one with a winner of its own. An undo that ends in the same
         podium brings no second. With `now`, no dart has ended it, but somebody who left:
         then it comes from now on, or after another game that is on the board. And `final`
-        where the match was one."""
+        where the match was one. A party has no `cup`: the report of the evening tells it as
+        the evening that it is."""
         match = self._match
         again = self._crowned == (match.serial, podium)
         rooms = tuple(Room(one.evening, one.sayings.settings) for one in others)
@@ -1787,10 +1789,11 @@ class Teller(Moments):
         levels = [
             level_of(one.evening, one.sayings.settings) for one in (match, *others)
         ]
-        match.evening.crown(
-            *(podium, final, [one.evening for one in others]),
-            level=min(levels, key=CHEEK.index),
-        )
+        if cup:
+            match.evening.crown(
+                *(podium, final, [one.evening for one in others]),
+                level=min(levels, key=CHEEK.index),
+            )
         for board in others:
             board.evening.honoured = [*podium]
             board.facts.closed = None

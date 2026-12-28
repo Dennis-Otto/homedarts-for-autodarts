@@ -10,7 +10,7 @@ Dein Autodarts-Board spielt Spiele direkt in Home Assistant: X01 von 101 bis 100
 
 <img src="images/de/lobby.webp" alt="Animation: Auf dem Tablet am Board öffnet Neues Spiel die Spielauswahl, Cricket wird gewählt, Sam kommt zu Alex dazu, die Legs zum Satzgewinn steigen auf drei und das Spiel startet auf der Anzeigetafel" width="760">
 
-**Auf dieser Seite:** [Alle Spiele im Überblick](#alle-spiele-im-überblick) · [Ein Spiel starten](#ein-spiel-starten) · [Am Board](#am-board) · [Korrekturen und von Hand eingegebene Darts](#korrekturen-und-von-hand-eingegebene-darts) · [Matches, Legs und Sätze](#matches-legs-und-sätze) · [Match-Zusammenfassung](#match-zusammenfassung) · [Teams](#teams) · [Startpunkte (Handicap)](#startpunkte-handicap) · [Ausbullen](#ausbullen) · [Gegen den Bot spielen](#gegen-den-bot-spielen) · [Turniere](#turniere) · [X01](#x01) · [Cricket-Spiele](#cricket-spiele) · [Partyspiele](#partyspiele) · [Trainingsspiele](#trainingsspiele) · [Trainingspläne](#trainingspläne) · [Statistik](#statistik)
+**Auf dieser Seite:** [Alle Spiele im Überblick](#alle-spiele-im-überblick) · [Ein Spiel starten](#ein-spiel-starten) · [Am Board](#am-board) · [Korrekturen und von Hand eingegebene Darts](#korrekturen-und-von-hand-eingegebene-darts) · [Matches, Legs und Sätze](#matches-legs-und-sätze) · [Match-Zusammenfassung](#match-zusammenfassung) · [Teams](#teams) · [Startpunkte (Handicap)](#startpunkte-handicap) · [Ausbullen](#ausbullen) · [Gegen den Bot spielen](#gegen-den-bot-spielen) · [Turniere](#turniere) · [Party](#party) · [X01](#x01) · [Cricket-Spiele](#cricket-spiele) · [Partyspiele](#partyspiele) · [Trainingsspiele](#trainingsspiele) · [Trainingspläne](#trainingspläne) · [Statistik](#statistik)
 
 ## Alle Spiele im Überblick
 
@@ -42,6 +42,7 @@ Dein Autodarts-Board spielt Spiele direkt in Home Assistant: X01 von 101 bis 100
 | [**Singles-Training**](#singles-training) | 1 | Eine Aufnahme auf jede Zahl, Punkte pro Treffer |
 | [**99 auf Triple 20**](#99-auf-triple-20) | 1 | 33 Aufnahmen auf Punkte: so gut punktest du |
 | [**Turnier**](#turniere) | 3–32 | Jeder gegen jeden, K.-o.-System, Doppel-K.-o.-System oder Gruppen mit K.-o.-System, aus X01- oder Cricket-Matches, an einem Board oder auf mehreren zugleich |
+| [**Party**](#party) | 2–8 | Drei bis sechs kurze Spiele, die alle zusammen spielen, mit Punkten für die Plätze und einem Gesamtsieger |
 
 ## Ein Spiel starten
 
@@ -366,6 +367,52 @@ data:
 ```
 
 [Entscheidung 0854](decisions/0854-tournament-matches-as-a-best-of-with-draws.md) (auf Englisch) erklärt, warum nur ein Match einer Tabelle unentschieden enden kann.
+
+## Party
+
+Ein Turnier findet den Besten in einem Spiel, immer zwei gegeneinander. Eine Party ist für eine gemischte Runde: mehrere kurze Spiele hintereinander, etwa Count-Up, Shanghai und Killer, und beim nächsten sind alle wieder dabei. Jedes Spiel bringt Punkte für die Plätze, das nächste startet von selbst, und wer am Ende die meisten Punkte hat, gewinnt. Zwei bis acht können mitspielen, auch Gäste ohne Namen, und auf Wunsch der Bot.
+
+Vorerst startet sie eine Aktion, aus einer Automation, einem Skript oder unter **Einstellungen → Werkzeuge → Aktionen**:
+
+```yaml
+action: homedarts.start_party
+data:
+  players: [Alex, Sam, Kim]
+  length: medium
+```
+
+Alle Optionen stehen in der [Entitätsreferenz](entities.de.md#eine-party-starten-homedartsstart_party), und der Sensor [*Party*](entities.de.md#party) hat die Spiele, die Punkte und die Zeit des nächsten Spiels.
+
+### Die Spiele einer Party
+
+- **Eine Mischung:** Eine kurze Party hat drei Spiele, eine mittlere vier und eine lange sechs. Sie passen zur Zahl der Spieler und dazu, wie gut sie spielen: Zu zweit sind es 301, Cricket und Shanghai; zu dritt oder viert, wenn alle in ihren letzten Legs einen Average von mindestens 35 haben, 301, Shanghai und Killer, sonst Count-Up, Shanghai und Killer. Ab fünf Spielern sind es nur [Partyspiele](#partyspiele), denn nur sie haben so viele Plätze.
+- **Oder eure eigenen:** drei bis sechs Spiele in eurer Reihenfolge, aus X01, den Cricket- und den Partyspielen.
+- **Absichtlich kurz:** Jedes Spiel ist ein Leg. X01 endet spätestens nach 10 Runden und geht an den niedrigsten Rest. Killer, Gotcha und Round the World haben 8 bis 12 Runden, umso weniger, je mehr mitspielen. Ab fünf Spielern haben Count-Up, Shanghai, Halve-It und Bermuda fünf Runden, Golf und Baseball sechs. Cricket hat keine solche Grenze und kann zu viert eine halbe Stunde dauern.
+- **Eure Regeln gelten:** Double Out, das Bull und alles andere bleiben, wie ihr sie eingestellt habt; nur Legs, Sätze und das Ausbullen fallen weg. Danach ist alles wieder wie vor der Party.
+- **Wer anfängt:** Für das nächste Spiel rückt jeder um einen Platz vor, so wirft jedes Mal jemand anderes zuerst. Der Bot wirft immer zuletzt.
+
+### Die Punkte
+
+| Spieler im Spiel | 1. | 2. | 3. | 4. | Alle anderen |
+| --- | --- | --- | --- | --- | --- |
+| Bis vier | 3 | 2 | 1 | 0 | – |
+| Ab fünf | Ein Punkt für jeden, der hinter dir liegt | | | | 0 für den Letzten |
+
+- **Gleichstand:** Wer sich einen Platz teilt, bekommt dessen Punkte, und zwar jeder. Wer niemanden hinter sich hat, geht leer aus, außer auf dem ersten Platz, der immer seine Punkte bringt.
+- **Das letzte Spiel zählt doppelt,** so kann fast immer noch jeder gewinnen. `double_last: false` schaltet das ab.
+- **Am Ende gleichauf an der Spitze:** Wer sich den ersten Platz teilt, wirft drei Darts, und die höchste Punktzahl gewinnt die Party; wer dann noch gleichauf liegt, wirft noch einmal. Lasst ihr das Stechen aus, teilen sie sich den ersten Platz.
+
+### Während einer Party
+
+- **Zwischen zwei Spielen** ist eine Pause von 30 Sekunden, oder so lang, wie ihr sie einstellt. Darts in der Pause zählen nicht. Das nächste Spiel startet, sobald das Board leer ist; mit einer Pause von 0 startet es jemand mit [`homedarts.next_party_game`](entities.de.md#das-nächste-spiel-einer-party-homedartsnext_party_game).
+- **Ein falsches Ergebnis:** *Rückgängig* nimmt die Aufnahme zurück, die ein Spiel entschieden hat, bis zum ersten Dart des nächsten, auch nach dem letzten Spiel.
+- **Jemand kommt später:** Er steigt ab dem nächsten Spiel ein, mit den Punkten dessen, der dann Letzter ist. Ein kommendes Spiel mit zu wenig Plätzen macht einem Partyspiel Platz.
+- **Jemand geht nach Hause:** Er behält seine Punkte und seinen Platz in der Tabelle, und die anderen spielen weiter. Ein Spiel X01 oder Cricket zu zweit wird dann ausgelassen. Wer zurückkommt, spielt mit seinen eigenen Punkten weiter. Ist nur noch ein Spieler übrig, endet die Party mit ihrer Siegerehrung.
+- **Ein Spiel, das ihr nicht mögt,** könnt ihr auslassen; es bringt niemandem Punkte. Auch die kommenden Spiele lassen sich ändern.
+- **Ein anderes Spiel zwischendurch** gehört nicht zur Party, die wartet, bis jemand mit ihr weitermacht.
+- **Die Stimmung *Party*** geht mit der Party an und wieder aus, mit mehr [Partyspaß](tricks.de.md). Sie bleibt aus, wenn ihr sie weglasst, wenn jemand eine andere Stimmung gewählt hat, bei Kindern und ohne Überraschungen.
+- **Neustarts:** Die Party, ihre Punkte und ihre Pause überstehen einen Neustart von Home Assistant. Hat sechs Stunden lang niemand geworfen, endet sie ohne Sieger.
+- **Ein Board:** Eine Party läuft auf einem Board, und ein Board spielt entweder eine Party oder ein Turnier.
 
 ## X01
 

@@ -381,6 +381,15 @@
             }
           }
         }
+      },
+      "party": {
+        "name": "Fiesta",
+        "state": {
+          "idle": "Sin fiesta",
+          "playing": "Juego en curso",
+          "waiting": "Esperando el siguiente juego",
+          "finished": "Terminada"
+        }
       }
     },
     "button": {
@@ -790,6 +799,11 @@
               "tournament_player_withdrawn": "Un jugador ha dejado el torneo",
               "tournament_player_joined": "Un jugador se ha unido al torneo",
               "tournament_finished": "Torneo terminado",
+              "party_started": "Fiesta iniciada",
+              "party_game_finished": "Juego de la fiesta terminado",
+              "party_player_joined": "Un jugador se ha unido a la fiesta",
+              "party_player_left": "Un jugador ha dejado la fiesta",
+              "party_finished": "Fiesta terminada",
               "online_game_on": "En línea: game on",
               "online_visit": "En línea: tirada",
               "online_dart": "En línea: dardo",
@@ -1756,6 +1770,42 @@
     },
     "reminder_streak_days": {
       "message": "Lanza un dardo hoy para mantener tu racha de {count} días."
+    },
+    "no_party": {
+      "message": "No hay ninguna fiesta en curso."
+    },
+    "party_running": {
+      "message": "Ya hay una fiesta en curso. Termínala antes de empezar otra cosa."
+    },
+    "party_players": {
+      "message": "Una fiesta necesita de {min} a {max} jugadores, no {count}."
+    },
+    "party_games": {
+      "message": "Una fiesta tiene de {min} a {max} juegos, no {count}."
+    },
+    "party_game": {
+      "message": "«{game}» no es un juego para una fiesta. Elige X01, un juego de Cricket o un juego de fiesta."
+    },
+    "party_game_players": {
+      "message": "{game} admite como máximo {max} jugadores y en la fiesta hay {count}. Elige otro juego."
+    },
+    "party_game_running": {
+      "message": "Se está jugando un juego de la fiesta. Termínalo antes o sáltatelo."
+    },
+    "party_shootout": {
+      "message": "Ahora se lanza por el primer puesto. Después no hay más juegos."
+    },
+    "party_full": {
+      "message": "Una fiesta admite como máximo {max} jugadores, contando el bot."
+    },
+    "in_party": {
+      "message": "{name} ya está en la fiesta."
+    },
+    "not_in_party": {
+      "message": "{name} no está en esta fiesta."
+    },
+    "player_in_party": {
+      "message": "{name} está en la fiesta. Termina la fiesta antes de renombrar, fusionar o eliminar al jugador."
     }
   },
   "issues": {
@@ -2498,6 +2548,128 @@
         }
       }
     },
+    "start_party": {
+      "name": "Iniciar fiesta",
+      "description": "Inicia una fiesta: varios juegos cortos que todos juegan juntos. Los puestos dan puntos, el siguiente juego empieza solo y gana quien tiene más puntos al final.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Diana",
+          "description": "La diana. Solo es necesaria si tienes más de una diana."
+        },
+        "players": {
+          "name": "Jugadores",
+          "description": "Nombres de los jugadores en el orden en que lanzan, de dos a ocho; un nombre vacío es un invitado. Sin nombres, juegan los jugadores del último juego."
+        },
+        "length": {
+          "name": "Duración",
+          "description": "Cuántos juegos hay: se adaptan al número de jugadores y a su nivel. No junto con los juegos."
+        },
+        "games": {
+          "name": "Juegos",
+          "description": "De tres a seis juegos en su orden, con los nombres de start_game: X01, los juegos de Cricket y los juegos de fiesta; a partir de cinco jugadores, solo juegos de fiesta. Un juego X01 puede llevar su modo Out, por ejemplo game: 101, out_mode: straight."
+        },
+        "pause": {
+          "name": "Pausa",
+          "description": "Segundos entre dos juegos, 30 si no indicas nada; con 0 se espera a Siguiente juego de la fiesta."
+        },
+        "double_last": {
+          "name": "El último juego vale doble",
+          "description": "El último juego da el doble de puntos, así que casi todos pueden ganar hasta el final. Activado mientras no lo desactives."
+        },
+        "fair_start": {
+          "name": "Salida justa",
+          "description": "X01: cada jugador empieza con la puntuación que vale su media de los últimos 30 legs frente al jugador más fuerte, que conserva la puntuación inicial del juego, igual que un jugador sin legs. El bot cuenta por su nivel y un equipo por la media de sus dos jugadores. No se combina con puntuaciones iniciales."
+        },
+        "mood": {
+          "name": "Ambiente de fiesta",
+          "description": "Pone la diana en el ambiente Fiesta hasta que la fiesta termina, con más sorpresas y el medidor de fiesta. Activado mientras no lo desactives, y nunca donde queréis calma, hay niños o no queréis sorpresas."
+        },
+        "bot": {
+          "name": "Bot",
+          "description": "Contra quién juegas en X01, los juegos de Cricket y los juegos de fiesta: contra uno que se adapta a ti y tras cada tirada juega más o menos tan bien como tú, o contra un jugador, desde alguien que lanza por primera vez hasta un profesional. No junto con el nivel del bot."
+        },
+        "bot_mood": {
+          "name": "Humor del bot",
+          "description": "Cómo juega contra ti el bot que se adapta: te deja ganar más a menudo, juega de igual a igual o te reta. Se mantiene en las partidas siguientes."
+        },
+        "bot_name": {
+          "name": "Nombre del bot",
+          "description": "El nombre de pila del bot en este juego, por ejemplo Alex. Las tarjetas lo muestran como «Alex (Bot)» y el locutor dice Alex. Sin nombre, o con el de alguien que está jugando, el bot recibe uno propio."
+        },
+        "bot_level": {
+          "name": "Nivel del bot",
+          "description": "Juega contra el bot en X01, los juegos de Cricket y los juegos de fiesta: la media de 3 dardos con la que juega, de 5 a 120; con 0 se juega sin el bot. El bot ocupa el puesto después de los jugadores. No junto con Bot."
+        }
+      }
+    },
+    "next_party_game": {
+      "name": "Siguiente juego de la fiesta",
+      "description": "Inicia el siguiente juego de la fiesta sin esperar al final de la pausa, o sigue con la fiesta después de otro juego.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Diana",
+          "description": "La diana. Solo es necesaria si tienes más de una diana."
+        },
+        "skip": {
+          "name": "Saltar este juego",
+          "description": "Salta el juego en curso o el siguiente, que entonces no da puntos a nadie, e inicia el que viene después."
+        }
+      }
+    },
+    "change_party": {
+      "name": "Cambiar fiesta",
+      "description": "Cambia los juegos de la fiesta que faltan o la pausa entre ellos.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Diana",
+          "description": "La diana. Solo es necesaria si tienes más de una diana."
+        },
+        "games": {
+          "name": "Juegos que faltan",
+          "description": "Los juegos a partir del siguiente, en su orden, seis como máximo. Sustituyen a los previstos."
+        },
+        "pause": {
+          "name": "Pausa",
+          "description": "Segundos entre dos juegos; con 0 se espera a Siguiente juego de la fiesta."
+        },
+        "wait": {
+          "name": "Esperar",
+          "description": "Activado, detiene la cuenta atrás hasta que alguien inicia el siguiente juego; desactivado, la hace empezar de nuevo."
+        },
+        "double_last": {
+          "name": "El último juego vale doble",
+          "description": "El último juego da el doble de puntos."
+        }
+      }
+    },
+    "join_party": {
+      "name": "Unirse a la fiesta",
+      "description": "Incorpora a un jugador a la fiesta a partir del siguiente juego, con los puntos de quien sea último entonces. Quien se había ido vuelve con sus propios puntos.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Diana",
+          "description": "La diana. Solo es necesaria si tienes más de una diana."
+        },
+        "player": {
+          "name": "Jugador",
+          "description": "El nombre del jugador. Sin nombre, se une un invitado."
+        }
+      }
+    },
+    "stop_party": {
+      "name": "Terminar fiesta",
+      "description": "Termina la fiesta. El juego en curso sigue como un partido propio.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Diana",
+          "description": "La diana. Solo es necesaria si tienes más de una diana."
+        },
+        "ceremony": {
+          "name": "Con entrega de premios",
+          "description": "La fiesta termina con los puntos que hay y el presentador corona al ganador. El juego en curso se detiene y no cuenta para nadie."
+        }
+      }
+    },
     "withdraw_player": {
       "name": "Retirar a un jugador",
       "description": "Saca del juego a un jugador que tiene que irse a casa. En un torneo, los partidos que le quedaban cuentan como ganados por los rivales, sin legs ni dardos, y ninguna estadística los cuenta; un partido que esté jugando termina. En un partido de tres o más jugadores, los demás siguen jugando desde donde están.",
@@ -2755,6 +2927,13 @@
         "sober": "Sobrio",
         "lively": "Animado",
         "party": "Fiesta"
+      }
+    },
+    "party_length": {
+      "options": {
+        "short": "Corta, 3 juegos",
+        "medium": "Media, 4 juegos",
+        "long": "Larga, 6 juegos"
       }
     }
   }

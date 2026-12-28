@@ -1,6 +1,7 @@
 """Diagnostics contain local status only; never secrets, addresses or player names."""
 
 from collections.abc import Mapping
+from dataclasses import asdict
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
@@ -80,6 +81,7 @@ async def async_get_config_entry_diagnostics(
         # What the board said of every dart, with the seats of the players.
         "bull_offs": local.games.bull_log.view(),
         "tournament": _tournament(local),
+        "party": _party(local),
         # Counts only: the bests, profiles and matches carry the names of players.
         "records": {
             "stored_bests": len(local.games.records.bests),
@@ -192,6 +194,35 @@ def _tournament(local: AutodartsGamesCoordinator) -> dict[str, Any]:
         }
         if tournament
         else None,
+    }
+
+
+def _party(local: AutodartsGamesCoordinator) -> dict[str, Any] | None:
+    """The party and its progress; the players only by what they are."""
+    series = local.games.series.series
+    if series is None:
+        return None
+    return {
+        "status": series.status,
+        "started": series.started,
+        "next_at": series.next_at,
+        "pause": series.pause,
+        "double_last": series.double_last,
+        "fair_start": series.fair_start,
+        "mood": series.mood,
+        "bot": series.bot,
+        "players": [
+            {
+                "kind": "bot" if one.bot else "player" if one.name else "guest",
+                "since": one.since,
+                "start": one.start,
+                "gone": one.gone,
+            }
+            for one in series.players
+        ],
+        "seats": series.seats,
+        "winner": series.winner,
+        "games": [asdict(game) for game in series.games],
     }
 
 

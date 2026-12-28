@@ -352,6 +352,12 @@
       "achievements": {
         "default": "mdi:trophy-award"
       },
+      "party": {
+        "default": "mdi:party-popper",
+        "state": {
+          "finished": "mdi:trophy"
+        }
+      },
       "tournament": {
         "default": "mdi:tournament",
         "state": {
@@ -516,6 +522,21 @@
     },
     "next_tournament_match": {
       "service": "mdi:skip-next-circle-outline"
+    },
+    "start_party": {
+      "service": "mdi:party-popper"
+    },
+    "next_party_game": {
+      "service": "mdi:skip-next-circle-outline"
+    },
+    "change_party": {
+      "service": "mdi:playlist-edit"
+    },
+    "join_party": {
+      "service": "mdi:account-plus-outline"
+    },
+    "stop_party": {
+      "service": "mdi:stop-circle-outline"
     },
     "withdraw_player": {
       "service": "mdi:account-cancel-outline"

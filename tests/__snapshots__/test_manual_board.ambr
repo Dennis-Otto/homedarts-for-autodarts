@@ -11,6 +11,7 @@
     'manual_0123456789abcdef0123456789abcdef_last_throw_score': 'sensor.garage_last_dart_score | - | enabled | - | points | - | last_throw_score | named',
     'manual_0123456789abcdef0123456789abcdef_local_status': 'sensor.garage_detection_status | - | enabled | enum | - | - | local_status | named',
     'manual_0123456789abcdef0123456789abcdef_local_visit_score': 'sensor.garage_detected_visit_score | - | enabled | - | points | - | local_visit_score | named',
+    'manual_0123456789abcdef0123456789abcdef_party': 'sensor.garage_party | - | enabled | enum | - | - | party | named',
     'manual_0123456789abcdef0123456789abcdef_personal_best': 'sensor.garage_last_personal_best | - | enabled | timestamp | - | - | personal_best | named',
     'manual_0123456789abcdef0123456789abcdef_player_profiles': 'sensor.garage_player_profiles | - | enabled | - | players | - | player_profiles | named',
     'manual_0123456789abcdef0123456789abcdef_practice_bermuda_halve_on_miss': 'switch.garage_practice_bermuda_halving_on_a_miss | config | enabled | - | - | - | practice_bermuda_halve_on_miss | named',
