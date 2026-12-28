@@ -267,6 +267,40 @@ test("a guest without a nickname stays without one in another row", async () => 
   assert.deepEqual(nicks(card), ["+ Nickname", "“The Kettle”"]);
 });
 
+test("a nickname that comes during a tap waits for it, so that the tap finds what it is for", async () => {
+  const waiting = [];
+  const board = integration();
+  board.wait = () => new Promise((done) => waiting.push(done));
+  const callWS = async (question) => (question.type === "homedarts/bot_name" ? { name: question.another ? "Theo" : "Nora" } : board.callWS(question));
+  const states = { ...BOARD, "number.practice_bot_level": "60", "select.practice_bot": "adaptive", "select.practice_bot_mood": "even" };
+  const card = await opened({ callWS }, [["add", "Lisa"]], { states });
+  const does = (target, type) => target.dispatchEvent(new window.PointerEvent(type, { bubbles: true, composed: true }));
+  const bot = () => $(card, ".lobby-player.bot .bot-name").textContent;
+  // A finger is on the die of the bot while the nickname of Lisa comes. A browser gives the click to
+  // what was pressed, as long as it is there.
+  const die = $(card, ".bot-die");
+  does(die, "pointerdown");
+  waiting.splice(0).forEach((done) => done());
+  await settle();
+  assert.deepEqual([die.isConnected, nicks(card), bot()], [true, [], "Nora (Bot)"]);
+  does(die, "pointerup");
+  die.click();
+  await settle();
+  assert.deepEqual([nicks(card), bot()], [["“Lightning Lisa”"], "Theo (Bot)"]);
+  // So does the one that the die of a player rolls.
+  $(card, '[data-lobby="nick-roll"]').click();
+  await settle();
+  const again = $(card, ".bot-die");
+  does(again, "pointerdown");
+  waiting.splice(0).forEach((done) => done());
+  await settle();
+  assert.deepEqual([again.isConnected, nicks(card)], [true, ["“Lightning Lisa”"]]);
+  does(again, "pointerup");
+  again.click();
+  await settle();
+  assert.deepEqual(nicks(card), ["“The Kettle”"]);
+});
+
 test("without an answer nothing is lost, and an earlier integration has no nicknames", async () => {
   const board = integration();
   const card = await opened(board, TWO);
