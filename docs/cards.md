@@ -292,7 +292,7 @@ The [automatic dashboard](#automatic-dashboard) has a *Scoreboard* view that sho
 
 ### New game screen
 
-Choose the next game at the board, without a phone: tap **New game** below the score between games, or at the top right during a game. After a match, **Rematch** beside the result starts it once more with one tap, and the next player begins. A few seconds after a training game or a party game ends, or after the [match summary](#match-summary), the screen also opens by itself, with the last choice ready; a dart thrown instead closes it again. `lobby_after` sets how many seconds that takes, and `0` keeps the result on the screen instead.
+Choose the next game at the board, without a phone: tap **New game** below the score between games, or at the top right during a game. After a match, **Rematch** beside the result starts it once more with one tap, and the next player begins. A few seconds after a training game or a party game ends, or after the [match summary](#match-summary), the screen also opens by itself, with the last choice ready; a dart thrown instead closes it again, unless [only games in HomeDarts count](entities.md#what-counts), where no dart starts one. `lobby_after` sets how many seconds that takes, and `0` keeps the result on the screen instead.
 
 <img src="images/en/lobby.webp" alt="Animation: on the tablet, New game opens the screen, Cricket is chosen, Sam joins Alex, the legs to win a set go up to three and the game starts on the scoreboard" width="760">
 
@@ -629,7 +629,7 @@ For every board, the dashboard gets up to six views in its tabs, the stream over
 
 In detail:
 
-- **Training:** The graphs show the darts per day of the last 30 days (from long-term statistics, which Home Assistant compiles hourly), the 3-dart average of the last 7 days, the practice legs per day, and the first 9 average, checkout rate and doubles rate of the practice game. The settings start sessions automatically and end them after a pause.
+- **Training:** The graphs show the darts per day of the last 30 days (from long-term statistics, which Home Assistant compiles hourly), the 3-dart average of the last 7 days, the practice legs per day, and the first 9 average, checkout rate and doubles rate of the practice game. The settings say [what counts](entities.md#what-counts), every dart or only your games in HomeDarts, start sessions automatically and end them after a pause.
 - **Game settings:** Every setting of the games is here, also those that the new game screen sets for the next game. The names and the start scores show for as many players as the next game has, and the settings of a tournament those that its format uses.
 - **Board:** The power and the light show once the options of the board name them. How well the board detects is the share of darts it corrected and, on Board Manager 2, its *Calibration problem* and *Calibration error*. A [dartboard without Autodarts](without-autodarts.md) has only the power and the light here, and no such view without them.
 - **Stream overlay and Big moments:** The tabs leave them out; their addresses are the one of the dashboard with `/overlay` and `/show` at its end.

@@ -502,6 +502,13 @@
       }
     },
     "select": {
+      "what_counts": {
+        "name": "Wat telt",
+        "state": {
+          "every_dart": "Elke dart",
+          "only_games": "Alleen spellen in HomeDarts"
+        }
+      },
       "standby_minutes": {
         "name": "Camerastand-by",
         "state": {
@@ -2617,7 +2624,7 @@
     },
     "next_player": {
       "name": "Volgende speler",
-      "description": "Beëindigt de huidige beurt zonder de darts te verwijderen, zodat de volgende speler gooit. Zonder darts slaat de speler aan het bord in X01, de Cricket-spellen en de partyspellen een beurt over; in partyspellen telt dat als drie missers. Gevraagd om een antwoord, zoals door een spraakassistent, zegt ze in woorden wat ze deed of waarom niet.",
+      "description": "Beëindigt de huidige beurt zonder de darts te verwijderen, zodat de volgende speler gooit. Zonder darts slaat de speler aan het bord in X01, de Cricket-spellen en de partyspellen een beurt over; in partyspellen telt dat als drie missers. Een spel dat op een tik wacht, gaat in plaats daarvan verder. Gevraagd om een antwoord, zoals door een spraakassistent, zegt ze in woorden wat ze deed of waarom niet.",
       "fields": {
         "config_entry_id": {
           "name": "Bord",

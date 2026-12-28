@@ -165,7 +165,11 @@ Since 2.0 the actions of the integration start with `homedarts.`, such as `homed
 - If the connection is interrupted during a visit, the visit continues when the board still shows its darts afterwards. If the darts were pulled meanwhile, the visit is completed with the darts known before the interruption; darts thrown after that during the interruption are not counted.
 - The training session counts what the board detects. If the board detects a wrong segment and you correct it in Autodarts, the session follows the correction only if the board reports it.
 
-To start over, press **New training session** or *New session* on the training card. To stop counting, turn off the **Training session** switch and *Start sessions automatically*.
+To start over, press **New training session** or *New session* on the training card. To stop counting in sessions, turn off the **Training session** switch and *Start sessions automatically*. If the darts of another app, such as Autodarts itself, shall count for nothing at all, set [*What counts*](entities.md#what-counts) to *Only games in HomeDarts*.
+
+### My darts count for nothing
+
+*What counts*, in the **Training** view of the automatic dashboard, is on *Only games in HomeDarts*. Then darts count only in a game that somebody has started in HomeDarts, and no dart starts one, also not after a match. The status on the cards says what comes first: start a game, or tap **Continue**, for which the next leg waits when you play alone. To count free practice as well, choose *Every dart*. [What counts](entities.md#what-counts)
 
 ### The bull-off measures a wrong distance
 

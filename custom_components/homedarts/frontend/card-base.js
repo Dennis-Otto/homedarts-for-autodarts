@@ -31,6 +31,7 @@ import {
   visitBust,
   visitOver,
   visitThrows,
+  waitsFor,
 } from "./entities.js";
 import { chooseKeypad, keypadChoice, madeApart, neighbours, onCast, onDark, scrollerOf, setParts, withFocus } from "./page.js";
 import { Hand } from "./hand.js";
@@ -365,6 +366,18 @@ export function cardBases(Base) {
 
     _status() {
       return boardStatus((name) => this._state(name));
+    }
+
+    // Whether the game goes on only with a tap, where only games in HomeDarts count.
+    _waitsForTap() {
+      return waitsFor((name) => this._state(name)) === "go_on";
+    }
+
+    // The tap that goes on with it. A second one, before the game does, would pass the turn.
+    _playOn() {
+      if (this.preview || this._passing) return;
+      this._passing = setTimeout(() => this._passed(), 4000);
+      this._call("homedarts", "next_player", this._entryData());
     }
 
     // A dartboard without Autodarts, whose darts are all entered by hand.
@@ -737,12 +750,13 @@ export function cardBases(Base) {
       const [full, bust] = [visitOver(state), visitBust(state)];
       // In Golf the last dart counts, so to keep an early one is as good a choice as to throw on.
       const kept = view.party?.kind === "golf" && view.party.visit.length > 0;
-      Object.assign(this, { _visitFull: full, _visitBust: bust, _oneTap: full || kept });
+      const waits = this._waitsForTap();
+      Object.assign(this, { _visitFull: full, _visitBust: bust, _oneTap: full || kept || waits });
       if (!this._oneTap) this._passed();
       // The question goes when the third dart comes: one tap is enough from then on.
       const confirm = this._oneTap && extra.confirm === "next" ? null : extra.confirm;
       const up = this._nextUp(view, next);
-      return { dart: null, multiplier: this._multiplier, disabled, full, bust, scoreable: Boolean(entry), score, next, up, ...extra, confirm, ...base };
+      return { dart: null, multiplier: this._multiplier, disabled, full, bust, waits, scoreable: Boolean(entry), score, next, up, ...extra, confirm, ...base };
     }
 
     // What the button that ends the visit says: alone, nobody else throws next, and after the
@@ -751,7 +765,7 @@ export function cardBases(Base) {
       const game = view.practice ?? view.cricket ?? view.party ?? view.drill;
       const over = Number.isInteger(game?.winner) || game?.draw === true || game?.finished === true;
       if (over && !visitThrows(this._state("visit")).length) return null;
-      if (game?.won === true) return "go_on";
+      if (game?.won === true || this._waitsForTap()) return "go_on";
       return view.drill || game?.scores?.length === 1 ? "next_turn" : "next_player";
     }
 

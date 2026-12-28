@@ -258,10 +258,12 @@ export const TRAINING_KEYS = {
   // The form of who practised alone last, and whether a game is on the board.
   form: "sensor.practise_next",
   game: "select.practice_game",
+  practice: "sensor.practice_remaining",
 };
 
 export const STATUS_KEYS = {
   ...BOARD_KEYS,
+  practice: "sensor.practice_remaining",
   restart: "button.restart",
   cloudLink: "binary_sensor.cloud_link",
   upstream: "switch.upstream",
@@ -529,6 +531,11 @@ export function visitOver(stateOf) {
 export const PLAY_STATUSES = ["status_ready", "status_full", "status_takeout", "status_hand"];
 // The same on a dartboard without Autodarts.
 export const MANUAL_STATUSES = ["status_manual", "status_manual_full"];
+// The same where only games in HomeDarts count and a dart starts nothing: what does.
+export const WAIT_STATUSES = { game: "status_start_game", go_on: "status_go_on", next_game: "status_next_game" };
+
+// What has to come before a dart counts, a key of WAIT_STATUSES; null where the next dart counts.
+export const waitsFor = (stateOf) => stateOf("practice")?.attributes?.waits_for ?? null;
 // What the status says while the board reports an error.
 export const ERROR_STATUSES = ["status_error", "status_calibration_failed"];
 
@@ -558,7 +565,8 @@ export function boardStatus(stateOf) {
   if (Number(stateOf("numThrows")?.state) >= 3) return ["takeout", "status_full"];
   // Ready is only a board that says so, or one whose status sensor is switched off while
   // its detection runs: a status that the integration doesn't know yet promises nothing.
-  return ["", "throw"].includes(status) ? ["ready", "status_ready"] : ["unknown", "status_unknown"];
+  if (!["", "throw"].includes(status)) return ["unknown", "status_unknown"];
+  return ["ready", WAIT_STATUSES[waitsFor(stateOf)] ?? "status_ready"];
 }
 
 // Whether detection runs: the detection switch tells, or without it the board status.

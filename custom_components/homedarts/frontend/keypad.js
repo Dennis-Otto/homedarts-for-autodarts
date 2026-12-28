@@ -343,7 +343,7 @@ export function padHtml(pad, ui) {
   const confirming = (action) => (pad.confirm === action ? " confirm" : "");
   const actions = pad.dart
     ? button("cancel", undefined, escapeHtml(t("pad_cancel")), ` class="secondary"`)
-    : (pad.next === null ? "" : button("next", undefined, next(), ` class="secondary${pad.full ? " go" : ""}${confirming("next")}"`)) +
+    : (pad.next === null ? "" : button("next", undefined, next(), ` class="secondary${pad.full || pad.waits ? " go" : ""}${confirming("next")}"`)) +
       (pad.undo === undefined
         ? ""
         : button(

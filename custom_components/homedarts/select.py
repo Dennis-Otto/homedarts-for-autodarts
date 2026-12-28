@@ -1,5 +1,5 @@
-"""Camera standby of the Board Manager, the practice game, the X01 rules, Golf
-holes, the report day and the tournament."""
+"""Camera standby of the Board Manager, which darts count, the practice game, the X01
+rules, Golf holes, the report day and the tournament."""
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
@@ -20,6 +20,7 @@ from .rival import MOODS
 from .runtime import AutodartsConfigEntry
 from .scoring import BULL_MODES, MODES
 from .tournament import FORMATS, TOURNAMENT_GAMES
+from .training import WHAT_COUNTS
 
 PARALLEL_UPDATES = 1
 
@@ -36,9 +37,12 @@ async def async_setup_entry(
         if isinstance(coordinator, AutodartsLocalCoordinator)
         else []
     )
+    # Nor does it see darts of another app: each one is entered in HomeDarts.
+    counts = [] if coordinator.manual_board else [AutodartsWhatCounts(coordinator)]
     async_add_entities(
         [
             *standby,
+            *counts,
             AutodartsPracticeGame(coordinator),
             *(
                 AutodartsX01Rule(coordinator, rule)
@@ -75,6 +79,24 @@ class AutodartsStandbySelect(AutodartsBoardEntity, SelectEntity):
         await self.coordinator.async_action(
             lambda: self.coordinator.client.set_standby_minutes(int(option))
         )
+
+
+class AutodartsWhatCounts(AutodartsStoredEntity, SelectEntity):
+    """Every dart counts, or only those of the games in HomeDarts, for whoever plays in
+    the Autodarts app as well."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, coordinator: AutodartsGamesCoordinator) -> None:
+        super().__init__(coordinator, "what_counts")
+        self._attr_options = list(WHAT_COUNTS)
+
+    @property
+    def current_option(self) -> str:
+        return self.coordinator.games.training.counts
+
+    async def async_select_option(self, option: str) -> None:
+        await self.coordinator.async_set_what_counts(option)
 
 
 class AutodartsPracticeGame(AutodartsStoredEntity, SelectEntity):

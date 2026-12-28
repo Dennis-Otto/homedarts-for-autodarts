@@ -500,6 +500,10 @@ export function rematchHtml(choice, ui, starting = false) {
   );
 }
 
+// The same button where the game waits for a tap to go on.
+export const goOnHtml = ({ t }) =>
+  `<button type="button" class="rematch" data-lobby="go_on" data-focus="go_on"><span class="rematch-name">${escapeHtml(t("go_on"))}</span></button>`;
+
 // The seats of the players in a match: players beyond them sit out.
 export const seatsFor = (choice) => gameRules(choice.game).maxPlayers;
 

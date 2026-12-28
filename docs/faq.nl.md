@@ -58,6 +58,10 @@ Ja, op het bord zelf: een tweede dartbord is niet nodig. Zet *Oefenspel handmati
 
 Ja, op play.autodarts.io zoals voorheen. De integratie ziet dan de darts op je eigen bord: `dart_detected`, `visit_thrown` en het verwijderen van de darts komen zoals gewoonlijk binnen. Busts, gewonnen legs en wedstrijden gebeuren in de browser; de optionele onlinebrug brengt ze naar Home Assistant met de browserextensie Tools for Autodarts *(experimenteel)*. [Online matches](online-matches.md)
 
+### Ik speel ook in de Autodarts-app. Tellen die darts hier mee?
+
+Zoals je wilt. Eerst telt elke dart op je bord voor je training, de darts van de dag, de reeks en de persoonlijke records, in welke app je ook speelt. Moeten alleen de darts van je spellen in HomeDarts tellen, open dan de weergave **Training** van het automatische dashboard en zet *Wat telt*, onder *Trainingsinstellingen*, op *Alleen spellen in HomeDarts*. Je lampen en automatiseringen reageren nog steeds op elke dart. Iemand start dan elk spel in HomeDarts, want een dart start er geen meer, en als je alleen speelt, wacht de volgende leg tot je op **Verder** tikt. Een spel dat je halverwege verlaat, krijgt de volgende darts tot je op **Spel beëindigen** tikt. [What counts](entities.md#what-counts)
+
 ### Meerdere spelers met hun eigen Autodarts-account op één scherm?
 
 Ja, online op play.autodarts.io: de Chrome-extensie [Player Switch for Autodarts](https://dennis-otto.github.io/player-switch-for-autodarts/), van de auteur van deze integratie, houdt ieders account klaar, en één tik op een tegel wisselt van speler, zonder in te loggen. Ze heeft geen Home Assistant nodig, en de integratie ziet de darts op je bord, wie er ook is ingelogd. [Online matches](online-matches.md#several-accounts-at-one-display)

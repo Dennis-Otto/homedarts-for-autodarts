@@ -69,6 +69,11 @@ SETTINGS: dict[str, tuple[Any, Callable[[AutodartsGamesCoordinator], Any], Any]]
         lambda local: local.games.training.auto_start,
         False,
     ),
+    "what counts": (
+        lambda local: local.async_set_what_counts("only_games"),
+        lambda local: local.games.training.counts,
+        "only_games",
+    ),
     "the achievements": (
         lambda local: local.async_set_achievements(False),
         lambda local: local.games.progress.enabled,

@@ -292,7 +292,7 @@ Das [automatische Dashboard](#automatisches-dashboard) hat eine Ansicht *Anzeige
 
 ### Spielauswahl
 
-Wähle das nächste Spiel direkt am Board, ohne Handy: Tippe zwischen den Spielen auf **Neues Spiel** unter den Punkten, während eines Spiels oben rechts. Nach einem Match startet **Revanche** neben dem Ergebnis es mit einem Tippen noch einmal, und der nächste Spieler beginnt. Einige Sekunden nach dem Ende eines Trainings- oder Partyspiels, oder nach der [Match-Zusammenfassung](#match-zusammenfassung), öffnet sich die Auswahl auch von selbst, mit der letzten Wahl; wirft stattdessen jemand einen Dart, schließt sie sich wieder. `lobby_after` legt fest, nach wie vielen Sekunden, und mit `0` bleibt stattdessen das Ergebnis stehen.
+Wähle das nächste Spiel direkt am Board, ohne Handy: Tippe zwischen den Spielen auf **Neues Spiel** unter den Punkten, während eines Spiels oben rechts. Nach einem Match startet **Revanche** neben dem Ergebnis es mit einem Tippen noch einmal, und der nächste Spieler beginnt. Einige Sekunden nach dem Ende eines Trainings- oder Partyspiels, oder nach der [Match-Zusammenfassung](#match-zusammenfassung), öffnet sich die Auswahl auch von selbst, mit der letzten Wahl; wirft stattdessen jemand einen Dart, schließt sie sich wieder, außer es zählen [nur Spiele in HomeDarts](entities.de.md#was-zählt), wo kein Dart eins startet. `lobby_after` legt fest, nach wie vielen Sekunden, und mit `0` bleibt stattdessen das Ergebnis stehen.
 
 <img src="images/de/lobby.webp" alt="Animation: Auf dem Tablet öffnet Neues Spiel die Auswahl, Cricket wird gewählt, Sam kommt zu Alex, die Legs zum Satzgewinn steigen auf drei und das Spiel startet auf der Anzeigetafel" width="760">
 
@@ -629,7 +629,7 @@ Pro Board entstehen bis zu sechs Ansichten in den Tabs, das Stream-Overlay und d
 
 Im Einzelnen:
 
-- **Training:** Die Diagramme zeigen die Darts pro Tag der letzten 30 Tage (aus den Langzeitstatistiken, die Home Assistant stündlich berechnet), den 3-Dart-Average der letzten 7 Tage, die Übungslegs pro Tag sowie First-9-Average, Checkout- und Doppelquote des Übungsspiels. Die Einstellungen starten Sessions automatisch und beenden sie nach einer Pause.
+- **Training:** Die Diagramme zeigen die Darts pro Tag der letzten 30 Tage (aus den Langzeitstatistiken, die Home Assistant stündlich berechnet), den 3-Dart-Average der letzten 7 Tage, die Übungslegs pro Tag sowie First-9-Average, Checkout- und Doppelquote des Übungsspiels. Die Einstellungen sagen, [was zählt](entities.de.md#was-zählt), jeder Dart oder nur deine Spiele in HomeDarts, starten Sessions automatisch und beenden sie nach einer Pause.
 - **Spieleinstellungen:** Hier steht jede Einstellung der Spiele, auch die, die die Spielauswahl für das nächste Spiel setzt. Namen und Startpunkte zeigen sich für so viele Spieler, wie das nächste Spiel hat, und vom Turnier die Einstellungen, die sein Format nutzt.
 - **Board:** Strom und Licht erscheinen, sobald die Optionen des Boards sie nennen. Wie gut das Board erkennt, sagen der Anteil der Darts, die es korrigiert hat, und auf Board Manager 2 sein *Kalibrierungsproblem* und seine *Kalibrierungsabweichung*. Eine [Dartscheibe ohne Autodarts](without-autodarts.de.md) hat hier nur Strom und Licht und ohne sie diese Ansicht nicht.
 - **Stream-Overlay und Große Momente:** Bei den Tabs stehen sie nicht; ihre Adressen sind die des Dashboards mit `/overlay` und `/show` am Ende.

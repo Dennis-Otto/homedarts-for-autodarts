@@ -502,6 +502,13 @@
       }
     },
     "select": {
+      "what_counts": {
+        "name": "Was zählt",
+        "state": {
+          "every_dart": "Jeder Dart",
+          "only_games": "Nur Spiele in HomeDarts"
+        }
+      },
       "standby_minutes": {
         "name": "Kamera-Standby",
         "state": {
@@ -2617,7 +2624,7 @@
     },
     "next_player": {
       "name": "Nächster Spieler",
-      "description": "Beendet die aktuelle Aufnahme, ohne die Darts zu ziehen, damit der nächste Spieler wirft. Ohne Darts setzt der Spieler am Board in X01, den Cricket- und den Partyspielen aus; in Partyspielen zählt das als drei Fehlwürfe. Nach einer Antwort gefragt, etwa von einem Sprachassistenten, sagt sie in Worten, was sie getan hat oder warum nicht.",
+      "description": "Beendet die aktuelle Aufnahme, ohne die Darts zu ziehen, damit der nächste Spieler wirft. Ohne Darts setzt der Spieler am Board in X01, den Cricket- und den Partyspielen aus; in Partyspielen zählt das als drei Fehlwürfe. Ein Spiel, das auf einen Tipp wartet, geht stattdessen weiter. Nach einer Antwort gefragt, etwa von einem Sprachassistenten, sagt sie in Worten, was sie getan hat oder warum nicht.",
       "fields": {
         "config_entry_id": {
           "name": "Board",

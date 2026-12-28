@@ -502,6 +502,13 @@
       }
     },
     "select": {
+      "what_counts": {
+        "name": "What counts",
+        "state": {
+          "every_dart": "Every dart",
+          "only_games": "Only games in HomeDarts"
+        }
+      },
       "standby_minutes": {
         "name": "Camera standby",
         "state": {
@@ -2617,7 +2624,7 @@
     },
     "next_player": {
       "name": "Next player",
-      "description": "Ends the current visit without pulling the darts, so the next player throws. Without darts, the player at the board passes in X01, the Cricket and the party games, where the pass counts as three misses. Asked for a response, as by a voice assistant, it answers in words what it did or why not.",
+      "description": "Ends the current visit without pulling the darts, so the next player throws. Without darts, the player at the board passes in X01, the Cricket and the party games, where the pass counts as three misses. A game that waits for a tap goes on instead. Asked for a response, as by a voice assistant, it answers in words what it did or why not.",
       "fields": {
         "config_entry_id": {
           "name": "Board",

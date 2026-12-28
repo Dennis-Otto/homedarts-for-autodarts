@@ -787,6 +787,7 @@ class AutodartsPracticeSensor(AutodartsStoredEntity, SensorEntity):
             "stakes_beds",
             "tension",
             "next_player",
+            "waits_for",
             "last_leg",
             "leg_progress",
             "darts_worn",

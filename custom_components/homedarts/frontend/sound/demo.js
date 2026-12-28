@@ -49,6 +49,7 @@ export const DEMO = {
       stakes_beds: [],
       tension: 2,
       next_player: 2,
+      waits_for: null,
       last_leg: null,
       bull_off: null,
       teams: null,

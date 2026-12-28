@@ -136,7 +136,7 @@ Ereignisse des Platzes des [Bots](#bot) tragen `bot: true`, seinen Vornamen in `
 
 - **Beginn:** Das Spiel beginnt, sobald es eingerichtet ist, vor dem ersten Dart, damit eine Automation die Walk-ons spielen oder das Licht setzen kann. Mehrere Einstellungen in einem Schritt, wie die Lobby, ein Sprachbefehl und `homedarts.start_game` sie ändern, beginnen es einmal. Eine danach geänderte Einstellung, die das Match neu beginnt, etwa die Zahl der Spieler oder Legs über die Entitäten, beendet das Spiel als `replaced` und beginnt das neue.
 - **Gewonnen:** Ein Match endet, sobald die Darts seiner Siegaufnahme gezogen sind, denn dann zählt das Match; `match_won` kommt vorher, mit dem Siegdart. Ein Spiel allein und ein Trainingsspiel haben keinen Sieger: Sie enden, wenn sie gestoppt oder ersetzt werden, oder nach der Leerlaufzeit.
-- **Leerlauf:** Endet die Trainingssession nach ihrem *Session-Timeout*, endet das Spiel als `idle`; sein nächster Dart beginnt es erneut mit `resumed: true`, und ebenso die Rücknahme der Siegaufnahme. Auf jedes `game_started` folgt genau ein `game_ended`.
+- **Leerlauf:** Endet die Trainingssession nach ihrem *Session-Timeout*, endet das Spiel als `idle`; sein nächster Dart beginnt es erneut mit `resumed: true`, oder ein Tipp auf **Weiter**, wo [nur Spiele in HomeDarts zählen](#was-zählt), und ebenso die Rücknahme der Siegaufnahme. Auf jedes `game_started` folgt genau ein `game_ended`.
 - **Neustarts:** Das Board merkt sich das Spiel, das es gemeldet hat, sodass ein Neustart von Home Assistant kein Spiel noch einmal meldet und ein laufendes Spiel danach wie gewohnt endet.
 
 Der [Blueprint für Walk-on-Musik](automations.de.md#walk-on-music) spielt mit `game_started` die Songs der Spieler, und die [Lichtshow](automations.de.md#light-show) setzt die Szene zum Spielen.
@@ -146,7 +146,7 @@ Der [Blueprint für Walk-on-Musik](automations.de.md#walk-on-music) spielt mit `
 Die Integration zählt deine Darts in Trainingssessions, in Home Assistant und unabhängig von Autodarts-Spielen. Sessions überstehen Neustarts.
 
 - **Starten und beenden:** Der Schalter *Trainingssession* startet eine Session bei null und beendet sie. *Neue Trainingssession* beendet die laufende Session und startet die nächste.
-- **Automatisch:** Ist *Sessions automatisch starten* an, startet der erste Dart eine Session, wenn keine läuft. *Session-Timeout* beendet eine Session so viele Minuten nach ihrem letzten Dart; `0` lässt sie weiterlaufen.
+- **Automatisch:** Ist *Sessions automatisch starten* an, startet der erste Dart eine Session, wenn keine läuft, oder mit [nur Spielen in HomeDarts](#was-zählt) der erste Dart eines Spiels. *Session-Timeout* beendet eine Session so viele Minuten nach ihrem letzten Dart; `0` lässt sie weiterlaufen.
 - **Ohne Session** werden Darts und Aufnahmen weiter als [Board-Ereignisse](#board-ereignisse) gemeldet, etwa für eine 180-Feier im Online-Spiel, aber nicht gezählt.
 - **Von Hand und der Bot:** Von Hand eingegebene Darts zählen wie erkannte, ein korrigierter Dart zählt korrigiert; die Darts des Bots zählen für keine Session, und die beim [Ausbullen](games.de.md#ausbullen) auch nicht.
 - **Historie:** Eine beendete Session behält ihre Summen, bis die nächste beginnt. *Average der letzten Session* hält den 3-Dart-Average jeder beendeten Session mit Darts fest; sein Verlauf zeigt deine Entwicklung.
@@ -170,7 +170,8 @@ Mit den Standardwerten, automatischer Start an und keine Pausengrenze, zählt je
 | Beginn der Trainingssession | Sensor, Zeitstempel | Wann die Session begonnen hat. |
 | Trainingssession | Schalter | An, solange eine Session läuft. Einschalten startet eine Session bei null, Ausschalten beendet sie. |
 | Neue Trainingssession | Taste | Beendet die laufende Session und startet die nächste; das Board selbst bleibt unberührt. |
-| Sessions automatisch starten | Schalter, *Konfiguration* | Der erste Dart startet eine Session, wenn keine läuft. Standardmäßig an. |
+| Was zählt | Auswahl, *Konfiguration* | Welche Darts zählen: *Jeder Dart*, der Standard, oder [nur Spiele in HomeDarts](#was-zählt). Eine [Dartscheibe ohne Autodarts](without-autodarts.de.md) hat sie nicht, denn ihre Darts kommen nur in HomeDarts an. |
+| Sessions automatisch starten | Schalter, *Konfiguration* | Der erste Dart, der zählt, startet eine Session, wenn keine läuft. Standardmäßig an. |
 | Session-Timeout | Zahl, *Konfiguration* | Minuten ohne Darts, 0–240, nach denen eine Session von selbst endet. `0`, der Standard, lässt sie weiterlaufen. |
 | Average der letzten Session | Sensor, Punkte | 3-Dart-Average der letzten beendeten Session. |
 
@@ -182,9 +183,24 @@ Im Einzelnen:
 
 Die Summen nutzen die Zustandsklasse *total* mit dem Start der Session als `last_reset`: Die Statistik von Home Assistant summiert sie pro Session, und eine Korrektur oder eine zurückgenommene Aufnahme kann sie senken. Die Aufnahmen mit 100+, 140+ und 180 zählen, sobald eine Aufnahme abgeschlossen ist, wenn ihre Darts gezogen werden. [So wird gezählt](how-it-works.de.md#trainingssession).
 
+### Was zählt
+
+Du spielst auch in der Autodarts-App und willst nur deine Spiele in HomeDarts in der Statistik haben? Stelle *Was zählt* auf *Nur Spiele in HomeDarts*, in der Ansicht **Training** des [automatischen Dashboards](cards.de.md#automatisches-dashboard) unter *Trainingseinstellungen* oder auf der Geräteseite des Boards.
+
+- **Außerhalb eines Spiels zählt kein Dart:** nicht für eine Session, die letzten Aufnahmen, die Heatmap, die Darts des Tages, die Serie, das Tagesziel, die Bestleistungen, die Doubles oder den Wochenbericht. Die [Board-Ereignisse](#board-ereignisse) kommen weiter, Licht und Automationen bleiben also, wie sie sind.
+- **Im Spiel zählt jeder Dart wie bisher.** Ein Spiel ist ein Match, ein Partyspiel, ein Trainingsspiel, ein Trainingsplan oder ein Match eines Turniers, ab dem Moment, in dem jemand es in HomeDarts startet, bis es entschieden ist.
+- **Niemand startet aus Versehen ein Spiel:** Der erste Dart nach einem Match oder Trainingsspiel startet kein neues, denn er kann schon einer der Autodarts-App sein. Das machen **Revanche**, **Noch einmal** oder die [Spielauswahl](cards.de.md#spielauswahl). Auch zwischen zwei Matches eines Turniers zählen Darts für nichts. Ein Turnier und ein Trainingsplan gehen wie bisher von selbst weiter.
+- **Allein wartet das nächste Leg auf einen Tipp,** denn sonst beendet niemand dein Spiel: Tippe nach einem gewonnenen Leg auf **Weiter** und spiel weiter. Bis dahin zählen deine Darts für nichts.
+- **Ein Spiel, das du mittendrin verlässt,** geht mit dem nächsten Dart weiter, egal was du dann spielst. Tippe in der Spielauswahl auf **Spiel beenden**, bevor du zur Autodarts-App wechselst. Hast du ein *Session-Timeout* eingestellt, wartet das Spiel nach einer so langen Pause auf **Weiter**.
+- **Eine Session ändert daran nichts,** auch keine, die du oder eine Automation startet: Sie zählt die Darts deiner Spiele. Soll auch freies Training zählen, wähle *Jeder Dart*, das ist nur ein Tipp.
+- ***Sessions automatisch starten*** sagt nur, ob mit dem ersten Dart, der zählt, auch eine Session beginnt. Ist es aus, zählen deine Spiele trotzdem für den Tag und die Bestleistungen, nur in keiner Session.
+- **Die Karten sagen, was zuerst kommt:** *Starte ein Spiel*, *Tippe auf „Weiter“* oder in einem Turnier *Gleich geht es weiter*, statt *Bereit – wirf!*.
+
+Eine andere Wahl gilt ab dem nächsten Dart; was schon gezählt hat, bleibt.
+
 ## Bestleistungen, Serie und Tagesziel
 
-Home Assistant merkt sich deine besten Werte, die Tage, an denen du trainiert hast, und deine Darts pro Tag. Jeder erkannte Dart zählt für den Tag, mit oder ohne Session. Die Rekorde sind die des Boards: Bei mehreren Spielern kann der beste Wert davor auch von jemand anderem sein. Der erste Wert eines Rekords setzt ihn still; wer ihn übertrifft, löst `personal_best` aus, gleiche Werte zählen nicht. Die Rekorde eines Legs zählen, wenn das Leg verbucht wird, also wenn seine Darts gezogen werden; ein Sieg, den eine Korrektur zurücknimmt, setzt also keinen; die eines Trainingsspiels zählen ebenso mit seiner letzten Aufnahme. Eine [zurückgenommene Aufnahme](#aufnahme-zurücknehmen-homedartsundo_visit) nimmt die Rekorde zurück, die sie aufgestellt hat; ihre Darts sind wieder die laufende Aufnahme und zählen weiter für den Tag, die Serie und das Tagesziel. Darts, die ein weiteres Zurücknehmen wegnimmt, und einer, den das Board zurücknimmt, zählen dafür nicht mehr.
+Home Assistant merkt sich deine besten Werte, die Tage, an denen du trainiert hast, und deine Darts pro Tag. Jeder erkannte Dart zählt für den Tag, mit oder ohne Session, außer du lässt [nur Spiele in HomeDarts](#was-zählt) zählen. Die Rekorde sind die des Boards: Bei mehreren Spielern kann der beste Wert davor auch von jemand anderem sein. Der erste Wert eines Rekords setzt ihn still; wer ihn übertrifft, löst `personal_best` aus, gleiche Werte zählen nicht. Die Rekorde eines Legs zählen, wenn das Leg verbucht wird, also wenn seine Darts gezogen werden; ein Sieg, den eine Korrektur zurücknimmt, setzt also keinen; die eines Trainingsspiels zählen ebenso mit seiner letzten Aufnahme. Eine [zurückgenommene Aufnahme](#aufnahme-zurücknehmen-homedartsundo_visit) nimmt die Rekorde zurück, die sie aufgestellt hat; ihre Darts sind wieder die laufende Aufnahme und zählen weiter für den Tag, die Serie und das Tagesziel. Darts, die ein weiteres Zurücknehmen wegnimmt, und einer, den das Board zurücknimmt, zählen dafür nicht mehr.
 
 | Rekord | Bester Wert | Aus |
 | --- | --- | --- |
@@ -213,7 +229,7 @@ Im Einzelnen:
 
 ## Wochenbericht
 
-Home Assistant fasst deine Trainingswoche zusammen. Jeder erkannte Dart zählt, mit oder ohne Session, wie bei den Darts des Tages. Endet die Woche, standardmäßig montags um Mitternacht in der Zeitzone von Home Assistant, meldet das Ereignis `weekly_report` die Woche, und die nächste Woche beginnt bei null. Der [Blueprint Weekly report](automations.de.md#weekly-report) schickt ihn auf dein Handy.
+Home Assistant fasst deine Trainingswoche zusammen. Jeder erkannte Dart zählt, mit oder ohne Session, wie bei den Darts des Tages, und mit [nur Spielen in HomeDarts](#was-zählt) die der Spiele. Endet die Woche, standardmäßig montags um Mitternacht in der Zeitzone von Home Assistant, meldet das Ereignis `weekly_report` die Woche, und die nächste Woche beginnt bei null. Der [Blueprint Weekly report](automations.de.md#weekly-report) schickt ihn auf dein Handy.
 
 | Wert | Bedeutung |
 | --- | --- |
@@ -269,7 +285,7 @@ Spiele X01, [Cricket](#cricket) oder ein [Partyspiel](#partyspiele) am lokalen B
 - **Ausbullen:** Mit *Übungsspiel Ausbullen* und zwei oder mehr Spielern beginnt ein Match mit einem Dart pro Spieler aufs Bull. Wie in den offiziellen Regeln schlägt das Bullseye das Single-Bull und dieses jedes andere Feld; zwei Darts im selben Bull-Feld werfen noch einmal, in umgekehrter Reihenfolge. Außerhalb des Bulls, und mit *Übungsspiel Ausbullen nach Abstand* auch darin, gewinnt der Dart, der der Mitte am nächsten ist, gemessen an den Dart-Positionen, die das Board meldet; ein Dart ohne Position schlägt nie einen gemessenen. Ein Dart neben einem, der noch steckt, gehört dem nächsten Spieler, bei höchstens drei Darts im Board, und ein abgeprallter wird noch einmal geworfen. [Die Regeln fürs Ausbullen](games.de.md#ausbullen).
 - **Aufnahmen:** Eine Aufnahme endet, wenn du die Darts ziehst. Nach dem Überwerfen bleibt der Rest vom Beginn der Aufnahme. Darts nach dem Überwerfen oder nach dem Checkout zählen nicht.
 - **Checkout:** der Weg für die restlichen Darts der Aufnahme, etwa `T20 T20 BULL` für 170. [So wird der Weg gewählt](how-it-works.de.md#übungsspiel).
-- **Matches:** Stelle *Übungsspiel Spielerzahl* auf 2, 3 oder 4, bei einem [Partyspiel](#partyspiele) auf bis zu 8. Nach einer Aufnahme wirft der nächste Spieler; auch beim Überwerfen ist der Nächste dran. Wer zuerst so viele Legs gewinnt, wie *Übungsspiel Legs zum Satzgewinn* sagt, holt den Satz, und wer zuerst *Übungsspiel Sätze zum Sieg* Sätze holt, gewinnt das Match. Der Anwurf wechselt innerhalb eines Satzes jedes Leg, und jeder Satz beginnt mit dem nächsten Spieler. Das Ergebnis mit den Legs des entscheidenden Satzes bleibt in der Karte stehen, bis der nächste Dart ein neues Match beginnt. Mit einem Spieler zählen die Legs hoch; es gibt keine Sätze und kein Match. [Die Regeln für Matches](games.de.md#matches-legs-und-sätze).
+- **Matches:** Stelle *Übungsspiel Spielerzahl* auf 2, 3 oder 4, bei einem [Partyspiel](#partyspiele) auf bis zu 8. Nach einer Aufnahme wirft der nächste Spieler; auch beim Überwerfen ist der Nächste dran. Wer zuerst so viele Legs gewinnt, wie *Übungsspiel Legs zum Satzgewinn* sagt, holt den Satz, und wer zuerst *Übungsspiel Sätze zum Sieg* Sätze holt, gewinnt das Match. Der Anwurf wechselt innerhalb eines Satzes jedes Leg, und jeder Satz beginnt mit dem nächsten Spieler. Das Ergebnis mit den Legs des entscheidenden Satzes bleibt in der Karte stehen, bis der nächste Dart ein neues Match beginnt, außer es zählen [nur Spiele in HomeDarts](#was-zählt). Mit einem Spieler zählen die Legs hoch; es gibt keine Sätze und kein Match. [Die Regeln für Matches](games.de.md#matches-legs-und-sätze).
 - **Match-Zusammenfassung:** Ein beendetes Match mehrerer Spieler wird für jeden Spieler zusammengefasst: Legs, Sätze und Darts; bei X01 3-Dart- und First-9-Average, Checkout-Quote, höchster Checkout, Aufnahmen mit 100+, 140+ und 180, bestes Leg und Darts aufs Double; bei Cricket Marks pro Runde und Marks. Die [Anzeigetafel](cards.de.md#match-zusammenfassung) zeigt sie nach einem X01- oder Cricket-Match, `match_won` meldet sie, und *Übungsspiel Restpunkte* behält sie in `summary`, bis das nächste Match endet. [Wie die Zahlen gezählt werden](how-it-works.de.md#match-zusammenfassung).
 - **Sessions:** Übungsspiel und [Trainingssessions](#trainingssession) sind unabhängig. Ein Dart zählt in beiden.
 - **Korrekturen und von Hand eingegebene Darts:** Einen falsch erkannten Dart korrigierst du mit einer Aktion oder einem Tipp auf der Anzeigetafel, übersehene Darts gibst du von Hand ein, und die letzte Aufnahme lässt sich zurücknehmen; siehe [Korrekturen und von Hand eingegebene Darts](#korrekturen-und-von-hand-eingegebene-darts).
@@ -341,6 +357,7 @@ Im Einzelnen:
 - **Was auf dem Spiel steht,** in `stakes`: das Höchste, was der nächste Dart für den Spieler am Board oder sein Team entscheiden kann, `leg`, `set` oder `match`, und nichts, solange kein einzelner Dart es kann. Das ist ein Dart, der das Leg gewinnt, etwa das offene Double in X01, das letzte Leben bei Killer oder die letzte Zahl bei Cricket, wenn der Spieler nicht nach Punkten zurückliegt, und der letzte Dart der letzten Runde eines Legs. Ein Dart, der jemand anderen gewinnen lässt, zählt nicht, und `match` kann auch das Ende eines [unentschiedenen Matches](games.de.md#best-of-und-unentschieden) sein. Leer ist es beim Ausbullen, nach einer vollständigen Aufnahme und in den Trainingsspielen, auch vor dem letzten Dart eines Checkouts dort. `stakes_beds` nennt jedes Feld, das es schafft, etwa `D20`, oder `S20` und `D10` bei Straight Out, und `MISS`, wo der letzte Dart der letzten Runde überall gewinnt.
 - **Wie spannend es ist,** in `tension`, von 0 bis 4: 1 ist ein entspanntes Leg, 2 sein letztes Drittel oder ein Leg, mit dem jemand das Match gewinnen kann, 3 ein Dart, der das Leg oder den Satz gewinnen kann, oder ein Leg, das das Match für alle entscheidet, und 4 ein Dart, der das Match gewinnen kann, oder das Ende eines Legs um das Match. Allein ist es höchstens 1, und in einem Trainingsspiel, beim Ausbullen und solange niemand spielt, 0. Ein Licht kann dem folgen, und der Caller tut es: je mehr Spannung, desto weniger Worte, und vor einem Dart, der das Match gewinnen kann, nur [die Zahl](scoreboard.de.md#das-ende-eines-matches-stille-und-sieg).
 - **Wer als Nächstes wirft,** in `next_player`: der Spieler, der an der Reihe ist, sobald die Darts gezogen sind, so wie es gerade steht; bei Killer wird übergangen, wer raus ist. Niemand steht darin allein und in Trainingsspielen, nach dem gewonnenen Match und solange es nicht entschieden ist: beim Ausbullen und in der letzten Aufnahme eines Legs mit begrenzten Runden.
+- **Was kommen muss, bevor ein Dart zählt,** in `waits_for`, wo [nur Spiele in HomeDarts zählen](#was-zählt): `game`, dass jemand eins startet, `go_on`, dass jemand auf **Weiter** tippt oder [`homedarts.next_player`](#weitergeben-homedartsnext_player) aufruft, oder `next_game`, dass das nächste Match des Turniers beginnt, was von selbst geschieht. Leer, wo der nächste Dart zählt.
 - **Das Leg davor,** in `last_leg` bis zum Ende des Matches: `leg` (seine Nummer), `winners`, `tied` (niemand hat es gewonnen, und es wird noch einmal gespielt), `darts` des Gewinners oder seines Teams und in X01 `checkout`.
 - **Wie nah das Leg am Ende ist,** in `leg_progress`, von 0 bis 1: der Anteil davon, den der Vorderste geschafft hat, oder in einem Spiel mit Runden der Anteil seiner Aufnahmen. 1 ist es erst, wenn jemand das Leg gewonnen hat, und ohne Spiel ist es leer.
 - **Die Darts der Spieler,** in `darts_worn`, nach ihren Plätzen: `color`, `face` und `hat` des [Darts, den jeder trägt](tricks.de.md#dein-eigener-dart), `now` mit `hot`, `plaster` oder `sleepy` und `earned` mit `cape`.
@@ -359,7 +376,7 @@ Im Einzelnen:
 - **Die [Hausregeln](scoreboard.de.md#hausregeln) des Boards,** in `house_rules`: `hold`, wie viele gelten, und `changes`, das mit jeder Änderung wächst, damit eine offene Seite weiß, wann sie neu nachsehen muss. Ihre Liste steht nur auf der Seite. Was eine Aufnahme erfüllt hat, steht mit den Worten in `moments` und im Ereignis [`house_rule`](#board-ereignisse).
 - **Der [Bericht vom Abend](scoreboard.de.md#der-abend-als-sportbericht):** `broadcast` mit `from`, ab wann die Anzeigetafel ihn anbietet, und `matches`, von wie vielen Matches er erzählt, oder nichts, solange es nichts zu erzählen gibt. Der Bericht selbst steht nur auf seiner Seite.
 
-Der Recorder speichert weder `visit`, `visit_id`, `scores`, `result`, `stakes`, `stakes_beds`, `tension`, `next_player`, `legs`, `last_leg`, `leg_progress`, `darts_worn`, `moments`, `evening`, `summary`, `plan_result`, `household`, `house_rules` noch `broadcast`.
+Der Recorder speichert weder `visit`, `visit_id`, `scores`, `result`, `stakes`, `stakes_beds`, `tension`, `next_player`, `waits_for`, `legs`, `last_leg`, `leg_progress`, `darts_worn`, `moments`, `evening`, `summary`, `plan_result`, `household`, `house_rules` noch `broadcast`.
 
 ### Was die letzten Aufnahmen bewirkt haben
 
@@ -654,7 +671,7 @@ Bei Shanghai und Halve-It entscheidet bei Punktgleichheit die Zahl der Treffer; 
 
 ## Trainingsspiele
 
-Neun klassische Übungen, gewählt in *Übungsspiel*. Jede folgt den Darts der aktuellen Aufnahme und verbucht die Aufnahme, wenn du die Darts ziehst. Darts, die beim Start schon im Board stecken, zählen nicht. Ein beendetes Spiel bleibt in der Karte stehen, bis der nächste Dart es neu startet; *Übungsspiel neues Leg* startet es sofort neu. Jedes Spiel behält seine letzten 10 Ergebnisse.
+Neun klassische Übungen, gewählt in *Übungsspiel*. Jede folgt den Darts der aktuellen Aufnahme und verbucht die Aufnahme, wenn du die Darts ziehst. Darts, die beim Start schon im Board stecken, zählen nicht. Ein beendetes Spiel bleibt in der Karte stehen, bis der nächste Dart es neu startet, außer es zählen [nur Spiele in HomeDarts](#was-zählt); *Übungsspiel neues Leg* startet es sofort neu. Jedes Spiel behält seine letzten 10 Ergebnisse.
 
 <img src="images/de/training-game.webp" alt="Animation: Around the Clock. Jeder Treffer bringt das Ziel von 1 bis 6 weiter und umrandet alle Felder der nächsten Zahl" width="620">
 
@@ -1087,7 +1104,7 @@ data:
 
 ### Weitergeben: `homedarts.next_player`
 
-Beendet die aktuelle Aufnahme, ohne die Darts zu ziehen, damit der nächste Spieler wirft; die Darts im Board zählen für niemanden, bis sie gezogen sind. Ohne Darts setzt der Spieler am Board in X01, den Cricket- und den Partyspielen aus; in einem Partyspiel zählt das Aussetzen als Aufnahme aus drei Fehlwürfen, und ein Aussetzen, das die letzte Runde beendet, verbucht Leg und Match. In Trainingsspielen, beim Ausbullen und bei Killer, solange die Zahlen gewählt werden, bricht die Aktion dann mit einer klaren Meldung ab.
+Beendet die aktuelle Aufnahme, ohne die Darts zu ziehen, damit der nächste Spieler wirft; die Darts im Board zählen für niemanden, bis sie gezogen sind. Ohne Darts setzt der Spieler am Board in X01, den Cricket- und den Partyspielen aus; in einem Partyspiel zählt das Aussetzen als Aufnahme aus drei Fehlwürfen, und ein Aussetzen, das die letzte Runde beendet, verbucht Leg und Match. In Trainingsspielen, beim Ausbullen und bei Killer, solange die Zahlen gewählt werden, bricht die Aktion dann mit einer klaren Meldung ab. Ein Spiel, das auf **Weiter** wartet, weil [nur Spiele in HomeDarts zählen](#was-zählt), geht mit dem ersten Aufruf weiter, und niemand setzt aus.
 
 ```yaml
 action: homedarts.next_player

@@ -502,6 +502,13 @@
       }
     },
     "select": {
+      "what_counts": {
+        "name": "Ce qui compte",
+        "state": {
+          "every_dart": "Toutes les fléchettes",
+          "only_games": "Seulement les parties de HomeDarts"
+        }
+      },
       "standby_minutes": {
         "name": "Veille des caméras",
         "state": {
@@ -2617,7 +2624,7 @@
     },
     "next_player": {
       "name": "Joueur suivant",
-      "description": "Termine la volée en cours sans retirer les fléchettes, pour que le joueur suivant lance. Sans fléchette, le joueur à la cible passe son tour en X01, dans les jeux de Cricket et dans les jeux de soirée, où cela compte comme trois fléchettes manquées. Si on lui demande une réponse, comme le fait un assistant vocal, elle dit en mots ce qu'elle a fait ou pourquoi pas.",
+      "description": "Termine la volée en cours sans retirer les fléchettes, pour que le joueur suivant lance. Sans fléchette, le joueur à la cible passe son tour en X01, dans les jeux de Cricket et dans les jeux de soirée, où cela compte comme trois fléchettes manquées. Une partie qui attend un toucher reprend à la place. Si on lui demande une réponse, comme le fait un assistant vocal, elle dit en mots ce qu'elle a fait ou pourquoi pas.",
       "fields": {
         "config_entry_id": {
           "name": "Cible",

@@ -58,6 +58,10 @@ Ja, am Board selbst: Eine zweite Dartscheibe brauchst du nicht. Schalte *Übungs
 
 Ja, wie bisher auf play.autodarts.io. Die Integration sieht dabei die Darts auf deinem eigenen Board: `dart_detected`, `visit_thrown` und die Entnahme kommen wie gewohnt an. Überwerfen, gewonnene Legs und Matches passieren im Browser; die optionale Online-Brücke bringt sie mit der Browser-Erweiterung Tools for Autodarts nach Home Assistant *(experimentell)*. [Online-Matches](online-matches.de.md)
 
+### Ich spiele auch in der Autodarts-App. Zählen diese Darts hier mit?
+
+Wie du willst. Zuerst zählt jeder Dart auf deinem Board für dein Training, die Darts des Tages, die Serie und die Bestleistungen, egal in welcher App du spielst. Sollen nur die Darts deiner Spiele in HomeDarts zählen, öffne die Ansicht **Training** des automatischen Dashboards und stelle *Was zählt* unter *Trainingseinstellungen* auf *Nur Spiele in HomeDarts*. Dein Licht und deine Automationen reagieren weiter auf jeden Dart. Dann startet jedes Spiel jemand in HomeDarts, denn ein Dart startet keins mehr, und allein wartet das nächste Leg, bis du auf **Weiter** tippst. Ein Spiel, das du mittendrin verlässt, bekommt die nächsten Darts, bis du auf **Spiel beenden** tippst. [Was zählt](entities.de.md#was-zählt)
+
 ### Mehrere Spieler mit eigenen Autodarts-Konten an einem Bildschirm?
 
 Ja, online auf play.autodarts.io: Die Chrome-Erweiterung [Player Switch for Autodarts](https://dennis-otto.github.io/player-switch-for-autodarts/de/), vom Autor dieser Integration, hält die Konten aller bereit, und ein Tipp auf eine Kachel wechselt den Spieler, ohne Anmelden. Sie braucht kein Home Assistant, und die Integration sieht die Darts auf deinem Board, egal wer angemeldet ist. [Online-Matches](online-matches.de.md#mehrere-konten-an-einem-bildschirm)

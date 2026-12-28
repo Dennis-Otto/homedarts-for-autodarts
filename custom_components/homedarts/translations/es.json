@@ -502,6 +502,13 @@
       }
     },
     "select": {
+      "what_counts": {
+        "name": "Qué cuenta",
+        "state": {
+          "every_dart": "Todos los dardos",
+          "only_games": "Solo las partidas de HomeDarts"
+        }
+      },
       "standby_minutes": {
         "name": "Reposo de las cámaras",
         "state": {
@@ -2617,7 +2624,7 @@
     },
     "next_player": {
       "name": "Siguiente jugador",
-      "description": "Termina la tirada actual sin retirar los dardos, para que lance el siguiente jugador. Sin dardos, el jugador en la diana pasa turno en X01, los juegos de Cricket y los juegos de fiesta, donde el pase cuenta como tres fallos. Si se le pide una respuesta, como hace un asistente de voz, dice con palabras lo que hizo o por qué no.",
+      "description": "Termina la tirada actual sin retirar los dardos, para que lance el siguiente jugador. Sin dardos, el jugador en la diana pasa turno en X01, los juegos de Cricket y los juegos de fiesta, donde el pase cuenta como tres fallos. Una partida que espera un toque continúa en su lugar. Si se le pide una respuesta, como hace un asistente de voz, dice con palabras lo que hizo o por qué no.",
       "fields": {
         "config_entry_id": {
           "name": "Diana",

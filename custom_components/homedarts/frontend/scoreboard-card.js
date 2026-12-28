@@ -28,6 +28,7 @@ import {
   SCOREBOARD_KEYS,
   usable,
   visitThrows,
+  waitsFor,
 } from "./entities.js";
 import {
   AWAKE_HINT,
@@ -97,6 +98,7 @@ import {
   lobbyChoice,
   lobbyGames,
   lobbyHas,
+  goOnHtml,
   LINEUP_DRAWS,
   lobbyHints,
   lobbyHtml,
@@ -2391,7 +2393,8 @@ export function scoreboardCard(PadCard) {
       this.addEventListener("fullscreenchange", this._fullscreenChanged);
       this._showFullscreen();
       this._el.again.addEventListener("click", (event) => {
-        if (event.target.closest("[data-lobby]")) this._lobbyAction("again");
+        const button = event.target.closest("[data-lobby]");
+        if (button) this._lobbyAction(button.dataset.lobby);
       });
       this._el.main.addEventListener("click", (event) => {
         const target = event.target.closest("[data-lobby]");
@@ -2818,6 +2821,10 @@ export function scoreboardCard(PadCard) {
       if (action === "open") {
         this._openLobby(false);
         if (this._lobby) this._lobbyFocus();
+        return;
+      }
+      if (action === "go_on") {
+        this._playOn();
         return;
       }
       if (action === "again") {
@@ -3348,9 +3355,14 @@ export function scoreboardCard(PadCard) {
       if (this._el && this.isConnected) this._update();
     }
 
+    // Whether a dart starts nothing, as only games in HomeDarts count and none is on.
+    _waitsForGame() {
+      return waitsFor((name) => this._state(name)) !== null;
+    }
+
     // What the last training plan brought, until a dart lands or somebody closes it here.
     _planResult(view, visit) {
-      if (view.mode !== "idle" || visitThrows(visit).length) return null;
+      if (view.mode !== "idle" || (visitThrows(visit).length && !this._waitsForGame())) return null;
       const result = planResultView(this._state("practice"));
       return result && result.ended !== closedPlan(this._deviceId) ? result : null;
     }
@@ -3374,7 +3386,8 @@ export function scoreboardCard(PadCard) {
       // game that starts elsewhere, by voice or on another screen, needs the scoreboard.
       const another = previous && (previous.state !== "running" || (match !== null && match !== previous.match));
       const started = another && state === "running" && !darts.length;
-      const thrown = Boolean(previous && darts.length > previous.darts);
+      // A dart that starts nothing, where only games in HomeDarts count, closes nothing either.
+      const thrown = Boolean(previous && darts.length > previous.darts && !this._waitsForGame());
       if (started || (thrown && this._lobby?.auto)) this._lobby = null;
       if (started || thrown) this._look?.pages?.dismiss(started);
       // The summary of a match comes first: the screen opens by itself only after it. What a
@@ -3542,10 +3555,12 @@ export function scoreboardCard(PadCard) {
       // tournament and the steps of a training plan follow each other by themselves.
       const over = !overlay && !this._tournamentOwned && !view.plan && gameState(view) === "over";
       const again = over && games.length ? this._rematch() : null;
+      // The keypad has the button to go on with the game itself.
+      const goOn = !overlay && this._waitsForTap() && !this._keypad();
       if (summary) return { surface: "summary", data: { view, summary, label, again }, ui };
       if (view.mode !== "idle") {
         // Nobody taps a stream.
-        return { surface: "game", data: { view, label, again, plan: Boolean(view.plan) && !overlay }, ui };
+        return { surface: "game", data: { view, label, again, goOn, plan: Boolean(view.plan) && !overlay }, ui };
       }
       if (overlay) return { surface: "nothing", data: { label }, ui };
       // While the result of a tournament match still shows, the tournament says what comes next.
@@ -3604,14 +3619,15 @@ export function scoreboardCard(PadCard) {
       this._text(el.title, title);
       // The match view names the round of its tournament.
       this._text(el.meta, [data.label, meta].filter(Boolean).join(" · "));
-      const { again } = data;
-      el.again.hidden = !again;
-      this._setHtml(el.again, again ? rematchHtml(again, ui, Boolean(this._starting)) : "");
+      const { again, goOn } = data;
+      const offers = Boolean(again || goOn);
+      el.again.hidden = !offers;
+      this._setHtml(el.again, goOn ? goOnHtml(ui) : again ? rematchHtml(again, ui, Boolean(this._starting)) : "");
       const reports = this._reports(surface);
       el.report.hidden = !reports;
       this._setHtml(el.report, reports ? broadcastButton(this) : "");
-      el.outcome.hidden = !banner && !again && !reports;
-      el.outcome.classList.toggle("offers", Boolean(again));
+      el.outcome.hidden = !banner && !offers && !reports;
+      el.outcome.classList.toggle("offers", offers);
       el.banner.hidden = !banner;
       // The result stays on one line: 3 : 1.
       this._text(el.banner, banner.replaceAll(" : ", "\u00a0:\u00a0"));
