@@ -1324,6 +1324,9 @@
     "voice_make_slow": {
       "message": "ElevenLabs heeft niet op tijd geantwoord. Misschien telt het toch. Probeer het later nog eens."
     },
+    "voice_pack_dearer": {
+      "message": "De volgende zin zou meer kosten dan op de knop stond, dus wordt er niets meer opgenomen. Wat er is, blijft. De pagina toont nu de nieuwe prijs: tik nog een keer als je het goedvindt."
+    },
     "voice_ahead_dearer": {
       "message": "Intussen zouden het {now} tekens zijn in plaats van {shown}. Bekijk de nieuwe prijs en zeg nog een keer ja als die je bevalt."
     },

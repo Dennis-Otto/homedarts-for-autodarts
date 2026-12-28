@@ -251,6 +251,8 @@ async def test_the_settings_show_the_engines_and_their_voices(
     free |= {"budget": None, "makes": None, "library": False, "bots": None}
     unlimited = {"limit": None, "spent": 0, "grows": None, "names": False, "show": 0}
     characters = answer["result"]["engines"][2]["characters"]
+    names = Counter(map(len, BOT_NAMES["en"]))
+    bots = {str(length): many for length, many in names.items()}
     assert answer["result"]["engines"] == [
         {
             "engine": ENGINE,
@@ -285,11 +287,16 @@ async def test_the_settings_show_the_engines_and_their_voices(
             "costs": True,
             "characters": characters,
             # Its forty names, each once, as it has no moods.
-            "bots": dict.fromkeys(characters, len("".join(BOT_NAMES["en"]))),
+            "bots": dict.fromkeys(characters, bots),
             "budget": unlimited | {"engine": "tts.nobodys"},
         },
     ]
-    assert 4_000 < characters["sober"] < characters["lively"] < characters["party"]
+    # How many sentences there are of each length, as each counts for itself.
+    sober, lively, party = (
+        sum(int(length) * many for length, many in characters[feeling].items())
+        for feeling in ("sober", "lively", "party")
+    )
+    assert 4_000 < sober < lively < party
     # Without its voice with moods, Piper names it, in a language that has one.
     speakers[ENGINE] = Speaker(["en_GB", "nl_NL"], {"en_GB": [("alan", "Alan")]})
     with Engine() as fake:

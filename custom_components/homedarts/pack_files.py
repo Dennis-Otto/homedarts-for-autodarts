@@ -78,8 +78,8 @@ class Sound:
     """What a sound says, in which mood it was asked for, None in a pack from before the
     moods, and the checksum and the size of its file, None where nobody kept them: a file
     with others is somebody's own. `by` is who has said it, see Recipe.who, of a dialogue
-    with the second voice alone: that one belongs to whoever has paid for it, whatever the
-    pack is asked for since."""
+    with the second voice: that one belongs to whoever has paid for it, whatever the pack is
+    asked for since. Of a name, it is there only where the pack has another model by now."""
 
     say: str
     mood: Mood | None = None
@@ -213,7 +213,8 @@ class Mark:
     which is no player who is gone. One that is `adopted` came from elsewhere with its sounds: a
     recording adds what has no sound at all, and changes and removes none. `begun` are the
     sounds of new names that the engine has begun to say without a tap, by their keys, and
-    that aren't there yet: they go on in the same way."""
+    that aren't there yet: they go on in the same way. One that is `dearer` would have cost
+    more than somebody has said yes to: what it lacks waits for another tap."""
 
     voice: Voice | None
     names: dict[str, str] | None
@@ -225,6 +226,15 @@ class Mark:
     people: frozenset[str] = frozenset()
     adopted: bool = False
     begun: frozenset[str] = frozenset()
+    dearer: bool = False
+
+    def is_from_before(self, file: str) -> bool:
+        """Whether the sound of a name comes from the voice with another model, in which it
+        was recorded before: nobody has asked for it in this one."""
+        sound = self.spoken.get(file)
+        if sound is None or self.voice is None:
+            return False
+        return sound.by not in (None, self.recipe.who(self.voice))
 
     @property
     def speaks_names(self) -> bool:
@@ -415,6 +425,7 @@ def read_mark(pack: Path, home: str) -> Mark | None:
         else frozenset(),
         saved.get("adopted") is True,
         frozenset(map(str, begun)) if isinstance(begun, list) else frozenset(),
+        saved.get("dearer") is True,
     )
 
 
@@ -513,6 +524,8 @@ def mark_text(mark: Mark) -> str:
         kept["adopted"] = True
     if mark.begun:
         kept["begun"] = sorted(mark.begun)
+    if mark.dearer:
+        kept["dearer"] = True
     return json.dumps(kept, ensure_ascii=False)
 
 

@@ -18,7 +18,7 @@ import { newVoice } from "./new-voice.js";
 import { profileNames } from "./players.js";
 import { ELEVENLABS, sharedVoices } from "./shared-voices.js";
 import { sign } from "./signs.js";
-import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, formatter, language, TEXT, translate, voiceLanguage } from "./texts.js";
+import { escapeHtml, fill, formatDateTime, formatNumber, formatPercent, formatter, language, TEXT, translate, voiceLanguage, worth } from "./texts.js";
 import { VoiceMic } from "./voice-mic.js";
 import { VoiceNames } from "./voice-names.js";
 import { VoiceSentences } from "./voice-sentences.js";
@@ -536,6 +536,8 @@ export function voiceElements(Base) {
 
     async _sample(index, asked) {
       await this._speak({ voice: this._voiceAsked(index), ...asked }, Number(index));
+      // It may cost more by now, and the page says so then.
+      if (this._error && this._engines[index].budget) await this._loadEngines();
     }
 
     // Plays what an engine makes of some words.
@@ -704,12 +706,15 @@ export function voiceElements(Base) {
     // costs with the model and the voice: all of it, or what its pack lacks.
     _count(index) {
       const { characters, bots } = this._recordedOf(index) ?? this._engines[index];
-      const more = this._withBots.has(this._engines[index].engine) ? bots[this._feeling] : 0;
-      return this._paid(characters[this._feeling] + more, index);
+      const more = this._withBots.has(this._engines[index].engine) ? this._paid(bots[this._feeling], index) : 0;
+      return this._paid(characters[this._feeling], index) + more;
     }
 
-    _paid(characters, index) {
-      return Math.ceil(characters * (this._modelOf(index)?.price ?? 1) * (this._voiceOf(index)?.rate ?? 1));
+    // What some sentences cost: one of so many characters, or how many there are of each length.
+    _paid(sentences, index) {
+      const each = (this._modelOf(index)?.price ?? 1) * (this._voiceOf(index)?.rate ?? 1);
+      const lengths = Object.entries(typeof sentences === "number" ? { [sentences]: 1 } : sentences);
+      return lengths.reduce((sum, [characters, many]) => sum + worth(Number(characters), each) * many, 0);
     }
 
     // The same for a sample of it.
@@ -782,6 +787,9 @@ export function voiceElements(Base) {
       const asked = { voice: { ...this._voiceAsked(index), name }, feeling: this._feeling, ...(own ? { along: own.source } : {}) };
       if (this._withBots.has(id)) asked.bots = true;
       if (budget) {
+        // Nobody pays more for it than what the page says. A Home Assistant that has yet to start anew after an
+        // update takes no number, and tells none of the lengths.
+        if (typeof this._engines[index].characters[this._feeling] !== "number") asked.characters = this._count(index);
         asked.budget = this._allowance(budget, this._planOf(index));
         if (!asked.budget) return;
       }
@@ -796,9 +804,11 @@ export function voiceElements(Base) {
 
     // A pack of an engine that may cost needs a limit first, also one of an automation.
     async _complete({ pack, bots, second }) {
-      const { budget } = this._packs.find((one) => one.pack === pack);
-      // Nobody pays more for the dialogues than what the button has said.
-      const what = { pack, ...(bots && { bots: true }), ...(second && { second: Number(second) }) };
+      const { budget, bots: theirs } = this._packs.find((one) => one.pack === pack);
+      // Nobody pays more than what the button has said, once Home Assistant has started anew after an update.
+      const characters = bots ? theirs.characters : budget?.missing;
+      const holds = budget && budget.dearer !== undefined;
+      const what = { pack, ...(bots && { bots: true }), ...(second ? { second: Number(second) } : holds && { characters }) };
       if (budget && budget.limit === null) {
         this._limitOf = pack;
         this._recordsThen = what;
@@ -826,9 +836,9 @@ export function voiceElements(Base) {
           this._former = former;
           this._chooseSoon(answer.pack);
         }
-      } else if (what.second !== undefined) {
-        // They cost more by now, and the button says so.
-        await this._loadPacks();
+      } else {
+        // It may cost more by now, and the button says so then.
+        await (what.pack ? this._loadPacks() : this._loadEngines());
       }
       this._draw();
     }
@@ -962,7 +972,7 @@ export function voiceElements(Base) {
       }
       // The numbers are then what it counts at the least, also those of the names of the bot and of the dialogues.
       if (budget?.sure === false && (missing || bots?.names || second) && !gone) words.push(this._t("voice_lacks_unsure"));
-      if (budget?.grows && missing && !silent) words.push(this._t("voice_grows", this._numbers({ spent: budget.spent, limit: budget.limit })));
+      if (budget?.grows && missing && !silent && !budget.dearer) words.push(this._t("voice_grows", this._numbers({ spent: budget.spent, limit: budget.limit })));
       if (second) {
         words.push(this._t("voice_second_later"));
         const fits = budget.limit === null ? null : this._fits(second.characters, budget, this._accountOf(budget));

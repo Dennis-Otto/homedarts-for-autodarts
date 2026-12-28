@@ -160,13 +160,27 @@ class OutOfCreditsError(PausedError):
         super().__init__("voice_pack_no_credits")
 
 
-class DearerError(Exception):
-    """A character costs more than somebody has said yes to, so nobody has asked the engine:
-    `told` by its provider, or by a guess of ours where that says nothing right now."""
+class DearerError(PausedError):
+    """The next sentence costs more than somebody has said yes to, so nobody has asked the
+    engine: `told` by its provider, or by a guess of ours where that says nothing right now.
+    Only another yes helps, whatever else may be said without a tap."""
 
-    def __init__(self, told: bool) -> None:
-        super().__init__("A character costs more than somebody has said yes to.")
+    def __init__(self, told: bool = True) -> None:
+        super().__init__("voice_pack_dearer")
         self.told = told
+
+    def by_itself(self) -> PausedError:
+        return self
+
+
+def dearer(now: float, shown: float) -> HomeAssistantError:
+    """What somebody asks for with a tap costs more by now than its button has said, so nobody
+    has asked the engine for any of it."""
+    return HomeAssistantError(
+        translation_domain=DOMAIN,
+        translation_key="voice_ahead_dearer",
+        translation_placeholders={"now": str(now), "shown": str(shown)},
+    )
 
 
 class Refusal(StrEnum):
@@ -262,13 +276,20 @@ def _keys(voice: Voice, model: str | None) -> tuple[str, str]:
 @dataclass(frozen=True)
 class Receipt:
     """What a sentence was counted with, in which month, in which evening of the show, 0 for
-    one of no show, and whether it counts in the next month as well."""
+    one of no show, and whether it counts in the next month as well. Where that is a guess,
+    `least` is what it costs at the least."""
 
     key: str
     characters: float
     month: int
     dawn: float = 0
     late: bool = False
+    least: float | None = None
+
+    @property
+    def shown(self) -> float:
+        """What somebody has seen of it before they said yes."""
+        return self.characters if self.least is None else self.least
 
 
 @dataclass(frozen=True)
@@ -276,8 +297,9 @@ class Terms:
     """What a character costs, when the month of the account turns, and what it has left
     until then, each None where nobody knows. Where the provider names no price, `price` is
     a guess, and a high one, and `least` is what a character costs at the least. `told` is
-    whether it has named the price just now, and that of the model as well, and `monthly`
-    what the account has at the start of a month."""
+    whether it has named the price just now, and that of the model as well, `monthly` what the
+    account has at the start of a month, and `named` the price without what its answers have
+    cost more, None where nobody names any."""
 
     price: float = 1
     turns: float | None = None
@@ -285,6 +307,7 @@ class Terms:
     least: float | None = None
     told: bool = True
     monthly: float | None = None
+    named: float | None = None
 
     @property
     def shown(self) -> float:
@@ -318,8 +341,16 @@ class Purse:
         # How much of the limit, and of what the account has, this task leaves to whatever
         # is more important.
         self.leaves: float = 0
-        # The most that a character may cost, where somebody has said yes to a price.
+        # The most that a character may cost by its provider, where somebody has said yes to a
+        # price, and that all of it may, by what its button has said.
         self.each: float = math.inf
+        self.most: float = math.inf
+        # What they have seen a character cost: of a voice of which nobody tells anything, that
+        # is the least.
+        self.seen: float = math.inf
+        # What the sentences have cost, as far as their provider says so, else at the least:
+        # nothing for one that has failed without a word about it.
+        self.cost: float = 0
 
     async def async_terms(self) -> Terms:
         """What a character costs right now, and until when the month goes."""
@@ -372,8 +403,11 @@ class Purse:
     async def async_pay(self, words: str, why: Why) -> Receipt:
         """Count a sentence that the engine is about to hear, or refuse it."""
         terms = await self._known()
-        if terms.price > self.each:
+        named = terms.price if terms.named is None else terms.named
+        if named > self.each or terms.shown > self.seen:
             raise DearerError(terms.told)
+        if round(self.cost + worth(len(words), terms.shown), 6) > self.most:
+            raise DearerError
         least = None if terms.least is None else len(words) * terms.least
         receipt = await self._books.async_pay(
             self._engine,
@@ -386,6 +420,7 @@ class Purse:
             turns=terms.turns,
         )
         self.said += receipt.characters
+        self.cost += receipt.shown
         return receipt
 
     async def async_settle(self, receipt: Receipt, cost: float | None) -> None:
@@ -394,6 +429,11 @@ class Purse:
         self._books.arrived(receipt)
         if cost is not None:
             self.said += cost - receipt.characters
+            self.cost += cost - receipt.shown
+            if receipt.least is not None or cost > worth(receipt.characters):
+                # The guess is over, or it costs more than anybody has told: the next look
+                # knows that.
+                self._looked = math.inf
             await self._books.async_settle(receipt, cost)
 
 
@@ -534,7 +574,7 @@ class Books:
                 now = replace(now, late=now.late + characters)
             await self._keep(key, now)
             dawn = now.dawn if shows else 0
-            receipt = Receipt(key, characters, now.month, dawn, late)
+            receipt = Receipt(key, characters, now.month, dawn, late, least)
             self._open.append(receipt)
             return receipt
 
@@ -638,6 +678,12 @@ def _read(kept: Any) -> Allowance:
 def _read_refused(kept: Any) -> dict[str, Refusal]:
     kept = kept if isinstance(kept, Mapping) else {}
     return {voice: Refusal(why) for voice, why in kept.items() if why in list(Refusal)}
+
+
+def worth(characters: float, each: float = 1) -> int:
+    """What a sentence counts at most where a character costs `each`: its provider may count
+    in whole ones."""
+    return math.ceil(round(characters * each, 6))
 
 
 def counted(value: Any) -> float | None:

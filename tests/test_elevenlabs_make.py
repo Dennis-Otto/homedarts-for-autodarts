@@ -17,7 +17,14 @@ from custom_components.homedarts.elevenlabs import CONF_VOICE, async_rate
 from custom_components.homedarts.engines import lacks_voices
 from custom_components.homedarts.voice_budget import STORAGE_KEY, books
 
-from .test_elevenlabs import ELEVEN, ApiError, allows, client, seconds  # noqa: F401
+from .test_elevenlabs import (
+    ELEVEN,
+    ApiError,
+    allows,
+    client,  # noqa: F401
+    in_all,
+    seconds,  # noqa: F401
+)
 from .test_voice_recorder import (
     ask,
     board,  # noqa: F401
@@ -484,7 +491,7 @@ async def test_an_account_without_a_voice_gets_its_first_one(
     assert (empty["voices"], lacks_voices(hass)) == ([], True)
     assert empty["makes"]["characters"] == SAMPLE
     # What a whole voice counts is there as well, for the limit to begin with.
-    assert empty["characters"]["lively"] > 4_000
+    assert in_all(empty["characters"]["lively"]) > 4_000
     await ask(socket, "invent_voice", **ASKED, limit=5_000)
     keep = {"language": "de", "engine": ELEVEN, "proposal": "1-2", "name": "Ada"}
     await ask(socket, "keep_voice", **keep)
