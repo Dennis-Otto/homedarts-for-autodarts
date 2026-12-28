@@ -671,10 +671,11 @@ class BoardSpeaker:
         """Play a cue sheet, or leave it out as a whole where it can't begin in time.
 
         A part of the voice is the `file` of a pack or `text`, with the silence after it
-        (`rest_after`), and the first one begins at `voice_at`. One with a `by` begins words
-        of their own, up to the next such part: where they aren't over so many milliseconds
-        after the first one could begin, they are left out as a whole with all that follow,
-        and the answer has under `kept` how many parts it says. A sound is a `file` of the
+        (`rest_after`), and the first one begins at `voice_at`. One that is `deep` is what the
+        host says as the second commentator. One with a `by` begins words of their own, up to
+        the next such part: where they aren't over so many milliseconds after the first one
+        could begin, they are left out as a whole with all that follow, and the answer has
+        under `kept` how many parts it says. A sound is a `file` of the
         media folder or one that a page `brought`, and begins `at` a millisecond or so many
         `after` a part of the voice, counted from 1; one that `lasts` has faded out by
         then. Both have a `volume` of up to 1. A part that can't be had is left out. So is
@@ -752,7 +753,8 @@ class BoardSpeaker:
                 _LOGGER.debug("A part of a call is missing: %s", err or "it is late")
                 return Voice(silence(0))
             rest, volume = asked.get("rest_after", 0), asked.get("volume", 1)
-            return Voice(samples, rest, volume, even or "text" in asked)
+            deep = asked.get("deep", False)
+            return Voice(samples, rest, volume, even or "text" in asked, deep)
 
         async def sound(asked: dict[str, Any]) -> Behind | None:
             try:

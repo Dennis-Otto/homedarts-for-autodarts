@@ -43,8 +43,9 @@ import { leaderboardCard } from "./leaderboard-card.js";
 import { doublesCard } from "./doubles-card.js";
 import { chosenElements } from "./chosen-note.js";
 import { sayingsElements } from "./sayings-picker.js";
+import { SECOND_FIELD_ELEMENT, secondVoiceElement } from "./second-voice.js";
 import { speakerElements } from "./speaker-picker.js";
-import { voiceElements } from "./voice-picker.js";
+import { VOICE_FIELD_ELEMENT, voiceElements } from "./voice-picker.js";
 import { ownNameElements } from "./own-name.js";
 
 // Every file of the cards, the ones that others need first; none of them imports this one. The
@@ -122,9 +123,11 @@ export * from "./doubles-card.js";
 
 export function createElements(Base) {
   const { CardBase, PadCard } = cardBases(Base);
+  const voices = voiceElements(Base);
   return {
     ...strategyElements(Base),
-    ...voiceElements(Base),
+    ...voices,
+    [SECOND_FIELD_ELEMENT]: secondVoiceElement(voices[VOICE_FIELD_ELEMENT]),
     ...ownNameElements(Base),
     ...sayingsElements(Base),
     ...chosenElements(Base),

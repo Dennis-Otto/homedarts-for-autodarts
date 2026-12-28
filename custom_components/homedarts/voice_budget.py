@@ -173,12 +173,14 @@ class DearerError(PausedError):
         return self
 
 
-def dearer(now: float, shown: float) -> HomeAssistantError:
+def dearer(
+    now: float, shown: float, says: str = "voice_ahead_dearer"
+) -> HomeAssistantError:
     """What somebody asks for with a tap costs more by now than its button has said, so nobody
-    has asked the engine for any of it."""
+    has asked the engine for any of it. Another message `says` as well which part it is."""
     return HomeAssistantError(
         translation_domain=DOMAIN,
-        translation_key="voice_ahead_dearer",
+        translation_key=says,
         translation_placeholders={"now": str(now), "shown": str(shown)},
     )
 

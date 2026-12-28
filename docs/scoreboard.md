@@ -243,7 +243,7 @@ The table ranks by points, two for a win and one for a [draw](games.md#best-of-a
 
 **Menu → Sound & show** at the top right of the scoreboard opens one page for everything that you hear and see: louder or quieter, a calm evening, another voice, another look. Nobody has to open the settings of Home Assistant for it, and nothing is more than four taps away.
 
-<img src="images/en/sound-and-show.png" alt="The page Sound and show on a phone. This screen: the caller, off, with the volume at 100%. Tonight: the moods As usual, Party, Calm and With children. How it should always be: Voice, Sayings, Effects, Look, Calls and Speakers, and below them the switch Everybody may change this" width="380">
+<img src="images/en/sound-and-show.png" alt="The page Sound and show on a phone. This screen: the caller, off, with the volume at 100%. Tonight: the moods As usual, Party, Calm and With children. How it should always be: Voice, Sayings, Second commentator, House rules, Effects, Look, Calls and Speakers, and below them the switch Everybody may change this" width="380">
 
 From top to bottom, the page goes from what holds for a moment to what holds for good:
 
@@ -261,11 +261,11 @@ From top to bottom, the page goes from what holds for a moment to what holds for
 
     Does somebody sleep next door every night? Then let the board do it by the clock: the [quiet hours](speakers.md#voice-volume-and-quiet-hours) below **Speakers** make its screens softer, and nothing flashes.
 
-- **How it should always be:** the voice, the sayings, the [house rules](#house-rules), the effects, the look, the calls and the speakers. A tap opens each of them, and a tap on its choice is all there is to it; there is nothing to save. The pages ask where the choice holds: on **all screens** of the board or on **only this one**. The sayings, the house rules and the [speakers](speakers.md) are always those of the board. Administrators also [record](#a-better-voice), [load](#voices-from-others), [share](#share-a-voice) and [delete](#delete-a-voice) voices here.
+- **How it should always be:** the voice, the sayings, the [second commentator](#the-second-commentator), the [house rules](#house-rules), the effects, the look, the calls and the speakers. A tap opens each of them, and a tap on its choice is all there is to it; there is nothing to save. The pages ask where the choice holds: on **all screens** of the board or on **only this one**. The sayings, the house rules and the [speakers](speakers.md) are always those of the board. Administrators also [record](#a-better-voice), [load](#voices-from-others), [share](#share-a-voice) and [delete](#delete-a-voice) voices here.
 
 **Hear it and see it first.** ▶ beside a voice and beside each level of the sayings plays a sample, **Show one** plays a surprise, and **Try for 10 seconds** puts a look on the scoreboard, over your game or over an example. The game goes on meanwhile, and a tap anywhere brings the page back. Under a look, the page says who made it and how smoothly it ran on this screen, once you tried it there, or why it didn't show. What a [skin](skins.md) lets you set, such as its colors or its music, stands below it once you chose it, for all screens or for this one.
 
-**Guests and administrators.** Everybody who may use the board changes everything here, also the voice and the look of all screens for good: **Everything as set up** takes it back with two taps. What costs money or can't be taken back stays with administrators: recording, loading and deleting a voice, its limit, and the speakers of the home. An administrator who wants to keep the choices for good as well switches **Everybody may change this** off at the bottom of the page. Everybody else then sees them with a lock and still changes this screen and tonight. A user whom Home Assistant lets only look at the board changes nothing for others.
+**Guests and administrators.** Everybody who may use the board changes everything here, also the voice and the look of all screens for good: **Everything as set up** takes it back with two taps. What costs money or can't be taken back stays with administrators: recording, loading and deleting a voice, its limit, the second commentator, and the speakers of the home. An administrator who wants to keep the choices for good as well switches **Everybody may change this** off at the bottom of the page. Everybody else then sees them with a lock and still changes this screen and tonight. A user whom Home Assistant lets only look at the board changes nothing for others.
 
 **Nothing gets lost.** The page never changes your dashboard. What somebody chose here lies over its settings, and **Everything as set up** takes all of it back. The board keeps the sayings and the speakers itself, so they stay. The editors of the card and of the dashboard say when something of theirs is chosen on this page instead, with a button that takes it back.
 
@@ -361,13 +361,40 @@ What he says is about the throwing, never about you. How much of it you want to 
 | Children are playing | Everybody hears only the nice ones, and only an administrator switches it off again. A backup that you restore doesn't take the lock off either, nor makes the caller cheekier than he is |
 | Only nice ones for | Players who are left out of the cheek. While one of them plays, the caller swears at nobody, not even at the bot. What he says to everybody, such as the good night, stays nice for the whole evening once one of them has played |
 | What he remembers | How many evenings he knows, whether he talks about them, and the players about whose past he says nothing, see [below](#what-he-remembers) |
-| The list | Every saying that your settings allow, by occasion, each with a switch and a sample. Of the cheekier ones it says only how many there are |
+| The lists | Every saying that your settings allow, by occasion, each with a switch and a sample, and below them the dialogues with [the second commentator](#the-second-commentator). Of the cheekier ones they say only how many there are |
 
 <img src="images/en/caller-sayings.png" alt="The sayings of the caller in the settings of the automatic dashboard: how often, from Never to Whenever he can, how cheeky, with Nice, Cheeky and No filter and what each of them is, the switch Children are playing, the players who hear only nice ones, and the closed list of the sayings" width="520">
 
 **Heard enough of one?** The 👎 at the top of the scoreboard shows for some seconds after he has said something. Tap it, and the caller falls silent at once and never says that one again, on any board; in the list, you can switch it on again.
 
 `call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices. When HomeDarts records it, the sayings that your settings allow are part of it; if you make the caller cheekier later, the new ones come by themselves once nobody plays, or with a tap where the voice may cost something, and the number of characters stands beside it. If you make him tamer or switch the sayings off, those that are recorded stay, so nobody waits or pays for them again. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
+
+#### The second commentator
+
+> "Your prediction?" "Somebody wins." "That's bold." "I stand by it."
+
+The host doesn't have to be alone. An expert can answer him: factual, without any emotion, a complete professional. About every third line of the host is then a short dialogue of the two, before a match, between two legs, after a match, at the prize giving or with the good night. **Never while somebody throws a leg:** no dialogue comes between a dart and its score, or before a dart that can win. Your next dart ends one at once, like any other saying.
+
+1. The host needs a voice that [was recorded here](#a-better-voice), with the feeling **Lively** or **Party**. The browser has only one voice, so it talks to nobody.
+2. As an administrator, open **Menu → Sound & show → Second commentator** on the scoreboard, and choose who answers him:
+
+    | Who answers | What you hear |
+    | --- | --- |
+    | **A second voice** | Two voices, which sounds best. You can take every voice that you could [record](#a-better-voice), also one of another provider, such as Piper for the expert and ElevenLabs for the host |
+    | **The host himself** | The same voice, a bit slower and deeper. That is how it is as long as nobody has chosen |
+    | **Nobody** | No dialogues. What is recorded stays |
+
+3. With ElevenLabs, our proposal stands first: the **Dry expert**. **Invent** has his description ready, ElevenLabs makes three voices of it, and you keep one. What the three count together stands beside it before.
+4. Choosing a voice costs nothing. Then the page says how many dialogues you can hear, and what the missing ones count for the host and for the second voice. **Record the dialogues** is the tap that pays for it, within your [monthly limit](#elevenlabs). Two providers have a limit each.
+
+<img src="images/en/second-commentator.png" alt="The page Second commentator on a phone. At its top a dialogue: Host, Talk us through the tactics. Expert, They throw the darts. Host, And then? Expert, They go and get them. Below it, who answers the host: a second voice, the Dry expert, is chosen, before The host himself and Nobody. Choosing costs nothing. You can hear 0 of 115 dialogues, 381 calls are still missing, 8,941 characters in all: 5,314 for the host and 3,627 for the second voice. The buttons Record the dialogues (8,941 characters), Limit and Choose another voice" width="380">
+
+- **The second voice says only its own part,** never a whole voice: all of it is about 3,600 characters with ElevenLabs in English, and less with nicer sayings. A voice that costs nothing, such as Piper, records it by itself while nobody plays, or at once with **Record now**. It doesn't wait for a host who may record nothing right now, such as one at his limit.
+- **Nobody hears half a dialogue.** As soon as both halves of one are there, it can come. A host who has said both already goes on answering himself in each dialogue until the second voice has its whole part of it, so whoever chooses one hears no dialogue less. Until then, and on a screen whose voice lacks it, the host says what he would have said alone.
+- **They are sayings like the others:** *How often* and *How cheeky* hold for them, so do children, the calm mood and the names of those who hear nice things only, and one tap on 👎 bans the whole dialogue. Each comes once in an evening at most, never two in a row, and none after a leg that took less than a minute or while a bot waits for its throw. The list of the sayings has them as well, with a switch and a sample.
+- **Every voice of the host has its own second voice.** If another voice of this home has recorded some of its part already, that comes along for nothing.
+- **Your second voice goes,** such as a *default voice* of ElevenLabs on December 31, 2026? The page says until when it can record something. What is there stays and goes on speaking. If you choose another voice, you hear the old one no longer, and the new one has to record its part; the host keeps his.
+- **From the [speakers](speakers.md) as well,** where both voices come from a recorded pack. If you [share](#share-a-voice) the voice of the host, the second one stays here.
 
 #### What he remembers
 
@@ -523,13 +550,13 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | with the cheeky ones as well | 37,000 |
 | with no filter | 41,500 |
 | **Party** instead of **Lively**, on top | 2,100 |
-| The nice dialogues of two commentators, on top | 5,000 |
+| The nice dialogues with a second commentator, on top | 5,000 |
 | the nice and the cheeky ones | 7,500 |
 | all of them, also those with no filter | 9,300 |
 
 The table counts no names: each of your players adds about 75 characters once, with **Party** about 90. And without sayings, **Party** itself adds only about 850.
 
-**You don't hear the dialogues yet.** The second commentator, a dry expert, comes with one of the next versions. You can record them now, because the *Default Voices* of ElevenLabs only last until December 31, 2026: tap **Record the dialogues** beside the voice, which also says how many characters they are, with **Party** about a tenth more. Both commentators then speak with this voice. You pay [no more than that](#what-the-button-says). Another mood doesn't make them count as missing, and if you try another model and go back, they are still there, unless you have recorded them with that one. For a voice that may cost something, the dialogues never come by themselves, and no other number includes them. A voice at home doesn't record them with your tap, but afterwards by itself, while nobody plays.
+The dialogues are those with [the second commentator](#the-second-commentator). A bit more than half of their characters is the host's, and the rest belongs to the second voice, which says nothing else. With **Party**, they are up to a tenth more. They never come by themselves for a voice that may cost something, and no other number includes them: the page **Second commentator** says how many characters both halves count, and records them with a tap.
 
 So the characters of a free account last for the names, all scores and the first of the sayings in the first month, and for the rest in the months after. The settings count it exactly before you record, for your language and your choice. Not every voice of ElevenLabs works with a free account, though:
 

@@ -249,8 +249,11 @@ async def test_the_settings_show_the_engines_and_their_voices(
     british = {"language": "en_GB", "moods": []} | stays
     free = {"costs": False, "characters": None, "account": None, "more": None}
     free |= {"budget": None, "makes": None, "library": False, "bots": None}
+    free |= {"expert": None}
     unlimited = {"limit": None, "spent": 0, "grows": None, "names": False, "show": 0}
-    characters = answer["result"]["engines"][2]["characters"]
+    characters, turns = (
+        answer["result"]["engines"][2][key] for key in ("characters", "expert")
+    )
     names = Counter(map(len, BOT_NAMES["en"]))
     bots = {str(length): many for length, many in names.items()}
     assert answer["result"]["engines"] == [
@@ -286,6 +289,7 @@ async def test_the_settings_show_the_engines_and_their_voices(
             # So it may also send a bill.
             "costs": True,
             "characters": characters,
+            "expert": turns,
             # Its forty names, each once, as it has no moods.
             "bots": dict.fromkeys(characters, bots),
             "budget": unlimited | {"engine": "tts.nobodys"},
@@ -297,6 +301,8 @@ async def test_the_settings_show_the_engines_and_their_voices(
         for feeling in ("sober", "lively", "party")
     )
     assert 4_000 < sober < lively < party
+    # Without a board, nobody wants to hear a dialogue.
+    assert turns == {}
     # Without its voice with moods, Piper names it, in a language that has one.
     speakers[ENGINE] = Speaker(["en_GB", "nl_NL"], {"en_GB": [("alan", "Alan")]})
     with Engine() as fake:
@@ -361,6 +367,15 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
     assert all(one.pop("size") for one in listed["packs"])
     kinds = [one.pop("origin")["kind"] for one in listed["packs"]]
     assert kinds == ["engine", "own"]
+    # Without sayings there are no dialogues either, but somebody can choose who answers.
+    host = listed["packs"][0].pop("expert")
+    assert (host["says"], host["voice"], host["talks"], host["all"]) == (
+        None,
+        None,
+        0,
+        0,
+    )
+    assert listed["packs"][1].pop("expert") is None
     assert listed == {
         "packs": [
             {"pack": PACK, "sounds": total, "recorded": True, "sentences": True}

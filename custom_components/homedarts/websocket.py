@@ -57,12 +57,13 @@ from .elevenlabs_make import (
 )
 from .engines import lacks_voices
 from .evening import Seat, key_of
+from .experts import Choice, talks
 from .films import async_films
 from .games_coordinator import AutodartsGamesCoordinator
 from .highlights import CLIP_RECORDED, signed
 from .household import CHANGES, USUAL
 from .moods import EXPRESSIVE, Feeling, Mood
-from .pack_files import Voice
+from .pack_files import Answers, Voice
 from .pack_recording import PACK_CHANGED
 from .plans import (
     MAX_DARTS,
@@ -76,7 +77,18 @@ from .plans import (
 )
 from .practice import PARTY_PLAYERS
 from .profiles import NAME_LENGTH, clean_name, valid_birthday
-from .sayings import CHEEK, CHILDREN, IDS, MOODS, NICE, OFF, PACE, SAYINGS
+from .sayings import (
+    CHEEK,
+    CHILDREN,
+    DIALOGUES,
+    IDS,
+    MOODS,
+    NICE,
+    OFF,
+    PACE,
+    SAYINGS,
+    Half,
+)
 from .shared_voices import (
     CHECKED,
     LICENCES,
@@ -115,7 +127,9 @@ from .voice_recorder import (
     async_own_sound,
     async_pack_samples,
     async_reason,
+    async_record_dialogues,
     async_record_voice,
+    async_second_voice,
     async_set_budget,
     async_stop_recording,
     async_voice_engines,
@@ -162,6 +176,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_invented_voices)
     websocket_api.async_register_command(hass, ws_keep_voice)
     websocket_api.async_register_command(hass, ws_record_voice)
+    websocket_api.async_register_command(hass, ws_second_voice)
     websocket_api.async_register_command(hass, ws_voice_names)
     websocket_api.async_register_command(hass, ws_voice_ahead)
     websocket_api.async_register_command(hass, ws_save_voice_ahead)
@@ -334,6 +349,8 @@ def ws_match_summary(
 PACK = vol.All(str, vol.Length(min=1, max=PACK_LENGTH))
 DIGEST = vol.All(str, vol.Length(min=64, max=64))
 LANGUAGE = vol.All(str, vol.Length(min=2, max=35))
+# So many characters as a page has shown for a recording.
+SEEN = vol.All(int, vol.Range(min=0))
 ADDRESS = vol.All(str, vol.Length(min=3, max=300))
 
 
@@ -891,11 +908,13 @@ async def ws_keep_voice(
         vol.Optional("along"): PACK,
         # Every name that the bot can have: with a new voice as well, of a pack only them.
         vol.Optional("bots", default=False): bool,
-        # The dialogues with the second voice that a pack lacks, and nothing else, for no more
-        # than so many characters, which the page has shown.
-        vol.Optional("second"): vol.All(int, vol.Range(min=0)),
+        # The dialogues that a pack lacks, and nothing else, for no more than so many
+        # characters, which the page has shown: of its own voice, and of the second one, of
+        # which a page that is still open from before an update knows nothing.
+        vol.Optional("second"): SEEN,
+        vol.Optional("expert"): SEEN,
         # The same number of the button for anything else: nobody pays more than that.
-        vol.Optional("characters"): vol.All(int, vol.Range(min=0)),
+        vol.Optional("characters"): SEEN,
     }
 )
 @websocket_api.require_admin
@@ -920,6 +939,12 @@ async def ws_record_voice(
                 bots=msg["bots"],
                 shown=msg.get("characters"),
             )
+        elif "second" in msg:
+            pack = msg.get("pack", "")
+            shown = {Half.HOST: msg["second"]}
+            if "expert" in msg:
+                shown[Half.EXPERT] = msg["expert"]
+            await async_record_dialogues(hass, pack, language, shown)
         else:
             pack = msg.get("pack", "")
             await async_complete_voice(
@@ -927,14 +952,40 @@ async def ws_record_voice(
                 pack,
                 language,
                 bots=msg["bots"],
-                second="second" in msg,
-                shown=msg.get("second", msg.get("characters")),
+                shown=msg.get("characters"),
             )
     except HomeAssistantError as err:
         reason = await async_reason(hass, err, language)
         connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)
         return
     connection.send_result(msg["id"], {"pack": pack})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/second_voice",
+        # The language of the user, for an error.
+        vol.Required("language"): LANGUAGE,
+        vol.Required("pack"): PACK,
+        vol.Required("says"): vol.All(str, vol.Coerce(Answers)),
+        # Without one, the voice that somebody has chosen before.
+        vol.Optional("voice"): {
+            **VOICE,
+            vol.Required("name"): vol.All(str, vol.Length(min=1, max=255)),
+        },
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_second_voice(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Choose who answers the host of a pack in the dialogues. Nobody says anything for
+    that."""
+    choice = Choice(msg["says"])
+    if voice := msg.get("voice"):
+        choice = Choice(msg["says"], _voice(voice), voice["name"], voice.get("model"))
+    await _answer(hass, connection, msg, async_second_voice(hass, msg["pack"], choice))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/films"})
@@ -1113,8 +1164,9 @@ def ws_sayings(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Every saying of the caller in a language, for the scoreboard that says them and
-    the list in its settings, and what the people at the board chose. While children play
-    along, it is only the nice ones, and how many more there are."""
+    the list in its settings, and what the people at the board chose, with what he talks about
+    with the expert and whether a voice of this home can. While children play along, it is only
+    the nice ones, and how many more there are."""
     board = _board(hass, msg["device_id"])
     if board is None:
         no_board(connection, msg)
@@ -1123,6 +1175,8 @@ def ws_sayings(
     settings = board.games.sayings
     every = [saying for some in SAYINGS[language].values() for saying in some]
     told = [one for one in every if one.cheek == NICE or not settings.nice]
+    both = [talk for some in DIALOGUES[language].values() for talk in some]
+    heard = [talk for talk in both if talk.cheek == NICE or not settings.nice]
     connection.send_result(
         msg["id"],
         {
@@ -1130,6 +1184,8 @@ def ws_sayings(
             "settings": settings.stored(),
             "nice": settings.nice,
             "more": len(every) - len(told),
+            "dialogues": [talk.told() for talk in heard],
+            "talks": bool(talks(hass)),
             # How many evenings he remembers, and the words for how long ago one was.
             "evenings": board.games.practice.sayings.past.evenings(dt_util.now()),
             "when": WORDS[language],
@@ -1574,6 +1630,8 @@ async def ws_greet_room(
         vol.Required("language"): LANGUAGE,
         vol.Required("pack"): PACK,
         vol.Required("budget"): ALLOWS,
+        # Of the engine of its second voice, which may be another one.
+        vol.Optional("expert", default=False): bool,
     }
 )
 @websocket_api.require_admin
@@ -1584,7 +1642,7 @@ async def ws_voice_budget(
     """Change what the engine of a pack may cost in a month, with all its voices, and what
     of it goes without a tap."""
     try:
-        await async_set_budget(hass, msg["pack"], **msg["budget"])
+        await async_set_budget(hass, msg["pack"], expert=msg["expert"], **msg["budget"])
     except HomeAssistantError as err:
         reason = await async_reason(hass, err, msg["language"])
         connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, reason)

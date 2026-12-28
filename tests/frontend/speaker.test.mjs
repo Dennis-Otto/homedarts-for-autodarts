@@ -876,6 +876,14 @@ const JOKES = [
   { id: "en_miss_02", moment: "miss", mood: "teasing", say: "Oh dear." },
   { id: "en_quiet_01", moment: "quiet", mood: "whisper", say: "Not a word." },
 ];
+const TALKS = [
+  {
+    id: "en_duo_next_01",
+    moment: "host_next",
+    cheek: "nice",
+    turns: [{ who: "host", mood: "happy", say: "One more?" }, { who: "expert", mood: "calm", say: "Two." }],
+  },
+];
 const joke = (id, say) => ({ id, visit: 1, seat: 1, type: "saying", dart: null, moment: say.split("_")[1], teases: false, say: { en: say } });
 const counted = (id, visit) => ({ id, visit, seat: 1, type: "visit", beds: ["T20", "T20", "T20"], scored: 180, points: 180, marks: null, bust: false });
 const told = (moments, more = {}) => x01(321, ["T20", "T20", "T20"], { visit_id: 1, match: 1, moments, ...more });
@@ -901,7 +909,7 @@ function atHome({ told = TOLD, sounds = VOICE, pack = {}, play = ({ voice }) => 
   };
   home.callWS = async (message) => {
     if (message.type === "homedarts/voice_pack") return { sounds, recorded: true, ...pack };
-    if (message.type === "homedarts/sayings") return { sayings: JOKES };
+    if (message.type === "homedarts/sayings") return { sayings: JOKES, dialogues: TALKS };
     if (message.type === "homedarts/set_sayings") return home.asked.push(message);
     if (!message.type.startsWith("homedarts/speaker")) throw { code: "unknown_command" };
     if (message.type === "homedarts/speaker_show") return home.shown.push(message);
@@ -1714,6 +1722,34 @@ test("a saying comes from the speaker right behind the call, with the crowd", as
   await shows(told([joke(5000300, "en_miss_02")], { visit_id: 3 }));
   await passes(t, 1500);
   assert.deepEqual([home.played.length, ban.hidden, said], [2, true, []]);
+  card.remove();
+});
+
+test("two talk from the speaker as well, and without a second voice the host answers himself, a bit deeper", async (t) => {
+  clock(t);
+  forgetBooks();
+  const talk = (id) => ({ ...joke(id, "en_duo_next_01"), moment: "host_next", instead: { seat: 1, teases: false, say: { en: "en_miss_02" } } });
+  const words = (second) => ({ ...VOICE, say_en_miss_02: ["/media/dear.mp3"], say_en_duo_next_01_1: ["/media/more.mp3"], ...second });
+  for (const [second, voice] of [
+    [{ expert_en_duo_next_01_2: ["/media/two.mp3"] }, [{ file: "/media/more.mp3", rest_after: 350 }, { file: "/media/two.mp3", rest_after: 350 }]],
+    [{ say_en_duo_next_01_2: ["/media/two.mp3"] }, [{ file: "/media/more.mp3", rest_after: 350 }, { file: "/media/two.mp3", rest_after: 350, deep: true }]],
+    [{}, [{ file: "/media/dear.mp3", rest_after: 350 }]],
+  ]) {
+    const home = atHome({ sounds: words(second), pack: { language: "en" } });
+    const { card, shows } = await tablet(home);
+    await shows(told([]));
+    await shows(told([talk(5000100)], { visit_id: 2 }));
+    await passes(t, 1500);
+    assert.deepEqual(home.played.map((sheet) => sheet.voice), [voice]);
+    card.remove();
+  }
+  // An engine that speaks live has one voice, so the host says it alone.
+  const home = atHome();
+  const { card, shows } = await tablet(home, { config: { caller_voice: null } });
+  await shows(told([]));
+  await shows(told([talk(5000200)], { visit_id: 2 }));
+  await passes(t, 1500);
+  assert.deepEqual(home.played.map((sheet) => sheet.voice.map(({ text }) => text)), [["Oh dear."]]);
   card.remove();
 });
 

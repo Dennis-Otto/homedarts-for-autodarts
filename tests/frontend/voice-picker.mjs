@@ -27,7 +27,7 @@ class FakeAudioContext {
     return { gain: {}, connect() {} };
   }
   createBufferSource() {
-    const source = { connect() {}, stop() {} };
+    const source = { connect() {}, stop() {}, playbackRate: {} };
     source.start = () => {
       heard.push(source.buffer.file);
       setImmediate(() => source.onended?.());
@@ -103,7 +103,7 @@ const PLAYERS = {
 };
 
 // The element as the form of Home Assistant shows it, with the answers of the integration.
-export async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLOUD], recording = null, components = [], refuse = {}, players = true, sounds = {}, off = false, empty = false, more = {} } = {}) {
+export async function picker({ data, admin = true, packs = PACKS, engines = [PIPER, CLOUD], recording = null, components = [], refuse = {}, players = true, sounds = {}, off = false, empty = false, more = {}, tag = VOICE_FIELD_ELEMENT, context } = {}) {
   const asked = [];
   const told = { tell: null, stopped: 0, packs, deleted: undefined, used: { dashboards: [], boards: [], automations: [], records: [] } };
   const answers = {
@@ -136,6 +136,10 @@ export async function picker({ data, admin = true, packs = PACKS, engines = [PIP
     connection: {
       subscribeMessage: async (callback, message) => {
         if (refuse.subscribe) throw new Error("unknown command");
+        if (message.type === "homedarts/voice_pack_changes") {
+          told.changed = (pack) => callback({ pack });
+          return () => (told.stopped += 1);
+        }
         assert.equal(message.type, "homedarts/voice_recording");
         told.tell = (state) => callback({ recording: state, ahead: null });
         told.ahead = (ahead, state = recording) => callback({ recording: state, ahead });
@@ -144,10 +148,11 @@ export async function picker({ data, admin = true, packs = PACKS, engines = [PIP
       },
     },
   };
-  const element = document.createElement(VOICE_FIELD_ELEMENT);
+  const element = document.createElement(tag);
   const values = [];
   document.body.addEventListener("value-changed", (event) => event.target === element && values.push(event.detail.value));
   Object.assign(element, { label: "Voice", helper: "Recorded calls", data });
+  if (context) element.context = context;
   element.hass = hass;
   document.body.append(element);
   await settle();

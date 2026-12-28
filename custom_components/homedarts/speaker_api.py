@@ -64,6 +64,8 @@ _VOICE = vol.All(
         vol.Exclusive("file", "part"): _ADDRESS,
         vol.Exclusive("text", "part"): vol.All(str, vol.Length(min=1, max=_TEXT)),
         vol.Optional("rest_after"): _MOMENT,
+        # The host answers himself, see mixing.py.
+        vol.Optional("deep"): bool,
         vol.Optional("volume"): _VOLUME,
         # By when the words that begin here have to be over, see BoardSpeaker.async_play.
         vol.Optional("by"): _MOMENT,

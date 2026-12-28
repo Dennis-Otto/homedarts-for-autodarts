@@ -6412,11 +6412,13 @@ def strategy_editor(browser: Browser) -> None:
     settings.locator("input[name=cheek][value=unfiltered]").check(force=True)
     settings.locator("[data-sure=no]").click()
     expect(settings.locator("input[name=cheek]:checked")).to_have_value("nice")
-    settings.locator("summary").click()
-    listed = settings.locator("li").count()
+    # Those that he says alone; the dialogues with the second commentator have a list of their own.
+    alone = settings.locator("#sayings")
+    alone.locator("summary").click()
+    listed = alone.locator("li").count()
     check(listed > 100, f"The list has {listed} sayings")
     # Only what may be said here stands there in words, and how much more there would be.
-    expect(settings.locator("details p")).to_have_text(re.compile("Cheeky, No filter$"))
+    expect(alone.locator("p")).to_have_text(re.compile("Cheeky, No filter$"))
     check(settings.locator("li small").count() == 0, "The list has more than nice ones")
     # The answer of the board draws all of it anew, also below a scroll of this step.
     drawn = settings.locator("fieldset").element_handle()
@@ -6664,6 +6666,7 @@ def better_voice(browser: Browser, playwright: Playwright) -> None:
     check(not errors, f"Console problems: {errors}")
     page.close()
     sayings_of_a_voice(browser, pack)
+    second_commentator(browser, pack)
     whole_sentences(browser, pack, entry)
 
 
@@ -6822,6 +6825,64 @@ def player_goes(page: Page, voice: Locator) -> None:
     expect(voice.locator('input[data-name="Robin"]')).to_have_count(0)
     check(voice.locator(".error").count() == 0, "The names show an error")
     voice.locator("[data-do=_names][data-act=toggle]").click()
+
+
+def second_commentator(browser: Browser, pack: str) -> None:
+    """Somebody chooses on the page "Sound & show" who answers the host. An engine that costs
+    nothing says the part of the expert by itself, and the browser plays a dialogue in both
+    voices."""
+    page, problems = open_view(
+        browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=PLAYED_SOUNDS
+    )
+    page.evaluate(SET_SAYINGS, {"often": "always"})
+    page.evaluate(
+        f"""(pack) => {{
+          const [card] = ({SCOREBOARD_CARDS})();
+          card.setConfig({{ ...card._ownConfig, caller: true, caller_voice: pack }});
+        }}""",
+        pack,
+    )
+    from_menu(page.locator("homedarts-scoreboard-card .sound-open")).click()
+    host = page.locator("homedarts-scoreboard-card .sound-host")
+    host.locator("[data-key='open second']").click()
+    second = host.locator("ha-form-homedarts_second")
+    # Until somebody chooses, he answers himself, as his engine has said that already.
+    answers = second.locator("[name=answer]")
+    expect(answers).to_have_count(3, timeout=15000)
+    engine = second.locator(".engine", has=page.locator("[data-do=_take]")).first
+    # The first voice that isn't his own is chosen already.
+    expect(engine.locator("option:checked")).to_contain_text("Semaine")
+    expect(engine).to_contain_text("This voice costs nothing")
+    engine.locator("[data-do=_take]").click()
+    expect(second.locator("[name=answer][value=voice]")).to_be_checked()
+    # He goes on answering himself until the second voice has its part of each dialogue.
+    expect(second).to_contain_text(
+        re.compile(r"You can hear (\d+) of \1 dialogues"), timeout=60000
+    )
+    expect(second).not_to_contain_text("still missing", timeout=150000)
+    small = host.evaluate(SMALL_OR_WIDE)
+    check(small == [], f"The second commentator: too small or too wide: {small[:5]}")
+    second.locator("[data-do=_talk]").click()
+    for half in ("say_en_duo", "expert_en_duo"):
+        page.wait_for_function(
+            "(half) => __sounds.some((url) => url.includes(half))",
+            arg=half,
+            timeout=15000,
+        )
+    lasts = page.evaluate(SECONDS_OF, "expert_en_duo")
+    page.wait_for_function(
+        """(lasts) => lasts.some((one) => __played.some((played) => Math.abs(played - one) < 0.01))""",
+        arg=lasts,
+        timeout=15000,
+    )
+    check(
+        second.locator(".error").count() == 0, "The second commentator shows an error"
+    )
+    host.locator("[data-key=close]").click()
+    page.evaluate(SET_SAYINGS, {"often": "off"})
+    errors = page_errors(page, problems)
+    check(not errors, f"Console problems: {errors}")
+    page.close()
 
 
 def whole_sentences(browser: Browser, pack: str, entry: str) -> None:

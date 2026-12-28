@@ -511,6 +511,26 @@ test("the pause between two parts is that of the marks between them", async () =
   callerVoice.rest = 0;
 });
 
+test("a part that is spoken deeper is slower, and the next one waits for it", async () => {
+  const started = [];
+  const sources = [];
+  const context = {
+    currentTime: 0,
+    createGain: () => ({ gain: {}, connect() {} }),
+    createBufferSource: () => {
+      const source = { playbackRate: { value: 1 }, connect() {}, start: (at) => started.push(Math.round(at * 100) / 100), stop() {} };
+      sources.push(source);
+      return source;
+    },
+  };
+  callerVoice.rest = 0;
+  const sound = { buffer: {}, from: 0, length: 0.88, loud: 0, gain: 1, pause: 0.3 };
+  playSounds([sound, { ...sound, deep: true }, sound], context, true);
+  assert.deepEqual([started, sources.map(({ playbackRate }) => playbackRate.value)], [[0, 1.18, 2.48], [1, 0.88, 1]]);
+  callerVoice.playing.stop();
+  callerVoice.rest = 0;
+});
+
 test("the parts of a call follow each other like the words of a sentence", async () => {
   const played = [];
   const context = {

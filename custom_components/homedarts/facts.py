@@ -1424,16 +1424,19 @@ class Teller(Moments):
             short=match.bot_up,
             others=self._in_the_room(now),
         )
-        told = host.speak(sayings, moment, stage, visit, evening, self._wanted())
+        wanted = self._wanted()
+        told = host.speak(sayings, moment, stage, visit, evening, wanted)
         if told and memory and memory.what in host.asked_for(told["say"].values()):
             told["memory"] = [memory.what, memory.much]
             # What he says without it, for a voice that was recorded before he remembered.
-            plain = replace(step, memories=())
+            plain = replace(step, memories=(), alone=True)
             if other := self._host(moment, plain, visit, now, chances, evening):
                 told["instead"] = {
                     key: value for key, value in other.items() if key != "moment"
                 }
-        return told
+        if told is None or step.alone:
+            return told
+        return host.with_expert(sayings, told, stage, visit, evening, wanted)
 
     def _remembers(
         self, moment: str, evening: Evening, now: datetime
@@ -1617,6 +1620,8 @@ class Teller(Moments):
         )
         if not told and not walks and not wishes:
             return False
+        if told and walks:
+            told = host.alone(told)
         # Whose nickname is called as well: a page that speaks by itself knows only those of
         # the scoreboard, which may go further. Not where the name alone is the point.
         nicks = {seat.place + 1 for seat in match.seats_called if seat.nick}
@@ -1667,8 +1672,18 @@ class Teller(Moments):
         said = _speaks(facts) or any(one["speaks"] for one in best)
         if ended.visit == self._hushed or (said and now - ended.at < host.APART):
             return []
-        told = self._host(host.BREAK, Step(true=true), ended.visit, now, host.BREAKS)
+        step = Step(true=true, alone=self._was_brief(ended.at))
+        told = self._host(host.BREAK, step, ended.visit, now, host.BREAKS)
         return [Fact("saying", told, whole=True)] if told else []
+
+    def _was_brief(self, ended: datetime) -> bool:
+        """Whether the leg that has ended then took hardly any time."""
+        match = self._match
+        # A leg of an update long ago may not know when it ended.
+        before = [leg.get("ended") for leg in match.legs[1:2]]
+        times = map(parse_moment, [match.match_started, *before])
+        begun = max(filter(None, times), default=ended - host.BRIEFLY)
+        return ended - begun < host.BRIEFLY
 
     def _rests(self) -> bool:
         """Whether nobody plays, as after a match or once an evening was ended, where the
@@ -1824,7 +1839,7 @@ class Teller(Moments):
         self.spoken = now + timedelta(
             seconds=host.takes(host.either(told)) + host.BREATH
         )
-        if moment == host.CEREMONY and told["teases"]:
+        if moment == host.CEREMONY and told["teases"] and "places" in told:
             match.evening.roasted.append(told["places"]["name"])
         if moment == host.BYE:
             evening.good_night = now

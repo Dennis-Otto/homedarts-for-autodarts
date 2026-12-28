@@ -4,6 +4,8 @@ import io
 import math
 import wave
 from array import array
+from dataclasses import replace
+from itertools import pairwise
 
 import pytest
 
@@ -185,6 +187,18 @@ def test_a_word_may_be_whispered():
     mix = mixed([Voice(tone(400, 0.5), 100, 0.6), Voice(tone(400, 0.5))], [])
     assert level(mix.samples, 0, 400) == pytest.approx(0.3, abs=0.01)
     assert level(mix.samples, 500, 900) == pytest.approx(0.5, abs=0.01)
+
+
+def test_a_host_who_answers_himself_speaks_slower_and_deeper():
+    host = Voice(tone(440), 350)
+    mix = mixed([host, replace(host, deep=True)], [])
+    assert mix.said == [440, 1290]
+    asked, answered = mix.samples[: len(host.samples)], mix.samples[-22_050:]
+    assert level(answered, 0, 500) == pytest.approx(0.5, abs=0.01)
+    # As many waves in more time.
+    waves = [sum(a < 0 <= b for a, b in pairwise(one)) for one in (asked, answered)]
+    assert waves[0] == pytest.approx(waves[1], abs=1)
+    assert mixed([Voice(silence(0), deep=True)], []).length == 0
 
 
 def test_a_sound_that_lasts_has_faded_out_by_then():

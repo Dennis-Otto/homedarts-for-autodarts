@@ -240,6 +240,16 @@ async def test_a_victory_is_one_file_with_a_whisper_before_it(hass, world):
     assert answer["length"] - answer["spoken"] == 1000
 
 
+async def test_a_host_who_answers_himself_needs_more_time_for_it(hass, world):
+    choose(world, world.add("kitchen", ANNOUNCES))
+    listens(world)
+    part = {"file": f"{PACK}/180.wav", "rest_after": 100}
+    answer = await world.board.async_play(
+        [part, {**part, "deep": True}], [], start_by=3000, language="en"
+    )
+    assert answer["said"] == [400, 955]
+
+
 async def test_what_is_missing_is_left_out_and_the_rest_is_played(hass, world):
     choose(world, world.add("kitchen", PLAYS))
     listens(world)

@@ -89,6 +89,8 @@ const THUMB = 10_000;
 const ASIDES = ["saying", "opening"];
 // The sounds of what the host says, in any language.
 const HOSTED = /^say_[a-z]+_host_/;
+// And whether he talks to somebody: to a second voice, or to himself.
+const ANSWERED = [["voice", /^expert_/], ["host", /^say_[a-z]+_duo_/]];
 // How long "Tap for sound" stays large, in milliseconds; the button says it from then on.
 const TAP_HINT = 12_000;
 const BETTER_VOICE = ["scoreboard.html#a-better-voice", "de/scoreboard.html#eine-bessere-stimme"];
@@ -159,8 +161,9 @@ export class CardCaller {
     this.tip = new CallerTip(card);
     this.rules = new HouseRuleVoice(this);
     this.birthdays = new BirthdayVoice(this);
-    // Whether the pack has the words of the host.
+    // Whether the pack has the words of the host, and who answers him in it.
     this.hosts = false;
+    this.answers = null;
     // The match and the leg whose sounds are on their way, the leg that has had its music, as it comes once in
     // each, whether this card has some playing, and the match that is celebrated.
     this.needs = null;
@@ -513,7 +516,9 @@ export class CardCaller {
     }
     if (this.pack !== pack) return;
     Object.assign(this, { voice, gone });
-    this.hosts = Boolean(voice) && [...voice.sounds.keys()].some((key) => HOSTED.test(key));
+    const sounds = [...(voice?.sounds.keys() ?? [])];
+    this.hosts = sounds.some((key) => HOSTED.test(key));
+    this.answers = ANSWERED.find(([, kind]) => sounds.some((key) => kind.test(key)))?.[0] ?? null;
     this.lacks = !voice;
     this.coming = null;
     this.ahead();
@@ -862,7 +867,8 @@ export class CardCaller {
     const { voice } = this;
     const has = (key) => voice.sounds.has(key);
     const sounds = voice && plays ? sayingSounds(saying, who, has) : [];
-    const whole = sounds.every(({ sound }) => has(sound));
+    // The browser has one voice, and two talk here: it says what the host says without the expert.
+    const whole = sounds.every(({ sound }) => has(sound)) && !(saying.turns && !sounds.length);
     // A sentence in one go needs none of the sounds, also where the voice lacks one of them.
     const parts = whole && !take ? sounds.map(({ sound, ...rest }) => ({ url: soundUrl(voice.sounds.get(sound)), ...rest })) : [];
     return { saying, spoken: Boolean(take) || whole, plan: take ? [{ url: take }] : parts, words: sayingWords(saying, who), even: voice?.recorded };
@@ -937,7 +943,7 @@ export class CardCaller {
   async take({ say, who, fact, whole }, place, which = {}) {
     if (!this.voice?.names || !whole) return null;
     const saying = await this.sentence(say).catch(() => null);
-    return saying && sayingSounds(saying, who, () => false).length > 1 ? this.asks(fact, place, which) : null;
+    return saying && !saying.turns && sayingSounds(saying, who, () => false).length > 1 ? this.asks(fact, place, which) : null;
   }
 
   // The address of a saying in one go in the voice of the pack, or of `which` part of it: the congratulation for a `wish`,

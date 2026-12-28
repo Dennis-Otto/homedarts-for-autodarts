@@ -345,7 +345,7 @@ test("everybody chooses for good, unless an administrator keeps that", async () 
   document.body.innerHTML = "";
 
   const friend = await board({ admin: false });
-  assert.doesNotMatch(friend.words().replace(/Speakers.*/, ""), /🔒|Only an administrator/);
+  assert.doesNotMatch(friend.words().replace(/Second commentator.*?🔒|Speakers.*/g, ""), /🔒|Only an administrator/);
   assert.equal(friend.key("everybody"), undefined);
   await friend.tap("open look");
   await friend.tap("back");
@@ -612,6 +612,36 @@ test("the voice and the sayings are the fields of the editors", async () => {
   await quiet.pick("call_sayings");
   assert.deepEqual([quiet.asked.at(-1).options, quiet.words()], [{ call_sayings: true }, ""]);
   assert.equal(typeof pick, "function");
+});
+
+test("the second commentator is that of the voice, and for administrators alone", async () => {
+  const { card, tap, part, words } = await board({ config: { caller: true, caller_voice: "ben" } });
+  assert.match(words(), /Second commentator Dialogues between the legs ›/);
+  await tap("open second");
+  const field = part(".own").firstElementChild;
+  assert.deepEqual([field.localName, field.data, field._device], ["ha-form-homedarts_second", "ben", DEVICE]);
+  assert.doesNotMatch(words(), /The sayings are off/);
+  await tap("back");
+  // Once this screen knows the voice, the row says who answers.
+  for (const [answers, says] of [["voice", "A second voice"], ["host", "The host himself"], [null, "Dialogues between the legs"]]) {
+    Object.assign(card._caller, { voice: { sounds: new Map(), recorded: true }, answers });
+    card.hass = { ...card._hass };
+    await settle();
+    assert.match(words(), new RegExp(`Second commentator ${says} ›`));
+  }
+  document.body.innerHTML = "";
+  // Whoever says nothing besides the numbers talks to nobody.
+  for (const how of [{ config: { call_sayings: false } }, { household: { ...USUAL, sayings: { ...SAYINGS, often: "off" } } }, { household: null }]) {
+    const quiet = await board(how);
+    await quiet.tap("open second");
+    assert.match(quiet.words(), /The sayings are off/);
+    document.body.innerHTML = "";
+  }
+  const friend = await board({ admin: false });
+  assert.match(friend.words(), /Second commentator Dialogues between the legs 🔒/);
+  assert.equal(friend.key("open second").disabled, true);
+  friend.sheet.open("second");
+  assert.equal(friend.sheet.page, "home");
 });
 
 test("an older integration tells nothing of the household", async () => {

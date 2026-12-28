@@ -176,7 +176,7 @@ class Names:
         """The names in their turn with the calls of a pack: every name once, then what a
         game needs most, and only then the other tones, without which a name is heard as
         well. Those that wait come before the sayings, which nobody misses, and the dialogues,
-        which nobody hears yet, behind everything."""
+        which take the place of one of those, behind everything."""
         first = self.first.says
         soon = [call for key, call in first.items() if key not in self.wait]
         later = [call for key, call in first.items() if key in self.wait]

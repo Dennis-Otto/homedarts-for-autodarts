@@ -7,7 +7,7 @@
 import { escapeHtml } from "./texts.js";
 
 // For whoever has no idea yet. Each has a description, in the language of the caller.
-const IDEAS = ["host", "expert", "stadium", "referee", "landlord", "tales", "robot"];
+export const IDEAS = ["host", "expert", "stadium", "referee", "landlord", "tales", "robot"];
 // How many letters a description has at ElevenLabs, where nobody has asked it yet.
 const MOST_WORDS = 1000;
 // Something that ElevenLabs can read: a sign that nobody sees would cost as much as a voice.
@@ -17,6 +17,8 @@ export const inventVoice = (Base) =>
   class extends Base {
     // How the voice should be, and what it will be called.
     _filled = { ...this._filled, words: "", called: "" };
+    // The ideas, the best one for what the voice is to say first.
+    _ideasHere = IDEAS;
     // The three proposals of an engine.
     _three = null;
     // The engine whose price stands on the button, and that price.
@@ -164,7 +166,7 @@ export const inventVoice = (Base) =>
     // -- the picture -------------------------------------------------------------
 
     _ideas() {
-      const ideas = IDEAS.map((idea) => this._button("_idea", `voice_make_idea_${idea}`, `idea ${idea}`, { idea }));
+      const ideas = this._ideasHere.map((idea) => this._button("_idea", `voice_make_idea_${idea}`, `idea ${idea}`, { idea }));
       return `<fieldset class="feeling"><legend>${escapeHtml(this._t("voice_make_ideas"))}</legend><div class="chips">${ideas.join("")}</div></fieldset>`;
     }
 

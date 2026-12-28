@@ -93,6 +93,7 @@ function home(sheet) {
   const rows =
     row("🎙️", "voice", sheet.t("caller_voice"), sheet.voiceName()) +
     row("💬", "sayings", sheet.t("caller_sayings"), sheet.sayingsWords()) +
+    row("👥", "second", sheet.t("second_voice"), sheet.secondWords(), admin) +
     (sheet.rules.board ? row("📜", "rules", sheet.t("rules"), sheet.rules.summary()) : "") +
     row("✨", "effects", sheet.t("sound_effects"), sheet.momentsWords()) +
     row("🎨", "look", sheet.t("skin"), sheet.lookName()) +
@@ -218,10 +219,14 @@ function look(sheet) {
 // off. The speakers are the board's as well.
 const sayings = (sheet) => (sheet.lasting().call_sayings === false ? `<section>${switches(sheet, ["call_sayings"], { call_sayings: false })}</section>` : "");
 
+// The second commentator is that of the voice, wherever that is chosen.
+const second = (sheet) => `<p class="words">${sheet.t("second_hint")}</p>${sheet.terse ? `<p class="note">${sheet.t("second_off")}</p>` : ""}`;
+
 export const SOUND_PAGES = {
   home: { title: "sound_open", draw: home },
   voice: { title: "caller_voice", draw: where },
   sayings: { title: "caller_sayings", draw: sayings },
+  second: { title: "second_voice", draw: second },
   rules: { title: "rules", draw: (sheet) => sheet.rules.html() },
   effects: { title: "sound_effects", draw: effects },
   look: { title: "skin", draw: look, wide: true },

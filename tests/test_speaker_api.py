@@ -404,6 +404,7 @@ async def test_the_test_of_a_speaker_tells_when_it_beeps(hass, world, page):
         {"voice": [{"file": "/a", "text": "b"}]},
         {"voice": [{"text": "b" * 301}]},
         {"voice": [{"text": "b", "volume": 2}]},
+        {"voice": [{"text": "b", "deep": 1}]},
         {"sounds": [{"volume": 1}]},
         {"sounds": [{"file": "/a", "volume": 2}]},
         {"sounds": [{"file": "/a", "lasts": -1}]},

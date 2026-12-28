@@ -2999,8 +2999,8 @@ def own_voice(page: Page) -> None:
     page.set_viewport_size(size)
 
 
-def sound_and_show(page: Page) -> None:
-    """The page of everything that one hears and sees, as the phone at the board has it."""
+def on_the_phone(page: Page) -> tuple[Page, Locator]:
+    """A phone at the board with the page of everything that one hears and sees."""
     phone = page.context.new_page()
     phone.set_viewport_size({"width": 412, "height": 915})
     phone.goto(f"{HA}/homedarts-auto/scoreboard")
@@ -3009,6 +3009,70 @@ def sound_and_show(page: Page) -> None:
     sheet = phone.locator(f"{SCOREBOARD} .sound-host")
     sheet.locator("h2").first.wait_for(timeout=15000)
     rest_pointer(phone)
+    return phone, sheet
+
+
+# A voice of ElevenLabs with its second commentator, as Home Assistant tells of them: the
+# client of ElevenLabs can't come into a demo whose clock stands still. The dialogues cost as
+# much as in the table of docs/scoreboard.md.
+ANSWERED_BY = {
+    "en": (5_314, 3_627, "Dry expert"),
+    "de": (5_639, 3_796, "Trockener Experte"),
+}
+SPOKEN_BY_TWO = """
+async ([language, ours, theirs, name]) => {
+  const { hass } = document.querySelector('home-assistant');
+  const { device_id } = Object.values(hass.entities).find(
+    ({ platform, translation_key: key }) => platform === 'homedarts' && key === 'practice_game'
+  );
+  const asked = { type: 'homedarts/sayings', device_id, language };
+  const { dialogues } = await hass.callWS(asked);
+  const turns = (who) =>
+    dialogues.flatMap((talk) => talk.turns).filter((turn) => turn.who === who).length;
+  const voice = (one) => ({ engine: 'tts.elevenlabs', language, voice: one });
+  const budget = { engine: 'tts.elevenlabs', limit: 40000, spent: 12400, grows: false };
+  const pack = {
+    pack: `Brian ${language}`, sounds: 1290, size: 41000000, recorded: true, missing: 0, own: 0,
+    budget, second: { sounds: turns('host'), characters: ours },
+    expert: {
+      says: 'voice', language, host: voice('brian'), voice: { ...voice('dry'), name },
+      talks: 0, all: dialogues.length, missing: { sounds: turns('expert'), characters: theirs },
+      sure: true, budget, refused: null, until: null,
+    },
+  };
+  const answers = {
+    'homedarts/voice_packs': { packs: [pack], deleted: [], checked: [] },
+    'homedarts/voice_engines': { engines: [] },
+  };
+  const { connection } = hass;
+  const send = connection.sendMessagePromise.bind(connection);
+  connection.sendMessagePromise = (message) =>
+    message.type in answers ? Promise.resolve(answers[message.type]) : send(message);
+  return pack.pack;
+}
+"""
+
+
+def second_commentator(page: Page) -> None:
+    """Who answers the host of a voice, and what the two cost before anybody pays."""
+    phone, sheet = on_the_phone(page)
+    pack = phone.evaluate(SPOKEN_BY_TWO, [LANGUAGE, *ANSWERED_BY[LANGUAGE]])
+    speaks = (
+        "(card, pack) => card.setConfig({ ...card._ownConfig, caller_voice: pack })"
+    )
+    phone.locator(SCOREBOARD).evaluate(speaks, pack)
+    sheet.locator("[data-key='open second']").click()
+    phone.set_viewport_size({"width": 412, "height": 715})
+    record = sheet.locator("[data-do=_recordTalks]")
+    record.wait_for(timeout=15000)
+    rest_pointer(phone)
+    page_shot(phone, "second-commentator", record)
+    phone.close()
+
+
+def sound_and_show(page: Page) -> None:
+    """The page of everything that one hears and sees, as the phone at the board has it."""
+    phone, sheet = on_the_phone(page)
     # From the caller of this screen down to who may change all of it.
     ends = (sheet.locator("section").first, sheet.locator("section").last)
     page_shot(phone, "sound-and-show", *ends)
@@ -4871,6 +4935,7 @@ def cards(browser: Browser) -> None:
             caller_voice(page)
             caller_speakers(page)
             own_voice(page)
+            second_commentator(page)
             sound_and_show(page)
             config_flow(page)
             device_page(page)

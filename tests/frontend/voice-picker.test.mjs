@@ -903,54 +903,23 @@ test("all names of the bot come with a tap, which says what they count", async (
   assert.deepEqual(asked.filter(({ type }) => type === record.type).at(-1), { ...record, pack: "Anna en" });
 });
 
-test("the dialogues with the second voice come with a tap of their own, which says what they count", async () => {
+test("what the dialogues still cost stands on the page of the second commentator, and here that it does", async () => {
   const budget = { engine: "tts.eleven", limit: 9000, spent: 100, grows: true, names: true, show: 0, missing: 0 };
-  const brian = { pack: "Brian en", sounds: 300, recorded: true, missing: 0, own: 0, budget, until: null, second: { sounds: 212, characters: 4803 } };
-  const anna = { ...brian, pack: "Anna en", until: "2026-12-31", budget: { ...budget, limit: null } };
-  const whole = { ...brian, pack: "Carl en", second: null };
-  const { element, press, asked, told } = await picker({ packs: [brian, anna, whole] });
-  const taps = () => $$(element, "[data-second]").map((one) => one.textContent);
-  assert.deepEqual(taps(), ["Record the dialogues: 212 calls (4,803 characters)", "Record the dialogues: 212 calls (4,803 characters)"]);
-  // Nobody pays for something without a word that it is for later, and how long it can be had.
-  const text = () => element.shadowRoot.textContent.replace(/\s+/g, " ");
-  assert.equal(text().match(/You don't hear dialogues of two commentators yet/g).length, 2);
-  assert.equal(text().match(/This voice can record them only until December 31, 2026/g).length, 1);
-  $$(element, "[data-second]")[0].click();
-  await settle();
-  // With the number that it has said: nobody pays more than that.
-  const record = { type: "homedarts/record_voice", language: "en", second: 4803 };
-  assert.deepEqual(asked.filter(({ type }) => type === record.type), [{ ...record, pack: "Brian en" }]);
-  told.tell({ pack: "Brian en", done: 1, total: 212, state: "recording", error: null });
-  await settle();
-  assert.deepEqual(taps(), []);
-  told.tell({ pack: "Brian en", done: 212, total: 212, state: "done", error: null });
-  await settle();
-  // Without a limit, somebody sets one first, and then the same comes.
-  $$(element, "[data-second]")[1].click();
-  await settle();
-  assert.equal(asked.filter(({ type }) => type === record.type).length, 1);
-  await change(allow(element, "limit"), "6000");
-  change(allow(element, "grows", "no"), true);
-  await press("Save limit and record");
-  assert.deepEqual(asked.filter(({ type }) => type === record.type).at(-1), { ...record, pack: "Anna en" });
-});
-
-test("a dialogue that has become dearer says so, and how much of it this month still has room for", async () => {
-  const budget = { engine: "tts.eleven", limit: 9000, spent: 5000, grows: true, names: true, show: 0, missing: 0 };
-  const brian = { pack: "Brian en", sounds: 300, recorded: true, missing: 0, own: 0, budget, until: null, second: { sounds: 212, characters: 4803 } };
-  const refuse = {};
-  const { element, asked, told } = await picker({ packs: [brian], refuse });
-  const text = () => element.shadowRoot.textContent.replace(/\s+/g, " ");
-  assert.match(text(), /4,000 characters of the dialogues still fit into this month/);
-  // Another board wants bolder ones by now, and this page hasn't heard of it.
-  told.packs = [{ ...brian, budget: { ...budget, spent: 0 }, second: { sounds: 320, characters: 7181 } }];
-  refuse["homedarts/record_voice"] = { message: "By now it would be 7181 characters instead of 4803." };
-  $(element, "[data-second]").click();
-  await settle();
-  assert.equal(asked.find(({ type }) => type === "homedarts/record_voice").second, 4803);
-  assert.match($(element, ".error").textContent, /instead of 4803/);
-  assert.equal($(element, "[data-second]").textContent, "Record the dialogues: 320 calls (7,181 characters)");
-  assert.doesNotMatch(text(), /still fit into this month/);
+  const of = { sounds: 300, recorded: true, missing: 0, own: 0, budget, until: null, second: null, expert: { missing: null } };
+  const packs = [
+    { pack: "Host", ...of, second: { sounds: 212, characters: 4803 } },
+    { pack: "Expert", ...of, expert: { missing: { sounds: 100, characters: 3595 } } },
+    { pack: "Whole", ...of },
+    // They come by themselves.
+    { pack: "Free", ...of, budget: null, second: { sounds: 212, characters: null }, expert: { missing: { sounds: 100, characters: null } } },
+    { pack: "Shared", ...of, recorded: false, expert: null },
+  ];
+  const { element } = await picker({ packs });
+  const says = rows(element).slice(1).map(([, hint]) => /What is missing for dialogues with a second commentator stands on the scoreboard/.test(hint));
+  assert.deepEqual(says, [true, true, false, false, false]);
+  // Whoever goes back to a free plan hears of it as well.
+  const { element: later } = await picker({ packs: packs.slice(0, 3).map((pack) => ({ ...pack, borrowed: true })) });
+  assert.equal(later.shadowRoot.textContent.match(/record what is still missing first/gi)?.length, 2);
 });
 
 test("what a voice lacks is asked anew when a board wants bolder sayings", async () => {
@@ -1535,14 +1504,13 @@ test("a pack of a voice without a price says that its numbers are only the least
     { pack: "Known", ...of, budget: { ...budget, sure: true } },
     { pack: "Unknown", ...of, budget: unsure },
     { pack: "Bot", ...of, missing: 0, bots: { names: 3, characters: 90 }, budget: unsure },
-    { pack: "Dialogues", ...of, missing: 0, second: { sounds: 212, characters: 4803 }, budget: unsure },
     // Nothing more is to be said, or nothing more comes.
     { pack: "Complete", ...of, missing: 0, bots: { names: 0, characters: 0 }, budget: unsure },
     { pack: "Gone", ...of, voice_refused: "gone", budget: unsure },
   ];
   const { element } = await picker({ packs });
   const says = $$(element, ".voice small").slice(1).map(({ textContent }) => /hasn't said yet what this voice costs, so it may count more/.test(textContent));
-  assert.deepEqual(says, [false, true, true, true, false, false]);
+  assert.deepEqual(says, [false, true, true, false, false]);
 });
 
 test("a pack whose voice is gone says so, stays, and asks once more with a tap", async () => {

@@ -20,13 +20,14 @@ from custom_components.homedarts.evening import Seat, Share
 from custom_components.homedarts.facts import CALLED
 from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.memory import MEMORIES
-from custom_components.homedarts.pack_recording import _cheek
+from custom_components.homedarts.pack_recording import cheek_of
 from custom_components.homedarts.sayings import (
     ALWAYS,
     BEHIND,
     CHEEK,
     CHEEKY,
     CHILDREN,
+    EVERY,
     FOLDER,
     HEARD,
     HOST,
@@ -41,6 +42,7 @@ from custom_components.homedarts.sayings import (
     RARELY,
     SAYINGS,
     SOMETIMES,
+    TALKS,
     UNFILTERED,
     Settings,
     Tale,
@@ -133,7 +135,8 @@ def test_the_words_of_a_language_can_be_said(language):
 
 
 def test_no_identifier_is_given_twice():
-    assert len(IDS) == sum(len(some) for some in WORDS.values())
+    assert len(EVERY) == sum(len(some) for some in WORDS.values())
+    assert EVERY.keys() | TALKS.keys() == IDS and not EVERY.keys() & TALKS.keys()
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
@@ -1830,19 +1833,19 @@ async def test_a_board_that_comes_later_knows_what_nobody_wants_to_hear(
 
 
 async def test_a_pack_has_the_sayings_that_some_board_wants(hass, aioclient_mock):
-    assert _cheek(hass) is None
+    assert cheek_of(hass) is None
     here = (await setup_local(hass, aioclient_mock)).runtime_data.local
     there = (await setup_manual(hass)).runtime_data.local
-    assert _cheek(hass) == NICE
+    assert cheek_of(hass) == NICE
     await here.async_set_sayings(cheek=UNFILTERED)
-    assert _cheek(hass) == UNFILTERED
+    assert cheek_of(hass) == UNFILTERED
     await here.async_set_sayings(children=True)
-    assert _cheek(hass) == NICE
+    assert cheek_of(hass) == NICE
     await there.async_set_sayings(cheek=CHEEKY)
-    assert _cheek(hass) == CHEEKY
+    assert cheek_of(hass) == CHEEKY
     for one in (here, there):
         await one.async_set_sayings(often=OFF)
-    assert _cheek(hass) is None
+    assert cheek_of(hass) is None
 
 
 async def test_a_thumb_takes_the_saying_from_every_screen(hass, aioclient_mock):
