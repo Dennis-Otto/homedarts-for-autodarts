@@ -7,9 +7,12 @@ from typing import Any
 import pytest
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
+from custom_components.homedarts.facts import Teller
 from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.report import WeeklyReport
+from custom_components.homedarts.sayings import ALWAYS
 from custom_components.homedarts.training import EVERY_DART, ONLY_GAMES
 
 from .local_helpers import (
@@ -18,6 +21,7 @@ from .local_helpers import (
     S20,
     T20,
     board,
+    dart,
     entity_id,
     record,
     setup_local,
@@ -26,7 +30,12 @@ from .local_helpers import (
 )
 from .test_games import D20, NOW, Reports, kinds, play, remaining, takeout
 
+# Everywhere else, he keeps quiet, see conftest.py.
+DUE = Teller.due
 FREE = (T20, T20, S20)
+S1 = ("S1", 1, 1)
+# A game of Cricket alone, closed in seven visits.
+CLOSED = [[(f"S{number}", number, 1)] * 3 for number in range(15, 21)] + [[BULL] * 2]
 
 
 class Week(Reports):
@@ -206,26 +215,228 @@ def test_a_dart_after_a_training_game_starts_it_no_second_time():
     assert not games.practice.drills["bobs_27"].finished
 
 
-def test_a_session_that_somebody_starts_counts_every_dart_until_it_ends():
+def test_no_session_lets_other_darts_count():
+    """An automation can start one every evening, and nobody would notice."""
     games = only_games()
     games.changed([games.training.start(NOW)], NOW)
     thrown(games, *FREE)
-    assert counted(games) == {
-        **NOTHING,
-        "session": 3,
-        "heatmap": 3,
-        "recent": 1,
-        "today": 3,
-        "streak": 1,
-        "highest": 140,
-        "week": (3, 1, 140),
-    }
-    games.changed([games.training.end("manual", NOW)], NOW)
-    thrown(games, *FREE)
-    assert counted(games)["session"] is None and counted(games)["today"] == 3
     games.changed(games.training.new_session(NOW), NOW)
     thrown(games, *FREE)
-    assert counted(games)["session"] == 3 and counted(games)["today"] == 6
+    assert counted(games) == {**NOTHING, "session": 0}
+    # The darts of a game go into it.
+    games.start_game(501, names=["Alex"])
+    thrown(games, *FREE)
+    assert counted(games)["session"] == counted(games)["today"] == 3
+
+
+@pytest.mark.parametrize(
+    ("game", "wins"),
+    [
+        (101, [(T20,), (S1, D20)]),
+        ("cricket", CLOSED),
+        ("count_up", [FREE] * 8),
+    ],
+    ids=["X01", "Cricket", "party"],
+)
+def test_alone_the_next_leg_waits_for_a_tap(game, wins):
+    """Nobody else ends the game of one player, so the darts after it would be its next
+    leg for good."""
+    every, only = only_games(counts=EVERY_DART), only_games()
+    for games in (every, only):
+        games.start_game(game, names=["Alex"])
+        for visit in wins:
+            assert games.practice.waits_for is None
+            thrown(games, *visit)
+        assert games.practice.legs_total == 1
+    before = counted(only)
+    assert every.practice.waits_for is None and only.practice.waits_for == "go_on"
+    events = [thrown(games, *FREE) for games in (every, only)]
+    assert [details["name"] for kind, details, _ in events[1]] == [None] * 5
+    assert counted(every)["today"] == before["today"] + 3
+    assert counted(only) == before
+    assert not only.practice.snapshot()["visit"]
+    # One tap, and the leg goes on from its start.
+    assert only.next_player(NOW) == []
+    assert only.practice.waits_for is None
+    thrown(only, *FREE)
+    assert counted(only)["today"] == before["today"] + 3
+    assert only.practice.stored()["players"] == every.practice.stored()["players"]
+
+
+def alone() -> BoardGames:
+    """Alex has won a leg alone, and the darts are pulled."""
+    games = only_games()
+    games.start_game(501, names=["Alex"], start_scores=[40])
+    thrown(games, D20)
+    assert games.practice.waits_for == "go_on"
+    return games
+
+
+def test_every_way_to_start_begins_the_next_leg_as_well():
+    for start in (
+        lambda games: games.practice.new_leg(),
+        lambda games: games.practice.new_match(),
+        lambda games: games.start_game(501, names=["Alex"]),
+        lambda games: setattr(games.training, "counts", EVERY_DART),
+    ):
+        games = alone()
+        start(games)
+        assert games.practice.waits_for is None
+        thrown(games, S20)
+        assert counted(games)["today"] == 2
+
+
+def test_the_leg_won_alone_can_be_taken_back():
+    games = alone()
+    thrown(games, *FREE)
+    games.undo_visit(NOW)
+    assert remaining(games) == [0] and games.practice.waits_for is None
+    # It was another double, and the leg goes on.
+    play(games, board())
+    games.correct_dart(1, dart("D10"))
+    play(games, board())
+    games.manual.end_visit()
+    play(games, board())
+    assert remaining(games) == [20]
+    thrown(games, S1)
+    assert remaining(games) == [19] and counted(games)["today"] == 2
+
+
+def test_a_leg_won_alone_waits_after_a_restart_too():
+    games = restarted(alone())
+    play(games, board())
+    assert games.practice.waits_for == "go_on"
+    thrown(games, *FREE)
+    assert counted(games)["today"] == 1
+
+
+def after_a_pause(games: BoardGames) -> list[Any]:
+    """The session ends as nobody has thrown for long, and its game with it."""
+    training = games.training
+    ended = training.end("idle", NOW, at=training.last_activity)
+    return kinds([(*event, "") for event in games.changed([ended], NOW)])
+
+
+@pytest.mark.parametrize("game", [501, "cricket", "doubles"])
+def test_a_game_that_ended_after_a_pause_waits_for_a_tap(game):
+    """The darts of the next day can be those of the Autodarts app."""
+    every, only = only_games(counts=EVERY_DART), only_games()
+    for games in (every, only):
+        games.start_game(game, names=["Alex", "Sam"][: 1 + (game != "doubles")])
+        thrown(games, *FREE)
+        assert ("game_ended", "") in after_a_pause(games)
+    before = counted(only)
+    events = kinds(thrown(only, *FREE))
+    assert not {"game_started", "session_started"} & dict(events).keys()
+    assert counted(only) == before and only.practice.waits_for == "go_on"
+    # With every dart, the next one goes on with it.
+    resumed = [
+        [details for kind, details, _ in events if kind == "game_started"]
+        for events in (thrown(every, S20), only.next_player(NOW))
+    ]
+    assert [[one["resumed"] for one in started] for started in resumed] == [[True]] * 2
+    thrown(only, S20)
+    assert counted(only)["today"] == before["today"] + 1
+    assert only.practice.stored()["players"] == every.practice.stored()["players"]
+    drills = [one.practice.stored()["drills"]["doubles"] for one in (every, only)]
+    assert drills[0] == drills[1]
+
+
+def test_the_visit_from_before_the_pause_is_still_one_of_the_game():
+    games = only_games()
+    games.start_game(501, names=["Alex", "Sam"])
+    play(games, at(T20), at(T20, T20))
+    after_a_pause(games)
+    # Until somebody pulls them; Home Assistant starts anew in between.
+    assert games.practice.waits_for is None
+    games = restarted(games)
+    play(games, at(T20, T20), takeout(), board())
+    assert remaining(games) == [381, 501]
+    assert games.practice.waits_for == "go_on"
+    thrown(games, *FREE)
+    assert remaining(games) == [381, 501] and counted(games)["today"] == 2
+
+
+def test_the_bot_finishes_its_visit_after_a_pause_and_the_player_taps():
+    games = only_games()
+    games.start_game(501, names=["Alex"], bot_level=40)
+    play(games, at(T20))
+    after_a_pause(games)
+    play(games, takeout(), board())
+    assert games.practice.bot_up and games.practice.waits_for is None
+    while games.practice.bot_up:
+        games.bot_step()
+        play(games, board())
+    assert remaining(games)[1] < 501
+    assert games.practice.waits_for == "go_on"
+    thrown(games, *FREE)
+    assert remaining(games)[0] == 441
+
+
+def test_a_dart_entered_by_hand_is_a_tap_that_goes_on():
+    for enter in (
+        lambda games: games.throw_dart(dart("S20")),
+        lambda games: games.enter_visit(board(), 20),
+    ):
+        games = alone()
+        games.practice.manual_entry = True
+        enter(games)
+        play(games, board())
+        games.manual.end_visit()
+        play(games, board())
+        assert remaining(games) == [20] and games.practice.waits_for is None
+        assert counted(games)["today"] > 1
+
+
+def test_a_store_of_an_earlier_release_has_a_game_that_ended_after_a_pause():
+    games = only_games()
+    games.start_game(501, names=["Alex", "Sam"])
+    thrown(games, *FREE)
+    after_a_pause(games)
+    stored = games.stored()
+    del stored["practice"]["paused"]
+    again = BoardGames(games._reports, NOW, random.Random(1))
+    again.restore(stored, NOW)
+    assert again.practice.waits_for == "go_on"
+
+
+def test_nobody_is_called_to_a_board_that_waits_for_a_tap(monkeypatch):
+    """The caller asks where a player is who takes too long, also alone."""
+    monkeypatch.setattr(Teller, "due", DUE)
+    asked = []
+    for counts in (EVERY_DART, ONLY_GAMES):
+        games = only_games(counts=counts)
+        games.practice.sayings.settings.often = ALWAYS
+        games.start_game(501, names=["Alex"], start_scores=[40])
+        thrown(games, D20)
+        play(games, board(running=True))
+        asked.append(games.silence(NOW) is not None)
+    assert asked == [True, False]
+
+
+def test_a_training_plan_goes_on_by_itself():
+    games = only_games()
+    steps = [{"drill": "doubles", "darts": 3}, {"drill": "bobs_27", "darts": 3}]
+    games.start_plan(NOW, name="Morning", steps=steps, player="Alex")
+    for drill in ("doubles", "bobs_27"):
+        assert games.practice.drill == drill and games.practice.waits_for is None
+        thrown(games, *FREE)
+    assert counted(games)["today"] == 6
+    # It is over, and with it its last game.
+    assert games.practice.waits_for == "game"
+    thrown(games, *FREE)
+    assert counted(games)["today"] == 6
+
+
+def test_the_board_says_what_has_to_come_before_a_dart_counts():
+    games = only_games()
+    assert games.practice_snapshot()["waits_for"] == "game"
+    games.start_game(501, names=["Alex", "Sam"], start_scores=[40, 301])
+    assert games.practice_snapshot()["waits_for"] is None
+    thrown(games, D20)
+    assert games.practice_snapshot()["waits_for"] == "game"
+    games.training.counts = EVERY_DART
+    assert games.practice_snapshot()["waits_for"] is None
 
 
 def test_a_session_that_a_game_started_counts_no_dart_outside_it():
@@ -317,9 +528,9 @@ def test_another_choice_after_a_match_leaves_its_first_visit_to_the_new_darts():
 
 def test_a_dart_that_was_none_takes_nothing_back_that_never_counted():
     games = only_games()
-    games.changed([games.training.start(NOW)], NOW)
+    games.start_game(501, names=["Alex"])
     thrown(games, T20)
-    games.changed([games.training.end("manual", NOW)], NOW)
+    games.practice.play(0)
     play(games, at(S20), at(S20, T20), at(S20))
     assert games.training.visit() == games.training.visit()[:1]
     assert counted(games)["today"] == 1 and counted(games)["week"][0] == 1
@@ -356,30 +567,14 @@ def test_a_restart_in_the_middle_of_a_visit_keeps_what_counted():
     assert counted(last)["today"] == 2
 
 
-@pytest.mark.parametrize("by_hand", [True, False])
-def test_a_restart_knows_who_started_the_session(by_hand):
-    games = only_games()
-    if by_hand:
-        games.changed([games.training.start(NOW)], NOW)
-    else:
-        games.start_game(501, names=["Alex"])
-        thrown(games, T20)
-        games.practice.play(0)
-    again = restarted(games)
-    before = counted(again)["today"]
-    play(again, board())
-    thrown(again, *FREE)
-    assert counted(again)["today"] == before + 3 * by_hand
-
-
 def test_a_store_of_an_earlier_release_counts_every_dart():
     games = BoardGames(Week(), NOW, random.Random(1))
     play(games, board(), at(T20))
     stored = games.stored()
-    del stored["counts"], stored["by_hand"], stored["practice"]["visit"]["outside"]
+    del stored["counts"], stored["practice"]["visit"]["outside"]
     again = BoardGames(games._reports, NOW, random.Random(1))
     again.restore(stored, NOW)
-    assert again.training.counts == EVERY_DART and not again.training.by_hand
+    assert again.training.counts == EVERY_DART
     play(again, at(T20, T20), takeout(), board())
     assert counted(again)["session"] == 2
     again.restore({**stored, "counts": "nothing"}, NOW)
@@ -393,10 +588,11 @@ def test_between_two_matches_of_a_tournament_no_dart_counts():
     )
     thrown(games, D20)
     before = counted(games)
-    assert before["today"] == 1
+    assert before["today"] == 1 and games.practice.waits_for == "next_game"
     thrown(games, *FREE)
     assert counted(games) == before
     games.next_tournament_match(NOW)
+    assert games.practice.waits_for is None
     thrown(games, S20)
     assert counted(games)["today"] == 2
 
@@ -408,51 +604,68 @@ def test_a_random_evening_counts_the_darts_that_a_referee_counts(seed):
     lands."""
     rng = random.Random(f"what counts {seed}")
     games = only_games()
+    # Of each dart on the board: whether it counted, and whether the game took it.
     marks: list[bool] = []
+    ours: list[bool] = []
     darts: list[Any] = []
     today = visits = 0
+    # Whether the game waits for somebody to say that they play on.
+    waits = False
 
-    def counts() -> bool:
-        training, practice = games.training, games.practice
-        return (
-            training.counts == EVERY_DART
-            or (training.active and training.by_hand)
-            or bool(practice.game and practice.winner is None)
-        )
+    def every() -> bool:
+        return games.training.counts == EVERY_DART
 
-    for _ in range(150):
+    for _ in range(200):
+        practice, training = games.practice, games.training
+        on = bool(practice.game and practice.winner is None)
         step = rng.choice(["dart"] * 6 + ["pull"] * 2 + ["other", "gone", "correct"])
         if step == "dart" and len(darts) < 3:
-            marks.append(counts())
+            taken = on and (every() or not waits or any(ours))
+            marks.append(every() or taken)
+            ours.append(taken or bool(practice.game and every()))
+            waits = waits and not ours[-1]
             today += marks[-1]
             darts.append(rng.choice([T20, S20, D20, MISS, BULL]))
             play(games, at(*darts))
         elif step == "pull" and darts:
+            legs = practice.legs_total
             play(games, takeout(), board())
             visits += any(marks)
-            marks, darts = [], []
+            marks, ours, darts = [], [], []
+            if practice.legs_total > legs and len(practice.players) == 1:
+                waits = True
         elif step == "gone" and len(darts) > 1:  # an empty board is a takeout
             darts.pop()
+            ours.pop()
             today -= marks.pop()
             play(games, at(*darts))
         elif step == "correct" and darts:
             darts[-1] = S20 if darts[-1] != S20 else T20
             play(games, at(*darts))
         elif step == "other":
-            match rng.randrange(6):
+            match rng.randrange(8):
                 case 0:
                     games.start_game(101, names=["Alex", "Sam"][: rng.randint(1, 2)])
+                    waits, ours = False, [False] * len(darts)
                 case 1:
                     games.practice.play(0)
+                    waits, ours = False, [False] * len(darts)
                 case 2:
-                    games.changed(games.training.new_session(NOW), NOW)
-                case 3 if games.training.active:
-                    games.changed([games.training.end("manual", NOW)], NOW)
+                    games.changed(training.new_session(NOW), NOW)
+                case 3 if training.active:
+                    games.changed([training.end("manual", NOW)], NOW)
                 case 4:
-                    games.training.counts = rng.choice([EVERY_DART, ONLY_GAMES])
+                    training.counts = rng.choice([EVERY_DART, ONLY_GAMES])
                 case 5:
                     games = restarted(games)
                     play(games, at(*darts))
+                case 6 if training.active:
+                    runs = games.life.running and on
+                    after_a_pause(games)
+                    waits = waits or runs
+                case 7 if waits and on and not every() and not any(ours):
+                    games.next_player(NOW)
+                    waits = False
         after = counted(games)
         assert after["today"] == after["week"][0] == today
         assert after["week"][1] == visits
@@ -504,3 +717,44 @@ async def test_the_board_has_the_choice_among_its_settings(
     await hass.async_block_till_done()
     assert state(hass, "sensor", "darts_today") == "1"
     assert state(hass, "switch", "training_session") == "on"
+
+
+async def test_a_tap_goes_on_with_a_game_that_waits(hass, aioclient_mock):
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    local = entry.runtime_data.local
+    await local.async_set_what_counts("only_games")
+    await local.async_play(501)
+    await local.async_set_players(2)
+
+    async def throw(*hits) -> None:
+        for shown in (board(*hits), takeout(), board()):
+            local.async_receive("state", shown)
+        await hass.async_block_till_done()
+
+    def waits() -> str | None:
+        practice = hass.states.get(entity_id(hass, "sensor", "practice_remaining"))
+        return practice.attributes["waits_for"]
+
+    async def press(domain: str, service: str, **data: Any) -> None:
+        await hass.services.async_call(domain, service, data, blocking=True)
+        await hass.async_block_till_done()
+
+    await throw(T20)
+    assert state(hass, "sensor", "darts_today") == "1" and waits() is None
+    # Nobody has thrown for long, see AutodartsGamesCoordinator._async_end_idle.
+    training = local.games.training
+    await local._async_changed([training.end("idle", dt_util.now())])
+    assert waits() == "go_on"
+    # Neither a session nor a dart goes on with it.
+    session = entity_id(hass, "button", "reset_training")
+    await press("button", "press", entity_id=session)
+    await throw(S20)
+    assert state(hass, "sensor", "darts_today") == "1" and waits() == "go_on"
+    events = record(hass, local)
+    await press("homedarts", "next_player")
+    assert [(kind, details.get("resumed")) for kind, details in events] == [
+        ("game_started", True)
+    ]
+    assert waits() is None and local.games.practice.current == 1
+    await throw(S20)
+    assert state(hass, "sensor", "darts_today") == "2"

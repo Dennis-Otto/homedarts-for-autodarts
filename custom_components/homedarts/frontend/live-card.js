@@ -21,7 +21,7 @@ import {
   STATUS_COLORS,
   VISIT_COLORS,
 } from "./board.js";
-import { dartPoints, DEFAULTS, detectionRunning, KEYS, usable, visitThrows } from "./entities.js";
+import { dartPoints, DEFAULTS, detectionRunning, KEYS, usable, visitThrows, waitsFor } from "./entities.js";
 import { newGamePage, openPage } from "./page.js";
 import { BASE_CSS, EDIT_ICON, PAD_CSS, SUMMARY_CSS } from "./styles.js";
 import { recentVisits, visitBucket } from "./training.js";
@@ -99,11 +99,13 @@ const CSS = `${BASE_CSS}${PAD_CSS}
   .practice-route .note { font-weight: 700; }
   .practice-plan:not([hidden]) { margin-top: 8px; }
   .plan-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .plan-buttons + .plan-buttons { margin-top: 8px; }
   .plan-buttons button {
     min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-weight: 700;
     cursor: pointer; touch-action: manipulation;
     color: var(--ad-accent-text); border: 1px solid var(--ad-accent); background: none;
   }
+  .plan-buttons .go-on { color: #fff; background: var(--ad-accent-fill); }
   .practice-route .note:not(.won, .bust) { font-size: 11px; font-weight: 400; }
   .scoreboard { display: grid; gap: 4px; }
   .player-score {
@@ -406,6 +408,7 @@ export function liveCard(PadCard) {
       this._el.practicePlan?.addEventListener("click", (event) => {
         const plan = event.target.closest("[data-plan]");
         if (plan) this._planAction(plan.dataset.plan);
+        else if (event.target.closest(".go-on")) this._playOn();
       });
       this._el.chips?.addEventListener("click", (event) => {
         const id = event.target.closest(".chip")?.dataset.entity;
@@ -548,7 +551,9 @@ export function liveCard(PadCard) {
       if (!el.practice) return;
       el.practice.hidden = view.mode === "idle";
       // A board without the practice game has no new game screen.
-      if (el.newGame) el.newGame.hidden = view.mode !== "idle" || !usable(this._state("game"));
+      // It is there after a game as well, where only somebody starts the next one.
+      const next = view.mode === "idle" || waitsFor((name) => this._state(name)) === "game";
+      if (el.newGame) el.newGame.hidden = !next || !usable(this._state("game"));
       if (view.mode === "idle") return;
       const panel = livePanel({ ...view, summary: this._matchSummary(view) }, this._ui());
       el.practiceTitle.textContent = panel.title;
@@ -558,8 +563,14 @@ export function liveCard(PadCard) {
       this._setHtml(el.practiceRoute, panel.route);
       el.scoreboard.hidden = !panel.rows;
       this._setHtml(el.scoreboard, panel.rows);
-      el.practicePlan.hidden = !view.plan;
-      this._setHtml(el.practicePlan, view.plan ? planButtons(this._ui(), this._confirm) : "");
+      // The keypad has the button to go on with the game itself.
+      const waits = this._waitsForTap() && !this._keypad();
+      const goOn = waits
+        ? `<div class="plan-buttons"><button type="button" class="go-on" data-focus="go-on">${escapeHtml(this._t("go_on"))}</button></div>`
+        : "";
+      const buttons = goOn + (view.plan ? planButtons(this._ui(), this._confirm) : "");
+      el.practicePlan.hidden = !buttons;
+      this._setHtml(el.practicePlan, buttons);
     }
 
     _updateBoard(darts, view) {

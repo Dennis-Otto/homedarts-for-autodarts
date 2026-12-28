@@ -292,7 +292,7 @@ The [automatic dashboard](#automatic-dashboard) has a *Scoreboard* view that sho
 
 ### New game screen
 
-Choose the next game at the board, without a phone: tap **New game** below the score between games, or at the top right during a game. After a match, **Rematch** beside the result starts it once more with one tap, and the next player begins. A few seconds after a training game or a party game ends, or after the [match summary](#match-summary), the screen also opens by itself, with the last choice ready; a dart thrown instead closes it again. `lobby_after` sets how many seconds that takes, and `0` keeps the result on the screen instead.
+Choose the next game at the board, without a phone: tap **New game** below the score between games, or at the top right during a game. After a match, **Rematch** beside the result starts it once more with one tap, and the next player begins. A few seconds after a training game or a party game ends, or after the [match summary](#match-summary), the screen also opens by itself, with the last choice ready; a dart thrown instead closes it again, unless [only games in HomeDarts count](entities.md#what-counts), where no dart starts one. `lobby_after` sets how many seconds that takes, and `0` keeps the result on the screen instead.
 
 <img src="images/en/lobby.webp" alt="Animation: on the tablet, New game opens the screen, Cricket is chosen, Sam joins Alex, the legs to win a set go up to three and the game starts on the scoreboard" width="760">
 

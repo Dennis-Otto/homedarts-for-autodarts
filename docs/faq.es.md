@@ -60,7 +60,7 @@ Sí, en play.autodarts.io como antes. La integración ve entonces los dardos de 
 
 ### También juego en la aplicación de Autodarts. ¿Cuentan aquí esos dardos?
 
-Como quieras. Al principio, cada dardo en tu diana cuenta para tu entrenamiento, los dardos del día, la racha y los récords personales, juegues en la aplicación que juegues. Para que cuenten solo los dardos de tus partidas en HomeDarts, abre la vista **Entrenamiento** del panel automático y pon *Qué cuenta*, en *Configuración del entrenamiento*, en *Solo las partidas de HomeDarts*. Tus luces y automatizaciones siguen reaccionando a cada dardo. Entonces alguien empieza cada partida en HomeDarts, ya que ningún dardo la empieza, y una partida que dejas a medias recibe los dardos siguientes hasta que tocas **Terminar partida**. [What counts](entities.md#what-counts)
+Como quieras. Al principio, cada dardo en tu diana cuenta para tu entrenamiento, los dardos del día, la racha y los récords personales, juegues en la aplicación que juegues. Para que cuenten solo los dardos de tus partidas en HomeDarts, abre la vista **Entrenamiento** del panel automático y pon *Qué cuenta*, en *Configuración del entrenamiento*, en *Solo las partidas de HomeDarts*. Tus luces y automatizaciones siguen reaccionando a cada dardo. Entonces alguien empieza cada partida en HomeDarts, ya que ningún dardo la empieza, y si juegas a solas el siguiente leg espera hasta que tocas **Continuar**. Una partida que dejas a medias recibe los dardos siguientes hasta que tocas **Terminar partida**. [What counts](entities.md#what-counts)
 
 ### ¿Varios jugadores con su propia cuenta de Autodarts en una sola pantalla?
 

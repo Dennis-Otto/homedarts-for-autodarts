@@ -292,7 +292,7 @@ Das [automatische Dashboard](#automatisches-dashboard) hat eine Ansicht *Anzeige
 
 ### Spielauswahl
 
-Wähle das nächste Spiel direkt am Board, ohne Handy: Tippe zwischen den Spielen auf **Neues Spiel** unter den Punkten, während eines Spiels oben rechts. Nach einem Match startet **Revanche** neben dem Ergebnis es mit einem Tippen noch einmal, und der nächste Spieler beginnt. Einige Sekunden nach dem Ende eines Trainings- oder Partyspiels, oder nach der [Match-Zusammenfassung](#match-zusammenfassung), öffnet sich die Auswahl auch von selbst, mit der letzten Wahl; wirft stattdessen jemand einen Dart, schließt sie sich wieder. `lobby_after` legt fest, nach wie vielen Sekunden, und mit `0` bleibt stattdessen das Ergebnis stehen.
+Wähle das nächste Spiel direkt am Board, ohne Handy: Tippe zwischen den Spielen auf **Neues Spiel** unter den Punkten, während eines Spiels oben rechts. Nach einem Match startet **Revanche** neben dem Ergebnis es mit einem Tippen noch einmal, und der nächste Spieler beginnt. Einige Sekunden nach dem Ende eines Trainings- oder Partyspiels, oder nach der [Match-Zusammenfassung](#match-zusammenfassung), öffnet sich die Auswahl auch von selbst, mit der letzten Wahl; wirft stattdessen jemand einen Dart, schließt sie sich wieder, außer es zählen [nur Spiele in HomeDarts](entities.de.md#was-zählt), wo kein Dart eins startet. `lobby_after` legt fest, nach wie vielen Sekunden, und mit `0` bleibt stattdessen das Ergebnis stehen.
 
 <img src="images/de/lobby.webp" alt="Animation: Auf dem Tablet öffnet Neues Spiel die Auswahl, Cricket wird gewählt, Sam kommt zu Alex, die Legs zum Satzgewinn steigen auf drei und das Spiel startet auf der Anzeigetafel" width="760">
 

@@ -150,6 +150,8 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     stored = json.loads(text(restored))
     assert stored["drills"].pop("treble_20") == TrebleDrill().stored()
     assert stored.pop("serial") == 0
+    # Whether it goes on only with a tap where only games in HomeDarts count.
+    assert stored.pop("paused") is False
     assert stored.pop("draws") is False
     assert stored.pop("tied") is False
     empty = {"last": 0, "told": [], "landed": [0, 0, 0], "closed": None}

@@ -60,7 +60,7 @@ Ja, op play.autodarts.io zoals voorheen. De integratie ziet dan de darts op je e
 
 ### Ik speel ook in de Autodarts-app. Tellen die darts hier mee?
 
-Zoals je wilt. Eerst telt elke dart op je bord voor je training, de darts van de dag, de reeks en de persoonlijke records, in welke app je ook speelt. Moeten alleen de darts van je spellen in HomeDarts tellen, open dan de weergave **Training** van het automatische dashboard en zet *Wat telt*, onder *Trainingsinstellingen*, op *Alleen spellen in HomeDarts*. Je lampen en automatiseringen reageren nog steeds op elke dart. Iemand start dan elk spel in HomeDarts, want een dart start er geen meer, en een spel dat je halverwege verlaat, krijgt de volgende darts tot je op **Spel beëindigen** tikt. [What counts](entities.md#what-counts)
+Zoals je wilt. Eerst telt elke dart op je bord voor je training, de darts van de dag, de reeks en de persoonlijke records, in welke app je ook speelt. Moeten alleen de darts van je spellen in HomeDarts tellen, open dan de weergave **Training** van het automatische dashboard en zet *Wat telt*, onder *Trainingsinstellingen*, op *Alleen spellen in HomeDarts*. Je lampen en automatiseringen reageren nog steeds op elke dart. Iemand start dan elk spel in HomeDarts, want een dart start er geen meer, en als je alleen speelt, wacht de volgende leg tot je op **Verder** tikt. Een spel dat je halverwege verlaat, krijgt de volgende darts tot je op **Spel beëindigen** tikt. [What counts](entities.md#what-counts)
 
 ### Meerdere spelers met hun eigen Autodarts-account op één scherm?
 

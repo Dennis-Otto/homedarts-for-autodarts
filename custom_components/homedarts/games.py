@@ -287,7 +287,11 @@ class BoardGames:
             )
         self.practice.facts.ceremony_again(stored.get("ceremony"), now)
         practice = stored.get("practice")
-        if isinstance(practice, dict) and isinstance(practice.get("visit"), dict):
+        practice = practice if isinstance(practice, dict) else {}
+        if "paused" not in practice:
+            # An earlier release said nothing of it.
+            self.practice.paused = self.life.ended == "idle"
+        if isinstance(practice.get("visit"), dict):
             self._resume_visit(practice["visit"], now)
         self.cool(now)
 
@@ -508,7 +512,8 @@ class BoardGames:
             changed = True
             announced.append((kind, attributes, source))
         self.practice.facts.ahead(self._bests_ahead(now), now)
-        darts = any(kind in DART_EVENTS for kind, _ in observed)
+        waits = self.practice.waits_for_tap
+        darts = not waits and any(kind in DART_EVENTS for kind, _ in observed)
         for kind, attributes in self._game_events(now, darts=darts):
             changed = True
             announced.append((kind, attributes, source))
@@ -722,6 +727,8 @@ class BoardGames:
         something to say after a match, see Teller.due. A training plan needs neither: it
         goes on by itself."""
         if self.practice.over and self.plans.plan is not None:
+            return None
+        if self.practice.waits_for == "go_on":
             return None
         return self.practice.facts.due(now, self._tour())
 
@@ -947,6 +954,8 @@ class BoardGames:
         events = self.life.follow(
             self.practice, stamp(now), tournament=plays, darts=darts, idle=idle
         )
+        if idle and self.life.ended == "idle":
+            self.practice.paused = True
         if any(
             kind == "game_started" and not details["resumed"]
             for kind, details in events
@@ -1661,6 +1670,7 @@ class BoardGames:
             return
         if len(self.training.visit()) >= BOT_DARTS:
             raise ActionRefused("visit_full")
+        self.practice.paused = False
         self.manual.add(segment, position, "manual")
 
     def enter_visit(
@@ -1682,13 +1692,21 @@ class BoardGames:
             visit = self.practice.score_visit(points, darts, at_double, checkout)
         except VisitRefused as err:
             raise ActionRefused(err.key, **err.placeholders) from err
+        self.practice.paused = False
         self.manual.extras = []
         self.training.make_room(len(visit))
         for dart in visit:
             self.manual.add(dart, None, "manual")
 
     def next_player(self, now: datetime) -> list[Announcement]:
-        """End the visit without pulling the darts; without darts, pass."""
+        """End the visit without pulling the darts; without darts, pass. A game that
+        waits for a tap goes on with it instead."""
+        if self.practice.waits_for == "go_on":
+            self.practice.paused = False
+            return [
+                (kind, attributes, "manual")
+                for kind, attributes in self._game_events(now, darts=True)
+            ]
         if self.training.visit() or self.manual.extras:
             self.manual.end_visit()
             return []

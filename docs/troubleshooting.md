@@ -169,7 +169,7 @@ To start over, press **New training session** or *New session* on the training c
 
 ### My darts count for nothing
 
-*What counts*, in the **Training** view of the automatic dashboard, is on *Only games in HomeDarts*. Then darts count only while a game runs in HomeDarts, and the first dart after a match starts no other one. Start a game, or a session by hand, or choose *Every dart*. [What counts](entities.md#what-counts)
+*What counts*, in the **Training** view of the automatic dashboard, is on *Only games in HomeDarts*. Then darts count only in a game that somebody has started in HomeDarts, and no dart starts one, also not after a match. The status on the cards says what comes first: start a game, or tap **Continue**, for which the next leg waits when you play alone. To count free practice as well, choose *Every dart*. [What counts](entities.md#what-counts)
 
 ### The bull-off measures a wrong distance
 

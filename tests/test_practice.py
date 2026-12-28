@@ -123,6 +123,7 @@ def test_darts_already_thrown_do_not_count_for_a_new_leg():
         "stakes_beds": [],
         "tension": 0,
         "next_player": None,
+        "waits_for": None,
         "last_leg": None,
         "leg_progress": None,
         "darts_worn": [

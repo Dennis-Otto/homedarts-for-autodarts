@@ -257,8 +257,6 @@ class TrainingSession:
         self.auto_start = True
         # Which darts count, see WHAT_COUNTS.
         self.counts = EVERY_DART
-        # Whether somebody started the session, and not its first dart.
-        self.by_hand = False
         # Whether the next dart is one of a game, see PracticeGame.takes_darts.
         self.game_on = False
         self.idle_minutes = 0
@@ -320,7 +318,7 @@ class TrainingSession:
         if started := _timestamp(saved.get("started")):
             self.started = started
         # Data stored by version 1.0 has no session state: it was always counting.
-        for key in ("active", "auto_start", "by_hand"):
+        for key in ("active", "auto_start"):
             if isinstance(saved.get(key), bool):
                 setattr(self, key, saved[key])
         if saved.get("counts") in WHAT_COUNTS:
@@ -346,7 +344,6 @@ class TrainingSession:
             **self.snapshot(scores=True),
             "auto_start": self.auto_start,
             "counts": self.counts,
-            "by_hand": self.by_hand,
             "idle_minutes": self.idle_minutes,
             "last_activity": self.last_activity,
             "history": [dict(summary) for summary in self.history],
@@ -707,7 +704,6 @@ class TrainingSession:
         # Darts already on the board belong to no session.
         self._counting = [False] * len(self._active)
         self.started, self.ended, self.active = started, None, True
-        self.by_hand = reason != "first_dart"
         self.last_activity = started
         return "session_started", {"started": started, "reason": reason}
 
@@ -765,10 +761,9 @@ class TrainingSession:
         return [("visit_thrown", {**details, **dart_flags(darts), **part})]
 
     def _lands_outside(self) -> bool:
-        """Whether a dart that lands now counts for nothing: only games count, none is
-        on, and nobody started this session."""
-        asked = self.active and self.by_hand
-        return self.counts == ONLY_GAMES and not (self.game_on or asked)
+        """Whether a dart that lands now counts for nothing: only games count, and none
+        is on. A session doesn't change that: an automation may start one."""
+        return self.counts == ONLY_GAMES and not self.game_on
 
     def _taken_back(self, now: datetime) -> bool:
         """Whether a reset that the board reports now takes back what it saw since the

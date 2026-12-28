@@ -169,7 +169,7 @@ Neu beginnen: **Neue Trainingssession** oder *Neue Session* auf der Trainingskar
 
 ### Meine Darts zählen für nichts
 
-*Was zählt*, in der Ansicht **Training** des automatischen Dashboards, steht auf *Nur Spiele in HomeDarts*. Dann zählen Darts nur, solange in HomeDarts ein Spiel läuft, und der erste Dart nach einem Match startet kein neues. Starte ein Spiel oder von Hand eine Session, oder wähle *Jeder Dart*. [Was zählt](entities.de.md#was-zählt)
+*Was zählt*, in der Ansicht **Training** des automatischen Dashboards, steht auf *Nur Spiele in HomeDarts*. Dann zählen Darts nur in einem Spiel, das jemand in HomeDarts gestartet hat, und kein Dart startet eins, auch nicht nach einem Match. Der Status auf den Karten sagt, was zuerst kommt: Starte ein Spiel, oder tippe auf **Weiter**, worauf das nächste Leg wartet, wenn du allein spielst. Soll auch freies Training zählen, wähle *Jeder Dart*. [Was zählt](entities.de.md#was-zählt)
 
 ### Der Abstand beim Ausbullen stimmt nicht
 

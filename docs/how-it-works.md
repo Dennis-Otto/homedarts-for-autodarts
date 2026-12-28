@@ -100,7 +100,7 @@ Training sessions are computed in Home Assistant from what the board detects. Th
 - **Statistics.** The totals are sensors of the state class *total* whose `last_reset` is the start of the session. Home Assistant's long-term statistics sum them per session, and a correction or an undone visit may lower them.
 - **Storage.** The session, its settings, the visit on the board, the last 20 sessions and the last 10 visits are saved in Home Assistant's `.storage` folder at most every five seconds, at once when a session starts or ends, and on shutdown. They are deleted together with the integration.
 
-Sessions do not know players or games. A running session counts every detected dart, whether you play X01, Cricket or just practice, unless [*What counts*](entities.md#what-counts) is on *Only games in HomeDarts*. Then the integration decides for each dart in the moment in which it lands: one outside a game counts for nothing, also when a game begins before the darts are pulled, and a visit counts with the others alone. Only a session that somebody started by hand counts it as well.
+Sessions do not know players or games. A running session counts every detected dart, whether you play X01, Cricket or just practice, unless [*What counts*](entities.md#what-counts) is on *Only games in HomeDarts*. Then the integration decides for each dart in the moment in which it lands: one outside a game counts for nothing, also when a game begins before the darts are pulled, and a visit counts with the others alone. A session never changes that, whoever starts it.
 
 ## Practice game
 

@@ -60,7 +60,7 @@ Ja, wie bisher auf play.autodarts.io. Die Integration sieht dabei die Darts auf 
 
 ### Ich spiele auch in der Autodarts-App. Zählen diese Darts hier mit?
 
-Wie du willst. Zuerst zählt jeder Dart auf deinem Board für dein Training, die Darts des Tages, die Serie und die Bestleistungen, egal in welcher App du spielst. Sollen nur die Darts deiner Spiele in HomeDarts zählen, öffne die Ansicht **Training** des automatischen Dashboards und stelle *Was zählt* unter *Trainingseinstellungen* auf *Nur Spiele in HomeDarts*. Dein Licht und deine Automationen reagieren weiter auf jeden Dart. Dann startet jedes Spiel jemand in HomeDarts, denn ein Dart startet keins mehr, und ein Spiel, das du mittendrin verlässt, bekommt die nächsten Darts, bis du auf **Spiel beenden** tippst. [Was zählt](entities.de.md#was-zählt)
+Wie du willst. Zuerst zählt jeder Dart auf deinem Board für dein Training, die Darts des Tages, die Serie und die Bestleistungen, egal in welcher App du spielst. Sollen nur die Darts deiner Spiele in HomeDarts zählen, öffne die Ansicht **Training** des automatischen Dashboards und stelle *Was zählt* unter *Trainingseinstellungen* auf *Nur Spiele in HomeDarts*. Dein Licht und deine Automationen reagieren weiter auf jeden Dart. Dann startet jedes Spiel jemand in HomeDarts, denn ein Dart startet keins mehr, und allein wartet das nächste Leg, bis du auf **Weiter** tippst. Ein Spiel, das du mittendrin verlässt, bekommt die nächsten Darts, bis du auf **Spiel beenden** tippst. [Was zählt](entities.de.md#was-zählt)
 
 ### Mehrere Spieler mit eigenen Autodarts-Konten an einem Bildschirm?
 
