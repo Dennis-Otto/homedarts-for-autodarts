@@ -20,6 +20,8 @@ const FILE = "skins/homedarts-skins.txt";
 const BEDS = 6;
 // From here on, a number is the id of an event, which begins with the time.
 const LONG = 1e12;
+// What is the same in every game of the training, beside its one player.
+const ALIKE = ["mode", "plan", "id", "maxPlayers", "up", "next", "over"];
 
 const INTRO = `HomeDarts skins, interface 1: everything in one file, to hand to an AI.
 
@@ -76,7 +78,21 @@ function shown({ game, evening, ...rest }, first, matches) {
   const match = JSON.stringify(state.match);
   if (state.match && matches.has(match)) state.match = `= the match of ${matches.get(match)}`;
   else matches.set(match, game.kind);
-  return laidOut(state);
+  return state;
+}
+
+// What a further game of the training has of its own: the darts and the visit only with what they were worth, the one
+// side with its score, and all of the game that isn't the same in each of them. It leaves out no field that it alone has.
+function ownOf({ darts, visit, game }, first) {
+  assert.equal(game.mode, "training", `${game.kind} stands after the training`);
+  const { players, sides, ...rest } = game;
+  const same = (key, value) => ALIKE.includes(key) && JSON.stringify(value) === JSON.stringify(first.game[key]);
+  assert.deepEqual(Object.keys(players[0]), Object.keys(first.game.players[0]), `a player of ${game.kind} has other fields`);
+  return {
+    darts: darts.map(({ bed, worth }) => ({ bed, worth })),
+    visit: { worth: visit.worth, ...(visit.bust ? { bust: true } : {}) },
+    game: { ...Object.fromEntries(Object.entries(rest).filter(([key, value]) => !same(key, value))), sides: sides.map(({ score }) => ({ score })) },
+  };
 }
 
 // JSON with one line for everything that has nothing in it but words, numbers and lists of them. One
@@ -109,9 +125,13 @@ function text() {
     if (state && weight(kinds.get(state.game.kind)?.state) < weight(state)) kinds.set(state.game.kind, { ...item, state });
   }
   const matches = new Map();
-  const games = [...kinds.values()].map(
-    ({ moment, state }, place, all) => `### ${state.game.kind} (${state.game.name}): ${moment}\n\n${shown(state, place ? all[0].state : null, matches)}\n`
-  );
+  let training = null;
+  const games = [...kinds.values()].map(({ moment, state }, place, all) => {
+    let said = shown(state, place ? all[0].state : null, matches);
+    if (training) said = ownOf(said, training);
+    else if (state.game.mode === "training") training = said;
+    return `### ${state.game.kind} (${state.game.name}): ${moment}\n\n${laidOut(said)}\n`;
+  });
   const [before, after] = MOMENTS["a killer knocks a killer out"].map((practice) => made({ practice }));
   const change = changeOf(before.state, after.state, { told: after.told, seen: 0, settings: false, still: false });
   const news = after.told.map(({ event }) => event).filter((event) => event.visit === after.state.visit.id);
@@ -129,6 +149,7 @@ function text() {
     read("skins/homedarts-chalk.js"),
     "# The state of every game",
     'Each player stands once, in game.players. "= game.players[0]" means: the same object, and "= the match of x01": the same as there, with the players of this game. The evening, and the board and the room where they are the same, stand with the first game alone, and so does the dart of a player. The id of an event is a large number, whose last digits stand here.',
+    `A game of the training has one side and one player. The first one, ${training.game.name}, stands whole. Of each further one stands only what is its own, and the rest is as there: of the darts and of the visit what they were worth, and whether it was a bust, of the side its score, and of the game every field but players, ${ALIKE.join(", ")}.`,
     ...games,
     "# What a training plan brought, for scenes.planResult",
     laidOut(JSON.parse(JSON.stringify(plan(PLAN_RESULT)))),
