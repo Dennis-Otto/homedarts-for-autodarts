@@ -856,7 +856,8 @@ def earned(case: Case, prize: str) -> bool:
     return (
         did[who] == max(did.values()) > 0
         and number in (None, str(did[who]))
-        and (prize != "legs" or diary.leaders() != [who])
+        # Somebody else has won: the tournament, or else the evening.
+        and (prize != "legs" or bool(case.podium) or diary.leaders() != [who])
     )
 
 

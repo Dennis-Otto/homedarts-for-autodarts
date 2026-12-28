@@ -131,6 +131,13 @@ test("after the takeout, the line says who has a dart left, and passes the turn 
     // Alone, nobody needs a name.
     card.hass = update(hass, { ...open(1, { scores: NAMES.slice(0, 1) }), ...visit(...TWO) });
     assert.deepEqual(line(card), ["1 dart left", "Next turn"]);
+    // Cricket and the party games have it as well.
+    const marks = [0, 0, 0, 0, 0, 0, 0];
+    for (const [game, more] of [["cricket", { marks, points: 0 }], ["shanghai", { points: 12 }]]) {
+      const scores = NAMES.map(({ player, name }) => ({ player, name, legs: 0, sets: 0, ...more }));
+      card.hass = update(hass, { ...open(1, { game, scores }), ...visit(...TWO) });
+      assert.deepEqual(line(card), ["1 dart left for Alex", "Next: Kim"], game);
+    }
   }
 });
 
