@@ -11,7 +11,7 @@ import { withFocus } from "./page.js";
 import { balancedCss, BASE_CSS, cueHtml, DIALOG_CSS, SUMMARY_CSS } from "./styles.js";
 import { spreadHtml } from "./training.js";
 import { askDarts, DART_CSS, keepDart, openDresser } from "./dresser.js";
-import { askBirthday } from "./birthday-field.js";
+import { askBirthday, birthdayWords } from "./birthday-field.js";
 import { askNicknames, NICK_CSS, openNickname } from "./nicknames.js";
 import {
   badgesHtml,
@@ -45,7 +45,8 @@ ${balancedCss(".profiles", 210, 10, 36)}
   .profile-name {
     display: flex; align-items: center; min-width: 0; font-size: 17px; font-weight: 800; color: var(--primary-text-color);
   }
-  .profile-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A long name takes a second line: a tile beside others is narrower than many a name. */
+  .profile-name span { min-width: 0; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
   /* Building block, menu: a button with three dots opens the actions of what it sits on,
      in a list below it, for a mouse, a finger and the keyboard alike. */
   .profile { position: relative; }
@@ -81,7 +82,7 @@ ${balancedCss(".profiles", 210, 10, 36)}
   .compare .best { color: var(--ad-ok-text); background: color-mix(in srgb, var(--ad-ok-text) 10%, transparent); }
   .compare .profile { display: table-cell; padding: 0 4px 8px; border-radius: 0; background: none; vertical-align: bottom; }
   .compare .profile-name { flex-direction: column; font-size: 15px; line-height: 1.15; }
-  .compare .profile-name > span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+  .compare .profile-name > span { max-width: 100%; line-height: inherit; }
   .compare .profile-name .avatar { margin: 0 0 4px; }
   .compare .profile-name .manage { order: 1; margin: -6px 0 -6px; }
   .compare .manage-menu { top: 100%; }
@@ -433,7 +434,7 @@ export function playersCard(CardBase) {
         rename:
           `<label class="manage-field">${text("rename_label")}<input class="manage-input" type="text"` +
           ` maxlength="${LOBBY_LIMITS.name}" autocomplete="off" required value="${escapeHtml(name)}"></label>` +
-          `<p class="muted manage-hint" aria-live="polite">${text("rename_hint")}</p>${stays}`,
+          `<p class="muted manage-hint" aria-live="polite">${text("rename_hint")}</p><p class="manage-day" role="status" hidden></p>${stays}`,
         merge:
           `<label class="manage-field">${text("merge_label")}<select class="manage-input">` +
           others.map((other) => `<option>${escapeHtml(other)}</option>`).join("") +
@@ -450,6 +451,7 @@ export function playersCard(CardBase) {
       dialog.querySelector(".manage-cancel").textContent = this._t("manage_cancel");
       asked.packs = this._voicePacks();
       asked.away = this._boardsAway();
+      asked.day = this._dayOf(name);
       this._tellWhatStays(asked);
       dialog.querySelector(".manage-error").hidden = true;
       dialog.showModal();
@@ -533,6 +535,35 @@ export function playersCard(CardBase) {
       const other = this._whoHas(this._el.dialog.querySelector(".manage-input").value, name);
       hint.textContent = other ? fill(this._t("rename_merges"), { other: other.name }) : this._t("rename_hint");
       this._showWhatStays(other);
+      this._tellOfOtherDay();
+    }
+
+    // The birthday of whoever has this name here or at another board, "" without one.
+    async _dayOf(name) {
+      try {
+        return (await askBirthday(this, { players: [name], seat: 1 })).birthday || "";
+      } catch {
+        // An integration that knows no such question.
+        return "";
+      }
+    }
+
+    // The day of the new name stays, also one that only another board has, and that of the old name goes: whoever
+    // gives one away reads that before.
+    async _tellOfOtherDay() {
+      const { name, day } = this._managing;
+      const line = this._el.dialog.querySelector(".manage-day");
+      const input = this._el.dialog.querySelector(".manage-input");
+      const typed = input.value.trim();
+      const old = await day;
+      const stays = old && typed && nameKey(typed) !== nameKey(name) ? await this._dayOf(typed) : "";
+      // Somebody types on, or the dialog asks something else by now.
+      if (!input.isConnected || input.value.trim() !== typed) return;
+      line.hidden = !stays || stays === old;
+      if (line.hidden) return;
+      const other = this._whoHas(typed, name)?.name ?? typed;
+      const days = { day: birthdayWords(this._hass, stays), old: birthdayWords(this._hass, old) };
+      line.textContent = fill(this._t("rename_birthday"), { name, other, ...days });
     }
 
     // The action the dialog asked for; its error stays in the dialog, in the words of the integration.

@@ -58,7 +58,7 @@ from .modes import (
     VisitRefused,
     X01Mode,
 )
-from .moments import stamp
+from .moments import parse_moment, stamp
 from .nicknames import Nicknames
 from .party import (
     ASCENDING,
@@ -75,7 +75,7 @@ from .party import (
     valid_gotcha_target,
 )
 from .party_bot import Goal
-from .profiles import Profiles, clean_name, renamed_seats
+from .profiles import Profile, Profiles, clean_name, renamed_seats
 from .rival import CLOSEST, EVEN, MOODS, WAITS, Rival
 from .sayings import CALM, CHAT, Sayings, tension
 from .scoring import (
@@ -1122,8 +1122,8 @@ class PracticeGame:
     def _called(self, index: int, name: str) -> None:
         """Another name for a seat in the middle of a match, or while its result still
         shows: for the evening, a guest who gets a name stays the same person, and so
-        does a name that was mistyped, which has finished no leg. The dart that somebody
-        dressed goes along, also when nobody has thrown yet."""
+        does a name that was mistyped, which has finished no leg and is new tonight. The
+        dart that somebody dressed goes along, also when nobody has thrown yet."""
         old, fresh = self.names[index], self.fresh
         profiles = self.profiles
         known = key_of(name) in profiles.players
@@ -1138,7 +1138,9 @@ class PracticeGame:
                 self.evening.name(index, name)
             return
         profile = profiles.players.get(key_of(old))
-        mistyped = not fresh and (profile is None or not profile.legs_played)
+        mistyped = not fresh and (
+            profile is None or not (profile.legs_played or self._was_here(profile))
+        )
         if mistyped:
             self.evening.rename(old, name)
             self.birthdays.rename(key_of(old), name)
@@ -1146,9 +1148,11 @@ class PracticeGame:
                 self.nicknames.rename(old, name)
         if profile is None or key_of(old) == key_of(name):
             return
-        # A name that nobody ever threw under was one for its dart alone.
-        alone = profiles.only_dressed(old)
+        # A name that nobody ever threw under was one for its dart alone, and a mistyped one
+        # hands over that somebody has thrown.
+        alone = profiles.only_dressed(old, thrown=mistyped)
         if mistyped or (alone and not known):
+            profiles.threw(name, profile.since)
             profiles.hand_dart(name, profile.dart)
             profiles.hand_nick(name, profile.nick)
             profiles.hand_birthday(name, profile.birthday)
@@ -1156,6 +1160,13 @@ class PracticeGame:
             if alone:
                 self.birthdays.rename(key_of(old), name)
                 del profiles.players[key_of(old)]
+
+    def _was_here(self, profile: Profile) -> bool:
+        """Whether somebody first threw before this evening."""
+        first, began = parse_moment(profile.since), self.evening.began
+        if first is None:
+            return False
+        return began is None or self.evening.over(self._now()) or first < began
 
     def seat_first(self, name: str) -> None:
         """Give the first seat to a player, for a training game: whoever sat there
@@ -1924,8 +1935,10 @@ class PracticeGame:
     def _player_threw(
         self, seat: int, effort: Effort, ending: bool, now: datetime
     ) -> None:
-        """A player has thrown: the evening keeps the form, and the bot that adapts goes
-        along with it."""
+        """A player has thrown: from now on somebody knows them, also when they leave before
+        a leg is over. The evening keeps the form, and the bot that adapts goes along with
+        it."""
+        self.profiles.threw(self.names[seat], stamp(now))
         self._moved = self._moved or not effort.nowhere
         form = self._form(seat)
         form.follow(effort)

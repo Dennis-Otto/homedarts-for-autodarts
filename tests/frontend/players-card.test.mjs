@@ -393,6 +393,8 @@ function connection(response) {
     // No voice has a name that somebody has spoken, see own-name.test.mjs.
     if (message.type === "homedarts/voice_packs") return Promise.resolve({ packs: [] });
     if (message.type === "homedarts/voice_names") return Promise.resolve({ away: [] });
+    // Nobody has a birthday, see birthdays.test.mjs.
+    if (message.type === "homedarts/birthday") return Promise.resolve({ birthday: "" });
     requests.push(message);
     if (message.type === "auth/sign_path") return Promise.resolve({ path: `${message.path}?authSig=signed` });
     return Promise.resolve({ context: {}, response });

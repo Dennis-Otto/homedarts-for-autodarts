@@ -551,6 +551,93 @@ test("the menu of the players card has it as well, and each language its words",
   }
 });
 
+// The dialog that gives Lisa another name, in a home where these players have a day, by their names.
+const renames = async (days, more = {}) => {
+  const asked = [];
+  const callWS = async ({ type, players }) => {
+    if (type !== "homedarts/birthday") return { packs: [] };
+    asked.push(players[0]);
+    const day = days[players[0].toLowerCase()];
+    if (day instanceof Error) throw day;
+    return { birthday: (await day) ?? "", today: false, spared: false };
+  };
+  const players = ["Lisa", "Tom"].map((name) => ({ name, legs_played: 3 }));
+  const states = { ...READY, "sensor.player_profiles": { state: "2", attributes: { players } } };
+  const card = mount("homedarts-players-card", makeHass({ states, callWS, user: { id: "8f1c", name: "Kim", is_admin: true }, ...more }));
+  await settle();
+  const open = () => {
+    $(card, '[data-manage="Lisa"]').click();
+    $(card, '[data-action="rename"]').click();
+  };
+  open();
+  await settle();
+  const types = async (name) => {
+    const input = $(card, ".manage-input");
+    input.value = name;
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    await settle();
+  };
+  const says = () => ($(card, ".manage-day").hidden ? null : $(card, ".manage-day").textContent);
+  return { asked, open, types, says };
+};
+
+test("whoever takes a name with another birthday reads which day stays", async () => {
+  // Zoe is known at another board alone.
+  const days = { lisa: "07-04", tom: "03-05", zoe: "12-24", max: "07-04", ben: new Error("unknown_command") };
+  const { asked, types, says } = await renames(days);
+  assert.equal(says(), null);
+  await types(" tom ");
+  assert.equal(says(), "Tom has a birthday already, March 5: it stays, and the one of Lisa, July 4, is forgotten.");
+  await types("Zoe");
+  assert.equal(says(), "Zoe has a birthday already, December 24: it stays, and the one of Lisa, July 4, is forgotten.");
+  // The same day, no day, no answer, no name, and another spelling of the own one.
+  for (const name of ["Max", "Eva", "Ben", " ", "LISA"]) {
+    await types("Zoe");
+    await types(name);
+    assert.equal(says(), null, name);
+  }
+  assert.deepEqual(asked.filter((name) => name !== "Zoe"), ["Lisa", "tom", "Max", "Eva", "Ben"]);
+});
+
+test("whoever has no birthday to lose reads nothing of one, and nobody is asked for more", async () => {
+  for (const own of [undefined, new Error("unknown_command")]) {
+    const { asked, types, says } = await renames({ lisa: own, tom: "03-05" });
+    await types("Tom");
+    assert.deepEqual([says(), asked], [null, ["Lisa"]]);
+  }
+});
+
+test("an answer that comes late says nothing of a name that is gone by then", async () => {
+  let answers;
+  const { open, types, says } = await renames({ lisa: "07-04", tom: new Promise((resolve) => (answers = resolve)) });
+  await types("Tom");
+  await types("Eva");
+  answers("03-05");
+  await settle();
+  assert.equal(says(), null);
+  // The dialog of before is another one.
+  types("Tom");
+  open();
+  await settle();
+  assert.equal(says(), null);
+});
+
+test("each language says which day stays, with the days in its words", async () => {
+  const says = {
+    de: "Tom hat schon einen Geburtstag, den 5. März: Er bleibt, und der von Lisa, der 4. Juli, wird vergessen.",
+    en: "Tom has a birthday already, March 5: it stays, and the one of Lisa, July 4, is forgotten.",
+    es: "Tom ya tiene un cumpleaños, el 5 de marzo: se queda ese, y el de Lisa, el 4 de julio, se olvida.",
+    fr: "Tom a déjà un anniversaire, le 5 mars\u00a0: c'est lui qui reste, et celui de Lisa, le 4 juillet, est oublié.",
+    nl: "Tom heeft al een verjaardag, 5 maart: die blijft, en die van Lisa, 4 juli, wordt vergeten.",
+  };
+  assert.deepEqual(Object.keys(says).sort(), Object.keys(TEXT).sort());
+  for (const [language, words] of Object.entries(says)) {
+    const dialog = await renames({ lisa: "07-04", tom: "03-05" }, { language });
+    await dialog.types("Tom");
+    assert.equal(dialog.says(), words);
+  }
+});
+
 // The scoreboard ----------------------------------------------------------------------------------------------------
 
 test("whoever celebrates wears the hat before the name in every game, and it stays without the big moments", async () => {

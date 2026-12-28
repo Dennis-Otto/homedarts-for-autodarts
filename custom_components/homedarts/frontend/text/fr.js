@@ -316,6 +316,7 @@ export default {
   "rename_label": "Nouveau nom",
   "rename_hint": "Les statistiques, les badges, les records et le lien avec une personne sont conservés sous le nouveau nom.",
   "rename_merges": "{other} a déjà un profil\u00a0: les deux ne font plus qu'un, comme si un seul joueur avait lancé toutes les fléchettes.",
+  "rename_birthday": "{other} a déjà un anniversaire, le {day}\u00a0: c'est lui qui reste, et celui de {name}, le {old}, est oublié.",
   "renamed_title": "{old} s'appelle maintenant {name}",
   "renamed_own": "Pour {name}, l'annonceur continue de dire ce que quelqu'un a enregistré pour {old} (voix\u00a0: {voices}). Si cela ne convient plus, enregistrez le nouveau nom.",
   "renamed_speak": "Enregistrer {name}",

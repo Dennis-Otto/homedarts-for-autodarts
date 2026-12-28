@@ -947,7 +947,7 @@ def _for_a_prize(seen: Seen) -> dict[str, int]:
     """What a visit adds to what a prize is given for, see ceremony.py."""
     x01 = isinstance(seen.kind, int)
     return {
-        "visit": (seen.scored or 0) if seen.sums else 0,
+        "visit": seen.worth.points if seen.worth else 0,
         "finish": (seen.start or 0) if x01 and seen.won else 0,
         "kitchen": int(seen.fair and seen.points == BREAKFAST),
         "wall": seen.beds.count("MISS"),
@@ -1197,6 +1197,12 @@ class Sayings:
             # Somebody may have gone home before the first dart.
             if walk["seat"] <= len(seats):
                 evening.of(seats[walk["seat"] - 1]).came_to("host_walkon")
+        lines = [line for line in told["say"].values() if line in KNOWN]
+        new = any("new" in KNOWN[line].when.split() for line in lines)
+        if new and told["seat"] <= len(seats):
+            # Nobody is new twice in an evening, also where so many play that none of them
+            # walks on.
+            evening.of(seats[told["seat"] - 1])
         if told["moment"].startswith(HOST):
             # Whoever led through the evening just now has said enough for a while.
             evening.waited = 0

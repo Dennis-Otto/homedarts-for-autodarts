@@ -319,6 +319,7 @@ export default {
   "rename_label": "New name",
   "rename_hint": "Statistics, badges, records and the link to a person keep the new name.",
   "rename_merges": "{other} has a profile already: both become one profile, as if one player had thrown every dart.",
+  "rename_birthday": "{other} has a birthday already, {day}: it stays, and the one of {name}, {old}, is forgotten.",
   "renamed_title": "{old} is called {name} now",
   "renamed_own": "For {name}, the caller goes on saying what somebody has spoken for {old} (voice: {voices}). If that doesn't fit any more, speak the new name.",
   "renamed_speak": "Speak {name}",

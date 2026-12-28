@@ -227,14 +227,29 @@ def test_what_a_prize_is_given_for_is_counted_dart_by_dart():
 
 
 @pytest.mark.parametrize(
-    ("game", "highest"), [("count_up", 180), ("gotcha", 180), ("baseball", 0)]
+    ("game", "beds", "highest"),
+    [
+        ("count_up", "T20 T20 T20", 180),
+        ("gotcha", "T20 T20 T20", 180),
+        # What the target of the round brings: the 1, the 15 and the 12.
+        ("shanghai", "T1 S1 T20", 4),
+        ("halve_it", "T15 T15 T20", 90),
+        ("bermuda", "T12 D12 T20", 60),
+        # Nobody hits it, which halves the points and brings none.
+        ("halve_it", "T20 T20 T20", 0),
+        # Runs, strokes, marks and hits are no points.
+        ("baseball", "T1 T1 T1", 0),
+        ("golf", "S1 S1 S1", 0),
+        ("cricket", "T20 T20 T20", 0),
+        ("round_the_world", "T1 T1 T1", 0),
+    ],
 )
-def test_the_highest_visit_is_one_of_every_game_that_adds_up_the_points(game, highest):
+def test_the_highest_visit_is_one_of_every_game_that_counts_points(game, beds, highest):
     """Nobody went higher today, so 180 in Count-Up is more than 140 in X01."""
     party = Evening(game)
-    party.throw("T20 T20 T20")
+    party.throw(beds)
     [share] = party.game.evening.shares.values()
-    assert share.did["visit"] == highest
+    assert share.did.get("visit", 0) == highest
 
 
 def test_a_joke_is_never_on_the_same_one_twice():

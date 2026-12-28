@@ -432,8 +432,8 @@ def walk_ons(
 
 
 def _is_new(seat: Seat, profiles: Profiles, evening: Evening, now: datetime) -> bool:
-    """Whether nobody with this name has ever thrown here. Somebody who went home before a
-    leg was over has no statistics, but was there."""
+    """Whether nobody with this name has ever thrown here, nor was greeted this evening:
+    somebody can go home before the first own dart."""
     here = not evening.over(now) and evening.known(seat) is not None
     return profiles.unknown(seat.name) and not here
 

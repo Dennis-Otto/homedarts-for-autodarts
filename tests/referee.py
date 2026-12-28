@@ -774,6 +774,8 @@ CRICKETS = (
 
 # Those in which every point on the board counts, for whoever threw it.
 SUMS = ("count_up", "gotcha")
+# Those that count points on a target alone, which are never more than the beds give.
+TARGETS = ("shanghai", "halve_it", "bermuda")
 
 
 def average(points: int, darts: int) -> float | None:
@@ -936,6 +938,8 @@ class Turn:
     by_rounds: bool
     # Whether only a double, or a treble as well, ends a leg of this X01 game, and when.
     out: str | None = None
+    # The points that a visit brought in a game with a target for everybody.
+    gained: int = 0
     at: datetime = field(default_factory=lambda: dt_util.utcnow())
 
     @property
@@ -991,8 +995,8 @@ class Diary:
     # Of all evenings: who has ever thrown, who has finished a match, and which two have
     # finished one together.
     threw: set[str] = field(default_factory=set)
-    # Who has something in the statistics: nobody knows for longer than an evening of
-    # somebody who goes home before a leg is over.
+    # Who has thrown in a game or finished a leg: nobody knows for longer than an evening
+    # of somebody who has only trained.
     kept: set[str] = field(default_factory=set)
     finished: set[str] = field(default_factory=set)
     met: set[frozenset[str]] = field(default_factory=set)
@@ -1039,7 +1043,7 @@ class Diary:
         for turn in self.turns:
             beds, missed = turn.beds or [], max(0, turn.tries - turn.won)
             much = {
-                "visit": turn.counted * turn.sums,
+                "visit": max(turn.counted * turn.sums, turn.gained),
                 "finish": turn.start[turn.seat]
                 * (turn.x01 and turn.won and not turn.by_rounds),
                 "kitchen": turn.sums and turn.points == turn.counted == 26,
@@ -1428,6 +1432,7 @@ class Table:
             done.winner,
             done.winner is not None and self.x01 and bool(lacks(after[self.up])),
             self.rules.get("out_mode"),
+            lacks(goal) - lacks(after[self.up]) if self.game in TARGETS else 0,
         )
 
     def _write(self, turn: Turn) -> None:
@@ -1435,6 +1440,7 @@ class Table:
         if turn.darts:
             diary.turns.append(turn)
             diary.threw.add(turn.who)
+            diary.kept.add(turn.who)
             diary.gone.discard(turn.who)
         else:
             diary.passes[turn.match, turn.who] += 1

@@ -134,6 +134,12 @@ class Worth(NamedTuple):
     value: int
     unit: str = POINTS
 
+    @property
+    def points(self) -> int:
+        """What compares with the visits of other games: no marks, runs, strokes or lives,
+        and nothing where a visit without a hit takes points away, as in Halve-It."""
+        return max(self.value, 0) if self.unit == POINTS else 0
+
     def told(self) -> dict[str, Any]:
         return self._asdict()
 

@@ -4038,6 +4038,16 @@ def screen_views(screens: list[Screen]) -> None:
             )
 
     show(pages, f"{HA}/homedarts-auto/live")
+    # More players than the players card compares side by side have thrown, some of them with a
+    # long name, whichever steps have run before this one. The new game screen repeats the last.
+    for names in (LONG_NAMES, ["Alex", "Sam"]):
+        first.evaluate(CALL_ACTION, ["start_game", {"game": "501", "players": names}])
+        for _ in names:
+            thrown(pages, [T20])
+            pulled(pages)
+    first.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
     views = [f"homedarts-auto/{view}" for view in AUTO_VIEWS]
     views += [f"homedarts-demo/{view}" for view in first.evaluate(DEMO_VIEWS)]
     for view in views:

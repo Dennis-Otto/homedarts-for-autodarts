@@ -316,6 +316,7 @@ export default {
   "rename_label": "Neuer Name",
   "rename_hint": "Statistik, Abzeichen, Bestleistungen und die Verknüpfung mit einer Person bleiben unter dem neuen Namen erhalten.",
   "rename_merges": "{other} hat schon ein Profil: Beide werden ein Profil, als hätte ein Spieler alle Darts geworfen.",
+  "rename_birthday": "{other} hat schon einen Geburtstag, den {day}: Er bleibt, und der von {name}, der {old}, wird vergessen.",
   "renamed_title": "{old} heißt jetzt {name}",
   "renamed_own": "Für {name} sagt der Caller weiter, was jemand für {old} eingesprochen hat (Stimme: {voices}). Passt das nicht mehr, sprich den neuen Namen ein.",
   "renamed_speak": "{name} einsprechen",

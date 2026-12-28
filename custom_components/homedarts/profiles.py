@@ -201,6 +201,8 @@ class Profile:
     # Double -> attempts and hits.
     doubles: dict[str, list[int]] = field(default_factory=dict)
     last_played: str | None = None
+    # When they first threw here; None of one from before this was kept.
+    first_played: str | None = None
     # The Home Assistant person this player is, for the picture and presence.
     person: str | None = None
     # The dart as the player dressed it, see darts.py; empty where the name decides.
@@ -217,6 +219,12 @@ class Profile:
     rated_matches: int = 0
     # Points and darts of the last X01 legs, the newest first.
     recent_legs: list[list[int]] = field(default_factory=list)
+
+    @property
+    def since(self) -> str | None:
+        """How long somebody has been here, as far as this is known; None for whoever has
+        never thrown."""
+        return self.first_played or self.last_played
 
     def double_stats(self) -> DoubleStats:
         stats = DoubleStats()
@@ -268,6 +276,7 @@ class Profile:
             count = self.doubles.setdefault(double, [0, 0])
             count[0] += attempts
             count[1] += hits
+        self.first_played = min(filter(None, (self.since, other.since)), default=None)
         self.last_played = max(self.last_played or "", other.last_played or "") or None
         self.person = self.person or other.person
         self.dart = self.dart or other.dart
@@ -328,6 +337,8 @@ class Profile:
             profile.highest_on = saved["highest_on"]
         if isinstance(saved.get("last_played"), str):
             profile.last_played = saved["last_played"]
+        if isinstance(saved.get("first_played"), str):
+            profile.first_played = saved["first_played"]
         profile.person = _person(saved.get("person"))
         profile.dart = valid(saved.get("dart")) or {}
         profile.nick = valid_nick(saved.get("nick"))
@@ -385,6 +396,7 @@ class Profiles:
         if key not in self.players:
             self.players[key] = Profile(name=name)
         profile = self.players[key]
+        profile.first_played = profile.since or stamp(now)
         profile.last_played = stamp(now)
         return profile
 
@@ -396,6 +408,15 @@ class Profiles:
             if points >= profile.highest_visit:
                 profile.highest_visit, profile.highest_on = points, stamp(now)
             profile.breakfasts += points == BREAKFAST
+
+    def threw(self, name: str | None, at: str | None) -> None:
+        """Somebody has thrown in a game: whoever never did before has played here from now
+        on, also one who only had a birthday, for example."""
+        if name and at:
+            made = Profile(name=clean_name(name))
+            profile = self.players.setdefault(_key(name), made)
+            if not profile.since:
+                profile.first_played = profile.last_played = at
 
     def doubles(
         self, name: str | None, attempts: list[tuple[str, bool]], now: datetime
@@ -729,14 +750,17 @@ class Profiles:
         if birthday and not (profile and profile.birthday):
             self.born(name, birthday)
 
-    def only_dressed(self, name: str) -> bool:
-        """Whether a profile holds nothing but a dart, a nickname and a birthday."""
+    def only_dressed(self, name: str, *, thrown: bool = False) -> bool:
+        """Whether a profile holds nothing but a dart, a nickname and a birthday, or with
+        `thrown`, no more than that besides when somebody threw."""
         profile = self.players.get(_key(name))
         return profile is not None and profile == Profile(
             name=profile.name,
             dart=profile.dart,
             nick=profile.nick,
             birthday=profile.birthday,
+            last_played=profile.last_played if thrown else None,
+            first_played=profile.first_played if thrown else None,
         )
 
     def unlink(self, name: str) -> bool:
