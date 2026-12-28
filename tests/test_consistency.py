@@ -23,6 +23,7 @@ from custom_components.homedarts.binary_sensor import MOTION_SENSORS
 from custom_components.homedarts.bot import FIGURES
 from custom_components.homedarts.calls import DECIMAL_MARKS
 from custom_components.homedarts.const import LANGUAGES as INTEGRATION_LANGUAGES
+from custom_components.homedarts.cricket import CRICKET_GAMES
 from custom_components.homedarts.drills import DRILLS
 from custom_components.homedarts.journal import LOCALES
 from custom_components.homedarts.local_api import STANDBY_MINUTES
@@ -36,7 +37,7 @@ from custom_components.homedarts.media_source import (
 from custom_components.homedarts.moods import Feeling, Mood
 from custom_components.homedarts.pack_calls import NUMBERED_LEGS
 from custom_components.homedarts.pack_files import Answers
-from custom_components.homedarts.party import GOLF_HOLES, WORLD_ORDERS
+from custom_components.homedarts.party import GOLF_HOLES, PARTY_GAMES, WORLD_ORDERS
 from custom_components.homedarts.practice import (
     GAME_OPTIONS,
     MAX_LEGS,
@@ -47,6 +48,7 @@ from custom_components.homedarts.rival import DOWN, MOODS, UP
 from custom_components.homedarts.sayings import MOMENTS
 from custom_components.homedarts.scoring import BULL_MODES, MODES
 from custom_components.homedarts.sensor import LOCAL_STATES
+from custom_components.homedarts.series import LENGTHS
 from custom_components.homedarts.services import (
     DELETE_PLAYER_SCHEMA,
     START_GAME_SCHEMA,
@@ -583,6 +585,9 @@ CARD_TEXT_FAMILIES = (
     ("second_", ""),
     ("second_says_", ""),
     ("second_says_", "_hint"),
+    ("series_", ""),
+    ("series_rule_", ""),
+    ("series_rule_x01_", ""),
     ("skill_", ""),
     ("skill_", "_value"),
     ("tricks_", ""),
@@ -681,6 +686,9 @@ CARD_TEXT_SOURCES = {
     ("second_", ""): frozenset(("host", "expert")),
     ("second_says_", ""): frozenset(Answers),
     ("second_says_", "_hint"): frozenset(Answers),
+    ("series_", ""): frozenset(LENGTHS),
+    ("series_rule_", ""): frozenset((*CRICKET_GAMES, *PARTY_GAMES)),
+    ("series_rule_x01_", ""): frozenset(("double", "master")),
     ("tournament_stage_", ""): frozenset(NAMED_STAGES),
     ("voice_feeling_", ""): frozenset(Feeling),
     ("voice_feeling_", "_hint"): frozenset(Feeling),

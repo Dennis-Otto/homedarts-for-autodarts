@@ -157,7 +157,7 @@ export const clockText = (clock) => (clock.left < 100 ? String(clock.left) : `${
 function ruleTextOf({ shootout, game, outMode }) {
   if (shootout) return "series_shootout_about";
   if (!/^\d+$/.test(game)) return `series_rule_${game}`;
-  return `series_rule_x01${["double", "master"].includes(outMode) ? `_${outMode}` : ""}`;
+  return ["double", "master"].includes(outMode) ? `series_rule_x01_${outMode}` : "series_rule_x01";
 }
 
 function nextGameHtml(view, ui) {

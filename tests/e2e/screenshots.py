@@ -5688,10 +5688,10 @@ GROUPS = (
     ("more games", "setup"),
     # The players play their own matches. The dartboard without Autodarts last: its
     # second board would be the first of the cards without one.
-    ("people", "playground", "manual"),
+    ("people", "party", "manual"),
     # The bot plays its first match in the corrections, as it did before the groups.
     # The big tournaments before the calendar's weekly report, which starts a new week.
-    ("corrections", "formats", "tournaments", "party", "calendar"),
+    ("corrections", "formats", "tournaments", "playground", "calendar"),
 )
 # The seconds of each section on a runner of GitHub, the mean of both languages in
 # the visual check of 1 November 2026 (run 41288192544). No group may take more than
