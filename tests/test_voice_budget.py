@@ -225,7 +225,7 @@ async def test_the_account_tells_later_which_month_it_is(hass, hass_storage, fre
         await book.async_pay("tts.a", 6, Why.TAP, turns=turn)
     await book.async_pay("tts.a", 5, Why.TAP, turns=turn)
     now = await book.async_of("tts.a")
-    assert (now.spent, now.until, now.before) == (100, turn, 0)
+    assert (now.spent, now.until, now.ended) == (100, turn, [])
 
 
 @pytest.mark.parametrize(
@@ -395,6 +395,67 @@ async def test_a_month_goes_on_once_the_clock_that_ended_it_is_right_again(
     assert await full(when("2027-02-10 08:00"))
 
 
+@pytest.mark.parametrize("told", [True, False], ids=["silent", "never tells"])
+@pytest.mark.parametrize("jumps", [[40], [40, 80], [80, 40, 120], [500], [500, 540]])
+@pytest.mark.freeze_time("2026-12-20 12:00:00+00:00")
+async def test_a_clock_that_is_ahead_again_and_again_opens_no_month(
+    hass, hass_storage, freezer, told, jumps
+):
+    """However often it was ahead, and whether the account has ever told its month: what was
+    said counts until the month is over, and closes none for good."""
+    turn, now = when("2027-01-10 08:00"), dt_util.utcnow()
+
+    async def pay(characters: int, turns: float | None = None) -> None:
+        await books(hass).async_pay("tts.a", characters, Why.TAP, turns=turns)
+
+    await books(hass).async_allow("tts.a", limit=100)
+    await pay(80, turn if told else None)
+    for days in jumps:
+        freezer.move_to(now + timedelta(days=days))
+        await pay(2)
+    freezer.move_to(now)
+    left = 20 - 2 * len(jumps)
+    for _ in range(2):
+        with pytest.raises(NoRoomError):
+            await pay(left + 1)
+        restart(hass)
+    if told:
+        assert (await books(hass).async_of("tts.a", turn)).spent == 100 - left
+    await pay(left)
+    # At most as long as it was ahead, and never for more than two months where it was years.
+    freezer.move_to(now + timedelta(days=min(max(jumps), 62) + 62))
+    await pay(80)
+
+
+@pytest.mark.freeze_time("2026-12-20 12:00:00+00:00")
+async def test_months_that_are_over_dont_count_again(hass, hass_storage, freezer):
+    """An account that is silent for months, with a clock that is right: each month has its
+    limit, and once the account tells again, only the month counts that its own began in."""
+    book = books(hass)
+    await book.async_allow("tts.a", limit=100)
+    for month in range(1, 13):
+        freezer.move_to(f"2027-{month:02}-15 12:00:00+00:00")
+        await book.async_pay("tts.a", 90, Why.TAP)
+        assert (await book.async_of("tts.a")).said == 90
+    freezer.move_to("2028-01-02 12:00:00+00:00")
+    await book.async_pay("tts.a", 5, Why.TAP)
+    assert len((await book.async_of("tts.a")).ended) == 12
+    now = await book.async_of("tts.a", when("2028-01-20 08:00"))
+    assert (now.spent, now.ended) == (95, [])
+
+
+@pytest.mark.freeze_time("2027-02-02 12:00:00+00:00")
+async def test_the_month_before_that_an_earlier_release_kept_counts_as_well(
+    hass, hass_storage
+):
+    kept = {"limit": 100, "spent": 5, "until": when("2027-03-01 08:00"), "before": 90}
+    data = {"tts.a": kept | {"upto": when("2027-03-04 08:00")}}
+    hass_storage[STORAGE_KEY] = {"version": 1, "key": STORAGE_KEY, "data": data}
+    book = books(hass)
+    assert (await book.async_of("tts.a")).said == 5
+    assert (await book.async_of("tts.a", when("2027-02-27 08:00"))).spent == 95
+
+
 @pytest.mark.freeze_time("2036-02-10 12:00:00+00:00")
 async def test_a_clock_that_was_far_ahead_closes_no_month_for_good(
     hass, hass_storage, freezer
@@ -500,6 +561,8 @@ async def test_a_sentence_of_the_last_month_changes_nothing_in_this_one(
         ({"limit": -1, "spent": 0, "until": 0}, None),
         ({"limit": 1.5, "spent": 0, "until": 0}, None),
         ({"limit": 90, "spent": 0, "until": 0, "names": 1, "grows": "yes"}, 90),
+        ({"limit": 90, "spent": 0, "until": 0, "ended": [{"said": "much"}]}, 0),
+        ({"limit": 90, "spent": 0, "until": 0, "before": -1}, 0),
     ],
 )
 async def test_numbers_that_nobody_can_count_with_allow_nothing(
@@ -1666,7 +1729,7 @@ class Bill:
                 until = f"{dt_util.utc_from_timestamp(now.until):%Y-%m-%d %H:%M}"
                 self.note(
                     f"counted, {now.spent:g} of {now.limit} until {until}, "
-                    f"{now.before:g} before, {now.late:g} late, "
+                    f"{sum(one.said for one in now.ended):g} before, {now.late:g} late, "
                     f"{'told' if told else 'by the clock'}"
                 )
             await keep(book, key, now)
