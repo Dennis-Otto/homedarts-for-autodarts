@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from itertools import combinations
 from pathlib import Path
@@ -165,8 +165,8 @@ def brought(turn: Turn) -> int:
 
 
 def few(turn: Turn) -> bool:
-    """Too few points for anybody, or none where none count."""
-    return turn.points <= 26 if turn.sums else not turn.counted
+    """Too few points for anybody, or none where none count, or too many."""
+    return turn.bust or (turn.points <= 26 if turn.sums else not turn.counted)
 
 
 def poor(turn: Turn, usual: float) -> bool:
@@ -1075,11 +1075,16 @@ def wrong_of_before(case: Case, words: Iterable[str] = EARLIER) -> list[str]:
 def wrong(case: Case) -> list[str]:
     """What of a saying isn't true, by its line."""
     found = enters(case) + congratulated(case)
-    if case.moment in MOMENTS and not MOMENTS[case.moment](case):
-        found.append(f"the moment {case.moment}")
-    states = HOST if case.moment.startswith("host_") else STATES
+    # Each language runs out of new lines at a time of its own, and then speaks of something
+    # else that is true.
+    spoken = {LINES[line]["moment"] for line in case.told["say"].values()}
+    for moment in sorted({case.moment, *spoken} & MOMENTS.keys()):
+        if not MOMENTS[moment](replace(case, moment=moment)):
+            found.append(f"the moment {moment}")
     guests = any(who[0] == "#" and who != "#bot" for who in case.here)
     for language, line in case.told["say"].items():
+        case = replace(case, moment=LINES[line]["moment"])
+        states = HOST if case.moment.startswith("host_") else STATES
         if left(case) and "away=" not in LINES[line].get("when", ""):
             found.append(f"{line} gone home: {LINES[line]['say']} {case.called}")
         for word in LINES[line].get("when", "").split():

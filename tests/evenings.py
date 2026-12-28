@@ -2209,7 +2209,7 @@ class Evening:
             if place >= len(self.past):
                 return None
             table, after = self.past[-1 - place]
-        elif not moment.startswith("host_"):
+        elif moment == "host_crowd" or not moment.startswith("host_"):
             # The visit on the board, as if it was over.
             after = copy.deepcopy(table)
             after.book(self.playing)
