@@ -227,6 +227,10 @@ export class SoundSheet {
     return this.lasting().moments === "off" ? words : `${this.t("moments")}: ${words}`;
   }
 
+  lookWords() {
+    return `${this.lookName()} · ${this.t("details")}: ${this.t(`details_${this.lasting().details}`)}`;
+  }
+
   lookName() {
     const { skin = "standard" } = this.lasting();
     return this.html(this.looks().find(({ id }) => id === skin)?.name ?? skin);
@@ -398,7 +402,7 @@ export class SoundSheet {
 
   open(page) {
     this.card._hand.ends();
-    const names = page === "look" ? ["skin", `skin_${this.lasting(false).skin}`] : (PAGE_OPTIONS[page] ?? []);
+    const names = page === "look" ? [...PAGE_OPTIONS.look, `skin_${this.lasting(false).skin}`] : (PAGE_OPTIONS[page] ?? []);
     const own = names.some((name) => name in this.here);
     const focused = page === "home" ? `open ${this.page}` : "back";
     Object.assign(this, { page, everywhere: !own, sure: false, error: "", focused });

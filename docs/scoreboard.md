@@ -146,7 +146,7 @@ The scoreboard adapts to the shape of the screen. With `full_height: true` it is
 
 - **Phone:** everything fits one screen, upright or on its side. Where the keypad or the board to tap leaves a tile too little height, the name and the score share one line, so all scores stay in sight; on its side, the keypad takes the right half of the screen, below one row with the title and the buttons, and the new game screen keeps the game being played and the start to one line each, so that the games are in sight at once. To [correct a dart](#correct-and-enter-darts), the board opens zoomed in, with a loupe under the finger.
 - **Touch monitor:** on a 24 or 27 inch touch screen beside the board, every button is large enough for a finger, also with a mouse plugged in, and the board to tap has the loupe and the two-finger zoom of a phone.
-- **Distance:** every tile fills itself: the score is as large as its tile allows, and the name, the checkout route, the legs and the average grow with it, so they read from the oche too. All tiles of a game use the same sizes, and a long name takes two lines instead of making the others small. The bigger the screen, the farther away it reads, so a TV also serves the people watching.
+- **Distance:** every tile fills itself: the score is as large as its tile allows, and the name, the checkout route, the legs and the average grow with it, so they read from the oche too. All tiles of a game use the same sizes, and a long name takes two lines instead of making the others small. The bigger the screen, the farther away it reads, so a TV also serves the people watching. Are the average or the marks still too small for you? Make them [large or very large](#large-details), also for this one screen alone.
 
 ## Choose the next game
 
@@ -279,6 +279,17 @@ From top to bottom, the page goes from what holds for a moment to what holds for
 
 - **Your choice:** `sound_button: false` hides the button. It isn't on a TV with Home Assistant Cast and not in the [stream overlay](#stream-overlay), as nobody can tap there; both follow the choices for all screens.
 - **For automations:** the attribute [`household`](entities.md#attributes-of-practice-remaining-score) of the practice sensor says which mood it is.
+
+### Large details
+
+The big numbers read from the oche, but the average, the legs and the marks per round stand small beside them. **Menu → Sound & show → Look** has three sizes for these **Details**: *Normal*, *Large* and *Very large*. They hold for all screens or for this one alone, as the TV on the wall needs other sizes than the phone in your hand.
+
+- **What becomes larger:** in X01 the average, the legs, the sets and the checkout route, in Cricket the marks, the points and the marks per round (MPR), and in the party games, the training games and the summary of a match what stands around the big number. *Large* makes the average and the MPR at least one and a half times as large wherever the tile has the room, and *Very large* mostly twice as large, a little less in a match with sets and in teams.
+- **What gives way:** the big number, which keeps more than half of its size, the nickname, and the large [photo](#a-photo-of-a-player), which is small beside the name then. Where that isn't enough, the least important goes first; the average and the MPR go last.
+- **Nothing jumps:** every line has the size that its longest words need, from the first dart to the last.
+- **Skins:** colors and pictures of a [skin](skins.md) stay as they are. A skin that draws the game itself has sizes of its own, and so has the [stream overlay](#stream-overlay).
+
+The option [`details`](cards.md#scoreboard-card) of the card and of the automatic dashboard sets it from the start.
 
 ### House rules
 
@@ -460,7 +471,7 @@ A face says faster than a name who throws next. A player can have a photo, and i
 2. Tap **Choose a photo**. A phone offers its camera there as well. **Use the camera** takes the photo right in the dialog, such as at the tablet on the wall; it is there only under an address with https, as browsers give a camera to no other.
 3. Move, zoom and turn the photo until the face is in the circle, and tap **Use the photo**.
 
-- **Large where there is room.** With up to four players, the face is large on the tile of the player, beside or above the name, so you recognize it from the oche. The score keeps its size. With more players, and where a tile is small, the face is small beside the name. The picture of a [person](statistics.md#players-and-persons) shows the same way.
+- **Large where there is room.** With up to four players, the face is large on the tile of the player, beside or above the name, so you recognize it from the oche. The score keeps its size. With more players, with [large details](#large-details) and where a tile is small, the face is small beside the name. The picture of a [person](statistics.md#players-and-persons) shows the same way.
 - **In the great moments.** Whoever wins a leg or the match, or throws a 180 or nine marks, shows large in the confetti, beside their own tile, so that the name, the score and *Game shot* stay free. Only when you type in a score, the turn passes at once: then the face lies over the thrower's own name and new score for 2.8 seconds, and the tile of whoever throws next stays free. The winner also stands above the words of the [second screen](films.md#a-second-screen), at the top of the match summary and among the surprises that take a bow. A new best shows whose it is, and a tournament who plays next. Nobody's face shows for a bust or a defeat.
 - **Ask first,** and for a child the parents. *Remove the photo* takes it away at once, for everybody who may control the board, so also for whoever is on it.
 - **One photo in the whole house.** It belongs to the player, not to a board or to a skin: every board shows it, it goes along when you [rename the player](entities.md#rename-or-merge-players-homedartsrename_player), and it is gone as soon as somebody deletes the player at one of the boards. When two players become one, the photo of the one who stays comes first. Whoever takes the seat of a player in a game doesn't take over the photo. A player who is [linked to a person](statistics.md#players-and-persons) shows the photo instead of the picture of the person.

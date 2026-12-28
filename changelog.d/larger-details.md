@@ -1,0 +1,3 @@
+### Features
+
+- **Large details, readable from the oche.** **Menu → Sound & show → Look** has three sizes for what stands beside the big numbers: the average, the legs and the checkout route in X01, the marks and the MPR in Cricket, and as much in the other games. *Large* makes the average and the MPR at least one and a half times as large where there is room, *Very large* mostly twice, and the big number gives way a little. Choose it for every screen or for one alone. Nothing jumps during a game. [Large details](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#large-details)

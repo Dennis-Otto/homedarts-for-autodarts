@@ -59,6 +59,7 @@ OPTIONS: dict[str, Any] = {
     "moments": vol.In(("full", "light", "off")),
     "tricks": vol.In(("party", "normal", "rare", "off")),
     "caller_voice": vol.All(str, vol.Length(max=200)),
+    "details": vol.In(("normal", "large", "very_large")),
     "skin": vol.All(str, vol.Match(r"^[a-z][a-z0-9-]{1,31}\Z")),
 }
 # The settings of a skin, by its id: what each can be, only the skin itself knows.

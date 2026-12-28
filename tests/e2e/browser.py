@@ -6021,6 +6021,14 @@ def sound_and_show(browser: Browser) -> None:
     )
     tap("back")
     tap("open look")
+    # Large details reach the tablet at once, and only there and here.
+    tap("where true")
+    tap("details large")
+    follows("details", "large")
+    large = "homedarts-scoreboard-card .scoreboard.large-details"
+    expect(tablet.locator(large)).to_have_count(1)
+    tap("details normal")
+    expect(tablet.locator(large)).to_have_count(0)
     # What a look lets somebody set stands below it, for all screens or for one.
     tap("skin neon")
     expect(host.locator("[data-setting]")).to_have_count(5)
@@ -6061,6 +6069,7 @@ def sound_and_show(browser: Browser) -> None:
     tap("reset")
     follows("tricks", usual["tricks"])
     follows("moments", usual["moments"])
+    follows("details", usual["details"])
     follows("skin_neon", None)
     phone.keyboard.press("Escape")
     expect(host).to_have_count(0)
@@ -7962,7 +7971,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step(
             "scoreboard editor",
             1,
-            lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 13),
+            lambda: editor(browser, "scoreboard", SCOREBOARD_CARDS, ".main", 14),
         ),
         Step("dashboard strategy editor", 1, lambda: strategy_editor(browser)),
         Step("a theme of the dashboard", 1, lambda: dashboard_theme(browser)),

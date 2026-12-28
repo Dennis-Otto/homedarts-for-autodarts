@@ -146,7 +146,7 @@ Die Anzeigetafel passt sich der Form des Bildschirms an. Mit `full_height: true`
 
 - **Handy:** Alles passt auf einen Bildschirm, hochkant wie quer. Wo das Tastenfeld oder die Scheibe zum Antippen einer Kachel zu wenig Höhe lässt, teilen sich Name und Punktestand eine Zeile, sodass alle Punktestände sichtbar bleiben; quer nimmt das Tastenfeld die rechte Bildschirmhälfte ein, unter einer Zeile mit Titel und Tasten, und in der Spielauswahl haben das laufende Spiel und der Start je eine Zeile, sodass du die Spiele sofort siehst. Zum [Korrigieren eines Darts](#darts-korrigieren-und-eingeben) öffnet sich die Scheibe vergrößert, mit einer Lupe unter dem Finger.
 - **Touch-Monitor:** Auf einem 24- oder 27-Zoll-Touchscreen neben dem Board ist jede Taste groß genug für einen Finger, auch mit angeschlossener Maus, und die Scheibe zum Antippen hat die Lupe und den Zwei-Finger-Zoom eines Handys.
-- **Entfernung:** Jede Kachel füllt sich selbst: Der Rest ist so groß, wie seine Kachel es zulässt, und Name, Checkout-Weg, Legs und Average wachsen mit, sodass auch sie von der Abwurflinie aus lesbar sind. Alle Kacheln eines Spiels haben dieselben Größen, und ein langer Name bekommt zwei Zeilen, statt die anderen klein zu machen. Je größer der Bildschirm, desto weiter weg ist er lesbar; ein Fernseher bedient also auch die Zuschauer.
+- **Entfernung:** Jede Kachel füllt sich selbst: Der Rest ist so groß, wie seine Kachel es zulässt, und Name, Checkout-Weg, Legs und Average wachsen mit, sodass auch sie von der Abwurflinie aus lesbar sind. Alle Kacheln eines Spiels haben dieselben Größen, und ein langer Name bekommt zwei Zeilen, statt die anderen klein zu machen. Je größer der Bildschirm, desto weiter weg ist er lesbar; ein Fernseher bedient also auch die Zuschauer. Sind dir der Average oder die Marks noch zu klein? Mach sie [groß oder sehr groß](#große-details), auch nur für diesen einen Bildschirm.
 
 ## Das nächste Spiel wählen
 
@@ -279,6 +279,17 @@ Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, 
 
 - **Deine Wahl:** `sound_button: false` blendet die Taste aus. Auf einem Fernseher mit Home Assistant Cast und im [Stream-Overlay](#stream-overlay) gibt es sie nicht, weil dort niemand tippen kann; beide folgen dem, was für alle Bildschirme gewählt ist.
 - **Für Automationen:** Das Attribut [`household`](entities.de.md#attribute-von-übungsspiel-restpunkte) des Übungssensors sagt, welche Stimmung gilt.
+
+### Große Details
+
+Die großen Zahlen liest man vom Abwurf aus, aber der Average, die Legs und die Marks pro Runde stehen klein daneben. **Menü → Ton & Show → Aussehen** hat drei Größen für diese **Details**: *Normal*, *Groß* und *Sehr groß*. Sie gelten für alle Bildschirme oder nur für diesen einen, denn der Fernseher an der Wand braucht andere Größen als das Handy in der Hand.
+
+- **Was größer wird:** bei X01 der Average, die Legs, die Sätze und der Checkout-Weg, bei Cricket die Marks, die Punkte und die Marks pro Runde (MPR), und bei den Partyspielen, den Trainingsspielen und der Zusammenfassung eines Matches das, was um die große Zahl herum steht. *Groß* macht den Average und die MPR mindestens anderthalbmal so groß, wo die Kachel den Platz dafür hat, und *Sehr groß* meist doppelt so groß, in einem Match mit Sätzen und in Teams etwas weniger.
+- **Was Platz macht:** die große Zahl, die mehr als die Hälfte ihrer Größe behält, der Spitzname und das große [Foto](#ein-foto-eines-spielers), das dann klein neben dem Namen steht. Reicht das nicht, geht zuerst das Unwichtigste; der Average und die MPR gehen zuletzt.
+- **Nichts springt:** Jede Zeile hat die Größe, die ihre längsten Worte brauchen, vom ersten bis zum letzten Dart.
+- **Skins:** Farben und Bilder eines [Skins](skins.de.md) bleiben, wie sie sind. Ein Skin, der das Spiel selbst zeichnet, hat seine eigenen Größen, und das [Stream-Overlay](#stream-overlay) auch.
+
+Die Option [`details`](cards.de.md#anzeigetafel) der Karte und des automatischen Dashboards legt es von Anfang an fest.
 
 ### Hausregeln
 
@@ -460,7 +471,7 @@ Ein Gesicht sagt schneller als ein Name, wer als Nächstes wirft. Ein Spieler ka
 2. Tippe auf **Foto auswählen**. Ein Handy bietet dort auch seine Kamera an. **Kamera benutzen** nimmt das Foto gleich im Dialog auf, etwa am Tablet an der Wand; das gibt es nur unter einer Adresse mit https, denn eine andere bekommt von Browsern keine Kamera.
 3. Verschiebe, vergrößere und drehe das Foto, bis das Gesicht im Kreis ist, und tippe auf **Foto übernehmen**.
 
-- **Groß, wo Platz ist.** Bei bis zu vier Spielern steht das Gesicht groß auf der Kachel des Spielers, neben oder über dem Namen, sodass man es von der Abwurflinie erkennt. Die Punkte behalten ihre Größe. Bei mehr Spielern, und wo eine Kachel klein ist, steht es klein neben dem Namen. Das Bild einer [Person](statistics.de.md#spieler-und-personen) erscheint genauso.
+- **Groß, wo Platz ist.** Bei bis zu vier Spielern steht das Gesicht groß auf der Kachel des Spielers, neben oder über dem Namen, sodass man es von der Abwurflinie erkennt. Die Punkte behalten ihre Größe. Bei mehr Spielern, mit [großen Details](#große-details) und wo eine Kachel klein ist, steht es klein neben dem Namen. Das Bild einer [Person](statistics.de.md#spieler-und-personen) erscheint genauso.
 - **In den großen Momenten.** Wer ein Leg oder das Match gewinnt oder eine 180 oder neun Marks wirft, ist groß im Konfetti zu sehen, neben der eigenen Kachel, sodass Name, Punkte und *Game shot* frei bleiben. Nur wenn du eine Punktzahl eintippst, ist sofort der Nächste dran: Dann liegt das Gesicht 2,8 Sekunden lang über dem Namen und dem neuen Stand dessen, der geworfen hat, und die Kachel des Nächsten bleibt frei. Der Sieger steht außerdem über den Worten des [zweiten Bildschirms](films.de.md#ein-zweiter-bildschirm), oben in der Matchstatistik und zwischen den Überraschungen, die sich verbeugen. Eine neue Bestleistung zeigt, wem sie gehört, und ein Turnier, wer als Nächstes spielt. Bei einem Bust oder einer Niederlage erscheint kein Gesicht.
 - **Frag vorher,** bei einem Kind die Eltern. *Foto entfernen* nimmt es sofort weg, und das kann jeder, der das Board steuern darf, also auch, wer darauf zu sehen ist.
 - **Ein Foto im ganzen Haus.** Es gehört zum Spieler, nicht zu einem Board oder einem Skin: Jedes Board zeigt es, es geht mit, wenn du [den Spieler umbenennst](entities.de.md#spieler-umbenennen-oder-zusammenführen-homedartsrename_player), und es ist weg, sobald jemand den Spieler an einem der Boards löscht. Werden aus zwei Spielern einer, gilt zuerst das Foto dessen, der bleibt. Wer in einem Spiel den Platz eines Spielers einnimmt, übernimmt das Foto nicht. Ein Spieler, der [mit einer Person verknüpft](statistics.de.md#spieler-und-personen) ist, zeigt das Foto statt des Bilds der Person.

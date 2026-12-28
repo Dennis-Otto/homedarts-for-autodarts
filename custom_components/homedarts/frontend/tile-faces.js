@@ -27,7 +27,7 @@ const FACE_GAP = 1.2;
 const FACE_LEAST = 4.4;
 const FACE_MOST = 17;
 
-const widest = (texts) => Math.max(...texts.map(nickWidth));
+const widestOf = (texts) => Math.max(...texts.map(nickWidth));
 
 // The face of each tile, null where a player has none, and what the tiles have to know of all of them; null where no face
 // shows. `chars` are the characters of the longest score, `long` says whether a name may take two lines, and `lines` how
@@ -46,8 +46,8 @@ export function facesOf(players, ui, { chars, long, lines }) {
     "score-across": kind.across / chars,
     "score-down": long ? kind.below : kind.down,
     "score-wide": kind.character * chars,
-    "face-name": widest(long ? words : names) + MARK,
-    "face-word": widest(words) + MARK,
+    "face-name": widestOf(long ? words : names) + MARK,
+    "face-word": widestOf(words) + MARK,
     "face-lines": lines,
     "face-room": Math.min(room, FACE_MOST),
     "face-inside": inside,

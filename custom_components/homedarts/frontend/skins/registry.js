@@ -3,6 +3,7 @@
  * parts that the card loads once somebody has chosen one, and what is wrong with them.
  */
 
+import { isElsewhere } from "./colors.js";
 import { Live } from "./live.js";
 import { readMusic } from "./music.js";
 import { readPicture } from "./picture.js";
@@ -509,14 +510,20 @@ export class Registry {
   }
 
   // A browser takes @font-face only from the page, never from the styles of a scene, and loads
-  // such a font once a text needs it.
+  // such a font once a text needs it. As a picture in the background, a font from the internet would tell a server
+  // who plays when, and be missing without it.
   addFonts(skin) {
     const fonts = skin.parts.fonts ?? [];
     if (!Array.isArray(fonts)) this.hint(skin, "fonts has to be a list, such as [{ family, file }]");
     for (const said of Array.isArray(fonts) ? fonts : []) {
       try {
         const { family, file, weight = "normal", style = "normal" } = said;
-        const font = new window.FontFace(family, `url("${this.address(skin, file)}")`, { weight, style, display: "swap" });
+        const address = this.address(skin, file);
+        if (isElsewhere(address, skin.from)) {
+          this.hint(skin, `the font ${family} is no font without an address on the internet: ${file}`);
+          continue;
+        }
+        const font = new window.FontFace(family, `url(${JSON.stringify(address)})`, { weight, style, display: "swap" });
         document.fonts.add(font);
         skin.fonts.push(font);
       } catch (error) {

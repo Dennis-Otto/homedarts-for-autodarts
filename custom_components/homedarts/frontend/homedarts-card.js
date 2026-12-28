@@ -69,6 +69,7 @@ export * from "./bot-picker.js";
 export * from "./lineup.js";
 export * from "./lobby-options.js";
 export * from "./nicknames.js";
+export * from "./details.js";
 export * from "./birthday-field.js";
 export * from "./own-caller-field.js";
 export * from "./photos.js";

@@ -304,7 +304,7 @@ export interface Place {
 
 export interface Font {
   family: string;
-  /** `"rye.woff2"`, beside the skin: the Marketplace of Home Assistant brings no folders. The browser loads a font once a scene has text in it. */
+  /** `"rye.woff2"`, beside the skin and not on the internet: the Marketplace of Home Assistant brings no folders. The browser loads a font once a scene has text in it. */
   file: string;
   /** As in CSS. Default: `normal`. */
   weight?: string;

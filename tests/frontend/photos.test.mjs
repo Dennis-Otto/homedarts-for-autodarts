@@ -44,6 +44,7 @@ beforeEach(() => {
       rotate: (by) => drawn.push([canvas, "rotate", by]),
       scale: (by) => drawn.push([canvas, "scale", by]),
       drawImage: (image, ...at) => drawn.push([canvas, "image", ...at]),
+      measureText: () => ({ width: 0 }),
     };
   };
   window.HTMLCanvasElement.prototype.toDataURL = (type, quality) => `data:${type};base64,${quality}`;
@@ -175,6 +176,22 @@ photoTest("nothing on a tile moves for a photo that arrives, and a skin has none
   assert.equal(shape(), before);
   assert.deepEqual([seen[0], seen.at(-1)], [[null, null], [`blob:${alex}`, `blob:${alex}`]]);
   card._look = null;
+});
+
+photoTest("large details take the room of the large face, and the small one stands before the name", async () => {
+  const alex = token();
+  const scores = [{ player: 1, name: "Alex", remaining: 501, legs: 0, sets: 0, average: 60.1 }];
+  const leg = { "sensor.practice_remaining": { state: "501", attributes: { game: 501, player: 1, name: "Alex", scores } } };
+  const { hass } = house({ photos: { Alex: alex }, players: [{ name: "Alex", person: null }], game: leg });
+  const faces = {};
+  for (const details of ["normal", "large", "very_large"]) {
+    const card = mount("homedarts-scoreboard-card", hass, { details });
+    await arrive();
+    card._update();
+    faces[details] = [$$(card, ".player .face").length, avatars(card, ".player")];
+  }
+  const small = [0, [`blob:${alex}`]];
+  assert.deepEqual(faces, { normal: [1, [`blob:${alex}`]], large: small, very_large: small });
 });
 
 photoTest("only the photos of those on the screen are fetched, and home is still where the person is", async () => {

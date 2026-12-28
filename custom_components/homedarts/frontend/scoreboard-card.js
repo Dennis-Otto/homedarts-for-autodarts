@@ -94,6 +94,7 @@ import { askBirthday } from "./birthday-field.js";
 import { askOwnCaller } from "./own-caller-field.js";
 import { FACES_CSS } from "./tile-faces.js";
 import { momentFaces } from "./moment-faces.js";
+import { LARGE_DETAILS_CSS, widerBy } from "./details.js";
 import { askNicknames, closeNickname, guestsOf, NICK_CSS, openNickname, quoted, sameSeats, seatsKey } from "./nicknames.js";
 import {
   lastChoice,
@@ -1429,6 +1430,8 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     .scoreboard.full .player .route-line > .note:is(.bust, .won, .taken) { font-size: 1em; }
   }
   .scoreboard.full .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi), 420px); }
+  /* Four facts of a training game take two lines, and with the route and the room between them 15cqi. */
+  .scoreboard.full .single:where(:has(> .route + .facts-box > .facts > :nth-child(4))) .big { font-size: clamp(40px, min(24cqi, 100cqh - 15cqi), 420px); }
   .scoreboard.full .single .big.long { font-size: clamp(36px, min(11cqi, 100cqh - 13cqi), 200px); }
   .scoreboard.full .main:is(:has(.lobby-cta), :has(.plan-offer), :has(.plan-buttons)) .single .big { font-size: clamp(40px, min(24cqi, 100cqh - 13cqi - 80px), 420px); }
   /* A phone with the keypad below: the way to a new game goes before the figures of the session. */
@@ -1862,6 +1865,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .stage[data-layout="full"] .overlay .sum .muted { font-size: 2.2cqh; }
   .stage[data-layout="full"] .overlay .sum .value { font-size: 5.4cqh; }
   ${FACES_CSS}
+  ${LARGE_DETAILS_CSS}
 `;
 
 // So long a big moment waits at most for the picture of the score, in milliseconds.
@@ -3666,7 +3670,9 @@ export function scoreboardCard(PadCard) {
     // summary of a match, the game, and without one what a training plan brought, or the board.
     _surface({ view, summary, result, tournament, games }) {
       const overlay = this._overlay;
-      const ui = { ...this._ui(), name: this._deviceName(), stats: this._stats(), confirm: this._confirm, faces: !overlay };
+      // Large details take the room of the large faces.
+      const large = this._large();
+      const ui = { ...this._ui(), name: this._deviceName(), stats: this._stats(), confirm: this._confirm, large, faces: !overlay && !large };
       // Whoever tries a look sees a game in it, whatever else would lie over that.
       const example = Boolean(this._tries);
       if (this._lobby && !example) return this._lobbySurface(view, summary, games, ui);
@@ -3701,6 +3707,11 @@ export function scoreboardCard(PadCard) {
       const opens = !label && games.length > 0;
       if (result) return { surface: "plan", data: { view, result, offer, opens }, ui };
       return { surface: "board", data: { view, label, offer, opens }, ui };
+    }
+
+    // Whether what stands around the score is large. The picture of a stream has sizes of its own.
+    _large() {
+      return !this._overlay && ["large", "very_large"].includes(this._config.details);
     }
 
     // The new game screen and the game that it lies over, whose banner stays.
@@ -3905,6 +3916,9 @@ export function scoreboardCard(PadCard) {
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : "");
       if (el.visit) this._showVisit(view, visit, darts, away);
       el.board.classList.toggle("by-night", this._night);
+      if (this._large()) el.board.style.setProperty("--wider", widerBy(el.board).toFixed(2));
+      el.board.classList.toggle("large-details", this._large());
+      el.board.classList.toggle("very", this._config.details === "very_large");
       // A skin keeps no place for a photo on its way: it has none until it is there.
       const shown = { ...ui, avatar: (name) => arrived(ui.avatar(name)) };
       if (this._look) this._look.draw(middle && { ...middle, ui: shown, pad }, { data: { view, label: tournament.label }, ui: shown, pad });
