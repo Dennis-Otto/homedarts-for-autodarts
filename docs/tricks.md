@@ -56,9 +56,10 @@ With *Party*, the surprises that everybody gets again and again take the whole s
 | The same score as somebody else | High noon, with two darts |
 | Two good visits ahead of everybody | Your dart lies in the deck chair until the others come |
 | Somebody takes aim for ages | Cobwebs grow in the corners, and somebody waits with you. Only at the edges: the scores and the darts stay free. |
-| The end of the match, for the last one of three or more | An award of their own, with a medal, before the surprises of the evening take a bow |
+| The end of a match of X01, Count-Up or Gotcha, for the last one of three or more | An award of their own, with a medal, before the surprises of the evening take a bow |
 
-- **The winner comes first.** The award for the last one waits until everything about the winner is over, and it leaves the button for the rematch free. In a team, with a shared last place, for the bot and for whoever hears only the nice sayings, there is none.
+- **The winner comes first.** The award for the last one waits until everything about the winner is over, and it leaves the button for the rematch free. It comes also after two that teased. In a team, with a shared last place and for the bot, there is none.
+- **The award and the cobwebs tease.** So there are none without the [teasing](#teasing), with children, on a calm evening and for whoever is in [*Only nice ones for*](scoreboard.md#more-than-numbers-sayings). How cheeky the caller is changes nothing about them.
 - **Nobody has to wait for it.** The next dart ends a scene at once, and so does a tap anywhere or a key: that first tap only ends it and presses nothing below, and the next one works as always. None comes while somebody throws for the leg, and it makes room for whoever throws for the match and for everything that the scoreboard asks you. A house rule of the visit shows as soon as the scene is over.
 - **The sticker comes instead** in the quiet hours, over a stream, on a device that can't keep up, with two scoreboards on one page, and where you switched *Films on the whole screen* off. One in gold is always a sticker.
 - **Where a device asks for less motion,** the last picture of the scene stands still.
@@ -183,7 +184,7 @@ They are made at home from lists that each language wrote for itself, and no ser
 | Echo … echo … echo | The same score as in your visit before | `echo` |
 | Copycat! | The same score as the player before you | `copycat` |
 | Right back at you! | An answer that beats 80 or more of the player before you | `counter` |
-| Lucky. Lovely, though. | A double or triple of a number that you didn’t throw at, where nothing else happens | `lucky_dart` |
+| Lucky. Lovely, though. | A double or triple of a number that you didn’t throw at, where nothing else happens; one of the 19 may well have been meant | `lucky_dart` |
 | Perfect landing! | Leaves exactly 40, 32, 16 or 8 | `landing` |
 | Gold rush! | In the fever of the [party meter](#the-party-meter), where no other one fits | `gold_rush` |
 
@@ -200,9 +201,9 @@ What is about points comes in the games that are played for them, X01, Count-Up 
 | Beep beep! Overtaking! | The lead, after three visits behind | `overtake` |
 | Turbo tortoise! | The lead, after 100 points behind | `comeback` |
 | Still burning bright! | Every hundredth dart of a match | `long_night` |
-| High noon! | The same score as another player, after a visit that counted | `duel` |
+| High noon! | X01 and Count-Up: the same score as another player, after a visit that counted | `duel` |
 | Wake me when it’s close! | Ahead of everybody by two of your visits, 40 points at least, where nothing else happens | `deck_chair` |
-| A medal for you too! | The last place in a match of three players or more, once it is over | `last_place` |
+| A medal for you too! | X01, Count-Up and Gotcha: the last place in a match of three players or more, once it is over | `last_place` |
 | Chin up! | The third weak visit in a row: something kind, and nothing that teases until it goes better. Darts at a double never make a visit weak. It also comes in place of a third one that teases | `cheer_up` |
 
 ### Darts that went wrong
@@ -224,8 +225,8 @@ What is about points comes in the games that are played for them, X01, Count-Up 
 | Wrong room! | Leaves 169, 168, 166, 165, 163, 162 or 159, which nobody can finish in one visit | `bogey` |
 | I quit! | A dart that bounces off, on a board with cameras | `fallen_dart` |
 | Loyal customer! | The third, the sixth and the tenth 1 of a match that you didn’t throw at, and so on with every ten | `bonus_card` |
-| Do not disturb! | A round in which nobody has more than 26, or in another game nobody brings anything | `snoring_board` |
-| Still alive! | Somebody holds the next dart four times as long as usual, twelve seconds at least; only with *Party*, and only now and then | `cobwebs` |
+| Do not disturb! | A round in which nobody has more than 26, or in another game nobody brings anything; not while somebody plays who is in *Only nice ones for* | `snoring_board` |
+| Still alive! | Somebody holds the second or third dart four times as long as usual, twelve seconds at least, or takes so long with the first one that the caller asks: three times as long as usual, half a minute at least. Only with *Party*, at most twice for each player in an evening, never before a dart that can win a leg, and not with the sayings on *Never* | `cobwebs` |
 | Applause (mandatory) | 6 to 26 points, where nothing else happens | `polite_applause` |
 | A run-up, and a miss! | Two darts beside the board, where nothing else happens | `run_up` |
 | Wall 1, you 0 | One dart beside the board, where nothing else happens; the wall has a point for each of the match | `wall_ball` |

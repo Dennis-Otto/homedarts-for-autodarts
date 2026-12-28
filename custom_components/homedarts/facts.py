@@ -41,7 +41,7 @@ from .sayings import CALLS, CHEEK, CLOSE, OFF, Scene, Settings
 from .scoring import BULL_25_50, score
 from .sports import level_of
 from .training import hit_key
-from .tricks import ASIDE, COBWEBS, LAST_PLACE, Seen
+from .tricks import ASIDE, COBWEBS, ENOUGH, LAST_PLACE, PARTY, Seen
 
 if TYPE_CHECKING:
     from .practice import PracticeGame
@@ -100,6 +100,9 @@ DAWDLES = 4
 
 # From so many players on, there is an award for the last one.
 PODIUM = 3
+
+# So often in an evening a player gathers cobwebs.
+WEBS_OF_AN_EVENING = 2
 
 # What a best says of itself.
 OF_A_BEST = ("record", "value", "previous", "previous_name")
@@ -844,8 +847,7 @@ class Teller(Moments):
     @only_talks(list)
     def _last_place(self, facts: list[Fact], ended: Ended) -> list[Fact]:
         """The award for the last one of a match that is won, from three players on: not
-        where two share that place, and neither for the bot nor for whoever hears only the
-        nice sayings."""
+        where two share that place, and neither for the bot nor for whoever is spared."""
         match, order = self._match, self._match.mode.order()
         won = next((fact for fact in facts if fact.kind == "match_won"), None)
         if won is None or match._teamed() or len(order) < PODIUM:
@@ -992,7 +994,8 @@ class Teller(Moments):
             facts.append(visit)
             if not match.bulling:
                 seen = self._seen(visit, count, at)
-                if seen and (trick := match.tricks.of(seen)):
+                trick = match.tricks.of(seen) if seen else None
+                if trick:
                     facts.append(Fact("trick", trick, count.done, whole=True))
                 gap = seen if trick is None else None
                 if seen and (warms := heat(seen, trick)):
@@ -1467,14 +1470,21 @@ class Teller(Moments):
     @only_talks(bool)
     def _cobwebs(self, now: datetime) -> bool:
         """The dart in the hand of whoever takes that long gathers cobwebs; whether they
-        were told. Not for somebody who hears only the nice sayings."""
+        were told. Never before a dart that can win something, not for somebody who is
+        spared, was teased twice or was called of late, and seldom for everybody else."""
         match, seat = self._match, self._match.seated(self._match.current)
-        if match.sayings.settings.spares(seat.name):
-            return False
         share, together = match.evening.of(seat), match.evening.together
+        if (
+            match.stakes() is not None
+            or match.sayings.settings.spares(seat.name)
+            or share.pace.get("rest")
+            or share.teased.get(PARTY, 0) >= ENOUGH
+            or share.came.get(COBWEBS, 0) >= WEBS_OF_AN_EVENING
+        ):
+            return False
         told = match.tricks.aside(COBWEBS, match.visit_id, share, together, None)
         self._add({"type": "trick", "seat": match.current + 1, **told}, now)
-        # Also where he keeps quiet, they come only once in a while.
+        # Also where the caller has nothing to say, they come only once in a while.
         self.clock.rest(share)
         return True
 
@@ -2013,6 +2023,7 @@ class Teller(Moments):
     def _seen(self, visit: Fact, count: Count, now: datetime) -> Seen | None:
         """The visit as the tricks see it, see tricks.py."""
         match, seat, beds = self._match, self._match.current, visit.details["beds"]
+        spares = match.sayings.settings.spares
         return Seen(
             match=match.serial,
             leg=match.leg_number,
@@ -2031,11 +2042,12 @@ class Teller(Moments):
             worth=count.worth,
             bot=match.bot_up,
             effects=count.effects,
-            fell=any(
+            fell=sum(
                 bounced_off(dart, match._position(at))
-                for at, dart in enumerate(match._thrown())
+                for at, dart in enumerate(match._thrown()[: len(beds)])
             ),
-            nice=match.sayings.settings.spares(match.seated(seat).name),
+            nice=spares(match.seated(seat).name),
+            spared=any(spares(one.name) for one in match.seats_taken),
             won=count.leg is not None,
             fever=match.evening.party.hot == match.visit_id,
             darts=match.players[seat].match_darts,

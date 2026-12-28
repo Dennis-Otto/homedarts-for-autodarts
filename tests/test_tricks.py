@@ -15,6 +15,7 @@ import pytest
 
 from custom_components.homedarts.board import RADIUS_MM, aim_point
 from custom_components.homedarts.bot import Bot, aim_dart
+from custom_components.homedarts.doubles import ANY_DOUBLE
 from custom_components.homedarts.evening import Seat, Share
 from custom_components.homedarts.facts import ORDER, Ended
 from custom_components.homedarts.films import film_moment
@@ -265,6 +266,8 @@ def test_a_visit_has_something_that_fills_a_gap(name):
         ("run_up", ["=26"], {}),
         ("lucky_dart", ["T20 S5 S1"], {}),
         ("lucky_dart", ["S20 25 S1"], {}),
+        # Many throw at the 19 in place of the 20.
+        ("lucky_dart", ["S7 T19 S3"], {}),
         # It brought nothing in the game.
         ("lucky_dart", ["T1 T2 T3"], {"game": "cricket"}),
         ("wall_ball", ["MISS S1 MISS"], {}),
@@ -283,7 +286,8 @@ def test_what_is_new_never_teases_whoever_hears_only_the_nice_sayings():
             if name not in cases:
                 continue
             case = dict(cases[name])
-            visit = replace(seen(*case.pop("visits"), **case), nice=True)
+            visit = seen(*case.pop("visits"), **case)
+            visit = replace(visit, nice=True, spared=True)
             teases = TRICKS[name].mood == FAIL
             assert (name in found(visit, fills)) is not teases, name
 
@@ -303,6 +307,91 @@ def test_the_stamps_are_the_ones_that_nobody_wanted():
     assert stamps(19, "S1", "S20", "S5") == 20
     # Round the World asks for it.
     assert stamps(2, "S1", "S5", "S5", aims="S1") is None
+
+
+@pytest.mark.parametrize(
+    ("game", "visits", "ones"),
+    [
+        ("501", ["S1 D1 S5"], 2),
+        # Over with the second dart, and with the first one of the next visit.
+        ("501", ["S1 S20", "-", "S1 S5 S5"], 2),
+        ("halve_it", ["S5 S5 S5"], 0),
+    ],
+)
+def test_every_one_that_nobody_wanted_counts(game, visits, ones):
+    settings = {"starts": [20, 0, 0, 0]} if len(visits) > 1 else {}
+    visit = seen(*visits, game=game, **settings)
+    assert visit.own.ones + visit.ones == ones
+
+
+def test_a_one_that_was_wanted_is_no_stamp():
+    # It opens the leg.
+    opened = seen("D1 S1 S5", in_mode="double")
+    assert opened.aims[0] == ANY_DOUBLE and opened.ones == 1
+    # Any double, and any triple.
+    aims = [ANY_DOUBLE, "any_treble", ANY_DOUBLE]
+    assert replace(plain(beds=["D1", "T1", "S1"]), aims=aims).ones == 1
+    # In Killer it takes a life of whoever has the 1.
+    killers = ("S1", "S19", "D1", "D19")
+    assert seen(*killers, "S5 S5 D1", game="killer").ones == 0
+    assert seen(*killers, "S5 S5 S5", "D1 S5 S5", game="killer").ones == 0
+
+
+@pytest.mark.parametrize(
+    ("visits", "wall"),
+    [
+        # A dart that bounced off was in the board, for a moment.
+        (["S20 BOUNCED MISS"], 1),
+        (["S20 BOUNCED S5", "-", "MISS S5 S1"], 1),
+        # The second dart was one too many.
+        (["MISS S20", "-", "MISS S1 S1"], 2),
+    ],
+)
+def test_the_wall_has_a_point_for_every_dart_beside_the_board(visits, wall):
+    settings = {"starts": [10, 0, 0, 0]} if visits[0] == "MISS S20" else {}
+    assert seen(*visits, **settings).wall == wall
+
+
+def test_a_bust_fills_no_gap_with_the_wall():
+    visit = seen("MISS S20", starts=[10, 0, 0, 0])
+    assert (visit.misses, visit.known) == (1, [])
+    assert not {"wall_ball", "run_up"} & {*found(visit, fills=True)}
+
+
+def test_nobody_is_level_in_gotcha():
+    # Whoever lands on the points of another sends them back to nothing.
+    match = Match("gotcha")
+    match.throw("S20 S20 S20")
+    match.aim("T20 MISS MISS")
+    assert match.seen.tied is None and "duel" not in found(match.seen)
+    match.game.finish_visit(empty=False, now=match.now)
+    assert match.game.mode.party.points[:2] == [0, 60]
+
+
+def test_a_round_sleeps_only_where_nobody_is_spared():
+    quiet = ("S1 S5 S1", "S20 S5 S1", "S3 S5 S2")
+    match = Match(players=3)
+    match.game.sayings.settings.spare(NAMES[0], True)
+    match.throw(*quiet[:2])
+    match.aim(quiet[2])
+    # The one who ends the round could take it, but it is about the first one as well.
+    assert match.seen.asleep and not match.seen.nice and match.seen.spared
+    assert "snoring_board" not in found(match.seen)
+
+
+@pytest.mark.expected_errors
+def test_a_fault_in_the_tricks_takes_nothing_from_the_game(monkeypatch):
+    def broken(*_):
+        raise ValueError
+
+    match = Match()
+    monkeypatch.setattr(match.game.tricks, "before", broken)
+    match.aim("S20 S3 S17")
+    told = [fact["type"] for fact in match.game.facts.told]
+    assert told.count("dart") == 3 and "visit" in told and "trick" not in told
+    match.game.finish_visit(empty=False, now=match.now)
+    told = [fact["type"] for fact in match.game.facts.told]
+    assert told.count("dart") == 3 and told.count("visit") == 1
 
 
 def test_a_round_is_asleep_only_with_its_last_visit():

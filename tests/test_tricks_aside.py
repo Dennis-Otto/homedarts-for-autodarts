@@ -78,6 +78,69 @@ def test_a_dart_in_the_hand_gathers_them_as_well():
     assert len(webs(table)) == 1
 
 
+def slow_turns(table: Table, rounds: int) -> list[int]:
+    """The rounds in which Alex gathers cobwebs, always slow with the second dart."""
+    came = []
+    for number in range(rounds):
+        for player in table.games.practice.players[:2]:
+            player.remaining = 501
+        before = len(webs(table))
+        table.visit(8)
+        waits(table)
+        if len(webs(table)) > before:
+            came.append(number)
+        table.visit(1, 1)
+        table.pull()
+        table.visit(3, 3, 3)
+        table.pull()
+    return came
+
+
+def test_cobwebs_stay_rare_also_where_the_caller_has_nothing_to_say(monkeypatch):
+    table = Table()
+    for _ in range(3):
+        table.round()
+    monkeypatch.setattr(table.games.practice.facts, "_speak", lambda *_: [])
+    came = slow_turns(table, 30)
+    # Twice in an evening, and not again within ten visits.
+    assert len(came) == 2 and came[1] - came[0] >= 10
+
+
+def test_cobwebs_come_once_in_a_turn():
+    table = Table()
+    for _ in range(3):
+        table.round()
+    assert waits(table) == [COBWEBS, "wait", "wait_more"]
+    table.visit(8)
+    assert waits(table) == ["slow"]
+
+
+def test_nobody_is_teased_by_cobwebs_for_the_third_time_in_a_row():
+    table = Table()
+    for _ in range(3):
+        table.round()
+    share = table.games.practice.evening.shares["1"]
+    share.teased["party"] = 2
+    assert waits(table) == ["wait", "wait_more"]
+    # They count as well: after them, one more is enough.
+    share.teased["party"] = 1
+    share.pace["rest"] = share.moments["wait"] = 0
+    table.visit(8)
+    assert waits(table) == [COBWEBS, "slow"]
+    assert share.teased["party"] == 2 and share.last["party"] == COBWEBS
+
+
+@pytest.mark.parametrize(("left", "stakes"), [(40, "leg"), (60, None)])
+def test_no_cobwebs_before_a_dart_that_can_win(left, stakes):
+    table = Table()
+    for _ in range(3):
+        table.round()
+    game = table.games.practice
+    game.players[0].remaining = left
+    assert game.stakes() == stakes
+    assert (COBWEBS in waits(table)) is (stakes is None)
+
+
 @pytest.mark.parametrize("spared", [{"children": True}, {"spared": {"alex": "Alex"}}])
 def test_no_cobwebs_for_whoever_hears_only_the_nice_sayings(spared):
     table = Table(**spared)

@@ -109,7 +109,8 @@ BRISK = ((8, 1.0), (16, 0.6))
 
 
 # The party games whose points are those on the board.
-SUMS = ("count_up", "gotcha")
+COUNT_UP = "count_up"
+SUMS = (COUNT_UP, "gotcha")
 
 # The rows that Wild Mouse closes besides its numbers, as targets.
 ROW_TARGETS = {
@@ -1778,7 +1779,8 @@ class PartyMode(MatchMode):
         return {
             "sums": party.kind in SUMS,
             "ahead": points - max(others) if party.kind in SUMS and others else None,
-            "tied": points if party.kind in SUMS and points in others else None,
+            # In Gotcha, whoever lands on the points of another sends them back.
+            "tied": points if party.kind == COUNT_UP and points in others else None,
             "lives": party.lives[current] if isinstance(party, Killer) else None,
             "goal": party.goal,
             "lacked": party.left(party.points[current])
