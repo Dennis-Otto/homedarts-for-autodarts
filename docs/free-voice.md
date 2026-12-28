@@ -153,7 +153,7 @@ A free account has 10,000 characters a month and three places for voices of your
 | The names of your players, all scores and the great moments | Month 1 |
 | All the nice sayings on top | Month 3 |
 | The cheeky ones on top | Month 4 |
-| Everything, those with no filter as well | Month 4 |
+| Everything, those with no filter as well | Month 5 |
 
 The sayings that you hear most often come first, the first of them in the first month. With the cheaper model, *Turbo*, all of it goes twice as fast.
 

@@ -14,6 +14,7 @@ from homeassistant.config_entries import (
     SOURCE_IMPORT,
     SOURCE_RECONFIGURE,
     ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlowWithReload,
@@ -711,7 +712,7 @@ class AutodartsOptionsFlow(OptionsFlowWithReload):
             else:
                 self._options.pop(CONF_PLANS, None)
             if not self._has_bridge:
-                return self._save()
+                return await self._async_save()
             enabled = user_input.get(CONF_ONLINE_BRIDGE, False)
             self._options[CONF_ONLINE_BRIDGE] = enabled
             self._options[CONF_ONLINE_REMOTE] = user_input.get(
@@ -726,15 +727,24 @@ class AutodartsOptionsFlow(OptionsFlowWithReload):
                 self._options[CONF_WEBHOOK_ID] = webhook.async_generate_id()
             if enabled:
                 return await self.async_step_online_bridge()
-            return self._save()
+            return await self._async_save()
         return self._options_form(options)
 
-    def _save(self) -> ConfigFlowResult:
+    async def _async_save(self) -> ConfigFlowResult:
         """Keep the options. The power and the light are for the dashboard
-        alone, so the board keeps running when nothing else changed."""
-        self.automatic_reload = _without_controls(self._options) != _without_controls(
-            self.config_entry.options
+        alone, and the board takes its own plans while it runs, so that a game
+        goes on: it only starts anew for something else."""
+        entry = self.config_entry
+        self.automatic_reload = _at_the_start(self._options) != _at_the_start(
+            entry.options
         )
+        plans = self._options.get(CONF_PLANS, [])
+        if (
+            not self.automatic_reload
+            and entry.state is ConfigEntryState.LOADED
+            and plans != entry.options.get(CONF_PLANS, [])
+        ):
+            await entry.runtime_data.local.async_use_plans(read_plans(plans))
         return self.async_create_entry(data=self._options)
 
     def _controls(self, user_input: Mapping[str, Any]) -> dict[str, str | None]:
@@ -809,7 +819,7 @@ class AutodartsOptionsFlow(OptionsFlowWithReload):
     ) -> ConfigFlowResult:
         """The address and the effects to import into Tools for Autodarts."""
         if user_input is not None:
-            return self._save()
+            return await self._async_save()
         url = bridge_url(
             self.hass, self._options[CONF_WEBHOOK_ID], self._options[CONF_ONLINE_REMOTE]
         )
@@ -823,3 +833,12 @@ class AutodartsOptionsFlow(OptionsFlowWithReload):
 def _without_controls(options: Mapping[str, Any]) -> dict[str, Any]:
     """The options that the board itself reads: all but the power and the light."""
     return {key: value for key, value in options.items() if key not in CONTROL_DOMAINS}
+
+
+def _at_the_start(options: Mapping[str, Any]) -> dict[str, Any]:
+    """Those of them that it reads only as it starts, without what is switched off."""
+    return {
+        key: value
+        for key, value in _without_controls(options).items()
+        if value and key != CONF_PLANS
+    }

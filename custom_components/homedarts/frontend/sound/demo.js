@@ -73,7 +73,7 @@ export const DEMO = {
       worth: { value: 120, unit: "points", darts: [] },
       darts_worn: DARTS,
       moments: [],
-      evening: { began: null, last: null, legs: 1, matches: 0, players: [], leaders: [], tricks: [], moments: [] },
+      evening: { began: null, last: null, legs: 1, matches: 0, players: [], leaders: [], tricks: [], moments: [], meter: 0, fever: null, finale: null },
     },
   },
   visit: {

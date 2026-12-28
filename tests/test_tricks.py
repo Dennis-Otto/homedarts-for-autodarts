@@ -5,6 +5,7 @@ import json
 import os
 import random
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import replace
 from datetime import timedelta
 from itertools import pairwise
@@ -15,7 +16,7 @@ import pytest
 from custom_components.homedarts.board import RADIUS_MM, aim_point
 from custom_components.homedarts.bot import Bot, aim_dart
 from custom_components.homedarts.evening import Seat, Share
-from custom_components.homedarts.facts import ORDER
+from custom_components.homedarts.facts import ORDER, Ended
 from custom_components.homedarts.films import film_moment
 from custom_components.homedarts.games import BoardGames
 from custom_components.homedarts.party_bot import goal
@@ -25,6 +26,7 @@ from custom_components.homedarts.tricks import (
     COMFORT,
     FAIL,
     FUNNY,
+    GOLD_RUSH,
     LEVELS,
     MISSED_HOLE,
     TRICKS,
@@ -1047,37 +1049,45 @@ def bed_for(game: PracticeGame, at: int, level: int = 50) -> str:
     return "BULL" if aim == "25" else f"T{aim}"
 
 
-def bot_visits(
+def bot_plays(
     level: int, visits: int, game: str = "501", players: int = 2
-) -> list[tuple]:
-    """So many visits of two players who throw like the bot, in matches of two legs: the
-    match, the seat and the trick of each, or None."""
+) -> Iterator[tuple[Match, Ended]]:
+    """So many visits of players who throw like the bot, in matches of two legs, each before
+    its darts are pulled."""
     match = Match(game, legs_to_win=2, players=players)
     bot = Bot(random.Random(level))
     del match.game.tricks.rolls
     match.game.tricks.seed = level / 100
-    told: list[tuple] = []
-    while len(told) < visits:
+    for _ in range(visits):
+        match.events = []
         darts, places = [], []
         while len(darts) < 3:
             bed = bed_for(match.game, len(darts), level)
             one, place = bot.throw(bed, level, cricket=match.game.cricket is not None)
             darts.append(one)
             places.append(place)
-            match.game.track(list(darts), list(places), now=match.now)
+            match.events += match.game.track(list(darts), list(places), now=match.now)
             if any(
                 fact["type"] in ("visit", "leg_won")
                 for fact in match.game.facts.told
                 if fact["visit"] == match.game.visit_id
             ):
                 break
-        ended = match.game.facts.end(match.now)
-        tricks = [fact.details for fact in ended.facts if fact.kind == "trick"]
-        told.append((match.game.serial, ended.seat, tricks[0] if tricks else None))
+        yield match, match.game.facts.end(match.now)
         match.now += timedelta(seconds=20)
         match.game.finish_visit(now=match.now)
         if match.game.over:
             match.game.new_match()
+
+
+def bot_visits(
+    level: int, visits: int, game: str = "501", players: int = 2
+) -> list[tuple]:
+    """The match, the seat and the trick of each of these visits, or None."""
+    told = []
+    for match, ended in bot_plays(level, visits, game, players):
+        tricks = [fact.details for fact in ended.facts if fact.kind == "trick"]
+        told.append((match.game.serial, ended.seat, tricks[0] if tricks else None))
     return told
 
 
@@ -1122,11 +1132,11 @@ def test_a_surprise_keeps_its_rules_for_everybody_who_sees_it(game, average):
     assert 1 < often["party"] < rarest[1], often
     assert max(longest_row(visits, level) for level in LEVELS) <= 2
     # The first of each kind, which Normal always gets; the comfort after two that tease
-    # is for those who saw them.
+    # is for those who saw them, and the gold rush for those who see the fever.
     firsts: dict[str, dict] = {}
     for _, _, one in visits:
         if one and firsts.setdefault(one["trick"], one) is one:
-            assert one["level"] != "party" or one["trick"] == COMFORT, one
+            assert one["level"] != "party" or one["trick"] in (COMFORT, GOLD_RUSH), one
     for level in ("rare", "normal"):
         last: dict[int, tuple] = {}
         for match, seat, one in shown(visits, level):
@@ -1304,7 +1314,7 @@ def test_the_cards_know_every_trick():
 
 
 def test_a_trick_is_made_of_what_the_others_are_made_of():
-    known = {*(name.split()[0] for name in CASES), "advent", "night_owl"}
+    known = {*(name.split()[0] for name in CASES), "advent", "night_owl", GOLD_RUSH}
     assert known == set(TRICKS)
     for trick in TRICKS.values():
         assert isinstance(trick, Trick) and trick.rarity in (1, 2, 3)

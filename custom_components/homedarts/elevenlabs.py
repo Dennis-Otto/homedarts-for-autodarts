@@ -22,7 +22,8 @@ import asyncio
 import inspect
 import logging
 import re
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping
+from contextlib import suppress
 from dataclasses import asdict, dataclass, replace
 from datetime import date
 from functools import partial
@@ -44,6 +45,7 @@ from .voice_budget import (
     Refusal,
     VoiceRefusedError,
     counted,
+    worth,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -156,6 +158,20 @@ PLANS: HassKey[dict[str, tuple[Any, bool | None]]] = HassKey(
     f"{DOMAIN}_elevenlabs_plans"
 )
 SPOKE: HassKey[set[tuple[str, str | None]]] = HassKey(f"{DOMAIN}_elevenlabs_spoke")
+# What the models of an account cost, as it has told last, by its engine, with what its
+# integration kept then: a page shows the price that a tap pays.
+PRICES: HassKey[dict[str, tuple[Any, list[Model]]]] = HassKey(
+    f"{DOMAIN}_elevenlabs_prices"
+)
+# What the sentences of a voice should have cost by the prices that are told, and what they have
+# by their answers, for each engine, voice and those prices.
+TOOK: HassKey[dict[tuple[str, str | None, Any], tuple[float, float]]] = HassKey(
+    f"{DOMAIN}_elevenlabs_took"
+)
+# Until when a page asks no more for a price that nobody has told, by the engine and the voice.
+GLANCED: HassKey[dict[tuple[str, str | None], float]] = HassKey(
+    f"{DOMAIN}_elevenlabs_glanced"
+)
 # What a voice costs for each credit of others where ElevenLabs says something of it that
 # nobody can count with, or nothing at all: rather too much, until its answer says what a
 # sentence has cost.
@@ -163,8 +179,11 @@ DEAR = 10
 # The voice in the options of its integration: Home Assistant speaks with that one where
 # nobody names any.
 CONF_VOICE = "voice"
-# The seconds for a look at the account.
+# The seconds for a look at the account, for one that holds up a page, and until the next of
+# those where nobody has answered.
 _LOOK = 10
+_GLANCE = 3
+_AGAIN = 60
 # What makes a voice one for a caller, in its name, its description and its labels.
 _ANNOUNCER = re.compile(
     r"announc|commentat|sport|stadium|arena|\bmc\b|\bhost\b|hype|wrestl|boxing|"
@@ -540,6 +559,8 @@ async def async_account(hass: HomeAssistant, engine: str) -> Account:
         _ask(hass, lambda: client.models.list),
         _ask(hass, lambda: client.user.subscription.get),
     )
+    guessed = not models
+    models = _keep_prices(hass, engine, runtime, models)
     plan = getattr(credits, "tier", None)
     paid = plan != _FREE if isinstance(plan, str) else None
     # Without an answer, what it has told last holds.
@@ -548,12 +569,12 @@ async def async_account(hass: HomeAssistant, engine: str) -> Account:
     limit = getattr(credits, "character_limit", None)
     used = getattr(credits, "character_count", None)
     if not isinstance(limit, int) or not isinstance(used, int):
-        return Account(_models(models), paid=paid, guessed=not models)
+        return Account(models, paid=paid, guessed=guessed)
     resets = getattr(credits, "next_character_count_reset_unix", None)
     used_places = getattr(credits, "voice_slots_used", None)
     places = getattr(credits, "voice_limit", None)
     return Account(
-        _models(models),
+        models,
         max(0, limit - used),
         limit,
         resets if isinstance(resets, int) else None,
@@ -562,8 +583,28 @@ async def async_account(hass: HomeAssistant, engine: str) -> Account:
         used_places if isinstance(used_places, int) else None,
         places if isinstance(places, int) else None,
         paid,
-        guessed=not models,
+        guessed=guessed,
     )
+
+
+@callback
+def _keep_prices(
+    hass: HomeAssistant, engine: str, runtime: Any, told: Any
+) -> list[Model]:
+    """The models that act, with what they cost: as the account has just told, else as it has
+    told last."""
+    if not told:
+        return _prices(hass, engine) or _models(None)
+    models = _models(told)
+    hass.data.setdefault(PRICES, {})[engine] = runtime, models
+    return models
+
+
+@callback
+def _prices(hass: HomeAssistant, engine: str) -> list[Model] | None:
+    """What the account has told last of its models, None where it has told nothing yet."""
+    asked, models = hass.data.get(PRICES, {}).get(engine, (None, None))
+    return models if asked is _runtime(hass, engine) else None
 
 
 def _models(told: Any) -> list[Model]:
@@ -597,7 +638,11 @@ def rate_of(hass: HomeAssistant, engine: str, voice: str | None) -> float:
     """How many times the price of its model a voice costs, as far as anybody has heard of
     it: some of the library have a rate of their own, which their owner set years ago
     (https://elevenlabs.io/docs/help-center/product/voices/voice-library/what-are-custom-rates-and-credit-multipliers)."""
-    return _rate(_known(hass, engine, _speaks(hass, engine, voice)))
+    rate = _rate(_known(hass, engine, _speaks(hass, engine, voice)))
+    # Its rate goes by the plan of whoever speaks as well, so its sentences may have cost more
+    # than that: so many times as much, in steps of a hundredth.
+    should, took = hass.data.get(TOOK, {}).get(_of_voice(hass, engine, voice), (1, 0))
+    return rate * max(1, worth(100 * took / should) / 100)
 
 
 async def async_rate(
@@ -643,20 +688,75 @@ def _rate(told: Any) -> float:
 
 @callback
 def known_price(hass: HomeAssistant, voice: Voice, model: str | None) -> float:
-    """What a character costs with a voice and a model, without a look at the account, which
-    would hold up whoever only wants to see it."""
-    return price_of(Account([]), model) * rate_of(hass, voice.engine, voice.voice)
+    """What a character costs with a voice and a model, as the account has told it last,
+    without a look at it, which would hold up whoever only wants to see it."""
+    return _model_price(hass, voice.engine, model) * rate_of(
+        hass, voice.engine, voice.voice
+    )
+
+
+@callback
+def _model_price(hass: HomeAssistant, engine: str, model: str | None) -> float:
+    return price_of(Account(_prices(hass, engine) or []), model)
+
+
+@callback
+def _of_voice(
+    hass: HomeAssistant, engine: str, voice: str | None
+) -> tuple[str, str | None, Any]:
+    """What the costs of a voice are kept by. Another price that is told begins anew."""
+    spoken = _speaks(hass, engine, voice)
+    prices = [(one.id, one.price) for one in _prices(hass, engine) or []]
+    return engine, spoken, (_rate(_known(hass, engine, spoken)), *prices)
+
+
+@callback
+def note_cost(
+    hass: HomeAssistant, voice: Voice, model: str | None, characters: int, cost: float
+) -> None:
+    """Remember what a sentence has cost by its answer. One that has cost another price than
+    those before begins anew, as an owner may change the rate of a voice."""
+    took = hass.data.setdefault(TOOK, {})
+    one = _of_voice(hass, voice.engine, voice.voice)
+    counts = worth(characters, _model_price(hass, voice.engine, model) * one[2][0])
+    should, before = took.get(one, (0, 0))
+    if should and abs(cost - counts * before / should) > 1:
+        should = before = 0
+    took[one] = should + counts, before + cost
+
+
+async def async_glance(hass: HomeAssistant, voices: Iterable[Voice]) -> None:
+    """Ask for the prices of some voices that nobody has told yet, which is free, for a page
+    that is about to show them. It waits only for a moment: without an answer, the page says
+    that a voice may cost more, and the tap asks again."""
+    glanced, now = hass.data.setdefault(GLANCED, {}), hass.loop.time()
+    asks: dict[tuple[str, str | None], Callable[[], Awaitable[Any]]] = {}
+    for engine, voice in {(one.engine, one.voice) for one in voices}:
+        if client_of(hass, engine) is None:
+            continue
+        if _prices(hass, engine) is None:
+            asks[engine, ""] = partial(async_account, hass, engine)
+        if not is_priced(hass, Voice(engine, "", voice)):
+            asks[engine, voice] = partial(async_rate, hass, engine, voice)
+    asks = {one: ask for one, ask in asks.items() if now >= glanced.get(one, now)}
+    if asks:
+        glanced |= dict.fromkeys(asks, now + _AGAIN)
+        with suppress(TimeoutError):
+            async with asyncio.timeout(_GLANCE):
+                await asyncio.gather(*(ask() for ask in asks.values()))
 
 
 @callback
 def is_priced(hass: HomeAssistant, voice: Voice) -> bool:
-    """Whether anybody has told what a voice costs. With an engine other than ElevenLabs, a
-    character is one, whatever the voice."""
+    """Whether anybody has told what a voice costs, or its answers have. With an engine other
+    than ElevenLabs, a character is one, whatever the voice."""
     entity = er.async_get(hass).async_get(voice.engine)
     if entity is None or entity.platform != ELEVENLABS:
         return True
     spoken = _speaks(hass, voice.engine, voice.voice)
-    return _known(hass, voice.engine, spoken) is not None
+    if _known(hass, voice.engine, spoken) is not None:
+        return True
+    return _of_voice(hass, voice.engine, spoken) in hass.data.get(TOOK, {})
 
 
 @callback
@@ -679,10 +779,18 @@ def cost_in(headers: Any) -> float | None:
 
 
 def cost_of(err: BaseException) -> float | None:
-    """What a sentence has cost that failed, where its provider says so."""
+    """What a sentence has cost that failed, where its provider says so: nothing where it takes
+    no key or has no credits left, as it has said nothing then."""
     for cause in causes(err):
-        if (cost := cost_in(getattr(cause, "headers", None))) is not None:
+        cost = cost_in(getattr(cause, "headers", None))
+        if isinstance(cause, NoSoundError):
+            cost = cause.cost
+        if cost is not None:
             return cost
+    if isinstance(err, OutOfCreditsError) or (
+        isinstance(err, HomeAssistantError) and err.translation_key == "voice_pack_key"
+    ):
+        return 0
     return None
 
 
@@ -694,6 +802,14 @@ def causes(err: BaseException) -> Iterator[BaseException]:
         seen.append(cause)
         yield cause
         cause = cause.__cause__
+
+
+class NoSoundError(Exception):
+    """An answer without a whole sound, with what its head says that it has cost."""
+
+    def __init__(self, cost: float | None) -> None:
+        super().__init__("The answer has no whole sound")
+        self.cost = cost
 
 
 async def async_perform(
@@ -713,8 +829,12 @@ async def async_perform(
     answer = _begun(getattr(raw, "convert", None), voice.voice, how, "__aenter__")
     if answer is not None:
         async with answer as heard:
-            audio = b"".join([part async for part in heard.data])
-            return Said("mp3", audio, cost_in(heard.headers))
+            cost = cost_in(heard.headers)
+            try:
+                audio = b"".join([part async for part in heard.data])
+            except Exception as err:
+                raise err from NoSoundError(cost)
+            return Said("mp3", audio, cost)
     parts = _begun(speech.convert, voice.voice, how, "__aiter__")
     if parts is None:
         raise OddClientError

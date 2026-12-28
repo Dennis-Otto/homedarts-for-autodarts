@@ -447,6 +447,11 @@ function evened(sounds) {
   return sounds.map(({ loud }) => (loud ? level / loud : 1));
 }
 
+// A host who answers himself speaks so much slower then, and with that deeper, as a speaker plays it (mixing.py).
+const DEEP = 0.88;
+// How many seconds a sound is heard.
+const lengthOf = ({ length, deep }) => (deep ? length / DEEP : length);
+
 // Sounds that follow each other, on the clock of the audio context, so that no pause between
 // them is longer than it should be, however busy the device is.
 export function playSounds(sounds, context, even, volume = 1) {
@@ -457,6 +462,7 @@ export function playSounds(sounds, context, even, volume = 1) {
   const sources = sounds.map((sound, index) => {
     const source = context.createBufferSource();
     source.buffer = sound.buffer;
+    if (sound.deep) source.playbackRate.value = DEEP;
     const gain = context.createGain();
     gain.gain.value = levels[index] * volume;
     gains.push(gain);
@@ -465,7 +471,7 @@ export function playSounds(sounds, context, even, volume = 1) {
     at += pause;
     source.start(at, sound.from, sound.length);
     begins.push(at);
-    at += sound.length;
+    at += lengthOf(sound);
     pause = sound.pause ?? COMMA;
     return source;
   });
@@ -501,7 +507,7 @@ export function playSounds(sounds, context, even, volume = 1) {
       sources[sources.length - 1].onended = null;
       for (const source of sources.slice(last + 1)) source.stop(0);
       sources[last].onended = done;
-      callerVoice.rest = begins[last] + sounds[last].length + FULL_STOP;
+      callerVoice.rest = begins[last] + lengthOf(sounds[last]) + FULL_STOP;
     };
     sources[sources.length - 1].onended = done;
   });

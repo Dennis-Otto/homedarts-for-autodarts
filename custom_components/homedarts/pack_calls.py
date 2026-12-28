@@ -15,7 +15,7 @@ from .ago import WORDS
 from .const import LANGUAGES
 from .moods import Feeling, Mood, felt, pointed
 from .practice import MAX_LEGS, MAX_PLAYERS
-from .sayings import EVERY, UNFILTERED, WHEN, dialogue_recordings, recordings
+from .sayings import EVERY, UNFILTERED, WHEN, Half, dialogue_recordings, recordings
 from .spelling import spelled, well_said
 from .takes import DRAWN, LEG, PARTY_TAKES, TAKEN_LEGS, TAKES, Take
 
@@ -350,16 +350,17 @@ def dialogue_calls(
     acts: bool = False,
     cheek: str | None = None,
     voice: str | None = None,
+    half: Half = Half.BOTH,
 ) -> list[Call]:
-    """What it says for the dialogues with the second voice, which come behind everything
-    else, as nobody hears them yet."""
+    """What it says for the dialogues with the second voice, one half of them or both: they
+    come behind everything else, as they take the place of a line that is there."""
     if feeling is Feeling.SOBER or cheek is None:
         return []
     return [
         _for_engine(
             Call(one.key, one.text, Mood(one.mood)), language, voice, feeling, acts
         )
-        for one in dialogue_recordings(language, cheek)
+        for one in dialogue_recordings(language, cheek, half)
     ]
 
 
@@ -378,7 +379,8 @@ def _for_engine(
 DIALOGUES = frozenset(
     call.file
     for language in LANGUAGES
-    for call in dialogue_calls(language, Feeling.LIVELY, cheek=UNFILTERED)
+    for half in (Half.BOTH, Half.EXPERT)
+    for call in dialogue_calls(language, Feeling.LIVELY, cheek=UNFILTERED, half=half)
 )
 CALLS = DIALOGUES | {
     call.file

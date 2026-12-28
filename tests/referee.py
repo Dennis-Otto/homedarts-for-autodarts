@@ -849,6 +849,8 @@ class Person:
     thrown: int = 0
     maximums: int = 0
     hits: Counter[str] = field(default_factory=Counter)
+    # When they played last.
+    last: datetime | None = None
 
     @property
     def pace(self) -> int:
@@ -881,6 +883,7 @@ class Person:
             thrown=self.thrown + other.thrown,
             maximums=self.maximums + other.maximums,
             hits=self.hits + other.hits,
+            last=max(filter(None, (self.last, other.last)), default=None),
         )
 
 
@@ -1164,7 +1167,10 @@ class Ledger:
     bots: list[str] = field(default_factory=list)
 
     def person(self, name: str) -> Person:
-        return self.people.setdefault(name.casefold(), Person())
+        """What somebody has to show, who plays right now."""
+        person = self.people.setdefault(name.casefold(), Person())
+        person.last = dt_util.utcnow()
+        return person
 
     def rename(self, name: str, new_name: str) -> None:
         """A player gets a new name and keeps everything; one that somebody has makes
@@ -1483,7 +1489,10 @@ class Table:
             if at not in side and seat.chances
         ]
         self.ledger.diary.near = tried[0] if tried else ""
-        self.ledger.diary.kept.update(map(self._key, self.seats))
+        # Whoever has gone home from Killer has a seat, but no leg.
+        self.ledger.diary.kept.update(
+            self._key(seat) for at, seat in enumerate(self.seats) if at not in self.home
+        )
         self._profile_leg(winner, side, checkout)
         self._sum_up(winner, side, checkout)
         self.ledger.legs += 1
@@ -1625,10 +1634,10 @@ class Table:
         for place, seat in enumerate(self.seats):
             if seat.name is None or seat.bot:
                 continue
-            person = self.ledger.person(seat.name)
             if place in self.home:
                 # Whoever has gone home hasn't played the leg to its end.
                 continue
+            person = self.ledger.person(seat.name)
             person.legs_played += 1
             person.legs_won += place in side
             if self.x01:
@@ -1675,13 +1684,16 @@ class Table:
             self.ledger.rate(names[:1], names[1:], draw=True)
 
     def _remember(self, side: list[int]) -> None:
+        # Whoever went home before the end has no match, also in Killer with its seats.
+        stayed = [seat for seat in range(len(self.seats)) if seat not in self.home]
         if len(self.seats) > 1:
-            legs = [seat.match_legs for seat in self.seats]
-            match = self.game, [seat + 1 for seat in sorted(side)], legs
+            legs = [self.seats[seat].match_legs for seat in stayed]
+            match = self.game, [stayed.index(seat) + 1 for seat in sorted(side)], legs
             self.ledger.matches = [match, *self.ledger.matches][:50]
             self.ledger.decided += 1
-        diary, everybody = self.ledger.diary, [self._key(seat) for seat in self.seats]
-        won = tuple(everybody[one] for one in side)
+        diary = self.ledger.diary
+        everybody = [self._key(self.seats[seat]) for seat in stayed]
+        won = tuple(self._key(self.seats[one]) for one in side)
         diary.results.append(Finished(tuple(everybody), won))
         diary.finished.update(everybody)
         diary.met.update(map(frozenset, itertools.combinations(everybody, 2)))
@@ -1700,13 +1712,14 @@ class Table:
             won = place in side
             if won:
                 self.ledger.evening.setdefault(self._key(seat), Share()).matches += 1
-            if seat.name is None or seat.bot:
+            if seat.name is None or seat.bot or place in self.home:
                 continue
             person = self.ledger.person(seat.name)
             person.matches_played += 1
             person.matches_won += won
             for other, rival in enumerate(self.seats):
-                if won and other not in side and rival.name and not rival.bot:
+                lost = other not in side and other not in self.home
+                if won and lost and rival.name and not rival.bot:
                     pair = (seat.name.casefold(), rival.name.casefold())
                     self.ledger.beats[pair] += 1
 

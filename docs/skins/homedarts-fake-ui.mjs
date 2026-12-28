@@ -34,7 +34,7 @@ const dash = (value, make) => (value === null || value === undefined ? "–" : m
  * @param {{ settings?: object, language?: string, scheme?: "light" | "dark", motion?: "full" | "reduced", effects?: "full" | "light", alone?: boolean, room?: { width: number, height: number } }} [over]
  */
 export function fakeUi(skin = {}, over = {}) {
-  const { settings = {}, language = "en", scheme = "dark", motion = "full", effects = "full", alone = false, room = { width: 1280, height: 720 } } = over;
+  const { settings = {}, language = "en", scheme = "dark", motion = "full", effects = "full", alone = false, quiet = false, room = { width: 1280, height: 720 } } = over;
   const loops = new Set();
   const clocks = new Set();
   let now = 0;
@@ -57,6 +57,7 @@ export function fakeUi(skin = {}, over = {}) {
     motion,
     effects,
     alone,
+    quiet,
     settings: { ...Object.fromEntries((skin.settings ?? []).map((setting) => [setting.id, setting.default])), ...settings },
     // What only a living scene or a moment has. `step` draws the frame at this time, as the browser
     // does, and calls what `after` had to wait for until then. Nothing sounds.

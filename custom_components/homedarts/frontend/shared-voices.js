@@ -235,11 +235,12 @@ export const sharedVoices = (Base) =>
     }
 
     _namesBox({ pack, origin }) {
-      const { names, characters, at_home: atHome } = origin.adds;
+      const { names, characters, sure, at_home: atHome } = origin.adds;
       // Where somebody pays, nothing follows later by itself.
       const words = [
         !atHome && this._t(characters === null ? "voice_in_cloud" : "voice_others_names_sent"),
         characters !== null && this._t("voice_others_names_cost", this._numbers({ names, characters })),
+        characters !== null && sure === false && `${this._t("voice_lacks_unsure")}.`,
       ];
       const yes = this._button("_goOn", "voice_others_names", "names now", { pack }, 'class="main"');
       return this._sure(this._t("voice_others_names_ask", { name: pack }), words.filter(Boolean), yes, `go on ${pack}`, "manage_cancel");
@@ -249,7 +250,11 @@ export const sharedVoices = (Base) =>
     async _goOn({ pack }) {
       this._asks = null;
       this._error = "";
-      await this._ask({ type: "homedarts/go_on_with_voice", language: language(this._hass), pack }, null);
+      // Nobody pays more for the names than what the button has said. An older Home Assistant, which has yet to
+      // start anew after an update, takes no number.
+      const { characters, sure } = this._packs.find((one) => one.pack === pack).origin.adds;
+      const most = characters === null || sure === undefined ? {} : { characters };
+      await this._ask({ type: "homedarts/go_on_with_voice", language: language(this._hass), pack, ...most }, null);
       await this._loadPacks();
       this._draw();
     }

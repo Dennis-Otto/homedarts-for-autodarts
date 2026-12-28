@@ -249,6 +249,7 @@ async def test_the_settings_show_every_speaker_that_can_play(hass, world, page):
         "volume": 40,
         "engine": "tts.piper",
         "quiet": ["22:00", "07:00"],
+        "screens": False,
         "muted": False,
         "delays": {kitchen: 900, bath: 70},
     }
@@ -403,11 +404,15 @@ async def test_the_test_of_a_speaker_tells_when_it_beeps(hass, world, page):
         {"voice": [{"file": "/a", "text": "b"}]},
         {"voice": [{"text": "b" * 301}]},
         {"voice": [{"text": "b", "volume": 2}]},
+        {"voice": [{"text": "b", "deep": 1}]},
         {"sounds": [{"volume": 1}]},
         {"sounds": [{"file": "/a", "volume": 2}]},
         {"sounds": [{"file": "/a", "lasts": -1}]},
         {"start_by": 60_000},
+        {"voice": [{"text": "b", "by": 20_001}]},
         {"gives_way": "yes"},
+        {"heart": "yes"},
+        {"heart": -2},
     ],
 )
 async def test_a_wrong_cue_sheet_is_refused(page, wrong):

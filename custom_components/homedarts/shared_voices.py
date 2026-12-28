@@ -24,7 +24,6 @@ import errno
 import hashlib
 import io
 import logging
-import math
 import re
 import shutil
 import tempfile
@@ -42,8 +41,14 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
-from .elevenlabs import in_library, known_price, last_day
-from .engines import async_at_home, async_may_cost, engine_entity, platform_of
+from .elevenlabs import in_library, is_priced, known_price, last_day
+from .engines import (
+    async_at_home,
+    async_may_cost,
+    async_purse,
+    engine_entity,
+    platform_of,
+)
 from .export import ExportFolderError, export_folder, offer_download
 from .github_release import Release, async_load, is_before, unreachable
 from .moods import ELEVENLABS
@@ -71,7 +76,7 @@ from .pack_recording import (
     price,
     take_place,
 )
-from .voice_budget import Refusal, books
+from .voice_budget import Refusal, books, dearer
 from .voice_package import (
     MAX_CARD,
     MAX_SAMPLE,
@@ -300,7 +305,8 @@ async def _adds(
     hass: HomeAssistant, folder: Path, engine: str, origin: Origin
 ) -> dict[str, Any]:
     """What an engine would say to go on with a pack: how many names of players, for how many
-    characters, None where nobody pays, and whether it says them at home."""
+    characters, None where nobody pays, whether anybody knows the price, and whether it says
+    them at home."""
     card, home = origin.card, await async_home(hass)
     mark = _adopted(engine, origin, home)
     sounds = await hass.async_add_executor_job(pack_sounds, folder, home) or {}
@@ -308,11 +314,12 @@ async def _adds(
     names = await async_names(hass, folder, voice, mark, everybody_here(hass), sounds)
     characters = None
     if await async_may_cost(hass, engine):
-        said = price(mark.recipe, names.calls)
-        characters = math.ceil(said * known_price(hass, voice, mark.recipe.model))
+        each = known_price(hass, voice, mark.recipe.model)
+        characters = price(mark.recipe, names.calls, each)
     return {
         "names": len(names.players),
         "characters": characters,
+        "sure": is_priced(hass, voice),
         "at_home": await async_at_home(hass, engine),
     }
 
@@ -718,11 +725,13 @@ def _place(staging: Path, target: Path, home: str) -> None:
 # -- a voice that goes on here ----------------------------------------------------------
 
 
-async def async_go_on(hass: HomeAssistant, pack: str, language: str) -> None:
+async def async_go_on(
+    hass: HomeAssistant, pack: str, language: str, shown: int | None = None
+) -> None:
     """Make a pack from elsewhere one of this home, with the same voice at an engine here,
     and record the names of the players into it, but nothing else: whoever tapped has seen
-    what that costs, and every sound of the pack stays as it is. `language` is that of the
-    user, for a failure."""
+    what that costs, `shown` in characters, and every sound of the pack stays as it is.
+    `language` is that of the user, for a failure."""
     if not valid_pack(pack):
         raise pack_name_error(pack)
     refuse_busy(hass)
@@ -732,6 +741,15 @@ async def async_go_on(hass: HomeAssistant, pack: str, language: str) -> None:
         raise _error("voice_shared_engine", voice=origin.card.voice or pack)
     await require_limit(hass, engine)
     kept = _adopted(engine, origin, await async_home(hass))
+    assert kept.voice is not None
+    # Before the pack becomes one of this home.
+    if shown is not None and (
+        purse := await async_purse(hass, kept.voice, kept.recipe.model)
+    ):
+        await purse.async_terms()
+        now = (await _adds(hass, folder, engine, origin))["characters"]
+        if now > shown:
+            raise dearer(now, shown)
     try:
         async with at_rest(hass, pack):
             await hass.async_add_executor_job(_keep, hass, folder, kept)
@@ -739,7 +757,7 @@ async def async_go_on(hass: HomeAssistant, pack: str, language: str) -> None:
         raise no_folder(folder.parent) from err
     except OSError as err:
         raise _unwritten(err) from err
-    await async_complete_voice(hass, pack, language, calls=False)
+    await async_complete_voice(hass, pack, language, calls=False, shown=shown)
 
 
 def _keep(hass: HomeAssistant, folder: Path, mark: Mark) -> None:

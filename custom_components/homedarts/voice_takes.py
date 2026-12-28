@@ -53,7 +53,7 @@ from .engines import (
 from .evening import Seat
 from .export import ExportFolderError, export_folder
 from .highlights import media_folder
-from .host import OF_BEFORE
+from .host import BIRTHDAY, OF_BEFORE
 from .moods import Mood, Way, felt, pointed
 from .pack_files import AUDIO_TYPES, Mark, Voice
 from .sayings import EVERY, HOST, PLACES, WHEN
@@ -145,6 +145,13 @@ def line_of(
     )
     earlier = not OF_BEFORE.isdisjoint(saying.when.split())
     return Line(text, Mood(saying.mood), whose, bot=bool(bots), before=earlier)
+
+
+def wish_of(told: Mapping[str, Any], wish: int) -> Mapping[str, Any] | None:
+    """How the host congratulates somebody before a match, as the board has `told` it, in the
+    form of a saying of its own."""
+    wishes = told.get("wishes", ())
+    return {**wishes[wish], "moment": BIRTHDAY} if wish < len(wishes) else None
 
 
 def walk_on_of(

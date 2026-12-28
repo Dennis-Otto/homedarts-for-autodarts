@@ -13,9 +13,15 @@ const SIGNS = {
   dislike:
     '<path d="M7 3.5h9.2a2 2 0 0 1 1.9 1.4l2 6.4a1.8 1.8 0 0 1-1.7 2.2H14l.8 4.6a2 2 0 0 1-3.7 1.4L7 13.5ZM7 3.5H3.5v10H7"/>',
   menu: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
+  // The hat of a birthday is the one with colors of its own, and its edge has that of the words.
+  hat:
+    '<path d="M12 5.5 4.5 20.5c4.6 1.6 10.4 1.6 15 0Z" fill="#f7c531" stroke="none"/>' +
+    '<path d="M9.7 10.1l5.9 2.6 1.8 3.6L7.4 14.7ZM5.6 18.3l9.6 3.2-4.9.1-5.8-1.1Z" fill="#e2476f" stroke="none"/>' +
+    '<path d="M12 5.5 4.5 20.5c4.6 1.6 10.4 1.6 15 0Z" stroke-width="1.6"/><circle cx="12" cy="4" r="2.6" fill="#3f9be8" stroke-width="1.4"/>',
   bin: '<path d="M4 6.5h16M9 6.5V4h6v2.5M6 6.5l1 13.5h10l1-13.5M10 10.5v6M14 10.5v6"/>',
 };
 
-export const sign = (name) =>
-  `<svg data-sign="${name}" viewBox="0 0 24 24" width="1em" height="1em" style="vertical-align: -.125em" aria-hidden="true" ` +
+// A card has a size for each of them where it stands; one that comes `anywhere` keeps that of the words.
+export const sign = (name, anywhere = false) =>
+  `<svg data-sign="${name}" viewBox="0 0 24 24" width="1em" height="1em" style="${anywhere ? "display: inline; width: 1em; height: 1em; " : ""}vertical-align: -.125em" aria-hidden="true" ` +
   `fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${SIGNS[name]}</svg>`;

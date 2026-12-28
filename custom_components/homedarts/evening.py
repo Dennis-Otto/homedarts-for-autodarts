@@ -28,6 +28,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, NamedTuple, Self
 
 from .darts import valid
+from .fever import Party
 from .guard import nothing, only_talks
 from .moments import parse_moment, stamp
 from .profiles import clean_name
@@ -234,6 +235,7 @@ def _nothing_yet() -> dict[str, Any]:
         "leaders": [],
         "tricks": [],
         "moments": [],
+        **Party().told(),
     }
 
 
@@ -333,6 +335,8 @@ class Evening:
         # The tricks that were told, for each level, and the big moments.
         self.tricks: Entries = ()
         self.moments: Entries = ()
+        # The meter that everybody fills together, see fever.py.
+        self.party = Party()
         # The sayings that were said, by their identifiers, the visits since the last
         # one, and who heard it, by the key, how many in a row; see sayings.py.
         self.said: dict[str, int] = {}
@@ -409,7 +413,7 @@ class Evening:
         self.shares, self.together, self.guests = {}, Share(), {}
         self.waiting = {}
         self.players = self.unnamed = 0
-        self.tricks, self.moments = (), ()
+        self.tricks, self.moments, self.party = (), (), Party()
         self.said, self.waited, self.hears, self.in_a_row = {}, 0, "", 0
         self.rivals, self.won_by, self.streak = [], "", 0
         self.duels, self.stopped_by = {}, ""
@@ -574,9 +578,10 @@ class Evening:
             share.number = seat.number
 
     @only_talks(nothing)
-    def leaves(self, name: str, gone: bool = True) -> None:
-        """A player goes home, or is back."""
-        if share := self._find(name):
+    def leaves(self, who: str | Seat, gone: bool = True) -> None:
+        """A player goes home, or is back: by their name, or a guest by their seat."""
+        share = self._find(who) if isinstance(who, str) else self.known(who)
+        if share is not None:
             share.gone = gone
 
     def away(self, left: Iterable[str] = ()) -> set[str]:
@@ -777,6 +782,7 @@ class Evening:
         seat = seats[fact["seat"] - 1]
         if fact["beds"]:
             self._here(seat)
+        self.party.warm(fact.get("heat", 0))
         if (fact["marks"] or 0) >= NINE_MARKS:
             self._moment("nine_marks", seat, fact, value=fact["marks"])
         # As in the profile of a player: the points that an X01 visit scored, none for a
@@ -808,14 +814,18 @@ class Evening:
 
     def _match(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
         self.matches += 1
-        shares = [self._here(seat, threw=False) for seat in seats]
-        winners = [shares[seat - 1] for seat in fact.get("winners", ())]
+        everybody = [self._here(seat, threw=False) for seat in seats]
+        winners = [everybody[seat - 1] for seat in fact.get("winners", ())]
         for share in winners:
             share.matches += 1
+        # Whoever has gone home from Killer keeps the seat, but has not lost the match.
+        shares = [one for one in everybody if one in winners or not one.gone]
         if len(shares) == 2 and len(winners) == 1:
             [won], [lost] = winners, [one for one in shares if one not in winners]
             self.duels[f"{won.key}>{lost.key}"] = self.duel(won, lost) + 1
-        self.won(shares, shares[fact["seat"] - 1] if winners else None)
+        self.won(shares, everybody[fact["seat"] - 1] if winners else None)
+        if winners and not winners[0].bot:
+            self.party.bows(fact["id"], self.tricks)
         champion = self._find(self.champion)
         if winners and champion in shares and champion not in winners:
             self.stopped_by = self.stopped_by or winners[0].key
@@ -847,6 +857,7 @@ class Evening:
         shown = copy.copy(self)
         shown.shares = {key: replace(share) for key, share in self.shares.items()}
         shown.guests, shown.duels = dict(self.guests), dict(self.duels)
+        shown.party = replace(self.party)
         shown.book(facts, seats, game, at)
         return shown
 
@@ -902,6 +913,7 @@ class Evening:
             "leaders": self.leaders(),
             "tricks": list(_newest_of_each_level(self.tricks)),
             "moments": list(self.moments[-SHOWN_MOMENTS:]),
+            **self.party.told(),
         }
 
     # -- stored data -----------------------------------------------------------------
@@ -927,6 +939,7 @@ class Evening:
             "unnamed": self.unnamed,
             "tricks": list(self.tricks),
             "moments": list(self.moments),
+            "party": asdict(self.party),
             "said": dict(self.said),
             "waited": self.waited,
             "hears": [self.hears, self.in_a_row],
@@ -995,6 +1008,7 @@ class Evening:
         self.unnamed = _count(data.get("unnamed"))
         self.tricks = _entries(data.get("tricks"), "trick", "mood", "level")
         self.moments = _entries(data.get("moments"), "type")
+        self.party = Party.restored(data.get("party"))
         said, hears = data.get("said"), data.get("hears")
         self.said = {
             saying: times

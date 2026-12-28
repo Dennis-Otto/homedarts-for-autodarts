@@ -23,8 +23,8 @@ What keeps it funny:
 - Before a dart that can win the match, nobody says anything.
 
 As the host of the evening, he also speaks when nobody has thrown, see host.py. And the
-files have what he talks about with an expert, `turns` in place of `say`: a second voice is
-still to come, so a voice pack records these dialogues and nobody chooses one.
+files have what he talks about with an expert, `turns` in place of `say`: a voice pack has
+a second voice for that one, see experts.py, and only the host chooses a dialogue.
 """
 
 from __future__ import annotations
@@ -32,9 +32,10 @@ from __future__ import annotations
 import json
 import random
 import re
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Container, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from enum import Enum
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -124,6 +125,17 @@ class Saying(NamedTuple):
     crowd: str = ""
 
 
+class Half(Enum):
+    """Which turns of the dialogues a voice says."""
+
+    # Those of the host, where the expert has a voice of their own.
+    HOST = "host"
+    # That voice says nothing else.
+    EXPERT = "expert"
+    # One voice for both, as long as nobody has chosen a second one.
+    BOTH = "both"
+
+
 class Turn(NamedTuple):
     """What one of the two says in a dialogue, and how."""
 
@@ -142,6 +154,18 @@ class Dialogue(NamedTuple):
     cheek: str
     turns: tuple[Turn, ...]
     when: str = ""
+
+    def told(self) -> dict[str, Any]:
+        """It as the pages get it, with the turns in place of the words of a saying."""
+        turns = [turn._asdict() for turn in self.turns]
+        told = {key: value for key, value in self._asdict().items() if value}
+        return {**told, "turns": turns}
+
+    @property
+    def say(self) -> str:
+        """All of it as one text: a dash stands between two turns, where a voice needs about as
+        long as for its letters."""
+        return " – ".join(turn.say for turn in self.turns)
 
 
 class Recording(NamedTuple):
@@ -179,6 +203,9 @@ MOMENTS = {
     # ceremony.py.
     "host_break": Moment(5, apart=True, once=True),
     "host_ceremony": Moment(5, apart=True, once=True),
+    # On a birthday, see birthdays.py: before a match and before the good night.
+    "host_birthday": Moment(5, apart=True, once=True),
+    "host_birthday_bye": Moment(5, apart=True, once=True),
     "host_crowd": Moment(1, apart=True, once=True),
     "bot_won": Moment(4, teases=True),
     "bot_lost": Moment(5),
@@ -190,6 +217,8 @@ MOMENTS = {
     "comeback": Moment(3),
     # An evening begins once.
     "first": Moment(24, once=True),
+    # Whoever has a birthday has one good visit that is worth a word more.
+    "birthday": Moment(24, once=True),
     "rematch": Moment(2, once=True),
     "recover": Moment(3),
     "hot": Moment(3),
@@ -279,7 +308,7 @@ def _read(
 
 _WORDS = {language: _read(language) for language in LANGUAGES}
 SAYINGS = {language: sayings for language, (sayings, _) in _WORDS.items()}
-# Apart from the sayings, so that nobody chooses one, bans one or hears of one.
+# Apart from the sayings, as they take the place of one, see `talk` in host.py.
 DIALOGUES = {language: talks for language, (_, talks) in _WORDS.items()}
 EVERY = {
     saying.id: saying
@@ -287,7 +316,15 @@ EVERY = {
     for sayings in moments.values()
     for saying in sayings
 }
-IDS = frozenset(EVERY)
+TALKS = {
+    talk.id: talk
+    for moments in DIALOGUES.values()
+    for talks in moments.values()
+    for talk in talks
+}
+# Whatever a fact can name, and somebody can ban.
+KNOWN: Mapping[str, Saying | Dialogue] = {**EVERY, **TALKS}
+IDS = frozenset(KNOWN)
 # Who a saying is about. The host has more places in his words, such as {room} or a number
 # like {visit}: each has a sound of its own in a voice pack, as a name does.
 NAME, OTHER = "{name}", "{other}"
@@ -315,13 +352,16 @@ RARELY = frozenset(
 )
 # How the moments of the host begin, who speaks to everybody, see host.py.
 HOST = "host_"
+# How the sounds of a saying begin in a voice pack, and those in the second voice.
+_SAY, _EXPERT = "say_", "expert_"
 
 
 def said_in(told: Mapping[str, Any]) -> list[str]:
-    """Every saying of a fact, in all languages: its own, and those with which the players
-    walk on. Not what a voice says that lacks its own: most of them never do, so nobody has
-    asked the question of an evening in it, and nobody can answer."""
-    each = (told, *told.get("walks", ()))
+    """Every saying of a fact, in all languages: its own, those that congratulate somebody
+    and those with which the players walk on. Not what a voice says that lacks its own: most
+    of them never do, so nobody has asked the question of an evening in it, and nobody can
+    answer."""
+    each = (told, *told.get("wishes", ()), *told.get("walks", ()))
     return [saying for one in each for saying in one["say"].values()]
 
 
@@ -359,18 +399,53 @@ def recordings(language: str, cheek: str = NICE) -> list[Recording]:
     ]
 
 
-def dialogue_recordings(language: str, cheek: str = NICE) -> list[Recording]:
-    """What it records of the dialogues, each turn as a sound of its own: also those of the
-    expert, so a home with one voice alone has both halves."""
+def dialogue_recordings(
+    language: str, cheek: str = NICE, half: Half = Half.BOTH
+) -> list[Recording]:
+    """What it records of the dialogues, each turn as a sound of its own: those of one of the
+    two, or all of them in the voice of the host. The second voice has sounds of its own beside
+    those, so nobody pays twice who goes back to one voice."""
+    begins = _EXPERT if half is Half.EXPERT else _SAY
     return [
-        Recording(f"say_{talk.id}_{number}", turn.say, turn.mood)
+        Recording(f"{begins}{talk.id}_{number}", turn.say, turn.mood)
         for talk in _by_worth(DIALOGUES[language], cheek)
         for number, turn in enumerate(talk.turns, 1)
+        if half is Half.BOTH or turn.who == half.value
     ]
 
 
+# The answers of the expert in each dialogue: what each is called in the voice of the host, for
+# a pack without a second one, and in a voice of its own.
+ANSWERS = [
+    {
+        f"{_SAY}{talk.id}_{number}": f"{_EXPERT}{talk.id}_{number}"
+        for number, turn in enumerate(talk.turns, 1)
+        if turn.who == Half.EXPERT.value
+    }
+    for talk in TALKS.values()
+]
+IN_ONE_VOICE = frozenset(key for answers in ANSWERS for key in answers)
+
+
+def complete(sounds: Container[str]) -> frozenset[str]:
+    """The dialogues that a voice pack with these sounds can play from the first turn to the
+    last, by their identifiers."""
+
+    def there(talk: Dialogue) -> bool:
+        return all(
+            f"{_SAY}{talk.id}_{number}" in sounds
+            or (
+                turn.who == Half.EXPERT.value
+                and f"{_EXPERT}{talk.id}_{number}" in sounds
+            )
+            for number, turn in enumerate(talk.turns, 1)
+        )
+
+    return frozenset(talk.id for talk in TALKS.values() if there(talk))
+
+
 def _parts(saying: Saying) -> list[tuple[str, str]]:
-    key = f"say_{saying.id}"
+    key = f"{_SAY}{saying.id}"
     if not PLACES.search(saying.say):
         return [(key, saying.say)]
     parts = filter(None, spoken(saying.say))
@@ -563,6 +638,8 @@ class Scene:
     legs: Sequence[int] = ()
     dawdles: bool = False
     pace: str | None = None
+    # The seats of those who have a birthday and wait for a good visit, see birthdays.py.
+    toasts: Sequence[int] = ()
 
     @property
     def people(self) -> int:
@@ -717,6 +794,13 @@ def occasions(scene: Scene) -> list[tuple[str, int]]:
     return _results(scene) if scene.leg else _visit(scene)
 
 
+def _booked(scene: Scene) -> list[tuple[str, int]]:
+    """Every moment that a visit was, once it is over. A leg that its last round decides
+    is one only with the takeout: the caller has taken the visit as any other by then."""
+    by_rounds = scene.leg is not None and scene.leg["how"] == "rounds"
+    return [*(_visit(scene) if by_rounds else ()), *occasions(scene)]
+
+
 def _results(scene: Scene) -> list[tuple[str, int]]:
     """What the end of a leg or of a match is."""
     leg = scene.leg
@@ -785,6 +869,16 @@ def _is_good(scene: Scene) -> bool:
     return seen.fair and seen.own.visits > 0 and seen.points >= usual + more
 
 
+def _is_great(scene: Scene) -> bool:
+    return scene.seen.fair and scene.seen.points >= GREAT
+
+
+def _has_birthday(scene: Scene) -> bool:
+    """A visit to be proud of, in whichever game, on the birthday of whoever threw it."""
+    proud = scene.seen.beat or _is_good(scene) or _is_great(scene)
+    return proud and scene.seen.seat in scene.toasts
+
+
 def _is_low(scene: Scene) -> bool:
     seen = scene.seen
     far = seen.start is None or seen.start > SETUP
@@ -812,7 +906,7 @@ _BOT: dict[str, Callable[[Seen], bool]] = {
 # The moments of a visit that is said to whoever threw it.
 _TRUE: dict[str, Callable[[Scene], bool]] = {
     "bust": lambda scene: scene.seen.bust,
-    "great": lambda scene: scene.seen.fair and scene.seen.points >= GREAT,
+    "great": _is_great,
     # In front by the own darts, and not because whoever led has left.
     "comeback": lambda scene: (
         scene.seen.own.worst >= BEHIND
@@ -841,6 +935,7 @@ _TRUE: dict[str, Callable[[Scene], bool]] = {
     ),
     "fast": lambda scene: scene.fast,
     "first": lambda scene: scene.evening.new(scene.seen.now),
+    "birthday": _has_birthday,
     "rematch": lambda scene: scene.rematch and not scene.evening.over(scene.seen.now),
     "late": _is_late,
     # Nobody talks to the crowd once somebody can finish.
@@ -852,7 +947,7 @@ def _for_a_prize(seen: Seen) -> dict[str, int]:
     """What a visit adds to what a prize is given for, see ceremony.py."""
     x01 = isinstance(seen.kind, int)
     return {
-        "visit": (seen.scored or 0) if x01 else 0,
+        "visit": (seen.scored or 0) if seen.sums else 0,
         "finish": (seen.start or 0) if x01 and seen.won else 0,
         "kitchen": int(seen.fair and seen.points == BREAKFAST),
         "wall": seen.beds.count("MISS"),
@@ -872,6 +967,8 @@ class Sayings:
         # Who listens besides those who have played this evening, by their names: the
         # players of a tournament.
         self.company: Callable[[], Iterable[str]] = tuple
+        # The dialogues that a voice of this home can play, see experts.py.
+        self.talks: Callable[[], Collection[str]] = frozenset
         # The evenings before this one, see memory.py.
         self.past = Past(self.settings)
         self.past.evening = lambda: self.evening
@@ -992,8 +1089,8 @@ class Sayings:
         if "memory" in told and not self.past.allows(told, seats):
             return False
         return settings.pace != OFF and all(
-            saying in EVERY
-            and CHEEK.index(EVERY[saying].cheek) <= level
+            saying in KNOWN
+            and CHEEK.index(KNOWN[saying].cheek) <= level
             and saying not in settings.banned
             for saying in (*said_in(told), *said_in(instead))
         )
@@ -1070,7 +1167,7 @@ class Sayings:
             self.behind = []
         # Whoever threw came first, also to a leg that somebody else loses.
         self.evening.of(scene.seats[seen.seat - 1]).does(_for_a_prize(seen))
-        for moment, seat in occasions(scene):
+        for moment, seat in _booked(scene):
             if not MOMENTS[moment].apart:
                 self.evening.of(scene.seats[seat - 1]).came_to(moment)
                 self.evening.together.came_to(moment)

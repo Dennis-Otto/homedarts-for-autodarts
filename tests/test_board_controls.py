@@ -101,7 +101,7 @@ async def test_the_options_name_the_power_and_the_light_of_a_board(
     assert entry.state is ConfigEntryState.LOADED
 
 
-async def test_the_plans_and_the_bridge_reload_the_board_as_before(
+async def test_the_board_takes_its_plans_as_it_runs_and_the_bridge_as_it_starts(
     hass, aioclient_mock
 ):
     entry = await setup_local(hass, aioclient_mock)
@@ -116,11 +116,19 @@ async def test_the_plans_and_the_bridge_reload_the_board_as_before(
         plans=plans,
     )
     assert entry.options["power"] == SOCKET
-    # The plans are read by the board, which starts anew with them.
+    # A game at the board goes on, with the plans to choose from at once.
+    assert entry.runtime_data.local is coordinator
+    assert [plan.name for plan in coordinator.games.plans.custom] == ["Evening"]
+    bridge = {"online_bridge": False, "online_bridge_remote": True}
+    await options(hass, entry, power=SOCKET, plans=plans, **bridge)
     assert entry.runtime_data.local is not coordinator
     assert [plan.name for plan in entry.runtime_data.local.games.plans.custom] == [
         "Evening"
     ]
+    # Where the board isn't loaded, the next start reads them.
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await options(hass, entry, power=SOCKET, plans=[], **bridge)
+    assert "plans" not in entry.options
 
 
 async def test_the_bridge_keeps_its_address_step_with_a_power(hass, aioclient_mock):

@@ -75,6 +75,8 @@ const WORDS_OF_TRICKS = {
   three_misses_3: ["It’s getting windy!", "Hier zieht’s gewaltig!", "¡Menudo vendaval!", "Quelle tempête !", "Het stormt hier!"],
   sandwich_2: ["Double dart sandwich!", "Doppelt belegt, bitte!", "¡Bocata doble!", "Un double sandwich !", "Dubbel belegd, graag!"],
   sandwich_3: ["The sandwich tower!", "Der Sandwich-Turm!", "¡La torre de bocatas!", "La tour de sandwichs !", "De broodjestoren!"],
+  // What every visit of a fever brings that has no other, see fever.py.
+  gold_rush: ["Gold rush!", "Goldrausch!", "¡Fiebre del oro!", "La ruée vers l’or !", "Goudkoorts!"],
   // A trick that this card doesn't know yet.
   surprise: ["Surprise!", "Überraschung!", "¡Sorpresa!", "Surprise !", "Verrassing!"],
 };

@@ -6,6 +6,10 @@
 import { cssColor } from "./texts.js";
 import { SCOREBOARD_DEFAULTS } from "./entities.js";
 
+// How much of a volume is left in the quiet hours of a board, see night.py: half of the caller, with the crowd and the
+// band around him, and half of that again of everything else.
+export const BY_NIGHT = 0.5;
+
 // A color as the browser reads it on this card, such as rgb(255, 0, 0); empty for what is none.
 export function readColor(card, value) {
   const probe = card.shadowRoot.appendChild(document.createElement("i"));

@@ -73,6 +73,29 @@ test("a scene fills the middle, sealed, with the words of the card beside it", a
   assert.deepEqual(said, []);
 });
 
+test("a skin that draws the meter of the party has it for itself, and hears of the quiet hours", async () => {
+  const seen = [];
+  const scenes = { game: (state, { quiet, effects }) => `${seen.push([quiet, effects])}` };
+  const draws = async (parts) => {
+    const card = play(register({ scenes, ...parts }));
+    await settle();
+    return [card._look.draws("meter"), card._showtime.draws("meter"), card._showtime.draws("board")];
+  };
+  assert.deepEqual(await draws({ draws: "meter" }), [true, true, false]);
+  assert.deepEqual(await draws({ draws: ["meter"] }), [true, true, false]);
+  assert.deepEqual(await draws({}), [false, false, false]);
+  assert.equal(seen.at(-1)[0], false);
+  const card = play(register({ scenes, draws: "meter" }));
+  // Nobody draws it as long as the skin is on its way.
+  assert.deepEqual([card._look.draws, card._showtime.draws("meter")], [undefined, true]);
+  await settle();
+  const { state, attributes } = X01["sensor.practice_remaining"];
+  next(card, { "sensor.practice_remaining": { state, attributes: { ...attributes, household: { mood: null, options: {}, everybody: true, night: true } } } });
+  assert.deepEqual(seen.at(-1), [true, "light"]);
+  card._look.skin.trouble = new Error("it broke");
+  assert.deepEqual([card._look.draws("meter"), card._showtime.draws("meter")], [false, false]);
+});
+
 test("it doesn't matter whether the skin or the card is there first", async () => {
   const card = play("comes-later");
   await settle();

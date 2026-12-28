@@ -152,7 +152,7 @@ Ein kostenloses Konto hat 10.000 Zeichen im Monat und drei Plätze für eigene S
 | --- | --- |
 | Die Namen deiner Spieler, alle Punkte und die großen Momente | 1. Monat |
 | Dazu alle netten Sprüche | 4. Monat |
-| Dazu die frechen | 4. Monat |
+| Dazu die frechen | 5. Monat |
 | Alles, auch die ohne Filter | 5. Monat |
 
 Die Sprüche, die du am häufigsten hörst, kommen zuerst, die ersten schon im ersten Monat. Mit dem günstigeren Modell *Turbo* geht alles doppelt so schnell.

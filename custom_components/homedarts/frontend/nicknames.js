@@ -5,6 +5,7 @@
  */
 
 import { escapeHtml, fill, translate } from "./texts.js";
+import { BIRTHDAY_CSS, birthdayField } from "./birthday-field.js";
 import { dieHtml, rollDie } from "./bot-picker.js";
 
 // As many characters as the integration keeps, see NICK_LENGTH in profiles.py.
@@ -20,7 +21,7 @@ export async function askNicknames(card, players, { had = [], ...change } = {}) 
   return nicks;
 }
 
-const guestsOf = (players, had = []) => players.map((_, index) => had[index]?.guest ?? "");
+export const guestsOf = (players, had = []) => players.map((_, index) => had[index]?.guest ?? "");
 
 // Who sits where in a new game, also of the guests.
 export const seatsKey = ({ players, nicks }) => JSON.stringify([players, guestsOf(players, nicks)]);
@@ -64,7 +65,7 @@ export const nickRoom = (width) => `nicks nicks-${STEPS.find((most) => width <= 
 
 const withoutLine = (tiles) => `.scoreboard.full ${tiles} .sheet { --nicked: 0; } .scoreboard.full .players${tiles} .nick-line { display: none; }`;
 
-export const NICK_CSS = `
+export const NICK_CSS = `${BIRTHDAY_CSS}
   .lobby-player .nick {
     max-width: calc(100% - 46px); min-height: 44px; margin-inline-start: -6px; padding: 6px 8px; border: 0; border-radius: 10px;
     background: none; color: var(--ad-muted-text); font-size: 15px; font-weight: 400; line-height: 1.2; text-align: start; overflow-wrap: anywhere;
@@ -94,8 +95,9 @@ export const NICK_CSS = `
 `;
 
 // Asks in a card what a player wants to be called. `change` takes the wish to the integration and gives the nickname
-// that is there now; `guest` is somebody whom it won't know next time, and `closed` hears that the dialog is gone.
-export function openNickname(card, { shown, nick, guest, change, closed }) {
+// that is there now, and `birthday` does the same for the day that they celebrate, see birthday-field.js; `guest` is
+// somebody whom it won't know next time, and `closed` hears that the dialog is gone.
+export function openNickname(card, { shown, nick, guest, change, birthday, closed }) {
   if (card.shadowRoot.querySelector(".nick-dialog")) return;
   const t = (key) => translate(card._hass, key);
   const text = (key) => escapeHtml(fill(t(key), { name: shown }));
@@ -117,14 +119,17 @@ export function openNickname(card, { shown, nick, guest, change, closed }) {
     if (fresh) fresh.checked = now.fresh;
   };
   // One wish at a time; what goes wrong stays in the dialog, with what was typed.
-  const wish = async (wanted) => {
-    if (dialog.inert) return false;
+  const ask = async (does, wanted) => {
     dialog.inert = true;
     const error = dialog.querySelector(".manage-error");
-    const answer = await change(wanted).catch(() => null);
+    const answer = await does(wanted).catch(() => null);
     dialog.inert = false;
     error.hidden = Boolean(answer);
     error.textContent = answer ? "" : t("manage_failed");
+    return answer;
+  };
+  const wish = async (wanted) => {
+    const answer = dialog.inert ? null : await ask(change, wanted);
     if (!answer) return false;
     now = answer;
     show();
@@ -149,9 +154,16 @@ export function openNickname(card, { shown, nick, guest, change, closed }) {
     dialog.remove();
     closed();
   });
+  // It comes below the nickname once the integration has told it.
+  const born = async () => {
+    const told = await birthday({}).catch(() => null);
+    const part = birthdayField(card, { told, shown, guest, change: (wanted) => ask(birthday, wanted) });
+    if (part) dialog.querySelector(".manage-error").before(part);
+  };
   show();
   dialog.showModal();
   field.select();
+  born();
 }
 
 // Closes it without a change, where the card shows something else now.

@@ -1584,7 +1584,7 @@ def lobby(browser: Browser) -> None:
         f"Players {players.all_text_contents()}",
     )
     # Alex gets a nickname: one by the die, and then one of his own, which the scoreboard
-    # shows below his name.
+    # shows below his name. In the same dialog, he celebrates today, and wears a hat.
     nick = page.locator(f"{card} .lobby-player .nick").first
     nick.wait_for(timeout=15000)
     check(nick.text_content() == "+ Nickname", f"Alex is {nick.text_content()!r}")
@@ -1592,6 +1592,8 @@ def lobby(browser: Browser) -> None:
     page.locator(f"{card} .lobby-player .nick:not(.none)").wait_for(timeout=15000)
     nick.click()
     dialog = page.locator(f"{card} .nick-dialog")
+    dialog.locator("[data-birthday='today']").check(timeout=15000)
+    page.locator(f"{card} .lobby-player .hat").wait_for(timeout=15000)
     dialog.locator("input[type='text']").fill("The Kettle")
     dialog.locator("[type='submit']").click()
     dialog.wait_for(state="detached", timeout=15000)
@@ -1613,6 +1615,8 @@ def lobby(browser: Browser) -> None:
         [line.strip() for line in lines] == ["“The Kettle”", ""],
         f"The nicknames on the chalkboard are {lines}",
     )
+    hats = page.locator(f"{card} .cricket thead .hat").count()
+    check(hats == 1, f"{hats} players with a birthday on the chalkboard")
     legs = page.evaluate(STATE_OF, "practice_legs")
     check(legs in ("2", "2.0"), f"Legs to win a set {legs!r}")
 
@@ -1626,8 +1630,10 @@ def lobby(browser: Browser) -> None:
         f"() => !({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector(\"[data-lobby='end']\")",
         timeout=15000,
     )
-    # Without a nickname again, as it stays with his profile.
+    # Without a nickname and a hat again, as both stay with his profile.
     nick.click()
+    dialog.locator("[data-birthday='today']").uncheck(timeout=15000)
+    page.locator(f"{card} .lobby-player .hat").wait_for(state="detached", timeout=15000)
     dialog.locator("[data-nick='none']").click()
     page.locator(f"{card} .lobby-player .nick.none").first.wait_for(timeout=15000)
     page.locator(f"{card} [data-lobby='close']").click()
@@ -4654,10 +4660,14 @@ SAYING = f"""async (before) => {{
   const said = newest();
   if (!said) return null;
   const asked = {{ type: 'homedarts/sayings', device_id: card._deviceId, language: 'en' }};
-  const {{ sayings }} = await hass.callWS(asked);
+  const {{ sayings, when }} = await hass.callWS(asked);
   const saying = sayings.find(({{ id }}) => id === said.say.en);
   const names = card._state('practice').attributes.scores.map(({{ name }}) => name);
-  const say = saying.say.replace('{{name}}', names[said.seat - 1]).replace('{{other}}', names[said.other - 1]);
+  // The words for an earlier evening have a capital where a sentence begins with them.
+  const day = (words, at) => (/(^|[.!?…])\\s*$/.test(saying.say.slice(0, at)) ? words[0].toUpperCase() + words.slice(1) : words);
+  const places = {{ name: names[said.seat - 1], other: names[said.other - 1], ...said.places }};
+  const fill = (all, place, at) => (place === 'when' ? day(when[places.when], at) : (places[place] ?? all));
+  const say = saying.say.replace(/\\{{(\\w+)\\}}/g, fill);
   return {{ ...saying, say, fact: said.id }};
 }}"""
 
@@ -6402,11 +6412,13 @@ def strategy_editor(browser: Browser) -> None:
     settings.locator("input[name=cheek][value=unfiltered]").check(force=True)
     settings.locator("[data-sure=no]").click()
     expect(settings.locator("input[name=cheek]:checked")).to_have_value("nice")
-    settings.locator("summary").click()
-    listed = settings.locator("li").count()
+    # Those that he says alone; the dialogues with the second commentator have a list of their own.
+    alone = settings.locator("#sayings")
+    alone.locator("summary").click()
+    listed = alone.locator("li").count()
     check(listed > 100, f"The list has {listed} sayings")
     # Only what may be said here stands there in words, and how much more there would be.
-    expect(settings.locator("details p")).to_have_text(re.compile("Cheeky, No filter$"))
+    expect(alone.locator("p")).to_have_text(re.compile("Cheeky, No filter$"))
     check(settings.locator("li small").count() == 0, "The list has more than nice ones")
     # The answer of the board draws all of it anew, also below a scroll of this step.
     drawn = settings.locator("fieldset").element_handle()
@@ -6654,6 +6666,7 @@ def better_voice(browser: Browser, playwright: Playwright) -> None:
     check(not errors, f"Console problems: {errors}")
     page.close()
     sayings_of_a_voice(browser, pack)
+    second_commentator(browser, pack)
     whole_sentences(browser, pack, entry)
 
 
@@ -6812,6 +6825,64 @@ def player_goes(page: Page, voice: Locator) -> None:
     expect(voice.locator('input[data-name="Robin"]')).to_have_count(0)
     check(voice.locator(".error").count() == 0, "The names show an error")
     voice.locator("[data-do=_names][data-act=toggle]").click()
+
+
+def second_commentator(browser: Browser, pack: str) -> None:
+    """Somebody chooses on the page "Sound & show" who answers the host. An engine that costs
+    nothing says the part of the expert by itself, and the browser plays a dialogue in both
+    voices."""
+    page, problems = open_view(
+        browser, "scoreboard", SCOREBOARD_CARDS, ".caller-toggle", script=PLAYED_SOUNDS
+    )
+    page.evaluate(SET_SAYINGS, {"often": "always"})
+    page.evaluate(
+        f"""(pack) => {{
+          const [card] = ({SCOREBOARD_CARDS})();
+          card.setConfig({{ ...card._ownConfig, caller: true, caller_voice: pack }});
+        }}""",
+        pack,
+    )
+    from_menu(page.locator("homedarts-scoreboard-card .sound-open")).click()
+    host = page.locator("homedarts-scoreboard-card .sound-host")
+    host.locator("[data-key='open second']").click()
+    second = host.locator("ha-form-homedarts_second")
+    # Until somebody chooses, he answers himself, as his engine has said that already.
+    answers = second.locator("[name=answer]")
+    expect(answers).to_have_count(3, timeout=15000)
+    engine = second.locator(".engine", has=page.locator("[data-do=_take]")).first
+    # The first voice that isn't his own is chosen already.
+    expect(engine.locator("option:checked")).to_contain_text("Semaine")
+    expect(engine).to_contain_text("This voice costs nothing")
+    engine.locator("[data-do=_take]").click()
+    expect(second.locator("[name=answer][value=voice]")).to_be_checked()
+    # He goes on answering himself until the second voice has its part of each dialogue.
+    expect(second).to_contain_text(
+        re.compile(r"You can hear (\d+) of \1 dialogues"), timeout=60000
+    )
+    expect(second).not_to_contain_text("still missing", timeout=150000)
+    small = host.evaluate(SMALL_OR_WIDE)
+    check(small == [], f"The second commentator: too small or too wide: {small[:5]}")
+    second.locator("[data-do=_talk]").click()
+    for half in ("say_en_duo", "expert_en_duo"):
+        page.wait_for_function(
+            "(half) => __sounds.some((url) => url.includes(half))",
+            arg=half,
+            timeout=15000,
+        )
+    lasts = page.evaluate(SECONDS_OF, "expert_en_duo")
+    page.wait_for_function(
+        """(lasts) => lasts.some((one) => __played.some((played) => Math.abs(played - one) < 0.01))""",
+        arg=lasts,
+        timeout=15000,
+    )
+    check(
+        second.locator(".error").count() == 0, "The second commentator shows an error"
+    )
+    host.locator("[data-key=close]").click()
+    page.evaluate(SET_SAYINGS, {"often": "off"})
+    errors = page_errors(page, problems)
+    check(not errors, f"Console problems: {errors}")
+    page.close()
 
 
 def whole_sentences(browser: Browser, pack: str, entry: str) -> None:

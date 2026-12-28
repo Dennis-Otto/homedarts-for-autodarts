@@ -937,6 +937,41 @@ mode: restart
 
 For one trick alone, ask for its name, such as the coffee machine for `{{ trigger.to_state.attributes.trick == 'breakfast' }}`.
 
+### A lamp for the fever
+
+When the [party meter](tricks.md#the-party-meter) is full, a dart begins the fever. The board tells it with `party_fever`, and a lamp is gold for this minute, however many surprises come in it. The board counts on every evening, whatever its screens show, so this lamp is for a home that plays with *Party*:
+
+```yaml
+alias: Darts - fever
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.autodarts_board_events
+    options:
+      event_type:
+        - party_fever
+actions:
+  - action: scene.create
+    data:
+      scene_id: darts_before_the_fever
+      snapshot_entities:
+        - light.bar
+  - action: light.turn_on
+    target:
+      entity_id: light.bar
+    data:
+      rgb_color: [255, 170, 0]
+      brightness_pct: 100
+      transition: 1
+  - delay: "{{ trigger.to_state.attributes.seconds }}"
+  - action: scene.turn_on
+    target:
+      entity_id: scene.darts_before_the_fever
+    data:
+      transition: 2
+mode: restart
+```
+
 ### Light up the board while you pull the darts
 
 ```yaml
