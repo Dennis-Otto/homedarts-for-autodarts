@@ -473,6 +473,14 @@ export class Showtime {
     return this.party.on && this.level === "full" && Boolean(this.stickers) && isOver(state) && !lobby && !pick && this.cup !== state.match;
   }
 
+  // Whether an award for the last one may still come (facts.py): the darts that won are still in the board, and the game
+  // knows the place of each of three players or more.
+  get awaits() {
+    const { game, players, teams, won, winner } = this.card._state("practice").attributes;
+    const places = Number.isFinite(game) || ["count_up", "gotcha"].includes(game);
+    return Boolean(won) && !winner && places && players > 2 && !teams && this.wants({ type: "trick", level: "normal", mood: "fail" });
+  }
+
   // The caller says so, where nobody else speaks. Over the band he would only make it quiet.
   takesBow() {
     if (!this.fanfare) this.card._caller.party.bows();

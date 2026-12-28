@@ -71,7 +71,9 @@ export const deckchair = {
     const size = upright ? 66 : 50;
     const left = upright ? 8 : width * 0.4 - size / 2;
     const table = left + size * (upright ? 1.02 : 1.12);
-    const shade = { x: left - size * (upright ? 0.2 : 0.36), y: floor - size * 1.5 };
+    // On a wide screen it is smaller, so that the gull has room on top.
+    const roof = size * (upright ? 1.28 : 0.98);
+    const shade = { x: left - size * 0.2, y: floor - roof * 1.17 };
     const bird = upright ? 32 : 27;
     const lines = t(`scene_chair_${round}`).split("|");
     const sign = t("scene_chair_sign").replace("{n}", safe(value));
@@ -83,7 +85,7 @@ export const deckchair = {
       layer(drawing(boat, [-40, -36, 80, 54]), { width: upright ? 17 : 15, height: upright ? 11.5 : 10, name: "rows", more: laid(width * 0.8, sea - (upright ? 6 : 5)) }) +
       `<div class="full sways two">${backdrop(place, wave(width, sea + (beach - sea) * 0.45, "#2f9fdd", height) + wave(width, beach - 3, "#8fdcf5", height))}</div>` +
       backdrop(place, `<path d="M0 ${beach}Q${width * 0.3} ${beach - 5} ${width * 0.6} ${beach + 1}T${width} ${beach - 1}V${height}H0Z" fill="#f4d79a"/>` + times(26, (index) => circle(((index * 41) % 97) * (width / 97), beach + 5 + ((index * 29) % 31) * ((height - beach) / 34), 0.55, "#d9b26a", PLAIN)), "fades") +
-      `<div class="part parasol" style="${laid(shade.x, shade.y)}">${layer(drawing(sunshade, [-70, -54, 140, 162]), { width: size * 1.28, height: size * 1.48, name: "fades" })}</div>` +
+      `<div class="part parasol" style="${laid(shade.x, shade.y)}">${layer(drawing(sunshade, [-70, -54, 140, 162]), { width: roof, height: roof * 1.157, name: "fades" })}</div>` +
       `<div class="part leaves" style="left:0;top:0">${layer(drawing(frame + cloth + lies, [-64, -64, 128, 104]), { width: size * 1.2, height: size * 0.975, name: "fades", more: laid(left, floor - size * 0.93) })}</div>` +
       layer(drawing(box(-22, 0, 44, 7, 3, BROWN) + line("M-14 7L-18 34M14 7L18 34", BROWN, 5) + path("M-17 -22H-3L-5 0H-15Z", SKY) + line("M-9 -22L-3 -34", GREEN, 3) + circle(-16, -23, 5, ORANGE, 'stroke-width="2.5"'), [-26, -38, 52, 74]), { width: 17, height: 24.2, name: "fades", more: laid(table, floor - 21.5) }) +
       layer(drawing(cone, [-18, -26, 36, 58]), { width: 9.4, height: 15.1, name: "cone fades", more: laid(table + 8.5, floor - 23) }) +
@@ -99,7 +101,7 @@ export const deckchair = {
     // The gull comes in from behind and takes what it likes.
     const [thing, over] = [
       [".cone", { x: table + 13 - bird / 2, y: floor - 23 - bird * 0.62 }],
-      [".parasol", { x: shade.x + size * 0.64 - bird / 2, y: shade.y - bird * 0.58 }],
+      [".parasol", { x: shade.x + roof / 2 - bird / 2, y: shade.y - bird * 0.58 }],
       [".leaves", { x: left + size * 0.62 - bird / 2, y: floor - size * 0.93 - bird * 0.42 }],
     ][round - 1];
     const [waits, goes] = [300, 1200];

@@ -100,7 +100,7 @@ export const doors = {
     const to = (index) => ({ transform: `translateX(${(at(index) - middle + (index === 1 ? 0 : (1 - index) * wide * 0.72)) * u}px)` });
     const before = (index) => ({ transform: `translateX(${(index - 1) * gap * u}px)` });
     const outside = { transform: `translateX(${-(middle + size) * u}px)` };
-    const [opens, shut] = [{ transform: "perspective(900px) rotateY(-82deg)" }, { transform: "perspective(900px) rotateY(0deg)" }];
+    const [opens, shut] = [-82, 0].map((turned) => ({ transform: `perspective(${(150 * u).toFixed(0)}px) rotateY(${turned}deg)` }));
     const hops = (delay, count) => {
       const steps = Array.from({ length: count * 2 + 1 }, (_, index) => ({ transform: index % 2 ? `translateY(${-size * 0.16 * u}px) rotate(${index % 4 === 1 ? 5 : -5}deg)` : "none" }));
       later(delay, () => move(find(".hops"), steps, { duration: count * 170 }));

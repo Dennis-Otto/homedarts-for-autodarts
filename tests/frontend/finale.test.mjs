@@ -93,7 +93,7 @@ function finale(context, more = {}) {
   context.mock.timers.enable({ apis: ["Date", "setTimeout"], now: NOW });
   const [played, bowed] = [[], []];
   const time = {
-    ...{ party: { finale: 7 }, bows: true, talks: false, calm: false, evening: { tricks: EVENING, players: [] }, names: { 1: "Alex", 3: "Kim & Lee" } },
+    ...{ party: { finale: 7 }, bows: true, awaits: false, talks: false, calm: false, evening: { tricks: EVENING, players: [] }, names: { 1: "Alex", 3: "Kim & Lee" } },
     ...{ mayStay: true, rule: () => "full", wants: () => true, dartOf: (seat) => `the dart of ${seat}`, takesBow: () => bowed.push(1), faces: (seats) => (seats[0] === 1 ? ["face of 1"] : []) },
     stickers: { bows: (scene, { still }) => ({ ...scene, still }) },
     ...more,
@@ -237,6 +237,35 @@ test("the award for the last one comes behind the winner and before the surprise
   assert.equal(page.played.length, 3);
 });
 
+test("where the award may still come, the others wait for the takeout, twenty seconds at most", (context) => {
+  const page = finale(context, { awaits: true });
+  const award = { id: 8, type: "trick", trick: "last_place" };
+  page.comes();
+  page.wait(12_000);
+  assert.equal(page.played.length, 0);
+  // The darts are pulled, and the award comes with it.
+  page.time.awaits = false;
+  page.made.gives(award);
+  assert.deepEqual(page.played, [{ fact: award, clear: false }]);
+  page.wait(3500);
+  assert.deepEqual(page.played.map(({ fact }) => fact.type), ["trick", "finale"]);
+  // Pulled, and there is no award after all.
+  page.time.awaits = true;
+  page.comes();
+  page.wait(8000);
+  assert.equal(page.played.length, 2);
+  page.time.awaits = false;
+  page.wait(250);
+  assert.equal(page.played.length, 3);
+  // Nobody pulls them.
+  page.time.awaits = true;
+  page.comes();
+  page.wait(19_750);
+  assert.equal(page.played.length, 3);
+  page.wait(500);
+  assert.equal(page.played.length, 4);
+});
+
 // On the scoreboard ------------------------------------------------------------------------
 
 const state = (index, evening = {}) => {
@@ -310,6 +339,28 @@ test("the award lies over the table of the match, and whoever begins the next on
   told(2, { moments: [...STATES[2].attributes.moments, award] });
   other.wait(3500);
   assert.equal($(other.card, ".show-layer:not(.going)").style.top, "0px");
+});
+
+test("the card knows from the state whether an award may still come", async (context) => {
+  const page = await scoreboard(context);
+  const { _showtime: time } = page.card;
+  const awaits = (index, more) => {
+    const after = state(index);
+    Object.assign(after["sensor.practice_remaining"].attributes, more);
+    page.card.hass = update(page.card._hass, after);
+    return time.awaits;
+  };
+  assert.equal(awaits(1, { players: 3 }), true);
+  assert.equal(awaits(1, { players: 3, game: "gotcha" }), true);
+  // Too few, a team, a game that only knows its winner, before the last dart and after the takeout.
+  assert.equal(awaits(1, {}), false);
+  assert.equal(awaits(1, { players: 4, teams: [[1, 3], [2, 4]] }), false);
+  assert.equal(awaits(1, { players: 3, game: "killer" }), false);
+  assert.equal(awaits(0, { players: 3 }), false);
+  assert.equal(awaits(2, { players: 3 }), false);
+  // And where nobody wants to be teased.
+  page.card.setConfig({ ...page.card._config, teasing: false });
+  assert.equal(awaits(1, { players: 3 }), false);
 });
 
 test("they wait for the caller, and pulling the darts ends nothing", async (context) => {

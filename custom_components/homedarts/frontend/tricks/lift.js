@@ -104,7 +104,7 @@ export const lift = {
     const floor = upright ? height * 0.58 : height - 8;
     const wide = CABIN_VIEW[2] * k;
     // What stands beside the cabin, and before it on an upright screen.
-    const spots = upright ? [[20, floor + 52, 0.46], [78, floor + 60, 0.46]] : [[cx - wide / 2 - 18, floor + 1, 0.36], [cx + wide / 2 + 19, floor + 1, 0.36]];
+    const spots = upright ? [[20, floor + 62, 0.36], [78, floor + 60, 0.46]] : [[cx - wide / 2 - 18, floor + 1, 0.36], [cx + wide / 2 + 19, floor + 1, 0.36]];
     const beside = (...things) => things.map((what, index) => at(...spots[index].slice(0, 2), `<g stroke="${INK}">${what}</g>`, 0, spots[index][2])).join("");
     const full = (name, what, high = height) => `<div class="part ${name}" style="left:0;top:0;width:100%;height:calc(var(--u) * ${high.toFixed(1)})">${drawing(what, [0, 0, width, high])}</div>`;
     const wall = (color) => box(0, -1, width, height + 1, 0, color, PLAIN);

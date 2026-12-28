@@ -33,7 +33,7 @@ export const notice = {
     notice_2: ["This time|I mean it.", "Diesmal|wirklich.", "Esta vez|va en serio.", "Cette fois,|c’est sérieux.", "Deze keer|echt."],
     notice_3: ["Without me, there|are only two of you.", "Ohne mich seid ihr|nur noch zu zweit.", "Sin mí, solo|quedáis dos.", "Sans moi, vous|n’êtes plus que deux.", "Zonder mij zijn|jullie met z’n tweeën."],
   },
-  ms: 6400,
+  ms: 6900,
   punch: 3900,
   noises: {
     plop: () => new Sheet(0.5, 221).tone(0, 0.12, 520, 190, 0.9).tone(0.17, 0.09, 430, 240, 0.4).tone(0.3, 0.07, 390, 260, 0.2).hiss(0, 0.05, () => 1400, dies(0.7)),
@@ -54,7 +54,7 @@ export const notice = {
     .notice .peeps { opacity: 0; }
   `,
   play(place, fact, { t, round }) {
-    const { stage, width, height, upright, u, still, hero, find, later, move, sound } = place;
+    const { stage, width, height, upright, u, still, hero, find, later, soon, move, sound } = place;
     const floor = height * (upright ? 0.8 : 0.9);
     const size = upright ? 40 : 30;
     const tall = (size * 128) / 88;
@@ -97,14 +97,15 @@ export const notice = {
       move(thing, ...(([frames, { duration }]) => [frames, { duration, delay, fill: "forwards" }])(journey(u, from, [[340, flies(from, into, 14, 6)], [30, [{ ...into, clear: 0 }]]])));
       later(delay + 300, () => sound("packs", 0.5));
     });
-    later(3060, () => move(top, [{ transform: OPEN }, { transform: "none" }], { duration: 150, easing: "ease-in" }));
+    soon(3060, () => move(top, [{ transform: OPEN }, { transform: "none" }], { duration: 150, easing: "ease-in" }));
     later(3190, () => sound("clasps", 0.6));
     const bubble = find(".says");
     move(bubble, [{ opacity: 0, transform: "scale(.2)" }, { opacity: 1, transform: "scale(1.06)", offset: 0.7 }, { opacity: 1, transform: "none" }], { duration: 260, delay: 3240 });
     move(find(".letter"), [{ opacity: 0, transform: "scale(1.7) rotate(14deg)" }, { opacity: 1, transform: "rotate(-4deg)" }], { duration: 180, delay: 3480 });
     return () => {
       if (still) return;
-      const [waits, leaves] = [900, 900];
+      // The last time it has more to say.
+      const [waits, leaves] = [round > 2 ? 1400 : 900, 900];
       // Whoever goes along hops as it does, from one place to another, and is gone behind the door.
       const goesAlong = (from, to, high, before = [[waits, [from]]]) => journey(u, { x: 0, y: 0, ...from }, [...before, [leaves, hops({ r: 0, ...from }, { r: 0, ...to }, 5, high)], [80, [{ ...to, clear: 0 }]]]);
       move(person, ...goesAlong(up, through, 4));

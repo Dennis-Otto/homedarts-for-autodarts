@@ -11,6 +11,7 @@ import { wholeScreen } from "../../custom_components/homedarts/frontend/show/sta
 import { noise, Sheet, warm } from "../../custom_components/homedarts/frontend/tricks/noises.js";
 import { chanceOf, safe } from "../../custom_components/homedarts/frontend/tricks/scene-parts.js";
 import { ROUNDS, scene, sceneOf, SCENE_WORDS, SCENES, warmScenes } from "../../custom_components/homedarts/frontend/tricks/scene.js";
+import { says } from "../../custom_components/homedarts/frontend/tricks/scene-words.js";
 import { drawnTable } from "../../custom_components/homedarts/frontend/tricks/table.js";
 
 const { callerAudio } = await loadCards();
@@ -634,6 +635,34 @@ test("where somebody switched the sound of the moments off, a scene plays in sil
   await page.next();
   assert.equal(page.what(), "crack");
   assert.equal(audio.played.length, 0);
+});
+
+test("an open door is as large on a television as it is on a phone, by the size of its picture", async (t) => {
+  for (const [trick, times] of [["double_trouble", timesOf("double_trouble", 3)], ["wrong_door", 1]]) {
+    for (const size of [[1280, 720], [3840, 2160], [390, 844]]) {
+      const { moves, room } = await played(t, trick, { times, size });
+      const unit = Number.parseFloat(room.querySelector(".scene").style.getPropertyValue("--u"));
+      const depths = [...JSON.stringify(moves.map(({ frames }) => frames)).matchAll(/perspective\((\d+)px\)/g)].map(([, depth]) => Number(depth) / unit);
+      assert.ok(depths.length && depths.every((depth) => Math.abs(depth - 150) < 0.5), `${trick} on ${size}: ${depths}`);
+      t.mock.timers.reset();
+    }
+  }
+});
+
+test("a word that breaks off fits into its bubble, in every language", () => {
+  const sizeOf = (line) => Number(says([line], 50, 0).match(/font-size="([\d.]+)"/)[1]);
+  assert.equal(sizeOf("Erdge…"), 52);
+  // The three points are as wide as three letters.
+  assert.ok(sizeOf("Rez-de-ch…") < sizeOf("Rez-de-cha"));
+  assert.equal(sizeOf("Rez-de-ch…"), sizeOf("Rez-de-chaus"));
+});
+
+test("whoever wants less motion sees the cup and the speech that the award speaks of", async (t) => {
+  for (const [round, part] of [[2, ".brings"], [3, ".paper"]]) {
+    const { moves } = await played(t, "last_place", { times: timesOf("last_place", round), still: true });
+    assert.ok(moves.some((move) => move.part.matches(part)), part);
+    t.mock.timers.reset();
+  }
 });
 
 test("with the sound on, a scene is heard, and the noises of the others are made once it is over", async (t) => {

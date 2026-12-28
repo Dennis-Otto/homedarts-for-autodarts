@@ -127,7 +127,7 @@ export const FAILS = {
   // The wall leads, with as many points as darts have hit it in this match.
   wall_ball: ({ value, hero }) =>
     box(-116, -34, 132, 114, 4, "#c96f4a") + line("M-116 -8H16M-116 20H16M-116 50H16M-72 -34V-8M-22 -34V-8M-96 20V50M-4 20V50M-72 50V78M-22 50V78", "#8f4a30", 3) + at(-50, 8, face({ size: 12, eyes: "happy", mouth: "grin" })) +
-    at(12, 30, swing(line("M0 0Q24 -4 26 -28", INK, 13) + line("M0 0Q24 -4 26 -28", "#c96f4a", 6) + path("M14 -28V-46H20V-66Q26 -74 32 -66V-46H42V-28Q28 -18 14 -28Z", GOLD), { r: -9, takes: 0.5 })) +
+    at(12, 30, swing(line("M0 0Q24 -4 26 -28", INK, 13) + line("M0 0Q24 -4 26 -28", "#c96f4a", 6) + path("M12 -26V-42L15 -61Q23 -68 27 -59L25 -47H40Q47 -46 46 -40V-28Q45 -22 38 -22H18Q12 -22 12 -26Z", GOLD) + line("M31 -39H45M31 -31H45", INK, 3), { r: -9, takes: 0.5 })) +
     box(-84, -94, 168, 48, 8, "#2b3140") + label(value ?? 1, -42, -58, 34, GOLD) + label(":", 0, -60, 30, WHITE) + label(0, 42, -58, 34, WHITE) +
     at(84, 78, swing(hero(RED, { arms: SHRUG, look: [-1, -0.6], mouth: "wave" }), { r: 3, takes: 0.9 }), 0, 0.86),
   // Whoever paints the board round the dart has never missed.

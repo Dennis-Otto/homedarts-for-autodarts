@@ -72,7 +72,7 @@ const WORDS_OF_TRICKS = {
   duel: ["High noon!", "Zwölf Uhr mittags!", "¡Duelo al sol!", "Duel au soleil !", "Klokslag twaalf!"],
   deck_chair: ["Wake me when it’s close!", "Weckt mich später!", "¡Despertadme luego!", "Réveillez-moi après !", "Maak me straks wakker!"],
   last_place: ["A medal for you too!", "Auch eine Medaille!", "¡También hay medalla!", "Médaille quand même !", "Ook een medaille!"],
-  polite_applause: ["Applause (mandatory)", "Applaus (Pflicht)", "Aplausos (obligatorios)", "Applaudissez (obligé)", "Applaus (verplicht)"],
+  polite_applause: ["Applause (mandatory)", "Applaus (Pflicht)", "Aplausos (obligatorios)", "Bravo (obligatoire)", "Applaus (verplicht)"],
   run_up: ["A run-up, and a miss!", "Mit Anlauf daneben!", "¡Carrerilla y fuera!", "Avec élan, à côté !", "Met aanloop ernaast!"],
   lucky_dart: ["Lucky. Lovely, though.", "Glück. Aber schön.", "Suerte. Pero bonita.", "Du bol. Mais du beau.", "Geluk. Maar wel mooi."],
   // The 1 stands for the misses of the match, see show/show.js.

@@ -580,7 +580,7 @@ test("a file with the pictures that didn't come is asked for again, and nothing 
 // After a change of one, write them anew: TRICKS=write node --test tests/frontend/tricks.test.mjs
 const DOCS = new URL("../../docs/", import.meta.url);
 const GALLERIES = { everybody: "Darts that anybody throws", evening: "Your match", wrong: "Darts that went wrong", games: "One game each" };
-const EXAMPLES = { three_of_a_kind: 19, same_bed: 20, shanghai_hand: 18, repdigit: 66, echo: 45, copycat: 60, counter: 95, landing: 32, best_so_far: 85, bonus_card: 7, duel: 121, deck_chair: 93, last_place: 3, polite_applause: 7, wall_ball: 4 };
+const EXAMPLES = { three_of_a_kind: 19, same_bed: 20, shanghai_hand: 18, repdigit: 66, echo: 45, copycat: 60, counter: 95, landing: 32, best_so_far: 85, bonus_card: 7, duel: 121, deck_chair: 93, last_place: 3, polite_applause: 7, wall_ball: 1 };
 const COLUMNS = 3;
 const [WIDE, HIGH] = [340, 270];
 function gallery(names, titles) {

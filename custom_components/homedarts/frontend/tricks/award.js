@@ -110,7 +110,6 @@ export const award = {
       shows(".line", 0);
       move(find(".falls"), [{ opacity: 1, transform: `translateY(-90px)` }, { opacity: 1, transform: "translateY(3px)", offset: 0.75 }, { opacity: 1, transform: "none" }], { duration: 380, delay: 120, easing: "ease-in" });
       later(420, () => sound("medal", 0.5));
-      if (still) return;
       const jumps = [0, -6, 0, -4, 0].map((high) => ({ transform: `translateY(${high * u * 0.6}px)` }));
       move(find(".stands"), jumps, { duration: 700, delay: 520 });
       if (round === 2) {
@@ -119,6 +118,7 @@ export const award = {
         move(find(".paper"), [{ clipPath: "inset(0 0 88% 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 700, delay: 900, easing: "ease-in" });
         later(900, () => sound("unrolls", 0.6));
       }
+      if (still) return;
       // The confetti: all of it.
       lonely.forEach(([, delay], index) => move(find(`.b${index}`), [0, 1, 2, 3, 4, 5].map((at_) => ({ opacity: 1, transform: `translate(${(at_ % 2 ? 3 : -3) * u}px, ${(at_ / 5) * (floor + 2) * u}px) rotate(${at_ * 130}deg)` })), { duration: 1900, delay: 700 + delay * 0.4 }));
       later(700, () => sound("crowd-applause.mp3", 0.6));

@@ -152,7 +152,7 @@ export const shop = {
         sound("gallop", 0.9);
         for (let index = 0; index < 4; index += 1) move(find(`.d${index}`), [{ opacity: 0.9, transform: "scale(.4)" }, { opacity: 0, transform: `translate(${-8 * u}px, ${-5 * u}px) scale(1.5)` }], { duration: 600, delay: 380 - index * 90 });
       });
-      soon(2470, () => move(find(".leaf"), [{ transform: "perspective(900px) rotateY(0deg)" }, { transform: "perspective(900px) rotateY(-80deg)" }], { duration: 130, easing: "ease-in" }));
+      soon(2470, () => move(find(".leaf"), [0, -80].map((turned) => ({ transform: `perspective(${(150 * u).toFixed(0)}px) rotateY(${turned}deg)` })), { duration: 130, easing: "ease-in" }));
       soon(2610, () => {
         move(find(".visitor"), [{ opacity: 1 }, { opacity: 0 }], { duration: 60 });
         sound("rummage");
@@ -190,8 +190,10 @@ export const shop = {
       move(find(".stare"), [{ transform: `translate(${3 * k * u}px, 0)` }, { transform: `translate(${3 * k * u}px, 0)`, offset: 0.4 }, { transform: `translate(${-5 * k * u}px, 0)`, offset: 0.55 }, { transform: `translate(${-5 * k * u}px, 0)` }], { duration: 600, delay: 100 });
       if (!brings) {
         speaks(600);
-        soon(2100, () => flips(-100, 0));
-        soon(2400, () => lights(0));
+        // Whoever wants less motion sees who it is that doesn't buy anything.
+        if (still) return;
+        later(2100, () => flips(-100, 0));
+        later(2400, () => lights(0));
         return;
       }
       // Out comes a hand, and it goes back with the box.

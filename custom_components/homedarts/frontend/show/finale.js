@@ -66,11 +66,13 @@ export class Finale {
     const { stage, time } = show;
     const waited = Date.now() - since;
     if (time.fanfare) this.began ??= Date.now();
-    if (waited > LATEST || !(award ? time.mayStay : time.bows) || document.visibilityState === "hidden") {
+    // The award is told with the takeout, so the others wait for that, but not for ever.
+    const early = !award && time.awaits;
+    if (waited > LATEST + (early ? FIRST : 0) || !(award ? time.mayStay : time.bows) || document.visibilityState === "hidden") {
       this.drop();
       return;
     }
-    if (waited < FIRST || stage.playing || time.talks || (time.fanfare && Date.now() - this.began < TURN)) {
+    if (waited < (early ? LATEST : FIRST) || stage.playing || time.talks || (time.fanfare && Date.now() - this.began < TURN)) {
       this.clock = setTimeout(this.look, LOOKS);
       return;
     }
