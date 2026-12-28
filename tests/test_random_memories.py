@@ -32,7 +32,7 @@ from custom_components.homedarts.host import OPENINGS, RECALLS
 from custom_components.homedarts.journal import TrainingJournal
 from custom_components.homedarts.sayings import CHEEK
 
-from .claims import EARLIER, LINES, Case, evening_of, wrong_of_before
+from .claims import EARLIER, LINES, Case, enters, evening_of, wrong_of_before
 from .local_helpers import board
 from .referee import DOUBLE, STRAIGHT, Dart, Diary, Ledger, Night, Seat, Table
 from .test_games import Reports
@@ -446,7 +446,7 @@ class Board:
             forgotten=self.house.forgotten,
         )
         where = f"{self.at} {fact} {[seat.name for seat in self.table.seats]}"
-        assert wrong_of_before(case) == [], where
+        assert wrong_of_before(case) == [] and enters(case) == [], where
         if self.others():
             # Nobody has seen anything else at another board. Only who has won the last
             # evening is who has done so at this one.

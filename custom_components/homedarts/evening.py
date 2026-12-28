@@ -574,9 +574,10 @@ class Evening:
             share.number = seat.number
 
     @only_talks(nothing)
-    def leaves(self, name: str, gone: bool = True) -> None:
-        """A player goes home, or is back."""
-        if share := self._find(name):
+    def leaves(self, who: str | Seat, gone: bool = True) -> None:
+        """A player goes home, or is back: by their name, or a guest by their seat."""
+        share = self._find(who) if isinstance(who, str) else self.known(who)
+        if share is not None:
             share.gone = gone
 
     def away(self, left: Iterable[str] = ()) -> set[str]:
@@ -808,14 +809,16 @@ class Evening:
 
     def _match(self, fact: dict[str, Any], seats: Sequence[Seat], game: object) -> None:
         self.matches += 1
-        shares = [self._here(seat, threw=False) for seat in seats]
-        winners = [shares[seat - 1] for seat in fact.get("winners", ())]
+        everybody = [self._here(seat, threw=False) for seat in seats]
+        winners = [everybody[seat - 1] for seat in fact.get("winners", ())]
         for share in winners:
             share.matches += 1
+        # Whoever has gone home from Killer keeps the seat, but has not lost the match.
+        shares = [one for one in everybody if one in winners or not one.gone]
         if len(shares) == 2 and len(winners) == 1:
             [won], [lost] = winners, [one for one in shares if one not in winners]
             self.duels[f"{won.key}>{lost.key}"] = self.duel(won, lost) + 1
-        self.won(shares, shares[fact["seat"] - 1] if winners else None)
+        self.won(shares, everybody[fact["seat"] - 1] if winners else None)
         champion = self._find(self.champion)
         if winners and champion in shares and champion not in winners:
             self.stopped_by = self.stopped_by or winners[0].key

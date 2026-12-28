@@ -19,7 +19,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
-from .referee import DOUBLE, Table, Turn
+from .referee import DOUBLE, Person, Table, Turn
 
 FOLDER = Path(__file__).parent.parent / "custom_components/homedarts/sayings"
 LINES: dict[str, dict[str, str]] = {
@@ -41,8 +41,8 @@ UNCHECKED = (
     # Whether a dart at the bull is one more is for tests/bulls.py.
     "one_dart",
 )
-# These come at their own time: tests/test_random_ceremonies.py has the ceremony, and
-# tests/test_ceremony.py the break of a tournament. Whoever walks on, see WALKS.
+# These come at their own time: tests/test_random_ceremonies.py has the ceremony and
+# the break of a tournament. Whoever walks on, see WALKS.
 SHOWS = ("host_break", "host_ceremony", "host_walkon")
 
 
@@ -78,6 +78,10 @@ class Case:
     @property
     def people(self) -> list[int]:
         return [at for at, seat in enumerate(self.table.seats, 1) if not seat.bot]
+
+    def person(self, who: str) -> Person:
+        """What somebody has to show over all evenings, before the next dart."""
+        return self.table.ledger.people.get(who) or Person()
 
     def who(self, seat: int) -> str:
         return self.table._key(self.table.seats[seat - 1])
@@ -852,16 +856,23 @@ EARLIER = {
 ANSWERS = ("stopped", "beaten", "defended", "open")
 
 
-# What a word of `when` claims of somebody who walks on. What a profile knows of all the
-# evenings before, this diary doesn't.
+# What a word of `when` claims of somebody who walks on, as the profiles know it of all the
+# evenings before.
 WALKS: dict[str, Callable[[Case, str], bool]] = {
     "champion": lambda case, who: who == case.diary.champion,
     "new": lambda case, who: who not in case.diary.threw,
     "won": lambda case, who: case.last is not None and who in case.last.winners,
     "front": lambda case, who: case.diary.front() == who,
     "bot": lambda case, who: who == "#bot",
-    **dict.fromkeys(
-        ("maximum", "finisher", "away", "winless", "regular"), lambda case, who: True
+    "maximum": lambda case, who: case.person(who).highest_visit == 180,
+    "finisher": lambda case, who: case.person(who).highest_checkout > 100,
+    "winless": lambda case, who: (
+        case.person(who).matches_played >= 5 and not case.person(who).matches_won
+    ),
+    "regular": lambda case, who: case.person(who).matches_played >= 30,
+    "away": lambda case, who: (
+        (last := case.person(who).last) is not None
+        and case.now - last > timedelta(days=30)
     ),
 }
 

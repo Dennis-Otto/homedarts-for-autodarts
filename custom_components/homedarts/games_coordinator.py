@@ -279,7 +279,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         before = practice.bot_name
         practice.bot_makes_room()
         if practice.bot_name != before:
-            await self._async_changed()
+            await self._async_changed(keeps_undo=True)
 
     def _nickname_elsewhere(self, name: str) -> dict[str, Any] | None:
         """What a player who is new here chose on another board: nothing for one who has no
@@ -485,13 +485,14 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         events: list[Event] | None = None,
         *,
         ends_visit: bool = False,
-        next_match: bool = False,
+        keeps_undo: bool = False,
     ) -> None:
         """Save a change of the session, the game or a setting at once, then
         announce it; ends_visit ends a visit as described at _after_change, and
-        next_match is that of a tournament, see BoardGames.changed."""
+        keeps_undo is for a change that the board brings by itself, see
+        BoardGames.changed."""
         announced = self.games.changed(
-            events or [], dt_util.now(), next_match=next_match
+            events or [], dt_util.now(), keeps_undo=keeps_undo
         )
         await self.store.async_save()
         for kind, attributes in announced:
@@ -1116,7 +1117,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Start the next match without waiting for the pause to end."""
         with refusals():
             self.games.next_tournament_match(dt_util.utcnow())
-        await self._async_changed(next_match=True)
+        await self._async_changed(keeps_undo=True)
         self._schedule_fixture()
 
     async def async_set_tournament(self, **setup: Any) -> None:
