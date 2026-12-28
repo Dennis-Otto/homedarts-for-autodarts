@@ -28,6 +28,7 @@ from .test_voices import ENGINE, Engine
 
 THORSTEN = "de_DE-thorsten_emotional-medium"
 PIM = "nl_NL-pim-medium"
+DAVEFX = "es_ES-davefx-medium"
 RATE = 8000
 ALSO, PAUSE, VIER = 300, 200, 250
 
@@ -99,10 +100,20 @@ def test_any_other_call_is_said_as_it_is(call):
     assert ways_to_say(call, THORSTEN) == []
 
 
-@pytest.mark.parametrize("call", ["60", "70", "Sechs!"])
-def test_a_call_that_got_worse_behind_a_word_is_said_as_it_is(call):
-    assert ways_to_say(call, THORSTEN) == []
-    assert ways_to_say(call, PIM)
+@pytest.mark.parametrize(
+    ("voice", "call", "other"),
+    [
+        *((THORSTEN, call, PIM) for call in ("60", "70", "Sechs!")),
+        *((DAVEFX, call, THORSTEN) for call in ("9", "10", "10!", "de,")),
+        *((PIM, call, THORSTEN) for call in ("2!", "6", "Stroom.")),
+        # These two never pause before it.
+        *((DAVEFX, "50", THORSTEN), (PIM, "16", DAVEFX)),
+    ],
+)
+def test_a_call_that_a_word_before_it_doesnt_help_is_said_as_it_is(voice, call, other):
+    assert ways_to_say(call, voice) == []
+    # Another voice says it behind its word.
+    assert ways_to_say(call, other)
 
 
 def test_a_voice_that_doesnt_always_pause_has_more_than_one_way():
