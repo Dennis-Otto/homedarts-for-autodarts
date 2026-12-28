@@ -4,7 +4,18 @@ It counts for nobody, whoever is at the board has another one, and it can come b
 import pytest
 from homeassistant.exceptions import ServiceValidationError
 
-from .local_helpers import S20, T20, board, entity_id, record, setup_local, state
+from custom_components.homedarts.facts import Moments
+
+from .local_helpers import (
+    BULL,
+    S20,
+    T20,
+    board,
+    entity_id,
+    record,
+    setup_local,
+    state,
+)
 from .test_manual_board import setup_manual
 from .test_play_comfort import act, kinds, receive, start, throws, undoable
 
@@ -226,3 +237,41 @@ async def test_what_is_told_of_the_other_darts_stays_as_it_is(hass, aioclient_mo
     again, stays = told()
     assert again[1:] == first[1:] and stays == second
     assert game(hass)["moments"][0]["corrected"] is True
+
+
+def test_what_is_being_said_of_a_deleted_dart_is_said_to_its_end():
+    moments = Moments()
+    dart = {"visit": 4, "seat": 1, "dart": 2}
+    moments.told = (
+        {**dart, "id": 1, "type": "visit", "dart": None},
+        {**dart, "id": 2, "type": "dart", "dart": 1},
+        {**dart, "id": 3, "type": "dart"},
+        {**dart, "id": 4, "type": "saying"},
+        {**dart, "id": 5, "type": "dart", "dart": 3},
+    )
+    moments.delete(4, 2)
+    told = [(one["id"], one["type"], one["dart"]) for one in moments.told]
+    assert told == [
+        (1, "visit", None),
+        (2, "dart", 1),
+        (4, "saying", 2),
+        (5, "dart", 2),
+    ]
+
+
+async def test_at_the_bull_a_deleted_dart_is_thrown_again(hass, aioclient_mock):
+    coordinator = await play(hass, aioclient_mock, bull_off=True)
+
+    def at_the_bull() -> tuple:
+        off = game(hass)["bull_off"]
+        return off["player"], off["dart"] is None
+
+    await shows(hass, coordinator, board(S20))
+    before = at_the_bull()
+    await act(hass, "remove_dart")
+    assert (before, at_the_bull()) == ((1, False), (1, True))
+    assert game(hass)["deleted"] == {"segment": "S20", "left": 1, "waits": False}
+    # One dart each: with the next one in, nothing can come back.
+    await shows(hass, coordinator, board(), board(BULL), board(BULL, **TAKEOUT))
+    await shows(hass, coordinator, board())
+    assert at_the_bull()[0] == 2 and game(hass)["deleted"] is None

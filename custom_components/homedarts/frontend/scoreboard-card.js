@@ -1592,6 +1592,18 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     }
     .scoreboard.full.with-pad .pad.on-board > .pad-hint { display: none; }
   }
+  /* A dart that is corrected can be deleted as well. With that key more, a row is too narrow for the words: Delete
+     dart and Cancel get one of their own. A phone on its side has no height for it, and its keys are as wide as
+     their words. */
+  .scoreboard.full .pad-extra:has(> [data-pad="delete"]) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .scoreboard.full .pad-extra:has(> [data-pad="delete"]) > :is(.bull, .miss) { grid-column: span 2; }
+  .scoreboard.full .pad-extra:has(> [data-pad="delete"]) > .secondary { grid-column: span 3; }
+  @media (orientation: landscape) and (max-height: 440px) {
+    @container (min-width: 380px) {
+      .scoreboard.full .pad-extra:has(> [data-pad="delete"]) { grid-template-columns: none; grid-auto-flow: column; }
+      .scoreboard.full .pad-extra:has(> [data-pad="delete"]) > :is(.bull, .miss, .secondary) { grid-column: auto; }
+    }
+  }
   /* A small phone held upright, a phone whose browser keeps its bars, or one on its side:
      the keypad and the new game keep their icons and give their words up, which screen
      readers still say, as does the label of the keys. The header is two rows then, or one

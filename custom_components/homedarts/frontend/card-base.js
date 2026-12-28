@@ -500,7 +500,8 @@ export function cardBases(Base) {
     // would take the turn of the next player as well.
     _passes() {
       if (!this._oneTap) return this._confirmed("next");
-      if (this._passing) return false;
+      // The key comes up where Delete dart was: the second one of two quick taps is not for it.
+      if (this._passing || Date.now() - this._deletedAt < 500) return false;
       clearTimeout(this._confirmTimer);
       this._confirm = null;
       this._passing = setTimeout(() => this._passed(), 4000);
@@ -1002,6 +1003,7 @@ export function cardBases(Base) {
         this._multiplier = 1;
       } else if (action === "delete" && pick) {
         this._call("homedarts", "remove_dart", data({ dart: pick.dart }));
+        this._deletedAt = Date.now();
         this._pick = null;
       } else if (action === "bring-back") {
         this._once("bring_back_dart");

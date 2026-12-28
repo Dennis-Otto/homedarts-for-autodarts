@@ -74,6 +74,21 @@ test("the pad of a dart deletes it with one tap", () => {
   }
 });
 
+test("a double tap on Delete dart doesn't pass the turn", (t) => {
+  t.mock.timers.enable({ apis: ["Date"] });
+  for (const tag of BOARDS) {
+    const { hass, card } = setup(tag, { "switch.practice_manual_entry": "on" }, { keypad: true });
+    $(card, '[data-dart="3"]').click();
+    $(card, '[data-pad="delete"]').click();
+    // The visit still has three darts, and the key for the next player is there again.
+    $(card, '[data-pad="next"]').click();
+    assert.deepEqual(actions(hass), [["remove_dart", { config_entry_id: ENTRY, dart: 3 }]]);
+    t.mock.timers.tick(500);
+    $(card, '[data-pad="next"]').click();
+    assert.deepEqual(actions(hass)[1], ["next_player", { config_entry_id: ENTRY }]);
+  }
+});
+
 test("a visit entered as its score has no dart to delete", () => {
   for (const tag of BOARDS) {
     const { card } = setup(tag, visit(dart(20, 3, { dart: 1, total: true })));

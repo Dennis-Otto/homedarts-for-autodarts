@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Collection, Iterator
 from dataclasses import dataclass
-from itertools import combinations
+from itertools import combinations, takewhile
 from typing import Any
 
 from .const import LIFECYCLE_STATUSES
@@ -643,10 +643,9 @@ class ManualDarts:
         kind, index = last = self._last_removed()
         dart = self._dart(last)
         before = sum(source[0] == "hidden" for source in self.sources)
-        for source in self._in_order(len(self._readings)):
-            if source == last:
-                break
-            before += not self._removal(source)
+        darts = self._in_order(len(self._readings))
+        earlier = takewhile(lambda source: source != last, darts)
+        before += sum(not self._removal(source) for source in earlier)
         if kind == "extra":
             self.extras[index].deleted = 0
             return before, dart, self.extras[index].again
