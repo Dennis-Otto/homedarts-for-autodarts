@@ -48,7 +48,7 @@ const booking = ({ match, told }) => [match, Math.max(0, ...told.facts.filter(({
 const ADVICE = ["standing", "opening", "walk", "game_on", "numbers", "turn", "require", "setup", "route", "target"];
 // The calls for a moment of the game, and by what it is over as long as they wait. The numbers that
 // a leg drew are worth saying as long as it lasts.
-const PASSING = { ...Object.fromEntries([...ADVICE, "dart"].map((kind) => [kind, throwing])), numbers: drawn, saying: landed };
+const PASSING = { ...Object.fromEntries([...ADVICE, "dart"].map((kind) => [kind, throwing])), numbers: drawn, saying: landed, fever_near: landed };
 
 // Which facts of the integration a call tells, see `moments` in facts.py.
 const TOLD_BY = {
@@ -69,8 +69,9 @@ const TOLD_BY = {
   walk: "saying",
   rule: "house_rule",
 };
-// What only fills a silence.
-export const fills = (item) => item?.call.kind === "saying";
+// What only fills a silence: a saying, and what the caller says of the party, but for the beginning of its fever.
+const FILLS = ["saying", "fever_near", "fever_over", "count", "bows"];
+export const fills = (item) => FILLS.includes(item?.call.kind);
 export const saysRule = (item) => item?.call.kind === "rule";
 
 // What a visit or a leg brought, which takes the place of the dart that brought it.

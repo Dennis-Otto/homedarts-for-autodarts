@@ -4,10 +4,37 @@
  */
 
 import {
-  arms, at, BACK, BLUE, board, box, BROWN, CHEERING, circle, cloud, come, CREAM, dart, face, GOLD, GREEN, GREY, heart, INK, label, LEAF,
+  arms, at, BACK, BLUE, board, box, BROWN, CHEERING, circle, cloud, come, CREAM, dart, drawn, face, GOLD, GREEN, GREY, heart, INK, label, LEAF,
   line, loud, mirrored, ORANGE, oval, path, PINK, PLAIN, puff, RED, shine, SKY, speed, star, swing, text, times, travel, turn, wheel,
   WHITE,
 } from "./parts.js";
+
+// Where somebody finds gold: in a cart out of the mine, in the river, and at the end of the rainbow.
+const HELMET = path("M-19 4Q-18 -17 0 -17T19 4Z", ORANGE) + line("M-22 4H22", INK, 4) + circle(0, -8, 5.5, "#fff3b0", 'stroke-width="2.5"');
+const nugget = (x, y, size) => at(x, y, path("M-9 5L-7 -5L1 -9L9 -4L8 6L-2 9Z", GOLD, 'stroke-width="2.5"') + line("M-3 -3L2 -5", WHITE, 2.5), 0, size);
+const MINES = [
+  (hero) =>
+    line("M-124 76H124M-124 66H124", BROWN, 5) + times(7, (index) => line(`M${-108 + index * 36} 60V82`, BROWN, 5)) +
+    come(
+      swing(
+        at(4, 24, hero(RED, { eyes: "happy", mouth: "grin", arms: CHEERING, hat: HELMET })) +
+          [[-44, 8, 1.5], [-22, 0, 1.3], [30, 2, 1.6], [50, 10, 1.2], [4, 8, 1.4]].map(([x, y, size]) => nugget(x, y, size)).join("") +
+          path("M-68 10H72L56 56H-52Z", "#66738a") + line("M-60 26H64", GREY, 4) + wheel(-32, 60, 13) + wheel(36, 60, 13),
+        { y: -4, takes: 0.25 }
+      ) + times(4, (index) => at(-20 + index * 18, -6, come(nugget(0, 0, 0.9), { y: 6, s: 0, after: 0.9 + index * 0.1 })) + at(-44 + index * 30, -34 - (index % 2) * 22, swing(shine(0, 0, 0.9), { s: 0.4, takes: 0.6, after: index * 0.15 }))),
+      { x: -220, takes: 0.9, ease: "ease-out" }
+    ),
+  (hero) =>
+    path("M-98 40Q-72 30 -48 40T2 40T52 40T98 40Q90 66 66 86H-66Q-90 66 -98 40Z", BLUE) + swing(line("M-78 58Q-66 52 -54 58M-10 66Q2 60 14 66M54 58Q66 52 78 58", SKY, 4), { x: 14, takes: 1.4 }) +
+    at(-34, 60, swing(hero(RED, { mouth: "oh", look: [1, 1], arms: arms([-26, -20], [40, -30]), hat: HELMET }), { r: 5, takes: 0.5 })) +
+    at(48, 24, swing(oval(0, 0, 48, 16, "#66738a") + oval(0, -2, 38, 10, "#3b4354") + [[-18, -6, 1], [0, -10, 1.5], [18, -5, 1.1], [4, 0, 0.9]].map(([x, y, size]) => nugget(x, y, size)).join(""), { r: -8, y: 3, takes: 0.5 })) +
+    [[26, -24], [52, -50], [82, -22]].map(([x, y], index) => at(x, y, come(swing(shine(0, 0, 1.1), { s: 0.4, takes: 0.6 }), { s: 0, after: 0.5 + index * 0.15 }))).join(""),
+  (hero) =>
+    [["#e5383b", 96], [ORANGE, 84], [GOLD, 72], [GREEN, 60], [BLUE, 48]].map(([color, size], index) => drawn(`M${48 - size * 1.5} 62A${size} ${size} 0 0 1 ${48 + size * 0.5} 62`, 330, { color, width: 13, after: index * 0.06, takes: 0.6 })).join("") +
+    at(-46, 78, swing(hero(RED, { eyes: "happy", mouth: "grin", arms: CHEERING }), { y: -14, takes: 0.4 })) +
+    at(56, 78, [[-22, -52, 1.4], [0, -60, 1.7], [22, -52, 1.4]].map(([x, y, size]) => nugget(x, y, size)).join("") + path("M-32 -48H32Q46 -20 26 0H-26Q-46 -20 -32 -48Z", INK) + box(-38, -54, 76, 11, 5, "#3b4354") + path("M-24 -34Q-32 -20 -22 -8", "none", 'stroke="#66738a"')) +
+    times(5, (index) => at(26 + index * 15, 20, come(nugget(0, 0, 1), { y: 30, s: 0, after: 0.7 + index * 0.1 }))),
+];
 
 const cat = (color, looks) =>
   path("M-24 0C-34 -34 -26 -56 -26 -78L-12 -66H12L26 -78C26 -56 34 -34 24 0Z", color) +
@@ -202,4 +229,6 @@ export const CHEERS = {
       { y: -4, takes: 0.3 }) + at(56, 2, hero(BLUE, { eyes: "happy", mouth: "grin" }), 78, 0.72), { x: -230, takes: 0.9, ease: "ease-out" })) +
     [[-78, -34, 14, PINK], [-46, -58, 9, RED], [-94, -2, 10, RED], [-14, -74, 12, PINK], [-104, -52, 8, PINK]].slice(0, 1 + Math.min(times, 4))
       .map(([x, y, size, color], index) => at(x, y, come(heart(0, 0, size, color), { s: 0, after: 1 + index * 0.15 }))).join(""),
+  // Every visit of a fever strikes gold, so it has more than one place to find it.
+  gold_rush: ({ hero, dice = 0 }) => MINES[Math.floor(dice * MINES.length)](hero),
 };

@@ -31,6 +31,7 @@ from .ceremony import Step, Tour
 from .clock import GONE, Clock
 from .doubles import ANY_DOUBLE
 from .evening import QUIET, Evening, Share
+from .fever import LASTS, heat
 from .guard import nothing, only_talks
 from .house_rules import ALOUD, ALOUD_AT_THE_END, NEW_BEST, Came, came, with_name
 from .memory import Memory
@@ -501,6 +502,8 @@ class Teller(Moments):
         self.hour: int | None = None
         # A visit, and its tricks that the events of the board have told already.
         self._heard: tuple[int, set[str]] = (-1, set())
+        # Whether a dart has just begun the fever, for the events of the board.
+        self._lit = False
         # How fast the visit on the board is, see clock.py.
         self.clock = Clock()
         # The visit whose saying nobody wanted to hear: it gets no other one.
@@ -606,6 +609,7 @@ class Teller(Moments):
         if match._thrown():
             # The match has begun, and what was called before it with it.
             self._names = {}
+        self._party(at)
         facts, _, _ = self._facts(at, ended=False)
         self.tell(
             match.visit_id,
@@ -635,10 +639,25 @@ class Teller(Moments):
         if self._waits and not match.mode.playing:
             self._breaks_off(now)
 
+    @only_talks(nothing)
+    def _party(self, at: datetime) -> None:
+        """The meter of the evening hears of the darts of people, see fever.py: whoever
+        throws the first one after it was full begins the fever."""
+        match, evening = self._match, self._match.evening
+        if match.over or match.bulling or match.bot_up or evening.over(at):
+            return
+        darts = len(match._thrown())
+        self._lit |= evening.party.lands(match.visit_id, darts, at)
+
     def _tricks(self, last: int) -> list[tuple[str, dict[str, Any]]]:
-        """The tricks told since the fact with this id, as events of the board: each
-        once for a visit, also where the board reads a dart anew and then as before."""
+        """The fever that has begun, and the tricks told since the fact with this id, as
+        events of the board: each once for a visit, also where the board reads a dart anew
+        and then as before."""
         events = []
+        if self._lit:
+            self._lit = False
+            who = self._match._who(self._match.up)
+            events.append(("party_fever", {**who, "seconds": LASTS // 1000}))
         for entry in self.told:
             if entry["type"] != "trick" or entry["id"] <= last:
                 continue
@@ -656,6 +675,7 @@ class Teller(Moments):
         """The visit whose darts were pulled, before the game books it."""
         match = self._match
         at = self.land(match.visit_id, len(match._thrown()), now)
+        self._party(at)
         facts, seen, scene = self._facts(at, ended=True)
         return Ended(
             match.visit_id,
@@ -866,6 +886,8 @@ class Teller(Moments):
                 seen = self._seen(visit, count, at)
                 if seen and (trick := match.tricks.of(seen)):
                     facts.append(Fact("trick", trick, count.done, whole=True))
+                if seen and (warms := heat(seen, trick)):
+                    visit.details["heat"] = warms
         if count.leg:
             facts += self._leg(count.leg, count.done)
         if thrown and self._called():
@@ -1784,6 +1806,7 @@ class Teller(Moments):
             bot=match.bot_up,
             effects=count.effects,
             won=count.leg is not None,
+            fever=match.evening.party.hot == match.visit_id,
             darts=match.players[seat].match_darts,
             **match.mode.standing(count),
             **match.tricks.before(

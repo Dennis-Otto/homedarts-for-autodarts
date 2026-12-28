@@ -65,6 +65,7 @@ from .borrowed import Borrowed, Shelf, later
 from .const import CONF_SPEAKER, DOMAIN
 from .listeners import CHANGED, HEARD, Listener
 from .mixing import BEHIND, Behind, Mix, Voice, beeps, in_time, mixed, silence, wav
+from .night import is_quiet
 from .speaker_sounds import SoundError, UnknownSound, sounds_of
 
 _LOGGER = logging.getLogger(__name__)
@@ -142,14 +143,16 @@ _SPEAKERS: HassKey[Speakers] = HassKey(f"{DOMAIN}_speakers")
 class Settings:
     """What a board keeps of its speakers: which ones, whether they play everything or
     the caller alone, how loud, None as loud as they are, the engine for words without a
-    sound, the quiet hours, whether somebody switched them off at the board, and the
-    milliseconds that each one takes, as somebody measured them."""
+    sound, the quiet hours and whether the screens keep them as well (night.py), whether
+    somebody switched them off at the board, and the milliseconds that each one takes, as
+    somebody measured them."""
 
     speakers: tuple[str, ...] = ()
     everything: bool = True
     volume: int | None = None
     engine: str | None = None
     quiet: tuple[str, str] | None = None
+    screens: bool = False
     muted: bool = False
     delays: Mapping[str, int] = field(default_factory=dict)
 
@@ -163,6 +166,7 @@ class Settings:
             volume=kept.get("volume"),
             engine=kept.get("engine"),
             quiet=(quiet[0], quiet[1]) if quiet else None,
+            screens=kept.get("screens", False),
             muted=kept.get("muted", False),
             delays=dict(kept.get("delays", {})),
         )
@@ -174,18 +178,14 @@ class Settings:
             "volume": self.volume,
             "engine": self.engine,
             "quiet": list(self.quiet) if self.quiet else None,
+            "screens": self.screens,
             "muted": self.muted,
             "delays": dict(self.delays),
         }
 
     def rests(self, now: time) -> bool:
-        """Whether it is a quiet hour, also over midnight."""
-        if self.quiet is None:
-            return False
-        begin, end = (time.fromisoformat(at) for at in self.quiet)
-        if begin <= end:
-            return begin <= now < end
-        return now >= begin or now < end
+        """Whether it is a quiet hour."""
+        return is_quiet(self.quiet, now)
 
 
 class Play:

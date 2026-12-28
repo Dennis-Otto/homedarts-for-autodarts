@@ -212,7 +212,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
       "moments",
       ["big", "small", "fails"],
       "tricks",
-      ["teasing", "moments_screen", "moments_sound", "music", "tension", "replay", "show_only"],
+      ["party_meter", "teasing", "moments_screen", "moments_sound", "music", "tension", "replay", "show_only"],
       "music_volume",
     ],
     [["overlay", "overlay_layout"], "overlay_color"],
@@ -334,6 +334,7 @@ test("the big moments have a section of their own, and stay off where they were 
   assert.deepEqual(
     switches.schema.map((field) => [form.computeLabel(field), field.default]),
     [
+      ["Party meter", true],
       ["Also tease about darts that went wrong", true],
       ["Films on the whole screen", true],
       ["Films with their sound", true],
@@ -565,6 +566,7 @@ test("the dashboard strategy has an editor with the board and the title", async 
   assert.deepEqual(
     scoreboard.schema[13].schema.map((field) => [field.name, field.default]),
     [
+      ["party_meter", true],
       ["teasing", true],
       ["moments_screen", true],
       ["moments_sound", true],

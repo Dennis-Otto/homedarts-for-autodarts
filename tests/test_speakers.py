@@ -106,6 +106,7 @@ def test_a_board_without_speakers_keeps_nothing():
         volume=40,
         engine="tts.piper",
         quiet=("22:00", "07:00"),
+        screens=True,
         muted=True,
         delays={"media_player.kitchen": 900},
     )

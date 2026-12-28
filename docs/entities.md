@@ -78,6 +78,7 @@ The **Events** entity (for example `event.autodarts_board_events` in a Home Assi
 | `personal_best` | A value beats your [personal best](#personal-bests-streak-and-daily-goal) | `record`, `value`, `previous`, `name` (the player, if known), `previous_name` (who held the record until then, if known) |
 | `trick` | A visit is [something special](tricks.md), such as three doubles or 26 once more; it is told once for a visit, also where the board corrects a dart, and never for the bot | `trick` (its name), `mood` (`cheer`, `funny` or `fail`), `rarity` (1 to 3), `level` (`rare`, `normal` or `party`: from which setting on the scoreboards show it), `first` (for the first time in this match), `times` and `times_all` (how often it has come this evening, for this player and for everybody), `golden`, `value` (what it is about, such as the points), `dice`, `game`, `player`, `name`, `players` |
 | `house_rule` | A visit has fulfilled a [house rule](scoreboard.md#house-rules) of the board; told once the darts are pulled, once for each rule, and never for the bot | `rule` (its number at this board), `rule_event` (what happened, such as `twenty_six` or `leg_lost`), `text` (what has to be done, with the name in it), `player`, `name`, `players`, `times` (how often this rule has hit this player this evening) |
+| `party_fever` | The [party meter](tricks.md#the-party-meter) was full, and a dart has begun the fever: every surprise is golden for a minute. It comes on every board, whatever its screens show | `game`, `player`, `name`, `players`, `seconds` (60) |
 | `daily_goal_reached` | Today's darts reach the [daily goal](#personal-bests-streak-and-daily-goal), once per day | `goal`, `darts`, `streak` |
 | `weekly_report` | The [report week](#weekly-report) ends, by default on Monday at midnight | `week_start`, `week_end`, `darts`, `visits`, `sessions`, `training_minutes`, `average`, `average_change`, `highest_visit`, `scores_180`, `checkout_rate`, `darts_at_double`, `checkouts`, `legs`, `matches`, `streak`, `daily_goals`, `plans`, `personal_bests`, `title` and `summary` |
 | `achievement_unlocked` | A named player reaches a new tier of an [achievement](#achievements) | `player`, `name`, `achievement`, `tier`, `tiers`, `threshold` |
@@ -377,7 +378,7 @@ moments:
 | `type` | What happened | Besides |
 | --- | --- | --- |
 | `dart` | A dart landed | `bed` (such as `T20`, `25`, `BULL` or `MISS`), `points` of the bed, `target` (what it was to hit) |
-| `visit` | The visit is complete: with its third dart, a bust or the dart that decides the leg, or when the darts are pulled before | `beds`, `points` of the beds, `scored`, `marks` in Cricket, `worth`, `bust` |
+| `visit` | The visit is complete: with its third dart, a bust or the dart that decides the leg, or when the darts are pulled before | `beds`, `points` of the beds, `scored`, `marks` in Cricket, `worth`, `bust`, and `heat`, the hundredths that it brought to the [party meter](tricks.md#the-party-meter) |
 | `bust` | The visit went too far, also in the checkout trainings | |
 | `leg_won` | A leg is won; `seat` is the winner | `winners`, `decides` (`leg`, `set` or `match`), `how` (`darts`, `rounds` after the last round, `shanghai`, or `last_one` in Killer), `checkout`, `darts` |
 | `match_won`, `match_drawn` | The match ends with it | `winners` for a won one |
@@ -392,7 +393,7 @@ moments:
 | `checkout_attempt` | An attempt at a finish ended in the checkout training, the 121 checkout or Catch 40 | `goal`, `success`, `darts` |
 | `drill_finished` | A training game ended | `completed` (`false` for a lost Bob's 27), `score`, `darts` |
 | `personal_best` | The visit beat a [personal best](#personal-bests-streak-and-daily-goal), a highest visit from 100 points on in a game that counts them. It is told with the dart that sets it, and counts once the darts are pulled | `record`, `value`, `previous`, `previous_name` |
-| `trick` | The visit is [something special](tricks.md), such as three doubles | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` as in the [board event](#board-events), and `dice`, a number from 0 to 1 by which every screen chooses the same version |
+| `trick` | The visit is [something special](tricks.md), such as three doubles | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` as in the [board event](#board-events), `dice`, a number from 0 to 1 by which every screen chooses the same version, and in a fever `fever: true` |
 | `house_rule` | The caller announces a [house rule](scoreboard.md#house-rules) that the visit has fulfilled; `seat` is whom it is about, and it comes in the place of a `saying` | `rule` (its number), `event` (such as `twenty_six`), `text` with `{name}` for the player, `language` of the text, `shows` and `speaks`: whether the scoreboard shows it and the caller says it, `later`: it waits for the end of the leg, as the next dart can win the match or the rule is a long one, and `late` for one that waited |
 | `bot_pace` | The [bot](#bot) that adapts has sped up or slackened with the visit; `seat` is that of the bot | `trend` (`up` or `down`), `before` and `level`, the level when it last did so and the one it plays now |
 | `bot_closer` | A weak bot takes the first step closer to the board, as it has got nowhere for some visits; `seat` is that of the bot | |
@@ -423,12 +424,16 @@ evening:
     - {trick: breakfast, mood: fail, level: normal, key: "2", times: 2, golden: false, at: 1766523600120}
   moments:
     - {type: visit_140, key: "1", times: 1, value: 140, at: 1766523604310}
+  meter: 0.62
+  fever: {began: "2026-12-23T21:20:04+00:00", until: "2026-12-23T21:21:04+00:00"}
+  finale: null
 ```
 
 - **`players`** has everybody who took part, with the legs and matches that they have won against somebody, and the highest visit in X01 and in the training *99 at treble 20*. `key` stays the same for the whole evening, in another seat and with another name, so go by it to find a player in the lists below. `player` is the seat in the game being played, or none, and `dart` the [dart](tricks.md#your-own-dart) of the player. A guest without a name has a number in `guest`, and in `seat` the number that the scoreboard calls them by, *Player 2*. It stays until the match ends, also once they have left it, and is empty when another guest is called so in a later match. They keep the evening when the seats move, as with a rematch, or when the guest gets a name in the middle of a match or right after it. The bot has `bot: true`.
 - **`leaders`** has the keys of those who have won the most matches, and of those the most legs: several while they are level, and none where all are.
 - **`last`** is the time of the last visit: six hours after it, the evening is over.
 - **`tricks`** has the last 24 [surprises](tricks.md) of each `level`, once for each player, and **`moments`** the last 32 big moments, once for each player: `visit_100`, `visit_140` and `visit_180` for so many points or more, `finish_100` for a finish of 100 or more, `nine_marks` in Cricket, `shanghai`, and `knockout` for whoever puts somebody out in Killer. `times` counts all of the evening, `at` is the time of the last one in milliseconds, and `value` the best of them.
+- **`meter`** says how full the [party meter](tricks.md#the-party-meter) is, from 0 to 1, and **`fever`** when the fever that burns now began and when it ends; without one, and as soon as it is over, it is `null`. The board counts both whatever its screens show. **`finale`** has the `id` of the match that was won, as long as the surprises of the evening may take a bow for it.
 - **Forget it** with [`homedarts.new_evening`](#begin-a-new-evening-homedartsnew_evening). *Delete player* takes a player out of the evening as well.
 
 ## Teams and start scores

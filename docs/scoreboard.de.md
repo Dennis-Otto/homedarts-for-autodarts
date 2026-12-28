@@ -253,11 +253,13 @@ Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, 
     | Stimmung | Was sie tut |
     | --- | --- |
     | **Wie immer** | Was ihr weiter unten gewählt habt |
-    | **Party** | Der Caller sagt etwas, so oft es geht, und die [Überraschungen](tricks.de.md) kommen, so oft es geht |
+    | **Party** | Der Caller sagt etwas, so oft es geht, und die [Überraschungen](tricks.de.md) kommen, so oft es geht, dazu das [Partymeter](tricks.de.md#das-partymeter) mit seinem Fieber |
     | **Ruhig** | Nur die Ansagen: keine Sprüche, keine Überraschungen, keine Filme, keine Musik und kein Publikum |
     | **Mit Kindern** | Nur Nettes, und niemand wird geneckt |
 
     Eine Stimmung schaltet nie ein, was ihr ausgeschaltet habt, und sie bringt nie schlimmere Worte, als ihr erlaubt habt. *Mit Kindern* geht auch, wenn der Caller aus ist, und nur ein Administrator beendet es früher. Bis dahin hat auch die Seite der Sprüche nur die netten, auch in ihren Hörproben.
+
+    Schläft nebenan jede Nacht jemand? Dann überlasst es der Uhr: Die [Ruhezeit](speakers.de.md#stimme-lautstärke-und-ruhezeit) unter **Lautsprecher** macht die Bildschirme des Boards leiser, und nichts blitzt.
 
 - **So soll es immer sein:** die Stimme, die Sprüche, die [Hausregeln](#hausregeln), die Effekte, das Aussehen, die Ansagen und die Lautsprecher. Ein Tipp öffnet jedes davon, ein Tipp auf eure Wahl genügt, und zu speichern gibt es nichts. Die Seiten fragen, wo die Wahl gilt: auf **allen Bildschirmen** des Boards oder auf **nur diesem hier**. Die Sprüche, die Hausregeln und die [Lautsprecher](speakers.de.md) sind immer die des Boards. Administratoren können hier auch Stimmen [aufnehmen](#eine-bessere-stimme), [laden](#stimmen-von-anderen), [teilen](#eine-stimme-teilen) und [löschen](#eine-stimme-löschen).
 
@@ -649,7 +651,7 @@ Eine aufgenommene Stimme ist ein Voice-Pack, und die Packs von anderen sind es a
 | Nur in Packs, die HomeDarts aufnimmt: Cricket und Baseball | `marks_1` bis `marks_9`, `runs_1` bis `runs_9`; eine Zahl, die Hidden Cricket zeigt, `shown_17`; die Zahlen von Random Cricket `numbers`, `s20`, `s15` und so weiter, `and_the_bull` |
 | Nur dort: Legs, Matches und Turniere | `gameshot_set` für einen Satz; der Stand in Legs mit einem Namen und `leads_2_1`, oder `leg_leads`, `2`, `leg_to` und `1` oder `leg_zero`, oder `legs_level_2` ohne Namen; `draw`, `leg_tied`, `limit_leg` und `limit_match` für das Rundenlimit, `next_match`, ein Name, `against` und ein Name, ein Name und `wins_tournament` |
 | Nur dort: ein [Spruch](#mehr-als-zahlen-sprüche) | `say_` und seine Kennung, etwa `say_de_bust_01`; steht der Name eines Spielers darin, die Teile um den Namen, `say_de_wait_01_1` |
-| Nur dort, und nicht in einem sachlichen: eine Party | `fever_near`, `fever` und `fever_over` für das Fieber des Abends, `count_10` bis `count_1` für seine letzten Sekunden, `bows` für die Verbeugung nach einem Match. Das Scoreboard sagt sie noch nicht |
+| Nur dort, und nicht in einem sachlichen: eine Party | `fever_near`, `fever` und `fever_over` für das Fieber des Abends, `count_10` bis `count_1` für seine letzten Sekunden, `bows` für die Verbeugung nach einem Match. Siehe [Das Partymeter](tricks.de.md#das-partymeter) |
 | Nur dort: alles andere | `leave_yourself` und eine Punktzahl, `bs_any_triple`, `player_1` bis `player_4` für Spieler ohne Namen, `the_bot` und `the_bot_calm_on` für einen Bot, dessen Name fehlt, `caller_on` |
 
 Die Dateien sind `.mp3`, `.wav`, `.ogg` oder `.flac`, auch in Ordnern des Packs. Eine Ansage mit mehreren Dateien, etwa `gameshot.mp3` und `gameshot+2.mp3`, spielt eine davon nach Zufall, wie bei darts-caller. Jede Ansage, für die das Pack keine Datei hat, etwa die Marks einer Cricket-Aufnahme bei einem Pack von darts-caller, sagt die Stimme des Browsers, ebenso eine Ansage, deren Datei nicht rechtzeitig lädt. Nur wer beginnt und wie es in Legs steht, entfällt, wenn das Pack keine Dateien dafür hat. Die Dateien einer Ansage folgen aufeinander wie die Wörter eines Satzes, ohne die Stille und den Atem an ihren Enden und mit einer kurzen Pause, wo ein Komma stünde. Die Sounds, die HomeDarts aufgenommen hat, sind alle gleich laut. Ansagen überlagern sich nie. Der Bildschirm lädt die Dateien mit seiner eigenen Anmeldung aus Home Assistant, und nur die, die Home Assistant für das Pack nennt: die dieses Spiels, solange niemand spricht, damit keine Ansage auf das WLAN wartet.

@@ -376,7 +376,7 @@ export function eventsOf(facts, players, card, ui) {
       trick: () => ({ timesAll: whole(timesAll) ?? 1 }),
       visit: () => {
         const worth = card.worthView(fact.worth);
-        return { worth: worthOf(worth, card, ui), great: card.greatOf(worth) };
+        return { worth: worthOf(worth, card, ui), great: card.greatOf(worth), heat: whole(fact.heat) ?? 0 };
       },
     }[fact.type]?.();
     return [{ corrected: corrected === true, event: { ...fact, ...own, ...named } }];
@@ -450,6 +450,7 @@ function eveningOf(evening, players, ui) {
   }
   const moments = list(evening?.moments).map(({ type, key, times, value, at }) => ({ type, player: who(key), times, value: whole(value), at }));
   const known = ({ player }) => player !== undefined;
+  const { meter, fever } = evening ?? {};
   return {
     began: time(evening?.began),
     lastVisit: time(evening?.last),
@@ -459,6 +460,8 @@ function eveningOf(evening, players, ui) {
     leaders: list(evening?.leaders).map(who).filter(Boolean),
     tricks: [...tricks.values()].filter(known),
     moments: moments.filter(known),
+    meter: Number.isFinite(meter) ? meter : 0,
+    fever: fever ? { began: time(fever.began), until: time(fever.until) } : null,
   };
 }
 

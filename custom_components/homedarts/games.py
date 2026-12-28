@@ -217,6 +217,8 @@ class BoardGames:
         self.revision = 0
         # Raised whenever the next match of a tournament is due at another time.
         self.fixtures = 0
+        # The fever of the party that is over, by its beginning in milliseconds.
+        self.cooled = 0
         # What the board said during the last bull-offs, for the diagnostics.
         self.bull_log = BullOffLog()
         # Board positions of the darts in the last state the training took.
@@ -266,6 +268,7 @@ class BoardGames:
         practice = stored.get("practice")
         if isinstance(practice, dict) and isinstance(practice.get("visit"), dict):
             self._resume_visit(practice["visit"], now)
+        self.cool(now)
 
     def _last_darts(self) -> list[datetime | None]:
         """When the last dart of a game landed, and the last one at all."""
@@ -658,6 +661,22 @@ class BoardGames:
         ]
 
     def silence(self, now: datetime) -> datetime | None:
+        """When something comes that no dart brings: the caller asks for the player at the
+        board, the host has something to say after a match, or a fever is over."""
+        burns = self.practice.evening.party.began not in (0, self.cooled)
+        cools = self.practice.evening.party.ends(now) if burns else None
+        return min(filter(None, (self._asks(now), cools)), default=None)
+
+    def cool(self, now: datetime) -> bool:
+        """The fever of the party is over, if it is time; whether there is news. A page that
+        comes only now, or whose clock is wrong, would have it all over again."""
+        party = self.practice.evening.party
+        if party.began in (0, self.cooled) or party.ends(now) > now:
+            return False
+        self.cooled = party.began
+        return True
+
+    def _asks(self, now: datetime) -> datetime | None:
         """When the caller asks for the player at the board next, or the host has
         something to say after a match, see Teller.due. A training plan needs neither: it
         goes on by itself."""
@@ -696,18 +715,21 @@ class BoardGames:
             self.practice.evening.forget_nights(until)
 
     def break_silence(self, now: datetime) -> bool:
-        """The caller asks for them, if it is still time; whether there is news."""
-        due = self.silence(now)
-        if due is None or due > now or not self.practice.facts.call(now, self._tour()):
-            return False
-        self.revision += 1
-        return True
+        """The caller asks for them, if it is still time, and a fever goes out; whether there
+        is news."""
+        due = self._asks(now)
+        asks = due is not None and due <= now
+        news = [self.cool(now), asks and self.practice.facts.call(now, self._tour())]
+        self.revision += any(news)
+        return any(news)
 
     def practice_snapshot(self) -> dict[str, Any]:
         """The practice game for the entities, and whether the last visit of a
         player can be undone now."""
         undo = self._undoable() is not None
         practice = self.practice.snapshot()
+        if self.practice.evening.party.began == self.cooled:
+            practice["evening"]["fever"] = None
         drill = practice["drill"]
         if drill:
             drill["best"] = self.records.best_of(drill["drill"], drill["best"])
@@ -818,6 +840,7 @@ class BoardGames:
         GameLifecycle.follow, after the end of a training plan that another
         game took the place of."""
         self.practice.facts.watch(now)
+        self.cool(now)
         director, board = self._seat()
         replaced = self.plans.follow(self.practice, now)
         if replaced:

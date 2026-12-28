@@ -3,7 +3,7 @@
  * the settings name, and the calls that the scoreboard brings.
  */
 
-import { onCast } from "./page.js";
+import { BY_NIGHT, onCast } from "./page.js";
 import { documentation, escapeHtml, fill, language, voiceLanguage } from "./texts.js";
 import {
   asidesOf,
@@ -15,6 +15,7 @@ import {
   EXTRA_CALLS,
   inOneVoice,
   isBare,
+  isExtra,
   newsOf,
   soundsAhead,
   THE_BOT,
@@ -57,6 +58,7 @@ import { CALLER_TIP_CSS, CallerTip } from "./caller-tip.js";
 import { BANDS, BED, bedOf, directed, HEART, HUSH, isModest, isOver, MARCH, RESULTS, soundsOfShow, victorySheet, WALK_ON, walkOnSheet } from "./direction.js";
 import { playerName } from "./games.js";
 import { HouseRuleVoice } from "./house-rules.js";
+import { PartyCalls } from "./party-calls.js";
 import { nameSound } from "./joints.js";
 import { ASKING, CROWD_FIRST, followConnection, OPENING, sayingIn, sayingOf, sayingSounds, sayingWords, STAYING, TONES } from "./sayings.js";
 import { sign } from "./signs.js";
@@ -169,6 +171,7 @@ export class CardCaller {
     // The speakers of the board, see speaker.js, while the card is on the page.
     this.here = false;
     this.speaker = null;
+    this.party = new PartyCalls(this);
   }
 
   get config() {
@@ -179,9 +182,14 @@ export class CardCaller {
     return voiceLanguage(this.card._hass);
   }
 
-  get volume() {
+  // The volume that somebody has chosen, and what is left of it now.
+  get level() {
     const volume = this.config.caller_volume;
     return Number.isFinite(volume) ? Math.min(100, Math.max(0, volume)) / 100 : 1;
+  }
+
+  get volume() {
+    return this.level * (this.card._night ? BY_NIGHT : 1);
   }
 
   // Whether this card has a switch for the sound at all: that of the caller or that of the show.
@@ -309,6 +317,7 @@ export class CardCaller {
 
   leave() {
     this.here = false;
+    this.party.stop();
     this.link();
     callerLeaves(this);
     window.removeEventListener("homedarts-sound", this.changed);
@@ -544,7 +553,9 @@ export class CardCaller {
     // The host speaks before the game begins, all others once everything is said.
     const starts = saying?.kind === "opening" ? calls.findIndex(({ kind }) => kind === "game_on") : -1;
     if (saying) calls.splice(starts < 0 ? calls.length : starts, 0, saying);
-    calls.push(...this.rules.calls(news, current));
+    const rules = this.rules.calls(news, current);
+    calls.push(...rules);
+    calls.push(...this.party.calls(current, calls, saying ?? rules[0]));
     this.direct(current);
     if (saying || calls.some(({ kind }) => kind === "fanfare" || RESULTS.includes(kind))) this.landed = Date.now();
     if (news?.some(({ type }) => type === "dart")) {
@@ -686,7 +697,7 @@ export class CardCaller {
     if (!voice || !plays) return words;
     const said = callerSounds(call, (key) => voice.sounds.has(key), this.t);
     const sounds = voice.names ? inOneVoice(call, said, helps) : said;
-    if (!sounds && EXTRA_CALLS.includes(call.kind)) return null;
+    if (!sounds && isExtra(call)) return null;
     const parts = sounds ?? words;
     if (voice.recorded && parts.some((part) => part.text)) this.lacks = true;
     return parts;
@@ -719,9 +730,13 @@ export class CardCaller {
       for (const file of files.filter(wanted)) showSound(file).catch(() => {});
     }
     const bed = shows && music ? bedOf(current) : "goes";
-    if (bed === "lies" && this.had !== leg) {
+    const marches = shows && music && bed !== "breaks" && this.party.marches(current);
+    // The march under the fever goes as soon as somebody throws for the leg, and leaves its place to the ticking.
+    if (this.lies?.file === MARCH.file && !marches && bed !== "breaks") this.lift(isOver(current) ? undefined : 1);
+    if (marches && bed) this.march(volume);
+    else if (bed === "lies" && this.had !== leg) {
       // Once in a leg. Where it came too late to be heard, as over a slow network, the next visit has it.
-      const asked = (this.lies = {});
+      const asked = (this.lies = { file: BED.file });
       desk.bed(BED, volume).then((sounds) => {
         if (this.lies !== asked) return;
         if (!sounds) this.lies = null;
@@ -735,7 +750,17 @@ export class CardCaller {
     // middle of the tension.
     if (bed === "breaks" || (desk.taken && bedOf(current) !== "goes")) this.had = leg;
     if (bed === "breaks") this.lift();
-    if (bed === "goes") this.lift(isOver(current) ? undefined : 1);
+    else if (bed === "goes" && !marches) this.lift(isOver(current) ? undefined : 1);
+  }
+
+  // The march of HomeDarts under the fever of a party, for as long as it lasts. Where it came too late to be heard,
+  // the next visit has it.
+  march(volume) {
+    if (this.lies) return;
+    const asked = (this.lies = { file: MARCH.file });
+    desk.bed({ ...MARCH, lasts: this.card._showtime.party.left }, volume).then((sounds) => {
+      if (!sounds && this.lies === asked) this.lies = null;
+    });
   }
 
   // The sounds of the show go once their match is over, as they take more of an old tablet than all the calls of an
@@ -760,10 +785,16 @@ export class CardCaller {
     return victoriesOf(this.card._deviceId);
   }
 
-  // The music under the game goes, where it is that of this card: another board may have its own.
+  // The music under the game goes, where it is that of this card: another board may have its own, and another card of
+  // this one may have laid the next piece already.
   lift(seconds) {
-    if (this.lies) desk.lift(seconds);
+    if (this.lies?.file === desk.file) desk.lift(seconds);
     this.lies = null;
+  }
+
+  // Somebody at a board of the page throws for the match: no march plays under that.
+  halt() {
+    if (this.lies?.file === MARCH.file) this.lift();
   }
 
   // And all of it goes, also that of a winner and of whoever walks on. Whatever ends the caller ends it with
@@ -989,7 +1020,7 @@ export class CardCaller {
       }
       const { brief } = walk;
       // Without a line about them, it would hardly be there before the name.
-      if (bands && !brief) this.march(here, parts.length > 1 ? TUNE_ENDS : 0);
+      if (bands && !brief) this.marchIn(here, parts.length > 1 ? TUNE_ENDS : 0);
       await desk.play(walkOnSheet(parts, { last: walk === enter[enter.length - 1], crowd, brief }), say, volume);
       anybody = true;
     }
@@ -1006,7 +1037,7 @@ export class CardCaller {
 
   // The march for somebody, while it is `here()`. Where a skin has a tune for whoever came before, it waits so many
   // milliseconds for the end of that.
-  async march(here, patience) {
+  async marchIn(here, patience) {
     const since = Date.now();
     while (desk.busy(desk.conductor) && Date.now() - since < patience) await moment(100);
     if (here()) desk.bed(MARCH, this.volume);

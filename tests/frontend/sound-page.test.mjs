@@ -420,6 +420,26 @@ test("a mood comes first, and the page says so", async () => {
   assert.match(words(), /^Tonight is “Calm”\. What you choose here holds again afterwards/);
 });
 
+test("the meter of the party is offered with the most surprises alone", async () => {
+  const { asked, key, tap, words } = await board({ household: { ...USUAL, options: { tricks: "party" } } });
+  await tap("open effects");
+  assert.match(words(), /Party meter/);
+  assert.match(words(), /Everybody fills it together/);
+  await tap("party_meter");
+  assert.deepEqual(asked.at(-1), { device_id: DEVICE, options: { party_meter: false } });
+  await tap("tricks normal");
+  assert.equal(key("party_meter"), undefined);
+  assert.doesNotMatch(words(), /Party meter/);
+});
+
+test("in the quiet hours the page says that it is night", async () => {
+  const { words } = await board({ household: { ...USUAL, night: true } });
+  assert.match(words(), /🌙/);
+  document.body.innerHTML = "";
+  const day = await board({ household: { ...USUAL, night: false } });
+  assert.doesNotMatch(day.words(), /🌙/);
+});
+
 test("everything chosen here goes back with two taps", async () => {
   chooseHere(DEVICE, { caller_volume: 40 });
   const { tap, key, asked, card, words } = await board({ household: { ...USUAL, mood: "party", options: { tricks: "off" } } });

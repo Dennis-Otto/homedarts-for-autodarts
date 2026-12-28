@@ -3793,6 +3793,110 @@ def films_scoreboard(page: Page) -> None:
     end_match(page)
 
 
+# The scoreboard in the middle of a party that has lasted a while: the meter of the
+# board gets as much as the friends have filled before, and the evening the surprises of
+# the last hours. What a visit brings from here on is the board's own.
+PARTY = f"""
+([ahead, tricks]) => {{
+  const card = ({find("homedarts-scoreboard-card")})()[0];
+  card.setConfig({{ ...card._ownConfig, tricks: 'party' }});
+  const state = card._state.bind(card);
+  const before = state('practice').attributes.evening.meter;
+  const stars = tricks.map(([trick, golden]) => ({{
+    trick, golden, key: 'one', times: 1, mood: 'cheer', level: 'normal', value: null,
+  }}));
+  card._state = (name) => {{
+    const told = state(name);
+    if (name !== 'practice' || !told) return told;
+    const {{ evening, moments }} = told.attributes;
+    const party = {{
+      ...evening,
+      meter: ahead + evening.meter - before,
+      fever: null,
+      last: new Date().toISOString(),
+      ...(stars.length && {{
+        tricks: stars,
+        finale: moments.find((fact) => fact.type === 'match_won')?.id ?? null,
+      }}),
+    }};
+    return {{ ...told, attributes: {{ ...told.attributes, evening: party }} }};
+  }};
+  card._came();
+}}
+"""
+# The sign on the meter goes after some seconds; for its picture, it stays.
+SAYS_ON = f"""
+() => clearTimeout(({find("homedarts-scoreboard-card")})()[0]._showtime.show.party.reading)
+"""
+# Eight that anybody finds in the documentation, one of them golden.
+STARS = (
+    *(("three_twenties", 0), ("sandwich", 0), ("both_bulls", 0), ("straight", 0)),
+    *(("neighbours", 0), ("rescue", 0), ("ton", 1), ("three_doubles", 0)),
+)
+
+
+def party_of_the_evening(page: Page) -> None:
+    """The meter of a party with what the last visit brought, and the surprises of the
+    evening that take a bow after the match. Whoever wants less motion sees each as a
+    picture that stands still."""
+    start_match(page, ["Alex", "Sam"], "501")
+    context = own_context(
+        page,
+        # The bow waits some seconds for everything else that a match ends with.
+        flowing=True,
+        viewport={"width": 1280, "height": 800},
+        reduced_motion="reduce",
+    )
+    context.add_init_script(HIDE_SIDEBAR)
+    board = context.new_page()
+    board.goto(f"{HA}/homedarts-auto/scoreboard")
+    wait_card(board, "!!r.querySelector('.main .player')", SCOREBOARD, 60000)
+    throw_visits(
+        board,
+        [[at("T20"), at("T20"), at("S20")], [at("T19"), at("S7"), at("S19")]],
+    )
+    board.evaluate(PARTY, [0.67, []])
+    wait_card(board, "!!r.querySelector('.party-line')", SCOREBOARD)
+    doubles = [at("D20"), at("D18"), at("D16")]
+    for count in range(1, 4):
+        control({"event": "Throw detected", "throws": doubles[:count]})
+    wait_card(
+        board, "r.querySelectorAll('.visit .dart:not(.empty)').length === 3", SCOREBOARD
+    )
+    # The picture of the surprise comes first, and then what it brought.
+    wait_card(
+        board,
+        "r.querySelector('.party-word.said') && !r.querySelector('.show-layer')",
+        SCOREBOARD,
+    )
+    board.evaluate(SAYS_ON)
+    page_shot(board, "party-meter")
+    pull_darts()
+
+    start_match(page, ["Alex", "Sam"], "101", legs=1)
+    wait_card(
+        board,
+        "r.querySelector('.main .player')?.textContent.includes('101')",
+        SCOREBOARD,
+    )
+    board.reload()
+    wait_card(board, "!!r.querySelector('.main .player')", SCOREBOARD, 60000)
+    board.evaluate(PARTY, [0.5, [[name, bool(gold)] for name, gold in STARS]])
+    wait_card(board, "!!r.querySelector('.party-line')", SCOREBOARD)
+    won = [at("T20"), at("S1"), at("D20")]
+    for count in range(1, 4):
+        control({"event": "Throw detected", "throws": won[:count]})
+    wait_card(
+        board,
+        "r.querySelector('.show-layer')?.shadowRoot.querySelector('.bows')",
+        SCOREBOARD,
+        30000,
+    )
+    page_shot(board, "party-bows")
+    context.close()
+    end_match(page)
+
+
 # The picture of a stream behind the overlay: a highlight photo of the demo, as the
 # camera of a stream shows the board. The page is see-through behind the overlay,
 # which leaves OBS the picture below it; here the page itself shows the photo.
@@ -4919,6 +5023,7 @@ def formats(browser: Browser) -> None:
     scoreboard_portrait(page)
     skins_scoreboard(page)
     films_scoreboard(page)
+    party_of_the_evening(page)
     bot_scoreboard(page)
     keypad_screen(page)
     context.close()

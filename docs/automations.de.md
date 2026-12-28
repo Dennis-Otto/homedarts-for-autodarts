@@ -938,6 +938,41 @@ mode: restart
 
 Für ein einziges Kunststück frag nach seinem Namen, etwa die Kaffeemaschine mit `{{ trigger.to_state.attributes.trick == 'breakfast' }}`.
 
+### Eine Lampe für das Fieber
+
+Ist das [Partymeter](tricks.de.md#das-partymeter) voll, beginnt ein Dart das Fieber. Das Board meldet es mit `party_fever`, und eine Lampe leuchtet diese Minute lang golden, egal wie viele Überraschungen in ihr kommen. Das Board zählt an jedem Abend mit, egal was seine Bildschirme zeigen; die Lampe ist also etwas für ein Zuhause, das mit *Party* spielt:
+
+```yaml
+alias: Darts - Fieber
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.autodarts_board_events
+    options:
+      event_type:
+        - party_fever
+actions:
+  - action: scene.create
+    data:
+      scene_id: darts_vor_dem_fieber
+      snapshot_entities:
+        - light.bar
+  - action: light.turn_on
+    target:
+      entity_id: light.bar
+    data:
+      rgb_color: [255, 170, 0]
+      brightness_pct: 100
+      transition: 1
+  - delay: "{{ trigger.to_state.attributes.seconds }}"
+  - action: scene.turn_on
+    target:
+      entity_id: scene.darts_vor_dem_fieber
+    data:
+      transition: 2
+mode: restart
+```
+
 ### Boardlicht bei der Entnahme
 
 ```yaml

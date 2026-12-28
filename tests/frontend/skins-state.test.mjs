@@ -574,8 +574,14 @@ test("every player has the dart that the integration says", () => {
   assert.ok(state("around_the_clock", "two numbers hit").game.players[0].dart.hat);
 });
 
+test("the evening has the meter of the party and its fever, in milliseconds", () => {
+  const evening = { players: [], meter: 1, fever: { began: "2026-12-23T21:00:00Z", until: "2026-12-23T21:01:00Z" } };
+  const told = made(changed(recorded("501", "a visit under way"), { evening })).state.evening;
+  assert.deepEqual([told.meter, told.fever], [1, { began: Date.UTC(2026, 11, 23, 21), until: Date.UTC(2026, 11, 23, 21, 1) }]);
+});
+
 test("without an evening there is an empty one", () => {
-  const empty = { began: null, lastVisit: null, legs: 0, matches: 0, players: [], leaders: [], tricks: [], moments: [] };
+  const empty = { began: null, lastVisit: null, legs: 0, matches: 0, players: [], leaders: [], tricks: [], moments: [], meter: 0, fever: null };
   for (const said of [undefined, {}, { began: null, players: null }]) {
     assert.deepEqual(made(changed(recorded("501", "a visit under way"), { evening: said })).state.evening, empty);
   }

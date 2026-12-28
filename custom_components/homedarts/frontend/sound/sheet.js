@@ -149,7 +149,7 @@ export class SoundSheet {
   }
 
   get volume() {
-    return Math.round(this.card._caller.volume * 100);
+    return Math.round(this.card._caller.level * 100);
   }
 
   // The music of the look: whether this screen can play it, what holds for it, and whether one hears it now.

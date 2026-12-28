@@ -249,6 +249,7 @@ async def test_the_settings_show_every_speaker_that_can_play(hass, world, page):
         "volume": 40,
         "engine": "tts.piper",
         "quiet": ["22:00", "07:00"],
+        "screens": False,
         "muted": False,
         "delays": {kitchen: 900, bath: 70},
     }

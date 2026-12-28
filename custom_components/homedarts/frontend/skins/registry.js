@@ -8,9 +8,11 @@ import { readMusic } from "./music.js";
 import { readPicture } from "./picture.js";
 import { nameIn, rowsOf, settingFault, wordsOf } from "./settings.js";
 
-const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "rest", "moment", "prepare", "sounds", "music", "pictures", "pages"];
+const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "rest", "moment", "prepare", "sounds", "music", "pictures", "pages", "draws"];
 const FIELDS = ["id", "name", "version", "api", "issues", "about", "author", "picture", "needs", "settings", "from", "file", ...PARTS];
 const SCENES = ["game", "planResult"];
+// What a skin can draw in place of the card, which leaves it out then.
+const DRAWS = ["meter"];
 const API = 1;
 // The version of HomeDarts that a skin can ask for, as a text: the number 2.30 is 2.3.
 const isVersion = (needs) => typeof needs === "string" && /^\d+\.\d+(?:\.\d+)?$/.test(needs);
@@ -130,6 +132,7 @@ class Skin {
     // The functions that bring the data of its sounds, by their names, and its music, see music.js.
     this.heard = new Map();
     this.music = null;
+    this.draws = [];
     // Its files in memory, by their names, and whether the full show has all that it needs:
     // null before somebody asked, false on the way. After a fault, not before `again`.
     this.kept = new Map();
@@ -314,6 +317,8 @@ export class Registry {
       this.hint(skin, "moment has to be a function: moment(event, state, ui)");
       skin.parts = { ...parts, moment: undefined };
     }
+    skin.draws = [parts.draws ?? []].flat();
+    for (const part of skin.draws) if (!DRAWS.includes(part)) this.hint(skin, `draws takes ${DRAWS.join(", ")}, not ${JSON.stringify(part)}`);
     skin.music = null;
     if (parts.music !== undefined) {
       // A file that several pieces play is one sound.

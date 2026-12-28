@@ -397,6 +397,23 @@ test("a rule comes last and is said while the next player throws, but never whil
   callerTurns.clear();
 });
 
+test("a house rule comes before the word that the meter of the party is nearly full", async (t) => {
+  clock(t);
+  const { shows } = await scoreboard({ config: { call_scores: true, call_sayings: true, tricks: "party" } });
+  const evening = (meter) => ({ evening: { meter, fever: null, finale: null, last: new Date().toISOString(), players: [], tricks: [] } });
+  await shows(x01([], evening(0.8)));
+  // The board tells the rule once the darts are pulled.
+  const told = [visit(1), rule(2)];
+  const next = { visit_id: 2, player: 2, ...evening(0.86) };
+  await shows(x01(told, next));
+  await ends();
+  await ends();
+  assert.deepEqual(heard.splice(0), ["26", "Breakfast! Alex gets the next round."]);
+  await shows(x01(told, { ...next, average: 26 }));
+  assert.deepEqual(heard.splice(0), ["It's getting hot in here! The party meter is nearly full!"]);
+  callerTurns.clear();
+});
+
 test("whoever steps up hears what they require before the rule that still waits", async (t) => {
   clock(t);
   const { shows } = await scoreboard({ config: { call_scores: true, call_checkouts: true } });

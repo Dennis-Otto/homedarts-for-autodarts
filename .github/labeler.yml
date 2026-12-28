@@ -111,6 +111,7 @@
           - custom_components/homedarts/report.py
           - custom_components/homedarts/summary.py
           - custom_components/homedarts/evening.py
+          - custom_components/homedarts/fever.py
           - custom_components/homedarts/clock.py
           - custom_components/homedarts/memory.py
           - custom_components/homedarts/ago.py
@@ -143,6 +144,7 @@
           - custom_components/homedarts/listeners.py
           - custom_components/homedarts/mixing.py
           - custom_components/homedarts/moods.py
+          - custom_components/homedarts/night.py
           - custom_components/homedarts/pack_*.py
           - custom_components/homedarts/shared_voices.py
           - custom_components/homedarts/speaker*.py

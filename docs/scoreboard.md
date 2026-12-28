@@ -253,11 +253,13 @@ From top to bottom, the page goes from what holds for a moment to what holds for
     | Mood | What it does |
     | --- | --- |
     | **As usual** | What you chose below |
-    | **Party** | The caller has something to say as often as he can, and the [surprises](tricks.md) come as often as they can |
+    | **Party** | The caller has something to say as often as he can, and the [surprises](tricks.md) come as often as they can, with the [party meter](tricks.md#the-party-meter) and its fever |
     | **Calm** | Only the calls: no sayings, no surprises, no films, no music and no crowd |
     | **With children** | Only nice words, and nobody gets teased |
 
     A mood never switches on what you switched off, and it never brings worse words than you allowed. *With children* works while the caller is off, too, and only an administrator ends it earlier. Until then, the page of the sayings has only the nice ones as well, also in its samples.
+
+    Does somebody sleep next door every night? Then let the board do it by the clock: the [quiet hours](speakers.md#voice-volume-and-quiet-hours) below **Speakers** make its screens softer, and nothing flashes.
 
 - **How it should always be:** the voice, the sayings, the [house rules](#house-rules), the effects, the look, the calls and the speakers. A tap opens each of them, and a tap on its choice is all there is to it; there is nothing to save. The pages ask where the choice holds: on **all screens** of the board or on **only this one**. The sayings, the house rules and the [speakers](speakers.md) are always those of the board. Administrators also [record](#a-better-voice), [load](#voices-from-others), [share](#share-a-voice) and [delete](#delete-a-voice) voices here.
 
@@ -649,7 +651,7 @@ A recorded voice is a voice pack, and so are the packs of others. A voice pack g
 | Only in packs that HomeDarts records: Cricket and Baseball | `marks_1` to `marks_9`, `runs_1` to `runs_9`; a number that Hidden Cricket shows `shown_17`; the numbers of Random Cricket `numbers`, `s20`, `s15` and so on, `and_the_bull` |
 | Only there: legs, matches and tournaments | `gameshot_set` for a set; the score in legs with a name and `leads_2_1`, or `leg_leads`, `2`, `leg_to` and `1` or `leg_zero`, or `legs_level_2` without a name; `draw`, `leg_tied`, `limit_leg` and `limit_match` for the round limit, `next_match`, a name, `against` and a name, a name and `wins_tournament` |
 | Only there: a [saying](#more-than-numbers-sayings) | `say_` and its identifier, such as `say_en_bust_01`; with the name of a player in it, the parts around the name, `say_en_wait_01_1` |
-| Only there, and not in a plain one: a party | `fever_near`, `fever` and `fever_over` for the fever of the evening, `count_10` to `count_1` for its last seconds, `bows` for the bow after a match. The scoreboard doesn't say them yet |
+| Only there, and not in a plain one: a party | `fever_near`, `fever` and `fever_over` for the fever of the evening, `count_10` to `count_1` for its last seconds, `bows` for the bow after a match. See [the party meter](tricks.md#the-party-meter) |
 | Only there: everything else | `leave_yourself` and a score, `bs_any_triple`, `player_1` to `player_4` for players without a name, `the_bot` and `the_bot_calm_on` for a bot whose name is missing, `caller_on` |
 
 The files are `.mp3`, `.wav`, `.ogg` or `.flac`, also in folders of the pack. A call with several files, such as `gameshot.mp3` and `gameshot+2.mp3`, plays one of them at random, as in darts-caller. Every call the pack has no file for, such as the marks of a Cricket visit with a pack of darts-caller, is said by the browser's voice, as is a call whose file does not load in time. Only who throws first and the score in legs are left out where the pack has no files for them. The files of one call follow each other like the words of a sentence, without the silence and the breath at their ends and with a short pause where there would be a comma. The sounds that HomeDarts recorded are all played equally loud. Calls never talk over each other. The screen loads the files from Home Assistant with its own login, and only those Home Assistant lists for the pack: those of this game while nobody speaks, so that no call waits for the Wi-Fi.

@@ -164,6 +164,8 @@ export const SCOREBOARD_DEFAULTS = {
   // How often a trick may come, a small surprise that the integration finds in a visit, and
   // whether it may tease the darts that went wrong, see showtime.js.
   tricks: "normal",
+  // The meter of a party with the most surprises, the fever once it is full, and the bows after a match, see party-time.js.
+  party_meter: true,
   teasing: true,
   // A second screen, which shows nothing but the big moments.
   show_only: false,

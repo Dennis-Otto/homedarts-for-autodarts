@@ -72,7 +72,7 @@ const lasts = ({ kind, lasts: also = false }) => also || LASTING.includes(kind);
 // Whether somebody walks on, unlike whoever is there already and is only named.
 const enters = ({ call }) => call.kind === "walk" && !call.walk.here;
 // What is over with the next dart of the same visit.
-const quick = ({ kind }, darts) => kind === "dart" || (kind !== "saying" && passes(kind) && darts > 0);
+const quick = (call, darts) => call.kind === "dart" || (!fills({ call }) && passes(call.kind) && darts > 0);
 
 // Where a call is said: on the "speaker", on the "screen", or nowhere, null. Then comes what Home
 // Assistant says of the speaker, such as whether it has a voice for `words` at all, and whether any

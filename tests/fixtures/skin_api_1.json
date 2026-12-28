@@ -25,6 +25,7 @@
  "SkinParts.music": "Music",
  "SkinParts.pictures": "{ readonly [game: string]: string | MovingPicture }",
  "SkinParts.pages": "{ readonly [page: string]: Page }",
+ "SkinParts.draws": "\"meter\" | \"meter\"[]",
  "Music.pieces": "MusicPiece[]",
  "Music.level?(state: GameState, ui: Ui)": "MusicLevel | null | undefined",
  "Music.setting?": "string",
@@ -120,6 +121,7 @@
  "Ui.motion": "\"full\" | \"reduced\"",
  "Ui.effects": "\"full\" | \"light\"",
  "Ui.alone": "boolean",
+ "Ui.quiet": "boolean",
  "Ui.load(name: string)": "Promise<string>",
  "Ui.film(name: string, options?: FilmOptions)": "ShowOptions & LivingMoment",
  "Ui.settings": "{ readonly [id: string]: string | number | boolean }",
@@ -271,6 +273,8 @@
  "Evening.leaders": "EveningPlayer[]",
  "Evening.tricks": "EveningTrick[]",
  "Evening.moments": "EveningMoment[]",
+ "Evening.meter": "number",
+ "Evening.fever": "{ began: number; until: number } | null",
  "EveningPlayer.key": "string",
  "EveningPlayer.name": "string",
  "EveningPlayer.named": "boolean",
@@ -561,6 +565,7 @@
  "VisitEvent.worth": "Worth | null",
  "VisitEvent.great": "0 | 1 | 2 | 3",
  "VisitEvent.bust": "boolean",
+ "VisitEvent.heat": "number",
  "BustEvent": "extends EventBase",
  "BustEvent.type": "\"bust\"",
  "LegWonEvent": "extends EventBase",
@@ -671,5 +676,5 @@
  "PartyGame": "ShanghaiGame | HalveItGame | KillerGame | ScorecardGame | CountUpGame | RoundTheWorldGame | GotchaGame",
  "TrainingGame": "TargetTraining | BobsGame | CheckoutTraining | CatchGame | JdcGame | SinglesTraining | TrebleTraining",
  "GameEvent": "DartEvent | VisitEvent | BustEvent | LegWonEvent | MatchWonEvent | MatchDrawnEvent | LegTiedEvent | BullOffWonEvent | NumberClosedEvent | NumberShownEvent | NumberClaimedEvent | NumberTakenEvent | KillerMadeEvent | LifeLostEvent | PlayerOutEvent | ScoreHalvedEvent | SentBackEvent | TargetDoneEvent | CheckoutAttemptEvent | DrillFinishedEvent | PersonalBestEvent | TrickEvent | BotPaceEvent | BotCloserEvent",
- "Trick": "\"three_doubles\" | \"two_doubles\" | \"three_triples\" | \"three_twenties\" | \"three_of_a_kind\" | \"same_bed\" | \"shanghai_hand\" | \"tight_group\" | \"neighbours\" | \"world_tour\" | \"straight\" | \"both_bulls\" | \"all_red\" | \"all_green\" | \"checkerboard\" | \"sandwich\" | \"upstairs\" | \"slide\" | \"rescue\" | \"repdigit\" | \"ton\" | \"echo\" | \"copycat\" | \"counter\" | \"landing\" | \"premiere\" | \"best_so_far\" | \"steady\" | \"phoenix\" | \"overtake\" | \"comeback\" | \"long_night\" | \"cheer_up\" | \"three_misses\" | \"breakfast\" | \"lonely_one\" | \"wrong_door\" | \"crash\" | \"first_dart_bust\" | \"serial_bust\" | \"on_one\" | \"double_trouble\" | \"wire\" | \"bogey\" | \"white_horse\" | \"closed_shop\" | \"hole_in_one\" | \"bunker\" | \"home_run\" | \"diet\" | \"revenge\" | \"own_goal\" | \"nine_lives\" | \"back_to_start\" | \"seven_leagues\" | (string & {})"
+ "Trick": "\"three_doubles\" | \"two_doubles\" | \"three_triples\" | \"three_twenties\" | \"three_of_a_kind\" | \"same_bed\" | \"shanghai_hand\" | \"tight_group\" | \"neighbours\" | \"world_tour\" | \"straight\" | \"both_bulls\" | \"all_red\" | \"all_green\" | \"checkerboard\" | \"sandwich\" | \"upstairs\" | \"slide\" | \"rescue\" | \"repdigit\" | \"ton\" | \"echo\" | \"copycat\" | \"counter\" | \"landing\" | \"premiere\" | \"best_so_far\" | \"steady\" | \"phoenix\" | \"overtake\" | \"comeback\" | \"long_night\" | \"cheer_up\" | \"three_misses\" | \"breakfast\" | \"lonely_one\" | \"wrong_door\" | \"crash\" | \"first_dart_bust\" | \"serial_bust\" | \"on_one\" | \"double_trouble\" | \"wire\" | \"bogey\" | \"white_horse\" | \"closed_shop\" | \"hole_in_one\" | \"bunker\" | \"home_run\" | \"diet\" | \"revenge\" | \"own_goal\" | \"nine_lives\" | \"back_to_start\" | \"seven_leagues\" | \"gold_rush\" | (string & {})"
 }

@@ -78,6 +78,7 @@ Die Entität **Ereignisse** (etwa `event.autodarts_board_ereignisse` in einem de
 | `personal_best` | Ein Wert übertrifft deine [Bestleistung](#bestleistungen-serie-und-tagesziel) | `record`, `value`, `previous`, `name` (der Spieler, falls bekannt), `previous_name` (wer den Rekord bis dahin hielt, falls bekannt) |
 | `trick` | Eine Aufnahme ist [etwas Besonderes](tricks.de.md), etwa drei Doppel oder wieder einmal 26; gemeldet wird es einmal je Aufnahme, auch wenn das Board einen Dart korrigiert, und nie für den Bot | `trick` (sein Name), `mood` (`cheer` für Jubel, `funny` für einen Scherz oder `fail` für ein Zwinkern), `rarity` (1 bis 3), `level` (`rare`, `normal` oder `party`: ab welcher Einstellung die Anzeigetafeln es zeigen), `first` (zum ersten Mal in diesem Match), `times` und `times_all` (wie oft es an diesem Abend schon kam, bei diesem Spieler und bei allen), `golden`, `value` (worum es geht, etwa die Punkte), `dice`, `game`, `player`, `name`, `players` |
 | `house_rule` | Eine Aufnahme hat eine [Hausregel](scoreboard.de.md#hausregeln) des Boards erfüllt; gemeldet wird es, sobald die Darts gezogen sind, einmal je Regel und nie für den Bot | `rule` (ihre Nummer an diesem Board), `rule_event` (was passiert ist, etwa `twenty_six` oder `leg_lost`), `text` (was zu tun ist, mit dem Namen darin), `player`, `name`, `players`, `times` (wie oft diese Regel diesen Spieler heute Abend getroffen hat) |
+| `party_fever` | Das [Partymeter](tricks.de.md#das-partymeter) war voll, und ein Dart hat das Fieber begonnen: Eine Minute lang ist jede Überraschung golden. Das Ereignis kommt an jedem Board, egal was seine Bildschirme zeigen | `game`, `player`, `name`, `players`, `seconds` (60) |
 | `daily_goal_reached` | Die Darts von heute erreichen das [Tagesziel](#bestleistungen-serie-und-tagesziel), einmal pro Tag | `goal`, `darts`, `streak` |
 | `weekly_report` | Die [Berichtswoche](#wochenbericht) endet, standardmäßig montags um Mitternacht | `week_start`, `week_end`, `darts`, `visits`, `sessions`, `training_minutes`, `average`, `average_change`, `highest_visit`, `scores_180`, `checkout_rate`, `darts_at_double`, `checkouts`, `legs`, `matches`, `streak`, `daily_goals`, `plans`, `personal_bests`, `title` und `summary` |
 | `achievement_unlocked` | Ein Spieler mit Namen erreicht eine neue Stufe eines [Erfolgs](#erfolge) | `player`, `name`, `achievement`, `tier`, `tiers`, `threshold` |
@@ -377,7 +378,7 @@ moments:
 | `type` | Was geschah | Dazu |
 | --- | --- | --- |
 | `dart` | Ein Dart ist gelandet | `bed` (etwa `T20`, `25`, `BULL` oder `MISS`), `points` des Felds, `target` (was er treffen sollte) |
-| `visit` | Die Aufnahme ist vollständig: mit dem dritten Dart, beim Überwerfen, mit dem Dart, der das Leg entscheidet, oder wenn die Darts vorher gezogen werden | `beds`, `points` der Felder, `scored`, bei Cricket `marks`, `worth`, `bust` |
+| `visit` | Die Aufnahme ist vollständig: mit dem dritten Dart, beim Überwerfen, mit dem Dart, der das Leg entscheidet, oder wenn die Darts vorher gezogen werden | `beds`, `points` der Felder, `scored`, bei Cricket `marks`, `worth`, `bust` und `heat`, die Hundertstel, die sie dem [Partymeter](tricks.de.md#das-partymeter) gebracht hat |
 | `bust` | Die Aufnahme ging zu weit, auch in den Checkout-Trainings | |
 | `leg_won` | Ein Leg ist gewonnen; `seat` hat gewonnen | `winners`, `decides` (`leg`, `set` oder `match`), `how` (`darts`, `rounds` nach der letzten Runde, `shanghai` oder bei Killer `last_one`), `checkout`, `darts` |
 | `match_won`, `match_drawn` | Das Match endet damit | bei einem gewonnenen `winners` |
@@ -392,7 +393,7 @@ moments:
 | `checkout_attempt` | Ein Versuch im Checkout-Training, im 121-Checkout oder in Catch 40 ist vorbei | `goal`, `success`, `darts` |
 | `drill_finished` | Ein Trainingsspiel ist zu Ende | `completed` (`false` bei einem verlorenen Bob's 27), `score`, `darts` |
 | `personal_best` | Die Aufnahme hat eine [Bestleistung](#bestleistungen-serie-und-tagesziel) übertroffen, eine höchste Aufnahme ab 100 Punkten in einem Spiel, das sie zählt. Gemeldet wird sie mit dem Dart, der sie bringt, und sie zählt, sobald die Darts gezogen sind | `record`, `value`, `previous`, `previous_name` |
-| `trick` | Die Aufnahme ist [etwas Besonderes](tricks.de.md), etwa drei Doppel | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` wie im [Board-Ereignis](#board-ereignisse), und `dice`, eine Zahl von 0 bis 1, nach der jeder Bildschirm dieselbe Fassung wählt |
+| `trick` | Die Aufnahme ist [etwas Besonderes](tricks.de.md), etwa drei Doppel | `trick`, `mood`, `rarity`, `level`, `first`, `times`, `times_all`, `golden`, `value` wie im [Board-Ereignis](#board-ereignisse), `dice`, eine Zahl von 0 bis 1, nach der jeder Bildschirm dieselbe Fassung wählt, und im Fieber `fever: true` |
 | `house_rule` | Eine [Hausregel](scoreboard.de.md#hausregeln), die die Aufnahme erfüllt hat; `seat` ist, um wen es geht, und sie kommt anstelle eines `saying` | `rule` (ihre Nummer), `event` (etwa `twenty_six`), `text` mit `{name}` für den Spieler, `language`, die Sprache des Textes, `shows` und `speaks`: ob die Anzeigetafel sie zeigt und der Caller sie sagt, `later`: Sie wartet auf das Ende des Legs, weil der nächste Dart das Match gewinnen kann oder weil sie lang ist, und `late` bei einer, die gewartet hat |
 | `bot_pace` | Der [Bot](#bot), der sich anpasst, hat mit der Aufnahme zugelegt oder nachgelassen; `seat` ist der des Bots | `trend` (`up` oder `down`), `before` und `level`, die Stärke, als er das zuletzt tat, und die, die er jetzt spielt |
 | `bot_closer` | Ein schwacher Bot geht den ersten Schritt näher an die Scheibe, weil er einige Aufnahmen lang nicht weiterkam; `seat` ist der des Bots | |
@@ -423,12 +424,16 @@ evening:
     - {trick: breakfast, mood: fail, level: normal, key: "2", times: 2, golden: false, at: 1766523600120}
   moments:
     - {type: visit_140, key: "1", times: 1, value: 140, at: 1766523604310}
+  meter: 0.62
+  fever: {began: "2026-12-23T21:20:04+00:00", until: "2026-12-23T21:21:04+00:00"}
+  finale: null
 ```
 
 - **`players`** hat alle, die dabei waren, mit den Legs und Matches, die sie gegen jemanden gewonnen haben, und ihrer höchsten Aufnahme in X01 und im Training *99 auf Triple 20*. `key` bleibt den ganzen Abend gleich, auf einem anderen Platz und mit einem anderen Namen: Such einen Spieler in den Listen darunter also mit ihm. `player` ist der Platz im laufenden Spiel oder leer, und `dart` der [Dart](tricks.de.md#dein-eigener-dart) des Spielers. Ein Gast ohne Namen hat in `guest` eine Nummer und in `seat` die Nummer, mit der ihn die Anzeigetafel nennt, *Spieler 2*. Sie bleibt bis zum Ende des Matches, auch wenn er es verlässt, und ist leer, wenn in einem späteren Match ein anderer Gast so heißt. Er behält seinen Abend, wenn die Plätze wechseln, etwa bei einer Revanche, oder wenn er mitten im Match oder gleich danach einen Namen bekommt. Der Bot hat `bot: true`.
 - **`leaders`** hat die Schlüssel derer mit den meisten gewonnenen Matches, und unter ihnen mit den meisten Legs: mehrere, solange sie gleichauf liegen, und niemanden, wenn alle gleichauf sind.
 - **`last`** ist die Zeit der letzten Aufnahme: Sechs Stunden danach ist der Abend vorbei.
 - **`tricks`** hat die letzten 24 [Überraschungen](tricks.de.md) jeder Stufe (`level`), einmal je Spieler, und **`moments`** die letzten 32 großen Momente, einmal je Spieler: `visit_100`, `visit_140` und `visit_180` für so viele Punkte oder mehr, `finish_100` für ein Finish ab 100, `nine_marks` bei Cricket, `shanghai` und `knockout` für den, der bei Killer jemanden rauswirft. `times` zählt alle des Abends, `at` ist die Zeit des letzten in Millisekunden, und `value` der beste davon.
+- **`meter`** sagt, wie voll das [Partymeter](tricks.de.md#das-partymeter) ist, von 0 bis 1, und **`fever`**, wann das Fieber begonnen hat, das gerade brennt, und wann es endet; ohne eines, und sobald es vorbei ist, steht dort `null`. Das Board zählt beides, egal was seine Bildschirme zeigen. **`finale`** hat die `id` des gewonnenen Matches, solange sich die Überraschungen des Abends dafür verbeugen dürfen.
 - **Vergessen** wird er mit [`homedarts.new_evening`](#neuen-abend-beginnen-homedartsnew_evening). *Spielerprofil löschen* nimmt einen Spieler auch aus dem Abend.
 
 ## Teams und Startpunkte
