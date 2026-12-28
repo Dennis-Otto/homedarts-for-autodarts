@@ -13,13 +13,12 @@ from custom_components.homedarts.pack_calls import dialogue_calls, pack_calls
 from custom_components.homedarts.pack_files import Recipe
 from custom_components.homedarts.pack_names import Names
 from custom_components.homedarts.pack_recording import price
-from custom_components.homedarts.sayings import CHEEKY, NICE, UNFILTERED
+from custom_components.homedarts.sayings import CHEEK as LEVELS
 
 from .test_moods import messages
 
 DOCS = Path(__file__).parent.parent / "docs"
 CARDS = DOCS.parent / "custom_components/homedarts/frontend"
-LEVELS = (NICE, CHEEKY, UNFILTERED)
 
 
 def recipe_of(feeling: Feeling) -> Recipe:
@@ -89,7 +88,7 @@ def test_the_docs_say_what_a_voice_costs(page, language, head):
     dearer = [counted(language, Feeling.PARTY, cheek, second=True) for cheek in LEVELS]
     assert all(
         less < more <= says * 1.1
-        for less, more, says in zip(both, dearer, said[6:9], strict=True)
+        for less, more, says in zip(both, dearer, said[7:11], strict=True)
     )
 
 

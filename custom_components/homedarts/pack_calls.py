@@ -15,7 +15,7 @@ from .ago import WORDS
 from .const import LANGUAGES
 from .moods import Feeling, Mood, felt, pointed
 from .practice import MAX_LEGS, MAX_PLAYERS
-from .sayings import EVERY, UNFILTERED, WHEN, Half, dialogue_recordings, recordings
+from .sayings import CHEEK, EVERY, WHEN, Half, dialogue_recordings, recordings
 from .spelling import spelled, well_said
 from .takes import DRAWN, LEG, PARTY_TAKES, TAKEN_LEGS, TAKES, Take
 
@@ -336,7 +336,11 @@ def pack_calls(
         # An engine may stop at the limit of a month: without a call the caller falls
         # silent in a game, and without a saying nobody misses anything.
         said = [*calls[:useful], *takes, *calls[useful:never]]
-        calls = [*said, *_party(say, language), *sayings, *calls[never:]]
+        # Whoever wants Ragebait tonight has an evening of it, also where the limit ends the
+        # recording early.
+        worst = sum(call.file.startswith(f"say_{language}_rage_") for call in sayings)
+        party = _party(say, language)
+        calls = [*said, *sayings[:worst], *party, *sayings[worst:], *calls[never:]]
         # The numbers of the loud scores once more, for what is left.
         lefts = _numbers(range(LOUD_SCORES, HIGHEST_OUT + 1))
         calls += [Call(f"c_{left}", left) for left in lefts]
@@ -380,10 +384,10 @@ DIALOGUES = frozenset(
     call.file
     for language in LANGUAGES
     for half in (Half.BOTH, Half.EXPERT)
-    for call in dialogue_calls(language, Feeling.LIVELY, cheek=UNFILTERED, half=half)
+    for call in dialogue_calls(language, Feeling.LIVELY, cheek=CHEEK[-1], half=half)
 )
 CALLS = DIALOGUES | {
     call.file
     for language in LANGUAGES
-    for call in pack_calls(defaultdict(str), language, Feeling.LIVELY, cheek=UNFILTERED)
+    for call in pack_calls(defaultdict(str), language, Feeling.LIVELY, cheek=CHEEK[-1])
 }

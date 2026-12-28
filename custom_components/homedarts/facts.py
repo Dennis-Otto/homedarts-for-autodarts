@@ -89,7 +89,7 @@ EARLY = (*TIMED, *host.OPENINGS)
 # Nobody plays a tournament.
 NO_TOUR = Tour()
 # What the fact of a saying says of it.
-OF_A_SAYING = ("seat", "moment", "teases", "say")
+OF_A_SAYING = ("seat", "moment", "teases", "say", "other")
 
 # What the facts of a bot that adapts to the players say of it: it speeds up or slackens,
 # see `trend`, or stands closer to the board.
@@ -964,7 +964,10 @@ class Teller(Moments):
         side = match._side(match.current)
         left: list[int] = []
         bot = 0 if match.bot_seat is None else match.bot_seat + 1
-        bot_next = bot if bot and match.following(None) == bot else None
+        following = match.following(None)
+        bot_next = bot if bot and following == bot else None
+        named = following and match.seats_taken[following - 1].name
+        story = match.tricks.story(match.serial, bot)
         if seen.left is not None:
             left = [player.remaining for player in match.players]
             for seat in side:
@@ -990,7 +993,7 @@ class Teller(Moments):
             match_dart=self._match_dart(left),
             tension=match.tension(played),
             bot_next=bot_next,
-            boots=not match.tricks.story(match.serial, bot).visits,
+            boots=not story.visits,
             known=all(
                 match.profiles.seasoned(seat.name)
                 for seat in match.seats_taken
@@ -1001,6 +1004,8 @@ class Teller(Moments):
             pace=self._bot_changed(seen.seat) if seen.bot else None,
             toasts=match.birthdays.toasts(seen.now),
             cheek=match.sayings.settings.level(match.seats_taken, seen.seat),
+            other=following if named and not bot_next else None,
+            bot_brought=story.before if bot else -1,
         )
 
     def _match_dart(self, left: list[int]) -> bool:
@@ -1235,7 +1240,10 @@ class Teller(Moments):
     def _said(self, at: int | None, *, whole: bool) -> list[Fact]:
         """What was said in the visit on the board, besides what came before its darts."""
         return [
-            Fact("saying", {key: fact[key] for key in OF_A_SAYING}, at, whole=whole)
+            Fact(
+                *("saying", {key: fact[key] for key in OF_A_SAYING if key in fact}, at),
+                whole=whole,
+            )
             for fact in self._of_visit(self._match.visit_id)
             if fact["type"] == "saying" and fact["moment"] not in EARLY
         ]
@@ -1452,6 +1460,7 @@ class Teller(Moments):
             board,
             short=match.bot_up,
             others=self._in_the_room(now),
+            pair=step.pair or host.pair(step.people or seats),
         )
         wanted = self._wanted()
         told = host.speak(sayings, moment, stage, visit, evening, wanted)
@@ -1707,7 +1716,10 @@ class Teller(Moments):
         said = _speaks(facts) or any(one["speaks"] for one in best)
         if ended.visit == self._hushed or (said and now - ended.at < host.APART):
             return []
-        step = Step(true=true, alone=self._was_brief(ended.at))
+        pair = host.pair(match.seats_taken, leg["seat"])
+        if pair and players == 2:
+            true["two"] = pair
+        step = Step(true=true, alone=self._was_brief(ended.at), pair=pair)
         told = self._host(host.BREAK, step, ended.visit, now, host.BREAKS)
         return [Fact("saying", told, whole=True)] if told else []
 
@@ -1906,7 +1918,9 @@ class Teller(Moments):
         settings = match.sayings.settings
         true = host.closing(seats, evening, settings, winner, near, now)
         past = self._remembers(moment, evening, now)
-        return Step(true=true, numbers=host.numbers(evening), memories=past)
+        pair = host.pair(seats, winner)
+        numbers = host.numbers(evening)
+        return Step(true=true, numbers=numbers, memories=past, pair=pair)
 
     @only_talks(nothing)
     def _seen(self, visit: Fact, count: Count, now: datetime) -> Seen | None:

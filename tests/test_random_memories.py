@@ -547,10 +547,11 @@ class Board:
         places["name"] = seats[fact["seat"] - 1].name or "Player 1"
         if "other" in fact:
             places["other"] = seats[fact["other"] - 1].name or "Player 2"
-        said = LINES[fact["say"][language]]["say"]
+        line = LINES[fact["say"][language]]
+        said, most = line["say"], 240 if line["cheek"] == "ragebait" else 120
         for place, words in places.items():
             said = said.replace(f"{{{place}}}", words)
-        assert "{" not in said and len(said) <= 120 + 10, said
+        assert "{" not in said and len(said) <= most + 10, said
 
 
 @pytest.fixture(autouse=True)

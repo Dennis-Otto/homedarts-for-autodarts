@@ -38,11 +38,14 @@ from custom_components.homedarts.sayings import (
     NICE,
     OFF,
     OFTEN,
+    OTHER,
     PACE,
     PLACES,
+    RAGEBAIT,
     RARELY,
     SAYINGS,
     SOMETIMES,
+    STORIES,
     TALKS,
     UNFILTERED,
     Repertoire,
@@ -77,6 +80,11 @@ WORDS = {
     for language in LANGUAGES
 }
 BY_ID = {saying.id: saying for some in WORDS.values() for saying in some}
+# The moments that only Ragebait has, see test_ragebait.py.
+MEAN = {
+    *("any", "roast", "worse", "passed", "below_bot", "nothing", "wall", "beside"),
+    "trails",
+}
 # Not about anybody's faith, and nobody is left-handed for a joke.
 NEVER = re.compile(
     r"\bgott|\bgod|jesus|jezus|hostia|dios\b|\bdieu|(?:richtigen|other) hand"
@@ -89,7 +97,8 @@ SWEARING = re.compile(
     r"|shit|fuck|bloody|damn|arse|bugger|\bsod\b|\bhell\b|bastard|piss|crap"
     r"|\bjod(?:er|ido|ida)|coño|mierda|puta|puto|hostia|cojon|cagado"
     r"|putain|merde|bordel|merdé|conneries|\bchi(?:er|ant)|\bje me fous|\bcul\b"
-    r"|\bkut|klote|verdom|verkloot|\blul\b|\breet\b|opzouten",
+    r"|\bkut|klote|verdom|verkloot|\blul\b|\breet\b|opzouten"
+    r"|\bkots|\bbagger\b|\bgerber|\bvomit",
     re.IGNORECASE,
 )
 
@@ -106,24 +115,36 @@ def no_sayings():
 def test_the_words_of_a_language_can_be_said(language):
     """Each short enough to be heard once over a noisy room, with a mood and a crowd that
     everybody knows, and an identifier that a sound can be named after."""
-    entries = json.loads((FOLDER / f"{language}.json").read_text(encoding="utf-8"))
+    entries = [
+        entry
+        for folder in (FOLDER, FOLDER / RAGEBAIT)
+        for entry in json.loads((folder / f"{language}.json").read_text("utf-8"))
+    ]
     # The others are the dialogues, see test_second_voice.py.
     assert sum("say" in entry for entry in entries) == len(WORDS[language])
     said = [saying.say for saying in WORDS[language]]
     assert len(set(said)) == len(said)
     for saying in WORDS[language]:
-        assert re.fullmatch(rf"{language}_{saying.moment}_\d\d", saying.id), saying
+        mean = saying.cheek == RAGEBAIT
+        of = "rage_[a-z_]+" if mean else saying.moment
+        assert re.fullmatch(rf"{language}_{of}_\d\d+", saying.id), saying
         assert saying.cheek in CHEEK
         assert saying.mood in MOODS
         assert saying.crowd in CROWD
         hosted = saying.moment.startswith(HOST)
-        # In about five seconds between two visits, and in ten where nobody can throw.
-        assert 3 <= len(saying.say) <= (125 if hosted else 75), saying
-        # Only the host asks for somebody, and names both who play, the room or a number.
+        # In about five seconds between two visits, and in ten where nobody can throw. With
+        # Ragebait, it can be a whole story there, and as the evening begins.
+        most = 125 if hosted else 75
+        if mean and (hosted or saying.moment == "first"):
+            most = 240
+        assert 3 <= len(saying.say) <= most, saying
+        # Only the host asks for somebody, and names both who play, the room or a number, and
+        # Ragebait whoever throws next.
         assert saying.say.count(NAME) <= 1 + hosted
         # A line about earlier evenings needs one place more, or two to say how it stands.
         told = MEMORIES.intersection(saying.when.split())
-        places = int(hosted) + bool(told) + ("stands" in told)
+        both = hosted or (mean and "company" in saying.when.split())
+        places = int(both) + bool(told) + ("stands" in told)
         assert len(PLACES.findall(saying.say.replace(NAME, ""))) <= places, saying
         assert "{" not in PLACES.sub("", saying.say), saying
         assert saying.say == saying.say.strip() and "  " not in saying.say
@@ -145,6 +166,10 @@ def test_no_identifier_is_given_twice():
 def test_every_moment_has_something_nice(language):
     for moment, some in SAYINGS[language].items():
         nice = [saying for saying in some if saying.cheek == NICE]
+        if moment in MEAN:
+            # Nobody else hears of these.
+            assert not nice and {saying.cheek for saying in some} == {RAGEBAIT}
+            continue
         # Who plays, whether anybody looks on, and where the ceremony is, is never nothing.
         asks = moment in (
             *("first", "host_welcome", "host_match", "host_crowd"),
@@ -169,7 +194,7 @@ def test_there_is_enough_for_many_evenings(language, least):
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_who_did_not_ask_for_it_hears_no_swearing(language):
-    clean = [saying for saying in WORDS[language] if saying.cheek != UNFILTERED]
+    clean = [saying for saying in WORDS[language] if saying.cheek in (NICE, CHEEKY)]
     assert [saying.say for saying in clean if SWEARING.search(saying.say)] == []
 
 
@@ -189,7 +214,7 @@ def test_a_voice_pack_records_what_is_heard_most_first(language):
     of = [re.sub(r"^say_.._|_\d\d(_\d)?$", "", one.key) for one in nice]
     before = of[: of.index("rematch")]
     assert before.count("good") > 2 and set(HEARD) <= set(before)
-    assert set(of) == set(MOMENTS)
+    assert set(of) == set(MOMENTS) - MEAN
     assert {one.mood for one in everything} <= MOODS
     # Within a moment, what few evenings hear comes last.
     order = list(dict.fromkeys(re.sub(r"(_\d\d)_\d$", r"\1", one.key) for one in nice))
@@ -199,6 +224,24 @@ def test_a_voice_pack_records_what_is_heard_most_first(language):
         ]
         rare = [not RARELY.isdisjoint(line.when.split()) for line in asks]
         assert rare == sorted(rare) and {True, False} == set(rare), moment
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_voice_records_ragebait_first_where_somebody_wants_it(language):
+    everything = recordings(language, RAGEBAIT)
+    assert {one.key for one in recordings(language, UNFILTERED)} < {
+        one.key for one in everything
+    }
+    mean = [one.key for one in everything if "_rage_" in one.key]
+    assert [one.key for one in everything[: len(mean)]] == mean
+    # What comes at every visit has several before anything else, and a story is in one piece.
+    first = [re.sub(r"^say_.._rage_|_\d\d(_\d)?$", "", key) for key in mean[:20]]
+    assert {"any", "low"} <= set(first)
+    for (spoken, _), steps in STORIES.items():
+        if spoken == language:
+            keys = [f"say_{one.id}" for one in steps]
+            at = mean.index(keys[0])
+            assert mean[at : at + len(keys)] == keys
 
 
 def test_a_third_of_the_sounds_says_most_of_an_evening():
@@ -808,7 +851,10 @@ def test_cheek_goes_as_far_as_somebody_wants_it():
     evening.settings.cheek = CHEEKY
     assert levels() == {NICE, CHEEKY}
     evening.settings.cheek = UNFILTERED
-    assert levels() == set(CHEEK)
+    assert {CHEEKY, UNFILTERED} <= levels() <= {NICE, CHEEKY, UNFILTERED}
+    # With Ragebait, nothing is nice.
+    evening.settings.cheek = RAGEBAIT
+    assert levels() == {RAGEBAIT}
     # Who is left out of it, in any spelling, and everybody with children.
     evening.settings.spare("ALEX", True)
     assert levels() == {NICE}
@@ -1126,9 +1172,10 @@ def test_of_several_voices_everybody_hears_what_all_of_them_have():
 def test_a_name_that_a_voice_cannot_say_is_in_no_line():
     [line] = [one for one in SAYINGS["de"]["bust"] if NAME in one.say]
     nameless, whole = voice_of("de"), voice_of("de", NICE, "alex")
-    assert whole.says(line, "Alex") and not whole.says(line, "Sam")
-    assert nameless.has(line) and not nameless.says(line, "Alex")
-    assert not whole.says(line, None) and whole.languages == {"de"}
+    alex, sam = {NAME: "Alex", OTHER: None}, {NAME: "Sam", OTHER: "Alex"}
+    assert whole.says(line, alex) and not whole.says(line, sam)
+    assert nameless.has(line) and not nameless.says(line, alex)
+    assert not whole.says(line, {NAME: None}) and whole.languages == {"de"}
 
 
 def test_the_crowd_claps_for_a_throw_also_without_a_word():
@@ -1230,7 +1277,7 @@ def throw_like_the_bot(evening: Evening, levels: list[int], visits: int) -> list
     return told
 
 
-@pytest.mark.parametrize("cheek", CHEEK)
+@pytest.mark.parametrize("cheek", [NICE, CHEEKY, UNFILTERED])
 @pytest.mark.parametrize("levels", [[25, 30], [55, 50], [85, 80], [30, 45, 70]])
 @pytest.mark.parametrize("often", list(PACE))
 def test_an_evening_keeps_the_rules(often, levels, cheek):
@@ -1983,7 +2030,7 @@ async def test_the_words_and_what_is_wanted_of_them(
     for wrong in (
         {"often": "hourly"},
         {"cheek": "rude"},
-        {"banned": {"de_low_99": True}},
+        {"banned": {"de_low_00": True}},
         {"silent": {"": True}},
         {"forget": False},
         {"device_id": "nobody"},

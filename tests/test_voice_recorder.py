@@ -43,11 +43,11 @@ from custom_components.homedarts.pack_files import (
     read_mark,
 )
 from custom_components.homedarts.sayings import (
+    CHEEK,
     CHEEKY,
     NICE,
     OFF,
     OFTEN,
-    UNFILTERED,
     recordings,
 )
 from custom_components.homedarts.shared_voices import CHECKED
@@ -104,7 +104,7 @@ def told():
             if call.file in LOOKED_FOR or crc32(call.file.encode()) % 3 == 0
         ]
         # With all sayings, it is what a pack keeps, and no more than that.
-        if how["cheek"] != UNFILTERED:
+        if how["cheek"] != CHEEK[-1]:
             told[:] = these
         return these
 

@@ -566,10 +566,12 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | with the nice sayings | 29,500 |
 | with the cheeky ones as well | 37,000 |
 | with no filter | 41,500 |
+| with Ragebait | 53,000 |
 | **Party** instead of **Lively**, on top | 2,100 |
 | The nice dialogues with a second commentator, on top | 5,000 |
 | the nice and the cheeky ones | 7,500 |
-| all of them, also those with no filter | 9,300 |
+| also those with no filter | 9,300 |
+| all of them, also with Ragebait | 9,300 |
 
 The table counts no names: each of your players adds about 75 characters once, with **Party** about 90. And without sayings, **Party** itself adds only about 850.
 

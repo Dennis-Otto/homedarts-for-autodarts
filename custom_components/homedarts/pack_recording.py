@@ -88,7 +88,7 @@ from .pack_files import (
     remember,
 )
 from .pack_names import Names, is_of, old_tones
-from .sayings import CHEEK, NICE, OFF, Half
+from .sayings import CHEEK, NICE, OFF, RAGEBAIT, Half
 from .short_calls import ways_to_say
 from .voice_budget import (
     DearerError,
@@ -236,7 +236,11 @@ def cheek_of(hass: HomeAssistant) -> str | None:
         entry.runtime_data.local.games.sayings
         for entry in hass.config_entries.async_loaded_entries(DOMAIN)
     ]
-    levels = [NICE if one.children else one.cheek for one in chosen if one.often != OFF]
+    levels = [
+        NICE if one.children else one.far
+        for one in chosen
+        if one.often != OFF or one.mood == RAGEBAIT
+    ]
     return max(levels, key=CHEEK.index, default=None)
 
 

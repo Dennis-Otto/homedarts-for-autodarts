@@ -197,7 +197,9 @@ class BoardGames:
         # What the people at the board want to hear from the caller; no undo takes back
         # what somebody banned, so the games don't store it with the visits.
         self.sayings = self.practice.sayings.settings
-        self.household = Household(self.sayings, self._last_darts)
+        self.household = Household(
+            self.sayings, self._last_darts, self.practice.at_the_board
+        )
         # What holds here for a 26 or a lost leg, which no undo takes back either.
         self.house_rules = self.practice.house_rules
         self.progress = Progress()

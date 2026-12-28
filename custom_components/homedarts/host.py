@@ -52,6 +52,7 @@ from .sayings import (
     OFF,
     OFTEN,
     PLACES,
+    RAGEBAIT,
     SAYINGS,
     SOMETIMES,
     TALKS,
@@ -60,9 +61,12 @@ from .sayings import (
     Saying,
     Sayings,
     Settings,
+    follows,
     gag,
     is_evening,
+    part_of,
     sayable,
+    wanted,
 )
 
 WELCOME, MATCH, BREAK = "host_welcome", "host_match", "host_between"
@@ -205,14 +209,19 @@ class Stage:
     short: bool = False
     # Who has played this evening and still listens, by the names.
     others: Sequence[str] = ()
+    # Whom Ragebait names where nothing says who it is about: whoever has just won and somebody
+    # who hasn't, or the first two.
+    pair: tuple[int, ...] = ()
 
     def about(self, saying: Saying | Dialogue) -> tuple[int, ...] | None:
         """Whom a line is about; None where it isn't true, or somebody in it has no
         name."""
-        asked = saying.when.split()
+        asked = part_of(saying.when).asks.split()
         if not all(what in self.true for what in asked):
             return None
         about = max((self.true[what] for what in asked), key=len, default=())
+        if saying.cheek == RAGEBAIT and not about and "name}" in saying.say:
+            about = self.pair
         known = self.places.keys() | self.names(about).keys()
         return about if known >= set(PLACES.findall(saying.say)) else None
 
@@ -221,6 +230,13 @@ class Stage:
         names = [self.seats[seat - 1].name for seat in about]
         named = zip(("name", "other"), names, strict=False)
         return {place: name for place, name in named if name}
+
+
+def pair(seats: Sequence[Seat], winner: int = 0) -> tuple[int, ...]:
+    """The seats of two people for `Stage.pair`, whoever has won first."""
+    people = [place for place, seat in enumerate(seats, 1) if not seat.bot]
+    people.sort(key=lambda place: place != winner)
+    return tuple(people[:2]) if len(people) > 1 else ()
 
 
 def _true(facts: dict[str, bool]) -> dict[str, tuple[int, ...]]:
@@ -646,15 +662,20 @@ def closing(
     elif best and (best != champion or stopped_by):
         # Whoever was crowned at the ceremony is the question of the next evening.
         true["crowned" if evening.honoured is None else "asks"] = (best,)
+    if any(seat.bot for seat in seats):
+        true["bot"] = ()
     # Nobody talks about, or to, whoever has gone home.
     gone = {_seat_of(name, seats) for name in evening.away()}
     return {what: about for what, about in true.items() if gone.isdisjoint(about)}
 
 
 def _weight(saying: Saying | Dialogue, level: str) -> int:
-    special = [part for part in saying.when.split() if part not in COMMON]
-    best = max((RARE.get(part, SPECIAL) for part in special), default=1)
-    return best * (3 if saying.cheek == level else 1)
+    of = part_of(saying.when)
+    special = [part for part in of.asks.split() if part not in COMMON]
+    # The end of a story is one that he has told all evening.
+    least = SPECIAL if of.story else 1
+    best = max((RARE.get(part, SPECIAL) for part in special), default=least)
+    return best * wanted(saying.cheek, level)
 
 
 def _fresh(saying: Saying, lately: Collection[str]) -> int:
@@ -677,17 +698,30 @@ def _lines(
     allowed: Collection[str],
     heard: Collection[str],
     asked: Collection[str] = (),
+    said: Iterable[str] = (),
 ) -> Lines:
     """What can be said now, by whom it is about, in each language. The question of the
-    evening is still open, or has its answer, only in the languages that have asked it."""
+    evening is still open, or has its answer, only in the languages that have asked it, and a
+    story ends only where he has told it."""
     lines: Lines = {}
+    last = [*said][::-1]
     for language in LANGUAGES:
+        own = (one for one in last if one.startswith(f"{language}_"))
+        ago = {one: at for at, one in enumerate(own)}
+        found = []
         for saying in SAYINGS[language][moment]:
+            if not follows(saying, ago):
+                continue
             if language not in asked and not ASKED.isdisjoint(saying.when.split()):
                 continue
             about = stage.about(saying)
             if about is not None and saying.cheek in allowed and saying.id not in heard:
-                lines.setdefault(about, {}).setdefault(language, []).append(saying)
+                found.append((about, saying))
+        if RAGEBAIT in allowed and any(one.cheek != NICE for _, one in found):
+            # Nothing nice then, as long as he has something else to say.
+            found = [one for one in found if one[1].cheek != NICE]
+        for about, saying in found:
+            lines.setdefault(about, {}).setdefault(language, []).append(saying)
     return lines
 
 
@@ -743,7 +777,10 @@ def speak(
     level = settings.level_of_all([*stage.seats, *(stage.board or ())], stage.others)
     allowed = CHEEK[: CHEEK.index(level) + 1]
     asked = _asked_in(evening.said)
-    lines = _lines(moment, stage, allowed, {*settings.banned, *evening.said}, asked)
+    lines = _lines(
+        *(moment, stage, allowed, {*settings.banned, *evening.said}, asked),
+        evening.said,
+    )
     if not lines and evening.new(stage.now):
         # Another evening: what the last one heard is as new.
         lines = _lines(moment, stage, allowed, settings.banned)
@@ -795,7 +832,8 @@ def speak(
         "seat": about[0] if about and not called else 1,
         **({"other": about[1]} if len(about) > 1 and not called else {}),
         "moment": moment,
-        "teases": not asked_for(say.values()).isdisjoint(TEASES),
+        "teases": not asked_for(say.values()).isdisjoint(TEASES)
+        or any(one.cheek == RAGEBAIT for _, one in chosen),
         **({"places": places} if places else {}),
         "say": say,
     }
@@ -846,6 +884,8 @@ def with_expert(
             and talk.cheek in allowed
             and stage.about(talk) is not None
         ]
+        if level == RAGEBAIT:
+            fitting = [talk for talk in fitting if talk.cheek != NICE]
         if fitting:
             longest = min(map(lately, fitting))
             fitting = [talk for talk in fitting if lately(talk) == longest]

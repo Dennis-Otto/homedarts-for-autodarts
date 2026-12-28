@@ -564,12 +564,14 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 | **Sachlich**, nur was ein Schiedsrichter sagt | 5.200 |
 | **Lebendig**, ohne Sprüche | 8.500 |
 | mit den netten Sprüchen | 31.500 |
-| auch mit den frechen | 43.000 |
-| ohne Filter | 52.000 |
-| **Party** statt **Lebendig**, dazu | 2.400 |
+| auch mit den frechen | 43.500 |
+| ohne Filter | 57.000 |
+| mit Ragebait | 85.000 |
+| **Party** statt **Lebendig**, dazu | 2.800 |
 | Die netten Gespräche mit einem zweiten Kommentator, dazu | 5.300 |
 | die netten und die frechen | 7.900 |
-| alle, auch die ohne Filter | 9.800 |
+| auch die ohne Filter | 9.800 |
+| alle, auch die von Ragebait | 11.500 |
 
 Namen zählt die Tabelle nicht mit: Jeder eurer Spieler kommt einmal mit etwa 75 Zeichen dazu, mit **Party** mit etwa 90. Und ohne Sprüche sind es bei **Party** nur etwa 850 mehr.
 

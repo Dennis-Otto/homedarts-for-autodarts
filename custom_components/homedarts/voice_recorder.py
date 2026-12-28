@@ -2003,7 +2003,7 @@ def async_follow_players(
         now = [*games.practice.at_the_board(), *games.tournament.entrants()]
         now += [games.practice.room() or "", games.practice.bot_name or ""]
         wanted = games.sayings
-        sayings = wanted.often == OFF, wanted.cheek, wanted.children
+        sayings = wanted.often == OFF, wanted.far, wanted.children
         return legs, now, games.practice.goes_on, sayings
 
     known = playing()

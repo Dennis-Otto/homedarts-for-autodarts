@@ -1888,7 +1888,7 @@ class Evening:
         self.listens, self.late_after = True, 30
         self.circle = rng.sample(NAMES, rng.choice((2, 3, 4)))
         await self.coordinator.async_set_sayings(
-            often="always", cheek=rng.choice(("nice", "unfiltered", "unfiltered"))
+            often="always", cheek=rng.choice(("nice", "unfiltered", "ragebait"))
         )
         self.give_birthdays()
         for _ in range(matches):

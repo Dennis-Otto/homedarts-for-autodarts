@@ -25,12 +25,14 @@ from custom_components.homedarts.sayings import (
     OFF,
     OFTEN,
     PLACES,
+    RAGEBAIT,
     SAYINGS,
     SOMETIMES,
     UNFILTERED,
     Repertoire,
     Saying,
     gag,
+    part_of,
     recordings,
 )
 from custom_components.homedarts.sayings import (
@@ -1584,10 +1586,10 @@ def test_every_line_of_the_host_can_come(language):
     places |= {"when", "row", "best", "nights", "weeks"}
     for moment in HOSTED:
         for line in SAYINGS[language][moment]:
-            assert set(line.when.split()) <= facts, line
+            assert set(part_of(line.when).asks.split()) <= facts, line
             assert set(PLACES.findall(line.say)) <= places, line
-            # Whoever is named is known.
-            if "{name}" in line.say:
+            # Whoever is named is known. Ragebait names those who have just played.
+            if "{name}" in line.say and line.cheek != RAGEBAIT:
                 nobody = {"company", "evening", "three", "each", "teams", "room"}
                 assert set(line.when.split()) - nobody, line
             assert ("{room}" in line.say) <= ("room" in line.when.split()), line
