@@ -8,7 +8,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 process.env.SOUND_RATE = "1500";
-const { joy, tight, TICK } = await import("../../tools/sounds/band.mjs");
+const { BEAT, joy, swing, tight, TICK } = await import("../../tools/sounds/band.mjs");
+const { BARS, HIT, HITS } = await import("../../tools/sounds/news.mjs");
 const { convolve, dice, filter, loudness, note, RATE, Track } = await import("../../tools/sounds/dsp.mjs");
 const { cheer } = await import("../../tools/sounds/crowd.mjs");
 const { brass } = await import("../../tools/sounds/music.mjs");
@@ -88,6 +89,18 @@ test("everybody cheers on the last note of the song for a birthday, no louder th
   assert.equal(Number(host.match(/^SONG = ([\d.]+)$/m)[1]) * 1000, SONG.lasts);
 });
 
+test("the integration knows the beat, the chords and the hits of the band of the report", () => {
+  const mix = readFileSync(new URL("../../custom_components/homedarts/broadcast_mix.py", import.meta.url), "utf8");
+  const says = (name) => mix.match(new RegExp(`^${name} = "?([^"\\n]+)"?$`, "m"))[1];
+  const [minute, beats] = says("BEAT").split(" / ").map(Number);
+  near(minute / beats, BEAT, 1e-9, "the beat");
+  assert.equal(says("CHORDS"), BARS.map(([chord]) => chord).join(""));
+  assert.equal(says("HITS"), Object.keys(HITS).join(""));
+  assert.equal(Number(says("HIT")), HIT);
+  assert.equal(Number(says("SPARE")), SEAM);
+  near(Number(says("SWING")), swing(0.5) / BEAT, 1e-9, "the second half of a beat");
+});
+
 test("the hit and the crowd for whoever walks on are no louder than their name", () => {
   const crowd = made(SOUNDS["cheer-big"]);
   for (const name of ["button", "button-high"]) {
@@ -139,7 +152,7 @@ test("the desk ends a piece early where one of its parts rings out, and not in t
 test("the band plays its pieces, each from its beginning to its end", () => {
   const played = Object.values(SOUNDS).map(({ make }) => make());
   played.forEach(sounds);
-  assert.deepEqual(played.map(({ seconds }) => Math.round(seconds)), [2, 9, 11, 13, 13, 13, 9, 7, 2, 4, 4, 4, 3, 4]);
+  assert.deepEqual(played.map(({ seconds }) => Math.round(seconds)), [2, 9, 11, 13, 13, 13, 9, 7, 2, 4, 4, 4, 3, 4, 22, 5, 13, 5]);
 });
 
 test("the same code makes the same sound every time", () => {
@@ -198,5 +211,5 @@ test("whoever makes one of them writes down what it was made of", () => {
   const { SOUND_RATE: _, ...env } = process.env;
   const { status, stderr } = spawnSync(process.execPath, [fileURLToPath(new URL("../../tools/sounds/make.mjs", import.meta.url)), "bomm"], { env, encoding: "utf-8" });
   assert.equal(status, 1);
-  assert.match(stderr, /No sound is called bomm. There are boom, cheer, tight, triumph, shuffle, anthem, birthday, march, roll, button, button-high, cheer-big, heart, cheer-180./);
+  assert.match(stderr, /No sound is called bomm. There are boom, cheer, tight, triumph, shuffle, anthem, birthday, march, roll, button, button-high, cheer-big, heart, cheer-180, news, news-open, news-hits, news-end./);
 });

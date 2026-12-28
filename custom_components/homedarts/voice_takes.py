@@ -27,7 +27,7 @@ import json
 import logging
 import math
 import re
-from collections.abc import Collection, Iterable, Mapping, Sequence, Set
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence, Set
 from dataclasses import asdict, dataclass
 from datetime import timedelta
 from pathlib import Path
@@ -100,6 +100,8 @@ class Line:
     bot: bool = False
     # Whether it tells of an earlier evening, which somebody can have the host forget.
     before: bool = False
+    # Whether it is of the report of an evening, see broadcast_sound.py.
+    report: bool = False
 
 
 def line_of(
@@ -199,22 +201,23 @@ def _key(name: str) -> str:
 @dataclass(frozen=True)
 class Take:
     """The file of a sentence, whose names are in it, when it was last heard, which
-    sentences it is among those that are recorded ahead: two players may be said alike, and
-    whether it tells of an earlier evening."""
+    sentences it is among those that are recorded ahead: two players may be said alike,
+    whether it tells of an earlier evening, and whether it is of a report."""
 
     file: str
     names: tuple[str, ...]
     used: float
     of: tuple[str, ...] = ()
     before: bool = False
+    report: bool = False
 
 
 @dataclass(frozen=True)
 class Asked:
     """A sentence of a pack that isn't there yet: its key, its folder, its words as the engine
     gets them, the way in which it says them, whose names are in it, whether a bot is
-    named, which sentence it is where it is recorded ahead, and whether it tells of an
-    earlier evening."""
+    named, which sentence it is where it is recorded ahead, whether it tells of an earlier
+    evening, and whether it is of a report."""
 
     key: str
     folder: Path
@@ -226,6 +229,7 @@ class Asked:
     bot: bool
     of: tuple[str, ...] = ()
     before: bool = False
+    report: bool = False
 
     @property
     def tagged(self) -> str:
@@ -306,6 +310,7 @@ class Takes:
         return Asked(
             *(key, found[1], mark, voice, way, words, line.names, line.bot),
             before=line.before,
+            report=line.report,
         )
 
     async def async_there(self, asked: Iterable[Asked]) -> dict[str, str]:
@@ -524,11 +529,20 @@ class Takes:
         them go: those of which nobody knows what they tell as well, as somebody has taken
         that away, or an older version has kept them. Those that were recorded ahead tell of
         a game."""
+        await self._drop(lambda one: one.before and not one.of)
+
+    async def async_unreport(self, *names: str) -> None:
+        """Nothing in a report about these any more: what one has said of them goes."""
+        keys = {*map(_key, names)}
+        await self._drop(lambda one: one.report and not keys.isdisjoint(one.names))
+
+    async def _drop(self, goes: Callable[[Take | Asked], bool]) -> None:
+        """Remove some takes, also one that the folder hasn't taken yet."""
         found = media_folder(self._hass, FOLDER)
         async with self._lock:
             there = await self._known()
-            stay = {key: one for key, one in there.items() if one.of or not one.before}
-            if self._left and self._left[0].before:
+            stay = {key: one for key, one in there.items() if not goes(one)}
+            if self._left and goes(self._left[0]):
                 self._left = None
             if found is None:
                 return
@@ -579,8 +593,8 @@ class Takes:
         known, used = self._takes or {}, USED.total_seconds()
         return any(
             (before := known.get(key)) is None
-            or (take.of, take.names, take.before)
-            != (before.of, before.names, before.before)
+            or (take.of, take.names, take.before, take.report)
+            != (before.of, before.names, before.before, before.report)
             or take.used - before.used > used
             for key, take in there.items()
         )
@@ -620,7 +634,7 @@ def _taken(file: str, asked: Asked, known: Take | None) -> Take:
     """What is kept of a take that is there, which counts as heard right now."""
     of = known.of if known else ()
     of = tuple(dict.fromkeys((*of, *asked.of)))
-    return Take(file, asked.names, _now(), of, asked.before)
+    return Take(file, asked.names, _now(), of, asked.before, asked.report)
 
 
 def _read(kept: Any) -> Take | None:
@@ -636,6 +650,7 @@ def _read(kept: Any) -> Take | None:
     return Take(
         *(file, tuple(map(str, names)), counted(used) or 0, tuple(map(str, of))),
         before=before,
+        report=kept.get("report") is True,
     )
 
 

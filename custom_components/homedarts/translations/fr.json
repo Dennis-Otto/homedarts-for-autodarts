@@ -1247,6 +1247,15 @@
     "own_sound_refused": {
       "message": "Cet enregistrement ne peut pas être gardé\u00a0: il faut un fichier WAV de 15 secondes au plus, pour une annonce ou un nom que la voix possède."
     },
+    "report_no_voice": {
+      "message": "Aucune voix ici ne peut lire ce reportage\u00a0: il faut une voix enregistrée qui dit de nouvelles phrases dans la langue du reportage. Indiquez-en une dans le champ du pack de voix, ou choisissez-en une pour le caller de cette cible."
+    },
+    "report_costs": {
+      "message": "Cette voix peut coûter de l’argent, HomeDarts ne fait donc lire aucun reportage de lui-même. Ouvrez le reportage sur le tableau et touchez Écouter\u00a0: ensuite, il passe aussi souvent que vous voulez, gratuitement."
+    },
+    "report_not_kept": {
+      "message": "Home Assistant ne peut pas garder le son du reportage\u00a0: son dossier multimédia n’accepte aucun fichier, ou quelqu’un vient de continuer à jouer. Le journal en dit plus."
+    },
     "own_name_is_call": {
       "message": "La voix dit le nom {name} avec l'annonce qui s'appelle pareil. Dites plutôt vous-même cette annonce."
     },
@@ -2257,6 +2266,24 @@
         "keys": {
           "name": "Clés",
           "description": "Les clés du son\u00a0; la première que le pack possède compte, par exemple yr_40 et you_require. Ce sont les noms de fichier des packs de voix de darts-caller\u00a0: 0 à 180, busted, gameshot, matchshot, yr_2 à yr_170, s1 à t20, bull, bullseye, outside ou le nom d'un joueur."
+        }
+      }
+    },
+    "play_report": {
+      "name": "Lire le reportage sportif",
+      "description": "Diffuse le reportage de la dernière soirée d’une cible sur ses haut-parleurs, par exemple avec le premier café. Un reportage que personne n’a encore écouté est lu par une voix qui ne coûte rien\u00a0; celui d’une voix qui peut coûter de l’argent passe dès que quelqu’un a touché Écouter. Rien ne passe si la dernière fléchette date de plus d’un jour, si les haut-parleurs sont muets ou pendant leurs heures de silence. La réponse dit s’il passe.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cible",
+          "description": "La cible. Nécessaire uniquement avec plusieurs cibles."
+        },
+        "pack": {
+          "name": "Pack de voix",
+          "description": "La voix enregistrée qui le lit, par le nom de son dossier. Vide pour la voix que quelqu’un a choisie pour tous les écrans de la cible."
+        },
+        "language": {
+          "name": "Langue",
+          "description": "La langue du reportage. Vide pour celle de Home Assistant."
         }
       }
     },

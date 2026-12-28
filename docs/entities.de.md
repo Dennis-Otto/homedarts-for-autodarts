@@ -357,8 +357,9 @@ Im Einzelnen:
 - **Ein [Trainingsplan](games.de.md#trainingspläne):** `plan`, der laufende Plan, `plan_result`, `plan_of_the_day` und `weak_spot`, das Training, das die Anzeigetafel ohne Spiel vor ihm anbietet: `player`, `skill`, `level`, `best` (das Level der besten Fähigkeit) und `drills`, oder keines, solange keine Fähigkeit hinter den anderen liegt. `plan_result` ist das, was der letzte Plan gebracht hat, bis zum nächsten Dart oder Spiel und höchstens sechs Stunden lang: `plan`, `name`, `player`, `completed`, `steps`, `darts`, `minutes`, `results` (jeder Schritt wie in [`plan_step_finished`](#board-ereignisse)), `started`, `ended` und `streak`, die Tage in Folge, an denen der Spieler trainiert hat.
 - **Was jemand auf der Seite [Ton & Show](scoreboard.de.md#ton-und-show) der Anzeigetafel gewählt hat:** `household` mit `mood` (`party`, `calm` oder `children`, leer für „Wie immer“), `options`, die auf allen Bildschirmen gelten, mit den Einstellungen eines Skins unter `skin_` und seiner ID, `everybody`, ob alle sie ändern dürfen, und `sayings`, wie oft der Caller etwas außer den Zahlen sagt und wie frech (`often`, `cheek`, `children`)
 - **Die [Hausregeln](scoreboard.de.md#hausregeln) des Boards,** in `house_rules`: `hold`, wie viele gelten, und `changes`, das mit jeder Änderung wächst, damit eine offene Seite weiß, wann sie neu nachsehen muss. Ihre Liste steht nur auf der Seite. Was eine Aufnahme erfüllt hat, steht mit den Worten in `moments` und im Ereignis [`house_rule`](#board-ereignisse).
+- **Der [Bericht vom Abend](scoreboard.de.md#der-abend-als-sportbericht):** `broadcast` mit `from`, ab wann die Anzeigetafel ihn anbietet, und `matches`, von wie vielen Matches er erzählt, oder nichts, solange es nichts zu erzählen gibt. Der Bericht selbst steht nur auf seiner Seite.
 
-Der Recorder speichert weder `visit`, `visit_id`, `scores`, `result`, `stakes`, `stakes_beds`, `tension`, `next_player`, `legs`, `last_leg`, `leg_progress`, `darts_worn`, `moments`, `evening`, `summary`, `plan_result`, `household` noch `house_rules`.
+Der Recorder speichert weder `visit`, `visit_id`, `scores`, `result`, `stakes`, `stakes_beds`, `tension`, `next_player`, `legs`, `last_leg`, `leg_progress`, `darts_worn`, `moments`, `evening`, `summary`, `plan_result`, `household`, `house_rules` noch `broadcast`.
 
 ### Was die letzten Aufnahmen bewirkt haben
 
@@ -1260,6 +1261,25 @@ response_variable: sound
 ```
 
 **Antwort:** `key` ist der Schlüssel, den das Pack hat, `media_content_id` sein Sound als Medium für `media_player.play_media`, etwa `media-source://media_source/local/homedarts/voices/russ-bray/yr_40.mp3`, und `media_content_type` seine Art, etwa `audio/mpeg`. Ein Schlüssel mit mehreren Dateien, etwa `gameshot.mp3` und `gameshot+2.mp3`, antwortet mit einer davon nach Zufall. Hat das Pack keinen der Schlüssel oder gibt es das Pack nicht, sind alle drei leer, damit die Ansage stattdessen gesprochen werden kann. Ein Name mit `/`, `..` oder einem Punkt am Anfang oder Ende wird abgelehnt.
+
+### Den Sportbericht abspielen: `homedarts.play_report`
+
+Spielt den [Bericht vom letzten Abend](scoreboard.de.md#der-abend-als-sportbericht) eines Boards auf dessen [Lautsprechern](speakers.de.md), etwa zum ersten Kaffee.
+
+| Feld | Werte | Beschreibung |
+| --- | --- | --- |
+| `config_entry_id` | Board | Nur bei mehreren Boards nötig |
+| `pack` | Ordnername | Das [Voice-Pack](scoreboard.de.md#voice-packs), das ihn vorliest; leer oder weggelassen für die Stimme, die jemand unter **Ton & Show** für alle Bildschirme des Boards gewählt hat |
+| `language` | `de`, `en`, `es`, `fr`, `nl` | Die Sprache des Berichts; leer oder weggelassen für die von Home Assistant |
+
+```yaml
+action: homedarts.play_report
+response_variable: report
+```
+
+**Antwort:** `played` sagt, ob er läuft. Wenn nicht, ist `why` `none` ohne Bericht oder mehr als einen Tag nach dem letzten Dart, `off`, solange die Lautsprecher stumm sind, ruhen oder keine gewählt sind, `busy`, solange sie etwas anderes zu sagen haben, `late`, solange ein Match läuft, bis 15 Minuten nach dem letzten Dart, oder wenn jemand geworfen hat, bevor er anfangen konnte, und `gone`, wenn seine Tondatei nicht zu lesen ist.
+
+- **Sie kostet nie etwas.** Einen Bericht, den noch niemand angehört hat, nimmt sie nur mit einer Stimme auf, die nichts kostet, etwa einer von Piper. Mit jeder anderen Stimme schlägt sie mit einer klaren Meldung fehl, bis jemand auf **Anhören** getippt hat: Danach spielt sie diesen Bericht, so oft du willst.
 
 ### Ein Voice-Pack aufnehmen: `homedarts.generate_voice_pack`
 

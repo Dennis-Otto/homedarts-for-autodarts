@@ -16,6 +16,7 @@ import { boom, button, drumroll, joy, march, tight } from "./band.mjs";
 import { birthday } from "./birthday.mjs";
 import { BEAT, heart, PAUSE } from "../../custom_components/homedarts/frontend/show/heart.js";
 import { master, RATE, Track } from "./dsp.mjs";
+import { ending, hits, news, opening } from "./news.mjs";
 import { anthem, shuffle, triumph } from "./victory.mjs";
 
 const HERE = new URL("./", import.meta.url);
@@ -55,6 +56,11 @@ export const SOUNDS = {
   heart: { make: beats, level: -19, rate: 64 },
   // The crowd of a 180, as loud as the call before it: nobody says anything just then.
   "cheer-180": { make: () => joy(3.8, { count: 200, clap: 420, whistles: 2, seed: 180 }), level: VOICE, rate: 80 },
+  // The sports report, which Home Assistant puts together (broadcast_mix.py).
+  news: { make: news, level: -20, rate: 56, loop: true },
+  "news-open": { make: opening, level: -18, rate: 96 },
+  "news-hits": { make: hits, level: -19, rate: 80 },
+  "news-end": { make: ending, level: -17.5, rate: 96 },
 };
 
 // So much of a loop is there twice, at each end, in seconds: a window of its exact length then goes round without a seam, wherever in it

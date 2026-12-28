@@ -1234,6 +1234,30 @@ actions:
 mode: queued
 ```
 
+### Der Sportbericht zum ersten Kaffee
+
+Spielt den [Bericht vom letzten Abend](scoreboard.de.md#der-abend-als-sportbericht) auf den Lautsprechern des Boards, sobald morgens jemand in die Küche kommt. Nach einem Abend ohne Darts läuft nichts. Eine Stimme, die etwas kostet, braucht vorher einen Tipp auf **Anhören**, darum übergeht `continue_on_error` einen Morgen, vor dem das niemand getan hat.
+
+```yaml
+alias: Darts - der Bericht zum Kaffee
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.kueche_bewegung
+    to: "on"
+conditions:
+  - condition: time
+    after: "08:00:00"
+    before: "11:00:00"
+  - condition: template
+    value_template: >-
+      {{ this.attributes.last_triggered is none
+         or this.attributes.last_triggered < today_at('08:00') }}
+actions:
+  - action: homedarts.play_report
+    continue_on_error: true
+mode: single
+```
+
 ### Bestleistung und Tagesziel feiern
 
 ```yaml

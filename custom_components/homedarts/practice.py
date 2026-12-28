@@ -1180,10 +1180,12 @@ class PracticeGame:
                 self._move({0: seat, seat: 0})
         self.names[0] = clean_name(name)
 
-    def new_evening(self) -> None:
+    def new_evening(self, now: datetime | None = None) -> None:
         """Begins the evening anew, without the darts that are still on the board."""
-        self.evening.clear(self.visit_id if self._thrown() else None)
-        self.nicknames.new_evening(self.profiles, self._now())
+        now = now or self._now()
+        visit = self.visit_id if self._thrown() else None
+        self.evening.end(visit, now, self.facts.evening())
+        self.nicknames.new_evening(self.profiles, now)
         self.meet_players()
 
     def forget(self, name: str) -> None:
@@ -1664,6 +1666,10 @@ class PracticeGame:
 
     def _thrown(self) -> list[dict[str, Any]]:
         return self._visit[self._skip : VISIT_DARTS]
+
+    def landed(self) -> datetime | None:
+        """When the newest of the darts on the board landed; None without one."""
+        return self.facts.landed_at() if self._thrown() else None
 
     def _scoring(self) -> list[dict[str, Any]]:
         """The darts of the visit that score: none while the bull-off decides

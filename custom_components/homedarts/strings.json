@@ -1247,6 +1247,15 @@
     "own_sound_refused": {
       "message": "This recording can't be kept: it has to be a WAV file of at most 15 seconds, for a call or a name that the voice has."
     },
+    "report_no_voice": {
+      "message": "No voice here can read this report aloud: it takes a recorded voice that says new sentences in the language of the report. Name one in the field for the voice pack, or choose one for the caller of this board."
+    },
+    "report_costs": {
+      "message": "This voice may cost money, so HomeDarts has no report read by itself. Open the report on the scoreboard and tap Listen: from then on, it plays as often as you like for nothing."
+    },
+    "report_not_kept": {
+      "message": "Home Assistant can't keep the sound of the report: its media folder takes no files, or somebody has just played on. The log says more."
+    },
     "own_name_is_call": {
       "message": "The voice says the name {name} with the call of the same name. Say that call yourself instead."
     },
@@ -2257,6 +2266,24 @@
         "keys": {
           "name": "Keys",
           "description": "The keys of the sound; the first one the pack has counts, for example yr_40 and you_require. They are the file names of darts-caller's voice packs: 0 to 180, busted, gameshot, matchshot, yr_2 to yr_170, s1 to t20, bull, bullseye, outside or the name of a player."
+        }
+      }
+    },
+    "play_report": {
+      "name": "Play the sports report",
+      "description": "Plays the report of the last evening of a board on its speakers, such as with the first coffee. A report that nobody has heard yet is made in a voice that costs nothing; one of a voice that may cost money plays once somebody has tapped Listen. Nothing plays when the last dart is more than a day ago, while the speakers are muted or in their quiet hours. The answer says whether it plays.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "The board. Needed only with more than one board."
+        },
+        "pack": {
+          "name": "Voice pack",
+          "description": "The recorded voice that reads it, by the name of its folder. Empty for the voice that somebody has chosen for all screens of the board."
+        },
+        "language": {
+          "name": "Language",
+          "description": "The language of the report. Empty for that of Home Assistant."
         }
       }
     },

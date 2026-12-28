@@ -30,14 +30,15 @@ from . import ceremony, host
 from .ceremony import Step, Tour
 from .clock import GONE, Clock
 from .doubles import ANY_DOUBLE
-from .evening import QUIET, Evening, Seat, Share
+from .evening import QUIET, Evening, Lineup, Seat, Share
 from .fever import LASTS, heat
 from .guard import nothing, only_talks
 from .house_rules import ALOUD, ALOUD_AT_THE_END, NEW_BEST, Came, came, with_name
 from .memory import Memory
 from .moments import parse_moment, stamp
-from .sayings import CALLS, CLOSE, OFF, Scene, Settings
+from .sayings import CALLS, CHEEK, CLOSE, OFF, Scene, Settings
 from .scoring import BULL_25_50, score
+from .sports import level_of
 from .training import hit_key
 from .tricks import Seen
 
@@ -773,7 +774,10 @@ class Teller(Moments):
             for fact in told:
                 if fact.get("moment") == ONE_DART:
                     match.sayings.heard(fact, match.seats_taken)
-            evening.book(told, match.seats_taken, match.played, ended.at)
+            evening.children |= match.sayings.settings.nice
+            evening.book(
+                *(told, match.seats_taken, match.played, ended.at), self._lineup()
+            )
             evening.last_at = ended.at
             shares = evening.of(match.seated(ended.seat - 1)), evening.together
         self._hits = Hits(
@@ -822,7 +826,16 @@ class Teller(Moments):
             fact for fact in self._of_visit(match.visit_id) if fact["type"] != "saying"
         ]
         at = self.landed_at()
-        return evening.with_visit(facts, match.seats_taken, match.played, at)
+        return evening.with_visit(
+            *(facts, match.seats_taken, match.played, at), self._lineup()
+        )
+
+    def _lineup(self) -> Lineup:
+        """Who plays with whom in the match."""
+        match = self._match
+        seats = range(len(match.players))
+        sides = dict.fromkeys(tuple(match.side_seats(seat)) for seat in seats)
+        return Lineup(match.serial, tuple(sides), match.sets_to_win > 1)
 
     @only_talks(nothing)
     def best(self, best: dict[str, Any], leg: bool, now: datetime) -> None:
@@ -1752,12 +1765,14 @@ class Teller(Moments):
         others: Sequence[PracticeGame],
         left: Sequence[str] = (),
         now: datetime | None = None,
+        final: bool = False,
     ) -> None:
         """The match was the last one of a tournament on this board and these others, which
         some have left. It has one ceremony, here and for everybody, so the evening of none
         of them has another one with a winner of its own. An undo that ends in the same
         podium brings no second. With `now`, no dart has ended it, but somebody who left:
-        then it comes from now on, or after another game that is on the board."""
+        then it comes from now on, or after another game that is on the board. And `final`
+        where the match was one."""
         match = self._match
         again = self._crowned == (match.serial, podium)
         rooms = tuple(Room(one.evening, one.sayings.settings) for one in others)
@@ -1766,6 +1781,13 @@ class Teller(Moments):
         if now is not None:
             self._comes(now)
         match.evening.honoured = [*podium]
+        levels = [
+            level_of(one.evening, one.sayings.settings) for one in (match, *others)
+        ]
+        match.evening.crown(
+            *(podium, final, [one.evening for one in others]),
+            level=min(levels, key=CHEEK.index),
+        )
         for board in others:
             board.evening.honoured = [*podium]
             board.facts.closed = None

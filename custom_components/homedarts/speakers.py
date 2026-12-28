@@ -25,8 +25,8 @@ import asyncio
 import logging
 import math
 import secrets
-from collections.abc import Callable, Mapping
-from contextlib import suppress
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field, replace
 from datetime import time
 from typing import Any
@@ -53,7 +53,10 @@ from homeassistant.const import (
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
 from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_change,
@@ -65,7 +68,18 @@ from .borrowed import Borrowed, Shelf, later
 from .const import CONF_SPEAKER, DOMAIN
 from .ffmpeg import SoundError
 from .listeners import CHANGED, HEARD, Listener
-from .mixing import BEHIND, Behind, Mix, Voice, beeps, in_time, mixed, silence, wav
+from .mixing import (
+    BEHIND,
+    Behind,
+    Mix,
+    Samples,
+    Voice,
+    beeps,
+    in_time,
+    mixed,
+    silence,
+    wav,
+)
 from .night import is_quiet
 from .speaker_sounds import UnknownSound, sounds_of
 
@@ -124,6 +138,9 @@ _MISSED = 2
 # After so many seconds without a call, the speaker gets back what the caller borrowed.
 _SILENT = 30
 _AFTER_TEST = 2
+# The events of a board after which nobody wants to hear the report of an evening any more.
+# The end of a visit is none: many a winner pulls the last darts only while it plays.
+_THROWN = {"dart_detected", "visit_thrown"}
 # So many seconds after its end, nothing of a sound is left to be stopped.
 _TAIL = 2
 # A player that was stopped may refuse the next sound for a moment, such as a HomePod, so it
@@ -784,6 +801,63 @@ class BoardSpeaker:
             asyncio.gather(*map(part, voice)), asyncio.gather(*map(sound, sounds))
         )
 
+    @contextmanager
+    def until_a_dart(self) -> Iterator[Callable[[], bool]]:
+        """Tells from now on whether somebody has thrown: the report of an evening takes a
+        while, and must not begin in the next game."""
+        board, thrown = self.entry.runtime_data.local, set[str]()
+
+        @callback
+        def happens(kind: str, _: dict[str, Any]) -> None:
+            thrown.add(kind)
+
+        leave = async_dispatcher_connect(self.hass, board.event_signal, happens)
+        try:
+            yield lambda: not thrown.isdisjoint(_THROWN)
+        finally:
+            leave()
+
+    async def async_report(
+        self, samples: Samples, thrown: Callable[[], bool]
+    ) -> dict[str, Any]:
+        """Play the report of an evening, unless somebody has `thrown` by then. It ends with
+        the next dart, as whoever throws wants to hear the game, and another board has the
+        speakers whenever it needs them."""
+        if not self.told["on"]:
+            return {"played": False, "why": "off"}
+        players = [player for player in self.players if player.here]
+        lead = 0 if all(player.announces for player in players) else _LEAD
+        mix = Mix(silence(lead) + samples, [], 0)
+        until = self.hass.loop.time() + _ENDS
+        rest = mix.length
+        answer = await self._begin(
+            *(players, mix, until, _SILENT, self._hushed),
+            rest=rest,
+            late=thrown,
+        )
+        if answer["played"]:
+            self._until_a_dart([player.play for player in players], mix.length / 1000)
+        return answer
+
+    @callback
+    def _until_a_dart(self, plays: list[Play | None], seconds: float) -> None:
+        """Take these back once somebody throws, unless something else plays by then."""
+        board = self.entry.runtime_data.local
+
+        @callback
+        def happens(kind: str, _: dict[str, Any]) -> None:
+            if kind not in _THROWN:
+                return
+            forget()
+            leave()
+            if any(player.play in plays for player in self.players if player.play):
+                self.hass.async_create_background_task(
+                    self.async_hush(), f"{DOMAIN} report ends"
+                )
+
+        leave = async_dispatcher_connect(self.hass, board.event_signal, happens)
+        forget = later(self.hass, seconds + _TAIL, leave)
+
     async def _begin(
         self,
         players: list[Player],
@@ -793,10 +867,11 @@ class BoardSpeaker:
         hushed: int,
         *,
         rest: int = 0,
+        late: Callable[[], bool] = lambda: False,
     ) -> dict[str, Any]:
         """Take the players once they are free, and order the sound from each of them,
-        unless somebody took it back meanwhile. Another board can have them for the `rest`
-        of it, in milliseconds."""
+        unless somebody took it back meanwhile or it is too `late` for it. Another board can
+        have them for the `rest` of it, in milliseconds."""
         loop = self.hass.loop
         taken: list[Player] = []
         try:
@@ -815,7 +890,7 @@ class BoardSpeaker:
                                 await play.over.wait()
                         await asyncio.sleep(_APART / 1000)
             sound = await self.hass.async_add_executor_job(wav, mix.samples)
-            if hushed != self._hushed:
+            if hushed != self._hushed or late():
                 return {"played": False, "why": "late"}
             delay = max(map(self.delay, players), default=0)
             volume = self.settings.volume

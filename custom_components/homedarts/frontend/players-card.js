@@ -12,6 +12,7 @@ import { balancedCss, BASE_CSS, cueHtml, DIALOG_CSS, SUMMARY_CSS } from "./style
 import { spreadHtml } from "./training.js";
 import { askDarts, DART_CSS, keepDart, openDresser } from "./dresser.js";
 import { askBirthday, birthdayWords } from "./birthday-field.js";
+import { BROADCAST_CSS, broadcastButton, broadcastIn, openBroadcast } from "./broadcast-button.js";
 import { askNicknames, NICK_CSS, openNickname } from "./nicknames.js";
 import {
   badgesHtml,
@@ -32,7 +33,7 @@ import {
 // Files of the action homedarts.export, downloaded with the user's login.
 const EXPORT_DOWNLOADS = "/api/homedarts/export/";
 
-const PLAYERS_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${DART_CSS}
+const PLAYERS_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${DART_CSS}${BROADCAST_CSS}
   .profile-name .dress { margin: -10px 2px -10px -8px; }
   .compare .profile-name .dress { margin: -6px 0 0; }
   .players-card { display: flex; flex-direction: column; gap: 16px; padding: 18px; box-sizing: border-box; }
@@ -229,7 +230,9 @@ export function playersCard(CardBase) {
 
     // Of the game that is being played, the card shows only what the evening has brought.
     _relevant(id, state) {
-      return id === this._ids.practice ? state?.attributes?.evening : super._relevant(id, state);
+      if (id !== this._ids.practice) return super._relevant(id, state);
+      const { evening, broadcast } = state?.attributes ?? {};
+      return JSON.stringify([evening, broadcast]);
     }
 
     _build() {
@@ -657,6 +660,12 @@ export function playersCard(CardBase) {
       }
     }
 
+    _render() {
+      super._render();
+      // The page of the report lies in the card, which may have just been built anew, and the next dart closes it.
+      this._broadcast?.follow();
+    }
+
     _update() {
       const c = this._config;
       const el = this._el;
@@ -695,12 +704,18 @@ export function playersCard(CardBase) {
       const { eveningSection: section, evening } = this._el;
       if (!section) return;
       const view = eveningView(this._state("practice"));
-      section.hidden = !view;
-      if (!view) return;
-      section.querySelector(".section-label").textContent = this._t(view.left ? "evening_now" : "evening_last");
-      // It is the last one as soon as nobody has thrown for so long, also where nothing else changes.
-      if (view.left && this.isConnected) this._eveningTimer = setTimeout(() => this._updateEvening(), view.left);
-      this._setHtml(evening, eveningHtml(view, { ...this._ui(), sure: this._confirm === "new_evening" }));
+      // An evening that somebody has ended has its report still.
+      const report = broadcastIn(this);
+      const told = report !== null && report <= 0;
+      section.hidden = !view && !told;
+      if (section.hidden) return;
+      section.querySelector(".section-label").textContent = this._t(view?.left ? "evening_now" : "evening_last");
+      // It is the last one as soon as nobody has thrown for so long, and has its report before that, also where
+      // nothing else changes.
+      const due = Math.min(view?.left || Infinity, report > 0 ? report : Infinity);
+      if (due < Infinity && this.isConnected) this._eveningTimer = setTimeout(() => this._updateEvening(), due);
+      const rows = view ? eveningHtml(view, { ...this._ui(), sure: this._confirm === "new_evening" }) : "";
+      this._setHtml(evening, rows + (told ? `<div class="report">${broadcastButton(this)}</div>` : ""));
     }
 
     connectedCallback() {
@@ -711,10 +726,12 @@ export function playersCard(CardBase) {
     disconnectedCallback() {
       super.disconnectedCallback();
       clearTimeout(this._eveningTimer);
+      this._broadcast?.end();
     }
 
     // Forgets the evening with the second tap; the statistics stay.
     _eveningClick(event) {
+      if (event.target.closest("[data-broadcast]")) openBroadcast(this);
       if (this.preview || !event.target.closest("[data-new-evening]")) return;
       if (this._confirmed("new_evening")) this._call("homedarts", "new_evening", this._entryData());
       this._updateEvening();

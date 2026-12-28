@@ -1247,6 +1247,15 @@
     "own_sound_refused": {
       "message": "Deze opname kan niet worden bewaard: het moet een WAV-bestand van hoogstens 15 seconden zijn, voor een tekst of een naam die de stem heeft."
     },
+    "report_no_voice": {
+      "message": "Geen stem hier kan dit verslag voorlezen: er is een opgenomen stem nodig die nieuwe zinnen zegt in de taal van het verslag. Noem er een in het veld voor het stempakket, of kies er een voor de caller van dit bord."
+    },
+    "report_costs": {
+      "message": "Deze stem kan geld kosten, dus laat HomeDarts geen verslag vanzelf voorlezen. Open het verslag op het scorebord en tik op Luisteren: daarna speelt het zo vaak je wilt, zonder kosten."
+    },
+    "report_not_kept": {
+      "message": "Home Assistant kan het geluid van het verslag niet bewaren: de mediamap neemt geen bestanden aan, of iemand heeft net verder gespeeld. In het logboek staat meer."
+    },
     "own_name_is_call": {
       "message": "De stem zegt de naam {name} met de tekst die net zo heet. Spreek in plaats daarvan die tekst zelf in."
     },
@@ -2257,6 +2266,24 @@
         "keys": {
           "name": "Sleutels",
           "description": "De sleutels van het geluid; de eerste die het pakket heeft telt, bijvoorbeeld yr_40 en you_require. Het zijn de bestandsnamen van de stempakketten van darts-caller: 0 tot 180, busted, gameshot, matchshot, yr_2 tot yr_170, s1 tot t20, bull, bullseye, outside of de naam van een speler."
+        }
+      }
+    },
+    "play_report": {
+      "name": "Het sportverslag afspelen",
+      "description": "Speelt het verslag van de laatste avond van een bord op de luidsprekers ervan, bijvoorbeeld bij de eerste koffie. Een verslag dat nog niemand heeft gehoord, leest een stem voor die niets kost; dat van een stem die geld kan kosten, speelt zodra iemand op Luisteren heeft getikt. Er speelt niets als de laatste dart meer dan een dag geleden is, als de luidsprekers gedempt zijn of tijdens hun stille uren. Het antwoord zegt of het speelt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bord",
+          "description": "Het bord. Alleen nodig bij meer dan één bord."
+        },
+        "pack": {
+          "name": "Stempakket",
+          "description": "De opgenomen stem die het voorleest, met de naam van de map. Leeg voor de stem die iemand voor alle schermen van het bord heeft gekozen."
+        },
+        "language": {
+          "name": "Taal",
+          "description": "De taal van het verslag. Leeg voor die van Home Assistant."
         }
       }
     },

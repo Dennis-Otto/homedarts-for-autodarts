@@ -111,14 +111,14 @@ def _hidden(
     return nice and rule.kids is None
 
 
-async def _pays(
+async def async_pays(
     hass: HomeAssistant,
     connection: websocket_api.ActiveConnection,
     board: AutodartsGamesCoordinator,
     pack: str | None,
 ) -> bool:
-    """Whether somebody may have a voice that costs something say a rule: whoever may write
-    one, and only in the voice of the caller of this board."""
+    """Whether somebody may have a voice that costs something say a rule, or the report of an
+    evening: whoever may write a rule, and only in the voice of the caller of this board."""
     writes = board.games.household.everybody or connection.user.is_admin
     may = writes and may_control(hass, connection.user, board.board_id)
     return bool(may and pack and await async_is_voice_of(hass, board, pack))
@@ -250,7 +250,7 @@ async def ws_keep(
         return
     if kept.on:
         pack = msg.get("pack")
-        pays = await _pays(hass, connection, board, pack)
+        pays = await async_pays(hass, connection, board, pack)
         yes = Yes(msg.get("price")) if pays else None
         hass.async_create_background_task(
             async_record(
@@ -411,7 +411,7 @@ async def ws_record(
     if lacks.together > msg["characters"]:
         connection.send_error(msg["id"], DEARER, "It is more by now")
         return
-    pays = await _pays(hass, connection, board, pack)
+    pays = await async_pays(hass, connection, board, pack)
     yes = Yes(most=msg["characters"]) if pays else None
     for rule in seen:
         now = partial(rules.get, rule.number)
@@ -467,7 +467,7 @@ async def ws_voice(
     pack = msg.get("pack")
     sounds = await async_sounds(hass, pack, rule, words)
     if sounds is None:
-        pays = tap and await _pays(hass, connection, board, pack)
+        pays = tap and await async_pays(hass, connection, board, pack)
         now = partial(rules.get, rule.number)
         await async_record(hass, pack, rule, [words], Yes() if pays else None, now)
         sounds = await async_sounds(hass, pack, rule, words)

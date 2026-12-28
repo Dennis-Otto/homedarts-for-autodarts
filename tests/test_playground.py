@@ -34,6 +34,8 @@ GAMES = Path(__file__).parents[1] / "docs" / "playground" / "games.json"
 NAMES = ("Alex", "Sam", "Kim", "Lea", "Robin", "Charlie", "Noah", "Mia")
 # What the scoreboard reads elsewhere, or what is long and shows nowhere in a game.
 LEFT_OUT = {
+    # The report of the evening, which nobody writes there.
+    "broadcast",
     "legs",
     "summary",
     "plan",

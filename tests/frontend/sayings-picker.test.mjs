@@ -46,7 +46,7 @@ const SAYINGS = [
   { id: "en_bust_02", moment: "bust", cheek: "unfiltered", mood: "annoyed", say: "Damn <it>." },
   { id: "en_wait_01", moment: "wait", cheek: "cheeky", mood: "whisper", say: "{name}! Phone down." },
 ];
-const SETTINGS = { often: "sometimes", cheek: "nice", children: false, spared: ["Kim"], banned: ["en_bust_02"], memory: { tells: true, spared: ["Lea"], forgotten: null } };
+const SETTINGS = { often: "sometimes", cheek: "nice", children: false, spared: ["Kim"], banned: ["en_bust_02"], memory: { tells: true, spared: ["Lea"], forgotten: null }, unreported: ["Alex"] };
 const WHEN = { friday: "last Friday" };
 const GAME = { platform: "homedarts", translation_key: "practice_game" };
 const PRACTICE = { entity_id: "sensor.practice", platform: "homedarts", translation_key: "practice_remaining", device_id: DEVICE };
@@ -79,10 +79,11 @@ async function picker({ boards = [DEVICE], context, players = ["Sam", "O'Hara \"
       if (message.type === "homedarts/sayings" && before) return { language: "en", settings: kept, evenings, when: WHEN, sayings };
       if (message.type === "homedarts/sayings") return { language: "en", settings: kept, nice, more: sayings.length - told.length, evenings, when: WHEN, sayings: told, dialogues, talks };
       if (nice && !("children" in message) && (message.cheek ?? "nice") !== "nice") throw new Error("Only the nice ones");
-      const { type, device_id: _, spared = {}, banned = {}, tells, silent = {}, forget, ...rest } = message;
+      const { type, device_id: _, spared = {}, banned = {}, tells, silent = {}, unreported = {}, forget, ...rest } = message;
       const names = [...new Set([...kept.memory.spared, ...Object.keys(silent)])].filter((name) => silent[name] !== false);
       kept.memory = { tells: tells ?? kept.memory.tells, spared: names, forgotten: forget ? "now" : null };
       kept = { ...kept, ...rest };
+      kept.unreported = [...new Set([...kept.unreported, ...Object.keys(unreported)])].filter((name) => unreported[name] !== false);
       kept.spared = [...new Set([...kept.spared, ...Object.keys(spared)])].filter((name) => spared[name] !== false);
       kept.banned = [...new Set([...kept.banned, ...Object.keys(banned)])].filter((id) => banned[id] !== false);
       return kept;
@@ -375,6 +376,17 @@ test("each level has a sample, but swearing only where somebody has allowed it",
   element.remove();
 });
 
+test("whoever doesn't want to be in the report of an evening says so, also while he tells nothing", async () => {
+  const { element, asked, changes, picked } = await picker();
+  assert.deepEqual(picked("unreported"), ["Alex"]);
+  await changes("unreported", "Sam");
+  await changes("tells", "on", false);
+  await changes("unreported", "Alex", false);
+  assert.deepEqual(picked("unreported"), ["Sam"]);
+  assert.match($$(element, ".part").at(-1).textContent + element.shadowRoot.textContent, /Nothing in the report about/);
+  assert.deepEqual(asked.map(({ type, device_id: device, ...change }) => change), [{ unreported: { Sam: true } }, { tells: false }, { unreported: { Alex: false } }]);
+});
+
 test("whoever doesn't want to hear of earlier evenings says so", async () => {
   const { element, asked, changes, picked } = await picker();
   const part = () => $$(element, ".part").find((one) => one.textContent.includes("What he remembers"));
@@ -390,8 +402,9 @@ test("whoever doesn't want to hear of earlier evenings says so", async () => {
   assert.equal($$(element, '[name="silent"]').length, 0);
   assert.deepEqual(asked.map(({ type, device_id: device, ...change }) => change), [{ silent: { Sam: true } }, { silent: { Lea: false } }, { tells: false }]);
   element.remove();
-  const { element: nobody } = await picker({ players: [], settings: { ...SETTINGS, memory: { ...SETTINGS.memory, spared: [] } } });
+  const { element: nobody } = await picker({ players: [], settings: { ...SETTINGS, unreported: undefined, memory: { ...SETTINGS.memory, spared: [] } } });
   assert.equal($$(nobody, '[name="silent"]').length, 0);
+  assert.equal($$(nobody, '[name="unreported"]').length, 0);
   assert.equal($(nobody, '[name="tells"]').checked, true);
   nobody.remove();
   // After an update and before the restart, the integration knows of no memory.

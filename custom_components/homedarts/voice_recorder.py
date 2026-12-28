@@ -46,6 +46,8 @@ from homeassistant.util import language as language_util
 from homeassistant.util.hass_dict import HassKey
 
 from .bot_names import every_name, names_of
+from .broadcast import broadcasts
+from .broadcast_sound import standing
 from .calls import phrases, speaks
 from .const import DOMAIN, PLAYER_DELETED, PLAYER_RENAMED
 from .elevenlabs import (
@@ -1888,7 +1890,9 @@ async def _recorded_packs(hass: HomeAssistant) -> list[tuple[str, Mark]]:
 
 async def _tidy(hass: HomeAssistant) -> None:
     """Remove the whole sentences that nobody needs any more: those of players who are gone,
-    and those that nobody hears, unless somebody has said yes to them."""
+    and those that nobody hears, unless somebody has said yes to them, and the reports of
+    evenings that are long over."""
+    await broadcasts(hass).async_tidy()
     names, stay = players(hass)
     everybody = None
     if stay is not None:
@@ -1905,9 +1909,13 @@ async def _tidy(hass: HomeAssistant) -> None:
         for rule in games.house_rules.rules.values()
         for sentence in sentences_of(rule)
     }
+    greets = standing(hass, [mark for _, mark in await _recorded_packs(hass)])
+    begins = {sentence: NOBODY for one in greets for sentence in one.of}
     # Nobody knows the rules of a board that is away.
     spare = OF_A_RULE if None in there else None
-    await takes(hass).async_tidy(everybody, {**paid, **rules}, asked, spare)
+    await takes(hass).async_tidy(
+        everybody, {**paid, **rules, **begins}, [*asked, *greets], spare
+    )
 
 
 @callback

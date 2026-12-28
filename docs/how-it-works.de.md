@@ -368,6 +368,7 @@ Alles, was die Integration speichert, liegt im Ordner `.storage` von Home Assist
 | `homedarts.<entry>.training` | Die Trainingssession, das Übungsspiel, das Turnier, die Bestleistungen, die Spielerprofile mit ihrem Fortschritt und die Doppelanalyse |
 | `homedarts.<entry>.report` | Die laufende Woche und der letzte Wochenbericht |
 | `homedarts.<entry>.journal` | Sessions und Matches des Trainingskalenders, 365 Tage, höchstens je 3.000 |
+| `homedarts.broadcasts` | Die [Berichte der letzten fünf Abende](scoreboard.de.md#der-abend-als-sportbericht) jedes Boards, 30 Tage, und ob Kinder dabei waren; in keinem Backup eines Boards und mit ihm gelöscht. Ihr Ton liegt in `homedarts/broadcasts` des Medienordners und verschwindet mit ihnen |
 
 Im Einzelnen:
 

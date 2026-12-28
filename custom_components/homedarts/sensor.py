@@ -797,6 +797,7 @@ class AutodartsPracticeSensor(AutodartsStoredEntity, SensorEntity):
             "weak_spot",
             "household",
             "house_rules",
+            "broadcast",
         }
     )
 

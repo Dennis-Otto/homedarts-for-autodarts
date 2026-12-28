@@ -483,6 +483,8 @@ class Settings:
     banned: set[str] = field(default_factory=set)
     # What he keeps to himself of earlier evenings, see memory.py.
     memory: Discretion = field(default_factory=Discretion)
+    # Who wants to be in no report of an evening, see sports.py, by the key of the name.
+    unreported: dict[str, str] = field(default_factory=dict)
     # That of the evening, which is stored with the household.
     mood: str | None = None
 
@@ -538,12 +540,14 @@ class Settings:
         self.cheek = milder(self.cheek, other.cheek)
         self.spared = {**other.spared, **self.spared}
         self.banned |= other.banned
+        self.unreported = {**other.unreported, **self.unreported}
         self.memory.guard(other.memory)
 
     def joins(self, other: Settings) -> None:
         """What holds at every board of a house: what nobody wants to hear again, of whom he
         doesn't tell what was before, and what he has forgotten of it."""
         self.banned |= other.banned
+        self.unreported = {**other.unreported, **self.unreported}
         self.memory.joins(other.memory)
 
     def spare(self, name: str, spared: bool) -> None:
@@ -556,6 +560,14 @@ class Settings:
             self.spare(name, False)
             self.spare(new_name, True)
         self.memory.rename(name, new_name)
+        if key_of(name) in self.unreported:
+            self.unreport(name, False)
+            self.unreport(new_name, True)
+
+    def unreport(self, name: str, unreported: bool) -> None:
+        self.unreported.pop(key_of(name), None)
+        if unreported:
+            self.unreported[key_of(name)] = name
 
     def ban(self, saying: str, banned: bool) -> None:
         if banned:
@@ -571,6 +583,7 @@ class Settings:
             "spared": sorted(self.spared.values()),
             "banned": sorted(self.banned),
             "memory": self.memory.stored(),
+            "unreported": sorted(self.unreported.values()),
         }
 
     def restore(self, saved: object) -> None:
@@ -583,6 +596,9 @@ class Settings:
         # One that a later release has is kept for it.
         self.banned = set(_texts(data.get("banned")))
         self.memory.restore(data.get("memory"))
+        self.unreported = {
+            key_of(name): name for name in _texts(data.get("unreported"))
+        }
 
 
 def milder(*levels: str) -> str:

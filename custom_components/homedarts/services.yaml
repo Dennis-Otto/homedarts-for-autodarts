@@ -422,6 +422,30 @@ voice_sound:
         text:
           multiple: true
 
+play_report:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: homedarts
+    pack:
+      required: false
+      example: "piper-en"
+      selector:
+        text:
+    language:
+      required: false
+      example: "en"
+      selector:
+        language:
+          languages:
+            - de
+            - en
+            - es
+            - fr
+            - nl
+
 generate_voice_pack:
   fields:
     tts_entity:

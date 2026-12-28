@@ -751,11 +751,13 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         banned: dict[str, bool] | None = None,
         tells: bool | None = None,
         silent: dict[str, bool] | None = None,
+        unreported: dict[str, bool] | None = None,
         forget: bool = False,
     ) -> None:
         """What the caller has to say besides the numbers, and what not, see
         sayings.Settings; what isn't named stays as it is. Of earlier evenings, he `tells`
-        or not, and nothing about whoever is `silent`; he can `forget` them all."""
+        or not, and nothing about whoever is `silent`; he can `forget` them all. Whoever is
+        `unreported` is in no report of an evening."""
         settings = self.games.sayings
         settings.often = often or settings.often
         settings.cheek = cheek or settings.cheek
@@ -767,6 +769,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         settings.memory.tells = settings.memory.tells if tells is None else tells
         for name, keeps in (silent or {}).items():
             settings.memory.spare(name, keeps)
+        for name, keeps in (unreported or {}).items():
+            settings.unreport(name, keeps)
         if forget:
             self.games.forget_evenings(dt_util.now())
             # No undo brings them back.

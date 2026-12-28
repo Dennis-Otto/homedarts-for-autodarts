@@ -357,8 +357,9 @@ In detail:
 - **A [training plan](games.md#training-plans):** `plan`, the plan being played, `plan_result`, `plan_of_the_day`, and `weak_spot`, the training that the idle scoreboard offers before it: `player`, `skill`, `level`, `best` (the level of the best skill) and `drills`, or none while no skill is behind the others. `plan_result` is what the last plan brought, until the next dart or game, and for six hours at most: `plan`, `name`, `player`, `completed`, `steps`, `darts`, `minutes`, `results` (each step as in [`plan_step_finished`](#board-events)), `started`, `ended` and `streak`, the days in a row on which the player has trained.
 - **What people chose on the scoreboard's [Sound & show page](scoreboard.md#sound-and-show):** `household` with `mood` (`party`, `calm` or `children`, empty as usual), `options`, those that hold on every screen, with the settings of a skin under `skin_` and its id, `everybody`, whether everybody may change them, and `sayings`, how often the caller says something besides the numbers and how cheeky (`often`, `cheek`, `children`)
 - **The [house rules](scoreboard.md#house-rules) of the board,** in `house_rules`: `hold`, how many of them hold, and `changes`, which grows with every change of one, so that an open page knows when to look again. The list of them stands on the page alone. What a visit has fulfilled is in `moments` with its words, and in the event [`house_rule`](#board-events).
+- **The [report of the evening](scoreboard.md#the-evening-as-a-sports-report):** `broadcast` with `from`, when the scoreboard offers it, and `matches`, of how many it tells, or none while there is nothing to tell. The report itself stands on its page alone.
 
-The recorder stores neither `visit`, `visit_id`, `scores`, `result`, `stakes`, `stakes_beds`, `tension`, `next_player`, `legs`, `last_leg`, `leg_progress`, `darts_worn`, `moments`, `evening`, `summary`, `plan_result`, `household` nor `house_rules`.
+The recorder stores neither `visit`, `visit_id`, `scores`, `result`, `stakes`, `stakes_beds`, `tension`, `next_player`, `legs`, `last_leg`, `leg_progress`, `darts_worn`, `moments`, `evening`, `summary`, `plan_result`, `household`, `house_rules` nor `broadcast`.
 
 ### What the last visits did
 
@@ -1260,6 +1261,25 @@ response_variable: sound
 ```
 
 **Response:** `key` is the key the pack has, `media_content_id` its sound as media for `media_player.play_media`, such as `media-source://media_source/local/homedarts/voices/russ-bray/yr_40.mp3`, and `media_content_type` its kind, such as `audio/mpeg`. A key with several files, such as `gameshot.mp3` and `gameshot+2.mp3`, answers with one of them at random. When the pack has none of the keys, or there is no such pack, all three are empty, so the call can be spoken instead. A name with `/`, `..`, or a dot at its start or end, is refused.
+
+### Play the sports report: `homedarts.play_report`
+
+Plays the [report of the last evening](scoreboard.md#the-evening-as-a-sports-report) of a board on its [speakers](speakers.md), such as with the first coffee.
+
+| Field | Values | Description |
+| --- | --- | --- |
+| `config_entry_id` | board | Needed only with more than one board |
+| `pack` | folder name | The [voice pack](scoreboard.md#voice-packs) that reads it; empty or left out for the voice that somebody has chosen for all screens of the board in **Sound & show** |
+| `language` | `de`, `en`, `es`, `fr`, `nl` | The language of the report; empty or left out for the one of Home Assistant |
+
+```yaml
+action: homedarts.play_report
+response_variable: report
+```
+
+**Response:** `played` says whether it plays. If not, `why` is `none` without a report or more than a day after the last dart, `off` while the speakers are muted, rest or are not chosen, `busy` while they have something else to say, `late` while a match is on, until 15 minutes after its last dart, or where somebody has thrown before it could begin, and `gone` where its sound file can't be read.
+
+- **It never costs anything.** A report that nobody has heard yet is made only in a voice that costs nothing, such as one of Piper. With any other voice, the action fails with a clear message until somebody has tapped on **Listen**: from then on, it plays that report as often as you like.
 
 ### Record a voice pack: `homedarts.generate_voice_pack`
 

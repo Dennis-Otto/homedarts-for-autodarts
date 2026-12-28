@@ -1233,6 +1233,30 @@ actions:
 mode: queued
 ```
 
+### The sports report with the first coffee
+
+Plays the [report of the last evening](scoreboard.md#the-evening-as-a-sports-report) on the speakers of the board once somebody comes into the kitchen in the morning. After an evening without darts, nothing plays. A voice that costs something needs a tap on **Listen** first, so `continue_on_error` leaves out a morning after which nobody has done that.
+
+```yaml
+alias: Darts - the report with the coffee
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.kitchen_motion
+    to: "on"
+conditions:
+  - condition: time
+    after: "08:00:00"
+    before: "11:00:00"
+  - condition: template
+    value_template: >-
+      {{ this.attributes.last_triggered is none
+         or this.attributes.last_triggered < today_at('08:00') }}
+actions:
+  - action: homedarts.play_report
+    continue_on_error: true
+mode: single
+```
+
 ### Celebrate a personal best and the daily goal
 
 ```yaml
