@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { $, $$, DEVICE, READY, entityId, loadCards, makeHass, mount, text, timers, settle, update, Utterance, window } from "./dom.mjs";
+import { look } from "./skins-browser.mjs";
 
 const {
   bracketSlots,
@@ -624,6 +625,20 @@ test("between matches the result shows, then the table with the next match and a
   assert.equal(shown(card), false);
   assert.equal(card._tournamentTick, null);
   assert.equal($(card, ".visit").hidden, false);
+});
+
+test("a skin draws the next match in the place of the table with its countdown", async () => {
+  const id = look.register({ scenes: { game: ({ game }, { html }) => html`<i>${game.players[0].name}</i>` } });
+  const { hass, card } = setup({ ...summarized(practice(["Kim", "Sam"], 2)), ...tournament() }, { skin: id });
+  await settle();
+  assert.equal(shown(card), true);
+  assert.ok($(card, ".countdown"));
+  card.hass = update(hass, { ...practice(["Alex", "Kim"]), ...PLAYING });
+  await settle();
+  assert.equal(shown(card), false);
+  assert.equal($(card, ".main > .scene").shadowRoot.querySelector(".room").textContent, "Alex");
+  assert.equal(card._tournamentTick, null);
+  card.remove();
 });
 
 test("a game ended by hand right after a match of a tournament starts nothing else before the table shows", (context) => {

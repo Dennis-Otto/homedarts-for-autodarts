@@ -3733,7 +3733,8 @@ export function scoreboardCard(PadCard) {
       // The countdown to the next match changes every second, the rest stays; on the page only,
       // because nothing but leaving it stops the countdown.
       const counting = this.isConnected && surface === "tournament" && data.tournament.status === "waiting";
-      const countdown = el.main.querySelector(".countdown");
+      // A skin draws the next match after this, so the table of the pause is still there when that starts.
+      const countdown = surface === "tournament" && el.main.querySelector(".countdown");
       if (countdown) countdown.textContent = tournamentCountdown(data.tournament, Date.now(), t);
       if (counting !== Boolean(this._tournamentTick)) {
         clearInterval(this._tournamentTick);
