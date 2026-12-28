@@ -68,6 +68,9 @@ const WORDS_OF_TRICKS = {
   thirteen: ["Lucky thirteen, meow!", "Miau! Die Dreizehn!", "¡Trece, miau!", "Treize, miaou !", "Dertien, miauw!"],
   advent: ["Door number 24!", "Türchen 24!", "¡Casilla 24!", "La case numéro 24 !", "Vakje 24!"],
   night_owl: ["Night owls!", "Nachteulen!", "¡Aves nocturnas!", "Oiseaux de nuit !", "Nachtuilen!"],
+  bonus_card: ["Loyal customer!", "Treuer Stammkunde!", "¡Cliente fiel!", "Client fidèle !", "Trouwe klant!"],
+  snoring_board: ["Do not disturb!", "Bitte nicht wecken!", "¡No molestar!", "Ne pas déranger !", "Niet storen!"],
+  cobwebs: ["Still alive!", "Er lebt noch!", "¡Sigue vivo!", "Toujours en vie !", "Hij leeft nog!"],
   // The second and the third one of an evening, for the gags that grow.
   breakfast_2: ["Second breakfast!", "Zweites Frühstück!", "¡Segundo desayuno!", "Deuxième petit déj’ !", "Tweede ontbijt!"],
   breakfast_3: ["Breakfast buffet!", "Frühstücksbuffet!", "¡Bufé de desayuno!", "Buffet du matin !", "Ontbijtbuffet!"],

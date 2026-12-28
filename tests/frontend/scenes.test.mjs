@@ -41,6 +41,7 @@ const FACTS = {
   double_trouble: [{ value: 16 }, { beds: ["S16", "S8", "MISS"], points: 24 }],
   closed_shop: [{}, { beds: ["S20", "S20", "BULL"], points: 0 }, [{ beds: ["S20", "S20", "S19"] }]],
   bonus_card: [{ value: 13 }, { beds: ["S1", "S5", "S1"], points: 7 }],
+  cobwebs: [{}, { beds: ["S1"], points: 1 }],
   snoring_board: [{ value: 22 }, { beds: ["S1", "S5", "MISS"], points: 6 }],
 };
 // How often a surprise came where its scene of this place is in this round.
@@ -48,6 +49,11 @@ const timesOf = (trick, round, place = 0) => 1 + ((round - 1) * SCENES[trick].sc
 // Every round of every scene of a surprise.
 const roundsOf = (trick) => SCENES[trick].scenes.flatMap((_, place) => [1, 2, 3].map((round) => timesOf(trick, round, place)));
 const told = (trick, more = {}) => ({ id: 7, type: "trick", trick, seat: 1, visit: 3, mood: TRICKS[trick].mood, rarity: 2, level: "rare", first: false, golden: false, dice: 0.5, value: null, times: 1, times_all: 1, ...FACTS[trick]?.[0], ...more });
+
+// Where the parts of a scoreboard are, with two players and a dart: by their share of the screen.
+const PARTS = { ".big": [[0.1, 0.3, 0.4, 0.6], [0.6, 0.3, 0.9, 0.6]], ".sum": [[0.05, 0.75, 0.3, 0.9]], header: [[0, 0, 1, 0.1]] };
+const seenOf = ([width, height]) => (parts) =>
+  Object.entries(PARTS).flatMap(([part, places]) => (parts.includes(part) ? places.map(([left, top, right, bottom]) => ({ left: left * width, top: top * height, right: right * width, bottom: bottom * height })) : []));
 
 // Plays a scene to its end on a stage of its own, with a clock that the test turns.
 async function played(t, trick, { times = 1, visit = FACTS[trick][1], size = SCREENS.wide, still = false, lang = "de", audio = new Audio(), file, value = FACTS[trick][0].value ?? null, ...about } = {}) {
@@ -68,7 +74,7 @@ async function played(t, trick, { times = 1, visit = FACTS[trick][1], size = SCR
     t: (key) => words[key] ?? missing.push(key),
     file: file ?? (async (name) => ({ name })),
     table: () => ({ rows: ROWS, ground: "#111", ink: "#eee" }),
-    stays: () => true,
+    ...{ seen: seenOf(size), rest: () => null, stays: () => true },
     ...about,
   });
   const paces = [];
@@ -91,14 +97,14 @@ for (const [trick, { scenes, every = 1, anew = 2 }] of Object.entries(SCENES)) {
     for (const times of roundsOf(trick)) {
       for (const size of Object.values(SCREENS)) {
         for (const still of [false, true]) {
-          const { answer, live, room, moves, missing, sounds } = await played(t, trick, { times, size, still });
+          const { answer, found, live, room, moves, missing, sounds } = await played(t, trick, { times, size, still });
           const where = `${trick} ${times}, ${size}, ${still ? "still" : "moving"}`;
           assert.doesNotMatch(room.innerHTML, /undefined|NaN|null|Infinity|<3/, where);
           assert.doesNotMatch(JSON.stringify(moves.map(({ frames, options }) => [frames, options])), /undefined|NaN|Infinity/, where);
           assert.deepEqual(missing, [], where);
           assert.equal(room.firstElementChild.classList.contains("still"), still);
-          // It ends in time: nobody waits for long, and nothing moves on behind the end.
-          assert.ok(answer.ms <= 7000 && moves.every(({ options: { duration, delay = 0 } }) => duration + delay <= answer.ms), where);
+          // It ends in time: nobody waits for long, but for one that keeps to the edges, and nothing moves on behind the end.
+          assert.ok(answer.ms <= (found.edges ? 20_000 : 7000) && moves.every(({ options: { duration, delay = 0 } }) => duration + delay <= answer.ms), where);
           // What stands still is there at once, without a move that goes on.
           if (still) assert.ok(moves.every(({ options }) => options.duration === 1 && options.delay === 0), where);
           else assert.ok(moves.length && sounds.length, where);
@@ -226,6 +232,28 @@ test("the card has a stamp for every 1 of the match, and what is full lies behin
   }
 });
 
+test("the cobwebs keep off every number, and the skeleton waits only where there is room", async (t) => {
+  const [size, box] = [SCREENS.wide, (part) => ["left", "top", "width", "height"].map((edge) => parseFloat(part.style[edge]))];
+  const { room } = await played(t, "cobwebs");
+  const corners = [[0, 0], [1280, 0], [0, 800], [1280, 800]];
+  const numbers = seenOf(size)(".big .sum .value");
+  room.querySelectorAll(".web").forEach((web, index) => {
+    const [far, [x, y]] = [parseFloat(web.style.getPropertyValue("--far")), corners[index]];
+    assert.ok(far > 80);
+    for (const { left, right, top, bottom } of numbers) assert.ok(Math.hypot(Math.max(0, left - x, x - right), Math.max(0, top - y, y - bottom)) >= far - 0.1, `${index}`);
+  });
+  const [left, top, width, height] = box(room.querySelector(".bones"));
+  for (const one of seenOf(size)(".big .sum header")) assert.ok(left >= one.right - 1 || left + width <= one.left + 1 || top >= one.bottom - 1 || top + height <= one.top + 1);
+  // A skin draws the numbers where it likes: the webs stay small, and the skeleton sits where the skin says it can.
+  const seen = () => [];
+  const skin = await played(t, "cobwebs", { seen });
+  assert.equal(skin.room.querySelector(".bones"), null);
+  assert.ok([...skin.room.querySelectorAll(".web")].every((web) => parseFloat(web.style.getPropertyValue("--far")) <= 104));
+  const rests = await played(t, "cobwebs", { seen, rest: () => ({ left: 900, top: 300, right: 1200, bottom: 700 }) });
+  const [x, y, wide, high] = box(rests.room.querySelector(".bones"));
+  assert.ok(x >= 900 && y >= 300 && x + wide <= 1200 && y + high <= 700.1);
+});
+
 test("the noises are made one by one while the page rests", async (t) => {
   const audio = new Audio();
   const makes = ["one", "two"].map((name, index) => [`rest-${name}`, t.mock.fn(() => new Sheet(0.01, index + 1).tone(0, 0.01, 440, 440, 1))]);
@@ -268,7 +296,7 @@ const game = (visit, { darts = 3, moments = [], scores = {}, ...more } = {}) => 
       ...{ remaining: 501, visit_from: 501, checkout: null, bust: false, won: false, visit: Array(darts).fill("MISS"), darts: 0, average: null, round: 1, start: 501 },
       ...{ double_out: true, legs_to_win: 1, sets_to_win: 1, last_leg: null, winner: null, summary: null },
       scores: ["Alex", "Sam"].map((name, index) => ({ player: index + 1, name, remaining: 501, legs: 0, sets: 0, match_legs: 0, average: null, key: `1.${index + 1}`, ...scores })),
-      moments: moments.map((fact) => ({ visit, ...fact, id: (ids += 1) })),
+      moments: moments.map((fact) => ({ visit, id: (ids += 1), ...fact })),
       ...more,
     },
   },
@@ -482,6 +510,39 @@ test("one tap or key anywhere only ends a scene, and the next one works as alway
   assert.ok(page.layer().classList.contains("over-scene"));
   assert.equal(press("7"), false);
   assert.equal(page.what(), "crack");
+});
+
+test("while somebody takes aim, only the edges grow over: everything works, and the next dart ends it", async (t) => {
+  const page = await scoreboard(t);
+  let webs;
+  const aims = async (more) => {
+    webs = { ...about("cobwebs")[1], id: (ids += 1) };
+    await page.pulls();
+    await page.throws({ moments: [], ...more });
+    await page.throws({ moments: [webs], ...more });
+  };
+  await aims();
+  assert.equal(page.what(), "cobwebs");
+  // It takes no tap and no key for itself, and dims nothing.
+  assert.match(page.layer().className, /\bthrough\b/);
+  const key = new window.KeyboardEvent("keydown", { key: "5", bubbles: true, cancelable: true });
+  window.document.body.dispatchEvent(key);
+  assert.equal(key.defaultPrevented, false);
+  await page.throws({ darts: 2, moments: [webs, { type: "dart", seat: 1, dart: 2, bed: "S5", value: 5 }] });
+  assert.equal(page.what(), null);
+  // Whoever throws for the leg sees nothing of it, and it comes to nobody once the visit is over.
+  for (const more of [{ stakes: "leg" }, { darts: 3 }]) {
+    await aims(more);
+    assert.equal(page.what(), null, JSON.stringify(more));
+  }
+  // Where no scene shows, no sticker comes before the eyes of whoever aims.
+  page.card._showtime.show.stage.slow = true;
+  await aims();
+  page.card._showtime.show.stage.slow = false;
+  assert.equal(page.what(), null);
+  const small = await scoreboard(t, { moments: "light" });
+  await small.throws({ moments: about("cobwebs").slice(1) });
+  assert.equal(small.what(), null);
 });
 
 test("a house rule that comes with a scene shows its whole time once that is over", async (t) => {

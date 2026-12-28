@@ -11,6 +11,7 @@ import { ambulance } from "./ambulance.js";
 import { award } from "./award.js";
 import { bonus } from "./bonus.js";
 import { breakfast } from "./breakfast.js";
+import { cobwebs } from "./cobwebs.js";
 import { crack } from "./crack.js";
 import { deckchair } from "./deckchair.js";
 import { doors } from "./doors.js";
@@ -64,6 +65,7 @@ export const SCENES = {
   closed_shop: { scenes: [shop] },
   bonus_card: { scenes: [bonus] },
   snoring_board: { scenes: [snores] },
+  cobwebs: { scenes: [cobwebs] },
 };
 
 // The scene for what has just happened, with its round from 1 on, or null. One in gold is rarer than any scene, so it stays

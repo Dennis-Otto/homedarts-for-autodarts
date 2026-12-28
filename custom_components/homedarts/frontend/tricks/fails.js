@@ -88,4 +88,23 @@ export const FAILS = {
     box(-52, -86, 104, 164, 4, "#7a4a2f") + box(-42, -76, 84, 154, 3, BROWN) + box(-24, -58, 48, 26, 5, GOLD) + label(value ?? 169, 0, -37, 22) + circle(26, 12, 11, GREY) + path("M26 8a3.5 3.5 0 1 1 .1 0L29 18H23Z", INK, PLAIN) + at(-12, 14, face({ eyes: "shut", size: 6, mouth: "flat" })) +
     line("M-120 78H120") + at(-78, 78, swing(hero(RED, { look: [1, 0], mouth: "wave", arms: arms([-26, -46], [30, -58]) }), { r: 4 })) +
     at(82, 12, swing(circle(0, -34, 17, GOLD) + circle(0, -34, 7, "#6c63c7") + line("M0 -17V30M0 30H16M0 16H12", INK, 13) + line("M0 -17V30M0 30H16M0 16H12", GOLD, 6), { r: 22, takes: 0.5 }), 14),
+  // A card with a place for each 1 of the match, and the last ten of them are on it.
+  bonus_card: ({ value, hero }) => {
+    const [many, stamps] = [value ?? 3, ((value ?? 3) - 1) % 10];
+    const place = (index) => [-68 + (index % 5) * 30, 2 + Math.floor(index / 5) * 32];
+    return (
+      box(-98, -62, 180, 124, 8, CREAM) + box(-98, -62, 180, 36, 8, RED) + label(`${many} × 1`, -8, -35, 24, WHITE) +
+      times(10, (index) => circle(...place(index), 12, WHITE, 'stroke-width="2.5" stroke-dasharray="4 4"') + (index < stamps ? at(...place(index), text("1", 0, 7, 21, RED), index % 2 ? 10 : -12) : "")) +
+      at(...place(stamps), come(circle(0, 0, 13, GOLD) + label("1", 0, 7, 19, INK), { y: -90, s: 2, after: 0.5, takes: 0.25 })) + at(88, 62, swing(hero(RED, { look: [-1, -1], mouth: "grin", arms: arms([-30, -58], [24, -30]) }), { y: -4, r: 5, takes: 0.5 }), 6, 0.74)
+    );
+  },
+  snoring_board: () =>
+    box(-118, 34, 236, 44, 6, BROWN) + box(-124, -34, 16, 112, 4, "#7a4a2f") + box(108, 6, 16, 72, 4, "#7a4a2f") + box(-106, 8, 78, 34, 14, WHITE) +
+    at(-58, -8, swing(board(42, { size: 9, eyes: "shut", mouth: "oh" }) + path("M-34 -26Q-6 -66 40 -44L54 -22Q34 -34 22 -22Q-6 -38 -34 -26Z", BLUE) + circle(56, -18, 9, WHITE), { s: 1.05, takes: 1.3 })) +
+    path("M-34 78V38Q-20 18 14 24T108 26V78Z", SKY) + line("M-22 46Q30 30 104 42", WHITE, 6) + [0, 1, 2].map((index) => at(-4 + index * 36, -26 - index * 20, swing(label("Z", 0, 0, 20 + index * 9, WHITE), { y: -9, r: 8, takes: 1.1, after: index * 0.2 }))).join(""),
+  cobwebs: () =>
+    [-1, 1].map((side) => `<g transform="scale(${side} 1)">${line("M-122 -84L-22 -78M-122 -84L-44 -34M-122 -84L-86 6M-122 -84L-118 34", WHITE, 3) + line("M-82 -82Q-84 -68 -90 -64Q-98 -52 -106 -48Q-114 -46 -120 -48M-50 -80Q-54 -56 -66 -48Q-82 -34 -94 -14Q-108 -8 -119 -6", WHITE, 2.5)}</g>`).join("") +
+    line("M-34 78V44H34V78M-34 62H34", INK, 13) + line("M-34 78V44H34V78M-34 62H34", BROWN, 6) + [[13, INK], [6, CREAM]].map(([wide, color]) => line("M0 -8V38M-24 -2H24M-20 12Q0 22 20 12M-16 26Q0 34 16 26M-24 -2L-42 20L-28 40M24 -2L40 14L12 -14M-8 42H-40V76H-54M8 42H40V76H54", color, wide)).join("") +
+    at(0, -34, swing(path("M-28 -8C-32 -42 32 -42 28 -8Q26 4 14 8V20H-14V8Q-26 4 -28 -8Z", CREAM) + line("M-5 11V19M5 11V19", INK, 3) + circle(-11, -10, 8, INK, PLAIN) + circle(11, -10, 8, INK, PLAIN) + circle(-9, -10, 2.5, WHITE, PLAIN) + circle(13, -10, 2.5, WHITE, PLAIN), { r: 8, takes: 1.4 })) +
+    at(78, -30, travel(line("M0 -56V0", WHITE, 2) + line("M-7 -3Q-18 -12 -20 2M-7 2Q-18 2 -16 12M7 -3Q18 -12 20 2M7 2Q18 2 16 12", INK, 4) + circle(0, 0, 10, "#6c63c7") + circle(-3.5, 1, 3, WHITE, PLAIN) + circle(3.5, 1, 3, WHITE, PLAIN), { y1: -60, y2: 8, y3: 0, takes: 1.4 })),
 };
