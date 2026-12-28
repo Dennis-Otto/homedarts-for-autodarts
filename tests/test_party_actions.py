@@ -22,6 +22,7 @@ from .local_helpers import (
     record,
     setup_local,
     state,
+    switch,
 )
 from .parties import CHECKOUT
 from .test_tournament_setup import action, fired, pass_pause, throw
@@ -236,6 +237,19 @@ async def test_the_darts_of_whoever_goes_count_for_nobody(hass, aioclient_mock):
     await throw(hass, coordinator)
     # Sam has all of the 101 still, and the next darts are Sam's.
     await throw(hass, coordinator, *CHECKOUT)
+    assert points(hass) == {"Sam": 3, "Alex": 0, "Kim": 0}
+
+
+async def test_darts_by_hand_of_whoever_goes_are_gone_with_them(hass, aioclient_mock):
+    # Nobody pulls them, so they would be the first darts of the next player.
+    _, coordinator, _ = await begun(hass, aioclient_mock)
+    await switch(hass, "practice_manual_entry", True)
+    await action(hass, "throw_dart", segment="T20")
+    await action(hass, "withdraw_player", player="Alex")
+    assert coordinator.games.practice.thrower == "Sam"
+    for bed in ("T20", "S1", "D20"):
+        await action(hass, "throw_dart", segment=bed)
+    await action(hass, "next_player")
     assert points(hass) == {"Sam": 3, "Alex": 0, "Kim": 0}
 
 
