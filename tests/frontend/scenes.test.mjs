@@ -40,6 +40,7 @@ const FACTS = {
   crash: [{ value: 104 }, { beds: ["S5", "S1", "S1"], points: 7 }],
   double_trouble: [{ value: 16 }, { beds: ["S16", "S8", "MISS"], points: 24 }],
   closed_shop: [{}, { beds: ["S20", "S20", "BULL"], points: 0 }, [{ beds: ["S20", "S20", "S19"] }]],
+  bonus_card: [{ value: 13 }, { beds: ["S1", "S5", "S1"], points: 7 }],
 };
 // How often a surprise came where its scene of this place is in this round.
 const timesOf = (trick, round, place = 0) => 1 + ((round - 1) * SCENES[trick].scenes.length + place) * (SCENES[trick].every ?? 1);
@@ -48,9 +49,9 @@ const roundsOf = (trick) => SCENES[trick].scenes.flatMap((_, place) => [1, 2, 3]
 const told = (trick, more = {}) => ({ id: 7, type: "trick", trick, seat: 1, visit: 3, mood: TRICKS[trick].mood, rarity: 2, level: "rare", first: false, golden: false, dice: 0.5, value: null, times: 1, times_all: 1, ...FACTS[trick]?.[0], ...more });
 
 // Plays a scene to its end on a stage of its own, with a clock that the test turns.
-async function played(t, trick, { times = 1, visit = FACTS[trick][1], size = SCREENS.wide, still = false, lang = "de", audio = new Audio(), file, ...about } = {}) {
+async function played(t, trick, { times = 1, visit = FACTS[trick][1], size = SCREENS.wide, still = false, lang = "de", audio = new Audio(), file, value = FACTS[trick][0].value ?? null, ...about } = {}) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const fact = told(trick, { times_all: times });
+  const fact = told(trick, { times_all: times, value });
   const found = sceneOf(fact, visit);
   const [root, room, main] = [1, 2, 3].map(() => window.document.createElement("div"));
   t.mock.method(room, "getBoundingClientRect", () => ({ width: size[0], height: size[1] }));
@@ -213,6 +214,15 @@ test("the cars of the race carry the names of the others, a long one cut", async
   const names = [...race.room.querySelectorAll(".car text")].map(({ textContent }) => textContent);
   assert.deepEqual(names, ["Maximilian…", "Jo <3", "Kim"]);
   assert.equal((await played(t, "overtake", { times: 3, table: table("Alex") })).room.querySelectorAll(".car").length, 0);
+});
+
+test("the card has a stamp for every 1 of the match, and what is full lies behind it", async (t) => {
+  for (const [value, beds, stamps, fresh, cards, confetti] of [[3, ["S1", "D1", "T1"], 3, 3, 1, 0], [10, ["S1", "S11", "S10"], 10, 1, 1, 14], [21, ["S1", "S1", "MISS"], 1, 1, 3, 0], [64, ["S5", "S1", "S1"], 4, 2, 4, 0]]) {
+    const { room } = await played(t, "bonus_card", { value, visit: { beds, points: 3 } });
+    const all = (part) => room.querySelectorAll(part).length;
+    assert.match(room.textContent, new RegExp(`BONUS${value} × 1`));
+    assert.deepEqual([all('.card [opacity=".92"]'), all(".fresh"), all('.card rect[width="208"]'), all(".scrap")], [stamps, fresh, cards, confetti], `${value}`);
+  }
 });
 
 test("the noises are made one by one while the page rests", async (t) => {
