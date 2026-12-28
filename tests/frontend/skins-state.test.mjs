@@ -159,7 +159,7 @@ test("a trick says how often it has come this evening, for its player and for al
   const fact = { id: 9, visit: item.practice.attributes.visit_id, seat: 1, type: "trick", dart: null, trick: "breakfast", mood: "fail", times: 2 };
   const told = (more) => made(changed(item, { moments: [{ ...fact, ...more }] })).state.visit.events[0];
   assert.deepEqual(pick(told({ times_all: 5 }), "trick", "times", "timesAll", "times_all"), ["breakfast", 2, 5, undefined]);
-  assert.equal(told({}).timesAll, 1);
+  assert.deepEqual([told({}).timesAll, told({}).scene], [1, false]);
 });
 
 test("a best of the board says who held it", () => {

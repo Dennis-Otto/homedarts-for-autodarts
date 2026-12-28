@@ -73,6 +73,8 @@ DECLARED = re.compile(
     r"^(?P<export>export )?(?:(?:async )?function|const|let|class) (?P<name>[\w$]+)",
     re.MULTILINE,
 )
+# Several names at once, such as const [DARK, LIT] = ["#0c2b22", "#7dffb0"];
+TAKEN_APART = re.compile(r"^(?:const|let) [\[{](?P<names>[^=]+)[\]}] = ", re.MULTILINE)
 NODE = shutil.which("node")
 
 
@@ -138,6 +140,12 @@ def test_no_name_stands_for_two_things_in_a_module(entry):
         match["name"]
         for source in MODULES[entry].values()
         for match in DECLARED.finditer(source)
+    )
+    names.update(
+        name
+        for source in MODULES[entry].values()
+        for match in TAKEN_APART.finditer(source)
+        for name in re.findall(r"([\w$]+)\s*(?:,|$)", match["names"])
     )
     names.update(
         name[5:-3] for name in MODULES[entry] if name.startswith("text/")

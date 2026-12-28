@@ -49,6 +49,9 @@ const bestOf = ({ visit }, facts) => facts.find((fact) => fact.type === "persona
 // The films that somebody tried on this page: each of them is a moment of its own.
 let tries = 0;
 
+// The darts of the visit that a trick is about, for a picture that shows where they went.
+const visitOf = (fact, facts) => facts.find(({ type }) => type === "visit") ?? fact;
+
 export class Show {
   // `time` is the showtime of the card, with what the card says of itself; `card` what the show
   // takes from the cards.
@@ -74,7 +77,12 @@ export class Show {
       types: () => !time.parts.pad.hidden,
       alone: () => time.only,
       starts: () => time.starts(),
-      rests: () => this.party.rests(),
+      rests: () => {
+        this.party.rests();
+        // The noises of the scenes, for the next one.
+        this.warming?.();
+        this.warming = time.stages && this.audio ? time.stickers?.warmScenes(this.audio) : null;
+      },
       // A speaker takes the sound of a moment from here, and the picture waits for it.
       ahead: (heard, key) => (time.sounds ? (time.speaker?.show(heard, `${time.board} ${key}`) ?? null) : null),
       // The tune of a small surprise is over in a second: what the caller has to say to the visit is the other
@@ -156,7 +164,8 @@ export class Show {
     const { asked } = this;
     this.asked = null;
     if (asked?.fact === fact) return asked.answer;
-    if (fact.type !== "personal_best") return this.time.source?.celebrate(fact, light);
+    // A skin hears that the page has a scene for a surprise, and may leave it to that. With less motion, a scene is one picture.
+    if (fact.type !== "personal_best") return this.time.source?.celebrate(fact, light, !this.time.calm && Boolean(this.sceneFor(fact, light, facts)));
     const visit = facts.find(({ type, visit: number }) => type === "visit" && number === fact.visit);
     const answer = visit && this.skinned(visit, light);
     if (answer !== undefined) return answer;
@@ -190,14 +199,16 @@ export class Show {
   stickerFor(fact, light, facts) {
     const { stickers } = this.time;
     if (fact.type !== "trick" || !stickers || this.taken(facts)) return undefined;
-    const title = this.titleOf(fact);
     this.surprised = true;
     this.shown();
-    // The beds of the visit, for a picture that shows where the darts went.
-    const { beds } = facts.find(({ type }) => type === "visit") ?? fact;
+    const visit = visitOf(fact, facts);
+    const scene = this.sceneFor(fact, light, facts);
+    if (scene) return stickers.scene(scene, fact, this.sceneAbout(fact, visit));
+    const title = this.titleOf(fact);
+    const { beds } = visit;
     return stickers.sticker({ ...fact, beds }, title, {
       styles: this.card.styles,
-      context: () => (this.sounds.ready && this.time.sounds ? this.card.callerAudio.context : null),
+      context: () => this.audio,
       wears: this.time.dartOf(fact.seat),
       still: this.stage.slow || this.time.calm,
       // Who wants no big moments gets a small picture, and nothing goes dark over a video.
@@ -207,6 +218,26 @@ export class Show {
       kept: () => this.kept(),
       rest: () => this.time.rest,
     });
+  }
+
+  // The scene over the whole screen that the page has for a trick now, if any.
+  sceneFor(fact, light, facts) {
+    const { stickers } = this.time;
+    if (fact.type !== "trick" || !stickers || light || this.stage.slow || !this.time.mayFill(fact)) return null;
+    return stickers.sceneOf(fact, visitOf(fact, facts));
+  }
+
+  // What a scene over the whole screen has to know, see tricks/scene.js.
+  sceneAbout({ seat }, { points, beds }) {
+    const { time, card } = this;
+    return {
+      ...{ points, beds, styles: card.styles, t: this.t, still: time.calm, wears: time.dartOf(seat), name: this.names[seat], main: time.parts.main },
+      context: () => this.audio,
+      file: card.showSound,
+      table: () => time.table(seat),
+      // It makes room for whoever throws for the match, and for a question.
+      stays: () => time.mayStay,
+    };
   }
 
   // What a sticker leaves free at last, the strictest list first: the heading with its buttons, the
@@ -227,6 +258,11 @@ export class Show {
     const played = this.sounds.play(sound, { ...options, share: this.time.softly, board: this.time.board, owner: this, lost: () => this.time.lost });
     if (alone) played.heard.then((does) => does && this.conductor.hush(played));
     return played;
+  }
+
+  // The audio of the page, where a moment may be heard now.
+  get audio() {
+    return this.sounds.ready && this.time.sounds ? this.card.callerAudio.context : null;
   }
 
   get muted() {
@@ -368,6 +404,7 @@ export class Show {
     this.finale.drop();
     this.conductor.leave(this);
     this.stage.leave();
+    this.warming?.();
     this.sounds.release(this);
     this.panel.close();
     // The films stay for the whole page, and would hold every card that ever was on it.

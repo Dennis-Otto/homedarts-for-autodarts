@@ -122,10 +122,16 @@ export class HouseRuleSign {
     if (!best.hidden) best.style.top = `${this.element.offsetTop}px`;
   }
 
-  // Behind what celebrates the visit nobody sees it, and whoever hears it wants to read along.
+  // Behind what covers the scoreboard nobody sees it, so its time begins once that is over. And whoever hears it wants
+  // to read along.
   rest(time) {
     clearTimeout(this.timer);
-    const busy = () => this.card._showtime.show?.stage.playing || this.card._caller.rules.speaks;
+    const stage = () => this.card._showtime.show?.stage;
+    if (stage()?.covers) {
+      this.timer = setTimeout(() => this.rest(time), RULE_LOOKS);
+      return;
+    }
+    const busy = () => stage()?.playing || this.card._caller.rules.speaks;
     this.timer = setTimeout(() => (busy() ? this.rest(RULE_LOOKS) : this.hide()), time);
   }
 }

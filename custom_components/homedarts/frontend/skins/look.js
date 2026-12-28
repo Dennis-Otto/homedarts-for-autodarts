@@ -536,14 +536,15 @@ export class Look {
   }
 
   // What the skin has for a fact of the game, asked for by the stage, `light` once the full one
-  // failed. The game has this fact already: the card told it before.
-  celebrate = (fact, light) => {
+  // failed; `scene`, whether the page has one of its own for a surprise. The game has this fact already: the card told it before.
+  celebrate = (fact, light, scene = false) => {
     const { registry, skin } = this;
     const { moment, styles = "" } = skin.parts;
     const known = () => (this.host._state("practice") ? skinState(this.card, this.input(this.said)) : null);
     const made = moment ? known() : null;
-    const event = fact.type === "highlight" ? highlightOf(fact, made) : made?.told.find((item) => item.event.id === fact.id)?.event;
-    if (!event) return undefined;
+    const told = fact.type === "highlight" ? highlightOf(fact, made) : made?.told.find((item) => item.event.id === fact.id)?.event;
+    if (!told) return undefined;
+    const event = scene ? Object.freeze({ ...told, scene }) : told;
     const complain = (error) => registry.complain(skin, `failed in moment() for ${event.type} (${error?.message ?? error})`, error);
     const ui = helpersWith(this.helpers(skin), { effects: light ? "light" : this.effects });
     let before = made;

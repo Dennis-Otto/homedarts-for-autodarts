@@ -655,6 +655,7 @@
  "TrickEvent.times": "number",
  "TrickEvent.timesAll": "number",
  "TrickEvent.golden": "boolean",
+ "TrickEvent.scene": "boolean",
  "TrickEvent.dice": "number",
  "TrickEvent.value": "number | null",
  "BotPaceEvent": "extends EventBase",

@@ -2031,6 +2031,8 @@ export interface TrickEvent extends EventBase {
   timesAll: number;
   /** One in twenty comes in gold, never one that teases: larger, with a fanfare. */
   golden: boolean;
+  /** Only `moment` hears `true`: the page has a scene over the whole screen for it, which shows where you return `undefined`. */
+  scene: boolean;
   /**
    * From 0 up to 1, the same on every screen: `Math.floor(event.dice * versions)` chooses one of your versions. For the same
    * trick and player it goes on by a third to two thirds, so of three versions or more none comes twice in a row.

@@ -12,7 +12,7 @@ Die meisten Menschen werfen nie eine 180. Aber jeder wirft 26, trifft aus Verseh
 
 Du musst nichts dafür tun: Es klappt in jedem Spiel, auf Handy, Tablet und Fernseher, und für Anfänger so oft wie für starke Spieler.
 
-**Auf dieser Seite:** [Was du siehst](#was-du-siehst) · [Wie oft](#wie-oft) · [Das Partymeter](#das-partymeter) · [Necken](#necken) · [Dein eigener Dart](#dein-eigener-dart) · [Spitznamen](#spitznamen) · [Die Kunststücke](#die-kunststücke) · [Es gibt noch mehr](#es-gibt-noch-mehr) · [Dein eigener Film](#dein-eigener-film) · [Das Licht macht mit](#das-licht-macht-mit) · [Wie oft, gemessen](#wie-oft-gemessen)
+**Auf dieser Seite:** [Was du siehst](#was-du-siehst) · [Der ganze Bildschirm](#der-ganze-bildschirm) · [Wie oft](#wie-oft) · [Das Partymeter](#das-partymeter) · [Necken](#necken) · [Dein eigener Dart](#dein-eigener-dart) · [Spitznamen](#spitznamen) · [Die Kunststücke](#die-kunststücke) · [Es gibt noch mehr](#es-gibt-noch-mehr) · [Dein eigener Film](#dein-eigener-film) · [Das Licht macht mit](#das-licht-macht-mit) · [Wie oft, gemessen](#wie-oft-gemessen)
 
 ## Was du siehst
 
@@ -26,6 +26,32 @@ Du musst nichts dafür tun: Es klappt in jedem Spiel, auf Handy, Tablet und Fern
 - **Über einem Stream** kommt keiner, außer du setzt `tricks` für das Overlay selbst. Dann kommt er nur im Layout *full*, und über dem Video wird nichts dunkel.
 
 Ein [Skin](skins.de.md) kann eigene Bilder für die Kunststücke haben. Hat er keins, zeigt sich der Sticker, aber nie anstelle dessen, was der Skin für die Punkte hat. Er liegt danach dort, wo der Skin [Platz für ihn hat](skins.de.md#einstellungen-schriften-und-dateien), oder unten in der Mitte.
+
+## Der ganze Bildschirm
+
+Mit *Party* bekommen die Überraschungen, die jedem immer wieder passieren, statt des Stickers den ganzen Bildschirm: jede ein Witz von ein paar Sekunden, mit eigenen Geräuschen. Die Geschichte geht mit dem Abend weiter, egal wer wirft: Das zweite und das dritte Mal sind eigene Bilder. Dazwischen kommen weiter die Sticker, damit immer etwas für später bleibt. Nur ein langer Abend zeigt eine Szene noch einmal.
+
+| Wann | Was du siehst |
+| --- | --- |
+| Drei Darts neben der Scheibe | Der letzte trifft den Bildschirm, und ein Pflaster richtet es. Eine Weile. |
+| Drei Darts neben der Scheibe, noch einmal | Ein Suchtrupp mit Taschenlampe und Hund |
+| 5 Punkte oder weniger | Die Anzeigetafel ist eine Wüste, und jemand kommt vorbei und sieht sich deine Punkte an |
+| Deine beste Aufnahme des Matches | Die Show einer echten 180, mit einem kleinen Sternchen daneben |
+| Das erste Doppel, Triple oder Bull des Matches | Eine Eilmeldung, live von der Scheibe |
+| Zwei Darts in den Nachbarn deiner Zahl | Ein Dart öffnet die falsche Tür |
+| Die dritte schwache Aufnahme in Folge | Ein Krankenwagen für den Dart, denn der ist beleidigt |
+| Drei Darts, jeder weniger wert als der davor | Drei Zahlen gehen rutschen |
+| Killer: Dein letztes Leben hält noch eine Runde länger | Es balanciert auf einem Seil über den Haien |
+| Überworfen mit dem ersten Dart | Das Kartenterminal prüft deine Karte |
+| Zum zweiten Mal in Folge überworfen | Die Anzeigetafel steht unter Wasser |
+| 26 mit 20, 5 und 1 | Das Frühstück wird serviert |
+| Viel mehr als sonst, direkt nach einer Aufnahme für nichts | Aus der Asche erhebt sich etwas |
+| Die Führung, nach drei Aufnahmen im Rückstand | Du überholst die anderen auf einer Schnecke |
+
+- **Niemand muss darauf warten.** Der nächste Dart beendet eine Szene sofort, ein Tipp irgendwohin oder eine Taste auch: Dieser erste Tipp beendet sie nur und drückt nichts, was darunter liegt, der nächste geht wie immer. Keine kommt, während jemand auf das Leg wirft, und sie macht Platz für den, der auf das Match wirft, und für alles, was die Anzeigetafel dich fragt. Eine Hausregel der Aufnahme zeigt sich, sobald die Szene vorbei ist.
+- **Der Sticker kommt stattdessen** in den Ruhezeiten, über einem Stream, auf einem Gerät, das nicht mitkommt, bei zwei Anzeigetafeln auf einer Seite und dort, wo du *Filme auf dem ganzen Bildschirm* ausgeschaltet hast. Einer in Gold ist immer ein Sticker.
+- **Wo ein Gerät weniger Bewegung wünscht,** steht das letzte Bild der Szene still.
+- **Ein [Skin](skins.de.md),** der für die Aufnahme oder die Überraschung ein eigenes Bild hat, zeigt nur das.
 
 ## Wie oft
 
