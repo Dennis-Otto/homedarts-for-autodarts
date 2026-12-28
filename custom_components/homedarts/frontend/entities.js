@@ -161,6 +161,8 @@ export const SCOREBOARD_DEFAULTS = {
   tension: false,
   // The clip that a camera records of a highlight, once more in the next break.
   replay: false,
+  // How large the average, the legs, the route and the marks are beside the score, see details.js.
+  details: "normal",
   // How often a trick may come, a small surprise that the integration finds in a visit, and
   // whether it may tease the darts that went wrong, see showtime.js.
   tricks: "normal",

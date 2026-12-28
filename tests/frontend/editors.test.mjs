@@ -196,6 +196,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
       "keep_awake",
       "sound_button",
     ],
+    "details",
     "summary_seconds",
     [
       ["call_scores", "call_checkouts", "call_results", "call_match", "call_turn", "call_sounds", "call_sayings", "call_show", "call_route", "call_target"],
@@ -230,7 +231,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
     ]
   );
   assert.match(form.computeHelper(form.schema[4].schema[7]), /at an https:\/\/ address, such as with Home Assistant Cloud/);
-  const [caller, lobby, idle] = form.schema.slice(6, 9);
+  const [caller, lobby, idle] = form.schema.slice(7, 10);
   assert.deepEqual([caller.type, caller.name, caller.flatten], ["expandable", "caller_options", true]);
   assert.equal(form.computeLabel(caller), "Caller options");
   assert.equal(form.computeHelper(caller), "These calls are made while the caller is on.");
@@ -310,6 +311,15 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
   assert.throws(() => form.assertConfig({ idle_after: "soon" }), /idle_after/);
 });
 
+test("the details can be large from the start, for whoever reads them from far away", async () => {
+  const form = await formOf("homedarts-scoreboard-card");
+  const field = form.schema.find(({ name }) => name === "details");
+  assert.deepEqual([form.computeLabel(field), labels(field)], ["Details", ["Normal", "Large", "Very large"]]);
+  assert.match(form.computeHelper(field), /^Average, legs, checkout route and marks/);
+  assert.throws(() => form.assertConfig({ details: "huge" }), /The option details does not accept "huge"/);
+  form.assertConfig({ details: "very_large" });
+});
+
 test("the big moments have a section of their own, and stay off where they were off before", async () => {
   const form = await formOf("homedarts-scoreboard-card");
   const section = form.schema.find((field) => field.name === "moments_section");
@@ -387,7 +397,7 @@ test("the editor offers the games of the board on the page", async () => {
   const other = { entity_id: "select.other_game", platform: "other", translation_key: "practice_game" };
   hass.entities = { "select.other_game": other, ...hass.entities };
   mount("homedarts-scoreboard-card", hass).remove();
-  const games = (await formOf("homedarts-scoreboard-card")).schema[7].schema[1];
+  const games = (await formOf("homedarts-scoreboard-card")).schema[8].schema[1];
   assert.deepEqual(games.selector.select.options, [
     { value: "501", label: "501" },
     { value: "cricket", label: "Cricket" },
@@ -396,7 +406,7 @@ test("the editor offers the games of the board on the page", async () => {
   // A board without the practice game leaves the list of every game the card knows.
   mount("homedarts-scoreboard-card", makeHass({ states: READY })).remove();
   const known = await formOf("homedarts-scoreboard-card");
-  assert.equal(known.schema[7].schema[1].selector.select.options.length, 30);
+  assert.equal(known.schema[8].schema[1].selector.select.options.length, 30);
 });
 
 test("the doubles form offers the named players and takes any other name", () => {

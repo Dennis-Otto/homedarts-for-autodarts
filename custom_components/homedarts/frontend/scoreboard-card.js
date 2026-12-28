@@ -88,6 +88,7 @@ import {
 import { askBotName, botShown, lineupKey, rollDie, rolled } from "./bot-picker.js";
 import { optionSaid } from "./lobby-options.js";
 import { askBirthday } from "./birthday-field.js";
+import { LARGE_DETAILS_CSS, widerBy } from "./details.js";
 import { askNicknames, closeNickname, guestsOf, NICK_CSS, openNickname, quoted, sameSeats, seatsKey } from "./nicknames.js";
 import {
   lastChoice,
@@ -1849,6 +1850,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .stage[data-layout="full"] .overlay .dart .points { font-size: 2.6cqh; }
   .stage[data-layout="full"] .overlay .sum .muted { font-size: 2.2cqh; }
   .stage[data-layout="full"] .overlay .sum .value { font-size: 5.4cqh; }
+  ${LARGE_DETAILS_CSS}
 `;
 
 // So long a big moment waits at most for the picture of the score, in milliseconds.
@@ -3555,7 +3557,7 @@ export function scoreboardCard(PadCard) {
     // summary of a match, the game, and without one what a training plan brought, or the board.
     _surface({ view, summary, result, tournament, games }) {
       const overlay = this._overlay;
-      const ui = { ...this._ui(), name: this._deviceName(), stats: this._stats(), confirm: this._confirm };
+      const ui = { ...this._ui(), name: this._deviceName(), stats: this._stats(), confirm: this._confirm, large: this._large() };
       // Whoever tries a look sees a game in it, whatever else would lie over that.
       const example = Boolean(this._tries);
       if (this._lobby && !example) return this._lobbySurface(view, summary, games, ui);
@@ -3588,6 +3590,11 @@ export function scoreboardCard(PadCard) {
       const opens = !label && games.length > 0;
       if (result) return { surface: "plan", data: { view, result, offer, opens }, ui };
       return { surface: "board", data: { view, label, offer, opens }, ui };
+    }
+
+    // Whether what stands around the score is large. The picture of a stream has sizes of its own.
+    _large() {
+      return !this._overlay && ["large", "very_large"].includes(this._config.details);
     }
 
     // The new game screen and the game that it lies over, whose banner stays.
@@ -3794,6 +3801,9 @@ export function scoreboardCard(PadCard) {
       const said = { data: { view, label: tournament.label }, ui, pad };
       if (el.visit) this._showVisit(view, visit, darts, away, away || !middle ? null : (this._look?.visitWords?.(said) ?? null));
       el.board.classList.toggle("by-night", this._night);
+      if (this._large()) el.board.style.setProperty("--wider", widerBy(el.board).toFixed(2));
+      el.board.classList.toggle("large-details", this._large());
+      el.board.classList.toggle("very", this._config.details === "very_large");
       if (this._look) this._look.draw(middle && { ...middle, pad }, said);
       else this._showTurn(Boolean(pad));
       this._showtime.hum(this._news);

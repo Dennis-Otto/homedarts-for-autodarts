@@ -792,6 +792,25 @@ test("the standard look is drawn from the example of a game", async () => {
   assert.equal(part(".drawn").getAttribute("aria-hidden"), "true");
 });
 
+test("the details are as large as somebody wants them, on every screen or on this one", async () => {
+  const { card, asked, key, tap, pick, words } = await board();
+  assert.match(words(), /Look Standard · Details: Normal ›/);
+  await tap("open look");
+  assert.deepEqual(["normal", "large", "very_large"].map((size) => key(`details ${size}`).checked), [true, false, false]);
+  assert.match(words(), /Average, legs, checkout route and marks, to read from the oche\..* Normal Large Very large/);
+  await pick("details large");
+  assert.deepEqual(asked, [{ device_id: DEVICE, options: { details: "large" } }]);
+  assert.ok($(card, ".scoreboard").classList.contains("large-details"));
+  // The TV from the oche, the tablet in the hand: each can have its own.
+  await tap("where false");
+  await pick("details very_large");
+  assert.deepEqual([asked.length, screenChoices(DEVICE), card._config.details], [1, { details: "very_large" }, "very_large"]);
+  await tap("back");
+  assert.match(words(), /Details: Very large ›/);
+  await tap("open look");
+  assert.equal(key("where false").getAttribute("aria-pressed"), "true", "the page opens where this screen has its own");
+});
+
 test("the example of a surprise is one of those that the settings name", async () => {
   const { card } = await board();
   const { _showtime: showtime } = card;
@@ -842,18 +861,18 @@ test("a look shows itself for ten seconds with the game that is on", async () =>
   await settle();
   assert.deepEqual(asked.at(-1)?.options ?? {}, { skin: "arcade" });
   await tap("back");
-  assert.match(words(), /Look Arcade ›/);
+  assert.match(words(), /Look Arcade · Details: Normal ›/);
   mock.restoreAll();
   document.body.innerHTML = "";
 
   // The page of a screen that wears a look already, for somebody who can install no others.
   const friend = await board({ admin: false, config: { skin: "arcade" } });
-  assert.match(friend.words(), /Look Arcade ›/);
+  assert.match(friend.words(), /Look Arcade · Details: Normal ›/);
   await friend.tap("open look");
   assert.deepEqual([friend.key("skin arcade").checked, friend.part("a")], [true, null]);
   document.body.innerHTML = "";
   // One that is gone still has its name.
-  assert.match((await board({ config: { skin: "gone" } })).words(), /Look gone ›/);
+  assert.match((await board({ config: { skin: "gone" } })).words(), /Look gone · Details: Normal ›/);
 });
 
 // The skins of a test, which the next one doesn't find any more.
@@ -878,7 +897,7 @@ test("whatever is wrong with a skin costs its own tile at most", async () => {
   registry.known.get("thrower").about = thrower;
   const { key, tap, words, root } = await board({ config: { skin: "whole" } });
   await settle();
-  assert.match(words(), /Look Whole ›/);
+  assert.match(words(), /Look Whole · Details: Normal ›/);
   await tap("open look");
   const tiles = Object.fromEntries([...root.querySelectorAll(".look")].map((one) => [one.querySelector("input").value, one]));
   const shown = (id) => [tiles[id].querySelector("b").textContent, ...[...tiles[id].querySelectorAll(".words")].map((one) => one.textContent), tiles[id].querySelector("img")?.src ?? null];
@@ -888,7 +907,7 @@ test("whatever is wrong with a skin costs its own tile at most", async () => {
   assert.deepEqual(shown("whole"), ["Whole", "All is well.", "By Kim", "http://localhost:8123/local/a.webp?v=1.0"]);
   assert.ok(!words().includes("[object"));
   await tap("back");
-  assert.match(words(), /Look Whole ›/);
+  assert.match(words(), /Look Whole · Details: Normal ›/);
   gone();
 });
 

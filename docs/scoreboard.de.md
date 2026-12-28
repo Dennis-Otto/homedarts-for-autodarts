@@ -138,7 +138,7 @@ Die Anzeigetafel passt sich der Form des Bildschirms an. Mit `full_height: true`
 
 - **Handy:** Alles passt auf einen Bildschirm, hochkant wie quer. Wo das Tastenfeld oder die Scheibe zum Antippen einer Kachel zu wenig Höhe lässt, teilen sich Name und Punktestand eine Zeile, sodass alle Punktestände sichtbar bleiben; quer nimmt das Tastenfeld oder die Scheibe die rechte Bildschirmhälfte ein, unter einer Zeile mit Titel und Tasten, und in der Spielauswahl haben das laufende Spiel und der Start je eine Zeile, sodass du die Spiele sofort siehst. Zum [Korrigieren eines Darts](#darts-korrigieren-und-eingeben) öffnet sich die Scheibe vergrößert, mit einer Lupe unter dem Finger.
 - **Touch-Monitor:** Auf einem 24- oder 27-Zoll-Touchscreen neben dem Board ist jede Taste groß genug für einen Finger, auch mit angeschlossener Maus, und die Scheibe zum Antippen hat die Lupe und den Zwei-Finger-Zoom eines Handys.
-- **Entfernung:** Jede Kachel füllt sich selbst: Der Rest ist so groß, wie seine Kachel es zulässt, und Name, Checkout-Weg, Legs und Average wachsen mit, sodass auch sie von der Abwurflinie aus lesbar sind. Alle Kacheln eines Spiels haben dieselben Größen, und ein langer Name bekommt zwei Zeilen, statt die anderen klein zu machen. Je größer der Bildschirm, desto weiter weg ist er lesbar; ein Fernseher bedient also auch die Zuschauer.
+- **Entfernung:** Jede Kachel füllt sich selbst: Der Rest ist so groß, wie seine Kachel es zulässt, und Name, Checkout-Weg, Legs und Average wachsen mit, sodass auch sie von der Abwurflinie aus lesbar sind. Alle Kacheln eines Spiels haben dieselben Größen, und ein langer Name bekommt zwei Zeilen, statt die anderen klein zu machen. Je größer der Bildschirm, desto weiter weg ist er lesbar; ein Fernseher bedient also auch die Zuschauer. Sind dir der Average oder die Marks noch zu klein? Mach sie [groß oder sehr groß](#große-details), auch nur für diesen einen Bildschirm.
 
 ## Das nächste Spiel wählen
 
@@ -271,6 +271,17 @@ Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, 
 
 - **Deine Wahl:** `sound_button: false` blendet die Taste aus. Auf einem Fernseher mit Home Assistant Cast und im [Stream-Overlay](#stream-overlay) gibt es sie nicht, weil dort niemand tippen kann; beide folgen dem, was für alle Bildschirme gewählt ist.
 - **Für Automationen:** Das Attribut [`household`](entities.de.md#attribute-von-übungsspiel-restpunkte) des Übungssensors sagt, welche Stimmung gilt.
+
+### Große Details
+
+Die großen Zahlen liest man vom Abwurf aus, aber der Average, die Legs und die Marks pro Runde stehen klein daneben. **Menü → Ton & Show → Aussehen** hat drei Größen für diese **Details**: *Normal*, *Groß* und *Sehr groß*. Sie gelten für alle Bildschirme oder nur für diesen einen, denn der Fernseher an der Wand braucht andere Größen als das Handy in der Hand.
+
+- **Was größer wird:** bei X01 der Average, die Legs, die Sätze und der Checkout-Weg, bei Cricket die Marks, die Punkte und die Marks pro Runde (MPR), und bei den Partyspielen, den Trainingsspielen und der Zusammenfassung eines Matches das, was um die große Zahl herum steht. *Groß* macht den Average und die MPR mindestens anderthalbmal so groß, wo die Kachel den Platz dafür hat, und *Sehr groß* mindestens doppelt so groß.
+- **Was Platz macht:** die große Zahl, ein wenig, und der Spitzname. Reicht das nicht, geht zuerst das Unwichtigste; der Average und die MPR gehen zuletzt.
+- **Nichts springt:** Jede Zeile hat die Größe, die ihre längsten Worte brauchen, vom ersten bis zum letzten Dart.
+- **Skins:** Farben und Bilder eines [Skins](skins.de.md) bleiben, wie sie sind. Ein Skin, der das Spiel selbst zeichnet, hat seine eigenen Größen, und das [Stream-Overlay](#stream-overlay) auch.
+
+Die Option [`details`](cards.de.md#anzeigetafel) der Karte und des automatischen Dashboards legt es von Anfang an fest.
 
 ### Hausregeln
 

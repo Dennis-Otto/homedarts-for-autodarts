@@ -15,7 +15,7 @@ export const PAGE_OPTIONS = {
   voice: ["caller_voice"],
   sayings: ["call_sayings"],
   effects: ["moments", "tricks", "party_meter", ...EFFECTS],
-  look: ["skin"],
+  look: ["skin", "details"],
   calls: [...CALLS, "call_darts", ...LOW_VISION],
 };
 // Why somebody who tried a look didn't see it.
@@ -96,7 +96,7 @@ function home(sheet) {
     row("👥", "second", sheet.t("second_voice"), sheet.secondWords(), admin) +
     (sheet.rules.board ? row("📜", "rules", sheet.t("rules"), sheet.rules.summary()) : "") +
     row("✨", "effects", sheet.t("sound_effects"), sheet.momentsWords()) +
-    row("🎨", "look", sheet.t("skin"), sheet.lookName()) +
+    row("🎨", "look", sheet.t("skin"), sheet.lookWords()) +
     row("📣", "calls", sheet.t("sound_calls"), sheet.callsWords(PAGE_OPTIONS.calls)) +
     row("📻", "speakers", sheet.t("caller_speaker"), sheet.speakersWords(), admin);
   const everybody = admin
@@ -211,7 +211,8 @@ function look(sheet) {
     );
   };
   const more = sheet.admin ? `<a class="pill" data-key="more" href="${sheet.moreLooks}" target="_blank" rel="noreferrer">${sheet.t("skin_more")}</a>` : "";
-  return `${where(sheet)}<section class="looks${sheet.rows.length ? " set" : ""}">${sheet.looks().map(tile).join("")}</section>${more}`;
+  const details = `<section>${heading(sheet.t("details"))}<p class="words">${sheet.t("details_helper")}</p>${choices(sheet, "details", ["normal", "large", "very_large"], sheet.lasting().details)}</section>`;
+  return `${where(sheet)}${details}<section class="looks${sheet.rows.length ? " set" : ""}">${sheet.looks().map(tile).join("")}</section>${more}`;
 }
 
 // The voice, the sayings and the speakers are the fields of the editors, below what a page draws

@@ -40,6 +40,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `styles.js` | The [building blocks](#ui-building-blocks): shared styles and icons |
 | `training.js`, `form.js`, `games.js` | What the entities tell of the training, of the form of a player and of the game being played |
 | `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, the keypad, the idle mode |
+| `details.js` | The [large details](scoreboard.md#large-details) of the scoreboard: how wide each line can become, and the styles that share the room |
 | `lobby-options.js`, `lineup.js` | The rules that each game can be played by, one entry each, for the new game screen and a page of a skin; who plays with whom: the order, other partners and even teams |
 | `caller.js`, `aim-map.js` | What the caller says, in words or in the sounds of a voice pack, and where a player scores the most per dart |
 | `card-caller.js`, `caller-queue.js`, `caller-voice.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, and the crowd after a 180 |
@@ -255,6 +256,8 @@ The page [Sound & show](scoreboard.md#sound-and-show) changes no dashboard: that
 The cards are made of shared building blocks in `styles.js` and `card-base.js`: a change to a block reaches every card, and `tests/frontend/building-blocks.test.mjs` fails where a card leaves one out. Use them instead of styling a part anew.
 
 Nothing may move while a game goes on. A line that comes and goes, such as a route, a note or the details of a player, keeps its room while empty (`.route-line`, `.details-line`), and a narrow tile keeps two lines where a long one could wrap. A control that shows only at times takes the place of something, not a row of its own: the undo of the last visit is the tile beside the darts. The browser step *steady heights* checks it.
+
+The [large details](scoreboard.md#large-details) go one step further: whoever draws a line of the scoreboard also says how wide it can become (`room` in `game-panels.js`), and the styles in `details.js` make its size of that. So a new line of a game needs its longest words there; `tests/frontend/details.test.mjs` fails where a game shows a line that is wider than its room.
 
 | Block | Where | Rule |
 | --- | --- | --- |
