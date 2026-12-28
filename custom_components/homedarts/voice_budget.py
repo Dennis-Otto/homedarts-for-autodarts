@@ -219,9 +219,10 @@ class Allowance:
     limit came with a voice of one's own. `spent` counts until the month turns, `until`,
     in seconds, which is 0 before the first sentence; `told` is whether the account said so.
     `before` was said in the month before by a clock that nobody could confirm: it counts
-    again in a month of the account that ends before `upto`. `late` was said around the turn
-    that the account has told, so it counts in both months: the next one begins with it.
-    `month` counts the months.
+    again in a month of the account that ends before `upto`, and whenever that clock shows a
+    time before `since`, at which it may end the month that the account had told, 0 where it
+    never did. `late` was said around the turn that the account has told, so it counts in both
+    months: the next one begins with it. `month` counts the months.
     `show` is how much of the limit whole sentences may use in one evening, 0 for none, and
     `shown` what they have used in the one that ends at `dawn`. `refused` are the voices that
     the provider has refused, by their identifier, or by that and the model where another one
@@ -235,6 +236,7 @@ class Allowance:
     told: bool = False
     before: float = 0
     upto: float = 0
+    since: float = 0
     late: float = 0
     month: int = 0
     show: int = 0
@@ -255,9 +257,16 @@ class Allowance:
         limit = _WITHOUT.get(why, 0) if self.limit is None else self.limit
         return min(limit, cap)
 
+    @property
+    def said(self) -> float:
+        """How many it has said in the month. One that only our clock has ended goes on once
+        that shows an earlier time: it was ahead then."""
+        goes_on = dt_util.utcnow().timestamp() < self.since
+        return self.spent + (self.before if goes_on else 0)
+
     def room(self, why: Why, cap: float = math.inf) -> float:
         """How many of them are left."""
-        left = self.bound(why, cap) - self.spent
+        left = self.bound(why, cap) - self.said
         return min(left, self.show - self.shown) if why is Why.SHOW else left
 
 
@@ -653,13 +662,13 @@ def _marks(voices: Path, home: str) -> list[Mark]:
 
 def _read(kept: Any) -> Allowance:
     """An allowance of the storage. What nobody can count with allows nothing."""
-    later = dict.fromkeys(("before", "upto", "late", "shown", "dawn"), 0)
+    later = dict.fromkeys(("before", "upto", "since", "late", "shown", "dawn"), 0)
     kept = later | dict(kept if isinstance(kept, Mapping) else {})
     limit, show, grows = (kept.get(key) for key in ("limit", "show", "grows"))
     numbers = [counted(kept.get(key)) for key in ("spent", "until", *later)]
     if None in numbers:
         return Allowance(limit=0)
-    spent, until, before, upto, late, shown, dawn = (number or 0 for number in numbers)
+    spent, until, before, upto, since, late, shown, dawn = (one or 0 for one in numbers)
     return Allowance(
         limit if isinstance(limit, int) and limit >= 0 else None,
         kept.get("names") is True,
@@ -669,6 +678,7 @@ def _read(kept: Any) -> Allowance:
         kept.get("told") is True,
         before,
         upto,
+        since,
         late,
         show=show if isinstance(show, int) and show > 0 else 0,
         shown=shown,
@@ -727,7 +737,7 @@ def _turned(
     now = _by_clock(now, clock, sure)
     again = now.before if turns < now.upto else 0
     known = replace(
-        now, spent=now.spent + again, until=turns, told=True, before=0, upto=0
+        now, spent=now.spent + again, until=turns, told=True, before=0, upto=0, since=0
     )
     return replace(known, late=now.spent if _near_turn(known, _LATE) else 0)
 
@@ -754,7 +764,8 @@ def _by_clock(now: Allowance, clock: float, sure: bool) -> Allowance:
     the clock of the account as well, a day later."""
     if not now.until:
         return replace(now, until=_month_end())
-    if clock < now.until + (_DAY if sure and now.told else 0):
+    over = now.until + (_DAY if sure and now.told else 0)
+    if clock < over:
         return now
     until = max(_month_end(), now.until + _LONG) if now.told else _month_end()
     return replace(
@@ -764,6 +775,7 @@ def _by_clock(now: Allowance, clock: float, sure: bool) -> Allowance:
         told=False,
         before=now.spent - now.late,
         upto=now.until + (_SHORT if now.told else _LONG),
+        since=over if now.told else 0,
         late=0,
         month=now.month + 1,
     )
