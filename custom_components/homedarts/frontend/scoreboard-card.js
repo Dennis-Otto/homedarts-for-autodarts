@@ -2559,18 +2559,19 @@ export function scoreboardCard(PadCard) {
       this._menuDarts = darts;
     }
 
-    // What somebody can do with the game on the board, see game-menu.js. Whoever can start a game here can
-    // end it, but not the example of a skin.
+    // What somebody can do with the game on the board, see game-menu.js: only for whoever can start one here, and
+    // not with the example of a skin.
     _gameNow(view, darts, starts) {
       const tournament = this._tournamentRunning();
-      if (this.preview || this._tries || !(tournament || view.mode !== "idle")) return {};
-      const ends = starts && (this._running || tournament);
+      if (!starts || this.preview || this._tries || !(tournament || view.mode !== "idle")) return {};
+      const ends = this._running || tournament;
+      const keeps = tournament ? "tournament_stop_keeps" : view.mode === "drill" ? "lobby_end_training" : "lobby_end_keeps";
       const undo = this._config.corrections && this._undoable() && (darts > 0 ? "undo_before" : "undo_visit");
       return {
         tournament,
         leave: ends ? this._leaving(view, tournament) : null,
         undo: undo || null,
-        end: ends ? (view.mode === "drill" ? "lobby_end_training" : "lobby_end_keeps") : null,
+        end: ends ? keeps : null,
       };
     }
 

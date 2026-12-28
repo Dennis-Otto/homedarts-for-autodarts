@@ -1386,6 +1386,7 @@ export default {
   "tournament_undo": "Undo the result",
   "tournament_start": "Start tournament",
   "tournament_stop": "Stop tournament",
+  "tournament_stop_keeps": "Finished matches and legs count. The table or bracket goes, and nobody wins the tournament.",
   "tournament_leave": "Take a player out",
   "tournament_leave_hint": "Tap the player. The matches still to come go to the opponents, and no statistic counts them.",
   "match_leave_hint": "Tap the player. The others play on from where they are.",

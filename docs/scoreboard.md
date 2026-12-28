@@ -52,7 +52,7 @@ What you need now and then waits behind one button, **Menu** at the top right of
 
 - **Take a player out**, when somebody stops playing: tap it, and then the player twice. The others play on, in a match as in a tournament; [what counts then](games.md#a-player-leaves). With only two, or in a team match, nobody can leave: then it says so, and *End game* is the way.
 - **Undo last visit** does the same as a tap on *Last* beside the darts, and is only there while the visit [can be taken back](games.md#corrections-and-darts-entered-by-hand).
-- **End game**, or **Stop tournament**. Finished legs count, an unfinished leg or match doesn't; [what stays](games.md#end-a-game).
+- **End game**, or **Stop tournament**. Finished legs count, an unfinished leg or match doesn't, and a tournament ends without a winner; [what stays](games.md#end-a-game).
 
 And about the menu itself:
 

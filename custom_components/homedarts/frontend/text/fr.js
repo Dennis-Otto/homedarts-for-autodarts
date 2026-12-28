@@ -1378,6 +1378,7 @@ export default {
   "tournament_undo": "Annuler le résultat",
   "tournament_start": "Démarrer le tournoi",
   "tournament_stop": "Terminer le tournoi",
+  "tournament_stop_keeps": "Les matchs et les manches terminés comptent. Le classement ou le tableau disparaît, et personne ne remporte le tournoi.",
   "tournament_leave": "Retirer un joueur",
   "tournament_leave_hint": "Touchez le joueur. Les matchs qui lui restent vont à ses adversaires, et aucune statistique ne les compte.",
   "match_leave_hint": "Touchez le joueur. Les autres continuent là où ils en sont.",

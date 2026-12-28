@@ -1378,6 +1378,7 @@ export default {
   "tournament_undo": "Uitslag ongedaan maken",
   "tournament_start": "Toernooi starten",
   "tournament_stop": "Toernooi stoppen",
+  "tournament_stop_keeps": "Afgemaakte wedstrijden en legs tellen mee. De stand of het schema verdwijnt, en niemand wint het toernooi.",
   "tournament_leave": "Speler eruit halen",
   "tournament_leave_hint": "Tik op de speler. De wedstrijden die nog komen, gaan naar de tegenstanders, en geen statistiek telt ze mee.",
   "match_leave_hint": "Tik op de speler. De anderen spelen verder vanaf hun stand.",

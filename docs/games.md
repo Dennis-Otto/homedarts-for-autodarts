@@ -71,6 +71,7 @@ Tap **Menu → End game** on the scoreboard, twice. **End game** at the top of t
 - **The leg being played and the match** don't: no win and no defeat, no rating and no entry in the history.
 - **What a dart is worth at once** stays: the number of darts, the 180s, the highest visit and how often you hit your doubles.
 - **In training,** the darts stay. A record only comes from a game that was played to its end, or in the checkout trainings from each checkout.
+- **In a tournament,** the finished matches count as well. **Menu → Stop tournament** ends the match being played too; the table or the bracket goes, and nobody wins the tournament.
 
 To play the same again instead: *New practice leg* starts the leg again, and what that leg added to the match averages and the match summary counts no more; *New practice match* starts the match from zero legs and sets.
 

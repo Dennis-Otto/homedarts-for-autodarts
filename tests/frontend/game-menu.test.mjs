@@ -57,6 +57,7 @@ const tap = (card, action, value) =>
 const said = (card) => $$(card, ".menu-game p").map((line) => line.textContent);
 const END = ["select", "select_option", { entity_id: entityId("select.practice_game"), option: "off" }];
 const KEEPS = "Finished legs count, an unfinished leg or match doesn't.";
+const NO_WINNER = "Finished matches and legs count. The table or bracket goes, and nobody wins the tournament.";
 
 test("the menu has a group for the game on the board, with what stays of one that ends early", () => {
   const { card } = setup(practice(["Alex", "Sam", "Kim"], { undo: true }));
@@ -75,7 +76,9 @@ test("without a game, for whoever can't start one and in the editor, the menu le
   const played = practice(["Alex", "Sam", "Kim"]);
   const empty = (card) => $(card, ".menu-game").innerHTML === "";
   assert.ok(empty(setup({ "select.practice_game": { state: "off", attributes: { options: GAMES } }, "sensor.practice_remaining": "unknown" }).card));
-  assert.ok(empty(setup(played, { lobby: false }).card));
+  // Not even the last visit, which stays with the tile *Last*.
+  const undoable = practice(["Alex", "Sam", "Kim"], { undo: true });
+  for (const states of [undoable, { ...undoable, ...tournament() }]) assert.ok(empty(setup(states, { lobby: false }).card));
   const { card } = setup(played);
   card.preview = true;
   assert.ok(empty(card));
@@ -122,7 +125,7 @@ test("a tournament ends with its game, also between two matches", () => {
     const { hass, card } = setup({ ...states, ...tournament() });
     toggle(card);
     assert.deepEqual(buttons(card), ["Take a player out", "Stop tournament"]);
-    assert.deepEqual(said(card), [KEEPS]);
+    assert.deepEqual(said(card), [NO_WINNER]);
     tap(card, "end");
     assert.deepEqual(buttons(card, "end"), ["Really stop the tournament?"]);
     tap(card, "end");

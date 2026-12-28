@@ -52,7 +52,7 @@ Was ihr nur ab und zu braucht, wartet hinter einer Taste, **Menü** oben rechts 
 
 - **Spieler rausnehmen**, wenn jemand nicht mehr mitspielt: Tippe darauf und dann zweimal auf den Spieler. Die anderen spielen weiter, im Match wie im Turnier; [was dann zählt](games.de.md#ein-spieler-geht). Zu zweit oder in einem Teammatch kann niemand aussteigen: Dann steht es da, und *Spiel beenden* ist der Weg.
 - **Letzte Aufnahme zurück** tut dasselbe wie ein Tipp auf *Zuletzt* neben den Darts und ist nur da, solange sich die Aufnahme [zurücknehmen lässt](games.de.md#korrekturen-und-von-hand-eingegebene-darts).
-- **Spiel beenden** oder **Turnier beenden**. Beendete Legs zählen, ein angefangenes Leg oder Match nicht; [was bleibt](games.de.md#ein-spiel-beenden).
+- **Spiel beenden** oder **Turnier beenden**. Beendete Legs zählen, ein angefangenes Leg oder Match nicht, und ein Turnier endet ohne Sieger; [was bleibt](games.de.md#ein-spiel-beenden).
 
 Und zum Menü selbst:
 

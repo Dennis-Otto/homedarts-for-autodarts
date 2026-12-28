@@ -1378,6 +1378,7 @@ export default {
   "tournament_undo": "Deshacer el resultado",
   "tournament_start": "Iniciar torneo",
   "tournament_stop": "Terminar torneo",
+  "tournament_stop_keeps": "Los partidos y legs terminados cuentan. La clasificación o el cuadro desaparece, y nadie gana el torneo.",
   "tournament_leave": "Retirar a un jugador",
   "tournament_leave_hint": "Toca al jugador. Los partidos que le quedan son para los rivales, y ninguna estadística los cuenta.",
   "match_leave_hint": "Toca al jugador. Los demás siguen jugando desde donde están.",

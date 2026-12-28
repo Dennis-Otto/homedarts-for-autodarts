@@ -71,6 +71,7 @@ Tippe auf der Anzeigetafel zweimal auf **Menü → Spiel beenden**. **Spiel been
 - **Das laufende Leg und das Match** zählen nicht: kein Sieg und keine Niederlage, keine Wertung und kein Eintrag im Verlauf.
 - **Was ein Dart sofort wert ist,** bleibt: die Zahl der Darts, die 180er, die höchste Aufnahme und wie oft du deine Doppel triffst.
 - **Im Training** bleiben die Darts. Eine Bestleistung gibt es nur für ein Spiel, das zu Ende gespielt ist, in den Checkout-Trainings für jeden Checkout.
+- **Im Turnier** zählen auch die beendeten Matches. **Menü → Turnier beenden** beendet auch das laufende Match; Tabelle oder Turnierbaum verschwinden, und niemand gewinnt das Turnier.
 
 Um stattdessen dasselbe noch einmal zu spielen: *Übungsspiel neues Leg* beginnt das Leg neu, und was dieses Leg zu den Averages und der Zusammenfassung des Matches beigetragen hat, zählt nicht mehr; *Übungsspiel neues Match* beginnt das Match bei null Legs und Sätzen.
 

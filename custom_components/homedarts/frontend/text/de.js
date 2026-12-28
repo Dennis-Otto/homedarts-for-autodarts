@@ -1379,6 +1379,7 @@ export default {
   "tournament_undo": "Ergebnis zurücknehmen",
   "tournament_start": "Turnier starten",
   "tournament_stop": "Turnier beenden",
+  "tournament_stop_keeps": "Beendete Matches und Legs zählen. Tabelle oder Turnierbaum verschwinden, und niemand gewinnt das Turnier.",
   "tournament_leave": "Spieler rausnehmen",
   "tournament_leave_hint": "Tippe auf den Spieler. Die Matches, die noch kommen, gehen an die Gegner, und keine Statistik zählt sie.",
   "match_leave_hint": "Tippe auf den Spieler. Die anderen spielen von ihrem Stand aus weiter.",
