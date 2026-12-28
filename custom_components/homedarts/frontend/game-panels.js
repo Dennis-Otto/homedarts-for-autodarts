@@ -69,7 +69,8 @@ export function matchResult(game) {
 // match is a draw, 2 : 2!".
 function winnerText(game, ui) {
   const result = matchResult(game);
-  if (game.draw) return fill(ui.t("score_draw"), { result });
+  // A match of one leg has a draw only at a party.
+  if (game.draw) return result ? fill(ui.t("score_draw"), { result }) : ui.t("score_shared");
   const team = game.teams?.find((item) => item.players.includes(game.winner));
   if (team) {
     const said = result ? fill(ui.t("score_winners_by"), { result }) : ui.t("score_winners");

@@ -959,7 +959,7 @@ test("the new game screen starts a round robin of up to eight players, a knockou
       ["Tournament", "false"],
     ]
   );
-  assert.equal($(card, ".lobby-mode").getAttribute("aria-label"), "Match or tournament");
+  assert.equal($(card, ".lobby-mode").getAttribute("aria-label"), "What you play");
   lobbyTap(card, "mode", "tournament");
   // X01 and Cricket only; a party game gives way to 501.
   assert.deepEqual(

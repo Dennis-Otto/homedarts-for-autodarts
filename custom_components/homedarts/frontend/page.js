@@ -220,6 +220,12 @@ const planKey = (deviceId) => `homedarts-plan-closed-${deviceId}`;
 export const closedPlan = (deviceId) => keptHere(planKey(deviceId));
 export const closePlan = (deviceId, ended) => keepHere(planKey(deviceId), ended);
 
+// The table of a party that somebody closed on this screen, by board: the party that it was.
+const partyKey = (deviceId) => `homedarts-party-closed-${deviceId}`;
+
+export const closedParty = (deviceId) => keptHere(partyKey(deviceId));
+export const closeParty = (deviceId, party) => keepHere(partyKey(deviceId), String(party));
+
 // The controls of the scoreboard, whose taps never count as a double tap that leaves
 // full screen: the keypad, the darts of the visit, the new game screen and its fields.
 export const FULLSCREEN_CONTROLS = "button, a, input, select, textarea, label, [role=button], .tappable, .pad-area, .loupe";

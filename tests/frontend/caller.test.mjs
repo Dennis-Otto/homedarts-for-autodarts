@@ -387,6 +387,20 @@ test("every dart is called as it lands, by its bed or its points, before what it
   assert.deepEqual(calls(misses, callerState(booked("1"), drill(["MISS"]), misses), bed), []);
 });
 
+test("who shares the first place of a game of a party is told so, once", () => {
+  const game = (attributes) => x01({ remaining: 40, route: ["D20"], ...attributes });
+  const over = [visit(dart(20, 2)), game({ remaining: 0, won: true, draw: true, visit: ["D20"] })];
+  const plain = { attributes: { draws: false } };
+  const before = callerState(visit(), game(), null, plain);
+  assert.deepEqual(calls(before, callerState(...over, before, plain)), ["shared"]);
+  assert.equal(callerText({ kind: "shared" }, (key) => TEXT.en[key]), TEXT.en.score_shared);
+  // The integration says it as a fact of the match.
+  const told = (...facts) => ({ attributes: { moments: facts.map((fact, index) => ({ id: index + 1, ...fact })) } });
+  const first = callerState(visit(), game(), null, told());
+  const news = told({ type: "match_drawn", shared: true });
+  assert.deepEqual(calls(first, callerState(...over, first, news)), ["shared"]);
+});
+
 test("of visits that come together, only the last one is called dart by dart", () => {
   const told = (...facts) => ({ attributes: { moments: facts.map((fact, index) => ({ id: index + 1, seat: 1, ...fact })) } });
   const dart = (visit, bed) => ({ type: "dart", visit, bed });

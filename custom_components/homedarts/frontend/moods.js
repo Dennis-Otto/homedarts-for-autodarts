@@ -44,7 +44,7 @@ const isSetting = (value) => isSwitch(value) || isText(value) || Number.isFinite
 const SCREEN_OPTIONS = { ...HOUSE_OPTIONS, caller: isSwitch, caller_volume: Number.isFinite, music: isSwitch, music_volume: Number.isFinite };
 
 // What a mood changes for the evening. Whoever has no use for something doesn't get it with a mood.
-const isOff = (value) => value === false || value === "off";
+export const isOff = (value) => value === false || value === "off";
 export const EVENING_MOODS = {
   party: ({ tricks }) => ({ tricks: isOff(tricks) ? "off" : "party" }),
   calm: (config) => ({

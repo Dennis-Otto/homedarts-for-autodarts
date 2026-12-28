@@ -760,10 +760,11 @@ A [party](games.md#party) is several short games that everybody plays together, 
 
 *Party* has these attributes, which the recorder leaves out:
 
-- **The games:** `games`, each with `game`, `out_mode`, `state` (`next`, `playing`, `played` or `skipped`) and `double`; `number` and `of`, which one of them is on the board or next; `game`, `shootout` (`true` for the throw for the first place) and `begins`, who throws first in it.
+- **The games:** `games`, each with `game`, `out_mode`, `state` (`next`, `playing`, `played` or `skipped`) and `double`; `number` and `of`, which one of them is on the board or next; `game`, `out_mode` (how the last dart has to land in X01 and Gotcha: `straight`, `double` or `master`), `shootout` (`true` for the throw for the first place) and `begins`, who throws first in it.
 - **The table:** `table`, everybody in the order of their places, with `name`, or `guest`, the number of somebody without one, `bot`, `place`, `points`, `wins`, `start` (the points somebody began with who came late), `since` (their first game), `gone` and `games`, the `place` and the `points` of each game.
 - **The time:** `pause`, `double_last`, `next_at`, when the next game starts by itself, and `ends_at`, the expected end by the pace of the games so far.
 - **The end:** `winner` and `podium`, the names of the first three.
+- **The board:** `on_board`, `true` while the match on the board is a game of the party, also the last one that ended, and `false` once somebody has begun another game.
 - `id`, which is another one for every party.
 
 ## Controls

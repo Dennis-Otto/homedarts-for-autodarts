@@ -1981,6 +1981,266 @@ def tournament(browser: Browser) -> None:
     page.close()
 
 
+# The people of a made-up party: names of every length, and everybody with a photo.
+PARTY_NAMES = (
+    "Anneliese-Charlotte",
+    "Maximilian-Leopold",
+    "Ruben",
+    "Friederike",
+    "Jo",
+    "Konstantin",
+    "Marie-Luise",
+    "Alexandra",
+)
+# The screens a party runs on: phones, one of them lying down, a tablet both ways, and
+# a TV upright and lying down.
+PARTY_SCREENS = (
+    ("a phone", 390, 844),
+    ("a small phone", 375, 667),
+    ("a phone lying down", 844, 390),
+    ("a tablet", 1280, 800),
+    ("a tablet upright", 800, 1280),
+    ("a TV", 1920, 1080),
+    ("a TV upright", 1080, 1920),
+)
+# Gives the scoreboard a party of these people after five of six games, or after the last
+# one: ten points for the game before, and two digits for who leads.
+MADE_UP_PARTY = f"""
+([names, finished]) => {{
+  const card = ({SCOREBOARD_CARDS})()[0];
+  const hass = document.querySelector('home-assistant').hass;
+  const idOf = (key) => Object.values(hass.entities).find(
+    (item) => item.platform === 'homedarts' && item.translation_key === key).entity_id;
+  const face = Object.values(hass.states).find(
+    ({{ entity_id: id, attributes }}) => id.startsWith('person.') && attributes.entity_picture).entity_id;
+  const played = finished ? 6 : 5;
+  const table = names.map((name, at) => ({{
+    name, place: at + 1, points: 38 - 4 * at, wins: at ? 0 : 5, start: 0, since: 1, gone: false,
+    games: Array.from({{ length: 6 }}, (_, game) => (game < played
+      ? {{ place: at + 1, points: game === played - 1 ? 10 - at : 7 - at }} : null)),
+  }}));
+  const games = ['count_up', 'shanghai', '101', 'halve_it', 'golf', 'killer'].map((game, at) => ({{
+    game, out_mode: null, state: at < played ? 'played' : 'next', double: at === 5 }}));
+  const made = {{
+    series: {{ state: finished ? 'finished' : 'waiting', attributes: {{
+      id: finished ? 2 : 1, games, number: 6, of: 6, table, game: finished ? null : 'killer', out_mode: null,
+      shootout: false, begins: finished ? null : {{ name: names[0] }}, pause: 30, double_last: true, next_at: null,
+      winner: finished ? {{ name: names[0] }} : null, on_board: true }} }},
+    profiles: {{ state: String(names.length), attributes: {{ players: names.map((name) => ({{ name, person: face }})) }} }},
+  }};
+  const states = {{ ...hass.states, [idOf('party')]: made.series, [idOf('player_profiles')]: made.profiles }};
+  // What Home Assistant says meanwhile doesn't end the party.
+  Object.defineProperty(card, '_state', {{ configurable: true, value: (key) => ({{
+    series: made.series, profiles: made.profiles }})[key] ?? Object.getPrototypeOf(card)._state.call(card, key) }});
+  card.hass = {{ ...hass, states }};
+}}
+"""
+# How every name of the table and of the podium lies in its room: whether it is whole, on how
+# many lines and in letters of which size, whether the points of the games stand below it, and
+# how far anything runs out of its row or the page.
+NAMES_OF_THE_PARTY = f"""
+() => {{
+  const root = ({SCOREBOARD_CARDS})()[0].shadowRoot;
+  const words = (name) => {{
+    const range = document.createRange();
+    range.selectNodeContents(name);
+    return {{ box: range.getBoundingClientRect(), lines: new Set([...range.getClientRects()].map(({{ top }}) => Math.round(top))).size }};
+  }};
+  const read = (name, row) => {{
+    const {{ box, lines }} = words(name);
+    const room = name.getBoundingClientRect();
+    const {{ fontSize, overflow, overflowX }} = getComputedStyle(name);
+    return {{
+      name: name.innerText.trim(), lines, size: parseFloat(fontSize),
+      over: Math.round(Math.max(box.right - room.right, room.left - box.left, room.right - row.right, box.bottom - row.bottom, 0) * 10) / 10,
+    }};
+  }};
+  const rows = [...root.querySelectorAll('.sn-row')];
+  return {{
+    rows: rows.map((row) => {{
+      const box = row.getBoundingClientRect();
+      const name = row.querySelector('.sn-name');
+      const games = row.querySelector('.sn-games').getBoundingClientRect();
+      const parts = [...row.children].filter((part) => part.getClientRects().length && getComputedStyle(part).position !== 'absolute');
+      const boxes = parts.map((part) => part.getBoundingClientRect());
+      return {{
+        ...read(name, box),
+        below: games.top >= words(name).box.bottom - 1,
+        face: Boolean(row.querySelector('.avatar img, img.avatar, .avatar[style*=url]')),
+        total: row.querySelector('.sn-new').innerText.trim(),
+        gain: row.querySelector('.sn-gain').innerText.trim(),
+        out: Math.round(Math.max(...boxes.map(({{ right }}) => right - box.right), 0)),
+        clash: boxes.some((one, at) => boxes.slice(at + 1).some((other) => Math.min(one.right, other.right) - Math.max(one.left, other.left) > 1
+          && Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > 1)),
+      }};
+    }}),
+    stars: [...root.querySelectorAll('.sn-star b')].map((name) => read(name, name.closest('.sn-step').getBoundingClientRect())),
+    wide: document.documentElement.scrollWidth - innerWidth,
+  }};
+}}
+"""
+
+
+def names_of_a_party(browser: Browser) -> None:
+    """At a party a name goes before the points of the single games: on every screen it is
+    whole, on two lines at most, and the rows of a table have one layout."""
+    context = browser.new_context(
+        locale="en-US", viewport={"width": 1280, "height": 800}
+    )
+    probe(context)
+    page = context.new_page()
+    page.add_init_script(CAPTURE_ERRORS)
+    page.goto(f"{HA}/homedarts-demo/tournament")
+    page.locator("homedarts-scoreboard-card .main > *").first.wait_for(timeout=30000)
+    found: list[str] = []
+    for count in (4, len(PARTY_NAMES)):
+        names = list(PARTY_NAMES[:count])
+        for finished in (False, True):
+            page.evaluate(MADE_UP_PARTY, [names, finished])
+            if finished:
+                # A tap opens every curtain.
+                page.locator("homedarts-scoreboard-card [data-series='open']").click()
+            for screen, width, height in PARTY_SCREENS:
+                page.set_viewport_size({"width": width, "height": height})
+                settle(page)
+                seen = page.evaluate(NAMES_OF_THE_PARTY)
+                where = (
+                    f"{screen}, {count} players, {'the end' if finished else 'a pause'}"
+                )
+                rows, stars = seen["rows"], seen["stars"]
+                if [row["name"] for row in rows] != names:
+                    found.append(f"{where}: the names are {rows}")
+                    continue
+                if len({row["below"] for row in rows}) != 1:
+                    found.append(f"{where}: the rows have two layouts: {rows}")
+                if [star["name"] for star in stars] != names[: 3 * finished]:
+                    found.append(f"{where}: the podium has {stars}")
+                if not all(row["face"] for row in rows):
+                    found.append(f"{where}: a photo is missing")
+                if (rows[0]["gain"], rows[0]["total"]) != ("+10", "38"):
+                    found.append(f"{where}: the points are {rows[0]}")
+                if seen["wide"] > 0:
+                    found.append(f"{where}: {seen['wide']} px beside the screen")
+                found += [
+                    f"{where}: {one}"
+                    for one in rows + stars
+                    if one["over"] > 0.5
+                    or one["lines"] > 2
+                    or one["size"] < 11
+                    or one.get("out", 0) > 1
+                    or one.get("clash")
+                ]
+    check(not found, "Names of a party:\n" + "\n".join(found))
+    errors = page_errors(page, [])
+    check(not errors, f"Console problems: {errors}")
+    context.close()
+
+
+def party_night(browser: Browser) -> None:
+    """A party put together on the new game screen and stopped there, and one of three short
+    games played to its end: its table after each game, the curtains at the end, and the
+    final table for a screen that opens later."""
+    page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 800})
+    page.add_init_script(CAPTURE_ERRORS)
+    # The step runs the clock of the page through the results of the games.
+    page.clock.install()
+    page.goto(f"{HA}/homedarts-demo/tournament")
+    card = page.locator("homedarts-scoreboard-card")
+    tap = lambda action, value=None: card.locator(  # noqa: E731
+        f"[data-lobby='{action}']" + (f"[data-value='{value}']" if value else "")
+    ).click()
+    card.locator(".main .lobby-cta").click(timeout=30000)
+    tap("mode", "party")
+    check(card.locator(".bill").count() == 3, "A party has no three lengths")
+    players = card.locator(".lobby-player [data-lobby='remove']")
+    while players.count():
+        players.first.click()
+    for name in ("Alex", "Sam"):
+        card.locator(".suggestion", has_text=name).click()
+    # A mixture of its own: Golf comes first, and the last game of the bill goes.
+    tap("series-open", "games")
+    listed = card.locator(".series-list .who")
+    before = listed.all_text_contents()
+    tap("series-drop", str(len(before) - 1))
+    tap("series-add", "golf")
+    for place in range(len(before) - 1, 0, -1):
+        tap("series-up", str(place))
+    names = listed.all_text_contents()
+    check(names == ["Golf", *before[:-1]], f"The games of the party are {names}")
+    start = card.locator(".lobby .start")
+    check(start.text_content() == "Start the party", "No party to start")
+    start.click()
+    title = card.locator(".title")
+    expect(title).to_contain_text("Golf", timeout=15000)
+    expect(card.locator(".meta")).to_contain_text(f"Party · Game 1 of {len(names)}")
+    # The same screen ends it, without a winner.
+    card.locator(".lobby-toggle").click()
+    tap("now", "end")
+    for _ in range(2):
+        tap("party-end", "plain")
+    expect_state([page], {"party": "idle"})
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+
+    # Three games that a single visit wins.
+    page.evaluate(
+        CALL_ACTION,
+        ["start_party", {"players": ["Alex", "Sam"], "games": ["101"] * 3}],
+    )
+    night = card.locator(".series-night")
+    for number, meta in (
+        (1, "Party · Game 1 of 3"),
+        (2, "Party · Game 2 of 3"),
+        (3, "Party · Last game, double points"),
+    ):
+        expect(card.locator(".meta")).to_contain_text(meta, timeout=15000)
+        check(not night.count(), f"The table is there during game {number}")
+        for count in range(1, 4):
+            control({"event": "Throw detected", "throws": CHECKOUT_101[:count]})
+        control({"status": "Throw", "event": "Takeout finished", "throws": []})
+        expect(card.locator(".banner")).to_contain_text("wins", timeout=15000)
+        check(not night.count(), f"The table hides the result of game {number}")
+        run_until(page, night, 15000, f"The table after game {number}", card)
+        if number < 3:
+            check(card.locator(".sn-row").count() == 2, "The table has no two rows")
+            card.locator("[data-series='go']").click()
+
+    # Whoever throws first wins with this checkout, and they take turns.
+    winner = card.locator(".sn-step.first.open")
+    run_until(page, winner, 15000, "The winner behind the last curtain", card)
+    said = card.locator(".sn-title").first.text_content()
+    check(said == "Alex wins the party!", f"The end says {said!r}")
+    totals = card.locator(".sn-row .sn-new").all_text_contents()
+    check(totals == ["9", "3"], f"The table of the end has {totals}")
+
+    # A screen that opens afterwards shows the table at once, without the ceremony, and
+    # closes it for itself.
+    later = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 800})
+    later.goto(f"{HA}/homedarts-demo/tournament")
+    end = later.locator("homedarts-scoreboard-card .series-night")
+    end.wait_for(timeout=30000)
+    check(end.locator(".sn-curtain, .sn-paper").count() == 0, "A late ceremony")
+    check(end.locator(".sn-row").count() == 2, "No table for a screen opened later")
+    end.locator("[data-series='close']").click()
+    expect(end).to_have_count(0)
+    later.close()
+    check(night.count() == 1, "Closing the table on one screen closes it on another")
+
+    # The next game ends it everywhere.
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "501"}]
+    )
+    expect(night).to_have_count(0, timeout=15000)
+    errors = page_errors(page, [])
+    check(not errors, f"Console problems: {errors}")
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    page.close()
+    names_of_a_party(browser)
+
+
 # The landscape tablet at the board that the scoreboard screens are built for.
 TABLET = {"width": 800, "height": 480}
 # Controls the card sizes for a finger; each is at least 44 px high, the keys of the
@@ -4362,7 +4622,30 @@ def accessibility_views(browser: Browser) -> list[tuple[str, str, list[dict]]]:
     wait_for(pages, f"() => {root}.querySelector('.bot-picker')")
     click("[data-lobby='bot'][data-value='number']")
     scan("homedarts-auto/scoreboard · who the bot is")
+    # A party: its bills with the games to change and its details, the table after a game
+    # and the end behind its curtains.
+    click("[data-lobby='mode'][data-value='party']")
+    wait_for(pages, f"() => {root}.querySelector('.bill')")
+    for part, there in (("games", ".series-list"), ("details", ".more-rules")):
+        click(f"[data-lobby='series-open'][data-value='{part}']")
+        wait_for(pages, f"() => {root}.querySelector('{there}')")
+        scan(f"homedarts-auto/scoreboard · the {part} of a party")
     click("[data-lobby='close']")
+    first.evaluate(
+        CALL_ACTION, ["start_party", {"players": LONG_NAMES, "games": ["101"] * 3}]
+    )
+    wait_for(pages, f"() => {root}.querySelector('.player')")
+    thrown(pages, CHECKOUT_101)
+    pulled(pages)
+    wait_for(pages, f"() => {root}.querySelector('.series-night')")
+    scan("homedarts-auto/scoreboard · a party between two games")
+    first.evaluate(CALL_ACTION, ["stop_party", {"ceremony": True}])
+    wait_for(pages, f"() => {root}.querySelector('.sn-podium')")
+    click(".series-night[data-series='open']")
+    wait_for(pages, f"() => {root}.querySelector('.sn-end.done')")
+    scan("homedarts-auto/scoreboard · the end of a party")
+    for page in pages:
+        page.evaluate(f"() => {root}.querySelector('[data-series=close]').click()")
     show(pages, f"{HA}/homedarts-demo/keypad")
     first.evaluate(CALL_SERVICE, ["switch", "turn_on", "practice_manual_entry"])
     first.evaluate(
@@ -7747,7 +8030,7 @@ class Board:
         self.page: Page | None = None
 
     def between_games(self) -> None:
-        keys = [*BETWEEN_GAMES, *MATCH_SETTINGS]
+        keys = [*BETWEEN_GAMES, *MATCH_SETTINGS, "party"]
         page = self.page
         if page is None:
             page = self.page = self.browser.new_page()
@@ -7756,6 +8039,8 @@ class Board:
         states = page.evaluate(STATES, keys)
         if states["tournament"] != BETWEEN_GAMES["tournament"]:
             page.evaluate(CALL_ACTION, ["stop_tournament", {}])
+        if states["party"] in ("playing", "waiting"):
+            page.evaluate(CALL_ACTION, ["stop_party", {"ceremony": False}])
         if states["practice_manual_entry"] != "off":
             page.evaluate(CALL_SERVICE, ["switch", "turn_off", "practice_manual_entry"])
         if states["practice_game"] != "off":
@@ -7866,6 +8151,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
             "correcting with the keypad and the bot", 1, lambda: play_comfort(browser)
         ),
         Step("tournament", 1, lambda: tournament(browser)),
+        Step("a party", 2, lambda: party_night(browser)),
         Step("the watchdog", 3, lambda: watchdog(browser)),
         # Before the steps with the long names, which its new game screen would list.
         Step("Firefox on a desktop", 3, lambda: firefox(playwright)),

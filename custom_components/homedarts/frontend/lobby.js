@@ -7,7 +7,7 @@ import { hasOwn, lastOf } from "./older-browsers.js";
 import { documentation, escapeHtml, fill, TEXT } from "./texts.js";
 import { avatarHtml, cleanName, finite, LOBBY_LIMITS, named, nameKey } from "./entities.js";
 import { cueHtml } from "./styles.js";
-import { BOT_MOODS, botChange, botChoice, botPickerHtml, botRowHtml, botStart, closestLevel, lineupKey } from "./bot-picker.js";
+import { BOT_MOODS, dieHtml, botChange, botChoice, botPickerHtml, botRowHtml, botStart, closestLevel, lineupKey } from "./bot-picker.js";
 import { botTitle, gameGroup, hatHtml } from "./games.js";
 import { evenTeams, longestWaiting, meanOf, nextPartners, shuffled } from "./lineup.js";
 import {
@@ -23,6 +23,7 @@ import {
   toggleHtml,
 } from "./lobby-options.js";
 import { nickedHtml } from "./nicknames.js";
+import { SERIES_PEOPLE, seriesBlocked, seriesChange, seriesChoice, seriesGames, seriesPlanHtml, seriesNowHtml } from "./series-plan.js";
 import {
   BEST_OF_LIMITS,
   bestOfLegs,
@@ -60,6 +61,7 @@ const FAIR_STEP = 10;
 // Whether the players have start scores of their own to see and to set: once somebody asks for
 // them, and by themselves where they start from different ones already.
 const ownStarts = (choice) =>
+  !choice.series &&
   gameGroup(choice.game) === "x01" &&
   (choice.own_starts === true || choice.fair_start || choice.botStart > 0 || choice.starts.some(Boolean));
 
@@ -100,6 +102,13 @@ export function gameRules(game) {
     maxPlayers: drill ? 1 : group === "party" ? PARTY_PLAYERS : LOBBY_LIMITS.players,
   };
 }
+
+// A party asks of the players what its games do together: it is no match of two, and the bot plays along.
+const SERIES_RULES = {
+  ...{ x01: false, drill: false, teams: false, bot: true },
+  ...{ minPlayers: SERIES_PEOPLE[0], maxPlayers: SERIES_PEOPLE[1] },
+};
+const rulesOf = (choice) => (choice.series ? SERIES_RULES : gameRules(choice.game));
 
 // The games of the practice select by group, as far as the card offers them.
 export function lobbyGames(options, offered) {
@@ -154,6 +163,8 @@ export function lobbyChoice(board, games) {
     by_hand: null,
     // Who the bot is, where the board has one.
     ...botChoice(board),
+    // A party of several short games instead of a match, see series-plan.js.
+    series: null,
     // A tournament instead of a match, with the settings of the next tournament.
     tournament: false,
     format: TOURNAMENT_FORMATS.includes(board.format) ? board.format : "round_robin",
@@ -178,10 +189,10 @@ export function lobbyChoice(board, games) {
 const playerLimit = (choice) =>
   choice.tournament
     ? tournamentPlayers(choice.format)[1]
-    : gameGroup(choice.game) === "party" ? PARTY_PLAYERS : LOBBY_LIMITS.players;
+    : choice.series || gameGroup(choice.game) === "party" ? PARTY_PLAYERS : LOBBY_LIMITS.players;
 
 // Whether the bot would play the chosen game: every match, but no training game and no tournament.
-const botGame = (choice) => Boolean(choice.bot) && !choice.tournament && gameRules(choice.game).bot;
+const botGame = (choice) => Boolean(choice.bot) && !choice.tournament && rulesOf(choice).bot;
 
 // Whether the bot has a seat in it. The players come first: where they take them all, it sits
 // this game out and stays set for the next one.
@@ -192,7 +203,7 @@ const botRests = (choice) => botGame(choice) && !botSeat(choice);
 const teamsPlay = (choice) =>
   choice.teams === true &&
   !choice.tournament &&
-  gameRules(choice.game).teams &&
+  rulesOf(choice).teams &&
   seatedPlayers(choice).length + Number(botSeat(choice)) === TEAM_SIZE;
 
 // What both teams score with three darts on average, where whoever has no average yet counts as
@@ -306,6 +317,9 @@ export function lobbyChange(choice, action, value, random = Math.random) {
   } else if (action === "mode") {
     // Tournament players need a name; a tournament of guests has no table.
     next.tournament = value === "tournament";
+    // Whoever comes back to the party finds it as it was.
+    next.series = value === "party" ? (choice.series ?? choice.party_kept ?? seriesChoice()) : null;
+    next.party_kept = choice.series ?? choice.party_kept;
     // A tournament plays straight or double in and out: master comes closest to double.
     for (const rule of ["in_mode", "out_mode"]) if (next.tournament && next[rule] === "master") next[rule] = "double";
     // The start scores, the darts and the nicknames stay with their players.
@@ -399,6 +413,8 @@ export function lobbyChange(choice, action, value, random = Math.random) {
     next.bot_mood = value;
   } else if (action === "toggle" && value === "own_starts") {
     Object.assign(next, toggledStarts(next));
+  } else if (action.startsWith("series-")) {
+    next.series = seriesChange(choice, action, value, { offered: choice.offered ?? [], bot: botSeat(choice), random });
   } else Object.assign(next, optionChange(next, action, value));
   next.drawn = LINEUP_DRAWS.includes(action) ? next.drawn + 1 : 0;
   // The arrows go along with the player whom they move.
@@ -501,7 +517,10 @@ export function rematchHtml(choice, ui, starting = false) {
 }
 
 // The seats of the players in a match: players beyond them sit out.
-export const seatsFor = (choice) => gameRules(choice.game).maxPlayers;
+export const seatsFor = (choice) => rulesOf(choice).maxPlayers;
+
+// The games of the party that the screen would start, and whether the bot plays along.
+export const partyOf = (choice) => ({ games: seriesGames(choice, choice.offered ?? [], botSeat(choice)), bot: botSeat(choice) });
 
 // A game to choose from, as a page of a skin gets it: how many can play it, with whom, and the
 // rules that it can be played by, as `choice` has them.
@@ -554,7 +573,7 @@ export function pageChoice({ game, players, legs, sets, teams, bot, botMood, sta
     ...{ game: String(game), players: names, starts: scores.slice(0, names.length), botStart: scores[names.length] },
     ...{ legs: within(legs, LOBBY_LIMITS.legs, 1), sets: within(sets, LOBBY_LIMITS.sets, 1), ...pageBot(bot) },
     ...(BOT_MOODS.includes(botMood) && { bot_mood: botMood }),
-    ...{ teams: teams === true, fair_start: false, tournament: false },
+    ...{ teams: teams === true, fair_start: false, tournament: false, series: null },
   };
 }
 
@@ -637,6 +656,7 @@ export function lobbyRulesHtml(game, ui) {
 function lobbyNowHtml(choice, ui, button, text) {
   const { now } = ui;
   if (!now) return "";
+  if (now.series) return seriesNowHtml(choice, ui, button, text);
   const chip = (action, { value, label }, question) =>
     button(
       action,
@@ -710,7 +730,7 @@ function lineupHtml(choice, ui, button, text) {
         `<p class="about">${[begins && `${begins}.`, ...even].filter(Boolean).join(" ")}</p></div>`
       : begins && `<div class="lobby-teams"><p class="against">${begins}</p></div>`) +
     `<div class="lineup">${draw("shuffle", "lobby_shuffle")}` +
-    (four && ui.teams && gameRules(choice.game).teams
+    (four && ui.teams && rulesOf(choice).teams
       ? button("toggle", "teams", text("lobby_teams"), ` class="draw" aria-pressed="${choice.teams}"`)
       : "") +
     (teams && names.some(Boolean) ? draw("partners", "lobby_partners") : "") +
@@ -730,7 +750,8 @@ function formatAbout({ legs, sets }) {
 // card draws those of its parts anew that a tap has changed.
 export function lobbyHtml(choice, ui) {
   const { t } = ui;
-  const rules = gameRules(choice.game);
+  const { series } = choice;
+  const rules = rulesOf(choice);
   const text = (key, values) => escapeHtml(values ? fill(t(key), values) : t(key));
   // Every button keeps the focus through the next render, for keyboards and screen readers.
   const button = (action, value, content, extra = "") =>
@@ -740,25 +761,27 @@ export function lobbyHtml(choice, ui) {
     `<div class="lobby-block ${kind}" data-part="${kind}"><div class="section-label">${text(label)}</div>${content}</div>`;
   const bot = botSeat(choice);
   // Nobody chosen is one player without a name, who may play the bot.
-  const match = choice.tournament || (!rules.drill && Math.max(choice.players.length, 1) + Number(bot) > 1);
-  const options = rulesToChoose(choice, rules, { match, bot, distance: ui.distance, bed: ui.bed, party: ui.party });
+  const match = !series && (choice.tournament || (!rules.drill && Math.max(choice.players.length, 1) + Number(bot) > 1));
+  const options = series ? [] : rulesToChoose(choice, rules, { match, bot, distance: ui.distance, bed: ui.bed, party: ui.party });
   const main = mainOptionsHtml(options, choice, { t, button });
   // A tournament plays X01 and Cricket, as far as the board offers them.
   const offered = choice.tournament ? ui.tournamentGames : ui.games;
-  const modes = ui.tournamentGames.length
-    ? `<div class="lobby-mode" data-part="mode" role="group" aria-label="${text("tournament_mode")}">${["match", "tournament"]
+  const offeredModes = ["match", ...(ui.party_games ? ["party"] : []), ...(ui.tournamentGames.length ? ["tournament"] : [])];
+  const chosen = series ? "party" : choice.tournament ? "tournament" : "match";
+  const modes = offeredModes.length > 1
+    ? `<div class="lobby-mode" data-part="mode" role="group" aria-label="${text("tournament_mode")}">${offeredModes
         .map((mode) =>
           button(
             "mode",
             mode,
             text(`tournament_mode_${mode}`),
-            ` class="mode" aria-pressed="${choice.tournament === (mode === "tournament")}"`
+            ` class="mode" aria-pressed="${chosen === mode}"`
           )
         )
         .join("")}</div>`
     : "";
   // How the chosen game is played shows right below its group, where the eyes are.
-  const games = offered
+  const games = series ? seriesPlanHtml(choice, { ...ui, text, button, bot, offered: choice.offered ?? [], die: dieHtml() }) : offered
     .map(
       ({ group, games: list }) =>
         `<div class="lobby-group ${group}" data-part="${group}"><div class="section-label">${text(`lobby_group_${group}`)}</div>` +
@@ -924,15 +947,17 @@ export function lobbyHtml(choice, ui) {
       "start",
       undefined,
       ui.confirm === "start"
-        ? text("confirm_tournament")
-        : choice.tournament
-          ? text("tournament_start")
-          : text("lobby_start", { game: ui.name(choice.game) }),
+        ? text(ui.partyRunning ? "confirm_series" : "confirm_tournament")
+        : series
+          ? text("series_start")
+          : choice.tournament
+            ? text("tournament_start")
+            : text("lobby_start", { game: ui.name(choice.game) }),
       ` class="start${ui.confirm === "start" ? " confirm" : ""}"${blocked ? " disabled" : ""}${ui.starting ? ' aria-busy="true"' : ""}`
     ) +
     `</div>`;
   return (
-    `<section class="lobby" aria-label="${text("lobby_label")}">${lobbyNowHtml(choice, ui, button, text)}` +
+    `<section class="lobby${series ? " festive" : ""}" aria-label="${text("lobby_label")}">${lobbyNowHtml(choice, ui, button, text)}` +
     `<div class="lobby-games">${modes}${games}</div>` +
     `<div class="lobby-setup">${block(
       "lobby_players",
@@ -983,6 +1008,7 @@ export const whoBegins = (choice, { t }) =>
 // Whether the start waits for players: a tournament needs the players of its format,
 // Killer two, of whom one may be the bot; nobody chosen is one player without a name.
 const lobbyBlocked = (choice) => {
+  if (choice.series) return seriesBlocked(choice, partyOf(choice).games) !== null;
   if (!choice.tournament) {
     return Math.max(choice.players.length, 1) + Number(botSeat(choice)) < gameRules(choice.game).minPlayers;
   }
@@ -1002,12 +1028,15 @@ function matchesText(choice, ui) {
 export function lobbyHints(choice, ui) {
   const { t } = ui;
   const hints = [];
-  const rules = gameRules(choice.game);
+  const rules = rulesOf(choice);
   // The seats of a match: players beyond them sit out, and so does the bot once they take all.
   const seats = rules.maxPlayers;
   const limit = playerLimit(choice);
   const rests = botRests(choice);
-  if (lobbyBlocked(choice)) {
+  if (choice.series && lobbyBlocked(choice)) {
+    const [key, { game, ...values }] = seriesBlocked(choice, partyOf(choice).games);
+    hints.push(fill(t(key), { ...values, ...(game && { game: ui.name(game) }) }));
+  } else if (lobbyBlocked(choice)) {
     const [min, max] = tournamentPlayers(choice.format);
     hints.push(choice.tournament ? fill(t("tournament_needs_players"), { min, max }) : t("needs_players"));
   }
@@ -1024,7 +1053,8 @@ export function lobbyHints(choice, ui) {
   if (rules.x01 && choice.fair_start && seatedPlayers(choice).some((name) => !averageOf(choice, name))) {
     hints.push(t("lobby_fair_unknown"));
   }
-  if (choice.tournament && ui.tournamentRunning) hints.push(t("lobby_tournament_running"));
+  if ((choice.tournament || choice.series) && ui.partyRunning) hints.push(t("lobby_series_running"));
+  else if ((choice.tournament || choice.series) && ui.tournamentRunning) hints.push(t("lobby_tournament_running"));
   else if (ui.now?.on) hints.push(t("lobby_replaces"));
   if (ui.detectionOff) hints.push(t("lobby_detection"));
   else if (ui.boardError) hints.push(t("lobby_board_error"));

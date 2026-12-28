@@ -668,7 +668,7 @@ def test_when_a_function_installs_the_clock_it_runs_is_found():
 # The steps that run the clock of their page through the timers of the cards instead
 # of waiting them out: the summary of a match in both, and the time before idle mode
 # on the tablet.
-CLOCKED_STEPS = {"tournament", "tablet_screen"}
+CLOCKED_STEPS = {"tournament", "party_night", "tablet_screen"}
 
 
 def test_the_browser_test_runs_the_clock_through_the_timers_of_the_cards():

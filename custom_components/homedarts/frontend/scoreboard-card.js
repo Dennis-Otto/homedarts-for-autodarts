@@ -85,6 +85,10 @@ import {
   tournamentStartData,
   tournamentView,
 } from "./tournament.js";
+import { SERIES_CSS } from "./series-style.js";
+import { SeriesNight } from "./series-night.js";
+import { SERIES_GAMES, SERIES_LISTS, seriesStartData } from "./series-plan.js";
+import { seriesNightHtml } from "./series-table.js";
 import { askBotName, botShown, lineupKey, rollDie, rolled } from "./bot-picker.js";
 import { optionSaid } from "./lobby-options.js";
 import { askBirthday } from "./birthday-field.js";
@@ -110,6 +114,7 @@ import {
   pageLineup,
   pageMatch,
   pageStart,
+  partyOf,
   playedStarts,
   seatsFor,
   startGameData,
@@ -125,7 +130,7 @@ import { holdScreen } from "./awake.js";
 import { wakeCaller } from "./caller-voice.js";
 import { CALLER_CSS, CardCaller } from "./card-caller.js";
 import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
-import { layered, screenChoices } from "./moods.js";
+import { isOff, layered, screenChoices } from "./moods.js";
 import { HOUSE_RULE_CSS, HouseRuleSign } from "./house-rules.js";
 import { BROADCAST_CSS, broadcastButton, broadcastIn, openBroadcast } from "./broadcast-button.js";
 import { SOUND_BUTTON_CSS, openSound, soundButton } from "./sound-button.js";
@@ -183,6 +188,8 @@ export const SURFACES = {
   }),
   // A tournament between its matches.
   tournament: ({ tournament }, ui) => tournamentHtml(tournament, ui),
+  // The party between its games, and its end.
+  series: ({ series }, ui) => seriesNightHtml(series, ui),
   // The match that ended, in numbers.
   summary: ({ view, summary }, ui) => scoreboardHtml({ ...view, summary }, ui),
   // The game being played or just over, with the buttons of a training plan.
@@ -274,7 +281,7 @@ const MENU_ROW = `
     .scoreboard > .with-menu .pill { flex-shrink: 1; min-width: 0; line-height: 1.2; }
 `;
 
-const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${HOUSE_RULE_CSS}${GAME_PICTURES_CSS}${SOUND_BUTTON_CSS}${BROADCAST_CSS}
+const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${HOUSE_RULE_CSS}${GAME_PICTURES_CSS}${SERIES_CSS}${SOUND_BUTTON_CSS}${BROADCAST_CSS}
   /* Big moments: a glow around the scoreboard and confetti from its middle, over everything
      and in nobody's way, gone after two seconds and a half. */
   .celebrate {
@@ -1874,6 +1881,7 @@ export function scoreboardCard(PadCard) {
 
     // What plays at the big moments besides the glow and the confetti, see showtime.js.
     _showtime = new Showtime(this);
+    _seriesNight = new SeriesNight(this);
 
     // What it says of the game, and whether it may, see card-caller.js.
     _caller = new CardCaller(this);
@@ -2040,6 +2048,7 @@ export function scoreboardCard(PadCard) {
       clearTimeout(this._waitsTimer);
       clearInterval(this._tournamentTick);
       this._tournamentTick = null;
+      this._seriesNight.leave();
       this._idleOff();
       this._stage();
       // The browser leaves full screen with a card that leaves the page, and tells the page.
@@ -2398,6 +2407,8 @@ export function scoreboardCard(PadCard) {
         if (target && !target.disabled) this._lobbyAction(target.dataset.lobby, target.dataset.value);
         const tournament = event.target.closest("[data-tournament]");
         if (tournament && !this.preview) this._tournamentAction(tournament.dataset.tournament);
+        const series = event.target.closest("[data-series]");
+        if (series && !this.preview) this._seriesNight.act(series.dataset.series);
         const plan = event.target.closest("[data-plan]");
         if (plan?.dataset.plan === "close") {
           if (!this.preview) closePlan(this._deviceId, plan.dataset.value);
@@ -2846,7 +2857,8 @@ export function scoreboardCard(PadCard) {
       }
       if (action === "start") {
         // A new tournament stops the one being played, which needs a second tap.
-        if (!choice.tournament || !this._tournamentRunning() || this._confirmed("start")) this._startGame(choice);
+        const ends = (choice.tournament || choice.series) && (this._tournamentRunning() || this._seriesNight.running);
+        if (!ends || this._confirmed("start")) this._startGame(choice);
       } else if (action === "who") {
         // From the start bar to the players, which a phone has below all the games.
         this._el.main.querySelector(".players-block").scrollIntoView({ block: "center" });
@@ -2869,8 +2881,10 @@ export function scoreboardCard(PadCard) {
       } else if (action === "join-name") {
         const name = this._el.main.querySelector(".lobby-late").value.trim();
         if (name) this._joinTournament(name);
+      } else if (action.startsWith("party-")) {
+        this._seriesNight.tap(action, value);
       } else if (action === "mode") {
-        const next = lobbyChange(choice, action, value);
+        const next = lobbyChange({ ...choice, offered: this._partyGames() }, action, value);
         const games = (next.tournament ? this._tournamentGames() : this._lobbyGames()).flatMap((group) => group.games);
         this._lobby = games.includes(next.game) ? next : lobbyChange(next, "game", games.includes("501") ? "501" : games[0]);
       } else if (action === "add-name") {
@@ -2887,13 +2901,15 @@ export function scoreboardCard(PadCard) {
       }
       this._update();
       // The arrows take the place of the handle that opens them, and the focus goes along with the
-      // player whom they move. At an end of the list, it is at the arrow that still leads somewhere.
-      const by = { handle: 0, up: -1, down: 1 }[action];
+      // player, or the game of a party, whom they move. At an end of the list, it is at the arrow that
+      // still leads somewhere.
+      const list = action.startsWith("series-") ? "series-" : "";
+      const by = { handle: 0, up: -1, down: 1 }[action.slice(list.length)];
       if (by === undefined) return;
       const place = Number(value) + by;
-      const last = this._lobby.players.length - 1;
+      const last = (list ? this._lobby.series.games : this._lobby.players).length - 1;
       const arrow = place <= 0 ? "down" : by <= 0 || place >= last ? "up" : "down";
-      this._lobbyFocus(`${arrow}:${place}`);
+      this._lobbyFocus(`${list}${arrow}:${place}`);
     }
 
     // A keyboard goes along with the new game screen: into it when it opens, or to the button of
@@ -2920,6 +2936,7 @@ export function scoreboardCard(PadCard) {
         return `${this._atSeat(index)} ${playedStarts(choice)[index] || choice.game}`;
       }
       const t = (key) => this._t(key);
+      if (SERIES_LISTS.includes(action)) return choice.series.games.map(({ game }) => this._gameName(game)).join(", ");
       if (LINEUP_DRAWS.includes(action)) return [teamsText(choice, { t }), whoBegins(choice, { t })].filter(Boolean).join(". ");
       return action === "bot" && choice.bot ? botShown(choice, t) : optionSaid(choice, action, t);
     }
@@ -2940,7 +2957,7 @@ export function scoreboardCard(PadCard) {
       clearTimeout(this._lobbyTimer);
       const games = this._lobbyGames().flatMap((group) => group.games);
       // Between the matches of a tournament, its table or bracket shows instead.
-      if (this.preview || !games.length || this._lobby || (auto && this._tournamentOwned)) return;
+      if (this.preview || !games.length || this._lobby || (auto && this._seriesOwned)) return;
       // Nor does it come up by itself below a page of a skin that somebody has open.
       if (auto && this._look?.pages?.open) return;
       // The screen that opens by itself also waits the idle time before idle mode takes over.
@@ -2963,7 +2980,10 @@ export function scoreboardCard(PadCard) {
       const options = { entry: this._entry(), ...this._boardRules() };
       this._starting = true;
       try {
-        if (choice.tournament) await this._startTournament(tournamentStartData(choice, options));
+        if (choice.series) {
+          const { games: list, bot } = partyOf(choice);
+          await this._startInstead("start_party", seriesStartData(choice, list, bot, options));
+        } else if (choice.tournament) await this._startInstead("start_tournament", tournamentStartData(choice, options));
         else await this._action("start_game", startGameData(choice, options));
         await this._bringDarts(choice);
         this._lobby = null;
@@ -3043,17 +3063,40 @@ export function scoreboardCard(PadCard) {
       return !this._lobbyError;
     }
 
-    // The integration checks a new lineup before it says that a tournament is being played:
-    // only a tournament that would start stops the one being played, after the second tap,
+    // The integration checks a new lineup before it says that a tournament or a party is being
+    // played: only one that would start stops the one being played, after the second tap,
     // and it starts once the stop succeeded.
-    async _startTournament(data) {
+    async _startInstead(service, data) {
       try {
-        await this._action("start_tournament", data);
+        await this._action(service, data);
       } catch (failure) {
-        if (failure?.translation_key !== "tournament_running" || !this._tournamentRunning()) throw failure;
-        await this._action("stop_tournament", this._entryData());
-        await this._action("start_tournament", data);
+        const stop = {
+          ...(this._tournamentRunning() && { tournament_running: "stop_tournament" }),
+          ...(this._seriesNight.running && { party_running: "stop_party" }),
+        }[failure?.translation_key];
+        if (!stop) throw failure;
+        await this._action(stop, this._entryData());
+        await this._action(service, data);
       }
+    }
+
+    // The games that a party can have: all that the screen offers but the training.
+    _partyGames() {
+      return this._lobbyGames().filter(({ group }) => ["x01", "cricket", "party"].includes(group)).flatMap(({ games }) => games);
+    }
+
+    // Whether there can be one: the integration knows of it, and the games are enough for it.
+    get _hasParty() {
+      return Boolean(this._ids.series) && this._partyGames().length >= SERIES_GAMES[0];
+    }
+
+    // The new game screen with another party of these people.
+    _partyAgain(players) {
+      const offered = this._partyGames();
+      const [first, ...rest] = players;
+      const next = [...rest, first].filter((name) => name !== undefined);
+      this._lobby = { ...lobbyChange({ ...this._lobby, offered }, "mode", "party"), players: next, starts: next.map(() => 0), darts: [], nicks: [] };
+      this._update();
     }
 
     // An action of the integration whose failure the card shows itself, without the toast
@@ -3225,10 +3268,20 @@ export function scoreboardCard(PadCard) {
       this._update();
     }
 
+    // Whether a party would put everybody in its mood: not where nobody wants surprises, and not on
+    // an evening that has another mood. The integration knows the rest.
+    _partyMood() {
+      return !isOff(this._dashboard?.tricks ?? this._config.tricks) && !this._household?.mood;
+    }
+
     // The game on the board as the new game screen shows it above the next one: its title,
     // who may leave it, and who may join its tournament; null without a game. A game that is
     // over stays on the board until the next one, and can only be put away.
     _now(view, title, meta, links) {
+      if (this._seriesNight.running) {
+        const there = this._seriesNight.view.table.map(({ name }) => name ?? "");
+        return this._seriesNight.now(lobbySuggestions(this._state("profiles"), this._board().names, links, there), this._partyGames());
+      }
       const tournament = this._tournamentRunning() ? tournamentView(this._state("tournament")) : null;
       const choices = (names) => names.map((name) => ({ value: name, label: name }));
       if (!tournament) {
@@ -3289,12 +3342,18 @@ export function scoreboardCard(PadCard) {
     }
 
     _withdraw(player) {
-      const said = this._tournamentRunning() ? "tournament_has_left" : "match_has_left";
+      const said = this._seriesNight.running ? "series_has_left" : this._tournamentRunning() ? "tournament_has_left" : "match_has_left";
       return this._changePlayers("withdraw_player", player, said);
     }
 
     _joinTournament(player) {
+      if (this._seriesNight.running) return this._changePlayers("join_party", player, "series_has_joined");
       return this._changePlayers("join_tournament", player, "tournament_has_joined");
+    }
+
+    // Whether the game on the board goes on by itself: one of a tournament or of a party.
+    get _seriesOwned() {
+      return this._tournamentOwned || this._seriesNight.owned;
     }
 
     _tournamentRunning() {
@@ -3537,10 +3596,14 @@ export function scoreboardCard(PadCard) {
         };
         return { surface: "tournament", data: { tournament: tournament.tournament }, ui: between };
       }
-      const { label } = tournament;
+      const { party } = tournament;
+      if (party.shown && !example && (!overlay || overlay.layout === "full")) {
+        return this._seriesNight.surface(party.view, { ...ui, ownPicture: gamePicture });
+      }
+      const label = tournament.label || party.label;
       // A game that is over offers itself once more, with one tap; the matches of a
       // tournament and the steps of a training plan follow each other by themselves.
-      const over = !overlay && !this._tournamentOwned && !view.plan && gameState(view) === "over";
+      const over = !overlay && !this._seriesOwned && !view.plan && gameState(view) === "over";
       const again = over && games.length ? this._rematch() : null;
       if (summary) return { surface: "summary", data: { view, summary, label, again }, ui };
       if (view.mode !== "idle") {
@@ -3568,6 +3631,10 @@ export function scoreboardCard(PadCard) {
           games,
           tournamentGames: this._tournamentGames(),
           tournamentRunning: this._tournamentRunning(),
+          partyRunning: this._seriesNight.running,
+          party_games: this._hasParty,
+          now_at: Date.now(),
+          mood: this._partyMood(),
           now: this._now(view, title, meta, ui.links),
           name: (game) => this._gameName(game),
           picture: (game) => this._look?.pictureHtml(game) ?? gamePicture(game),
@@ -3640,9 +3707,10 @@ export function scoreboardCard(PadCard) {
         this._look?.end();
         // Most taps on the new game screen change one or two of its parts, and the others keep
         // their pictures, which may move.
-        if (surface === "lobby") this._setParts(el.main, main);
+        const parts = surface === "lobby" || surface === "series";
+        if (parts) this._setParts(el.main, main);
         else this._setHtml(el.main, main + taps);
-        if (surface === "lobby") drawPictures(el.main);
+        if (parts) drawPictures(el.main);
       }
       return null;
     }
@@ -3689,7 +3757,7 @@ export function scoreboardCard(PadCard) {
       const visit = this._state("visit");
       const view = gameView((name) => this._state(name));
       const summary = this._matchSummary(view);
-      const tournament = this._tournamentState(view);
+      const tournament = { ...this._tournamentState(view), party: this._seriesNight.follow(gameState(view)) };
       // The caller speaks of the party as it is now.
       this._showtime.party.follow();
       this._announce(visit, view, tournament.tournament);
@@ -3740,6 +3808,7 @@ export function scoreboardCard(PadCard) {
         clearInterval(this._tournamentTick);
         this._tournamentTick = counting ? setInterval(() => this._came(), 1000) : null;
       }
+      this._seriesNight.tick(el.main, surface === "series");
       // The new game screen, the idle panels, the match summary and the tournament need the room of the
       // visit; an overlay between games shows none. What a training plan brought leaves the keypad
       // where it is, whose next dart takes its place.
@@ -3756,7 +3825,7 @@ export function scoreboardCard(PadCard) {
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : "");
       if (el.visit) this._showVisit(view, visit, darts, away);
       el.board.classList.toggle("by-night", this._night);
-      if (this._look) this._look.draw(middle && { ...middle, pad }, { data: { view, label: tournament.label }, ui, pad });
+      if (this._look) this._look.draw(middle && { ...middle, pad }, { data: { view, label: tournament.label || tournament.party.label }, ui, pad });
       else this._showTurn(Boolean(pad));
       this._showtime.hum(this._news);
       this._showtime.show?.party.draw();

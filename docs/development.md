@@ -40,6 +40,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `styles.js` | The [building blocks](#ui-building-blocks): shared styles and icons |
 | `training.js`, `form.js`, `games.js` | What the entities tell of the training, of the form of a player and of the game being played |
 | `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, the keypad, the idle mode |
+| `series-plan.js`, `series-table.js`, `series-style.js`, `series-fit.js`, `series-night.js` | A [party](games.md#party): what the new game screen offers, the table and the end, how they look, room for the names, and when a scoreboard shows what |
 | `lobby-options.js`, `lineup.js` | The rules that each game can be played by, one entry each, for the new game screen and a page of a skin; who plays with whom: the order, other partners and even teams |
 | `caller.js`, `aim-map.js` | What the caller says, in words or in the sounds of a voice pack, and where a player scores the most per dart |
 | `card-caller.js`, `caller-queue.js`, `caller-voice.js` | The caller of a scoreboard with its button and hints, whose turn it is among the calls, how they sound, and the crowd after a 180 |
@@ -76,6 +77,8 @@ One surface at a time shows between the header and the darts of the scoreboard: 
 `gameView()` in `games.js` says everything about the game on the board: its mode, such as `x01` or `party`, and one part with every field of that game. It reads the two sensors of the practice game alone. Whatever draws a game takes it from there and never from the entity of a setting, which can already be that of the next leg.
 
 `tests/frontend/game-view.mjs` lists every field with its type, what it means and the games that have it, in a form that a table or a file of types can be made of. `tests/frontend/game-view.test.mjs` holds the list against `tests/fixtures/game_states.json`, the states that the integration has of every game at the moments that differ, such as a bust, a won leg or an extra round. So a field that goes, comes or changes what it means fails a test, whichever side changes it: a new field gets its line in the list, and a new game its moments in `tests/test_game_states.py`. After a change on purpose, `GAME_STATES=write pytest tests/test_game_states.py` writes the states anew; look at their difference before you commit it.
+
+A party has the same: `tests/fixtures/parties.json` holds the mixtures that the integration gives a party of every size, the seconds that it reckons for a game, and what the sensor *Party* says from the first game to a shared first place. The new game screen shows both before the start, so `series-plan.js` works them out as well, and `tests/frontend/series-plan.test.mjs` holds it against them. `PARTY_STATES=write pytest tests/test_party_states.py` writes them anew.
 
 ### How a big moment reaches the scoreboard
 
@@ -673,7 +676,7 @@ Without `DEMO_TIME`, as in `demo.sh` for a preview or in `browser.sh`, the demo 
 
 ### Groups side by side
 
-The tool renders its images in four fixed groups (`GROUPS` in `screenshots.py`), and every group starts from a fresh demo: the cards with the first games; more games with the bracket of a tournament, and the quick start; the players with the matches they play themselves, and the dartboard without Autodarts; the corrections of a dart and a match against the bot, the formats, the big tournaments and the calendar. The sections of a group run in their order, and a later one sees what an earlier one played: the darts of the bot in the formats go on from its first match in the corrections. A group never sees what another one played, so it renders the same images on its own as after the others, and the groups can render side by side, each on a runner of its own:
+The tool renders its images in four fixed groups (`GROUPS` in `screenshots.py`), and every group starts from a fresh demo: the cards with the first games; more games with the bracket of a tournament, and the quick start; the players with the matches they play themselves, and the dartboard without Autodarts; the corrections of a dart and a match against the bot, the formats, the big tournaments, a party and the calendar. The sections of a group run in their order, and a later one sees what an earlier one played: the darts of the bot in the formats go on from its first match in the corrections. A group never sees what another one played, so it renders the same images on its own as after the others, and the groups can render side by side, each on a runner of its own:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/en/screenshot-groups-dark.png">

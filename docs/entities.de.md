@@ -760,10 +760,11 @@ Eine [Party](games.de.md#party) sind mehrere kurze Spiele, die alle zusammen spi
 
 *Party* hat diese Attribute, die der Recorder nicht aufzeichnet:
 
-- **Die Spiele:** `games`, jedes mit `game`, `out_mode`, `state` (`next`, `playing`, `played` oder `skipped`) und `double`; `number` und `of`, das wievielte davon am Board oder das nächste ist; `game`, `shootout` (`true` beim Stechen um den ersten Platz) und `begins`, wer darin zuerst wirft.
+- **Die Spiele:** `games`, jedes mit `game`, `out_mode`, `state` (`next`, `playing`, `played` oder `skipped`) und `double`; `number` und `of`, das wievielte davon am Board oder das nächste ist; `game`, `out_mode` (wie der letzte Dart bei X01 und Gotcha treffen muss: `straight`, `double` oder `master`), `shootout` (`true` beim Stechen um den ersten Platz) und `begins`, wer darin zuerst wirft.
 - **Die Tabelle:** `table`, alle in der Reihenfolge ihrer Plätze, mit `name`, oder `guest`, der Nummer von jemandem ohne Namen, `bot`, `place`, `points`, `wins`, `start` (die Punkte, mit denen jemand begonnen hat, der später kam), `since` (sein erstes Spiel), `gone` und `games`, dem `place` und den `points` jedes Spiels.
 - **Die Zeit:** `pause`, `double_last`, `next_at`, wann das nächste Spiel von selbst startet, und `ends_at`, das erwartete Ende nach dem Tempo der Spiele bis jetzt.
 - **Das Ende:** `winner` und `podium`, die Namen der ersten drei.
+- **Das Board:** `on_board`, `true`, solange das Match am Board ein Spiel der Party ist, auch das zuletzt beendete, und `false`, sobald jemand ein anderes Spiel begonnen hat.
 - `id`, die bei jeder Party eine andere ist.
 
 ## Steuerung

@@ -271,7 +271,7 @@ export function drillBeds(drill) {
 }
 
 export const CRICKET_NUMBERS = [20, 19, 18, 17, 16, 15, 25];
-const CRICKET_GAMES = ["cricket", "cut_throat", "tactics", "wild_mouse", "random_cricket", "hidden_cricket"];
+export const CRICKET_GAMES = ["cricket", "cut_throat", "tactics", "wild_mouse", "random_cricket", "hidden_cricket"];
 // What Wild Mouse closes besides the numbers, in the order of its rows.
 export const WILD_TARGETS = ["doubles", "triples", "bed"];
 // No mark, one, two, and a closed number, as on a Cricket chalkboard.

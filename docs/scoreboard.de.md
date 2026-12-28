@@ -10,7 +10,7 @@ Ein Tablet oder Fernseher neben dem Board macht deinen Dartraum zur Bühne: der 
 
 <img src="images/de/scoreboard.webp" alt="Animation: die Anzeigetafel in einem 501-Match; nach jeder Aufnahme wechselt der Wurf zwischen Alex und Sam, und Alex checkt 141 mit T20 T19 D12 zum Sieg" width="760">
 
-**Auf dieser Seite:** [Was du brauchst](#was-du-brauchst) · [Den Bildschirm einrichten](#den-bildschirm-einrichten) · [Das Menü oben](#das-menü-oben) · [Vollbild](#vollbild) · [Auf dem Fernseher mit Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) · [Quer, hochkant und Fernseher](#quer-hochkant-und-fernseher) · [Das nächste Spiel wählen](#das-nächste-spiel-wählen) · [Während des Spiels](#während-des-spiels) · [Darts korrigieren und eingeben](#darts-korrigieren-und-eingeben) · [Turniere](#turniere) · [Ton und Show](#ton-und-show) · [Der Caller](#der-caller) · [Zwischen den Spielen: Ruhemodus](#zwischen-den-spielen-ruhemodus) · [Nach einem Update](#nach-einem-update) · [Stream-Overlay](#stream-overlay) · [Tipps](#tipps) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt)
+**Auf dieser Seite:** [Was du brauchst](#was-du-brauchst) · [Den Bildschirm einrichten](#den-bildschirm-einrichten) · [Das Menü oben](#das-menü-oben) · [Vollbild](#vollbild) · [Auf dem Fernseher mit Home Assistant Cast](#auf-dem-fernseher-mit-home-assistant-cast) · [Quer, hochkant und Fernseher](#quer-hochkant-und-fernseher) · [Das nächste Spiel wählen](#das-nächste-spiel-wählen) · [Während des Spiels](#während-des-spiels) · [Darts korrigieren und eingeben](#darts-korrigieren-und-eingeben) · [Turniere](#turniere) · [Eine Party](#eine-party) · [Ton und Show](#ton-und-show) · [Der Caller](#der-caller) · [Zwischen den Spielen: Ruhemodus](#zwischen-den-spielen-ruhemodus) · [Nach einem Update](#nach-einem-update) · [Stream-Overlay](#stream-overlay) · [Tipps](#tipps) · [Wenn etwas nicht passt](#wenn-etwas-nicht-passt)
 
 ## Was du brauchst
 
@@ -238,6 +238,24 @@ Zwischen zwei Matches wartet das nächste Match mit seinem Countdown über der T
 <img src="images/de/tournament-table.png" alt="Das Turnier jeder gegen jeden mit vier Spielern auf der Anzeigetafel zwischen zwei Matches: als Nächstes Lea gegen Sam mit Countdown und die Tabelle mit Alex vorn mit 4 Punkten" width="760">
 
 Die Tabelle ordnet nach Punkten, zwei für einen Sieg und einen für ein [Unentschieden](games.de.md#best-of-und-unentschieden), wenn das Turnier keine anderen vorgibt, dann nach der Entscheidung bei Gleichstand aus den [Turnierregeln](games.de.md#turnierregeln). Im Turnierbaum gleitet, wer weiterkommt, in die nächste Runde. [Alle Details](cards.de.md#turniere).
+
+## Eine Party
+
+Für eine gemischte Runde spielt eine [Party](games.de.md#party) mehrere kurze Spiele hintereinander, und bei jedem sind alle dabei:
+
+1. **Hier starten:** Tippe auf **Neues Spiel**, dann auf **Party**. Wähle die Spieler, zwei bis acht, und eines der drei Plakate: eine kurze, mittlere oder lange Party, mit ihren Spielen und wie lange sie etwa dauert. Der Würfel würfelt eine andere Mischung, *Spiele ändern* macht eure eigene daraus, und unter *Details* stehen die doppelten Punkte des letzten Spiels, die Stimmung *Party*, ein fairer Start und die Pause. Tippe dann auf **Party starten**.
+2. **Während eines Spiels** sagt die Titelzeile, das wievielte es ist und wer führt, etwa *Party · Spiel 2 von 4 · Sam führt*.
+3. **Nach einem Spiel** bleibt das Ergebnis acht Sekunden stehen. Dann zeigt die Tabelle, was das Spiel jedem gebracht hat und wer aufgestiegen ist, und daneben das nächste Spiel mit Bild, seiner Regel in einem Satz und wer anfängt. **Los geht’s** startet es sofort, *Warten* hält den Countdown an, und sonst beginnt es von selbst, sobald das Board leer ist.
+4. **Ein falscher letzter Dart:** **Ergebnis zurücknehmen** nimmt die Aufnahme zurück, die das Spiel entschieden hat, nach einem zweiten Tipp.
+5. **Jemand kommt dazu oder geht nach Hause, oder ein Spiel passt euch nicht:** Öffne **Neues Spiel**. Über dem nächsten Spiel stehen *Jemand geht*, *Jemand kommt dazu*, *Nächste Spiele* und *Spiel auslassen*.
+6. **Am Ende** gehen drei Vorhänge nacheinander auf: dritter, zweiter, erster Platz. Ein Tipp öffnet alle. Dann bleibt die Endtabelle stehen, bis das nächste Spiel startet, auch auf einem Bildschirm, der erst später angeht, und ✕ schließt sie auf diesem Bildschirm. **Noch eine Party** öffnet die Spielauswahl mit denselben Leuten.
+7. **Früher aufhören:** *Party beenden* in der Spielauswahl beendet sie nach einem zweiten Tipp: *Mit Siegerehrung* gewinnt, wer bis dahin die meisten Punkte hat; bei *Einfach aufhören* gibt es keinen Sieger.
+
+<img src="images/de/party-lobby.png" alt="Die Spielauswahl einer Party: drei Plakate für eine kurze, mittlere und lange Party mit den Bildern und Namen ihrer Spiele und ihrer Dauer, das mittlere gewählt, darunter vier Spieler mit ihren Bildern und die Taste Party starten" width="760">
+
+<img src="images/de/party-end.png" alt="Das Ende einer Party auf der Anzeigetafel: Alex mit einer Krone auf der höchsten Stufe, Kim und Sam neben ihm mit ihren Punkten, und daneben die Tabelle aller vier Spieler mit dem, was ihnen jedes Spiel gebracht hat" width="760">
+
+Ein Name geht immer vor den Punkten der einzelnen Spiele: Hat die Tabelle nicht für beides Platz, stehen die Punkte unter den Namen. Mit einem [Skin](skins.de.md) sehen die Spiele aus wie der Skin, und die Tabelle und das Ende sind die der Karte in seinen Farben.
 
 ## Ton und Show
 

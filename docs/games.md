@@ -372,7 +372,7 @@ data:
 
 A tournament finds the best player at one game, two at a time. A party is for a mixed group: several short games one after the other, such as Count-Up, Shanghai and Killer, and everybody is back in for the next one. Each game brings points for the places, the next one starts by itself, and whoever has the most points in the end has won. Two to eight can play, also guests without a name, and the bot if you like.
 
-For now, an action starts it, from an automation, a script or **Settings → Tools → Actions**:
+Start it on the scoreboard: tap **New game**, then **Party**, choose who plays and how long the party is, and tap **Start the party**. [The party on the scoreboard](scoreboard.md#a-party) shows what comes then. From an automation or a script, an action does the same:
 
 ```yaml
 action: homedarts.start_party
@@ -380,6 +380,8 @@ data:
   players: [Alex, Sam, Kim]
   length: medium
 ```
+
+<img src="images/en/party-table.webp" alt="Animation: after a game of a party the scoreboard shows what it brought everybody, the rows of the table change places, and beside it stand the next game with its picture and its rule, who starts and a countdown" width="760">
 
 The [entity reference](entities.md#start-a-party-homedartsstart_party) has every option, and the sensor [*Party*](entities.md#party) the games, the points and the time of the next game.
 
@@ -404,12 +406,14 @@ The [entity reference](entities.md#start-a-party-homedartsstart_party) has every
 
 ### During a party
 
-- **Between two games** there is a pause of 30 seconds, or as long as you set it. Darts in it count for nothing. The next game starts once the board is clear; with a pause of 0, somebody starts it with [`homedarts.next_party_game`](entities.md#the-next-game-of-a-party-homedartsnext_party_game).
+- **Between two games** there is a pause of 30 seconds, or as long as you set it. Darts in it count for nothing. The next game starts once the board is clear; with the pause *On a tap* (`0`), somebody starts it with **Let’s go** or [`homedarts.next_party_game`](entities.md#the-next-game-of-a-party-homedartsnext_party_game).
 - **A wrong result:** *Undo* takes the visit that decided a game back until the first dart of the next one, also after the last game.
 - **Somebody comes late:** they join from the next game on, with the points of whoever is last then. A game to come that has too few seats gives way to a party game.
 - **Somebody goes home:** they keep their points and their place in the table, and the others play on. A game of X01 or Cricket between two is left out then. Whoever comes back plays on with their own points. Once only one player is left, the party ends, with its ceremony.
 - **A game you don't like** can be left out; it brings nobody points. The games to come can be changed as well.
 - **Another game in between** is none of the party, which waits until somebody goes on with it.
+- **An early end:** you can end a party at any time, with a ceremony for whoever has the most points until then, or without a winner.
+- **After the end,** every scoreboard shows the final table until the next game starts, also one that is switched on later.
 - **The mood *Party*** goes on with the party and off with it, with more [party fun](tricks.md). It stays off where you leave it out, where somebody has chosen another mood, for children, and where there are no surprises.
 - **Restarts:** the party, its points and its pause survive a restart of Home Assistant. If nobody has thrown for six hours, it ends without a winner.
 - **One board:** a party is on one board, and a board plays either a party or a tournament.

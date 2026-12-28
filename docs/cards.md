@@ -263,6 +263,7 @@ show_system: false
 - **Winner:** a banner names the winner of the match with the result, for example *Alex wins the match 3 : 2!*, until the next dart. The result counts legs, or sets in a match of sets; a match of one leg has none.
 - **Match summary:** when an X01 or Cricket match ends, the [match summary](#match-summary) takes the place of the players.
 - **Tournaments:** the round of the match, and between the matches the table or the bracket; see [tournaments](#tournaments).
+- **A party:** which of its games is played and who leads, between two games the table with the next one, and at the end the first three behind their curtains; see [a party](scoreboard.md#a-party).
 - **Pictures:** players [linked to a person](entities.md#link-a-player-to-a-person-homedartslink_player) show the person's picture next to their name.
 - **Visit:** the three darts of the current visit along the bottom, and beside them what the visit is worth in the game: points in X01, *6 marks* in Cricket, *1 stroke* in Golf, *2 runs* in Baseball, *1 life* in Killer. [What the visit says in each game](#what-the-visit-is-worth). While the board is empty, and between games where the big number is the visit, that tile shows the last visit instead, which two taps take back. A tap on a dart corrects it; see [correcting and entering darts](#correcting-and-entering-darts). Nothing on the card changes its height during a game: the lines for a route, a note and the details keep their room while empty, and a narrow tile keeps two lines for a long route from the start.
 - **Caller:** with `caller: true`, as a dashboard that you add has it from the start, the screen at the board calls the game itself in the language of Home Assistant: English, German, Dutch, French or Spanish (other languages hear English). It calls only what counts:
@@ -296,9 +297,11 @@ Choose the next game at the board, without a phone: tap **New game** below the s
 
 <img src="images/en/lobby.webp" alt="Animation: on the tablet, New game opens the screen, Cricket is chosen, Sam joins Alex, the legs to win a set go up to three and the game starts on the scoreboard" width="760">
 
-- **On the board now:** while a game or a tournament runs, the top of the screen says what is played, with what else can happen to it:
+- **Match, party or tournament:** the switch at the top. A [party](scoreboard.md#a-party) has three bills to choose from in place of the games, and a [tournament](#tournaments) its format. *Party* is there once `lobby_games` leaves at least three games for it.
+- **On the board now:** while a game, a party or a tournament runs, the top of the screen says what is played, with what else can happen to it:
     - **A player has to go home** takes a player out with a second tap: in a [match of three or more players](games.md#a-player-leaves) the others play on from where they are, and in a tournament the opponents get the matches still to come.
     - **A player comes late** brings somebody into the tournament, and **A player comes back** whoever left a tournament by mistake. [The rules](games.md#a-player-comes-late-or-comes-back).
+    - **A party** has *Games to come*, *Somebody leaves*, *Somebody joins*, *Leave this game out* and *End the party*.
     - **End game** or **Stop tournament** ends it, with a second tap.
 - **Game:** every game of *Practice game*, grouped into X01, Cricket, party games and training games. `lobby_games` limits the choice.
 - **Players:** up to four, in a party game up to eight, in throwing order.

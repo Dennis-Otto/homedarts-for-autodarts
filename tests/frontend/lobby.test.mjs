@@ -200,6 +200,7 @@ test("the choice starts from what the board has set, with every name once", () =
     by_hand: null,
     last_round: false,
     bot_mood: "even",
+    series: null,
     tournament: false,
     format: "round_robin",
     third_place: false,

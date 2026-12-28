@@ -1168,7 +1168,8 @@ class AutodartsParty(AutodartsStoredEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return self.coordinator.games.series.snapshot()
+        games = self.coordinator.games
+        return games.series.snapshot(games.practice)
 
 
 class AutodartsCorrectionRate(AutodartsLocalEntity, SensorEntity):

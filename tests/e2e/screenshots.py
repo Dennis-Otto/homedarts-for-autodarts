@@ -1910,6 +1910,93 @@ def tournament_lobby(page: Page) -> None:
     board.close()
 
 
+def party_lobby(page: Page) -> None:
+    """The new game screen of a party: its three bills and four players."""
+    pull_darts()
+    game(page, "off")
+    board = tablet(page)
+    wait_card(board, "!!r.querySelector('.lobby-cta')", SCOREBOARD, 60000)
+    card = board.locator(SCOREBOARD)
+    card.locator(".lobby-cta").click()
+    wait_card(board, "!!r.querySelector('.lobby-mode')", SCOREBOARD)
+    card.locator("[data-lobby='mode'][data-value='party']").click()
+    for name in ("Alex", "Sam", "Kim", "Lea"):
+        suggestion = card.locator(".suggestion", has_text=name)
+        if suggestion.count():
+            suggestion.first.click()
+        elif not card.locator(".lobby-player .who", has_text=name).count():
+            card.locator(".lobby-name").fill(name)
+            card.locator("[data-lobby='add-name']").click()
+    expect(card.locator(".lobby-player")).to_have_count(4)
+    ready(board)
+    card_shot(board, "party-lobby", tag=SCOREBOARD)
+    board.close()
+
+
+def party_evening(page: Page) -> None:
+    """A party of three games: the table that moves after the second one beside the last
+    game, and the first three on their steps in the end."""
+    pull_darts()
+    game(page, "off")
+    page.evaluate(
+        CALL_ACTION,
+        [
+            "start_party",
+            {
+                "players": ["Alex", "Sam", "Kim", "Lea"],
+                "games": ["101", {"game": "301", "out_mode": "straight"}, "shanghai"],
+                # Without a countdown, whose seconds would be others in every picture.
+                "pause": 0,
+                "mood": False,
+            },
+        ],
+    )
+    # Lea checks out, ahead of Alex, Sam and Kim.
+    for darts in (["S20"] * 3, ["S20", "S20", "S1"], ["S20", "S1", "S1"]):
+        visit(page, darts)
+    visit(page, ["T20", "S1", "D20"])
+    page.evaluate(CALL_ACTION, ["next_party_game", {}])
+    board = tablet(page, "homedarts-demo/tournament")
+    wait_card(board, "r.querySelectorAll('.player').length === 4", SCOREBOARD, 60000)
+    ready(board)
+    # Kim, who was last, wins 301 in her second visit, and Alex takes the lead.
+    for darts in (
+        ["S20"] * 3,
+        ["T20"] * 3,
+        ["S20", "S20", "S1"],
+        ["T20", "T20", "S20"],
+        ["S20"] * 3,
+        ["T20", "T20", "S1"],
+    ):
+        visit(page, darts)
+    recorder = Recorder(board, SCOREBOARD)
+    recorder.shot(1600)
+    # The table comes once the result has shown for eight seconds.
+    wait_card(board, "!!r.querySelector('.series-night')", SCOREBOARD)
+    # What the game brought flies in, and then the rows change their places.
+    for time in (*range(0, 4400, 200), 5000):
+        seek_scoreboard(board, time)
+        recorder.shot(200 if time < 5000 else 3600)
+    recorder.save("party-table")
+    # Three beds of the 1 in one visit win Shanghai, and with it the party.
+    page.evaluate(CALL_ACTION, ["next_party_game", {}])
+    for darts in (["S1", "D1", "S20"], ["S1", "S20", "S20"], ["S1", "D1", "T1"]):
+        visit(page, darts)
+    wait_card(board, "!!r.querySelector('.sn-step.first')", SCOREBOARD)
+    board.locator(f"{SCOREBOARD} .series-night[data-series='open']").click()
+    # A screen that opens now has the table at once, without the paper that falls.
+    board.close()
+    board = tablet(page, "homedarts-demo/tournament")
+    wait_card(board, "!!r.querySelector('.sn-step.first')", SCOREBOARD, 60000)
+    ready(board)
+    page_shot(board, "party-end")
+    board.close()
+    players(page, 1)
+    # The next game ends the table of the party, for the pictures that follow.
+    game(page, "501")
+    game(page, "off")
+
+
 def lobby_screen(page: Page) -> None:
     """The new game screen: two players at home, Sam from 301, three legs to win a set."""
     pull_darts()
@@ -5172,6 +5259,24 @@ def tournaments(browser: Browser) -> None:
     context.close()
 
 
+def party(browser: Browser) -> None:
+    """A party of several short games, from the new game screen to its winner."""
+    context = new_context(
+        browser,
+        # The table waits until the result of a game has shown.
+        flowing=True,
+        viewport={"width": 1280, "height": 1000},
+        device_scale_factor=2,
+        locale=LOCALE,
+        color_scheme="dark",
+    )
+    page = context.new_page()
+    open_dashboard(page, "board")
+    party_lobby(page)
+    party_evening(page)
+    context.close()
+
+
 def calendar(browser: Browser) -> None:
     """The training calendar and the weekly report. Each opens a page in the demo's
     time zone; the report comes last, because it starts a new week."""
@@ -5565,6 +5670,7 @@ SECTIONS: dict[str, Callable[[Browser], None]] = {
     "people": people,
     "playground": playground,
     "tournaments": tournaments,
+    "party": party,
     "calendar": calendar,
     "manual": manual,
 }
@@ -5585,7 +5691,7 @@ GROUPS = (
     ("people", "playground", "manual"),
     # The bot plays its first match in the corrections, as it did before the groups.
     # The big tournaments before the calendar's weekly report, which starts a new week.
-    ("corrections", "formats", "tournaments", "calendar"),
+    ("corrections", "formats", "tournaments", "party", "calendar"),
 )
 # The seconds of each section on a runner of GitHub, the mean of both languages in
 # the visual check of 1 November 2026 (run 41288192544). No group may take more than
@@ -5608,6 +5714,8 @@ SECONDS = {
     "corrections": 53.0,
     "formats": 122.0,
     "tournaments": 109.0,
+    # Came later: about as long as here on a slower machine.
+    "party": 110.0,
     "calendar": 9.0,
     "manual": 46.0,
 }

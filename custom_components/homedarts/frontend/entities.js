@@ -349,6 +349,8 @@ export const SCOREBOARD_KEYS = {
   tournamentLossPoints: "number.tournament_loss_points",
   tournamentNext: "button.tournament_next_match",
   tournamentStop: "button.tournament_stop",
+  // The party of several short games.
+  series: "sensor.party",
 };
 
 // Per-camera entities carry their camera number as an attribute.

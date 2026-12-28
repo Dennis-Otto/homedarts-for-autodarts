@@ -199,6 +199,8 @@ export function callerState(visit, view, previous = null, practice = undefined) 
     won: game?.won === true,
     winner: game?.winner ?? null,
     draw: game?.draw === true,
+    // Only a party has a match without draws that ends in one: whoever is level at the top shares its first place.
+    shared: game?.draw === true && practice?.attributes?.draws === false,
     // Who won the match, and the leg that the round limit decided last, by when it ended.
     winnerIs: whoIs(winner),
     limit: current.practice?.limit?.ended ?? null,
@@ -294,13 +296,13 @@ function legCall(leg, news, previous, current, framed) {
 function resultCalls(previous, current, news, framed) {
   if (news) {
     return news
-      .filter((fact) => ["leg_won", "leg_tied"].includes(fact.type))
-      .map((fact) => (fact.type === "leg_tied" ? { kind: "tie" } : legCall(fact, news, previous, current, framed)));
+      .filter((fact) => ["leg_won", "leg_tied"].includes(fact.type) || fact.shared)
+      .map((fact) => (fact.shared ? { kind: "shared" } : fact.type === "leg_tied" ? { kind: "tie" } : legCall(fact, news, previous, current, framed)));
   }
   if (current.winner !== null && previous.winner === null) {
     return [{ kind: current.limit ? "limit_match" : "match", ...current.winnerIs }];
   }
-  if (current.draw && !previous.draw) return [{ kind: "draw" }];
+  if (current.draw && !previous.draw) return [{ kind: current.shared ? "shared" : "draw" }];
   if (current.won && !previous.won && current.winner === null) return [{ kind: "leg" }];
   const limit = current.limit !== previous.limit && current.limit && current.winner === null;
   return limit ? [{ kind: "limit_leg", ...current.limitIs }] : [];
@@ -506,6 +508,7 @@ export function callerText(call, t) {
     return fill(t(words), { name: said(call, t), legs: call.legs, to: call.to });
   }
   if (call.kind === "draw") return t("say_draw");
+  if (call.kind === "shared") return t("score_shared");
   if (call.kind === "tie") return t("leg_tied");
   if (call.kind === "count") return String(call.number);
   if (call.kind in PARTY_WORDS) return t(PARTY_WORDS[call.kind]);

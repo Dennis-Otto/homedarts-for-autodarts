@@ -653,6 +653,13 @@ class SeriesDirector:
             starts[: len(fair)] = fair
         practice.starts = starts
 
+    def _out_mode(self, practice: PracticeGame, game: Game) -> str | None:
+        """How the last dart of the game has to land; None for one without such a rule."""
+        if not (isinstance(game.kind, int) or game.kind == "gotcha"):
+            return None
+        rules: dict[str, Any] = self.saved or practice.settings()
+        return game.out_mode or rules["out_mode"]
+
     def _average(self, practice: PracticeGame, player: Player) -> float | None:
         """How well somebody plays, for a fair start; the level of the bot is its average."""
         if player.bot:
@@ -685,8 +692,12 @@ class SeriesDirector:
     def holds(self, practice: PracticeGame) -> bool:
         """Whether darts count for nothing now: in the pause, unless somebody has begun
         something else."""
-        nothing = practice.kind is None and practice.drill is None
-        return self.waiting and (practice.at_party or nothing)
+        return self.waiting and (practice.at_party or self._is_empty(practice))
+
+    @staticmethod
+    def _is_empty(practice: PracticeGame) -> bool:
+        """Whether nothing is being played: neither a game nor a drill."""
+        return practice.kind is None and practice.drill is None
 
     def follow(self, practice: PracticeGame) -> None:
         """After every step of the board. A guest who got a name there has it at the party
@@ -851,6 +862,10 @@ class SeriesDirector:
             return []
         top = series.top()
         series.winner = top[0] if len(top) == 1 else None
+        if self._is_empty(practice):
+            # The board is still its own, for whoever comes to see who won, until the next
+            # match begins.
+            practice.party_serial = practice.serial
         return self.finish(practice, now)
 
     @staticmethod
@@ -1077,7 +1092,7 @@ class SeriesDirector:
     def state(self) -> str:
         return self.series.status if self.series else IDLE
 
-    def snapshot(self) -> dict[str, Any]:
+    def snapshot(self, practice: PracticeGame) -> dict[str, Any]:
         """The party for the sensor and the cards."""
         series = self.series
         if series is None:
@@ -1100,6 +1115,7 @@ class SeriesDirector:
             "of": len(series.counted),
             "table": series.table(),
             "game": game and game.kind,
+            "out_mode": game and self._out_mode(practice, game),
             "shootout": bool(game and game.shootout),
             "begins": first,
             "pause": series.pause,
@@ -1110,4 +1126,7 @@ class SeriesDirector:
             if series.winner is None
             else series.players[series.winner].about(),
             "podium": series.podium() if series.status == FINISHED else [],
+            # Whether the match on the board is one of its games, also the last one: somebody
+            # can begin another one meanwhile.
+            "on_board": practice.at_party,
         }

@@ -626,6 +626,41 @@ def test_a_party_that_ends_early_has_a_winner():
     assert len(night.called("party_finished")) == 1
 
 
+def test_the_sensor_says_whether_the_board_shows_a_game_of_the_party():
+    night = party()
+    assert night.shown["on_board"]
+    night.plays("Sam", "Alex", "Kim")
+    assert night.shown["on_board"]
+    night.did(night.board.start_game(501, names=["Robin", "Uli"]) or [])
+    assert not night.shown["on_board"]
+    # A party that ends during another game doesn't take that game over.
+    night.stop(ceremony=True)
+    assert night.state == "finished" and not night.shown["on_board"]
+    assert night.practice.kind == 501
+    # The board of one that ended early or was played to its end stays the party's own,
+    # until the next game begins.
+    for early in (True, False):
+        night = party()
+        for _ in range(1 if early else 3):
+            night.plays("Sam", "Alex", "Kim")
+        if early:
+            night.stop(ceremony=True)
+        assert night.state == "finished" and night.shown["on_board"]
+        night.restart()
+        assert night.shown["on_board"]
+        night.did(night.board.start_game(501, names=["Robin", "Uli"]) or [])
+        assert not night.shown["on_board"]
+
+
+def test_the_sensor_says_how_the_next_game_ends():
+    straight = {"game": 101, "out_mode": "straight"}
+    night = party(games=[SHORT[0], straight, {"game": "gotcha"}, {"game": "golf"}])
+    assert night.shown["out_mode"] == night.practice.out_mode == "double"
+    for expected in ("straight", "double", None):
+        night.board.next_party_game(night.now, True)
+        assert night.shown["out_mode"] == expected
+
+
 def test_a_party_that_everybody_has_left_ends_quietly():
     night = party(pause=0)
     night.decide("Sam", "Alex", "Kim")

@@ -372,7 +372,7 @@ data:
 
 Ein Turnier findet den Besten in einem Spiel, immer zwei gegeneinander. Eine Party ist für eine gemischte Runde: mehrere kurze Spiele hintereinander, etwa Count-Up, Shanghai und Killer, und beim nächsten sind alle wieder dabei. Jedes Spiel bringt Punkte für die Plätze, das nächste startet von selbst, und wer am Ende die meisten Punkte hat, gewinnt. Zwei bis acht können mitspielen, auch Gäste ohne Namen, und auf Wunsch der Bot.
 
-Vorerst startet sie eine Aktion, aus einer Automation, einem Skript oder unter **Einstellungen → Werkzeuge → Aktionen**:
+Starte sie auf der Anzeigetafel: Tippe auf **Neues Spiel**, dann auf **Party**, wähle, wer mitspielt und wie lang die Party wird, und tippe auf **Party starten**. Was dann kommt, zeigt [die Party auf der Anzeigetafel](scoreboard.de.md#eine-party). Aus einer Automation oder einem Skript macht eine Aktion dasselbe:
 
 ```yaml
 action: homedarts.start_party
@@ -380,6 +380,8 @@ data:
   players: [Alex, Sam, Kim]
   length: medium
 ```
+
+<img src="images/de/party-table.webp" alt="Animation: Nach einem Spiel einer Party zeigt die Anzeigetafel, was es jedem gebracht hat, die Zeilen der Tabelle tauschen die Plätze, und daneben stehen das nächste Spiel mit Bild und Regel, wer anfängt und ein Countdown" width="760">
 
 Alle Optionen stehen in der [Entitätsreferenz](entities.de.md#eine-party-starten-homedartsstart_party), und der Sensor [*Party*](entities.de.md#party) hat die Spiele, die Punkte und die Zeit des nächsten Spiels.
 
@@ -404,12 +406,14 @@ Alle Optionen stehen in der [Entitätsreferenz](entities.de.md#eine-party-starte
 
 ### Während einer Party
 
-- **Zwischen zwei Spielen** ist eine Pause von 30 Sekunden, oder so lang, wie ihr sie einstellt. Darts in der Pause zählen nicht. Das nächste Spiel startet, sobald das Board leer ist; mit einer Pause von 0 startet es jemand mit [`homedarts.next_party_game`](entities.de.md#das-nächste-spiel-einer-party-homedartsnext_party_game).
+- **Zwischen zwei Spielen** ist eine Pause von 30 Sekunden, oder so lang, wie ihr sie einstellt. Darts in der Pause zählen nicht. Das nächste Spiel startet, sobald das Board leer ist; mit der Pause *Auf Antippen* (`0`) startet es jemand mit **Los geht’s** oder [`homedarts.next_party_game`](entities.de.md#das-nächste-spiel-einer-party-homedartsnext_party_game).
 - **Ein falsches Ergebnis:** *Rückgängig* nimmt die Aufnahme zurück, die ein Spiel entschieden hat, bis zum ersten Dart des nächsten, auch nach dem letzten Spiel.
 - **Jemand kommt später:** Er steigt ab dem nächsten Spiel ein, mit den Punkten dessen, der dann Letzter ist. Ein kommendes Spiel mit zu wenig Plätzen macht einem Partyspiel Platz.
 - **Jemand geht nach Hause:** Er behält seine Punkte und seinen Platz in der Tabelle, und die anderen spielen weiter. Ein Spiel X01 oder Cricket zu zweit wird dann ausgelassen. Wer zurückkommt, spielt mit seinen eigenen Punkten weiter. Ist nur noch ein Spieler übrig, endet die Party mit ihrer Siegerehrung.
 - **Ein Spiel, das ihr nicht mögt,** könnt ihr auslassen; es bringt niemandem Punkte. Auch die kommenden Spiele lassen sich ändern.
 - **Ein anderes Spiel zwischendurch** gehört nicht zur Party, die wartet, bis jemand mit ihr weitermacht.
+- **Ein frühes Ende:** Ihr könnt eine Party jederzeit beenden, mit einer Siegerehrung für den, der bis dahin die meisten Punkte hat, oder ohne Sieger.
+- **Nach dem Ende** zeigt jede Anzeigetafel die Endtabelle, bis das nächste Spiel startet, auch eine, die erst später angeht.
 - **Die Stimmung *Party*** geht mit der Party an und wieder aus, mit mehr [Partyspaß](tricks.de.md). Sie bleibt aus, wenn ihr sie weglasst, wenn jemand eine andere Stimmung gewählt hat, bei Kindern und ohne Überraschungen.
 - **Neustarts:** Die Party, ihre Punkte und ihre Pause überstehen einen Neustart von Home Assistant. Hat sechs Stunden lang niemand geworfen, endet sie ohne Sieger.
 - **Ein Board:** Eine Party läuft auf einem Board, und ein Board spielt entweder eine Party oder ein Turnier.

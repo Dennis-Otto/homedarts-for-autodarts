@@ -63,6 +63,7 @@ const TOLD_BY = {
   match: "match_won",
   limit_match: "match_won",
   draw: "match_drawn",
+  shared: "match_drawn",
   tie: "leg_tied",
   saying: "saying",
   opening: "saying",

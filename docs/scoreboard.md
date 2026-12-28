@@ -10,7 +10,7 @@ A tablet or a TV next to the board turns your darts room into a stage: the score
 
 <img src="images/en/scoreboard.webp" alt="Animation: the scoreboard during a 501 match. The turn passes between Alex and Sam after every visit, and Alex checks out 141 with T20 T19 D12 to win the match" width="760">
 
-**On this page:** [What you need](#what-you-need) · [Set up the screen](#set-up-the-screen) · [The menu at the top](#the-menu-at-the-top) · [Full screen](#full-screen) · [On a TV with Home Assistant Cast](#on-a-tv-with-home-assistant-cast) · [Landscape, portrait and TV](#landscape-portrait-and-tv) · [Choose the next game](#choose-the-next-game) · [During the game](#during-the-game) · [Correct and enter darts](#correct-and-enter-darts) · [Tournaments](#tournaments) · [Sound and show](#sound-and-show) · [The caller](#the-caller) · [Between games: idle mode](#between-games-idle-mode) · [After an update](#after-an-update) · [Stream overlay](#stream-overlay) · [Tips](#tips) · [If something is off](#if-something-is-off)
+**On this page:** [What you need](#what-you-need) · [Set up the screen](#set-up-the-screen) · [The menu at the top](#the-menu-at-the-top) · [Full screen](#full-screen) · [On a TV with Home Assistant Cast](#on-a-tv-with-home-assistant-cast) · [Landscape, portrait and TV](#landscape-portrait-and-tv) · [Choose the next game](#choose-the-next-game) · [During the game](#during-the-game) · [Correct and enter darts](#correct-and-enter-darts) · [Tournaments](#tournaments) · [A party](#a-party) · [Sound and show](#sound-and-show) · [The caller](#the-caller) · [Between games: idle mode](#between-games-idle-mode) · [After an update](#after-an-update) · [Stream overlay](#stream-overlay) · [Tips](#tips) · [If something is off](#if-something-is-off)
 
 ## What you need
 
@@ -238,6 +238,24 @@ Between two matches, the next match waits with its countdown above the table of 
 <img src="images/en/tournament-table.png" alt="The round robin of four players on the scoreboard between two matches: next up Lea against Sam with a countdown, and the table with Alex first on 4 points" width="760">
 
 The table ranks by points, two for a win and one for a [draw](games.md#best-of-and-draws) unless the tournament sets others, then by the tie-breakers of the [tournament rules](games.md#tournament-rules). In the bracket, a player who goes on slides into the next round. [All details](cards.md#tournaments).
+
+## A party
+
+For a mixed group, a [party](games.md#party) plays several short games one after the other, and everybody is in every one:
+
+1. **Start it here:** tap **New game**, then **Party**. Choose the players, two to eight, and one of the three bills: a short, a medium or a long party, with its games and about how long it takes. The die rolls another mixture, *Change the games* makes it your own, and *Details* has the double points of the last game, the mood *Party*, a fair start and the pause. Then tap **Start the party**.
+2. **During a game,** the title line says which one it is and who leads, for example *Party · Game 2 of 4 · Sam leads*.
+3. **After a game,** its result stays for eight seconds. Then the table shows what the game brought everybody and who has moved up, beside the next game with its picture, its rule in one sentence and who starts. **Let’s go** starts it at once, *Wait* stops the countdown, and otherwise it starts by itself as soon as the board is clear.
+4. **A wrong last dart:** **Undo the result** takes the visit back that decided the game, after a second tap.
+5. **Somebody joins or goes home, or a game doesn’t suit you:** open **New game**. Above the next game stand *Somebody leaves*, *Somebody joins*, *Games to come* and *Leave this game out*.
+6. **At the end,** three curtains open one after the other: third, second, first place. A tap opens them all. Then the final table stays until the next game starts, also on a screen that you switch on later, and ✕ closes it on this screen. **Another party** opens the new game screen with the same people.
+7. **Stop early:** *End the party* on the new game screen stops it after a second tap: *With a ceremony*, whoever has the most points until then wins; *Just stop* has no winner.
+
+<img src="images/en/party-lobby.png" alt="The new game screen of a party: three bills for a short, a medium and a long party with the pictures and names of their games and how long they take, the medium one chosen, below them four players with their pictures, and the button Start the party" width="760">
+
+<img src="images/en/party-end.png" alt="The end of a party on the scoreboard: Alex with a crown on the highest step, Kim and Sam beside him with their points, and next to them the table of all four players with what each game brought them" width="760">
+
+A name always goes before the points of the single games: where the table has no room for both, the points stand below the names. With a [skin](skins.md), the games look like the skin, and the table and the end are those of the card in its colors.
 
 ## Sound and show
 

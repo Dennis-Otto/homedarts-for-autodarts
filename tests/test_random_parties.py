@@ -125,7 +125,7 @@ class RandomParty(PartyNight):
         stored = json.loads(json.dumps(self.board.stored()))
         again = BoardGames(AnyTime(), self.now, random.Random(3))
         again.restore(stored, self.now)
-        assert again.series.snapshot() == shown, str(self)
+        assert again.series.snapshot(again.practice) == shown, str(self)
         assert again.series.stored() == self.board.series.stored(), str(self)
 
     def result(self) -> None:

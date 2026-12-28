@@ -86,7 +86,7 @@ class PartyNight:
 
     @property
     def shown(self) -> dict[str, Any]:
-        return self.board.series.snapshot()
+        return self.board.series.snapshot(self.practice)
 
     def called(self, kind: str) -> list[dict[str, Any]]:
         return [details for event, details in self.events if event == kind]

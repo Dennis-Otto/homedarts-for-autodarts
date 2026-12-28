@@ -64,8 +64,9 @@ export function drawPictures(root, load = loadPictures) {
     const game = place.dataset.picture;
     const before = shown.get(game);
     const ours = place.localName === "svg";
-    if (before?.localName === place.localName) {
-      if (before !== place) place.replaceWith(before);
+    // A picture that still has its place somewhere else in it stays there, as the same game can be in several lists.
+    if (before?.localName === place.localName && !root.contains(before)) {
+      place.replaceWith(before);
     } else if (ours && !pictureOf) waits = true;
     else {
       if (ours) place.innerHTML = pictureOf(game);

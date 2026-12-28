@@ -263,6 +263,7 @@ show_system: false
 - **Sieger:** Ein Banner nennt den Matchgewinner mit dem Ergebnis, etwa *Alex gewinnt das Match 3 : 2!*, bis zum nächsten Dart. Das Ergebnis zählt Legs, in einem Match mit Sätzen die Sätze; ein Match über ein Leg hat keins.
 - **Match-Zusammenfassung:** Endet ein X01- oder Cricket-Match, tritt die [Match-Zusammenfassung](#match-zusammenfassung) an die Stelle der Spieler.
 - **Turniere:** die Runde des Matches und zwischen den Matches Tabelle oder Turnierbaum; siehe [Turniere](#turniere).
+- **Eine Party:** welches ihrer Spiele läuft und wer führt, zwischen zwei Spielen die Tabelle mit dem nächsten und am Ende die ersten drei hinter ihren Vorhängen; siehe [eine Party](scoreboard.de.md#eine-party).
 - **Bilder:** Spieler, die [mit einer Person verknüpft](entities.de.md#spieler-mit-einer-person-verknüpfen-homedartslink_player) sind, zeigen das Bild der Person neben ihrem Namen.
 - **Aufnahme:** Unten stehen die drei Darts der aktuellen Aufnahme und daneben, was die Aufnahme im Spiel wert ist: Punkte in X01, *6 Marks* bei Cricket, *1 Schlag* bei Golf, *2 Runs* bei Baseball, *1 Leben* bei Killer. [Was die Aufnahme in jedem Spiel sagt](#was-die-aufnahme-wert-ist). Solange das Board leer ist, und zwischen den Spielen, wo die große Zahl die Aufnahme ist, zeigt diese Kachel stattdessen die letzte Aufnahme, die zwei Tipps zurücknehmen. Ein Tipp auf einen Dart korrigiert ihn; siehe [Darts korrigieren und eingeben](#darts-korrigieren-und-eingeben). Während eines Spiels ändert nichts auf der Karte seine Höhe: Die Zeilen für Weg, Hinweis und Details behalten ihren Platz auch leer, und eine schmale Kachel hält von Anfang an zwei Zeilen für einen langen Weg frei.
 - **Caller:** Mit `caller: true`, wie es ein Dashboard, das du anlegst, von Anfang an hat, sagt der Bildschirm am Board das Spiel selbst an, in der Sprache von Home Assistant: Deutsch, Englisch, Niederländisch, Französisch oder Spanisch (andere Sprachen hören Englisch). Er sagt nur an, was zählt:
@@ -296,9 +297,11 @@ Wähle das nächste Spiel direkt am Board, ohne Handy: Tippe zwischen den Spiele
 
 <img src="images/de/lobby.webp" alt="Animation: Auf dem Tablet öffnet Neues Spiel die Auswahl, Cricket wird gewählt, Sam kommt zu Alex, die Legs zum Satzgewinn steigen auf drei und das Spiel startet auf der Anzeigetafel" width="760">
 
-- **Gerade am Board:** Während ein Spiel oder ein Turnier läuft, steht oben in der Auswahl, was gespielt wird, und was damit noch geschehen kann:
+- **Match, Party oder Turnier:** der Umschalter ganz oben. Eine [Party](scoreboard.de.md#eine-party) hat statt der Spiele drei Plakate zur Wahl, ein [Turnier](#turniere) sein Format. *Party* gibt es, wenn `lobby_games` mindestens drei Spiele für sie übrig lässt.
+- **Gerade am Board:** Während ein Spiel, eine Party oder ein Turnier läuft, steht oben in der Auswahl, was gespielt wird, und was damit noch geschehen kann:
     - **Ein Spieler muss nach Hause** nimmt mit einem zweiten Tipp einen Spieler heraus: In einem [Match mit drei oder mehr Spielern](games.de.md#ein-spieler-geht) spielen die anderen von ihrem Stand aus weiter, in einem Turnier gehen die noch offenen Matches an die Gegner.
     - **Ein Spieler kommt später** holt jemanden in das Turnier, **Ein Spieler kommt zurück** jemanden, der ein Turnier aus Versehen verlassen hat. [Die Regeln](games.de.md#ein-spieler-kommt-später-oder-zurück).
+    - **Eine Party** hat *Nächste Spiele*, *Jemand geht*, *Jemand kommt dazu*, *Spiel auslassen* und *Party beenden*.
     - **Spiel beenden** oder **Turnier beenden** beendet es, mit einem zweiten Tipp.
 - **Spiel:** jedes Spiel von *Übungsspiel*, gruppiert in X01, Cricket, Partyspiele und Trainingsspiele. `lobby_games` schränkt die Auswahl ein.
 - **Spieler:** bis zu vier, bei einem Partyspiel bis zu acht, in Wurfreihenfolge.

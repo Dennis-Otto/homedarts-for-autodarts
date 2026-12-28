@@ -39,7 +39,7 @@ export const USUAL = 3000;
 // How long a name and a number take, in milliseconds.
 const TAKES = { name: 900, number: 1000 };
 // What a leg or a match brought, which nobody throws away.
-const LASTING = ["leg", "limit_leg", "match", "limit_match", "draw", "tie", "tournament_next", "tournament_won", "on"];
+const LASTING = ["leg", "limit_leg", "match", "limit_match", "draw", "shared", "tie", "tournament_next", "tournament_won", "on"];
 // How long a play may wait to begin, by the calls in it: with a dart, with a visit, and any other.
 const PATIENCE = { fast: 800, usual: 3000, lasting: 8000 };
 // How long a film waits for a speaker that is busy, and with the delay of the speaker in all, and
