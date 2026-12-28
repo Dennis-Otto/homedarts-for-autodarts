@@ -9,7 +9,11 @@ export const LEVELS = ["muffled", "calm", "grow", "full", "dark", "heart"];
 const STEPS = ["calm", "grow", "full"];
 const PIECE_PARTS = [...STEPS, "dark", "fill", "break", "win"];
 const MUSIC_FIELDS = ["pieces", "level", "setting"];
-const PIECE = ["bpm", "beats", "bars", "parts", "hooks"];
+const PIECE = ["bpm", "beats", "bars", "parts", "hooks", "answers"];
+const ANSWERS = ["note", "tones", "roll"];
+// So many tones a bar needs at least, and so far they can be from the note, in semitones.
+const TONES = 3;
+const FAR = 24;
 // How fast a piece can be, in beats a minute.
 const [SLOWEST, FASTEST] = [40, 240];
 
@@ -17,9 +21,27 @@ const isSound = (sound) => typeof sound === "function" || (typeof sound === "str
 const isWhole = (value, least, most) => Number.isInteger(value) && value >= least && value <= most;
 const listOf = (value) => (Array.isArray(value) ? value : value === undefined ? [] : [value]);
 
+// How the band answers the darts, or null. What is wrong in it costs only itself, and even an empty one stops at a bust.
+function readAnswers(said, name, { tell, meant, made }) {
+  if (said === undefined) return null;
+  if (!said || typeof said !== "object" || Array.isArray(said)) {
+    tell(`${name} has to be { note, tones, roll }`);
+    return null;
+  }
+  for (const field of Object.keys(said)) if (!ANSWERS.includes(field)) tell(`${name}.${field} is no part of the answers${meant(field, ANSWERS)}`);
+  const { note, tones, roll } = said;
+  for (const [field, sound] of Object.entries({ note, roll })) if (sound !== undefined && !isSound(sound)) tell(`${name}.${field} has to be the name of a file or a function that gives its bytes`);
+  // A comma too many leaves a hole in a list, which `every` would pass over there, but not in a copy.
+  const isBar = (bar) => Array.isArray(bar) && bar.length >= TONES && [...bar].every((tone) => isWhole(tone, -FAR, FAR));
+  const right = Array.isArray(tones) && tones.length > 0 && [...tones].every(isBar);
+  if ((note !== undefined || tones !== undefined) && !right) tell(`${name}.tones has to be at least ${TONES} tones for each bar, in semitones from the note, such as [[0, 3, 7], [-2, 2, 5]]`);
+  if (right && note === undefined) tell(`${name}.tones needs a note, so no dart gets a tone`);
+  return { note: right && isSound(note) ? made(note) : null, tones: right ? tones : [], roll: isSound(roll) ? made(roll) : null };
+}
+
 function readPiece(said, name, { tell, meant, made }) {
   if (!said || typeof said !== "object") return void tell(`${name} has to be { bpm, parts }`);
-  const { bpm, beats = 4, bars, parts = {}, hooks } = said;
+  const { bpm, beats = 4, bars, parts = {}, hooks, answers } = said;
   for (const field of Object.keys(said)) if (!PIECE.includes(field)) tell(`${name}.${field} is no part of a piece${meant(field, PIECE)}`);
   if (!(bpm >= SLOWEST && bpm <= FASTEST)) return void tell(`${name}.bpm has to be its beats in a minute, from ${SLOWEST} to ${FASTEST}, so it isn't played`);
   if (!isWhole(beats, 2, 12)) tell(`${name}.beats has to be the beats of a bar, from 2 to 12, so it is 4`);
@@ -44,6 +66,7 @@ function readPiece(said, name, { tell, meant, made }) {
     bars: isWhole(bars, 1, 64) ? bars : null,
     parts: read,
     hooks: soundsOf(hooks, `${name}.hooks`),
+    answers: readAnswers(answers, `${name}.answers`, { tell, meant, made }),
   };
 }
 

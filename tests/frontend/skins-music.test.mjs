@@ -43,6 +43,10 @@ class Band extends Audio {
     return made;
   }
 
+  createBufferSource() {
+    return Object.assign(super.createBufferSource(), { playbackRate: { value: 1, setTargetAtTime() {} } });
+  }
+
   createBiquadFilter() {
     const param = () => ({ value: 0, setTargetAtTime() {}, cancelScheduledValues() {} });
     return { frequency: param(), Q: param(), gain: param(), connect: (to) => to };
@@ -122,6 +126,35 @@ test("a skin says its music with a file, and it plays from the next dart on, als
   assert.equal(desk.taken, true);
   page.card.remove();
   assert.deepEqual([page.conductor().ended, desk.taken], [true, false]);
+});
+
+test("the band of a skin answers the darts on the board, and rolls until the third one", async (t) => {
+  const answers = { note: "note.mp3", tones: [[0, 3, 7]], roll: "roll.mp3" };
+  const page = await plays(t, { music: { pieces: [{ ...MUSIC.pieces[0], answers }] } });
+  const board = (id, visit, remaining, bed = visit.at(-1)) => {
+    const moments = [{ id, type: "dart", visit: 2, seat: 1, dart: visit.length, bed, marks: null }];
+    const { attributes } = dart(id, 0.1, { visit, darts: visit.length, visit_from: 501, checkout: null, moments });
+    return { state: `${remaining}`, attributes: { ...attributes, scores: attributes.scores.map((one, at) => ({ ...one, remaining: at ? 501 : remaining })) } };
+  };
+  const heard = () => context.played.splice(0).map(({ data }) => new TextDecoder().decode(data));
+  await page.give(board(1, ["T20"], 441));
+  await page.pass(3);
+  heard();
+  await page.give(board(2, ["T20", "T20"], 381));
+  await page.pass(1);
+  assert.deepEqual(heard().filter((name) => name !== "calm.mp3").sort(), ["note.mp3", "note.mp3", "note.mp3", "roll.mp3"]);
+  assert.ok(page.conductor().roll);
+  // The second dart was a five.
+  await page.give(board(3, ["T20", "S5"], 436));
+  await page.pass(0.2);
+  assert.equal(page.conductor().roll, null);
+  await page.give(board(4, ["T20", "T20"], 381));
+  await page.pass(1);
+  assert.ok(page.conductor().roll);
+  await page.give(board(5, ["T20", "T20", "S1"], 380));
+  await page.pass(0.2);
+  assert.equal(page.conductor().roll, null);
+  assert.deepEqual(said, []);
 });
 
 test("who gets the music, and how loud, says the screen", async (t) => {

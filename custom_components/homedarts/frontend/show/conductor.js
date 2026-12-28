@@ -52,8 +52,18 @@ const STAYS = 1;
 const NEVER = 1e9;
 // What waits for the call: so long for its first word, for the breath between two of them, and at most, in milliseconds.
 const CALLS = { win: { first: 1200, breath: 1000, most: 9000 }, drop: { first: 700, breath: 250, most: 5000 } };
-// Where a melody may lie over the band.
+// Where a melody may lie over the band, and the tones that answer a dart.
 const SINGS = ["muffled", "calm", "grow", "full"];
+// How many tones a dart gets, how much louder those of a triple are, and how many darts a visit has.
+const TONES = 3;
+const TRIPLE = 1.25;
+const VISIT = 3;
+// How long the drums need to grow while somebody aims, in seconds, and how much of the band one hears behind them, in hertz.
+const SWELLS = 2.5;
+const CURTAIN = 600;
+// A record that a hand stops: how slowly it turns in the end, when it gets quiet, how long that takes, and after how many
+// seconds the band is there again.
+const BRAKE = { speed: 0.1, holds: 0.12, goes: 0.5, stops: 1.8 };
 
 export class Conductor {
   // `audio` is the sound of the page, `desk` that of the caller, `greatOf` see course.js, and `random` is for the tests.
@@ -76,6 +86,8 @@ export class Conductor {
     this.now = this.next = null;
     this.songs = [];
     this.rested = 0;
+    // The drums that roll while somebody aims at a great visit.
+    this.roll = null;
     // The sound of a list that is due, though it may not be here yet.
     this.wish = null;
     // The cue that waits, whether somebody walks on, and the sounds for which all of this is silent.
@@ -168,7 +180,7 @@ export class Conductor {
     }
     this.ends(0, RINGS);
     this.shelf.clear();
-    Object.assign(this, { now: null, next: null, songs: [], rested: 0, due: null, out: null });
+    Object.assign(this, { now: null, next: null, songs: [], rested: 0, roll: null, due: null, out: null });
     return null;
   }
 
@@ -248,7 +260,11 @@ export class Conductor {
     // The winner of this board comes before a leg on another one.
     const wins = seat === this.lead && cues.includes("win");
     if (!wins) this.choose();
-    if (seat === this.lead) for (const cue of cues) this.take(cue);
+    if (seat === this.lead) {
+      this.guard(() => this.drums());
+      for (const cue of cues) this.take(cue);
+      this.guard(() => this.answer(news.facts ?? []));
+    }
     if (wins) this.choose();
   }
 
@@ -311,10 +327,16 @@ export class Conductor {
     if (this.due?.cue === "win") this.wins(time);
   }
 
-  // Nobody plays, from the next beat on for about a bar.
+  // Nobody plays, from the next beat on for about a bar. A band that answers the darts stops at once, like a record, and
+  // is there again after two seconds.
   on_bust(time) {
     const { now } = this;
     if (!now?.voice || now.once) return;
+    if (this.answers && now.level !== "heart") {
+      this.brake(time);
+      this.now = this.once("rest", time, this.line(now, time + BRAKE.stops, now.beat), null, now);
+      return;
+    }
     const at = this.line(now, time, now.beat);
     this.stop(RINGS, at);
     this.now = this.once("rest", at, this.line(now, at + 0.7 * now.bar), null, now);
@@ -422,6 +444,7 @@ export class Conductor {
       else if (this.fills(time)) this.due = null;
     }
     if (this.due?.cue !== "win") this.goes(time);
+    this.drums();
   }
 
   // What was to come is there.
@@ -483,6 +506,7 @@ export class Conductor {
     if (!now) {
       // What only rings or fades makes room, as nothing of it is in time with what begins.
       this.ends(0, level === "heart" ? SNAPS : RINGS);
+      this.unroll(time);
       this.now = this.enter(this.segment(aim, time + SOON, level === "muffled" ? RISES : 0));
     }
     else if (next?.settled) return;
@@ -559,7 +583,7 @@ export class Conductor {
     if (level === "heart") {
       this.pulse ??= heartbeat(this.audio.context);
       const { duration: bar } = this.pulse;
-      return { level, share, zero: at, bar, beat: bar, from: at, to: Infinity, voice: this.voice(this.pulse, at, { loud: share, loop: true }) };
+      return { level, share, zero: at, bar, beat: bar, from: at, to: Infinity, voice: this.voice(this.pulse, at, { loud: share, loop: bar }) };
     }
     const wanted = score.of(level);
     const sound = wanted && this.here(wanted.list);
@@ -617,7 +641,7 @@ export class Conductor {
     this.wish = score.pick(listed(level));
     const others = [...["calm", "grow", "full", "dark"].map(listed), ...["fill", "break", "win"].map((name) => score.list(name))];
     const lacking = others.filter((list) => list.length && !list.some((sound) => this.shelf.kept.has(sound))).map(([sound]) => sound);
-    this.shelf.ahead([this.wish, ...lacking, score.melody, score.coming].filter(Boolean));
+    this.shelf.ahead([this.wish, this.answers?.note, this.answers?.roll, ...lacking, score.melody, score.coming].filter(Boolean));
   }
 
   // Each leg has a piece of its own.
@@ -667,21 +691,89 @@ export class Conductor {
     this.following();
   }
 
+  // The answers to a dart ---------------------------------------------------------------------
+
+  // How the piece answers the darts, see skins/music.js, or null.
+  get answers() {
+    return this.lead.score.piece.answers ?? null;
+  }
+
+  // A dart that sticks gets a few tones of the bar that plays, higher with each dart of the visit. One that ends a leg or
+  // busts has another end, and where no melody may lie or a heart is due, there are none. The roll or a cue of the same dart
+  // may have ended the music before.
+  answer(facts) {
+    if (!this.ready || !this.wanted) return;
+    const { answers, lead, next, now } = this;
+    const [dart] = facts.filter(({ type, corrected }) => type === "dart" && !corrected).slice(-1);
+    const bed = dart?.bed ?? "MISS";
+    if (!answers?.note || bed === "MISS" || !now || !lead.course.goesOn || this.level === "heart") return;
+    const buffer = this.shelf.get(answers.note);
+    if (!buffer) return;
+    const half = now.beat / 2;
+    const from = this.line(now, this.audio.context.currentTime, half);
+    const triple = bed.startsWith("T") || bed === "BULL";
+    for (let count = 0; count < TONES; count += 1) {
+      const at = from + count * half;
+      const part = next && at > next.from - SOON ? next : now;
+      if (!SINGS.includes(part.level)) return;
+      const bar = answers.tones[Math.floor((at - part.zero) / part.bar + 1e-6) % answers.tones.length];
+      const place = (((dart.dart || 1) - 1) % VISIT) + count;
+      const tone = bar[place % bar.length] + 12 * Math.floor(place / bar.length);
+      this.voice(buffer, at, { loud: part.share * (triple ? TRIPLE : 1), rate: 2 ** (tone / 12), front: true });
+    }
+  }
+
+  // The drums roll for as long as somebody aims at a great visit, and the band plays behind a curtain. The board says
+  // whether, each time that this looks, so that no roll is ever left over.
+  drums() {
+    if (!this.ready) return;
+    const { lead, now, roll } = this;
+    const { currentTime: time } = this.audio.context;
+    const plays = now?.voice && !now.once && ![now.level, this.level].includes("heart");
+    const wanted = plays && this.answers?.roll && lead.course.hopes(Date.now());
+    if (roll && !wanted) this.unroll(time);
+    if (roll || !wanted || !this.wanted) return;
+    const buffer = this.shelf.get(this.answers.roll);
+    if (!buffer) return;
+    const at = this.line(now, time, now.beat);
+    this.roll = this.voice(buffer, at, { loud: FREE, rises: SWELLS, loop: barsOf(lead.score.piece, buffer.duration) * now.bar, front: true });
+    this.out.band.frequency.setTargetAtTime(CURTAIN, at, now.beat / 3);
+  }
+
+  unroll(at) {
+    if (!this.roll) return;
+    this.fade(this.roll, at, SNAPS);
+    this.roll = null;
+    const { frequency } = this.out.band;
+    frequency.cancelScheduledValues(at);
+    frequency.setTargetAtTime(OPEN, at, SNAPS);
+  }
+
+  // As a hand stops a record: all that sounds gets slower and lower, and then it is still.
+  brake(time) {
+    this.cancel();
+    for (const { source } of this.voices) source.playbackRate.setTargetAtTime(BRAKE.speed, time, BRAKE.goes / 4);
+    this.stop(BRAKE.goes, time + BRAKE.holds);
+  }
+
   // The sound ---------------------------------------------------------------------------------
 
-  // One sound on its way to the loudspeaker, for a part that ends at `to` with its last `bar`.
-  voice(buffer, at, { loud, tone: highest = OPEN, rises = 0, loop = false, to = Infinity, bar = 0 }) {
+  // One sound on its way to the loudspeaker, for a part that ends at `to` with its last `bar`. What goes round has the
+  // seconds of a round as its `loop`, `rate` is how fast it plays, and what is in `front` is never behind the curtain.
+  voice(buffer, at, { loud, tone: highest = OPEN, rises = 0, loop = 0, to = Infinity, bar = 0, rate = 1, front = false }) {
     const { context } = this.audio;
     const [source, tone, gain] = [context.createBufferSource(), context.createBiquadFilter(), context.createGain()];
-    Object.assign(source, { buffer, loop });
+    Object.assign(source, { buffer, loop: loop > 0, loopEnd: loop });
+    if (rate !== 1) source.playbackRate.value = rate;
     tone.type = "lowpass";
     tone.frequency.value = highest;
     gain.gain.value = rises ? 0 : loud;
     if (rises) gain.gain.setTargetAtTime(loud, at, rises / 3);
     source.connect(tone);
     tone.connect(gain);
-    gain.connect(this.way(context));
-    const voice = { source, gain, tone, until: NEVER, rings: loop ? NEVER : at + buffer.duration };
+    const { band, duck } = this.way(context);
+    gain.connect(front ? duck : band);
+    const voice = { source, gain, tone, until: NEVER, rings: loop ? NEVER : at + buffer.duration / rate };
     this.begun.add(voice);
     source.onended = () => {
       gain.disconnect();
@@ -698,10 +790,14 @@ export class Conductor {
     return voice;
   }
 
-  // Everything goes through one hand, which makes room for the words and has the volume that somebody wants.
+  // Everything goes through one hand, which makes room for the words and has the volume that somebody wants. The band has a
+  // curtain before it, which is open but for a roll of the drums.
   way(context) {
     if (this.out?.context !== context) {
-      const [duck, words, all] = [context.createGain(), context.createBiquadFilter(), context.createGain()];
+      const [band, duck, words, all] = [context.createBiquadFilter(), context.createGain(), context.createBiquadFilter(), context.createGain()];
+      band.type = "lowpass";
+      band.frequency.value = OPEN;
+      band.connect(duck);
       words.type = "peaking";
       words.frequency.value = UNDER_WORDS.frequency;
       words.Q.value = UNDER_WORDS.width;
@@ -711,9 +807,9 @@ export class Conductor {
       duck.connect(words);
       words.connect(all);
       all.connect(context.destination);
-      this.out = { context, duck, words, all, volume: this.volume };
+      this.out = { context, band, duck, words, all, volume: this.volume };
     }
-    return this.out.duck;
+    return this.out;
   }
 
   // The ear takes twice as loud for more than twice as much.
@@ -751,6 +847,7 @@ export class Conductor {
   stop(seconds, at = 0) {
     this.cancel();
     this.ends(at, seconds);
+    if (this.roll) this.unroll(Math.max(at, this.audio.context.currentTime) + seconds);
     Object.assign(this, { now: null, songs: [], rested: 0 });
   }
 

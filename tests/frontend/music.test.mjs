@@ -345,6 +345,9 @@ class Param {
 function page(t, { pieces = [piece({ calm: ["calm"], grow: ["grow"], full: ["full"] })], lengths = {}, broken = [], ...music } = {}) {
   t.mock.timers.enable({ apis: ["Date", "setInterval", "setTimeout"], now: 0 });
   const played = [];
+  function connect(to) {
+    this.to = to;
+  }
   const context = {
     state: "running",
     destination: {},
@@ -356,12 +359,13 @@ function page(t, { pieces = [piece({ calm: ["calm"], grow: ["grow"], full: ["ful
       return { name, duration: lengths[name] ?? 18, length: 1000, numberOfChannels: 1 };
     },
     createBuffer: (channels, length, rate) => ({ name: "heart", duration: length / rate, getChannelData: () => new Float32Array(length) }),
-    createGain: () => ({ gain: new Param(1), connect() {}, disconnect() {} }),
-    createBiquadFilter: () => ({ frequency: new Param(), Q: new Param(), gain: new Param(), connect() {} }),
+    createGain: () => ({ gain: new Param(1), connect, disconnect() {} }),
+    createBiquadFilter: () => ({ frequency: new Param(), Q: new Param(), gain: new Param(), connect }),
     createBufferSource() {
       const one = { until: null };
       return {
-        connect: (tone) => (one.tone = tone.frequency),
+        playbackRate: new Param(1),
+        connect: (filter) => Object.assign(one, { tone: filter.frequency, filter }),
         start(at) {
           Object.assign(one, { name: this.buffer.name, at: round(at), loop: this.loop, source: this });
           played.push(one);
@@ -375,7 +379,8 @@ function page(t, { pieces = [piece({ calm: ["calm"], grow: ["grow"], full: ["ful
   const hints = [];
   const sounds = new Map();
   const loads = (list) => list.map((name) => sounds.get(name) ?? sounds.set(name, async () => name).get(name));
-  const made = pieces.map((one) => ({ ...one, parts: Object.fromEntries(Object.entries(one.parts).map(([part, list]) => [part, loads(list)])), hooks: loads(one.hooks) }));
+  const answersOf = ({ note = null, tones = [], roll = null }) => ({ note: note && loads([note])[0], tones, roll: roll && loads([roll])[0] });
+  const made = pieces.map((one) => ({ ...one, parts: Object.fromEntries(Object.entries(one.parts).map(([part, list]) => [part, loads(list)])), hooks: loads(one.hooks), ...(one.answers && { answers: answersOf(one.answers) }) }));
   const conductor = new Conductor({ audio, desk, greatOf, random: () => 0 });
   const has = { pieces: made, volume: 70, hint: (text) => hints.push(text), rests: () => false, ...music };
   const pass = async (seconds) => {
@@ -589,6 +594,221 @@ test("after a bust nobody plays for a bar, and then fewer", async (t) => {
   news({ darts: 3, progress: 0.5 }, [visit(0, true)]);
   await pass(4);
   assert.deepEqual(hear().length, 1);
+});
+
+// The answers to a dart ------------------------------------------------------------------------
+
+test("somebody aims at a great visit after two triples, or two darts that are as good, for as long as it takes", () => {
+  const hopes = (more, now = 1000) => {
+    const course = thrown();
+    course.follow({ current: says({ darts: 2, ...more }), clear: true }, 1000);
+    return course.hopes(now);
+  };
+  const x01 = (visit, score, remaining) => ({ visit, remaining, count: { kind: "score", score } });
+  const cricket = (visit, marks) => ({ visit, remaining: null, count: { kind: "marks", marks } });
+  assert.equal(hopes(x01("T20 T20", 120, 381)), true);
+  assert.equal(hopes(x01("T14 T14", 84, 417)), true, "it can become 144");
+  assert.equal(hopes(x01("T13 T13", 78, 423)), false);
+  assert.equal(hopes(x01("BULL BULL", 100, 401)), true);
+  assert.equal(hopes(x01("T20 S20", 80, 421)), false, "that comes too often");
+  // The most that a dart can bring is what is left.
+  assert.deepEqual([hopes(x01("T20 T20", 120, 50)), hopes(x01("T20 T20", 120, 10))], [true, false]);
+  assert.deepEqual([hopes(cricket("T20 T19", 6)), hopes(cricket("T5 T6", 0)), hopes(cricket("T20 D19", 5))], [true, false, true]);
+  // Without a remaining score, as in a game of points.
+  assert.equal(hopes({ visit: "T20 T20", count: { kind: "score", score: 120 } }), true);
+  // Killer counts lives and Baseball runs, and a bust has no count.
+  for (const count of [null, { kind: "runs", runs: 6 }]) assert.equal(hopes({ visit: "T20 T20", count }), false);
+  for (const more of [{ darts: 1 }, { darts: 3 }, { won: true }]) assert.equal(hopes({ ...x01("T20 T20", 120, 381), ...more }), false);
+  assert.deepEqual([hopes(x01("T20 T20", 120, 381), 20_999), hopes(x01("T20 T20", 120, 381), 21_000)], [true, false], "somebody has gone for a drink");
+});
+
+const ANSWERS = { note: "note", tones: [[0, 3, 7, 10], [0, 5, 8]], roll: "roll" };
+const answering = (parts = {}, more = {}) => ({ pieces: [piece({ calm: ["calm"], full: ["full"], ...parts }, { answers: { ...ANSWERS, ...more } })], lengths: { note: 1, roll: 2.3 } });
+const hit = (bed, dart, more = {}) => ({ type: "dart", bed, dart, ...more });
+// What the darts have got: each tone in semitones from the note, and when.
+const notes = (played) => played.filter(({ name }) => name === "note");
+const tonesOf = (played) => notes(played).map(({ at, source }) => [Math.round(12 * Math.log2(source.playbackRate.value)), at]);
+const gainOf = ({ filter }) => filter.to.gain;
+
+test("a dart that sticks gets three tones of its bar, higher with each dart of the visit", async (t) => {
+  const { conductor, news, pass, played, starts } = page(t, answering());
+  await starts();
+  await pass(0.5);
+  const answered = async (more, ...facts) => {
+    const before = notes(played).length;
+    news(more, facts);
+    await pass(1);
+    return tonesOf(played).slice(before);
+  };
+  // It is 0.8, the bars began at 0.25, and half a beat lasts a quarter of a second.
+  assert.deepEqual(await answered({ darts: 1 }, hit("S20", 1)), [[0, 1], [3, 1.25], [7, 1.5]]);
+  // The last tone is that of the next bar.
+  assert.deepEqual(await answered({ darts: 2 }, hit("T20", 2)), [[3, 2], [8, 2.25], [12, 2.5]]);
+  assert.deepEqual(await answered({ darts: 3 }, hit("S1", 3)), [[8, 3], [12, 3.25], [17, 3.5]]);
+  // The darts of somebody else are still on the board.
+  assert.deepEqual((await answered({ darts: 1 }, hit("BULL", 4)))[0], [0, 4]);
+  // One that missed gets none, nor one that is corrected, and what is said is no dart. Of two at once, the last one counts.
+  assert.deepEqual(await answered({ darts: 2 }, hit("MISS", 2)), []);
+  assert.deepEqual(await answered({ darts: 2 }, hit("S5", 1, { corrected: true })), []);
+  assert.deepEqual(await answered({ darts: 2 }, { type: "saying" }), []);
+  assert.deepEqual(await answered({ darts: 2 }, { type: "dart" }), []);
+  assert.equal((await answered({ darts: 3 }, hit("S5", 2), hit("S5", 3))).length, 3);
+  // Of one without a number, nobody knows more than that it is there.
+  assert.equal((await answered({ darts: 1 }, hit("S5"))).length, 3);
+  // A triple and the bull are louder, and nothing of it is behind the curtain of the band.
+  const loud = notes(played).map((note) => round(gainOf(note).value));
+  assert.deepEqual([loud[0], loud[3], loud[6], loud[9]], [0.36, 0.45, 0.36, 0.45]);
+  assert.deepEqual([notes(played)[0], played[0]].map(({ filter }) => filter.to.to), [conductor.out.duck, conductor.out.band]);
+  assert.equal(conductor.out.band.to, conductor.out.duck);
+});
+
+test("no dart gets a tone where no melody may lie: before a heart, at the dark end, after a leg, a bust and a win", async (t) => {
+  const { conductor, news, pass, played, starts } = page(t, answering({ dark: ["dark"], break: ["break"] }));
+  await starts();
+  await pass(1.2);
+  // At 1.5, the dark comes with the next bar at 2.25: a tone that would begin there stays away.
+  news({ progress: 0.9, tension: 4, closes: true });
+  await pass(0.5);
+  assert.equal(conductor.next.level, "dark");
+  news({ darts: 1, progress: 0.9, tension: 4, closes: true }, [hit("S20", 1)]);
+  assert.deepEqual(tonesOf(played), []);
+  await pass(1);
+  news({ darts: 2, progress: 0.9, tension: 4, closes: true }, [hit("S20", 2)]);
+  assert.equal(notes(played).length, 0);
+  news({ darts: 3, progress: 0.2 }, [hit("S20", 3)]);
+  await pass(3);
+  // The dart that ends a leg, and one that busts.
+  news({ darts: 1, won: true }, [hit("D20", 1), { type: "leg_won" }]);
+  assert.equal(notes(played).length, 0);
+  await pass(20);
+  news({ leg: 2, darts: 1 });
+  await pass(5);
+  news({ leg: 2, darts: 2 }, [hit("S20", 2), visit(0, true)]);
+  assert.equal(notes(played).length, 0);
+  // The one that makes the next a match dart: nothing sounds before the heart.
+  await pass(5);
+  news({ leg: 2, darts: 1, stakes: "match" }, [hit("S20", 1)]);
+  assert.equal(notes(played).length, 0);
+  // Nobody hears it over a film.
+  news({ leg: 2, darts: 0 });
+  await pass(5);
+  conductor.hush({ ended: false });
+  news({ leg: 2, darts: 1 }, [hit("S20", 1)]);
+  assert.equal(notes(played).length, 0);
+});
+
+test("a note that isn't here yet is none, and a piece can have the drums alone", async (t) => {
+  const { hints, news, pass, played, starts } = page(t, { ...answering(), broken: ["note"] });
+  await starts();
+  await pass(1);
+  news({ darts: 2 }, [hit("S20", 2)]);
+  assert.equal(notes(played).length, 0);
+  assert.deepEqual(hints, ["a sound of its music didn't load: no note"]);
+});
+
+const TWO = { darts: 2, visit: "T20 T20", remaining: 381, count: { kind: "score", score: 120 } };
+const rolls = (played) => played.filter(({ name }) => name === "roll").map(({ at, until }) => [at, until]);
+
+test("the drums roll after two triples until the third dart, and the band waits behind a curtain", async (t) => {
+  const { conductor, news, pass, played, starts } = page(t, answering({}, { note: null, tones: [] }));
+  await starts();
+  await pass(1);
+  assert.deepEqual(rolls(played), []);
+  const { frequency } = conductor.out.band;
+  assert.equal(frequency.value, OPEN);
+  news(TWO, [hit("T20", 2)]);
+  // It is 1.3: they begin with the next beat, and go round by their bars.
+  assert.deepEqual(rolls(played), [[1.75, null]]);
+  const [drums] = played.filter(({ name }) => name === "roll");
+  assert.deepEqual([drums.source.loop, drums.source.loopEnd, drums.filter.to.to], [true, 2, conductor.out.duck]);
+  assert.deepEqual(gainOf(drums).told, [[0.6, 1.75, 0.83]], "they grow");
+  assert.deepEqual(frequency.told, [[600, 1.75, 0.17]]);
+  await pass(15.5);
+  assert.deepEqual([rolls(played).length, frequency.value], [1, 600], "a part that begins meanwhile is behind it too");
+  news({ darts: 3 }, [hit("S1", 3)]);
+  assert.deepEqual(rolls(played), [[1.75, 16.86]]);
+  assert.deepEqual([frequency.told.at(-1), conductor.roll], [[OPEN, 16.8, 0.06], null]);
+});
+
+test("no roll is left over, whatever becomes of the darts", async (t) => {
+  const { conductor, news, pass, played, starts } = page(t, answering());
+  await starts();
+  await pass(1);
+  const curtain = () => conductor.out.band.frequency.value;
+  const ended = async (action, seconds = 0) => {
+    news(TWO);
+    await pass(1);
+    assert.deepEqual([conductor.roll !== null, curtain()], [true, 600]);
+    const { length } = rolls(played);
+    action();
+    await pass(seconds);
+    assert.deepEqual([conductor.roll, curtain(), rolls(played).length], [null, OPEN, length]);
+    const [, until] = rolls(played).at(-1);
+    assert.ok(until <= Date.now() / 1000 + 0.5, `${until}`);
+  };
+  await ended(() => news({ darts: 1 }));
+  await ended(() => news({ ...TWO, visit: "T20 S20", count: { kind: "score", score: 80 } }));
+  await ended(() => news({ darts: 0 }));
+  // Somebody has gone for a drink.
+  await ended(() => {}, 20);
+  // A heart, a bust, the end of the leg, and a film.
+  await ended(() => news({ ...TWO, stakes: "match" }));
+  news({ darts: 0 });
+  await pass(5);
+  await ended(() => news({ darts: 3 }, [visit(0, true)]));
+  await pass(5);
+  await ended(() => news({ darts: 3, won: true }, [{ type: "leg_won" }]));
+  news({ leg: 2, darts: 1 });
+  await pass(5);
+  const film = { ended: false };
+  await ended(() => conductor.hush(film));
+  news({ darts: 1 });
+  news(TWO);
+  await pass(1);
+  assert.equal(conductor.roll, null, "nobody drums over a film");
+  film.ended = true;
+  await pass(1);
+  assert.ok(conductor.roll, "somebody still aims");
+  // Nothing runs for five seconds, and the part has long been over.
+  conductor.now.to = 0;
+  await pass(1);
+  assert.equal(conductor.roll?.gain.gain.told.length, 1, "they begin anew with the band");
+});
+
+test("a roll that isn't here yet is none, and it needs the sound of the page", async (t) => {
+  const { audio, conductor, news, pass, starts } = page(t, { ...answering(), broken: ["roll"] });
+  await starts();
+  await pass(1);
+  news(TWO);
+  assert.equal(conductor.roll, null);
+  audio.unlocked = false;
+  news(TWO);
+  assert.equal(conductor.roll, null);
+});
+
+test("a bust stops a band that answers like a record, and after two seconds it is there again", async (t) => {
+  const { conductor, hear, news, pass, played, starts } = page(t, answering());
+  await starts({ progress: 0.5 });
+  await pass(1);
+  hear();
+  const [band] = played;
+  news({ darts: 3, progress: 0.5 }, [visit(0, true)]);
+  assert.deepEqual([band.source.playbackRate.told, gainOf(band).told, band.until], [[[0.1, 1.3, 0.13]], [[0, 1.42, 0.13]], 1.92]);
+  assert.deepEqual([conductor.now.once, conductor.now.to], ["rest", 3.25]);
+  await pass(3);
+  assert.deepEqual(hear(), [["calm", 3.25]]);
+  assert.equal(played.at(-1).source.playbackRate.value, 1);
+  // It is taken back at once, and still nothing is left of it.
+  news({ darts: 3, progress: 0.5 }, [visit(0, true)]);
+  news({ darts: 2, progress: 0.5 });
+  await pass(3);
+  assert.equal(hear().length, 1);
+  assert.equal(conductor.now.once, undefined);
+  // A heart is no record.
+  news({ darts: 1, stakes: "match" });
+  await pass(2);
+  news({ darts: 3 }, [visit(0, true)]);
+  assert.deepEqual(played.at(-1).source.playbackRate.told, []);
 });
 
 test("a leg ends with a break, the next one has another piece, and until its first dart it plays softly", async (t) => {
@@ -1426,6 +1646,24 @@ test("whatever fails in the music ends the music of that skin, and nothing else"
   conductor.now = null;
 });
 
+// What the board hears when a sound of a dart fails: nothing, as the update of the card goes on after it.
+const fails = async (t, breaks, more, facts) => {
+  const { conductor, context, desk, hints, news, pass, starts } = page(t, answering());
+  await starts();
+  await pass(1);
+  breaks(conductor, context);
+  news(more, facts);
+  assert.deepEqual([hints, conductor.ended, desk.taken], [["its music ended: no more nodes"], true, false]);
+};
+const broken = () => {
+  throw new Error("no more nodes");
+};
+
+test("a roll that fails ends the music, and not the update of the card that tells of the dart", (t) =>
+  fails(t, (_, context) => (context.createBufferSource = broken), TWO, [hit("T20", 2)]));
+
+test("a cue that fails does the same", (t) => fails(t, (conductor) => (conductor.brake = broken), { darts: 3 }, [hit("S5", 3), visit(0, true)]));
+
 test("a page that was held up plays on in time", async (t) => {
   const { hear, pass, starts } = page(t, { lengths: { calm: 4 } });
   await starts();
@@ -1448,9 +1686,9 @@ test("a skin says its music with one file or with many, and hears what is wrong 
   };
   const own = () => new Uint8Array(4);
   const level = () => "calm";
-  assert.deepEqual(read({ pieces: { bpm: 118, parts: { full: "tune.mp3" } } }), [{ pieces: [{ bpm: 118, beats: 4, bars: null, parts: { full: ["tune.mp3"] }, hooks: [] }], level: null, setting: null }, []]);
+  assert.deepEqual(read({ pieces: { bpm: 118, parts: { full: "tune.mp3" } } }), [{ pieces: [{ bpm: 118, beats: 4, bars: null, parts: { full: ["tune.mp3"] }, hooks: [], answers: null }], level: null, setting: null }, []]);
   assert.deepEqual(read({ pieces: [{ bpm: 90, beats: 3, bars: 8, parts: { calm: ["a.mp3", own], win: "b.mp3" }, hooks: "c.mp3" }], level }), [
-    { pieces: [{ bpm: 90, beats: 3, bars: 8, parts: { calm: ["a.mp3", own], win: ["b.mp3"] }, hooks: ["c.mp3"] }], level, setting: null },
+    { pieces: [{ bpm: 90, beats: 3, bars: 8, parts: { calm: ["a.mp3", own], win: ["b.mp3"] }, hooks: ["c.mp3"], answers: null }], level, setting: null },
     [],
   ]);
   for (const nothing of [null, "tune.mp3", 5]) assert.deepEqual(read(nothing), [null, ["music has to be { pieces: [{ bpm, parts }] }"]]);
@@ -1477,6 +1715,26 @@ test("a skin says its music with one file or with many, and hears what is wrong 
     "music.pieces[5].parts.drop is no part of a piece (drop)",
     "music.pieces[5].parts.full has to be the name of a file, a function that gives its bytes, or a list of them",
     "music.pieces[5].parts needs calm, grow or full, so it isn't played",
+  ]);
+  // How it answers the darts.
+  const answers = (said) => {
+    const [{ pieces }, hints] = read({ pieces: { bpm: 100, parts: { full: "a" }, answers: said } });
+    return [pieces[0].answers, hints.map((hint) => hint.replace("music.pieces[0].answers", "it"))];
+  };
+  const [tones, few] = [[[0, 3, 7], [-2, 2, 5, 10]], "it.tones has to be at least 3 tones for each bar, in semitones from the note, such as [[0, 3, 7], [-2, 2, 5]]"];
+  assert.deepEqual(answers({ note: "n.mp3", tones, roll: own }), [{ note: "n.mp3", tones, roll: own }, []]);
+  assert.deepEqual(answers({}), [{ note: null, tones: [], roll: null }, []]);
+  assert.deepEqual(answers({ roll: "r.mp3" }), [{ note: null, tones: [], roll: "r.mp3" }, []]);
+  for (const wrong of [null, "n.mp3", ["n.mp3"]]) assert.deepEqual(answers(wrong), [null, ["it has to be { note, tones, roll }"]]);
+  // A comma too many leaves a hole, which is no tone and no bar.
+  const holes = [[[0, 3, 5, 7]], [[0, 3, 7], [], [0, 3, 7]]];
+  delete holes[0][0][2];
+  delete holes[1][1];
+  for (const wrong of [undefined, [], 3, [[0, 3]], [[0, 3, 7], 5], [[0, 3, 7.5]], [[0, 3, 25]], ...holes]) assert.deepEqual(answers({ note: "n.mp3", tones: wrong }), [{ note: null, tones: [], roll: null }, [few]]);
+  assert.deepEqual(answers({ tones }), [{ note: null, tones, roll: null }, ["it.tones needs a note, so no dart gets a tone"]]);
+  assert.deepEqual(answers({ tones, notes: 1, note: 5, roll: "" }), [
+    { note: null, tones, roll: null },
+    ["it.notes is no part of the answers (notes)", "it.note has to be the name of a file or a function that gives its bytes", "it.roll has to be the name of a file or a function that gives its bytes"],
   ]);
   // A switch of the skin.
   const switched = (setting) => {

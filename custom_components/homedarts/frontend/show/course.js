@@ -20,6 +20,10 @@ const PARTY = 32_000;
 // Where nobody throws for so long, the music goes next door, and in the end it goes home.
 const IDLES = 60_000;
 export const SLEEP = 180_000;
+// Whoever takes longer for a dart has gone for a drink.
+const AIMS = 20_000;
+// The most that one dart can bring, by the kind of count of visitCount() in caller.js, and what games.js calls it.
+const DART = { score: { unit: "points", most: 60 }, marks: { unit: "marks", most: 3 } };
 // Whoever looks for the right volume while nobody plays hears so much of the band.
 const SAMPLE = 12_000;
 
@@ -122,6 +126,20 @@ export class Course {
   // Whether nobody has thrown for so long that nobody is there, or not at all.
   sleeps(now) {
     return this.awake === null || now - this.awake >= SLEEP;
+  }
+
+  // Whether somebody aims at a great visit: two darts are triples, or as good as two of them, and the third one can make
+  // it 140 or more, or seven marks. A dart that is there, taken back or corrected says so by itself.
+  hopes(now) {
+    const { current, greatOf } = this;
+    if (!this.goesOn || current.darts !== 2 || now - this.awake >= AIMS) return false;
+    const { count, remaining, visit } = current;
+    const dart = DART[count?.kind];
+    if (!dart) return false;
+    const { unit } = dart;
+    const value = count[count.kind];
+    const two = visit.split(" ").every((bed) => bed.startsWith("T")) || greatOf({ unit, value }) > 0;
+    return two && greatOf({ unit, value: value + Math.min(dart.most, remaining ?? Infinity) }) > 1;
   }
 
   // Somebody has switched the music on or changed its volume at that time, and wants to hear it.
