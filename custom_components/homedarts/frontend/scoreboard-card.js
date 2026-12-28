@@ -91,6 +91,7 @@ import { askBotName, botShown, lineupKey, rollDie, rolled } from "./bot-picker.j
 import { optionSaid } from "./lobby-options.js";
 import { askBirthday } from "./birthday-field.js";
 import { FACES_CSS } from "./tile-faces.js";
+import { momentFaces } from "./moment-faces.js";
 import { askNicknames, closeNickname, guestsOf, NICK_CSS, openNickname, quoted, sameSeats, seatsKey } from "./nicknames.js";
 import {
   lastChoice,
@@ -294,19 +295,27 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     border-radius: 2px; background: var(--c); opacity: 0;
     animation: moment-confetti 2.5s var(--d) cubic-bezier(.15, .75, .35, 1) forwards;
   }
-  /* Whose moment it is, large in the middle of it. */
+  /* Whose moment it is, large beside their name and their score, see moment-faces.js. */
   .moment .faces {
-    position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; gap: 2cqi; opacity: 0;
-    animation: moment-face 2.8s cubic-bezier(.3, 1.4, .6, 1) forwards;
+    position: absolute; display: flex; justify-content: center; align-items: center; border-radius: 16px; opacity: 0;
+    animation: moment-place 2.8s ease-out forwards;
+  }
+  /* A win is over the tiles of the others: they rest behind it. After a 180, the game goes on, and their scores count. */
+  .moment:is(.leg, .match) .faces {
+    --ad-card-fill: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+    background: var(--ad-own-background, linear-gradient(var(--ad-card-fill), var(--ad-card-fill)), var(--primary-background-color, #111));
   }
   .moment .faces img {
-    --face: clamp(96px, min(46cqi, 44vh), 460px); width: var(--face); height: var(--face); box-sizing: border-box; border-radius: 50%; object-fit: cover;
+    width: var(--face); height: var(--face); box-sizing: border-box; border-radius: 50%; object-fit: cover;
+    animation: moment-face 2.8s cubic-bezier(.3, 1.4, .6, 1) forwards;
     border: clamp(4px, .7cqi, 10px) solid var(--c); box-shadow: 0 6px 40px rgba(0, 0, 0, .55);
   }
+  .moment .faces.column { flex-direction: column; }
+  @keyframes moment-place { 12%, 84% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes moment-face {
-    0% { opacity: 0; transform: scale(.3); }
-    16%, 84% { opacity: 1; transform: none; }
-    100% { opacity: 0; transform: scale(.94); }
+    0% { transform: scale(.3); }
+    16%, 84% { transform: none; }
+    100% { transform: scale(.94); }
   }
   @keyframes moment-glow { 15% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes moment-confetti {
@@ -2568,7 +2577,8 @@ export function scoreboardCard(PadCard) {
         if (!kind || this.preview) return;
         this._moments = (this._moments ?? 0) + 1;
         const faces = this._faces(honouredBy(kind, factsOf(previous, current)), current);
-        this._setHtml(this._el.celebrate, celebrationHtml(kind, this._moments, faces));
+        const { main, celebrate } = this._el;
+        this._setHtml(celebrate, celebrationHtml(kind, this._moments, momentFaces(faces, main, celebrate)));
       };
       if (!this._showtime.follow(previous, current, glow)) glow();
     }
