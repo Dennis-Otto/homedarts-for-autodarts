@@ -32,7 +32,7 @@ const tell = () => window.dispatchEvent(new CustomEvent("homedarts-sound"));
 // as the next tap asks again.
 export const resumeCaller = () => callerAudio.context?.resume?.()?.catch?.(() => {});
 
-function soundContext() {
+export function soundContext() {
   const Context = window.AudioContext || window.webkitAudioContext;
   if (!callerAudio.context && Context) callerAudio.context = new Context();
   return callerAudio.context;
@@ -405,19 +405,19 @@ function most() {
 }
 
 // Brings the files that the next calls may need while nobody speaks, one after the other: a call
-// then neither waits for the Wi-Fi nor goes to another voice for a hole in it. For each pack,
-// whoever asks last is served, and the files of earlier games make room. Without an answer of Home
+// then neither waits for the Wi-Fi nor goes to another voice for a hole in it. For each `asker`,
+// a pack at a board, whoever asks last is served, and the files of earlier games make room. Without an answer of Home
 // Assistant, the next game asks again.
-export async function loadAhead(pack, urls, fetch) {
+export async function loadAhead(asker, urls, fetch) {
   const { ahead, files } = callerVoice;
   const mine = {};
-  ahead.set(pack, mine);
+  ahead.set(asker, mine);
   const wanted = new Set(urls);
   const full = () => [...files.values()].reduce((sum, { byteLength }) => sum + byteLength, 0) >= most();
   for (const url of wanted) {
     if (files.has(url)) continue;
     await callerTurns.quiet();
-    if (ahead.get(pack) !== mine || !callerAudio.unlocked) return;
+    if (ahead.get(asker) !== mine || !callerAudio.unlocked) return;
     for (const old of [...files.keys()].filter((one) => !wanted.has(one))) if (full()) files.delete(old);
     if (full()) return;
     const data = await fetchSound(url, fetch).catch(({ status }) => status);

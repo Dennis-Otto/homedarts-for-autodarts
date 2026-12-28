@@ -1,5 +1,6 @@
-"""Where a voice pack is used: the dashboards, automations and scripts that name one, and the
-boards on whose page "Sound & show" somebody chose one for all screens. And where an engine
+"""Where a voice pack is used: the dashboards, automations and scripts that name one, the
+boards on whose page "Sound & show" somebody chose one for all screens, and the players who
+chose one for what they throw. And where an engine
 says what has no recording: on the speakers of a board."""
 
 from __future__ import annotations
@@ -78,6 +79,19 @@ async def async_on_speakers(hass: HomeAssistant, engine: str) -> list[str]:
 def boards(hass: HomeAssistant, pack: str) -> list[str]:
     """The boards that have a pack for all their screens, which no dashboard names."""
     return sorted(name for name, voice in _chosen(hass) if voice == pack)
+
+
+@callback
+def players(hass: HomeAssistant, pack: str) -> list[str]:
+    """The players who chose a pack for what they throw, at any board."""
+    profiles = [board.games.practice.profiles for _, board in _boards(hass)]
+    chosen = {
+        key: one.name
+        for known in profiles
+        for key, one in known.players.items()
+        if one.caller == pack
+    }
+    return sorted(chosen.values(), key=str.casefold)
 
 
 async def async_dashboards(hass: HomeAssistant, pack: str) -> list[str]:

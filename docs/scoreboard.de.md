@@ -683,6 +683,21 @@ Wer die 180 selbst rufen will, tut es: **Selbst einsprechen**, neben einer von H
 - **Ein Name geht mit seinem Spieler mit.** Er bleibt, wenn du ihn umbenennst, was für einen Spitznamen genau richtig ist. Bei einem neuen Namen sagt es der Dialog der [Spielerkarte](cards.de.md#spielerkarte) und nimmt dort gleich den neuen mit dem Mikrofon auf. Ist ein Spieler weg, weil du das Profil gelöscht oder sein Board entfernt hast, hört niemand mehr den Namen: Er liegt im versteckten Ordner `.before/own names` der Stimme und ist mit dem nächsten Spieler dieses Namens wieder da. Der Bot kann genauso heißen, aber deine Stimme bekommt er nie. Die Karte warnt dich, bevor sie einen Spieler löscht oder mit einem anderen zusammenführt. Endgültig löschst du den Namen mit **Eigene Aufnahme entfernen**, solange es den Spieler noch gibt, oder indem du diesen Ordner löschst.
 - **Es bleibt zu Hause.** Deine Aufnahme geht an Home Assistant und sonst nirgendwohin. Sie ist eine Datei der Stimme: Wer den Ordner von dir bekommt, hört dich.
 
+### Eine Stimme für jeden Spieler
+
+Auf einer Party hört so jeder, wer dran ist: Jeder Spieler kann eine andere Stimme aus dem Haus wählen, und die sagt an, was er wirft.
+
+- **Sie sagt die Punkte** der Aufnahmen dieses Spielers, bei Cricket die Treffer, „Überworfen“ und den Game shot, der ein Leg oder das Match gewinnt. Alles andere sagt weiter der Moderator: wer als Nächstes wirft, was jemand braucht, jeden einzelnen Dart, die Sprüche, den Einmarsch und die Siegerehrung.
+- **Du wählst sie** im Dialog des [Spitznamens](tricks.de.md#spitznamen), im neuen Spiel unter dem Namen oder im Menü der [Spielerkarte](cards.de.md#spielerkarte), bei *Eigener Ansager*. Am Anfang steht dort *Keiner*, und der Moderator sagt alles an. Mit **Anhören** sagt die Stimme eine 180, eine 26 und „Überworfen“. Die Wahl gilt in jedem Spiel und an jedem Board im Haus, das den Spieler kennt.
+- **In der Liste steht jedes Voice-Pack, das im Haus ist:** hier aufgenommen, [von anderen](#stimmen-von-anderen) oder hineinkopiert. Die Wahl nimmt nichts auf und kostet nichts. Die Stimme einer Engine nimmst du zuerst einmal [als eigene Stimme](#eine-bessere-stimme) auf, dort siehst du Preis und Limit; danach steht sie in der Liste. Ohne ein Voice-Pack sagt der Dialog nichts davon.
+- **Eine Ansage kommt nie halb in der einen und halb in der anderen Stimme.** Fehlt der Stimme ein Ton oder käme er zu spät, sagt der Moderator die ganze Ansage. Nur den Namen des Siegers lässt eine Stimme weg, wenn sie ihn nie aufgenommen hat, denn wessen Stimme es ist, hört ja jeder.
+- **Eine Stimme, die eine andere Sprache spricht als der Moderator,** sagt nur die Punkte, denn „sixty“ macht auch in einer deutschen Runde Spaß. Die Worte bleiben beim Moderator.
+- **Im [Team-Match](games.de.md#teams)** kommen die Punkte in der Stimme dessen, der wirft, und der Sieg des Teams vom Moderator. Ein Gast ohne Namen und der Bot haben keine eigene Stimme.
+- **Auch aus den [Lautsprechern](speakers.de.md):** Die Ansagen dort haben dieselben Stimmen.
+- **[Löscht jemand die Stimme](#eine-stimme-löschen),** nennt die Rückfrage die Spieler, die sie gewählt haben, und für sie spricht dann der Moderator. Die Wahl bleibt, falls du die Stimme zurückholst.
+
+Die Wahl bleibt im Profil des Spielers und geht mit einem neuen Namen mit. Löschst du das Profil, verschwindet sie an jedem Board. Und sie ist in den [Backups](entities.de.md#board-sichern-homedartsbackup) des Boards.
+
 ### Voice-Packs
 
 Eine aufgenommene Stimme ist ein Voice-Pack, und die Packs von anderen sind es auch. Ein Voice-Pack gibt dem Caller eine eigene Stimme: aufgenommene Ansagen im Medienordner von Home Assistant, die der Bildschirm über seinen Lautsprecher abspielt. Seine Dateien heißen wie in den Voice-Packs von [darts-caller](https://github.com/Peschi90/darts-caller), daher funktioniert ein Pack von darts-caller so, wie es ist. Ein Pack, das du dorthin kopiert hast, verändert die Integration nie, auch keines, das HomeDarts in einem anderen Zuhause aufgenommen hat: Die Namen deiner Spieler gehen nie an dessen Sprachausgabe.

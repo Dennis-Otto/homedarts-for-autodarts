@@ -683,6 +683,21 @@ Whoever wants to shout the 180 themselves does: **Say it yourself**, beside a vo
 - **A name goes along with its player.** It stays when you rename them, which is just right for a nickname. For a new name, the dialog of the [players card](cards.md#players-card) says so and takes the new one with the microphone right there. Once a player is gone, because you deleted the profile or removed their board, nobody hears the name any more: it lies in the hidden folder `.before/own names` of the voice and is there again with the next player of that name. The bot, which may be called the same, never gets your voice. The card says that before it deletes a player, or merges one into another. To delete the name for good, use **Remove your recording** while the player is still there, or delete that folder.
 - **It stays at home.** Your recording goes to Home Assistant and nowhere else. It is a file of the voice, so whoever gets the folder from you hears you.
 
+### A voice for each player
+
+At a party, everybody can hear who is up: each player may choose another voice of the house, and it says what they throw.
+
+- **It says the points** of the player's visits, or in Cricket the marks, *No score* or a bust, and the game shot that wins a leg or the match. Everything else stays with the host: who throws next, what somebody requires, every single dart, the sayings, the walk-on and the prize giving.
+- **Choose it** in the dialog of the [nickname](tricks.md#nicknames), on the new game screen below the name or in the menu of the [players card](cards.md#players-card). The part is called *Own caller*, and at first it says *None*: the host says everything. The button **Listen** says a 180, a 26 and a bust with the voice. The choice holds in every game, at every board of the house that knows the player.
+- **The list has every voice pack that is in the house,** recorded here, [from others](#voices-from-others) or copied. Choosing one records nothing and costs nothing. The voice of an engine is recorded once as [a voice of its own](#a-better-voice) first, with its price and your limit in view; then it is in the list. Without any voice pack, the dialog says nothing about it.
+- **A call is never half in one voice and half in another.** Where the voice lacks one of the sounds, or a sound would come late, the host says all of it. The one exception is the name of the winner: a voice that never recorded it leaves it out, as everybody hears whose voice it is.
+- **A voice that speaks another language than the host** says only the points, so "sixty" can sound in a German round. The words stay with the host.
+- **In a [team match](games.md#teams),** each player's points come in the voice of the player, and the win of the team from the host. A guest without a name and the bot have no voice of their own.
+- **[Speakers](speakers.md) as well:** the calls of a speaker have the same voices.
+- **When somebody [deletes the voice](#delete-a-voice),** the question names the players who chose it, and the host speaks for them. The choice stays, for the case that you bring the voice back.
+
+The choice stays in the profile of the player and goes along with a new name. When you delete the profile, it goes at every board. And it is in the [backups](entities.md#back-up-a-board-homedartsbackup) of the board.
+
 ### Voice packs
 
 A recorded voice is a voice pack, and so are the packs of others. A voice pack gives the caller a voice of its own: recorded calls in the media folder of Home Assistant, which the screen plays through its speaker. Its files are named as in the voice packs of [darts-caller](https://github.com/Peschi90/darts-caller), so a pack of darts-caller works as it is. The integration never changes a pack that you copied there, also one that HomeDarts recorded in another home: your players' names never go to its engine.

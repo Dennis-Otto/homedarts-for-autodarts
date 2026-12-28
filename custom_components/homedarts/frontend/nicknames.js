@@ -6,6 +6,7 @@
 
 import { escapeHtml, fill, translate } from "./texts.js";
 import { BIRTHDAY_CSS, birthdayField } from "./birthday-field.js";
+import { OWN_CALLER_CSS, ownCallerField } from "./own-caller-field.js";
 import { dieHtml, rollDie } from "./bot-picker.js";
 
 // As many characters as the integration keeps, see NICK_LENGTH in profiles.py.
@@ -65,7 +66,7 @@ export const nickRoom = (width) => `nicks nicks-${STEPS.find((most) => width <= 
 
 const withoutLine = (tiles) => `.scoreboard.full ${tiles} .sheet { --nicked: 0; } .scoreboard.full .players${tiles} .nick-line { display: none; }`;
 
-export const NICK_CSS = `${BIRTHDAY_CSS}
+export const NICK_CSS = `${BIRTHDAY_CSS}${OWN_CALLER_CSS}
   .lobby-player .nick {
     max-width: calc(100% - 46px); min-height: 44px; margin-inline-start: -6px; padding: 6px 8px; border: 0; border-radius: 10px;
     background: none; color: var(--ad-muted-text); font-size: 15px; font-weight: 400; line-height: 1.2; text-align: start; overflow-wrap: anywhere;
@@ -95,9 +96,10 @@ export const NICK_CSS = `${BIRTHDAY_CSS}
 `;
 
 // Asks in a card what a player wants to be called. `change` takes the wish to the integration and gives the nickname
-// that is there now, and `birthday` does the same for the day that they celebrate, see birthday-field.js; `guest` is
+// that is there now, and `birthday` does the same for the day that they celebrate, see birthday-field.js, and `voice` for
+// the one that says what they throw, see own-caller-field.js, which only somebody with a name can have; `guest` is
 // somebody whom it won't know next time, and `closed` hears that the dialog is gone.
-export function openNickname(card, { shown, nick, guest, change, birthday, closed }) {
+export function openNickname(card, { shown, nick, guest, change, birthday, voice, closed }) {
   if (card.shadowRoot.querySelector(".nick-dialog")) return;
   const t = (key) => translate(card._hass, key);
   const text = (key) => escapeHtml(fill(t(key), { name: shown }));
@@ -154,16 +156,17 @@ export function openNickname(card, { shown, nick, guest, change, birthday, close
     dialog.remove();
     closed();
   });
-  // It comes below the nickname once the integration has told it.
-  const born = async () => {
-    const told = await birthday({}).catch(() => null);
-    const part = birthdayField(card, { told, shown, guest, change: (wanted) => ask(birthday, wanted) });
-    if (part) dialog.querySelector(".manage-error").before(part);
+  // They come below the nickname, each once the integration has told it: the voices take a moment longer.
+  const more = async () => {
+    const [born, chosen] = [birthday, voice].map((does) => does?.({}).catch(() => null));
+    const adds = (part) => part && dialog.querySelector(".manage-error").before(part);
+    adds(birthdayField(card, { told: await born, shown, guest, change: (wanted) => ask(birthday, wanted) }));
+    adds(ownCallerField(card, { told: await chosen, shown, change: (wanted) => ask(voice, wanted) }));
   };
   show();
   dialog.showModal();
   field.select();
-  born();
+  more();
 }
 
 // Closes it without a change, where the card shows something else now.

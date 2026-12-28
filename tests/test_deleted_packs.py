@@ -625,6 +625,7 @@ async def test_whoever_deletes_a_pack_hears_where_it_is_used(hass, hass_ws_clien
     assert await async_pack_use(hass, "russ-bray") == {
         "dashboards": [],
         "boards": [],
+        "players": [],
         "automations": [],
         "records": [],
         "again": None,
@@ -680,6 +681,7 @@ async def test_whoever_deletes_a_pack_hears_where_it_is_used(hass, hass_ws_clien
     assert used["result"] == {
         "dashboards": ["/lovelace", "Darts"],
         "boards": [],
+        "players": [],
         "automations": ["Caller", "shout"],
         "records": [],
         "again": None,
