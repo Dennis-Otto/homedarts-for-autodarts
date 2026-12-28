@@ -38,8 +38,8 @@ export const notice = {
   noises: {
     plop: () => new Sheet(0.5, 221).tone(0, 0.12, 520, 190, 0.9).tone(0.17, 0.09, 430, 240, 0.4).tone(0.3, 0.07, 390, 260, 0.2).hiss(0, 0.05, () => 1400, dies(0.7)),
     packs: () => new Sheet(0.16, 223).tone(0, 0.13, 260, 400, 0.7).hiss(0, 0.1, () => 900, dies(0.5)),
-    clicks: () => new Sheet(0.3, 225).hiss(0, 0.03, () => 3600, dies(1.2)).tone(0, 0.05, 900, 700, 0.5).hiss(0.14, 0.03, () => 4200, dies(1.2)).tone(0.14, 0.05, 1050, 800, 0.5),
-    slam: () => new Sheet(0.9, 227).tone(0, 0.5, 120, 44, 1.2).hiss(0, 0.12, () => 420, dies(1.6)).hiss(0.05, 0.5, () => 1500, dies(0.14)).tone(0.12, 0.3, 320, 300, 0.12),
+    clasps: () => new Sheet(0.3, 225).hiss(0, 0.03, () => 3600, dies(1.2)).tone(0, 0.05, 900, 700, 0.5).hiss(0.14, 0.03, () => 4200, dies(1.2)).tone(0.14, 0.05, 1050, 800, 0.5),
+    bang_shut: () => new Sheet(0.9, 227).tone(0, 0.5, 120, 44, 1.2).hiss(0, 0.12, () => 420, dies(1.6)).hiss(0.05, 0.5, () => 1500, dies(0.14)).tone(0.12, 0.3, 320, 300, 0.12),
   },
   css: `
     .notice .room { background: #e8c9a0; }
@@ -97,8 +97,8 @@ export const notice = {
       move(thing, ...(([frames, { duration }]) => [frames, { duration, delay, fill: "forwards" }])(journey(u, from, [[340, flies(from, into, 14, 6)], [30, [{ ...into, clear: 0 }]]])));
       later(delay + 300, () => sound("packs", 0.5));
     });
-    move(top, [{ transform: OPEN }, { transform: "none" }], { duration: 150, delay: 3060, easing: "ease-in" });
-    later(3190, () => sound("clicks", 0.6));
+    later(3060, () => move(top, [{ transform: OPEN }, { transform: "none" }], { duration: 150, easing: "ease-in" }));
+    later(3190, () => sound("clasps", 0.6));
     const bubble = find(".says");
     move(bubble, [{ opacity: 0, transform: "scale(.2)" }, { opacity: 1, transform: "scale(1.06)", offset: 0.7 }, { opacity: 1, transform: "none" }], { duration: 260, delay: 3240 });
     move(find(".letter"), [{ opacity: 0, transform: "scale(1.7) rotate(14deg)" }, { opacity: 1, transform: "rotate(-4deg)" }], { duration: 180, delay: 3480 });
@@ -112,7 +112,7 @@ export const notice = {
       move(bubble, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: waits - 60 });
       const out = waits + leaves + 100;
       move(find(".leaf"), [{ transform: AJAR }, { transform: "none" }], { duration: 130, delay: out, easing: "ease-in" });
-      later(out + 110, () => sound("slam", 0.8));
+      later(out + 110, () => sound("bang_shut", 0.8));
       move(find(".door"), [0, 3, -2, 0].map((share) => ({ transform: `translateX(${share}%)` })), { duration: 200, delay: out + 120 });
       const stays = { x: 0, y: 0, r: 0 };
       if (round === 2) {

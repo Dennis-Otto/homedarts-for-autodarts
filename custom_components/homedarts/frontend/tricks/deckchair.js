@@ -31,7 +31,7 @@ export const deckchair = {
     chair_sign: ["{n} ahead", "{n} voraus", "{n} de ventaja", "{n} d’avance", "{n} voor"],
     chair_1: ["Wake me when|you catch up.", "Weckt mich, wenn|ihr so weit seid.", "Despertadme cuando|lleguéis hasta aquí.", "Réveillez-moi quand|vous serez là.", "Maak me wakker|als jullie er zijn."],
     chair_2: ["Anybody still|back there?", "Ist da hinten|noch jemand?", "¿Queda alguien|ahí atrás?", "Il y a encore|quelqu’un derrière ?", "Is daar achter|nog iemand?"],
-    chair_3: ["Just five more|minutes …", "Nur noch|fünf Minuten …", "Cinco minutitos|más…", "Encore cinq|petites minutes…", "Nog vijf|minuutjes …"],
+    chair_3: ["I could stay|here for ever.", "Hier bleibe ich|für immer.", "De aquí no|me muevo.", "D’ici, je ne|bouge plus.", "Hier ga ik|nooit meer weg."],
   },
   ms: 6000,
   punch: 3500,
@@ -94,7 +94,7 @@ export const deckchair = {
     const bubble = find(".says");
     move(bubble, [{ opacity: 0, transform: "scale(.2)" }, { opacity: 1, transform: "scale(1.06)", offset: 0.7 }, { opacity: 1, transform: "none" }], { duration: 320, delay: 900 });
     later(700, () => sound("snore", 0.45));
-    if (!still) move(bubble, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: 3300 });
+    if (!still) later(3300, () => move(bubble, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }));
     later(2300, () => sound("snore", 0.45));
     // The gull comes in from behind and takes what it likes.
     const [thing, over] = [

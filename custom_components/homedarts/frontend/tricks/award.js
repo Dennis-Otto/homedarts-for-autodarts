@@ -48,7 +48,7 @@ export const award = {
       for (const [start, long, pitch] of [[0, 0.16, 392], [0.18, 0.16, 392], [0.36, 0.16, 392], [0.54, 1.1, 523]]) for (const more of [1, 1.26, 1.5]) sheet.tone(start, long, pitch * more, pitch * more, 0.16, { fall: 0.8, shape: brass });
       return sheet;
     },
-    pling: () => new Sheet(0.7, 255).tone(0, 0.65, 2093, 2090, 0.5, { fall: 3 }).tone(0, 0.4, 4186, 4180, 0.2, { fall: 4 }),
+    medal: () => new Sheet(0.7, 255).tone(0, 0.65, 2093, 2090, 0.5, { fall: 3 }).tone(0, 0.4, 4186, 4180, 0.2, { fall: 4 }),
     unrolls: () => new Sheet(0.8, 257).hiss(0, 0.7, (gone) => 2400 - 1300 * gone, (gone) => 0.5 * Math.abs(Math.sin(gone * 60)) * (1 - gone) ** 0.4, 2).tone(0.7, 0.08, 220, 120, 0.7).hiss(0.7, 0.04, () => 900, dies(0.6)),
   },
   css: `
@@ -109,7 +109,7 @@ export const award = {
       sound("fanfare", 0.6);
       shows(".line", 0);
       move(find(".falls"), [{ opacity: 1, transform: `translateY(-90px)` }, { opacity: 1, transform: "translateY(3px)", offset: 0.75 }, { opacity: 1, transform: "none" }], { duration: 380, delay: 120, easing: "ease-in" });
-      later(420, () => sound("pling", 0.5));
+      later(420, () => sound("medal", 0.5));
       if (still) return;
       const jumps = [0, -6, 0, -4, 0].map((high) => ({ transform: `translateY(${high * u * 0.6}px)` }));
       move(find(".stands"), jumps, { duration: 700, delay: 520 });

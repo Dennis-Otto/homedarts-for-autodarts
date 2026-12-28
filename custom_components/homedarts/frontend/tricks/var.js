@@ -1,6 +1,6 @@
 /*
  * A dart beside the double, by the width of a wire: the referee runs to the monitor and looks at it once more, slowly
- * and from close up. The second time slow motion doesn't help either, and the third time he calls his mum.
+ * and from close up. The second time slow motion doesn't help either, and the third time he calls the wire itself.
  */
 
 import { dies, Sheet } from "./noises.js";
@@ -28,10 +28,10 @@ export const review = {
     var_title: ["VAR CHECK", "VAR PRÜFT", "REVISIÓN VAR", "VAR EN COURS", "VAR KIJKT"],
     var_no_1: ["NO HIT", "KEIN TREFFER", "NO ENTRA", "PAS DEDANS", "NIET RAAK"],
     var_no_2: ["STILL NO HIT", "IMMER NOCH NICHT", "SIGUE SIN ENTRAR", "TOUJOURS PAS", "NOG STEEDS NIET"],
-    var_no_3: ["MUM SAYS NO", "MAMA SAGT NEIN", "MAMÁ DICE QUE NO", "MAMAN DIT NON", "MAMA ZEGT NEE"],
+    var_no_3: ["THE WIRE SAYS NO", "DER DRAHT SAGT NEIN", "EL ALAMBRE DICE NO", "LE FIL DIT NON", "DE DRAAD ZEGT NEE"],
     var_why_1: ["By a wire.", "Um einen Draht.", "Por un alambre.", "À un fil près.", "Op een draadje na."],
     var_why_2: ["Not even in slow motion.", "Auch in Zeitlupe nicht.", "Ni a cámara lenta.", "Même au ralenti.", "Ook niet in slow motion."],
-    var_why_3: ["And she likes you.", "Dabei mag sie dich.", "Y eso que le caes bien.", "Pourtant, elle t’aime bien.", "En ze mag je graag."],
+    var_why_3: ["It was there.", "Er war dabei.", "Estaba allí.", "Il était là.", "Die was erbij."],
   },
   ms: 5900,
   punch: 3700,
@@ -57,7 +57,7 @@ export const review = {
     .var .badge i { display: inline-block; width: .5em; height: .5em; margin-right: .5em; border-radius: 50%; background: #ff4d5e; animation: checks .5s steps(2) infinite; }
     @keyframes checks { 50% { opacity: .15; } }
     .var .sign { left: 0; right: 0; background: #c1121f; border-top: calc(var(--u) * 1) solid #fff; border-bottom: calc(var(--u) * 1) solid #fff; text-align: center; opacity: 0; line-height: 1.15; }
-    .var .sign small { display: block; font-size: .42em; font-weight: 700; }
+    .var .sign small { display: block; font-size: max(.42em, calc(var(--u) * 4.6)); font-weight: 700; }
     .var .dims { background: #04060c; opacity: 0; }
   `,
   play(place, fact, { t, round }) {
@@ -94,8 +94,10 @@ export const review = {
     const zoom = find(".zoom");
     move(find(".flown"), falls(high), { duration: 200, delay: 500, easing: "ease-in" });
     later(1000, () => sound("rewind", 0.4));
-    move(find(".flown"), falls(high), { duration: 1450, delay: 1450, easing: "cubic-bezier(.2,.5,.6,1)" });
-    later(1450, () => sound("slowly", 0.5));
+    later(1450, () => {
+      move(find(".flown"), falls(high), { duration: 1450, easing: "cubic-bezier(.2,.5,.6,1)" });
+      sound("slowly", 0.5);
+    });
     const close = round > 1 ? 2.7 : 2.1;
     move(zoom, [{ transform: "none" }, { transform: `scale(${close})` }], { duration: 1500, delay: 1600, easing: "cubic-bezier(.5,0,.3,1)" });
     move(find(".offside"), [{ opacity: 0 }, { opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], { duration: 480, delay: 3000 });

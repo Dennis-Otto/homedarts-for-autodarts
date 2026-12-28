@@ -59,6 +59,8 @@ const plane = (hero) =>
 const twenty = (index) =>
   at(0, 0, swing(line("M-9 -14V2H-17M9 -14V2H17") + at(0, -34, line("M-26 0L-38 -16M26 0L38 -16") + circle(0, 0, 27, [GOLD, PINK, SKY][index]) + label("20", 0, 5, 27) + at(0, 11, face({ eyes: "happy", size: 3.5, mouth: "smile", gap: 12, low: 2 }))), { y: -13, r: index % 2 ? 9 : -9, takes: 0.44, after: index * 0.07 }));
 
+const STETSON = path("M-27 3Q-16 -5 -13 -6Q-14 -22 -7 -22Q0 -16 7 -22Q14 -22 13 -6Q16 -5 27 3Q0 10 -27 3Z", BROWN);
+
 export const CHEERS = {
   three_doubles: ({ hero }) =>
     at(-70, -52, cloud(0, 0)) + at(78, 36, cloud(0, 0, 0.8)) +
@@ -229,6 +231,28 @@ export const CHEERS = {
       { y: -4, takes: 0.3 }) + at(56, 2, hero(BLUE, { eyes: "happy", mouth: "grin" }), 78, 0.72), { x: -230, takes: 0.9, ease: "ease-out" })) +
     [[-78, -34, 14, PINK], [-46, -58, 9, RED], [-94, -2, 10, RED], [-14, -74, 12, PINK], [-104, -52, 8, PINK]].slice(0, 1 + Math.min(times, 4))
       .map(([x, y, size, color], index) => at(x, y, come(heart(0, 0, size, color), { s: 0, after: 1 + index * 0.15 }))).join(""),
+  // Off the lamp, off the wall, off the floor, and in.
+  lucky_dart: ({ hero }) =>
+    at(-88, -74, path("M-22 14Q-20 -10 0 -12Q20 -10 22 14Z", GOLD) + circle(0, 15, 5, WHITE)) + line("M-88 -86V-110M-124 78H124") + drawn("M-124 0L-84 -52L-34 74L14 8", 330, { color: WHITE, width: 5, takes: 0.7 }) +
+    at(60, 4, board(58, { size: 10, eyes: "happy", mouth: "grin" })) + at(26, -2, come(swing(hero(RED, { arms: CHEERING, look: [1, -1], mouth: "oh" }), { r: 5, takes: 0.5 }), { x: -70, y: 60, r: -40, after: 0.65, takes: 0.25 }), 14, 0.8) +
+    at(-84, 40, swing(line("M0 6Q4 24 -4 38", GREEN, 6) + times(4, (index) => at(0, 0, path("M0 0C-20 -8 -14 -26 0 -18C14 -26 20 -8 0 0Z", LEAF), index * 90 + 45)), { r: 14, takes: 0.9 }), 0, 1.15) + times(3, (index) => at(112 - index * 22, -72 + (index % 2) * 12, come(star(0, 0, 9), { s: 0, after: 0.95 + index * 0.1 }))),
+  // Far ahead, and nobody else is in sight.
+  deck_chair: ({ value, hero }) =>
+    circle(88, -66, 22, GOLD) + box(-124, 4, 248, 40, 0, BLUE, PLAIN) + swing(line("M-140 12q14 -9 28 0t28 0t28 0t28 0t28 0t28 0t28 0t28 0t28 0t28 0", WHITE, 4), { x: 14, takes: 1.4 }) + path("M-126 40Q0 28 126 40V80H-126Z", "#f2cf8a") +
+    line("M-46 74V-76", INK, 9) + line("M-46 74V-76", WHITE, 4) + path("M-120 -48Q-110 -98 -46 -100Q18 -98 28 -48Q10 -60 -8 -48Q-28 -60 -46 -48Q-64 -60 -84 -48Q-102 -60 -120 -48Z", RED) + path("M-84 -48Q-84 -84 -46 -100Q-8 -84 -8 -48Q-28 -60 -46 -48Q-64 -60 -84 -48Z", WHITE) +
+    line("M-66 76L18 6M-8 42L20 76M-66 76L-30 76", INK, 11) + line("M-66 76L18 6M-8 42L20 76M-66 76L-30 76", BROWN, 5) +
+    at(-46, 58, swing(hero(RED, { features: path("M-15 -5H15V1Q8 9 1 1H-1Q-8 9 -15 1Z", INK) + line("M-5 13Q0 17 5 13", INK, 3), arms: arms([-24, -52], [24, -38]) }), { r: 2.5, takes: 1.6 }), 50, 0.94) +
+    at(84, 78, line("M0 0V-22", BROWN, 6) + box(-34, -50, 68, 30, 4, CREAM) + label(value ? `+${value}` : "zzz", 0, -28, 22)),
+  // A dart that fell out has packed its things.
+  fallen_dart: ({ hero }) =>
+    line("M-124 78H124") + box(66, -56, 56, 134, 3, BROWN) + box(76, -46, 46, 124, 2, "#1a2140") + at(-62, -26, board(52, { size: 10, look: [1, 0.6], mouth: "wave" })) +
+    at(-62, 22, swing(box(-23, -15, 46, 31, 2, WHITE) + line("M-23 -15L0 4L23 -15", INK, 3) + circle(0, 4, 5, RED, 'stroke-width="2.5"'), { r: 4, takes: 1.1 }), -7) +
+    at(30, 78, come(swing(hero(RED, { look: [1, 0], mouth: "flat", arms: arms([-24, -30], [28, -26]), hat: path("M-22 4H22V-1H13V-15Q0 -20 -13 -15V-1H-22Z", BLUE) }) + at(29, -22, box(-17, 0, 40, 27, 4, "#c98a4b") + line("M-4 0V-6H10V0M-8 0V27M14 0V27", INK, 3)), { y: -6, r: 3, takes: 0.42 }), { x: -56, takes: 1.3, ease: "ease-out" })),
+  // The same score, and the town is too small for both.
+  duel: ({ value, hero }) =>
+    circle(0, 26, 46, ORANGE) + path("M-126 40Q-60 30 0 38T126 36V80H-126Z", "#e3b566") + line("M0 -52V44", INK, 11) + line("M0 -52V44", BROWN, 5) + swing(box(-54, -92, 108, 40, 4, "#c98a4b") + label(value ? `${value} : ${value}` : "? : ?", 0, -64, value > 99 ? 21 : 26, WHITE), { r: 3, takes: 1.1 }) +
+    at(-82, 78, swing(hero(RED, { look: [1, 0], mouth: "flat", hat: STETSON, arms: arms([-26, -26], [22, -20]) }), { r: 3, takes: 0.8 })) + at(82, 78, swing(dart(BLUE, { look: [-1, 0], mouth: "flat", hat: STETSON, arms: arms([-22, -20], [26, -26]) }), { r: -3, takes: 0.8 })) +
+    at(0, 64, travel(turn(circle(0, 0, 12, "#b98b5a") + line("M-9 -5Q0 4 9 -4M-8 5Q2 -8 8 6M-2 -11Q-6 2 3 11", INK, 2.5), { takes: 0.9 }), { x1: -130, x2: -60, y2: -8, x3: -20, takes: 1.6 })),
   // Every visit of a fever strikes gold, so it has more than one place to find it.
   gold_rush: ({ hero, dice = 0 }) => MINES[Math.floor(dice * MINES.length)](hero),
 };

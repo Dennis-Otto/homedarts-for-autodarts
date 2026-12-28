@@ -188,11 +188,13 @@ export class Show {
     return Boolean(answer);
   }
 
-  // The name of a trick. The second and the third of an evening can have one of their own.
-  titleOf({ trick, times_all: times = 1 }) {
+  // The name of a trick. The second and the third of an evening can have one of their own, and the wall has as many
+  // points as it has.
+  titleOf({ trick, times_all: times = 1, value }) {
     const name = `trick_${trick}`;
     const keys = [`${name}_${Math.min(times, 3)}`, name, "trick_surprise"];
-    return this.t(keys.find((key) => this.t(key) !== key));
+    const title = this.t(keys.find((key) => this.t(key) !== key));
+    return trick === "wall_ball" && value > 0 ? title.replace("1", value) : title;
   }
 
   // The picture of the card for a trick.

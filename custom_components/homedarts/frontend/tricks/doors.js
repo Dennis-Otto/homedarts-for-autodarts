@@ -103,7 +103,7 @@ export const doors = {
     const [opens, shut] = [{ transform: "perspective(900px) rotateY(-82deg)" }, { transform: "perspective(900px) rotateY(0deg)" }];
     const hops = (delay, count) => {
       const steps = Array.from({ length: count * 2 + 1 }, (_, index) => ({ transform: index % 2 ? `translateY(${-size * 0.16 * u}px) rotate(${index % 4 === 1 ? 5 : -5}deg)` : "none" }));
-      move(find(".hops"), steps, { duration: count * 170, delay });
+      later(delay, () => move(find(".hops"), steps, { duration: count * 170 }));
       for (let step = 0; step < count; step += 2) later(delay + step * 170, () => sound("steps", 0.6));
     };
     const pops = (part, delay, duration = 240) => move(find(part), [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.12)", offset: 0.6 }, { opacity: 1, transform: "none" }], { duration, delay });

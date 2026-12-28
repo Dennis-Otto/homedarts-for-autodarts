@@ -37,6 +37,11 @@ const FACTS = {
   nine_lives: [{}, { beds: ["S1", "MISS", "S5"], points: 6 }],
   serial_bust: [{}, { beds: ["S20", "T19"], points: 0 }],
   first_dart_bust: [{}, { beds: ["T20"], points: 0 }],
+  wire: [{ value: 16 }, { beds: ["S16", "S8", "MISS"], points: 24 }],
+  deck_chair: [{ value: 143 }, { beds: ["S20", "S20", "S5"], points: 45 }],
+  fallen_dart: [{}, { beds: ["S20", "MISS", "S5"], points: 25 }],
+  duel: [{ value: 140 }, { beds: ["S20", "S5", "S9"], points: 34 }],
+  last_place: [{ value: 3 }, { beds: ["S20", "S5", "S9"], points: 34 }],
   crash: [{ value: 104 }, { beds: ["S5", "S1", "S1"], points: 7 }],
   double_trouble: [{ value: 16 }, { beds: ["S16", "S8", "MISS"], points: 24 }],
   closed_shop: [{}, { beds: ["S20", "S20", "BULL"], points: 0 }, [{ beds: ["S20", "S20", "S19"] }]],
@@ -57,14 +62,14 @@ const seenOf = ([width, height]) => (parts) =>
 
 // Plays a scene to its end on a stage of its own, with a clock that the test turns.
 async function played(t, trick, { times = 1, visit = FACTS[trick][1], size = SCREENS.wide, still = false, lang = "de", audio = new Audio(), file, value = FACTS[trick][0].value ?? null, ...about } = {}) {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const fact = told(trick, { times_all: times, value });
   const found = sceneOf(fact, visit);
   const [root, room, main] = [1, 2, 3].map(() => window.document.createElement("div"));
   t.mock.method(room, "getBoundingClientRect", () => ({ width: size[0], height: size[1] }));
   const [moves, sounds, missing] = [[], [], []];
   window.Element.prototype.animate = function (frames, options) {
-    const move = { part: this, frames, options, cancel: t.mock.fn() };
+    const move = { part: this, frames, options, cancel: t.mock.fn(), at: Date.now() };
     moves.push(move);
     return move;
   };
@@ -91,6 +96,12 @@ async function played(t, trick, { times = 1, visit = FACTS[trick][1], size = SCR
   return { answer, live, root, room, main, moves, sounds, missing, found, paces };
 }
 
+// A move that waits holds its part where it will begin. So it hides one of the same kind that is still to come.
+const kinds = ({ frames }) => new Set(frames.flatMap((frame) => Object.keys(frame)).filter((kind) => !["offset", "easing"].includes(kind)));
+const covers = (move, index, moves) =>
+  move.options.delay > 0 &&
+  moves.slice(0, index).some(({ part, at, options: { duration, delay = 0 }, ...other }) => part === move.part && at + delay + duration > move.at && [...kinds(other)].some((kind) => kinds(move).has(kind)));
+
 for (const [trick, { scenes, every = 1, anew = 2 }] of Object.entries(SCENES)) {
   test(`${trick}: each round of its scenes plays on every screen, moving and still`, async (t) => {
     const pictures = new Set();
@@ -107,7 +118,7 @@ for (const [trick, { scenes, every = 1, anew = 2 }] of Object.entries(SCENES)) {
           assert.ok(answer.ms <= (found.edges ? 20_000 : 7000) && moves.every(({ options: { duration, delay = 0 } }) => duration + delay <= answer.ms), where);
           // What stands still is there at once, without a move that goes on.
           if (still) assert.ok(moves.every(({ options }) => options.duration === 1 && options.delay === 0), where);
-          else assert.ok(moves.length && sounds.length, where);
+          else assert.ok(moves.length && sounds.length && !moves.some(covers), where);
           assert.ok(sounds.every(({ volume }) => volume > 0 && volume <= 1), where);
           live.destroy();
           assert.ok(moves.every(({ cancel }) => cancel.mock.callCount() === 1), where);

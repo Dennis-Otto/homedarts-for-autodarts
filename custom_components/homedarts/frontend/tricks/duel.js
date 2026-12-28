@@ -41,7 +41,7 @@ export const duel = {
   ms: 6300,
   punch: 3500,
   noises: {
-    twang: () => {
+    strum: () => {
       const sheet = new Sheet(2.4, 231);
       const string = (turn) => Math.sin(turn) + 0.55 * Math.sin(2 * turn) + 0.4 * Math.sin(3 * turn) + 0.22 * Math.sin(5 * turn);
       for (const [start, pitch] of [[0, 220], [0.16, 330], [0.32, 440], [0.62, 392], [0.92, 330]]) sheet.tone(start, 1.3, pitch, pitch * 0.996, 0.24, { fall: 2.4, shape: string });
@@ -110,7 +110,7 @@ export const duel = {
       (round === 3 ? layer(drawing(heart(0, 2, 17), [-20, -22, 40, 40]), { width: 14, name: "love", more: laid(middle - 7, floor - tall - (upright ? 9 : -1)) }) : "") +
       eyes("one", height * 0.5 - strip - 0.4, RED, "#7a5230") + eyes("two", height * 0.5 + 0.4, BLUE, "#2b6cb0") +
       `<div class="part bar" style="top:0;height:calc(var(--u) * ${bars})"></div><div class="part bar low" style="bottom:0;height:calc(var(--u) * ${low});font-size:calc(var(--u) * ${upright ? 8.4 : 6.6})"><span>${words}</span></div>`;
-    sound("twang", 0.6);
+    sound("strum", 0.6);
     for (const [part, side] of [[".bar", -1], [".low", 1]]) move(find(part), [{ transform: `translateY(${side * 100}%)` }, { transform: "none" }], { duration: 500, delay: 200, easing: "ease-out" });
     // First one looks, then the other, and nothing happens.
     for (const [part, side, delay] of [[".one", -1, 1150], [".two", 1, 1650]]) {
