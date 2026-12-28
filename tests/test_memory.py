@@ -1431,7 +1431,7 @@ async def test_what_he_told_goes_with_the_switch(hass, aioclient_mock, freezer):
 
 
 async def test_two_boards_of_a_house_know_of_each_other(
-    hass, aioclient_mock, hass_ws_client, device_registry
+    hass, aioclient_mock, hass_ws_client, device_registry, freezer
 ):
     """At one of them, Alex was better on that evening, at the other one Kim: neither says
     who has won. And what one of them has to forget, the other one does as well."""
