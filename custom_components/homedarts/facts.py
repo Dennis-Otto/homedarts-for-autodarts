@@ -1003,7 +1003,7 @@ class Teller(Moments):
             dawdles=match.bot_delay >= DAWDLES,
             pace=self._bot_changed(seen.seat) if seen.bot else None,
             toasts=match.birthdays.toasts(seen.now),
-            cheek=match.sayings.settings.level(match.seats_taken, seen.seat),
+            cheek=match.sayings.goes(match.seats_taken, seen.seat),
             other=following if named and not bot_next else None,
             bot_brought=story.before if bot else -1,
         )
@@ -1716,7 +1716,7 @@ class Teller(Moments):
         said = _speaks(facts) or any(one["speaks"] for one in best)
         if ended.visit == self._hushed or (said and now - ended.at < host.APART):
             return []
-        pair = host.pair(match.seats_taken, leg["seat"])
+        pair = self._two(leg["seat"])
         if pair and players == 2:
             true["two"] = pair
         step = Step(true=true, alone=self._was_brief(ended.at), pair=pair)
@@ -1918,9 +1918,16 @@ class Teller(Moments):
         settings = match.sayings.settings
         true = host.closing(seats, evening, settings, winner, near, now)
         past = self._remembers(moment, evening, now)
-        pair = host.pair(seats, winner)
+        pair = self._two(winner)
         numbers = host.numbers(evening)
         return Step(true=true, numbers=numbers, memories=past, pair=pair)
+
+    def _two(self, winner: int) -> tuple[int, ...]:
+        """Whoever has won, in a seat from 1, and one of those who haven't."""
+        match = self._match
+        side = {seat + 1 for seat in match._side(winner - 1)} if winner else set()
+        left = host.gone(match.seats_taken, match.evening)
+        return host.pair(match.seats_taken, winner, (side - {winner}) | left)
 
     @only_talks(nothing)
     def _seen(self, visit: Fact, count: Count, now: datetime) -> Seen | None:

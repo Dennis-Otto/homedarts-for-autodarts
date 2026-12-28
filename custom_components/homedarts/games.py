@@ -197,9 +197,7 @@ class BoardGames:
         # What the people at the board want to hear from the caller; no undo takes back
         # what somebody banned, so the games don't store it with the visits.
         self.sayings = self.practice.sayings.settings
-        self.household = Household(
-            self.sayings, self._last_darts, self.practice.at_the_board
-        )
+        self.household = Household(self.sayings, self._last_darts, self._taking_part)
         # What holds here for a 26 or a lost leg, which no undo takes back either.
         self.house_rules = self.practice.house_rules
         self.progress = Progress()
@@ -1517,6 +1515,10 @@ class BoardGames:
         """The players of the tournament that the board plays, also those who left."""
         director, _ = self._seat()
         return list(director.tournament.players) if director.tournament else []
+
+    def _taking_part(self) -> list[str]:
+        """Who plays at the board, or in the tournament there, also while they sit out."""
+        return [*self.practice.at_the_board(), *self._seat()[0].entrants()]
 
     def keeps_dart(self, name: str) -> bool:
         """Whether a player has a profile, or plays the game or the tournament."""

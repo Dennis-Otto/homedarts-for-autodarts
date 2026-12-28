@@ -35,6 +35,9 @@ test("a mood changes the evening, and what is off stays off", () => {
   // But for the one that everybody in the room has said yes to.
   const raging = { ...config, tricks: "party", call_sayings: true, teasing: true };
   assert.deepEqual(at("ragebait", { call_sayings: false, teasing: false }), raging);
+  // While somebody plays who must not hear it, it rests, and every screen is as it is set.
+  const set = { ...config, call_sayings: false, teasing: false };
+  for (const closed of ["children", "spared"]) assert.deepEqual(layered(set, { mood: "ragebait", options: {}, sayings: { closed } }, {}), set);
   // Surprises that somebody has switched off stay so, and as a level of the sayings it changes nothing else.
   for (const off of ["off", false]) assert.equal(at("ragebait", { tricks: off }).tricks, "off");
   assert.deepEqual(layered(config, { mood: null, options: {}, sayings: { cheek: "ragebait" } }, {}), config);

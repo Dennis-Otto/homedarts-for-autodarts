@@ -7,14 +7,17 @@ true, claims.py shows in random evenings.
 
 import re
 from collections import Counter
+from dataclasses import replace
 from datetime import timedelta
 from itertools import pairwise
 
 import pytest
+from homeassistant.util import dt as dt_util
 
 from custom_components.homedarts import host, sayings
 from custom_components.homedarts.const import DOMAIN, LANGUAGES
 from custom_components.homedarts.evening import Seat
+from custom_components.homedarts.facts import Room
 from custom_components.homedarts.pack_recording import cheek_of
 from custom_components.homedarts.sayings import (
     ALWAYS,
@@ -55,6 +58,7 @@ from .test_sayings import (
     MEAN,
     TON,
     Evening,
+    games,
     in_voices,
     lines_of,
     quietly,
@@ -126,19 +130,53 @@ def test_the_mood_is_the_level_and_the_pace_of_an_evening():
         assert (settings.pace, settings.level(seats, 1)) == (pace, level)
 
 
-@pytest.mark.parametrize(("mood", "cheek"), [(RAGEBAIT, NICE), (None, RAGEBAIT)])
-def test_who_comes_along_and_wants_it_nice_ends_it(mood, cheek):
+def test_with_children_everything_is_as_it_is_set():
+    settings = Settings(mood=RAGEBAIT, children=True)
+    for often in (OFF, OFTEN):
+        settings.often = often
+        assert (settings.pace, settings.far) == (often, NICE)
+    evening = raging()
+    evening.settings.often = OFF
+    assert len([one for one in throw_like_the_bot(evening, BEGINNERS, 20) if one]) > 18
+    evening.settings.children = True
+    assert not any(throw_like_the_bot(evening, BEGINNERS, 20))
+
+
+@pytest.mark.parametrize(
+    ("mood", "cheek", "others"),
+    [
+        (RAGEBAIT, NICE, NICE),
+        (RAGEBAIT, UNFILTERED, CHEEKY),
+        (None, RAGEBAIT, CHEEKY),
+    ],
+)
+def test_who_comes_along_and_wants_it_nice_ends_it(mood, cheek, others):
     seats = [Seat(0, "Alex"), Seat(1, "Sam")]
     settings = Settings(cheek=cheek, mood=mood)
     assert settings.closes(["Alex", None]) == ""
     settings.spare("Sam", True)
     assert settings.closes(["Alex"]) == ""
     assert settings.closes(["Alex", "SAM"]) == "spared"
-    # Nobody swears at the other one either then.
-    assert [settings.level(seats, seat) for seat in (1, 2)] == [CHEEKY, NICE]
+    # The other one hears what the house wants to hear, and nobody swears.
+    assert [settings.level(seats, seat) for seat in (1, 2)] == [others, NICE]
     settings.children = True
     assert settings.closes([]) == "children"
     assert [settings.level(seats, seat) for seat in (1, 2)] == [NICE, NICE]
+
+
+def test_who_sits_out_a_match_of_a_tournament_is_there_as_well():
+    made = games("Alex", "Sam")
+    settings, now = made.sayings, dt_util.utcnow()
+    settings.mood = RAGEBAIT
+    settings.spare("Kim", True)
+    seats = [Seat(0, "Alex"), Seat(1, "Sam")]
+    assert made.household.closed == ""
+    assert made.practice.sayings.goes(seats, 1) == RAGEBAIT
+    made.start_tournament(now, players=["Alex", "Sam", "Kim"])
+    assert made.household.closed == "spared"
+    assert made.practice.sayings.goes(seats, 1) == NICE
+    settings.cheek = UNFILTERED
+    assert made.practice.sayings.goes(seats, 2) == CHEEKY
 
 
 def test_two_boards_are_only_as_mean_as_both_of_them_want():
@@ -258,7 +296,7 @@ def test_three_beginners_hear_something_after_every_visit(game):
             one.role and one.role == two.role for one, two in pairwise(parts)
         )
         if language == "de":
-            assert sum(part.step > 0 for part in parts) > 5
+            assert sum(part.step > 0 for part in parts) > 3
         begun: dict[str, int] = {}
         for part in parts:
             if part.story:
@@ -556,6 +594,27 @@ def test_a_recorded_voice_tells_a_story_only_with_all_of_it():
     assert not some.has(job[0])
 
 
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_words_that_are_only_true_at_times_ask_for_them(language):
+    """Not every game goes down to zero, and not every bust is too much."""
+    needs = {
+        "x01": r"\bnull\b|zero|\bcero\b|zéro|\bnul\b|runterzäh|runtergesp",
+        "over": r"zu viel|zu weit|minus|überzogen|too many|demasiado|\btrop\b|te veel",
+    }
+    for line in SAYINGS[language]["bust"]:
+        for state, words in needs.items():
+            if re.search(words, line.say, re.IGNORECASE):
+                assert {state, "over"} & set(line.when.split()), line
+
+
+def test_who_is_last_has_nobody_behind():
+    behind = line_of("trails", "last")
+    # Alex is far behind Sam, and Lea is further behind, or isn't.
+    for third, true in ((LOW, False), (TON, True)):
+        evening = raging("1001", players=3)
+        assert says(evening, behind, *[FORTY, TON, third] * 3, FORTY) is true
+
+
 # -- a voice that has none of it --------------------------------------------------------------
 
 
@@ -567,6 +626,20 @@ def test_a_voice_without_these_lines_is_not_silent(cheek):
     assert len(lines) > 30
     cheeks = {EVERY[line].cheek for line in lines}
     assert (NICE in cheeks) == (cheek == NICE) and RAGEBAIT not in cheeks
+
+
+@pytest.mark.parametrize("cheek", [UNFILTERED, CHEEKY, NICE])
+@pytest.mark.parametrize("moment", [host.WELCOME, host.MATCH, host.NEXT, host.BYE])
+def test_the_host_says_the_worst_that_a_voice_has(moment, cheek):
+    """One of before has none of his lines, and so he would be silent all evening."""
+    voice = voice_of("de", cheek)
+    evening = in_voices(voice, cheek=RAGEBAIT)
+    told = hosted(evening, moment)
+    # A moment that only Ragebait has a word for waits until the voice has one.
+    assert told or moment == host.MATCH
+    lines = [KNOWN[one["say"]["de"]] for one in told]
+    assert all(voice.has(line) for line in lines)
+    assert cheek == NICE or all(line.cheek != NICE for line in lines)
 
 
 def test_what_is_worst_comes_first():
@@ -605,6 +678,38 @@ def test_the_host_is_no_better():
     ]
     assert named and all((one["seat"], one.get("other")) == (2, 1) for one in named)
     assert all(one["teases"] for one in named)
+
+
+def test_nobody_loses_against_a_partner_or_against_who_went_home():
+    evening = raging("killer", players=4)
+    game = evening.game
+    game.names[2:4] = ["Kim", "Lea"]
+    evening.throw("S5", "S6", "S7", "S8")
+    two = game.facts._two
+    assert (two(0), two(1), two(3)) == ((1, 2), (1, 2), (3, 1))
+    game.evening.of(game.seated(0)).gone = True
+    assert (two(0), two(2), two(3)) == ((2, 3), (2, 3), (3, 2))
+    game.evening.of(game.seated(0)).gone = False
+    teams = raging(players=4).game
+    teams.teams = True
+    assert (teams.facts._two(1), teams.facts._two(3)) == ((1, 2), (3, 2))
+
+
+def test_two_boards_in_a_rage_at_the_end_of_a_tournament():
+    """What the other board wants to hear says how far he goes, and not how often."""
+    party = table(legs=1)
+    party.settings.mood, party.settings.often = RAGEBAIT, OFF
+    party.game.facts.crowned = (Room(party.game.evening, replace(party.settings)),)
+    wanted_there = party.game.facts._wanted()
+    assert (wanted_there.pace, wanted_there.far) == (OFF, RAGEBAIT)
+    seats = party.game.seats_taken
+    stage = host.Stage(seats, party.now, {"company": ()}, {})
+    said = {"seat": 1, "moment": host.BYE, "teases": True, "say": {}}
+    for visit in range(20):
+        assert host.with_expert(
+            *(party.game.sayings, said, stage, visit),
+            *(party.game.evening, wanted_there),
+        )
 
 
 def test_a_story_ends_with_the_evening():

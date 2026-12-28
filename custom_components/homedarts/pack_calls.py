@@ -290,6 +290,11 @@ def _party(say: dict[str, str], language: str) -> list[Call]:
 _TIMES = {"": Mood.CALM, "_warm": Mood.HAPPY}
 
 
+def is_ragebait(file: str) -> bool:
+    """Whether a sound of a pack is one of Ragebait, by the name of its file."""
+    return file.startswith("say_") and file[6:].startswith("_rage_")
+
+
 def _sayings(language: str, cheek: str, *, moody: bool) -> list[Call]:
     """What the caller has to say besides the numbers, up to a level, see sayings.py, and
     when an earlier evening was, see ago.py: with a comma, as the sentence goes on, and
@@ -338,7 +343,7 @@ def pack_calls(
         said = [*calls[:useful], *takes, *calls[useful:never]]
         # Whoever wants Ragebait tonight has an evening of it, also where the limit ends the
         # recording early.
-        worst = sum(call.file.startswith(f"say_{language}_rage_") for call in sayings)
+        worst = sum(is_ragebait(call.file) for call in sayings)
         party = _party(say, language)
         calls = [*said, *sayings[:worst], *party, *sayings[worst:], *calls[never:]]
         # The numbers of the loud scores once more, for what is left.

@@ -162,6 +162,7 @@
           'sayings': dict({
             'cheek': 'nice',
             'children': False,
+            'closed': '',
             'often': 'sometimes',
           }),
         }),
@@ -597,6 +598,7 @@
           'sayings': dict({
             'cheek': 'nice',
             'children': False,
+            'closed': '',
             'often': 'sometimes',
           }),
         }),

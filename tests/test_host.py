@@ -1692,7 +1692,9 @@ def test_a_language_without_a_short_line_keeps_the_long_ones():
         Saying(f"x{size}", "host_next", NICE, "calm", "a" * size) for size in (90, 20)
     )
     lines = {(): {"de": [long, short], "en": [long]}, (1,): {"de": [long]}}
-    assert host._short(lines) == {(): {"de": [short], "en": [long]}}
+    assert host._rather(lines, lambda one: len(one.say) <= host.SHORT) == {
+        (): {"de": [short], "en": [long]}
+    }
 
 
 # -- Home Assistant --------------------------------------------------------------------------

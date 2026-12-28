@@ -940,6 +940,9 @@ class Turn:
     out: str | None = None
     # The points that a visit brought in a game with a target for everybody.
     gained: int = 0
+    # How many of the darts counted: none after the one that decides a leg, is too much or
+    # picks the number of Killer.
+    used: int = 3
     at: datetime = field(default_factory=lambda: dt_util.utcnow())
 
     @property
@@ -1433,6 +1436,7 @@ class Table:
             done.winner is not None and self.x01 and bool(lacks(after[self.up])),
             self.rules.get("out_mode"),
             lacks(goal) - lacks(after[self.up]) if self.game in TARGETS else 0,
+            1 if getattr(self.leg, "picks", False) else done.used,
         )
 
     def _write(self, turn: Turn) -> None:

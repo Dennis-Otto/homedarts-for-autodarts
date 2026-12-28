@@ -157,13 +157,16 @@ class Case:
 
 
 def brought(turn: Turn) -> int:
-    """What a visit was good for, also in a game with a target for everybody."""
-    return max(turn.counted, turn.gained)
+    """What a visit was good for, whatever a game counts; the lives of Killer aren't here, so
+    each visit can have been worth something there."""
+    if not (turn.sums or turn.gained or any(turn.start) or any(turn.left)):
+        return 1
+    return max(turn.counted, turn.gained, turn.start[turn.seat] - turn.left[turn.seat])
 
 
 def few(turn: Turn) -> bool:
     """Too few points for anybody, or none where none count."""
-    return turn.points <= 26 if turn.sums else brought(turn) <= 0
+    return turn.points <= 26 if turn.sums else not turn.counted
 
 
 def poor(turn: Turn, usual: float) -> bool:
@@ -846,6 +849,7 @@ STATES: dict[str, Callable[[Case], bool]] = {
     ),
     "dawdles": lambda case: True,
     "bot": lambda case: len(case.people) < len(case.table.seats),
+    "last": lambda case: case.turn.left[case.turn.seat] == max(case.turn.left),
 }
 
 
@@ -857,9 +861,9 @@ def within(count: float, value: str) -> bool:
 
 
 def beds_of(case: Case, who: str | None = None) -> list[str]:
-    """Where all darts of tonight landed with these, of somebody or of all people."""
+    """Where all darts of tonight that counted landed, of somebody or of all people."""
     turns = [one for one in case.diary.turns if not one.bot and who in (None, one.who)]
-    return [bed for one in (*turns, case.turn) for bed in one.beds or ()]
+    return [bed for one in (*turns, case.turn) for bed in (one.beds or ())[: one.used]]
 
 
 def dry(case: Case) -> int:

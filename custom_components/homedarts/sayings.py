@@ -705,7 +705,7 @@ class Settings:
     def pace(self) -> str:
         """How often the caller has something to say tonight; who never wants to hear it
         doesn't at a party either. Ragebait is nothing else, so whoever chooses it hears it."""
-        if self.mood == RAGEBAIT:
+        if self.rages:
             return ALWAYS
         if self.often == OFF or self.mood == HUSHED:
             return OFF
@@ -715,7 +715,13 @@ class Settings:
     def far(self) -> str:
         """How far he goes tonight: the one mood that goes further than what is set asks
         first whether everybody is grown up and wants it."""
-        return RAGEBAIT if self.mood == RAGEBAIT else self.cheek
+        return RAGEBAIT if self.rages else self.cheek
+
+    @property
+    def rages(self) -> bool:
+        """Whether the evening is one of Ragebait: with children it rests, and everything is
+        as it is set."""
+        return self.mood == RAGEBAIT and not self.children
 
     def closes(self, names: Iterable[str | None]) -> str:
         """Why nobody can choose Ragebait while these play; nothing where somebody can."""
@@ -742,15 +748,15 @@ class Settings:
     @only_talks(lambda: NICE)
     def level(self, seats: Sequence[Seat], seat: int) -> str:
         """How far a saying to the player in a seat, from 1, may go. While somebody plays
-        along who is left out of it, nobody swears at anybody, and what is said of the
-        bot is for all of them."""
+        along who is left out of it, nobody swears at anybody, the evening is none of
+        Ragebait, and what is said of the bot is for all of them."""
         spared = [
             one.name is not None and key_of(one.name) in self.spared for one in seats
         ]
         nice = self.nice or spared[seat - 1]
         if nice or (seats[seat - 1].bot and any(spared)):
             return NICE
-        return milder(self.far, CHEEKY) if any(spared) else self.far
+        return milder(self.cheek, CHEEKY) if any(spared) else self.far
 
     def level_of_all(self, seats: Sequence[Seat], others: Iterable[str]) -> str:
         """How far a saying to everybody may go: as far as the one who minds most wants, of
@@ -849,8 +855,9 @@ class Tale(Kept):
     # Darts at a double that missed, and whether the player heard about the lead.
     doubles: int = 0
     led: int = 0
-    # All darts of the leg.
+    # All darts of the leg, and how many poor visits in a row were thrown in it.
     darts: int = 0
+    poor: int = 0
 
 
 @dataclass(frozen=True)
@@ -900,7 +907,7 @@ class Scene:
         """Whether whoever threw wants to hear of what went wrong."""
         return self.cheek != NICE
 
-    @property
+    @cached_property
     def rage(self) -> int:
         """How far Ragebait has come before this visit."""
         return rage(self.evening.everybody(self.seen.now).moments)
@@ -1011,6 +1018,14 @@ _STATES: dict[str, Callable[[Scene], bool]] = {
         scene.seen.points > (scene.seen.start or scene.seen.lacked or 0)
     ),
     "tight": lambda scene: scene.tight,
+    # Whoever threw is behind, and nobody is further behind.
+    "last": lambda scene: (
+        (scene.seen.ahead or 0) < 0
+        and (
+            len(scene.seats) == 2
+            or max(scene.left, default=0) == scene.seen.left is not None
+        )
+    ),
     # Nobody else had a chance: no leg of the match, and far too many points left.
     "clear": lambda scene: (
         bool(scene.left)
@@ -1251,11 +1266,7 @@ def _few(seen: Seen) -> float:
 
 def _is_series(scene: Scene) -> bool:
     """Not the first poor visit in a row, but the third at least."""
-    seen, own = scene.seen, scene.seen.own
-    if not seen.sums:
-        return _is_low(scene) and own.nothing >= SERIES
-    before = (own.before, own.earlier)
-    return _is_low(scene) and all(0 <= one < _few(seen) for one in before)
+    return _is_low(scene) and scene.tale.poor >= SERIES
 
 
 def _is_beside(scene: Scene) -> bool:
@@ -1461,6 +1472,7 @@ class Sayings:
             one for one in found if chance < worths[one] * waited / PACE[settings.pace]
         ]
         first: dict[str, Any] | None = None
+        ago = self._ago()
         # Ragebait has something new to say as long as there is any of it, whatever it is
         # about: then what others hear without a filter, and then all of it once more.
         for only in Only if mean else (Only.ANY,):
@@ -1477,6 +1489,7 @@ class Sayings:
                     tension=scene.tension,
                     other=scene.other,
                     only=only,
+                    ago=ago,
                 )
                 if told and first:
                     # Each language runs out of them at a time of its own.
@@ -1490,7 +1503,7 @@ class Sayings:
         """How much a moment is worth to the player in a seat."""
         worth = MOMENTS[moment].worth
         # Whoever wants to hear something only now and then doesn't want more of it either.
-        if self.settings.pace == SOMETIMES or self.settings.level(seats, seat) == NICE:
+        if self.settings.pace == SOMETIMES or self.goes(seats, seat) == NICE:
             return worth
         return WRONG.get(moment, worth)
 
@@ -1506,11 +1519,13 @@ class Sayings:
         tension: int = CALM,
         other: int | None = None,
         only: Only = Only.ANY,
+        ago: Mapping[str, Mapping[str, int]] | None = None,
     ) -> dict[str, Any] | None:
         """One of the sayings of a moment for each language, to the player in a seat, which may
         name the `other` one who throws next; None where the player has heard enough, or
         everything, and where no voice that somebody hears has a word for it: that would count as
-        said, and nobody would have heard it."""
+        said, and nobody would have heard it. Whoever asks for several knows how long `ago`
+        everything was, see `_ago`."""
         if not MOMENTS[moment].apart and self._enough(moment, seats, seat, now):
             return None
         level = self.level(moment, seats, seat, self.listening(now))
@@ -1520,11 +1535,13 @@ class Sayings:
             OTHER: seats[other - 1].name if other else None,
         }
         say = {}
+        ago = self._ago() if ago is None else ago
         for language in LANGUAGES:
             if saying := self._pick(
                 *(language, moment, names, visit, fits or self._always(now), level),
                 tight=tight,
                 only=only,
+                ago=ago[language],
             ):
                 say[language] = saying.id
         voices = self.voices()
@@ -1536,6 +1553,15 @@ class Sayings:
         told = {"seat": seat, "moment": moment, "teases": teases, "say": say}
         named = any(OTHER in EVERY[saying].say for saying in say.values())
         return {**told, "other": other} if named else told
+
+    def _ago(self) -> dict[str, dict[str, int]]:
+        """What was heard this evening in each language, the last one first, and how many
+        others came after it."""
+        ago: dict[str, dict[str, int]] = {language: {} for language in LANGUAGES}
+        for one in reversed(self.evening.said):
+            if (heard := ago.get(one[:2])) is not None:
+                heard[one] = len(heard)
+        return ago
 
     def _always(self, now: datetime) -> Callable[[str], bool]:
         """What is true whatever was thrown: only how far Ragebait has come."""
@@ -1553,6 +1579,14 @@ class Sayings:
         """The names of those who hear the host, also while they sit out."""
         return [*self.evening.names(now), *self.company()]
 
+    def goes(self, seats: Sequence[Seat], seat: int) -> str:
+        """How far a saying to the player in a seat, from 1, may go, see `Settings.level`. And
+        nobody hears Ragebait while somebody who is left out of it sits out in a tournament."""
+        level = self.settings.level(seats, seat)
+        if level == RAGEBAIT and self.settings.closes(self.company()):
+            return milder(self.settings.cheek, CHEEKY)
+        return level
+
     def level(
         self, moment: str, seats: Sequence[Seat], seat: int, others: Iterable[str]
     ) -> str:
@@ -1560,7 +1594,7 @@ class Sayings:
         the others who have played this evening count as well: they are still in the room."""
         if moment.startswith(HOST):
             return self.settings.level_of_all(seats, others)
-        return self.settings.level(seats, seat)
+        return self.goes(seats, seat)
 
     def allows(
         self, told: dict[str, Any], seats: Sequence[Seat], others: Iterable[str]
@@ -1586,7 +1620,7 @@ class Sayings:
         nobody ever is."""
         evening = self.evening
         share = evening.share(seats[seat - 1], now)
-        level = self.settings.level(seats, seat)
+        level = self.goes(seats, seat)
         most = TEASED.get(level)
         if MOMENTS[moment].teases and most is not None and share.mocked >= most:
             return True
@@ -1606,15 +1640,22 @@ class Sayings:
         *,
         tight: bool,
         only: Only,
+        ago: Mapping[str, int],
     ) -> Saying | None:
         allowed = CHEEK[: CHEEK.index(level) + 1]
         said = self.evening.said
-        heard = [one for one in reversed(said) if one.startswith(f"{language}_")]
-        ago = {one: at for at, one in enumerate(heard)}
+        if only is Only.WORST:
+            allowed = tuple(one for one in allowed if one == RAGEBAIT)
+        elif only is not Only.ANY and level == RAGEBAIT:
+            # Nothing nice, unless there is nothing else at all.
+            allowed = allowed[1:]
+        # Before anything that takes longer to know.
+        fresh_only = only in (Only.WORST, Only.NEW)
         fitting = [
             saying
             for saying in SAYINGS[language][moment]
             if saying.cheek in allowed
+            and not (fresh_only and saying.id in said)
             and saying.id not in self.settings.banned
             and all(name or place not in saying.say for place, name in names.items())
             and fits(part_of(saying.when).asks)
@@ -1624,11 +1665,8 @@ class Sayings:
             says = [partial(voice.says, names=names) for voice in voices]
             fitting = sayable(fitting, says)
         if level == RAGEBAIT:
-            # Nothing nice, unless there is nothing else at all.
             mean = [saying for saying in fitting if saying.cheek != NICE]
-            fitting = mean if mean or only is not Only.ANY else fitting
-        if only is Only.WORST:
-            fitting = [saying for saying in fitting if saying.cheek == RAGEBAIT]
+            fitting = mean or fitting
         fresh = [saying for saying in fitting if saying.id not in said]
         again = self.settings.pace != SOMETIMES and not MOMENTS[moment].once
         if not fresh and again and only in (Only.MEAN, Only.ANY):
@@ -1678,11 +1716,16 @@ class Sayings:
                 self.evening.of(scene.seats[seat - 1]).came_to(moment)
                 self.evening.together.came_to(moment)
         tale = self.tale(seen.match, seen.seat, seen.leg)
+        poor = tale.poor
+        if seen.beds:
+            # Nobody has thrown in a visit that is passed.
+            poor = poor + 1 if seen.bust or _is_low(scene) else 0
         self.tales[seen.seat - 1] = Tale(
             seen.leg,
             tale.doubles + seen.off_doubles,
             int(tale.led or any(fact["moment"] == "leads" for fact in told)),
             tale.darts + len(seen.beds),
+            poor,
         )
         self.evening.waited += 1
         told = list(told)
@@ -1731,7 +1774,7 @@ class Sayings:
             return
         share = evening.of(seats[told["seat"] - 1])
         # Unfiltered, nobody counts them.
-        ends = self.settings.level(seats, told["seat"]) in TEASED
+        ends = self.goes(seats, told["seat"]) in TEASED
         teases = MOMENTS[told["moment"]].teases and ends
         share.mocked = share.mocked + 1 if teases else 0
         same = evening.hears == share.key

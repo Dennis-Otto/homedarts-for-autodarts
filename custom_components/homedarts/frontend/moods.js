@@ -55,8 +55,8 @@ export const EVENING_MOODS = {
   }),
   children: () => ({ teasing: false }),
   // The only one that switches something on: whoever says yes to it wants to be put down. With the surprises
-  // of a party, but for a house that has none.
-  ragebait: (config) => ({ ...partyTricks(config), call_sayings: true, teasing: true }),
+  // of a party, but for a house that has none. It rests while somebody plays who must not hear it.
+  ragebait: (config, { sayings }) => (sayings?.closed ? {} : { ...partyTricks(config), call_sayings: true, teasing: true }),
 };
 
 function known(options, checks) {
@@ -98,5 +98,5 @@ export function chooseHere(deviceId, changes) {
 // The settings of a dashboard with everything that lies over them.
 export function layered(dashboard, household, here) {
   const chosen = laidOver(laidOver(dashboard, known(household?.options, HOUSE_OPTIONS)), here);
-  return { ...chosen, ...EVENING_MOODS[household?.mood]?.(chosen) };
+  return { ...chosen, ...EVENING_MOODS[household?.mood]?.(chosen, household) };
 }

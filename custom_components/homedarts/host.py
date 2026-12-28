@@ -30,7 +30,7 @@ everybody before it, see ceremony.py.
 from __future__ import annotations
 
 import random
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -56,6 +56,7 @@ from .sayings import (
     SAYINGS,
     SOMETIMES,
     TALKS,
+    UNFILTERED,
     WINS,
     Dialogue,
     Saying,
@@ -232,9 +233,16 @@ class Stage:
         return {place: name for place, name in named if name}
 
 
-def pair(seats: Sequence[Seat], winner: int = 0) -> tuple[int, ...]:
-    """The seats of two people for `Stage.pair`, whoever has won first."""
-    people = [place for place, seat in enumerate(seats, 1) if not seat.bot]
+def pair(
+    seats: Sequence[Seat], winner: int = 0, without: Collection[int] = ()
+) -> tuple[int, ...]:
+    """The seats of two people for `Stage.pair`, whoever has won first, `without` those who
+    are on the same side or have gone home."""
+    people = [
+        place
+        for place, seat in enumerate(seats, 1)
+        if not seat.bot and place not in without
+    ]
     people.sort(key=lambda place: place != winner)
     return tuple(people[:2]) if len(people) > 1 else ()
 
@@ -665,8 +673,13 @@ def closing(
     if any(seat.bot for seat in seats):
         true["bot"] = ()
     # Nobody talks about, or to, whoever has gone home.
-    gone = {_seat_of(name, seats) for name in evening.away()}
-    return {what: about for what, about in true.items() if gone.isdisjoint(about)}
+    left = gone(seats, evening)
+    return {what: about for what, about in true.items() if left.isdisjoint(about)}
+
+
+def gone(seats: Sequence[Seat], evening: Evening) -> set[int]:
+    """The seats of those who have gone home."""
+    return {_seat_of(name, seats) for name in evening.away()} - {0}
 
 
 def _weight(saying: Saying | Dialogue, level: str) -> int:
@@ -708,7 +721,6 @@ def _lines(
     for language in LANGUAGES:
         own = (one for one in last if one.startswith(f"{language}_"))
         ago = {one: at for at, one in enumerate(own)}
-        found = []
         for saying in SAYINGS[language][moment]:
             if not follows(saying, ago):
                 continue
@@ -716,52 +728,40 @@ def _lines(
                 continue
             about = stage.about(saying)
             if about is not None and saying.cheek in allowed and saying.id not in heard:
-                found.append((about, saying))
-        if RAGEBAIT in allowed and any(one.cheek != NICE for _, one in found):
-            # Nothing nice then, as long as he has something else to say.
-            found = [one for one in found if one[1].cheek != NICE]
-        for about, saying in found:
-            lines.setdefault(about, {}).setdefault(language, []).append(saying)
+                lines.setdefault(about, {}).setdefault(language, []).append(saying)
     return lines
 
 
-def _short(lines: Lines) -> Lines:
-    """Those for which a bot waits; a language that has none of them keeps the others."""
+def _rather(lines: Lines, what: Callable[[Saying], bool]) -> Lines:
+    """Only those of a kind; a language that has none of them keeps the others. Nobody is
+    chosen of whom nothing is left to say."""
     found: Lines = {}
     has = {
         language
         for words in lines.values()
         for language, some in words.items()
-        if any(len(one.say) <= SHORT for one in some)
+        if any(map(what, some))
     }
     for about, words in lines.items():
         for language, some in words.items():
-            kept = [one for one in some if len(one.say) <= SHORT or language not in has]
-            if kept:
+            if kept := [one for one in some if language not in has or what(one)]:
                 found.setdefault(about, {})[language] = kept
     return found
 
 
-def _spoken(lines: Lines, sayings: Sayings) -> Lines:
-    """Those that a recorded voice has in which somebody hears him; a language keeps all of
-    them where it has none, as whoever walks on does so without his words, too."""
+def _spoken(lines: Lines, sayings: Sayings) -> tuple[Lines, bool]:
+    """Those that a recorded voice has in which somebody hears him, and whether a voice has
+    none of its language: that one keeps all of them, as whoever walks on does so without
+    his words, too."""
+    can: set[str] = set()
+    lacks = False
     for language in LANGUAGES:
-        voices = [voice.has for voice in sayings.spoken(language)]
         every = [one for words in lines.values() for one in words.get(language, ())]
-        if voices and (can := {one.id for one in sayable(every, voices)}):
-            lines = {
-                about: {
-                    **words,
-                    language: [one for one in words.get(language, ()) if one.id in can],
-                }
-                for about, words in lines.items()
-            }
-    # Nobody is chosen of whom nothing is left to say.
-    kept = {
-        about: {language: some for language, some in words.items() if some}
-        for about, words in lines.items()
-    }
-    return {about: words for about, words in kept.items() if words}
+        voices = [voice.has for voice in sayings.spoken(language)] if every else []
+        some = sayable(every, voices) if voices else every
+        lacks = lacks or (bool(every) and not some)
+        can |= {one.id for one in some}
+    return _rather(lines, lambda saying: saying.id in can), lacks
 
 
 def speak(
@@ -775,20 +775,31 @@ def speak(
     """What the host says of an evening, as its fact tells it, and as everybody who listens
     wants it; None where nothing is left."""
     level = settings.level_of_all([*stage.seats, *(stage.board or ())], stage.others)
-    allowed = CHEEK[: CHEEK.index(level) + 1]
     asked = _asked_in(evening.said)
-    lines = _lines(
-        *(moment, stage, allowed, {*settings.banned, *evening.said}, asked),
-        evening.said,
-    )
-    if not lines and evening.new(stage.now):
-        # Another evening: what the last one heard is as new.
-        lines = _lines(moment, stage, allowed, settings.banned)
+
+    def look(level: str) -> Lines:
+        allowed = CHEEK[: CHEEK.index(level) + 1]
+        lines = _lines(
+            *(moment, stage, allowed, {*settings.banned, *evening.said}, asked),
+            evening.said,
+        )
+        if not lines and evening.new(stage.now):
+            # Another evening: what the last one heard is as new.
+            lines = _lines(moment, stage, allowed, settings.banned)
+        return lines
+
+    lines, lacks = _spoken(look(level), sayings)
+    if lacks and level == RAGEBAIT:
+        # Nobody waits for the worst that a voice hasn't recorded.
+        lines, _ = _spoken(look(UNFILTERED), sayings)
     if not lines:
         return None
-    lines = _spoken(lines, sayings)
+    if level == RAGEBAIT:
+        # Nothing nice, as long as he has something else to say.
+        lines = _rather(lines, lambda saying: saying.cheek != NICE)
     if stage.short:
-        lines = _short(lines)
+        # Those for which a bot waits.
+        lines = _rather(lines, lambda saying: len(saying.say) <= SHORT)
     lately = evening.lately(stage.now)
 
     def weigh(fitting: Iterable[Saying]) -> list[int]:
@@ -861,7 +872,9 @@ def with_expert(
         return told
     said = evening.together.moments.get(moment, 0)
     luck = random.Random(f"{sayings.luck(visit).random()}.{moment}.{said}.talk")
-    if luck.random() >= SHARES[settings.pace]:
+    # The pace is that of this board: those of the others at the end of a tournament only
+    # say how far he may go.
+    if luck.random() >= SHARES[sayings.settings.pace]:
         return told
     level = settings.level_of_all([*stage.seats, *(stage.board or ())], stage.others)
     allowed = CHEEK[: CHEEK.index(level) + 1]
