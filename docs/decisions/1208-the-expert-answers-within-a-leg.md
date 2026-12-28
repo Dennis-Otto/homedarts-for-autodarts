@@ -22,7 +22,7 @@ The dialogues of [decision 1177](1177-an-expert-answers-the-host.md) come only w
 Option 3, and a bit of the first.
 
 - **An answer belongs to the saying before it.** It follows at once, is said to its end while the darts are pulled, and the next dart ends both. A bot that throws next waits for it.
-- **Nobody who is up waits for it.** Where their name or number is due before the answer begins, that comes in its place; one that has begun is said to its end. A speaker on which nothing can take the place of a sound gets no answers.
+- **Nobody who is up waits for it.** Where their name or number is due before the answer begins, that comes in its place; one that has begun is said to its end. On Sonos, Squeezebox and ESPHome, where the next sound can only take the place of the one before, a scrap of the answer may be heard before the name, a quarter to two thirds of a second. A speaker on which nothing can take the place of a sound gets no answers.
 - **Never before a dart that can win a leg,** and none at its end or in the last visit of a last round, where the two talk anyway. None to a question, which is for the player, none in a story of the host, and never two in a row.
 - **It is a dialogue with one turn.** So a voice records it, the page counts it, the list shows it and 👎 bans it without anything new. The answers are recorded first, as they are heard most.
 - **It fits to what is said in each language.** Each language chooses a saying of its own, so the answer goes by the moment of that line: a bust, darts in the wall, a good visit, or anything that the host says.

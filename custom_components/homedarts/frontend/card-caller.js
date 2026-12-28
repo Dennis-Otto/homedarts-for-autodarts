@@ -163,8 +163,10 @@ export class CardCaller {
     this.said = null;
     this.due = null;
     this.thumb = null;
-    // When the one for the answer to a saying from the speaker comes, see expect().
+    // When the one for the answer to a saying from the speaker comes, and whether a call has taken its place, see
+    // expect().
     this.answer = null;
+    this.replaced = false;
     this.tip = new CallerTip(card);
     this.rules = new HouseRuleVoice(this);
     this.birthdays = new BirthdayVoice(this);
@@ -633,8 +635,11 @@ export class CardCaller {
     // Whoever throws while somebody walks on sends the band home.
     if (this.walking !== null && this.walking !== callerVoice.round) this.breakWalkOn();
     if (told.leads) this.speaker.turns.follow(current, { news, calls: afar.flatMap((call) => this.shared(call)), cue: this.cue });
-    // Whoever is up hears a number in place of the answer.
-    if (afar.some((call) => call !== saying && !fills({ call }))) clearTimeout(this.answer);
+    // Whoever is up hears a number in place of the answer, also where the saying itself is still on its way.
+    if (afar.some((call) => call !== saying && !fills({ call }))) {
+      this.replaced = true;
+      clearTimeout(this.answer);
+    }
     if (afar.includes(saying)) this.expect(saying, afar.indexOf(saying));
   }
 
@@ -1073,6 +1078,7 @@ export class CardCaller {
   // to it. Only the page that leads knows when that begins, so all of them reckon, with the calls `before` it.
   async expect(call, before) {
     this.due = call;
+    this.replaced = false;
     const told = await this.wordsOf(call, true).catch(() => null);
     if (!told?.spoken || this.due !== call) return;
     const { saying, reply } = told;
@@ -1080,7 +1086,7 @@ export class CardCaller {
     this.thumb = setTimeout(() => {
       offers(saying);
       const takes = before * CALL_TAKES + (sayingWords(saying, {}).length / LETTERS + LISTENS) * 1000;
-      if (reply && this.told.yields) this.answer = setTimeout(() => offers(reply.saying), takes);
+      if (reply && this.told.yields && !this.replaced) this.answer = setTimeout(() => offers(reply.saying), takes);
     }, this.told.delay);
   }
 

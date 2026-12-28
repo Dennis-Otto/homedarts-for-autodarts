@@ -274,11 +274,14 @@ export class SpeakerTurns {
     // The next one walks on once the crowd has had its time, or the band, unless somebody has thrown meanwhile.
     const ends = playing.over ? 0 : playing.items.some(({ call }) => call.song) ? SONG.lasts : playing.items.some(enters) ? CHEERS : 0;
     const rests = ends && ends - this.host.delay();
-    // The answer to a saying that comes there is taken back at once, so that nobody hears how it begins.
+    // The answer to a saying that comes there is taken back in the middle of the pause before it: nobody hears how it
+    // begins, and a speaker that is a bit later than it is reckoned still says the sentence before it to its end.
     const cuts = told === playing.answers;
-    playing.free = this.host.yields() && playing.items.length ? told + (cuts ? 0 : Math.max(AFTER_CALL, rests)) : playing.ends;
+    const stops = cuts && this.host.stops();
+    const pause = stops ? AFTER_CALL / 2 : cuts ? 0 : Math.max(AFTER_CALL, rests);
+    playing.free = this.host.yields() && playing.items.length ? told + pause : playing.ends;
     playing.timer = setTimeout(() => {
-      if (cuts && this.host.stops()) return this.hush();
+      if (stops) return this.hush();
       this.playing = null;
       this.fading = playing;
       this.send();

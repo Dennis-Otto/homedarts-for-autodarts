@@ -388,15 +388,16 @@ test("a call that comes while a play with a saying is on its way waits only for 
 
 test("the next call comes in place of the answer to a saying, and waits for one that has begun", async (t) => {
   const { follow, log, passes } = turnsOf(t, { told: 1000, spoken: 6000, answers: 3500 });
-  // The saying is heard to its end at 4560, and the answer would begin after a pause.
-  for (const [pulls, comes] of [[2000, 4560], [4400, 4560], [5000, 7410]]) {
+  // The saying is heard to its end at 4560, and the answer would begin at 4910. The speaker is stopped in between: one
+  // that is a bit slower than it is reckoned has said it by then.
+  for (const [pulls, comes] of [[2000, 4735], [4400, 4735], [5000, 7410]]) {
     follow(at(1, 3), "score", "saying");
     await passes(pulls);
     follow(at(2, 0, { player: 2 }), "require");
     await passes(comes - pulls - 40);
     assert.deepEqual(log().map(([, what]) => what), ["score saying"], `${pulls}`);
     await passes(200);
-    assert.deepEqual(log().map(([, what]) => what), comes === 4560 ? ["hush", "require"] : ["require"], `${pulls}`);
+    assert.deepEqual(log().map(([, what]) => what), comes === 4735 ? ["hush", "require"] : ["require"], `${pulls}`);
     await passes(9000);
   }
   // It comes where nobody waits for anything else, as more of the caller is no such call.
@@ -2179,11 +2180,18 @@ test("the thumb is for the answer from the speaker once that is heard, on every 
     await settled();
     assert.deepEqual(home.asked.filter(({ type }) => type === "homedarts/set_sayings").map(({ banned }) => banned), [{ en_answer_wall_01: true }]);
     // Whoever is up hears the name in its place, so the thumb stays with what was heard.
-    await shows(told([fact(5000105 + 10 * at)], { visit_id: 4 }));
-    await passes(t, 1200);
-    await shows(told([fact(5000105 + 10 * at)], { visit_id: 5, player: 2, name: "Mia", visit: [] }));
-    await passes(t, 1000);
-    assert.equal(ban.title, host);
+    // That can be before anybody hears the saying itself.
+    for (const [turn, pulls] of [1200, 500].entries()) {
+      const next = fact(5000103 + 10 * at + turn);
+      await shows(told([next], { visit_id: 4 + 2 * turn }));
+      await passes(t, pulls);
+      await shows(told([next], { visit_id: 5 + 2 * turn, player: 2, name: "Mia", visit: [] }));
+      for (const wait of [1200 - pulls, 1000]) {
+        await passes(t, wait);
+        assert.deepEqual([ban.hidden, ban.title], [false, host], `${pulls}`);
+      }
+      await passes(t, 9000);
+    }
     card.remove();
   }
 });
