@@ -1,3 +1,0 @@
-### Bug fixes
-
-- **A caller of Piper says short calls more clearly.** At the start of a sentence, Piper swallows the first sound of a short word, so "vier" sounded like "wir". Its German voice *thorsten_emotional*, the Dutch *pim* and the Spanish *davefx* now say most of the numbers up to twenty, most of the tens and many single words with their first sound; a few calls sound as before. A voice that you have recorded before gets this once you record it again, in the settings or with the action `homedarts.generate_voice_pack`: Piper then says every call anew. What a voice gets by itself are only the calls that it lacks.
