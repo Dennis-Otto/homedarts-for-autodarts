@@ -24,10 +24,11 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import CONF_BOARD_ID, DOMAIN
 from .engines import async_ending
+from .ffmpeg import SoundError
 from .listeners import Listener
 from .night import CHANGED
 from .pack_files import whose
-from .speaker_sounds import LARGEST, SoundError, UnknownSound, sounds_of
+from .speaker_sounds import LARGEST, UnknownSound, sounds_of
 from .speakers import (
     LONGEST_DELAY,
     BoardSpeaker,

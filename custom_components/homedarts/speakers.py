@@ -63,10 +63,11 @@ from homeassistant.util.hass_dict import HassKey
 
 from .borrowed import Borrowed, Shelf, later
 from .const import CONF_SPEAKER, DOMAIN
+from .ffmpeg import SoundError
 from .listeners import CHANGED, HEARD, Listener
 from .mixing import BEHIND, Behind, Mix, Voice, beeps, in_time, mixed, silence, wav
 from .night import is_quiet
-from .speaker_sounds import SoundError, UnknownSound, sounds_of
+from .speaker_sounds import UnknownSound, sounds_of
 
 _LOGGER = logging.getLogger(__name__)
 

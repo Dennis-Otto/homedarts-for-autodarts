@@ -15,7 +15,6 @@ import logging
 from array import array
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable
-from contextlib import suppress
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -35,6 +34,7 @@ from .engines import (
     engine_entity,
     says_no,
 )
+from .ffmpeg import SoundError, async_ffmpeg
 from .films import FILM_TYPES
 from .highlights import media_folder
 from .mixing import LONGEST, RATE, Samples, shaped
@@ -62,10 +62,6 @@ _PATIENCE = 10
 # in the month, the rest is twice as long each time, up to the longest one.
 _REST, _LONGEST_REST = 10, 300
 _SOUNDS: HassKey[Sounds] = HassKey(f"{DOMAIN}_speaker_sounds")
-
-
-class SoundError(HomeAssistantError):
-    """A sound that nobody can read or say."""
 
 
 class UnknownSound(SoundError):
@@ -282,31 +278,15 @@ class Sounds:
 
     async def _read(self, source: str, data: bytes | None = None) -> Samples:
         """The samples of a file, or of the bytes of one."""
-        ffmpeg = getattr(self.hass.data.get("ffmpeg"), "binary", "ffmpeg")
-        try:
-            process = await asyncio.create_subprocess_exec(
-                ffmpeg,
-                *("-v", "error", "-nostdin", "-protocol_whitelist", "file,pipe,cache"),
-                *("-format_whitelist", _FORMATS, "-i", source, "-vn"),
-                *("-t", str(LONGEST // 1000), "-f", "s16le", "-ac", "1"),
-                *("-ar", str(RATE), "pipe:1"),
-                stdin=asyncio.subprocess.PIPE if data else asyncio.subprocess.DEVNULL,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-        except OSError as err:
-            raise SoundError(f"FFmpeg doesn't start: {err}") from err
-        try:
-            async with asyncio.timeout(_PATIENCE):
-                samples, why = await process.communicate(data)
-        except TimeoutError as err:
-            raise SoundError("FFmpeg took too long for a sound") from err
-        finally:
-            if process.returncode is None:
-                with suppress(ProcessLookupError):
-                    process.kill()
-        if not samples:
-            raise SoundError(f"No sound: {why.decode(errors='replace').strip()[-200:]}")
+        samples = await async_ffmpeg(
+            self.hass,
+            *("-protocol_whitelist", "file,pipe,cache"),
+            *("-format_whitelist", _FORMATS, "-i", source, "-vn"),
+            *("-t", str(LONGEST // 1000), "-f", "s16le", "-ac", "1"),
+            *("-ar", str(RATE), "pipe:1"),
+            data=data,
+            patience=_PATIENCE,
+        )
         return array("h", samples)
 
 

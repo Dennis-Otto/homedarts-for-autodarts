@@ -89,6 +89,7 @@ from .pack_files import (
 )
 from .pack_names import Names, is_of, old_tones
 from .sayings import CHEEK, NICE, OFF, Half
+from .short_calls import ways_to_say
 from .voice_budget import (
     DearerError,
     PausedError,
@@ -717,6 +718,8 @@ class Performer:
             way,
             call.text,
             self._why(call),
+            # A name is said as it always was: nobody has measured it.
+            ways_to_say(call.text, self._voice.voice) if call.file in CALLS else (),
         )
 
     async def say(self, call: Call) -> tuple[str, bytes]:

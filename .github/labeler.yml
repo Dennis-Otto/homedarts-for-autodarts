@@ -140,6 +140,7 @@
           - custom_components/homedarts/elevenlabs*.py
           - custom_components/homedarts/engines.py
           - custom_components/homedarts/experts.py
+          - custom_components/homedarts/ffmpeg.py
           - custom_components/homedarts/films.py
           - custom_components/homedarts/github_release.py
           - custom_components/homedarts/household.py
@@ -149,6 +150,7 @@
           - custom_components/homedarts/night.py
           - custom_components/homedarts/pack_*.py
           - custom_components/homedarts/shared_voices.py
+          - custom_components/homedarts/short_calls.py
           - custom_components/homedarts/speaker*.py
           - custom_components/homedarts/spelling.py
           - custom_components/homedarts/takes.py
@@ -169,6 +171,7 @@
           - tests/test_borrowed.py
           - tests/test_card*.py
           - tests/test_mixing.py
+          - tests/test_short_calls.py
           - tests/test_speaker*.py
           - tools/sounds/**
           - tests/test_household.py
