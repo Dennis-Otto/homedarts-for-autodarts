@@ -1551,9 +1551,8 @@ def lobby(browser: Browser) -> None:
     before = who.text_content() or ""
     check(before.endswith(" (Bot)"), f"The name of the bot is {before!r}")
     page.locator(f"{card} .bot-die").click()
-    page.locator(f"{card} .lobby-player.bot", has_text=before).wait_for(
-        state="detached", timeout=15000
-    )
+    # The whole name: "Bella (Bot)" has "Ella (Bot)" in it.
+    expect(who).not_to_have_text(before, timeout=15000)
     rolled = who.text_content()
     page.locator(f"{card} .lobby .start").click()
     page.wait_for_function(

@@ -2741,7 +2741,7 @@ export function scoreboardCard(PadCard) {
       if (this._lobby && sameSeats({ players, nicks: had }, this._lobby)) {
         this._lobby.nicks = nicks;
         this._lobby.nicked = seatsKey(this._lobby);
-        this._update();
+        this._came();
       }
       return nicks;
     }
@@ -2761,7 +2761,7 @@ export function scoreboardCard(PadCard) {
       // The player may have gone, or have another place by now.
       if (!nick || this._lobby?.nicks?.[index] !== nick) return;
       nick.pips = pips;
-      this._update();
+      this._came();
       this._say(`${this._atSeat(index)} ${quoted(nick.nickname, (key) => this._t(key))}`);
       const row = this._el.main.querySelectorAll(".lobby-player")[index];
       rollDie(row.querySelector(".roll-die"), row.querySelector(".nick"));
