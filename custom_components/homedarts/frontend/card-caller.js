@@ -677,7 +677,9 @@ export class CardCaller {
     const how = voice ? { language: this.lang, pack, even: voice.recorded } : { language: this.lang };
     const { volume } = call.whisper ? TONES.whisper : {};
     const file = ({ sound, text, ...rest }) => ({ ...(sound ? { file: soundUrl(voice.sounds.get(sound)) } : { text }), ...(volume && { volume }), ...rest });
-    const parts = (this.partsOf(call, true, this.told.engine) ?? []).filter(({ sound, text }) => sound || text);
+    // Whatever the pack lacks is said by its own engine at home, or by the one that somebody chose for it.
+    const helps = this.told.engine || Boolean(voice?.helps);
+    const parts = (this.partsOf(call, true, helps) ?? []).filter(({ sound, text }) => sound || text);
     if (this.celebrates(call)) {
       // A speaker gets all of it at once. The desk of this screen sees for itself whether a skin still has music when it
       // is the turn of the band, as many a skin ends its own with the picture of the winner, which comes after the call.
@@ -718,14 +720,15 @@ export class CardCaller {
   }
 
   // The parts of a call in the sounds of the pack where that `plays`, with words for what it lacks, also for a name
-  // where another voice `helps` out; null for a call that is left out then. Without a pack, it is said in words.
+  // and for the start of a match where another voice `helps` out; null for a call that is left out without one.
+  // Without a pack, it is said in words.
   partsOf(call, plays, helps = false) {
     const { voice } = this;
     const words = [{ text: callerText(call, this.t) }];
     if (!voice || !plays) return words;
-    const said = callerSounds(call, (key) => voice.sounds.has(key), this.t);
+    const said = callerSounds(call, (key) => voice.sounds.has(key), this.t, helps);
     const sounds = voice.names ? inOneVoice(call, said, helps) : said;
-    if (!sounds && isExtra(call)) return null;
+    if (!sounds && isExtra(call) && !helps) return null;
     const parts = sounds ?? words;
     if (voice.recorded && parts.some((part) => part.text)) this.lacks = true;
     return parts;

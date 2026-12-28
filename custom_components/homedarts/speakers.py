@@ -704,7 +704,8 @@ class BoardSpeaker:
         host says as the second commentator. One with a `by` begins words of their own, up to
         the next such part: where they aren't over so many milliseconds after the first one
         could begin, they are left out as a whole with all that follow, and the answer has
-        under `kept` how many parts it says. A sound is a `file` of the
+        under `kept` how many parts it says. One that goes `with` the part before it says nothing
+        without that, such as "to throw first" without a name. A sound is a `file` of the
         media folder or one that a page `brought`, and begins `at` a millisecond or so many
         `after` a part of the voice, counted from 1; one that `lasts` has faded out by
         then. Both have a `volume` of up to 1. A part that can't be had is left out. So is
@@ -808,9 +809,13 @@ class BoardSpeaker:
                 asked.get("behind", BEHIND),
             )
 
-        return await asyncio.gather(
+        said, behind = await asyncio.gather(
             asyncio.gather(*map(part, voice)), asyncio.gather(*map(sound, sounds))
         )
+        for index, asked in enumerate(voice[1:]):
+            if asked.get("with") and not said[index].samples:
+                said[index + 1] = Voice(silence(0))
+        return said, behind
 
     @contextmanager
     def until_a_dart(self) -> Iterator[Callable[[], bool]]:

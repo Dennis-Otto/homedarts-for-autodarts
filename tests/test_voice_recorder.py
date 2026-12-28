@@ -709,6 +709,8 @@ async def test_a_name_comes_as_soon_as_its_player_takes_part(
     assert (await scoreboard.receive_json())["event"] == {"pack": PACK}
     answer = (await ask(client, "voice_pack", pack=PACK))["result"]
     assert answer["names"] is True and answer["sounds"]["anatoli"]
+    # The engine at home says on a speaker what the pack still lacks.
+    assert answer["helps"] is True
     # Whoever has thrown is known from then on, and stays without a finished leg.
     board.local.games.practice.profiles.visit("Anatoli", 60, dt_util.now())
     await board.local.async_play(0)

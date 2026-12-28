@@ -468,6 +468,7 @@ const said = (call, t) => call.name || playerName({ t }, call, true);
 export const isBare = ({ bare, whisper, names }) => bare === true || (whisper === true && !names);
 
 // A call as the caller says it.
+const throwsFirst = (call, t) => fill(t("say_throws_first"), { name: said(call, t) });
 export function callerText(call, t) {
   if (call.kind === "numbers") return fill(t("say_numbers"), { numbers: call.numbers.join(", ") });
   if (call.kind === "shown") return fill(t("say_shown"), { number: call.number });
@@ -499,7 +500,7 @@ export function callerText(call, t) {
     return fill(t(call.name ? named : alone), { name: call.name, number });
   }
   if (call.kind === "game_on") {
-    return call.players > 1 ? fill(t("say_throws_first"), { name: said(call, t) }) : t("say_game_on");
+    return call.players > 1 ? `${throwsFirst(call, t)} ${t("say_game_on")}` : t("say_game_on");
   }
   if (call.kind === "standing") {
     const words = call.legs > call.to ? "say_leads" : call.legs === 1 ? "say_level_one" : "say_level";
@@ -577,8 +578,8 @@ export function voicePackName(value) {
 }
 
 // The sounds of a pack as Home Assistant lists them: key -> the addresses of its files in the
-// media folder, the only ones the card loads, whether HomeDarts recorded it, and whether it
-// records the names of the players for it. Null for a pack without sounds.
+// media folder, the only ones the card loads, whether HomeDarts recorded it, whether it records the
+// names of the players for it, and whether its engine is at home and `helps` with what it lacks. Null for a pack without sounds.
 export function voicePack(result) {
   const sounds = new Map();
   for (const [key, files] of Object.entries(result?.sounds ?? {})) {
@@ -586,8 +587,8 @@ export function voicePack(result) {
     if (urls.length) sounds.set(key, urls);
   }
   if (!sounds.size) return null;
-  const { recorded, names, learns = names, language = null } = result;
-  return { sounds, recorded: recorded === true, names: names === true, learns: learns === true, language };
+  const { recorded, names, learns = names, helps, language = null } = result;
+  return { sounds, recorded: recorded === true, names: names === true, learns: learns === true, helps: helps === true, language };
 }
 
 // The sounds of a bed in darts-caller's packs, the first one a pack has counting: t20, d16,
@@ -614,7 +615,8 @@ function targetSounds(target) {
 }
 
 // The calls of the frame of a match, which not every pack has the sounds for. There they are left
-// out: nobody asked for a second voice between the calls of the first one.
+// out: nobody asked for a second voice between the calls of the first one. One that somebody chose for what
+// the pack lacks says them.
 export const EXTRA_CALLS = ["game_on", "standing"];
 // What is said of the party, see party-calls.js, and the last seconds of its fever, which only packs of HomeDarts have.
 const PARTY_WORDS = { fever: "say_fever", fever_over: "say_fever_over", fever_near: "say_fever_near", bows: "say_bows" };
@@ -655,14 +657,19 @@ export function inOneVoice(call, parts, helps = false) {
   return helps ? parts : parts.filter(({ sound }) => sound);
 }
 
+// A part that is nothing without the name before it, which another voice may not have in time.
+const goesWith = (name, part) => (name.text ? { ...part, with: true } : part);
+
 // The parts of a call as a pack says them: its recorded sounds, and the words of a name it has
 // no sound for, whose file darts-caller names in lower case. A name has the tone of what is said
 // with it, and a part the pause after it where that isn't the one of a comma, see joints.js. Null when the pack cannot say the
 // call, which the browser's voice then says whole. What a player requires is one sound, yr_40,
 // or you_require and the score, c_40 or 40. A dart is the sound of its bed or of its points,
 // a route the sounds of its beds, and a target bs_target_is and the target. For the calls
-// after them, darts-caller has no files: only the packs that HomeDarts records have them.
-export function callerSounds(call, has, t) {
+// after them, darts-caller has no files: only the packs that HomeDarts records have them. Another voice that
+// `helps` out says who throws first and who leads: only the name, where the pack has the rest, which goes
+// `with` it, as it is nothing without one that comes too late.
+export function callerSounds(call, has, t, helps = false) {
   const sound = (key) => (has(key) ? { sound: key } : null);
   const one = (key) => (has(key) ? [{ sound: key }] : null);
   // A whole sentence with the name in it, which sounds better than any parts, see voice_ahead.py.
@@ -715,10 +722,12 @@ export function callerSounds(call, has, t) {
     if (sentence) return sentence;
     const on = match || one("gameon") || [];
     const who = call.players > 1 ? player("happy") : {};
-    const [begins] = who.sound ? (one("first_to_throw") ?? []) : [];
+    const [begins] = who.sound || (helps && who.text) ? (one("first_to_throw") ?? []) : [];
+    if (helps && who.text && !begins && on.length) return [{ text: throwsFirst(call, t), pause: SENTENCE }, ...on];
     // A name alone says nothing. Before "Game on!", it calls somebody to the board.
     if (!begins) return on.length ? [...(who.sound ? [who] : []), ...on] : null;
-    return [{ ...who, pause: JOINED }, ...(on.length ? [{ ...begins, pause: SENTENCE }, ...on] : [begins])];
+    const goes = goesWith(who, begins);
+    return [{ ...who, pause: JOINED }, ...(on.length ? [{ ...goes, pause: SENTENCE }, ...on] : [goes])];
   }
   if (call.kind === "standing") {
     if (call.legs === call.to) return one(`legs_level_${call.legs}`);
@@ -730,7 +739,7 @@ export function callerSounds(call, has, t) {
     // it has one.
     const own = player("calm");
     const who = call.bot && !own.sound ? name(THE_BOT, "calm") : own;
-    return score && who.sound ? joined([who, ...score]) : null;
+    return score && (who.sound || helps) ? joined([who, ...score.map((part) => goesWith(who, part))]) : null;
   }
   if (call.kind in NAMED_SOUNDS) return called(NAMED_SOUNDS[call.kind], NAMED_MOODS[call.kind]);
   // What a visit of Cricket or Baseball counted.

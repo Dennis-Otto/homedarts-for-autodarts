@@ -102,6 +102,7 @@ from .shared_voices import (
     async_shared_pack,
     async_tell_origin,
 )
+from .speaker_sounds import async_own_voice
 from .voice_ahead import Much, ahead
 from .voice_budget import MOST
 from .voice_names import (
@@ -375,8 +376,8 @@ async def ws_voice_pack(
     """Every sound of a voice pack by its key, with the addresses the scoreboard
     loads them from with its login, whether the integration recorded it, here or in the home
     that shared it, and in which language of the integration, whether it gets the names of the
-    players, and whether it learns a new one by itself; not found for a pack without
-    sounds."""
+    players, whether it learns a new one by itself, and whether its engine is at home, which
+    says on a speaker what the pack lacks; not found for a pack without sounds."""
     pack = msg["pack"]
     mark = await async_mark(hass, pack) or await async_shared_pack(hass, pack)
     sounds = await async_voice_pack(hass, msg["pack"], mark)
@@ -396,6 +397,7 @@ async def ws_voice_pack(
             "language": speaks(mark.voice.language) if mark and mark.voice else None,
             "names": mark is not None and mark.speaks_names,
             "learns": await async_learns_names(hass, mark),
+            "helps": await async_own_voice(hass, pack) is not None,
         },
     )
 

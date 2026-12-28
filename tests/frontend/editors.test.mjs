@@ -255,7 +255,7 @@ test("the caller's calls, the new game screen and idle mode wait in sections of 
   form.assertConfig({ call_darts: "bed", call_route: true, call_target: false });
   assert.throws(() => form.assertConfig({ call_darts: true }), /The option call_darts does not accept true/);
   // The voice has an element of its own, see voice-picker.test.mjs; any name of a pack fits.
-  assert.deepEqual(caller.schema[2], { name: "caller_voice", type: "homedarts_voice" });
+  assert.deepEqual(caller.schema[2], { name: "caller_voice", type: "homedarts_voice", context: { device: "device_id" } });
   assert.equal(form.computeLabel(caller.schema[2]), "Voice");
   assert.match(form.computeHelper(caller.schema[2]), /^Recorded calls sound like a person/);
   form.assertConfig({ caller_voice: "russ-bray" });
