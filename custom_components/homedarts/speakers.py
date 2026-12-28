@@ -143,8 +143,11 @@ _AFTER_TEST = 2
 _THROWN = {"dart_detected", "visit_thrown"}
 # So many seconds after its end, nothing of a sound is left to be stopped.
 _TAIL = 2
-# A player that was stopped may refuse the next sound for a moment, such as a HomePod, so it
-# gets a second try. All in seconds.
+# One hiccup, such as of a Bluetooth speaker or of the connection to a player, is no reason to
+# leave it alone: whatever is refused within so many seconds gets a second try soon after. Later,
+# the call may be over, or somebody has heard a part of it. A player that was stopped may take
+# longer to refuse the next sound, such as a HomePod.
+_AT_ONCE = 1
 _JUST_STOPPED = 3
 _SECOND_TRY = 0.5
 # The sounds that have an address, together, in bytes: each lasts for a while, and a film is
@@ -359,13 +362,18 @@ class Player:
                 self._fail(str(err) or type(err).__name__)
 
     async def _tell(self, play: Play, data: dict[str, Any]) -> None:
+        asked = self.hass.loop.time()
         try:
             await self.act(SERVICE_PLAY_MEDIA, **data)
-        except Exception:
-            since = self.hass.loop.time() - self.stopped
-            if since > _JUST_STOPPED or self.play is not play:
+        except Exception as err:
+            now = self.hass.loop.time()
+            if now - asked > _AT_ONCE and now - self.stopped > _JUST_STOPPED:
                 raise
+            _LOGGER.debug("%s refused a sound at first: %s", self.entity_id, err)
             await asyncio.sleep(_SECOND_TRY)
+            # The next sound may have taken its place, now or before.
+            if self.play is not play:
+                raise
             await self.act(SERVICE_PLAY_MEDIA, **data)
 
     async def _stop(self) -> None:
