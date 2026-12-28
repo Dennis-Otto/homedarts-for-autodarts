@@ -75,6 +75,8 @@ PARTIES = (
 )
 # Those that go on until somebody has done it, but for a last round.
 OPEN = ("killer", "round_the_world", "gotcha")
+# What an evening keeps of the host.
+HOSTED = ("led", "waited", "said", "together", "recalls", "recalled", "promised")
 # What somebody can set in the middle of a game that goes on with it: what it is, its
 # values, and the game that begins anew with it.
 SETTINGS: tuple[tuple[str, str, tuple[Any, ...], str | None], ...] = (
@@ -1976,6 +1978,10 @@ class Evening:
         after = json.loads(json.dumps(self.coordinator.games.stored()))
         # What nobody wants to hear stays so, whatever the backup says.
         before["sayings"]["banned"] = sorted(self.unwanted)
+        was, then = (one["practice"]["evening"] for one in (before, after))
+        if then["led"] > now.timestamp() * 1000:
+            # The host goes on at once, and keeps in mind what he has said.
+            was.update({key: then[key] for key in HOSTED})
         self.same_store(before, after)
         kept, self.session, self.highest = known
         self.table, self.drill, self.drills, self.ledger, self.cup, self.fixture = kept
@@ -2119,7 +2125,7 @@ class Evening:
         self.listens, self.late_after = True, 30
         self.circle = rng.sample(NAMES, rng.choice((2, 3, 4)))
         await self.coordinator.async_set_sayings(
-            often="always", cheek=rng.choice(("nice", "unfiltered", "unfiltered"))
+            often="always", cheek=rng.choice(("nice", "unfiltered", "ragebait"))
         )
         self.give_birthdays()
         for _ in range(matches):
@@ -2438,7 +2444,7 @@ class Evening:
             if place >= len(self.past):
                 return None
             table, after = self.past[-1 - place]
-        elif not moment.startswith("host_"):
+        elif moment == "host_crowd" or not moment.startswith("host_"):
             # The visit on the board, as if it was over.
             after = copy.deepcopy(table)
             after.book(self.playing)

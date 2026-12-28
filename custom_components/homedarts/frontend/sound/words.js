@@ -59,6 +59,14 @@ const WORDS_OF_SOUND = {
     "Que des mots gentils, personne n’est taquiné",
     "Alleen aardige woorden, niemand wordt geplaagd",
   ],
+  sound_ragebait: ["Ragebait", "Ragebait", "Ragebait", "Ragebait", "Ragebait"],
+  sound_ragebait_hint: [
+    "For adults: he puts everybody down, after every visit",
+    "Ab 18: Er macht jeden runter, bei jeder Aufnahme",
+    "Para adultos: se mete con todos, en cada tirada",
+    "Pour adultes\u00a0: il descend tout le monde, à chaque volée",
+    "Voor volwassenen: hij kraakt iedereen af, bij elke beurt",
+  ],
   sound_ends: [
     "The next evening is “As usual” again.",
     "Am nächsten Abend gilt wieder „Wie immer“.",

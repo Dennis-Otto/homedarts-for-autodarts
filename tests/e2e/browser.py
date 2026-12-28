@@ -5991,7 +5991,19 @@ def sound_and_show(browser: Browser) -> None:
     expect(levels).to_have_count(1, timeout=15000)
     expect(levels).to_have_attribute("data-level", "nice")
     tap("back")
+    # Ragebait is closed while children play, and otherwise it asks before it begins.
+    ragebait = host.locator("[data-key='mood ragebait']")
+    expect(ragebait).to_be_disabled()
     tap("mood usual")
+    tap("mood ragebait")
+    fits("ragebait")
+    tap("ragebait no")
+    expect(ragebait).to_have_attribute("aria-pressed", "false")
+    tap("mood ragebait")
+    tap("ragebait yes")
+    expect(ragebait).to_have_attribute("aria-pressed", "true")
+    tap("mood usual")
+    expect(ragebait).to_have_attribute("aria-pressed", "false")
     # This dashboard has no surprises, and a mood brings none where nobody wants them.
     tap("open effects")
     tap("tricks rare")
@@ -6512,16 +6524,19 @@ def strategy_editor(browser: Browser) -> None:
     settings.locator("input[name=often][value=always]").check(force=True)
     drawn.wait_for_element_state("hidden")
     expect(often).to_have_attribute("value", "always")
-    settings.locator("input[name=cheek][value=unfiltered]").check(force=True)
-    settings.locator("[data-sure=no]").click()
-    expect(settings.locator("input[name=cheek]:checked")).to_have_value("nice")
+    # Both of the hardest levels ask first.
+    for level, question in (("unfiltered", "gets rude"), ("ragebait", "For adults")):
+        settings.locator(f"input[name=cheek][value={level}]").check(force=True)
+        expect(settings.get_by_role("alert")).to_contain_text(question)
+        settings.locator("[data-sure=no]").click()
+        expect(settings.locator("input[name=cheek]:checked")).to_have_value("nice")
     # Those that he says alone; the dialogues with the second commentator have a list of their own.
     alone = settings.locator("#sayings")
     alone.locator("summary").click()
     listed = alone.locator("li").count()
     check(listed > 100, f"The list has {listed} sayings")
     # Only what may be said here stands there in words, and how much more there would be.
-    expect(alone.locator("p")).to_have_text(re.compile("Cheeky, No filter$"))
+    expect(alone.locator("p")).to_have_text(re.compile("Cheeky, No filter, Ragebait$"))
     check(settings.locator("li small").count() == 0, "The list has more than nice ones")
     # The answer of the board draws all of it anew, also below a scroll of this step.
     drawn = settings.locator("fieldset").element_handle()

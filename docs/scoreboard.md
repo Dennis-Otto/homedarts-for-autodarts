@@ -269,8 +269,9 @@ From top to bottom, the page goes from what holds for a moment to what holds for
     | **Party** | The caller has something to say as often as he can, and the [surprises](tricks.md) come as often as they can, with the [party meter](tricks.md#the-party-meter) and its fever |
     | **Calm** | Only the calls: no sayings, no surprises, no films, no music and no crowd |
     | **With children** | Only nice words, and nobody gets teased |
+    | **Ragebait** | For adults: he puts everybody down after every visit, a good one too, always about the throwing. The page asks first whether everybody in the room is fine with it, see [Ragebait](#ragebait) |
 
-    A mood never switches on what you switched off, and it never brings worse words than you allowed. *With children* works while the caller is off, too, and only an administrator ends it earlier. Until then, the page of the sayings has only the nice ones as well, also in its samples.
+    A mood never switches on what you switched off, and it never brings worse words than you allowed. Only *Ragebait* does, and it asks first. *With children* works while the caller is off, too, and only an administrator ends it earlier. Until then, the page of the sayings has only the nice ones as well, also in its samples.
 
     Does somebody sleep next door every night? Then let the board do it by the clock: the [quiet hours](speakers.md#voice-volume-and-quiet-hours) below **Speakers** make its screens softer, and nothing flashes.
 
@@ -381,7 +382,7 @@ What he says is about the throwing, never about you. How much of it you want to 
 | Setting | Choices |
 | --- | --- |
 | How often | *Never*, *Now and then* (about every eighth visit, the default), *Often* (about every fifth, and every third with *Cheeky* or *No filter*) or *Whenever he can* (every second or third; with *Cheeky* or *No filter* more than every second one, and about two of three among beginners) |
-| How cheeky | *Nice* (the default) winks and praises. *Cheeky* really teases, without swearing. *No filter* is for adults: he swears and roasts, and asks before you switch it on |
+| How cheeky | *Nice* (the default) winks and praises. *Cheeky* really teases, without swearing. *No filter* is for adults: he swears and roasts, and asks before you switch it on. [*Ragebait*](#ragebait) goes further still, and asks as well |
 | Children are playing | Everybody hears only the nice ones, and only an administrator switches it off again. A backup that you restore doesn't take the lock off either, nor makes the caller cheekier than he is |
 | Only nice ones for | Players who are left out of the cheek. While one of them plays, the caller swears at nobody, not even at the bot. What he says to everybody, such as the good night, stays nice for the whole evening once one of them has played |
 | What he remembers | How many evenings he knows, whether he talks about them, and the players about whose past he says nothing, see [below](#what-he-remembers) |
@@ -392,6 +393,16 @@ What he says is about the throwing, never about you. How much of it you want to 
 **Heard enough of one?** The 👎 at the top of the scoreboard shows for some seconds after he has said something. Tap it, and the caller falls silent at once and never says that one again, on any board; in the list, you can switch it on again.
 
 `call_sayings: false` keeps one screen from saying them, and with `teasing: false` it leaves out those that tease. A [recorded voice](#a-better-voice) says only what it has recorded, instead of mixing two voices, and the board chooses among that: a voice that lacks the cheekier ones goes on with the nice ones, and repeats one after a while rather than say nothing. When HomeDarts records it, the sayings that your settings allow are part of it; if you make the caller cheekier later, the new ones come by themselves once nobody plays, or with a tap where the voice may cost something, and the number of characters stands beside it. If you make him tamer or switch the sayings off, those that are recorded stay, so nobody waits or pays for them again. There are sayings in English, German, Spanish, French and Dutch, each written in the language and not translated.
+
+#### Ragebait
+
+**For adults who want to be put down.** He has a go at everybody, after good visits too, and swears while he does. It is about the throwing alone: never about somebody's looks, origin or family, or anything else.
+
+- **For tonight, or for good.** On the page [Sound & show](#sound-and-show), *Ragebait* is a mood for the evening: he has something to say at every visit, also where the sayings are on *Never* or switched off for a screen, and with `teasing: false`, and the [surprises](tricks.md) come as often as with *Party*, unless you have switched them off. Among the sayings, it is the level above *No filter*, as often as you have chosen there, and changes nothing else. Both ask first whether everybody in the room is fine with it.
+- **He loses it himself.** He begins with contempt, gets into a rage as the poor visits add up, and breaks down in the end. Then he pulls himself together and begins anew.
+- **He counts what is true:** the darts in the wall, the darts since the last treble, your average. Over an evening, he tells stories in several steps and plays parts, such as a judge, a satnav or an airport. So far, the stories, the parts and the dialogues are only in German; English, Spanish, French and Dutch have the short lines.
+- **Children come first, and whoever hears only nice ones.** While one of them plays, or waits for the next match of a tournament, nobody can choose *Ragebait*, and the page says why. Where it is on already, it rests until then. With children, everything is as you have set it, and everybody hears only the nice ones, or none with *Never*. With somebody of *Only nice ones for*, that player hears the nice ones, and the others hear what is set for the house, without swearing, and as often as in this mood, also with *Never*.
+- **A recorded voice has to learn it.** Where the voice lacks some of these lines, the page says how many, and an administrator records them with one tap. If the voice may cost something, the number of characters stands on the button, and nothing is recorded before that tap, even if the voice may otherwise record new calls by itself. After it, the rest follows within your limit.
 
 #### The second commentator
 
@@ -609,10 +620,12 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | with the nice sayings | 29,500 |
 | with the cheeky ones as well | 37,000 |
 | with no filter | 41,500 |
+| with Ragebait | 53,000 |
 | **Party** instead of **Lively**, on top | 2,100 |
 | The nice dialogues with a second commentator, on top | 5,000 |
 | the nice and the cheeky ones | 7,500 |
-| all of them, also those with no filter | 9,300 |
+| also those with no filter | 9,300 |
+| all of them, also with Ragebait | 9,300 |
 
 The table counts no names: each of your players adds about 75 characters once, with **Party** about 90. And without sayings, **Party** itself adds only about 850.
 

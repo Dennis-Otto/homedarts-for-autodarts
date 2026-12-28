@@ -41,7 +41,7 @@ from .evening import Evening, Share, key_of
 from .host import END
 from .moments import stamp
 from .moods import Mood
-from .sayings import CHEEK, NICE, PLACES, Settings, milder
+from .sayings import CHEEK, NICE, PLACES, Settings, milder, wanted
 
 FOLDER = Path(__file__).parent / "sports"
 # The parts of a report. Those of the story, and what stands beside the best moment, are said
@@ -835,7 +835,7 @@ def _fits(line: Line, night: Night, chosen: Mapping[str, Line]) -> bool:
 def _weight(line: Line, level: str) -> int:
     """Better a line of the level that they want, and one about what is rare."""
     return (
-        (3 if line.cheek == level else 1)
+        wanted(line.cheek, level)
         * (1 + 2 * len(line.when))
         * (1 + len({*PLACES.findall(line.say)} - {"name", "other"}))
     )

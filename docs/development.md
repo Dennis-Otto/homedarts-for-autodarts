@@ -53,7 +53,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `voice-mic.js`, `voice-take.js` | A call that somebody speaks into the microphone there, and how its words are cut out of the room around them |
 | `direction.js`, `victories.js`, `desk.js` | [The show around the caller](#how-a-match-becomes-a-show): what sounds when and how a call is said then, how much of a victory there is, and the desk that plays it |
 | `house-rules.js` | The [house rules](#how-a-house-rule-holds) on the scoreboard and in the voice of the caller |
-| `sayings.js`, `sayings-picker.js` | What the caller [says besides the numbers](#how-the-caller-finds-something-to-say), and its settings |
+| `sayings.js`, `sayings-picker.js`, `voice-gap.js` | What the caller [says besides the numbers](#how-the-caller-finds-something-to-say), its settings, and what a recorded voice still lacks for *Ragebait* |
 | `speaker.js`, `speaker-picker.js` | The caller on [speakers of Home Assistant](#how-a-call-reaches-a-speaker): what comes from there and when, and how somebody chooses them |
 | `signs.js` | The signs that the cards draw themselves, such as the triangle of a sample: an iPhone makes a colored emoji of many a character |
 | `editors.js`, `dashboard.js` | The forms of the cards in the visual editor, and the automatic dashboard |
@@ -172,6 +172,7 @@ A [saying](scoreboard.md#more-than-numbers-sayings) is what the caller says besi
 - **How often is measured:** `test_an_evening_keeps_the_rules` lets the bot play evenings at every level. After a change of `PACE` or of what a moment is worth, look at the numbers in the documentation again.
 - **On the scoreboard,** a call of the kind `saying` in `caller-queue.js` ends with the next dart. Any other call waits behind one that has begun, and gives one that hasn't a second (`SOON`); `speaker.js` keeps the same rule for a play (`said()`). What the host says before a match or a leg is an `opening`: it comes before *Game on!* and goes with the first throw. `sayings.js` has the words once the first saying comes, and `crowd-*.mp3` are the sounds of the crowd, made by the code of the skin [Big Show](https://github.com/Dennis-Otto/homedarts-big-show) (`tools/sounds`, MIT).
 - **A new saying** needs a line in the file of its language and nothing else; `tests/test_sayings.py` checks that it can be said. Read it aloud: short, one joke, about the throwing and never about the player, for women and men alike, understood when it is only heard, with numbers in words, and with `{name}` only beside a pause. A swear word belongs to `unfiltered`.
+- **Ragebait has files of its own,** `sayings/ragebait/<language>.json`, with the level `ragebait` and moments that nobody else hears, such as `any` for every visit ([decision](decisions/1198-ragebait-asks-first-and-costs-nothing-by-itself.md)). `role=court` makes a line part of a role, which never speaks twice in a row, and `chapter=job:3` the third step of the story `job`, which `follows()` keeps in order. A voice pack has a story only as a whole. What a line counts is in `when` as well, such as `dry=21-` for the darts since the last triple, and `tests/claims.py` checks each of these words with numbers of its own.
 
 ### How the report of an evening is written
 

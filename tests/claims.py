@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from itertools import combinations
 from pathlib import Path
@@ -26,7 +26,7 @@ from .referee import DOUBLE, Person, Table, Turn
 FOLDER = Path(__file__).parent.parent / "custom_components/homedarts/sayings"
 LINES: dict[str, dict[str, str]] = {
     line["id"]: line
-    for path in sorted(FOLDER.glob("*.json"))
+    for path in sorted(FOLDER.rglob("*.json"))
     for line in json.loads(path.read_text(encoding="utf-8"))
 }
 # The host speaks of these before a match, between two legs and after a match.
@@ -121,10 +121,27 @@ class Case:
         """How often this has come tonight, to somebody or to all, before."""
         if moment == "low":
             return self._poor(who)
+        if moment in ("good", "roast"):
+            return self._own(moment, who)
         return sum(
             comes(turn, moment)
             for turn in self.diary.turns
             if not turn.bot and who in (None, turn.who)
+        )
+
+    def _own(self, moment: str, who: str | None) -> int:
+        """How many good visits there were, or how many that were not even fair after two
+        like it."""
+        turns = [
+            turn
+            for turn in self.diary.turns
+            if not turn.bot and who in (None, turn.who)
+        ]
+        if moment == "good":
+            return sum(brought(turn) > 0 for turn in turns)
+        return sum(
+            all(few(one) for one in turns[at - 2 : at + 1])
+            for at in range(2, len(turns))
         )
 
     def _poor(self, who: str | None) -> int:
@@ -139,12 +156,37 @@ class Case:
         return found
 
 
+def brought(turn: Turn) -> int:
+    """What a visit was good for, whatever a game counts; the lives of Killer aren't here, so
+    each visit can have been worth something there."""
+    if not (turn.sums or turn.gained or any(turn.start) or any(turn.left)):
+        return 1
+    return max(turn.counted, turn.gained, turn.start[turn.seat] - turn.left[turn.seat])
+
+
+def few(turn: Turn) -> bool:
+    """Too few points for anybody, or none where none count, or too many."""
+    return turn.bust or (turn.points <= 26 if turn.sums else not turn.counted)
+
+
 def poor(turn: Turn, usual: float) -> bool:
     """Few points for anybody, or fewer than the player's own; nothing at all where no points
     count."""
     if not turn.sums:
         return not turn.counted
     return turn.points <= min(26, max(15, usual))
+
+
+def walls(turn: Turn) -> bool:
+    """One dart or two that hit no board."""
+    return 0 < (turn.beds or []).count("MISS") < 3
+
+
+def beside(turn: Turn) -> bool:
+    """Two darts beside the 20 and none in it."""
+    beds = turn.beds or []
+    near = sum(bed[1:] in ("1", "5") for bed in beds)
+    return near > 1 and not any(bed[1:] == "20" for bed in beds)
 
 
 def comes(turn: Turn, moment: str) -> bool:
@@ -157,6 +199,12 @@ def comes(turn: Turn, moment: str) -> bool:
         return turn.beds == ["MISS"] * 3
     if moment == "bust":
         return turn.bust
+    if moment == "great":
+        return turn.sums and turn.points >= 140
+    if moment == "wall":
+        return walls(turn)
+    if moment == "beside":
+        return beside(turn)
     assert moment == "doubles", moment
     return turn.tries > 0 and not turn.bust
 
@@ -598,14 +646,19 @@ def nameless(who: Iterable[str]) -> list[str]:
     return sorted("#" if one[0] == "#" and one != "#bot" else one for one in who)
 
 
-def before(case: Case) -> Turn | None:
-    """The last visit of the player in the match."""
+def own_visits(case: Case) -> list[Turn]:
+    """The visits of the player in the match before this one."""
     turn = case.turn
-    own = [
+    return [
         one
         for one in case.diary.turns
         if one.match == turn.match and one.who == turn.who
     ]
+
+
+def before(case: Case) -> Turn | None:
+    """The last visit of the player in the match."""
+    own = own_visits(case)
     return own[-1] if own else None
 
 
@@ -715,6 +768,35 @@ MOMENTS: dict[str, Callable[[Case], bool]] = {
     "bot_good": lambda case: case.turn.bot and not case.turn.bust,
     "bot_low": lambda case: case.turn.bot,
     "bot_closer": lambda case: case.turn.bot,
+    # Those of Ragebait.
+    "roast": lambda case: (
+        few(case.turn)
+        and len(own := own_visits(case)) > 1
+        and all(few(one) for one in own[-2:])
+    ),
+    "worse": lambda case: (
+        # Who passes throws nothing, and stays as good as they were.
+        poor(case.turn, usual(case))
+        and [brought(one) > 0 for one in own_visits(case) if one.darts][-1:] == [True]
+    ),
+    "passed": lambda case: (
+        case.seat - 1 not in case.table.side(case.turn.seat)
+        and ahead(case.turn, case.table.side(case.turn.seat)) > 0
+        and was_behind(case, case.seat) >= 60
+    ),
+    "below_bot": lambda case: (
+        next(
+            one.points
+            for one in case.diary.turns[::-1]
+            if one.bot and one.match == case.turn.match
+        )
+        > case.turn.points
+    ),
+    "nothing": lambda case: not case.turn.sums and not case.turn.counted,
+    "wall": lambda case: walls(case.turn),
+    "beside": lambda case: beside(case.turn),
+    "trails": lambda case: ahead(case.turn, case.table.side(case.turn.seat)) <= -60,
+    "any": lambda case: not case.turn.bot,
 }
 
 
@@ -766,12 +848,28 @@ STATES: dict[str, Callable[[Case], bool]] = {
         and not missed(case)
     ),
     "dawdles": lambda case: True,
+    "bot": lambda case: len(case.people) < len(case.table.seats),
+    "last": lambda case: case.turn.left[case.turn.seat] == max(case.turn.left),
 }
 
 
-def within(count: int, value: str) -> bool:
-    least, _, most = value.partition("-")
-    return int(least) <= count and (not most or count <= int(most))
+def within(count: float, value: str) -> bool:
+    least, to, most = value.partition("-")
+    if not to:
+        return count == int(value)
+    return int(least or 0) <= count and (not most or count <= int(most))
+
+
+def beds_of(case: Case, who: str | None = None) -> list[str]:
+    """Where all darts of tonight that counted landed, of somebody or of all people."""
+    turns = [one for one in case.diary.turns if not one.bot and who in (None, one.who)]
+    return [bed for one in (*turns, case.turn) for bed in (one.beds or ())[: one.used]]
+
+
+def dry(case: Case) -> int:
+    """The darts since the last triple."""
+    beds = beds_of(case, case.turn.who)[::-1]
+    return next((at for at, bed in enumerate(beds) if bed[0] == "T"), len(beds))
 
 
 def times(case: Case, value: str) -> bool:
@@ -825,6 +923,26 @@ VALUES: dict[str, Callable[[Case, str], bool]] = {
     "record": stood,
     "own": lambda case, value: stood(case, value, own=True),
     "away": lambda case, value: HOST[value](case) and left(case),
+    # How angry he is claims nothing, and neither do his parts and stories.
+    "rage": lambda case, value: True,
+    "role": lambda case, value: True,
+    "chapter": lambda case, value: True,
+    "dry": lambda case, value: within(dry(case), value),
+    "walls": lambda case, value: within(
+        beds_of(case, case.turn.who).count("MISS"), value
+    ),
+    "all_walls": lambda case, value: within(beds_of(case).count("MISS"), value),
+    "average": lambda case, value: case.turn.sums and within(round(usual(case)), value),
+    "darts": lambda case, value: within(
+        3 * (1 + sum(one.leg == case.turn.leg for one in own_visits(case))), value
+    ),
+    "aims": lambda case, value: within(missed(case) + case.turn.tries, value),
+    "evening": lambda case, value: within(
+        (case.now - case.diary.turns[0].at).total_seconds() // 60, value
+    ),
+    "behind": lambda case, value: within(
+        -ahead(case.turn, case.table.side(case.turn.seat)), value
+    ),
 }
 
 
@@ -958,11 +1076,16 @@ def wrong_of_before(case: Case, words: Iterable[str] = EARLIER) -> list[str]:
 def wrong(case: Case) -> list[str]:
     """What of a saying isn't true, by its line."""
     found = enters(case) + congratulated(case)
-    if case.moment in MOMENTS and not MOMENTS[case.moment](case):
-        found.append(f"the moment {case.moment}")
-    states = HOST if case.moment.startswith("host_") else STATES
+    # Each language runs out of new lines at a time of its own, and then speaks of something
+    # else that is true.
+    spoken = {LINES[line]["moment"] for line in case.told["say"].values()}
+    for moment in sorted({case.moment, *spoken} & MOMENTS.keys()):
+        if not MOMENTS[moment](replace(case, moment=moment)):
+            found.append(f"the moment {moment}")
     guests = any(who[0] == "#" and who != "#bot" for who in case.here)
     for language, line in case.told["say"].items():
+        case = replace(case, moment=LINES[line]["moment"])
+        states = HOST if case.moment.startswith("host_") else STATES
         if left(case) and "away=" not in LINES[line].get("when", ""):
             found.append(f"{line} gone home: {LINES[line]['say']} {case.called}")
         for word in LINES[line].get("when", "").split():

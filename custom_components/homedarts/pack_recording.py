@@ -63,7 +63,14 @@ from .engines import (
 from .export import ExportFolderError, export_folder
 from .moods import EXPRESSIVE, Feeling, Mood, Way, felt
 from .own_takes import bring_back_names, put_away
-from .pack_calls import CALLS, Call, dialogue_calls, pack_calls, pack_words
+from .pack_calls import (
+    CALLS,
+    Call,
+    dialogue_calls,
+    is_ragebait,
+    pack_calls,
+    pack_words,
+)
 from .pack_files import (
     AUDIO_TYPES,
     MARK,
@@ -88,7 +95,7 @@ from .pack_files import (
     remember,
 )
 from .pack_names import Names, is_of, old_tones
-from .sayings import CHEEK, NICE, OFF, Half
+from .sayings import CHEEK, NICE, OFF, UNFILTERED, Half, milder
 from .short_calls import ways_to_say
 from .voice_budget import (
     DearerError,
@@ -229,14 +236,19 @@ def new_recipe(
 
 
 @callback
-def cheek_of(hass: HomeAssistant) -> str | None:
+def cheek_of(hass: HomeAssistant, *, asked: bool = True) -> str | None:
     """How far the sayings of a pack go: as far as some board wants to hear them, so that
-    nothing is recorded, or paid for, that nobody hears. None where nobody wants any."""
+    nothing is recorded, or paid for, that nobody hears. None where nobody wants any. As long
+    as nobody was `asked`, that is as far as it is set for good, and not as far as Ragebait."""
     chosen = [
         entry.runtime_data.local.games.sayings
         for entry in hass.config_entries.async_loaded_entries(DOMAIN)
     ]
-    levels = [NICE if one.children else one.cheek for one in chosen if one.often != OFF]
+    levels = [
+        NICE if one.children else one.far if asked else milder(one.cheek, UNFILTERED)
+        for one in chosen
+        if one.often != OFF or (asked and one.rages)
+    ]
     return max(levels, key=CHEEK.index, default=None)
 
 
@@ -256,7 +268,8 @@ class Part(Enum):
     # What somebody wants to hear today.
     TODAY = "today"
     # What it gets by itself: an engine that costs nothing says its half of the dialogues as
-    # well, which nobody needs, so whoever taps doesn't wait for them.
+    # well, which nobody needs, so whoever taps doesn't wait for them. One that may cost
+    # begins no Ragebait without a tap.
     GROWS = "grows"
     # Nothing but that: who has to pay for it says yes to it alone.
     SECOND = "second"
@@ -276,19 +289,20 @@ async def async_calls(
     somebody wants to hear, see `Part`, and of the dialogues its `half`."""
     language = speaks(voice.language)
     feeling = recipe.feeling or Feeling.LIVELY
+    grows = part is Part.GROWS
+    paid = grows and await async_may_cost(hass, voice.engine)
+    # Once somebody has said yes to it, the pack has some of it, and the rest may follow.
+    asked = not paid or any(map(is_ragebait, recipe.sounds or ()))
     says = partial(
         dialogue_calls,
         language,
         feeling,
         acts=acts(recipe.platform, recipe.ways),
-        cheek=CHEEK[-1] if part is Part.EVERY else cheek_of(hass),
+        cheek=CHEEK[-1] if part is Part.EVERY else cheek_of(hass, asked=asked),
         voice=voice.voice,
     )
     talks: list[Call] = []
-    if half and (
-        part is Part.SECOND
-        or (part is Part.GROWS and not await async_may_cost(hass, voice.engine))
-    ):
+    if half and (part is Part.SECOND or (grows and not paid)):
         talks = [replace(call, by=recipe.who(voice)) for call in says(half=half)]
     if part is Part.SECOND:
         return talks

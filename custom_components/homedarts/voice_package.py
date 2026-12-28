@@ -63,7 +63,7 @@ from .pack_files import (
     read_recipe,
     recipe_text,
 )
-from .sayings import CHEEKY, UNFILTERED, dialogue_recordings, recordings
+from .sayings import CHEEK, CHEEKY, dialogue_recordings, recordings
 
 SOUNDS = "voice.zip"
 SAMPLE = re.compile(r"sample-[1-3]\.(?:mp3|wav|ogg|flac)")
@@ -90,7 +90,7 @@ UNFILTERED_CALLS = frozenset(
     one.key
     for language in LANGUAGES
     for says in (recordings, dialogue_recordings)
-    for one in {*says(language, UNFILTERED)} - {*says(language, CHEEKY)}
+    for one in {*says(language, CHEEK[-1])} - {*says(language, CHEEKY)}
 )
 # Some calls to listen to first, the most telling one first.
 _TELLING = ("matchshot", "180", "yr_40", "gameshot", "busted")

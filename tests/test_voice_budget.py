@@ -21,17 +21,23 @@ from homeassistant.helpers.storage import Store
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.homedarts import engines, voice_recorder, voices
+from custom_components.homedarts import (
+    engines,
+    pack_recording,
+    voice_recorder,
+    voices,
+)
 from custom_components.homedarts.const import DOMAIN
 from custom_components.homedarts.deleted_packs import async_delete_pack, async_pack_use
 from custom_components.homedarts.moods import Mood
-from custom_components.homedarts.pack_calls import Call
+from custom_components.homedarts.pack_calls import Call, is_ragebait, pack_calls
 from custom_components.homedarts.pack_files import MARK, Voice
 from custom_components.homedarts.pack_recording import (
     Performer,
     async_complete_voice_pack,
 )
 from custom_components.homedarts.pack_use import RECORDS
+from custom_components.homedarts.sayings import RAGEBAIT
 from custom_components.homedarts.voice_budget import (
     BOOKS,
     STANDARD,
@@ -60,7 +66,7 @@ from .test_elevenlabs import (  # noqa: F401
     seconds,
 )
 from .test_elevenlabs_make import Maker
-from .test_pack_recording import SOUNDS, few  # noqa: F401
+from .test_pack_recording import FEW, SOUNDS, few  # noqa: F401
 from .test_voice_recorder import (
     ask,
     board,  # noqa: F401
@@ -1333,6 +1339,53 @@ async def test_a_recording_across_the_turn_counts_each_sentence_in_its_month(
     await voice_recorder.async_keep_packs(hass)
     assert SOME - 40 < months[1] <= SOME and 0 < months[12] <= SOME
     assert await spent(hass) == months[1]
+
+
+async def test_nobody_pays_for_ragebait_without_a_tap(
+    hass,
+    hass_ws_client,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """Neither the mood nor the level begins it, also where a voice may grow by itself. Once
+    somebody has said yes to it, the rest comes as any other call does."""
+
+    def some_calls(*args, **how) -> list[Call]:
+        """Those that every test here has, and what is said of a poor visit."""
+        poor = ("say_de_low_", "say_de_rage_low_", "say_de_rage_any_")
+        return [
+            call
+            for call in pack_calls(*args, **how)
+            if call.file in FEW or call.file.startswith(poor)
+        ]
+
+    def mean() -> int:
+        return sum(map(is_ragebait, words(board.folder / PACK)))
+
+    socket, local = await hass_ws_client(hass), board.local
+    much = 200_000
+    with patch.object(pack_recording, "pack_calls", some_calls):
+        await record(hass, socket, voice=VOICE, budget=allows(much, grows=True))
+        before = said(client)
+        await local.async_set_household(mood=RAGEBAIT)
+        await spoken(hass)
+        assert (said(client), mean()) == (before, 0)
+        await local.async_set_household(mood="usual")
+        # What any louder level brings comes by itself, and nothing of Ragebait.
+        await local.async_set_sayings(cheek=RAGEBAIT)
+        await spoken(hass)
+        assert said(client) > before and mean() == 0
+        # The limit ends what somebody has tapped for, and the rest follows with another.
+        change = {"language": "de", "pack": PACK, "budget": allows(said(client) + 400)}
+        assert (await ask(socket, "voice_budget", **change))["success"] is True
+        await record(hass, socket, pack=PACK)
+        some = mean()
+        assert some > 5
+        change["budget"] = allows(much, grows=True)
+        assert (await ask(socket, "voice_budget", **change))["success"] is True
+        await voice_recorder.async_keep_packs(hass)
+        await spoken(hass)
+        assert mean() > 5 * some
 
 
 @pytest.mark.parametrize("off", [-120, 0, 120])

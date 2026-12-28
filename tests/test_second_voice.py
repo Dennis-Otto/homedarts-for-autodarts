@@ -43,6 +43,7 @@ from custom_components.homedarts.sayings import (
     NICE,
     OFF,
     OFTEN,
+    RAGEBAIT,
     UNFILTERED,
     dialogue_recordings,
 )
@@ -95,7 +96,11 @@ def no_sayings():
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_a_dialogue_is_short_and_goes_back_and_forth(language):
-    entries = json.loads((FOLDER / f"{language}.json").read_text(encoding="utf-8"))
+    entries = [
+        entry
+        for folder in (FOLDER, FOLDER / RAGEBAIT)
+        for entry in json.loads((folder / f"{language}.json").read_text("utf-8"))
+    ]
     assert sum("turns" in entry for entry in entries) == len(SAID[language])
     ids = [talk.id for talk in SAID[language]]
     assert len(set(ids)) == len(ids) and set(ids) < IDS and not set(ids) & {*EVERY}
@@ -103,13 +108,15 @@ def test_a_dialogue_is_short_and_goes_back_and_forth(language):
     assert len(set(whole)) == len(whole)
     for talk in SAID[language]:
         place = talk.moment.removeprefix("host_")
-        assert re.fullmatch(rf"{language}_duo_{place}_\d\d", talk.id), talk
+        mean = "rage_" if talk.cheek == RAGEBAIT else ""
+        assert re.fullmatch(rf"{language}_duo_{mean}{place}_\d\d", talk.id), talk
         assert talk.cheek in CHEEK and 2 <= len(talk.turns) <= 4, talk
         who = [turn.who for turn in talk.turns]
         assert set(who) == {"host", "expert"}, talk
         assert all(one != other for one, other in pairwise(who)), talk
         length = sum(len(turn.say) for turn in talk.turns)
-        assert length <= PLACES[talk.moment], talk
+        # Ragebait is an argument, and nobody is in a hurry to go on.
+        assert length <= PLACES[talk.moment] + 20 * bool(mean), talk
         for turn in talk.turns:
             assert turn.mood in MOODS and turn.say.strip() == turn.say != "", talk
             # Recorded once, so nobody is called by a name, and no room or number.
@@ -142,7 +149,7 @@ def test_a_dialogue_has_the_manners_of_the_sayings(language):
         said = " ".join(turn.say for turn in talk.turns)
         assert not NEVER.search(said), talk
         # The two swear at each other, and only for whoever wants it.
-        assert bool(SWEARING.search(said)) <= (talk.cheek == UNFILTERED), talk
+        assert not SWEARING.search(said) or talk.cheek in (UNFILTERED, RAGEBAIT), talk
 
 
 def test_nobody_says_a_dialogue_that_no_voice_has():
@@ -172,15 +179,16 @@ def test_nobody_says_a_dialogue_that_no_voice_has():
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_every_turn_is_a_sound_of_its_own(language):
-    nice, bold, every = (dialogue_recordings(language, cheek) for cheek in CHEEK)
+    nice, bold, rough, every = (dialogue_recordings(language, cheek) for cheek in CHEEK)
     assert len(every) == sum(len(talk.turns) for talk in SAID[language])
-    assert {*nice} < {*bold} < {*every} and {one.key for one in every} <= DIALOGUES
+    assert {*nice} < {*bold} < {*rough} <= {*every}
+    assert {one.key for one in every} <= DIALOGUES
     assert DIALOGUES < CALLS
     # Both halves are there, one after the other.
     assert [one.key[-2:] for one in nice[:3]] == ["_1", "_2", "_3"]
     # The voice of somebody who shares it says so when they swear.
-    rough = {one.key for one in every} - {one.key for one in bold}
-    assert rough == {one.key for one in every} & UNFILTERED_CALLS
+    swears = {one.key for one in every} - {one.key for one in bold}
+    assert swears == {one.key for one in every} & UNFILTERED_CALLS
 
 
 def test_a_referee_and_who_wants_no_sayings_have_none():

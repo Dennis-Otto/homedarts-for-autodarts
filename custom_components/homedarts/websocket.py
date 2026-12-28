@@ -94,6 +94,7 @@ from .sayings import (
     NICE,
     OFF,
     PACE,
+    RAGEBAIT,
     SAYINGS,
     Half,
 )
@@ -1209,6 +1210,20 @@ def ws_sayings(
     )
 
 
+def _closed(
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    board: AutodartsGamesCoordinator,
+) -> bool:
+    """Says no to Ragebait while somebody plays who must not hear it."""
+    if closed := board.games.household.closed:
+        why = "children play" if closed == "children" else "somebody wants it nice"
+        connection.send_error(
+            msg["id"], websocket_api.ERR_NOT_ALLOWED, f"No Ragebait while {why}"
+        )
+    return bool(closed)
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/set_sayings",
@@ -1236,7 +1251,7 @@ async def ws_set_sayings(
     wants to hear again, and what he keeps to himself of the evenings before. For every
     user who may control the board; only an administrator takes the lock for children off
     or has him forget the evenings before, and nobody chooses worse words while children
-    play."""
+    play, nor Ragebait while somebody does who wants it nice."""
     board = _board(hass, msg["device_id"])
     if board is None:
         no_board(connection, msg)
@@ -1259,6 +1274,8 @@ async def ws_set_sayings(
             websocket_api.ERR_NOT_ALLOWED,
             "While children play, only the nice sayings",
         )
+        return
+    if msg.get("cheek") == RAGEBAIT and _closed(connection, msg, board):
         return
     named = (
         "often",
@@ -1321,6 +1338,8 @@ async def ws_set_household(
             websocket_api.ERR_UNAUTHORIZED,
             "Only an administrator changes that",
         )
+        return
+    if msg.get("mood") == RAGEBAIT and _closed(connection, msg, board):
         return
     wanted = {key: msg[key] for key in ("mood", "options", "everybody") if key in msg}
     await board.async_set_household(**wanted)
