@@ -234,7 +234,7 @@ The page [Sound & show](scoreboard.md#sound-and-show) changes no dashboard: that
 | `state.js` | The state of a game that a scene gets, made of `gameView()` and the attributes in this one place |
 | `change.js` | What led from one state to the next, from the [facts of the integration](entities.md#what-the-last-visits-did) |
 | `html.js` | `ui.html`, which makes values safe, and the way in which what shows is brought up to date |
-| `helpers.js`, `settings.js`, `colors.js` | What a skin gets as `ui`, its settings, and its seven colors |
+| `helpers.js`, `settings.js`, `colors.js` | What a skin gets as `ui`, its settings, and its colors with the lettering |
 | `registry.js` | The skins of the page: how they register, how their files load, and what is wrong with them |
 | `look.js` | The look of one scoreboard: the scene in its middle, or the standard look in its place |
 | `moment.js` | What a skin answers to a big moment, as something for the [stage of the card](#how-a-big-moment-reaches-the-scoreboard) |
@@ -260,7 +260,7 @@ Nothing may move while a game goes on. A line that comes and goes, such as a rou
 | --- | --- | --- |
 | Control | `BASE_CSS`, every `button` | Answers every pointer: a tint under a mouse, a slight press for a finger, a focus ring for a keyboard; a disabled one fades. |
 | Motion | `BASE_CSS`, `--ad-fast`, `--ad-slow`, `--ad-ease` | States glide; what appears as a whole fades in from a little below (`appear` class, with `@starting-style`). |
-| Colors | `--ad-text`, `--ad-secondary`, `--ad-line`, `--ad-accent`, `OWN_COLOURS_CSS` | Every rule of the shared styles and of the scoreboard names the colors of the text, the lines and the accent by these, never by those of the theme, which they come from. The scoreboard can be given seven colors of its own in place of the theme's, as `--ad-own-background`, `-text`, `-secondary`, `-line`, `-accent`, `-tile` and `-tile-text`: whatever lies on the background of the card then has the tile below it and the color of its text. The colors of the status stay. |
+| Colors | `--ad-text`, `--ad-secondary`, `--ad-line`, `--ad-accent`, `OWN_COLOURS_CSS` | Every rule of the shared styles and of the scoreboard names the colors of the text, the lines and the accent by these, never by those of the theme, which they come from. The scoreboard can be given ten colors of its own in place of the theme's, as `--ad-own-background`, `-text`, `-secondary`, `-line`, `-accent`, `-tile`, `-tile-text`, `-tile-line`, `-button-line` and `-title-line`, and two fonts, `-title-font` and `-tile-font`; two more, `-title-tile` and `-title-text`, hold for the title on a pattern (`look.js`): whatever lies on the background of the card then has the tile below it and the color of its text. The colors of the status stay. |
 | Cue | `cueHtml("edit" \| "details" \| "expand" \| "undo", inline)` | A mark says what a tap does: a pencil edits, an arrow opens, an arrow down opens below, a curved arrow takes back. Static parts show none. |
 | Tile | `.tappable` | A tile a tap does something with has a frame, which a pointer lights up, and a cue; a static tile is a tinted area without a frame. |
 | Status | `.pill` | A glowing dot and its words, never the shape of a button. It keeps the width of the longest words it takes during a game. |

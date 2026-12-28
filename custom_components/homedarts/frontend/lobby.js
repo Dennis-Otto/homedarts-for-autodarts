@@ -827,7 +827,7 @@ export function lobbyHtml(choice, ui) {
         )
       )
       .join("") +
-    (choice.tournament ? "" : button("guest", undefined, `+ ${text("lobby_guest")}`, ` class="suggestion guest"${full}`)) +
+    (choice.tournament ? "" : button("guest", undefined, ui.guest ? escapeHtml(ui.guest) : `+ ${text("lobby_guest")}`, ` class="suggestion guest"${full}`)) +
     (!choice.tournament && rules.bot && !choice.bot
       ? button("bot", "add", `+ ${text("bot")}`, ` class="suggestion bot"${full}`)
       : "");

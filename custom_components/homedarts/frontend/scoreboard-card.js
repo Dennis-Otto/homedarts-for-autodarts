@@ -395,7 +395,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
      as on a phone, they follow in a row below it. That row is never wider than the card;
      where the buttons and the status do not fit in it, they wrap. */
   .scoreboard .title {
-    font-size: clamp(18px, 3cqi, 36px); font-weight: 700; line-height: 1.15;
+    font-family: var(--ad-own-title-font, inherit); font-size: clamp(18px, 3cqi, 36px); font-weight: 700; line-height: 1.15;
     white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word;
   }
   .scoreboard > header { align-items: flex-start; flex-wrap: wrap; row-gap: 8px; }
@@ -662,12 +662,13 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     padding: clamp(6px, 1.2cqi, 16px); border-radius: 14px;
   }
   .dart {
-    position: relative; border: 1px solid transparent;
+    position: relative; border: 1px solid var(--ad-own-tile-line, transparent);
     background: color-mix(in srgb, var(--ad-text) 4%, var(--ad-own-tile, transparent));
   }
   /* A dart's bed and points grow with its own tile, which is narrow beside a pad. */
   .visit .dart { container-type: inline-size; }
   .dart .segment { font-size: clamp(16px, 24cqi, 72px); font-weight: 800; color: var(--ad-text); }
+  :is(.dart .segment, .sum .value) { font-family: var(--ad-own-tile-font, inherit); }
   .dart.empty .segment { color: var(--ad-muted-text); }
   .dart .points { font-size: clamp(11px, 9.5cqi, 44px); line-height: 1.2; min-height: 1.2em; }
   .sum .muted { font-size: clamp(11px, 2.1cqi, 44px); min-height: 1.2em; }
@@ -682,7 +683,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
     .visit .dart .points .words { display: none; }
     .visit .dart .points .sign { display: inline; }
   }
-  .sum { min-width: 0; border: 1px solid transparent; color: var(--ad-accent-text); background: color-mix(in srgb, var(--ad-accent) 14%, var(--ad-own-tile, transparent)); }
+  .sum { min-width: 0; border: 1px solid var(--ad-own-tile-line, transparent); color: var(--ad-accent-text); background: color-mix(in srgb, var(--ad-accent) 14%, var(--ad-own-tile, transparent)); }
   /* The last visit, which a tap undoes; the second tap that confirms is red. */
   button.sum { position: relative; font: inherit; cursor: pointer; touch-action: manipulation; }
   button.sum:focus-visible { outline: 3px solid var(--ad-accent); outline-offset: 2px; }
@@ -723,6 +724,14 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   /* Where the word has no room beside it, the number stands alone, and only a screen reader says the word. */
   @container (max-width: 63px) { ${NUMBER_ALONE(".long")} }
   @container (max-width: 58px) { ${NUMBER_ALONE(".counted")} }
+  /* What a skin says of the visit takes the place of the number and is as high, so that nothing moves: two lines
+     at most, one on a low screen. What is longer ends there. */
+  .visit .sum .value.words { display: flex; align-items: center; justify-content: center; height: 1em; min-width: 0; max-width: 100%; }
+  .value.words > span {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; min-width: 0;
+    font-size: max(12px, .45em); line-height: 1.1; text-align: center; text-wrap: balance; overflow-wrap: anywhere;
+  }
+  @media (max-height: 640px) { .value.words > span { -webkit-line-clamp: 1; line-clamp: 1; font-size: max(12px, .7em); } }
   /* The new game screen: large targets for a finger, readable from the oche. */
   .lobby-toggle, .page-button, .lobby-cta, .lobby button { font: inherit; cursor: pointer; touch-action: manipulation; }
   .page-button, .lobby-toggle {
@@ -3209,7 +3218,8 @@ export function scoreboardCard(PadCard) {
     // is empty and between games, the last visit, which a tap undoes where it can. A visit
     // that came back so has the undo of the one before it. It takes the place of a button
     // of its own, so nothing moves when the darts are pulled.
-    _visitTile(view, visit, darts, undo) {
+    // `words` are those of a skin in place of what the visit is worth.
+    _visitTile(view, visit, darts, undo, words) {
       const t = (key) => this._t(key);
       // Before the first dart of a match, the last visit belongs to the game before.
       const fresh = gameState(view) === "running" && view.fresh;
@@ -3223,10 +3233,10 @@ export function scoreboardCard(PadCard) {
       const bull = view.mode === "bulloff" ? bullOffDart(view.bullOff, this._ui()) : null;
       const bed = start && ["", this._ui().label(start), ""];
       const said = bull ? bull.value && ["", bull.value, bull.unit] : (bed ?? (worth && worthParts(worth, t)));
-      const name = bull ? bull.title : t(current ? "visit_short" : "last_short");
+      const name = bull ? bull.title : t(current || words ? "visit_short" : "last_short");
       const style = current ? "sum" : "sum last";
       // The space keeps the word and the score apart for screen readers and voice control.
-      const value = said ? tileHtml(said) : `<span class="value">–</span>`;
+      const value = words ? `<span class="value words"><span>${escapeHtml(words)}</span></span>` : said ? tileHtml(said) : `<span class="value">–</span>`;
       const content = (words) => `<span class="muted">${escapeHtml(words)}</span> ${value}`;
       if (!undo) return `<div class="${style}">${content(name)}</div>`;
       const confirm = this._confirm === "undo";
@@ -3605,6 +3615,8 @@ export function scoreboardCard(PadCard) {
           boardError: ERROR_STATUSES.includes(statusText),
           starting: Boolean(this._starting),
           error: this._lobbyError,
+          // What a skin calls the button for a player without a name.
+          guest: this._look?.guestWords?.() ?? null,
         },
       };
     }
@@ -3779,9 +3791,10 @@ export function scoreboardCard(PadCard) {
       el.board.classList.toggle("manual", this._manualBoard());
       this._showKeypadToggle();
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : "");
-      if (el.visit) this._showVisit(view, visit, darts, away);
+      const said = { data: { view, label: tournament.label }, ui, pad };
+      if (el.visit) this._showVisit(view, visit, darts, away, away || !middle ? null : (this._look?.visitWords?.(said) ?? null));
       el.board.classList.toggle("by-night", this._night);
-      if (this._look) this._look.draw(middle && { ...middle, pad }, { data: { view, label: tournament.label }, ui, pad });
+      if (this._look) this._look.draw(middle && { ...middle, pad }, said);
       else this._showTurn(Boolean(pad));
       this._showtime.hum(this._news);
       this._showtime.show?.party.draw();
@@ -3824,7 +3837,7 @@ export function scoreboardCard(PadCard) {
 
     // The darts of the visit and the tile beside them, which make room for what is away
     // from the game.
-    _showVisit(view, visit, darts, away) {
+    _showVisit(view, visit, darts, away, words) {
       const el = this._el;
       const c = this._config;
       const t = (key) => this._t(key);
@@ -3860,7 +3873,7 @@ export function scoreboardCard(PadCard) {
               `${content}${EDIT_ICON}</button>`
           : `<div class="${style}"${title}>${content}</div>`;
       });
-      this._setHtml(el.visit, slots.join("") + this._visitTile(view, visit, darts, undo));
+      this._setHtml(el.visit, slots.join("") + this._visitTile(view, visit, darts, undo, words));
     }
   };
 }

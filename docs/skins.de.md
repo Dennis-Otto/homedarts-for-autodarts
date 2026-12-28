@@ -186,7 +186,7 @@ Alles andere ist da, wenn du es willst. Einige der Felder:
 - **Ein Dart mit `dart.dead`** zählt nichts: auf einer Zahl von Cricket, die niemand mehr braucht, oder beim Ausbullen neben dem einen Dart, den jeder Spieler hat. Zeichne ihn grau. Beim Ausbullen sagt `game.dart`, welcher zählt, und sobald ein weiterer dazukommt, sagt `game.note`, warum er nicht zählt: `Der erste Dart zählt`.
 - **`game.noteKind`** sagt, worum es in den Worten geht: `aim` (zielen), `bust` (überworfen), `won` (gewonnen) oder `info`. **`game.shortNote`** sagt dasselbe in wenigen Buchstaben, `Überworfen` statt `Überworfen: Double fehlt`.
 
-**Die Karte behält ihren Titel darüber und die Darts der Aufnahme mit ihrer Summe darunter:** Du musst sie nicht zeichnen, und eine Szene erreicht sie nicht. Das können nur die [`colors`](#farben), auch als Funktion des Spiels: Nach dem Überwerfen werden die Kacheln zum Beispiel rot. Ein Tastenfeld steht neben der Szene oder darunter.
+**Die Karte behält ihren Titel darüber und die Darts der Aufnahme mit ihrer Summe darunter:** Du musst sie nicht zeichnen, und eine Szene erreicht sie nicht. Das können nur die [`colors`](#farben), auch als Funktion des Spiels: Nach dem Überwerfen werden die Kacheln zum Beispiel rot. `visit(state, ui)`, ein Teil des Skins neben `scenes`, kann dort ein paar eigene Worte sagen, etwa `Birdie` bei Golf; `null` lässt stehen, was die Aufnahme wert ist. `guest(ui)`, ein Teil daneben, beschriftet auf dem Bildschirm für ein neues Spiel die Taste, die einen Spieler ohne Namen hinzufügt, etwa `Ohne Namen spielen`; `null` lässt `+ Gast` stehen. Ein Tastenfeld steht neben der Szene oder darunter.
 
 Was eine Szene zurückgibt:
 
@@ -226,7 +226,7 @@ Auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playg
 
 ## Farben
 
-`colors` allein ist schon ein Skin. Sieben Farben, jede kann fehlen:
+`colors` allein ist schon ein Skin. Zwölf Farben und zwei Schriften, jede kann fehlen:
 
 | Farbe | Wo sie zu sehen ist |
 | --- | --- |
@@ -235,6 +235,10 @@ Auf der [Spielwiese](https://dennis-otto.github.io/homedarts-for-autodarts/playg
 | `line` | Rahmen und Trennlinien |
 | `accent` | Was gewählt ist, und der Spieler am Board |
 | `tile`, `tileText` | Die Kacheln der Darts, die Tasten und Schaltflächen, und der Text darauf |
+| `tileLine` | Die Linie um die Kacheln der Darts und die Punkte der Aufnahme |
+| `buttonLine`, `titleLine` | Die Linie um den Status des Boards und die Knöpfe oben, und die unter dem Titel |
+| `titleTile`, `titleText` | Der Grund des Titels auf einem Muster und der Text darauf, sonst `tile` und `tileText`; `transparent` lässt das Muster sehen |
+| `titleFont`, `tileFont` | Die Schrift des Titels, und die der Darts und der Punkte der Aufnahme: die `family` einer deiner `fonts` |
 
 Bei einem Muster gib auch `tile` an: Die Karte legt es dann unter ihre Texte, damit sie lesbar bleiben. Die Farben des Board-Status bleiben, wie sie sind.
 

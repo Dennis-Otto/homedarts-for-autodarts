@@ -613,6 +613,124 @@ test("ui has the words, beds and numbers of the card, in the language and format
   assert.deepEqual([ui.language, ui.number(57.34, 1)], ["de", "57,3"]);
 });
 
+test("a skin words the button for a player without a name", async () => {
+  let words = "Play <b>without</b> a name";
+  const guest = (ui) => {
+    if (words === "throw") throw new Error("no words");
+    return ui.language === "en" ? words : null;
+  };
+  const offers = { "select.practice_game": { state: "off", attributes: { options: ["off", "501"] } } };
+  const card = play(register({ guest, scenes: { game: () => "x" } }), offers);
+  await settle();
+  card._openLobby();
+  const button = () => $(card, ".lobby .suggestion.guest");
+  assert.equal(button().textContent, "Play <b>without</b> a name");
+  // A skin that says nothing and one that fails keep the words of the card.
+  for (const nothing of [null, " ", 4, "throw"]) {
+    words = nothing;
+    card._update();
+    assert.equal(button().textContent, "+ Guest");
+  }
+  assert.match(said.splice(0).join(), /failed in guest \(no words\)/);
+});
+
+test("words that are no function are none, and the skin hears of it", async () => {
+  const card = play(register({ visit: "Birdie", guest: "Play", scenes: { game: () => "x" } }));
+  await settle();
+  assert.equal($(card, ".visit .sum .value.words"), null);
+  assert.deepEqual(said.splice(0).filter((line) => line.includes("function")), [
+    "HomeDarts: the skin Test 1.0: visit has to be a function: visit(state, ui)",
+    "HomeDarts: the skin Test 1.0: guest has to be a function: guest(ui)",
+  ]);
+});
+
+test("a skin says a few words in place of what the visit is worth", async () => {
+  const words = { value: "4 strokes" };
+  const visit = ({ game }) => {
+    if (words.value === "throw") throw new Error("no words");
+    return game.kind === "x01" ? words.value : null;
+  };
+  const card = play(register({ visit, scenes: { game: () => "x" } }));
+  await settle();
+  const tile = () => $(card, ".visit .sum .value");
+  assert.deepEqual([tile().textContent, tile().classList.contains("words")], ["4 strokes", true]);
+  // Where the skin says nothing or fails, the card says what the visit is worth.
+  next(card, CRICKET);
+  assert.deepEqual([tile().textContent, tile().classList.contains("words")], ["1 mark", false]);
+  for (const nothing of ["  ", 4, "throw"]) {
+    words.value = nothing;
+    next(card, X01);
+    assert.equal(tile().classList.contains("words"), false);
+  }
+  assert.match(said.splice(0).join(), /failed in visit \(no words\)/);
+  // Without a game to play there is nothing to say, nor without the sensor of the game.
+  words.value = "4 strokes";
+  next(card, KILLER_ALONE);
+  next(card, NOTHING);
+  const states = Object.entries(card._hass.states).filter(([id]) => !id.includes("practice_remaining"));
+  card.hass = { ...card._hass, states: Object.fromEntries(states) };
+  assert.equal($(card, ".visit .sum .value.words"), null);
+  assert.deepEqual(said.splice(0), []);
+});
+
+test("the title and the darts take the lettering of the skin, from its own fonts", async () => {
+  const fonts = [{ family: "Chalk \"One\"", file: "chalk.woff2" }];
+  const card = play(register({ fonts, colors: { titleFont: fonts[0].family, tileFont: "Comic Sans", tileLine: "gold" } }));
+  await settle();
+  const own = (name) => card.style.getPropertyValue(`--ad-own-${name}`);
+  assert.deepEqual([own("title-font"), own("tile-font"), own("tile-line")], ['"Chalk \\"One\\"", system-ui, sans-serif', "", "gold"]);
+  assert.deepEqual(said.splice(0).filter((line) => line.includes("colors.")), ["HomeDarts: the skin Test 1.0: colors.tileFont is no family of the fonts: Comic Sans"]);
+  // Fonts that are no list are none, and neither is an empty place in one.
+  for (const wrong of [{ family: "Chalk" }, [null]]) {
+    play(register({ fonts: wrong, colors: { titleFont: "Chalk" } }));
+    await settle();
+    assert.match(said.splice(0).join(), /colors\.titleFont is no family of the fonts: Chalk/);
+  }
+});
+
+test("the title has colors of its own on a pattern", async () => {
+  const colors = { background: "linear-gradient(red, blue)", tile: "black", titleTile: "transparent", titleText: "gold" };
+  const card = play(register({ colors }));
+  await settle();
+  assert.deepEqual(["title-tile", "title-text"].map((name) => card.style.getPropertyValue(`--ad-own-${name}`)), ["transparent", "gold"]);
+  assert.deepEqual(said.splice(0), []);
+  // The rule for them comes after those for every text on a pattern and weighs more: they never show otherwise.
+  const css = card.shadowRoot.querySelectorAll("style")[1].textContent;
+  const ground = ".scoreboard.patterned :is(.heading, .main:not(.staged), .pad-head > .section-label)";
+  const title = ".scoreboard.patterned > header .heading:not(.staged)";
+  assert.ok(css.lastIndexOf(ground) > 0 && css.indexOf(title) > css.lastIndexOf(ground));
+  assert.match(css.slice(css.indexOf(title)), /^[^}]*--ad-own-title-text[^}]*background: var\(--ad-own-title-tile, var\(--ad-own-tile\)\)/);
+  const classes = (selector) => selector.match(/\.[a-z]/g).length;
+  // Of what :is() lists, the one with the most classes counts.
+  assert.ok(classes(title) >= 2 + Math.max(...[".heading", ".main:not(.staged)", ".pad-head > .section-label"].map(classes)));
+});
+
+test("the lines at the top are there with a skin that has them alone", async () => {
+  // Without one, no rule for them holds: a see-through line shows in Windows High Contrast.
+  const card = play(register({ colors: { text: "red" } }));
+  await settle();
+  const board = $(card, ".scoreboard");
+  const lines = () => ["lined", "underlined"].filter((name) => board.classList.contains(name));
+  assert.deepEqual(lines(), []);
+  const css = $(card, "style").textContent;
+  for (const [name, property] of [["lined", "button-line"], ["underlined", "title-line"]]) {
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => body.includes(`var(--ad-own-${property}`));
+    assert.ok(rules.length > 0 && rules.every(([, selector]) => selector.includes(`.scoreboard.${name} `)), property);
+  }
+  // Every button at the top has it, and one with the focus keeps the ring of all others.
+  const [ring] = css.match(/\.scoreboard\.lined > header [^{]+:not\(:focus-visible\)/);
+  for (const button of ["caller-toggle", "keypad-toggle", "lobby-toggle", "fullscreen-toggle", "menu-toggle", "page-button", "sound-open"]) {
+    assert.ok(ring.includes(`.${button}`), button);
+  }
+  for (const [colors, expected] of [[{ buttonLine: "gold" }, ["lined"]], [{ titleLine: "gold" }, ["underlined"]], [{ titleLine: "nonsense" }, []]]) {
+    const other = play(register({ colors }));
+    await settle();
+    const { classList } = $(other, ".scoreboard");
+    assert.deepEqual(["lined", "underlined"].filter((name) => classList.contains(name)), expected);
+  }
+  said.length = 0;
+});
+
 test("less motion is a change of the settings for a living scene", async () => {
   const seen = [];
   const night = { mount: () => ({ update: (_, { cause, animate }) => seen.push([cause, animate]) }) };
@@ -646,7 +764,7 @@ test("colors hold for the whole card, and only what a color is", async () => {
   assert.deepEqual(said.splice(0), [
     "HomeDarts: the skin Test 1.0: colors.line is no color: nonsense",
     "HomeDarts: the skin Test 1.0: colors.accent is no color: primary",
-    "HomeDarts: the skin Test 1.0: colors.glow is none of the colors: background, text, muted, line, accent, tile, tileText",
+    "HomeDarts: the skin Test 1.0: colors.glow is none of the colors: background, text, muted, line, accent, tile, tileText, tileLine, buttonLine, titleLine, titleTile, titleText, titleFont, tileFont",
   ]);
   // On a pattern, the texts of the card get a calm ground, and forms are dark with light text.
   const board = $(card, ".scoreboard");

@@ -8,9 +8,11 @@ import { readMusic } from "./music.js";
 import { readPicture } from "./picture.js";
 import { nameIn, rowsOf, settingFault, wordsOf } from "./settings.js";
 
-const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "rest", "moment", "prepare", "sounds", "music", "pictures", "pages", "draws"];
+const PARTS = ["colors", "styles", "fonts", "scenes", "shape", "visit", "guest", "rest", "moment", "prepare", "sounds", "music", "pictures", "pages", "draws"];
 const FIELDS = ["id", "name", "version", "api", "issues", "about", "author", "picture", "needs", "settings", "from", "file", ...PARTS];
 const SCENES = ["game", "planResult"];
+// The parts that are asked each time, with what they get.
+const ASKED = { moment: "event, state, ui", visit: "state, ui", guest: "ui" };
 // What a skin can draw in place of the card, which leaves it out then.
 const DRAWS = ["meter"];
 const API = 1;
@@ -313,9 +315,10 @@ export class Registry {
     for (const scene of Object.keys(parts.scenes ?? {})) {
       if (!SCENES.includes(scene)) this.hint(skin, `scenes.${scene} is no scene of this HomeDarts${meant(scene, SCENES)}`);
     }
-    if (parts.moment !== undefined && typeof parts.moment !== "function") {
-      this.hint(skin, "moment has to be a function: moment(event, state, ui)");
-      skin.parts = { ...parts, moment: undefined };
+    for (const [part, gets] of Object.entries(ASKED)) {
+      if (parts[part] === undefined || typeof parts[part] === "function") continue;
+      this.hint(skin, `${part} has to be a function: ${part}(${gets})`);
+      skin.parts = { ...skin.parts, [part]: undefined };
     }
     skin.draws = [parts.draws ?? []].flat();
     for (const part of skin.draws) if (!DRAWS.includes(part)) this.hint(skin, `draws takes ${DRAWS.join(", ")}, not ${JSON.stringify(part)}`);

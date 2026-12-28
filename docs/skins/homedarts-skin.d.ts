@@ -96,6 +96,18 @@ export interface SkinParts {
    */
   shape: Shape | ((state: GameState, ui: Ui) => Shape | null);
   /**
+   * A few words in place of what the visit is worth, such as `Birdie` in Golf: two short lines at most. The card asks
+   * after every dart. `null`: what the visit is worth.
+   * @preview
+   */
+  visit: (state: GameState, ui: Ui) => string | null;
+  /**
+   * The words of the button on the new game screen that adds a player without a name, such as `Play without a name`.
+   * `null`: those of the card, `+ Guest`.
+   * @preview
+   */
+  guest: (ui: Ui) => string | null;
+  /**
    * Where a small sticker of the card may rest over the running game, so that it covers no score: after its large
    * entrance, that of each trick that you have no picture for. Without it, or with `null`, it rests in the middle at
    * the bottom. As a function, it follows the game and the size of the scene (`state.room`).
@@ -312,7 +324,7 @@ export interface Font {
 }
 
 /**
- * Colors as data. What you leave out stays that of the dashboard; `text` and `tileText` also serve where
+ * Colors and lettering as data. What you leave out stays that of the dashboard; `text` and `tileText` also serve where
  * `muted` and the text on a tile are left out. The card derives all others. The colors of the board
  * status stay those of the card.
  */
@@ -331,6 +343,23 @@ export interface Colors {
   tile?: string;
   /** The text on them. */
   tileText?: string;
+  /** The line around the dart tiles and the score of the visit. Default: none. */
+  tileLine?: string;
+  /** The line around the board status and the buttons at the top. Default: none. */
+  buttonLine?: string;
+  /** The line below the title. Default: none. */
+  titleLine?: string;
+  /**
+   * The ground of the title where `background` is a pattern. Default: `tile`. `transparent` shows the pattern there,
+   * which has to be calm enough to read on.
+   */
+  titleTile?: string;
+  /** The text of the title there. Default: `tileText`. */
+  titleText?: string;
+  /** The `family` of one of your `fonts`: the lettering of the title, such as the name of the game. */
+  titleFont?: string;
+  /** The `family` of one of your `fonts`: the lettering of the darts and of the score of the visit. A bed such as `T20` keeps its size, so take one that isn't wide. */
+  tileFont?: string;
 }
 
 /* ------------------------------------------------------------------------------------------- *

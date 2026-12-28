@@ -285,17 +285,21 @@ export const BASE_CSS = `
   @media (hover: hover) { :is(.metric, .system-info, .camera-name):hover .opens { text-decoration: underline; } }
 `;
 
-// Building block, own colours: seven colours that the scoreboard can be given in place of
+// Building block, own colours: ten colours that the scoreboard can be given in place of
 // those of the theme, on its element or above it: --ad-own-background, --ad-own-text,
 // --ad-own-secondary and --ad-own-line, the --ad-own-accent, and the --ad-own-tile with the
-// --ad-own-tile-text that lies on it. Everything of the scoreboard follows: its header, the
-// darts, the keypad and the notices, each a tile where one is given, so that they stay
-// readable whatever the background is. The colours of the status stay. Without them, every
+// --ad-own-tile-text that lies on it, the --ad-own-tile-line around the darts, the
+// --ad-own-button-line around the status and the buttons beside it and the --ad-own-title-line
+// below the title, and two families of fonts, --ad-own-title-font and --ad-own-tile-font.
+// Everything of the scoreboard follows: its header, the darts, the keypad and the notices, each
+// a tile where one is given, so that they stay readable whatever the background is. The colours of the status stay. Without them, every
 // one of these rules has the value that the theme gives it. The --ad-card-accent is the
 // accent of the card's settings.
 const OWN_SECONDARY = "var(--ad-own-secondary, var(--ad-own-text, var(--secondary-text-color)))";
 const OWN_TILES =
   ":is(.pill, .caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .menu-toggle, .menu, .page-button, .sound-open, .awake-hint, .voice-hint, .banner, .dart, .sum, .pad button, .pad .segmented)";
+// The buttons at the top of the scoreboard, which a look can give a line.
+const TOP_BUTTONS = ":is(.caller-toggle, .keypad-toggle, .lobby-toggle, .fullscreen-toggle, .menu-toggle, .page-button, .sound-open)";
 // The colours of the text on a part that is such a tile.
 export const tileWords = (selector) => `
   ${selector} {
@@ -325,6 +329,14 @@ export const OWN_COLOURS_CSS = `
   }
   .scoreboard:not(.overlay) .pill {
     color: var(--ad-own-words, color-mix(in srgb, var(--ad-status) 45%, var(--ad-text, #212121)));
+  }
+  /* The lines take no room: nothing moves with them. Only the classes of a look that has some bring them
+     (paint() of colors.js): a line that is see-through shows where Windows High Contrast has colours of its own. */
+  .scoreboard.lined > header ${TOP_BUTTONS}:not(:focus-visible) { outline: 2px solid var(--ad-own-button-line, transparent); outline-offset: -2px; }
+  .scoreboard.lined .pill > span { outline: 2px solid var(--ad-own-button-line, transparent); outline-offset: 5px; }
+  .scoreboard.underlined .title { text-decoration: underline .12em var(--ad-own-title-line, transparent); text-underline-offset: .16em; }
+  @media (forced-colors: active) {
+    .scoreboard.lined > header [aria-pressed="true"]:not(:focus-visible) { outline: 3px solid Highlight; outline-offset: -3px; }
   }
 `;
 

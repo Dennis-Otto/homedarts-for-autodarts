@@ -60,6 +60,14 @@ const PLACE_CSS = (tileWords) => `
   .scoreboard.patterned :is(.heading, .main:not(.staged)) { color: var(--ad-text); }
   .scoreboard.patterned .lobby-actions { background: var(--ad-own-tile); }
   ${tileWords(".scoreboard.patterned :is(.heading, .main:not(.staged), .pad-head > .section-label)")}
+  /* The title may have colors of its own there. ":not(.staged)" says nothing of it: it makes this rule weigh more
+     than those above. */
+  .scoreboard.patterned > header .heading:not(.staged) {
+    --ad-own-words: var(--ad-own-title-text, var(--ad-own-tile-text, var(--ad-own-text)));
+    --ad-secondary: var(--ad-own-title-text, var(--ad-own-tile-text, var(--ad-own-secondary, var(--ad-own-text, var(--secondary-text-color)))));
+    background: var(--ad-own-title-tile, var(--ad-own-tile));
+    box-shadow: 0 0 0 6px var(--ad-own-title-tile, var(--ad-own-tile));
+  }
 `;
 
 const element = (kind) => Object.assign(document.createElement("div"), { className: kind });
@@ -360,7 +368,9 @@ export class Look {
   }
 
   wear(skin, colors) {
-    const read = readColors(colors, this.color, (text) => this.registry.hint(skin, text));
+    const fonts = skin?.parts?.fonts;
+    const families = Array.isArray(fonts) ? fonts.map((font) => font?.family) : [];
+    const read = readColors(colors, this.color, (text) => this.registry.hint(skin, text), families);
     this.colored = Object.keys(read.properties).length > 0;
     const { dark } = this;
     const { themes } = this.host._hass;
@@ -760,6 +770,33 @@ export class Look {
       screen: card.onCast() ? "cast" : host._fullscreen ? "full" : "card",
       preview: host.preview,
     };
+  }
+
+  // The words of a part of the skin that says some, or null: what `ask` makes of its function.
+  phrase(part, ask) {
+    const { registry, skin } = this;
+    const say = skin?.trouble ? null : skin?.parts?.[part];
+    if (typeof say !== "function") return null;
+    try {
+      const words = registry.guarded(skin, () => ask(say, this.helpers(skin)));
+      return typeof words === "string" && words.trim() ? words.trim() : null;
+    } catch (error) {
+      registry.complain(skin, `failed in ${part} (${error?.message ?? error})`, error);
+      return null;
+    }
+  }
+
+  // What the skin says in the tile of the visit in place of its points; null leaves them.
+  visitWords(said) {
+    return this.phrase("visit", (visit, ui) => {
+      const state = skinState(this.card, this.input(said))?.state;
+      return state ? visit(state, ui) : null;
+    });
+  }
+
+  // What the skin calls the button for a player without a name; null leaves `+ Guest`.
+  guestWords() {
+    return this.phrase("guest", (guest, ui) => guest(ui));
   }
 
   // The state now. A shape that follows it gives the scene another size, which is part of it.

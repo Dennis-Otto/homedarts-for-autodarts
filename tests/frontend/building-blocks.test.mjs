@@ -360,14 +360,14 @@ test("a balanced grid keeps a tile from standing alone in the last row", () => {
   assert.match($(status, ".info").className, /^info balanced n\d$/);
 });
 
-test("the scoreboard can have seven colours of its own, and is that of the theme without them", (t) => {
+test("the scoreboard can have twelve colours and fonts of its own, and is that of the theme without them", (t) => {
   const css = () => $(card("homedarts-scoreboard-card"), "style").textContent.replace(/\/\*[^]*?\*\//g, "");
   const style = css();
-  const own = ["background", "text", "secondary", "line", "accent", "tile", "tile-text"].map((name) => `--ad-own-${name}`);
+  const own = ["background", "text", "secondary", "line", "accent", "tile", "tile-text", "tile-line", "button-line", "title-line", "title-font", "tile-font"].map((name) => `--ad-own-${name}`);
   // Two more are made of them: what white text lies on, and the words on a tile.
   const made = ["--ad-own-fill", "--ad-own-words"];
   assert.deepEqual(new Set(style.match(/--ad-own-[a-z-]+/g)), new Set([...own, ...made]));
-  // The card gives none of the seven a value, and every rule says what it takes without one.
+  // The card gives none of the twelve a value, and every rule says what it takes without one.
   for (const name of own) {
     assert.doesNotMatch(style, new RegExp(`${name}:`), name);
     const alone = [...style.matchAll(new RegExp(`[^;{}]*var\\(${name}\\)[^;{}]*`, "g"))].map(([rule]) => rule.trim());

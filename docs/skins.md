@@ -186,7 +186,7 @@ Everything else is there when you want it. A few of the fields:
 - **A dart with `dart.dead`** counts nothing: on a number of Cricket that nobody needs any more, or in the bull-off beside the one dart that each player has. Draw it grey. In the bull-off, `game.dart` says which one counts, and once there is another one, `game.note` says why it doesn't: `The first dart counts`.
 - **`game.noteKind`** says what the note is about: `aim`, `bust`, `won` or `info`. **`game.shortNote`** is the same in few letters, `Bust` in place of `Bust: no final double`.
 
-**The card keeps its title above and the darts of the visit with their sum below:** you don't need to draw them, and a scene can't reach them. Only [`colors`](#colors) can, also as a function of the game: the tiles turn red after a bust, for example. A keypad stands beside the scene or below it.
+**The card keeps its title above and the darts of the visit with their sum below:** you don't need to draw them, and a scene can't reach them. Only [`colors`](#colors) can, also as a function of the game: the tiles turn red after a bust, for example. `visit(state, ui)`, a part of the skin beside `scenes`, can say a few words of its own there, such as `Birdie` in Golf; `null` leaves what the visit is worth. `guest(ui)`, a part beside it, words the button on the new game screen that adds a player without a name, such as `Play without a name`; `null` leaves `+ Guest`. A keypad stands beside the scene or below it.
 
 What a scene returns:
 
@@ -226,7 +226,7 @@ In the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playgr
 
 ## Colors
 
-`colors` alone is a skin. Seven colors, each one optional:
+`colors` alone is a skin. Twelve colors and two fonts, each one optional:
 
 | Color | Where it shows |
 | --- | --- |
@@ -235,6 +235,10 @@ In the [playground](https://dennis-otto.github.io/homedarts-for-autodarts/playgr
 | `line` | Frames and dividers |
 | `accent` | What is chosen, and the player at the board |
 | `tile`, `tileText` | The dart tiles, the keys and the buttons, and the text on them |
+| `tileLine` | The line around the dart tiles and the score of the visit |
+| `buttonLine`, `titleLine` | The line around the board status and the buttons at the top, and the one below the title |
+| `titleTile`, `titleText` | The ground of the title on a pattern and the text on it, otherwise `tile` and `tileText`; `transparent` leaves the pattern in sight |
+| `titleFont`, `tileFont` | The lettering of the title, and that of the darts and the score of the visit: the `family` of one of your `fonts` |
 
 On a pattern, give `tile` as well: the card then lays it under its texts, so that they stay readable. The colors of the board status stay as they are.
 

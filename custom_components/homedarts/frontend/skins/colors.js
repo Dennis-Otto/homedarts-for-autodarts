@@ -1,6 +1,6 @@
 /*
- * The colors of a skin: seven, which the card carries on to everything that it shows, see
- * OWN_COLOURS_CSS of styles.js.
+ * The colors of a skin: twelve, which the card carries on to everything that it shows, and the
+ * lettering of the title and of the darts, see OWN_COLOURS_CSS of styles.js and PLACE_CSS of look.js.
  */
 
 // The names of the interface, and the properties of the card.
@@ -12,8 +12,21 @@ const PROPERTIES = {
   accent: "--ad-own-accent",
   tile: "--ad-own-tile",
   tileText: "--ad-own-tile-text",
+  tileLine: "--ad-own-tile-line",
+  buttonLine: "--ad-own-button-line",
+  titleLine: "--ad-own-title-line",
+  titleTile: "--ad-own-title-tile",
+  titleText: "--ad-own-title-text",
+  titleFont: "--ad-own-title-font",
+  tileFont: "--ad-own-tile-font",
 };
 export const COLORS = Object.keys(PROPERTIES);
+// What those are that are no color.
+const VALUE_KINDS = {
+  background: "background without an address on the internet",
+  titleFont: "family of the fonts",
+  tileFont: "family of the fonts",
+};
 
 const supported = (property, value) => window.CSS.supports(property, value);
 
@@ -34,17 +47,21 @@ function plainColor(value, color) {
 }
 
 // Those of the colors that the card can take, by their properties; `hint` hears of the others.
-export function readColors(colors, color, hint) {
+// `families` are the fonts of the skin: the lettering is one of them.
+export function readColors(colors, color, hint, families = []) {
   const properties = {};
   for (const [name, value] of Object.entries(colors ?? {})) {
     if (value === undefined || value === null) continue;
+    const lettering = () => (families.includes(value) ? `${JSON.stringify(value)}, system-ui, sans-serif` : null);
     const read = {
       background: () => (supported("background", value) && !leavesHome(value) ? value : null),
+      titleFont: lettering,
+      tileFont: lettering,
     }[name] ?? (() => plainColor(value, color));
     const taken = name in PROPERTIES && typeof value === "string" ? read() : null;
     if (taken !== null) properties[PROPERTIES[name]] = taken;
     else if (!(name in PROPERTIES)) hint(`colors.${name} is none of the colors: ${COLORS.join(", ")}`);
-    else hint(`colors.${name} is no ${name === "background" ? "background without an address on the internet" : "color"}: ${value}`);
+    else hint(`colors.${name} is no ${VALUE_KINDS[name] ?? "color"}: ${value}`);
   }
   const ground = properties[PROPERTIES.background];
   const pattern = ground !== undefined && !supported("color", ground);
@@ -75,6 +92,9 @@ export function paint(card, { properties, pattern }, scheme, onTile) {
   board.classList.toggle("patterned", pattern && PROPERTIES.tile in properties);
   // The pictures of the games take the accent, see GAME_PICTURES_CSS.
   board.classList.toggle("tinted", PROPERTIES.accent in properties);
+  // The lines come with these, see OWN_COLOURS_CSS.
+  board.classList.toggle("lined", PROPERTIES.buttonLine in properties);
+  board.classList.toggle("underlined", PROPERTIES.titleLine in properties);
   // The fields of a form follow the ground that they stand on, also those of a page beside the board, which is a tile.
   const own = Object.keys(properties).length > 0;
   board.style.colorScheme = own ? scheme : "";
