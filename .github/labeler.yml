@@ -118,11 +118,12 @@
           - custom_components/homedarts/memory.py
           - custom_components/homedarts/ago.py
           - custom_components/homedarts/host.py
+          - custom_components/homedarts/answers.py
           - custom_components/homedarts/ceremony.py
           - custom_components/homedarts/house_rules.py
           - custom_components/homedarts/house_rules/*.json
           - custom_components/homedarts/sayings.py
-          - custom_components/homedarts/sayings/*.json
+          - custom_components/homedarts/sayings/**/*.json
           - custom_components/homedarts/sports.py
           - custom_components/homedarts/sports/*.json
           - custom_components/homedarts/standing.py
