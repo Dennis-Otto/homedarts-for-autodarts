@@ -1428,6 +1428,8 @@ export default {
   "series_covered": "Still covered",
   "series_points": "{count} points",
   "series_gone": "gone home",
+  "series_bot_was": "was {name}",
+  "series_bot_about": "The bot plays along, but it can’t win the party.",
   "series_rule_x01": "Down to zero, and exactly there.",
   "series_rule_x01_double": "Down to zero, and exactly there. The last dart has to hit a double.",
   "series_rule_x01_master": "Down to zero, and exactly there. The last dart has to hit a double or a triple.",

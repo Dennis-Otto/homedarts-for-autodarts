@@ -238,6 +238,17 @@ test("the screen offers a party beside a match and a tournament, as three bills"
   assert.deepEqual(acts(card), ["301", "Cricket", "Shanghai"]);
 });
 
+test("where the bot is added to a party, it says that it can't win one", () => {
+  const { card } = setup();
+  open(card);
+  const about = () => $$(card, ".players-block .about").map((one) => one.textContent);
+  assert.deepEqual(about(), []);
+  tap(card, "bot", "add");
+  assert.deepEqual(about(), ["The bot plays along, but it can\u2019t win the party."]);
+  tap(card, "mode", "match");
+  assert.deepEqual(about(), []);
+});
+
 test("the die, the list and the details; whoever hears the screen hears the new games", () => {
   const { hass, card } = setup();
   open(card);

@@ -761,7 +761,7 @@ A [party](games.md#party) is several short games that everybody plays together, 
 *Party* has these attributes, which the recorder leaves out:
 
 - **The games:** `games`, each with `game`, `out_mode`, `state` (`next`, `playing`, `played` or `skipped`) and `double`; `number` and `of`, which one of them is on the board or next; `game`, `out_mode` (how the last dart has to land in X01 and Gotcha: `straight`, `double` or `master`), `shootout` (`true` for the throw for the first place) and `begins`, who throws first in it.
-- **The table:** `table`, everybody in the order of their places, with `name`, or `guest`, the number of somebody without one, `bot`, `place`, `points`, `wins`, `start` (the points somebody began with who came late), `since` (their first game), `gone` and `games`, the `place` and the `points` of each game.
+- **The table:** `table`, everybody in the order of their places, with `name`, or `guest`, the number of somebody without one, `bot`, `place`, `points`, `wins`, `start` (the points somebody began with who came late), `since` (their first game), `gone`, `was` (the name that the bot had until somebody joined who needed it, until the next game begins) and `games`, the `place` and the `points` of each game.
 - **The time:** `pause`, `double_last`, `next_at`, when the next game starts by itself, and `ends_at`, the expected end by the pace of the games so far.
 - **The end:** `winner` and `podium`, the names of the first three.
 - **The board:** `on_board`, `true` while the match on the board is a game of the party, also the last one that ended, and `false` once somebody has begun another game.
@@ -1570,7 +1570,7 @@ data:
 
 ### Join a party: `homedarts.join_party`
 
-Brings a `player` into the party from the next game on, or a guest without a name; see [the rules](games.md#during-a-party). It fails with a clear message when the player is there already and when the party is full. To take somebody out who goes home, use [`homedarts.withdraw_player`](#take-a-player-out-homedartswithdraw_player).
+Brings a `player` into the party from the next game on, or a guest without a name; see [the rules](games.md#during-a-party). It fails with a clear message when the player is there already, when the party is full and once its last game has begun. To take somebody out who goes home, use [`homedarts.withdraw_player`](#take-a-player-out-homedartswithdraw_player).
 
 ```yaml
 action: homedarts.join_party

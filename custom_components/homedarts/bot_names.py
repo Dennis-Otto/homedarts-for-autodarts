@@ -144,6 +144,13 @@ class BotName:
         self._remember(self.name)
         self.name = None
 
+    def back(self, name: str) -> None:
+        """The bot of a party sits down again, by the name that it has there all evening:
+        only a player who has the same one takes it away."""
+        if name != self.name:
+            self.leaves()
+        self.name, self.chosen = name, True
+
     def offer(self, taken: Collection[str], another: bool = False) -> str | None:
         """The name for the next match, which stays until it is played, or another one,
         as from a roll of the die."""

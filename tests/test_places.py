@@ -6,7 +6,11 @@ import json
 
 import pytest
 
-from custom_components.homedarts.party import HALVE_IT_SHORT, make_party
+from custom_components.homedarts.party import (
+    HALVE_IT_SHORT,
+    PARTY_GAMES,
+    make_party,
+)
 from custom_components.homedarts.practice import PracticeGame
 from custom_components.homedarts.standing import places
 
@@ -152,6 +156,80 @@ def test_a_play_off_of_golf_leaves_the_others_behind():
     throw(made, "D10")
     assert ends(throw(made, "MISS"))["places"] == [1, 2, 3]
     assert party.points == [32, 36, 34]
+
+
+# Every game that a party can have, from its first dart to its last: four players, and for each
+# round what they throw. By the rules of docs/games.md, whoever throws second is always the best,
+# then the fourth, the first and the third.
+WHOLE_GAMES = {
+    301: (1, ("S20", "T20", "S1", "D20")),
+    "count_up": (1, ("S20", "T20", "S1", "D20")),
+    "shanghai": (1, ("S1", "T1", "MISS", "D1")),
+    "halve_it": (
+        5,
+        ("S15", "T15", "MISS", "D15"),
+        ("D1", "D20", "MISS", "D10"),
+        ("S18", "T18", "MISS", "D18"),
+        ("T1", "T20", "MISS", "T10"),
+        ("25", "BULL", "MISS", "25"),
+    ),
+    "bermuda": (
+        5,
+        ("S14", "T14", "MISS", "D14"),
+        ("D1", "D20", "MISS", "D10"),
+        ("S17", "T17", "MISS", "D17"),
+        ("T1", "T20", "MISS", "T10"),
+        ("25", "BULL", "MISS", "25"),
+    ),
+    # The fewest strokes win: a double is one, a treble two and a single four.
+    "golf": (1, ("S1", "D1", "MISS", "T1")),
+    "baseball": (1, ("S1", "T1", "MISS", "D1")),
+    # Everybody gets a number; then two take the lives of the others, and one is out.
+    "killer": (
+        2,
+        ("S1", "S2", "S3", "S4"),
+        ("MISS", "D2 D3 D3", "MISS", "D4 D1"),
+        ("MISS", "D3 D1 D4", "MISS"),
+    ),
+    "gotcha": (1, ("S20", "T20", "S1", "D20")),
+    "round_the_world": (1, ("S1", "S1 S2 S3", "MISS", "S1 S2")),
+    "cricket": (
+        0,
+        ("T20", "T20 T19 T18", "MISS", "T20 T19"),
+        ("MISS", "T17 T16 T15", "MISS", "MISS"),
+        ("MISS", "BULL 25"),
+    ),
+    "tactics": (
+        0,
+        ("T20", "T20 T19 T18", "MISS", "T20 T19"),
+        ("MISS", "T17 T16 T15", "MISS", "MISS"),
+        ("MISS", "T14 T13 T12", "MISS", "MISS"),
+        ("MISS", "T11 T10 BULL", "MISS", "MISS"),
+        ("MISS", "25"),
+    ),
+    # Whoever has the fewest points wins; the others get those of a closed number.
+    "cut_throat": (
+        0,
+        ("T19", "T20 T20 S20", "S20", "T20 T19 T19"),
+        ("MISS", "T19 T18 T17", "MISS", "MISS"),
+        ("MISS", "T16 T15 BULL", "MISS", "MISS"),
+        ("MISS", "25"),
+    ),
+}
+
+
+@pytest.mark.parametrize("kind", WHOLE_GAMES)
+def test_every_game_tells_all_the_places_apart(kind):
+    rounds, *visits = WHOLE_GAMES[kind]
+    made = game(kind, 4, short=rounds, max_rounds=1)
+    for visit in (visit for one in visits for visit in one):
+        assert not made.over
+        events = throw(made, *visit.split())
+    assert ends(events)["places"] == [3, 1, 4, 2]
+
+
+def test_every_game_of_a_party_has_its_places_tested():
+    assert {*WHOLE_GAMES} >= {301, "cricket", *PARTY_GAMES}
 
 
 @pytest.mark.parametrize("kind", ["gotcha", "round_the_world"])

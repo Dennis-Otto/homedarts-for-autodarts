@@ -362,9 +362,7 @@ def test_who_joins_begins_with_the_points_of_the_last_one():
     # The last ones have two points now, so Jo has two as well.
     assert night.points["Jo"] == 2 and night.seated[-1] == "Jo"
     assert [one["start"] for one in night.shown["table"] if one["name"] == "Jo"] == [2]
-    for name in ("Toni", "Lou", ""):
-        night.join(name)
-    assert refused(night.join, "Mika") == "party_full"
+    assert refused(night.join, "Mika") == "party_last_game"
 
 
 def test_two_who_join_at_once_begin_alike():

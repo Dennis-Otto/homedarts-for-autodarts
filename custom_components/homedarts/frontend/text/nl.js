@@ -1420,6 +1420,8 @@ export default {
   "series_covered": "Nog verborgen",
   "series_points": "{count} punten",
   "series_gone": "naar huis",
+  "series_bot_was": "eerst {name}",
+  "series_bot_about": "De bot speelt mee, maar kan de party niet winnen.",
   "series_rule_x01": "Omlaag naar nul, en precies nul.",
   "series_rule_x01_double": "Omlaag naar nul, en precies nul. De laatste pijl moet in een dubbel.",
   "series_rule_x01_master": "Omlaag naar nul, en precies nul. De laatste pijl moet in een dubbel of een triple.",

@@ -383,6 +383,8 @@ class PracticeGame:
         # those of them who play now.
         self.names_elsewhere: Callable[[], Iterable[str]] = tuple
         self.playing_elsewhere: Callable[[], Iterable[str]] = tuple
+        # And of those at a party here who have no seat in its game.
+        self.unseated: Callable[[], Iterable[str]] = tuple
         # The visits in a row in which the bot got nowhere, for the steps closer to the
         # board, and whether a player did since its last one.
         self.bot_tries = 0
@@ -1114,10 +1116,12 @@ class PracticeGame:
         A name is one player, in any upper and lower case: a seat in play
         keeps a name it has, so another seat cannot take it, while a resting
         seat or the bot's seat, which keeps the name of whoever sat there
-        before, gives it up.
+        before, gives it up. Whoever waits at a party for the next game keeps it as well.
         """
         self._resume()
         key = clean_name(name).casefold()
+        if key in map(str.casefold, self.unseated()):
+            return False
         twins = [
             seat
             for seat, other in enumerate(self.names)
@@ -1457,13 +1461,14 @@ class PracticeGame:
         """The names that the bot doesn't get by itself, as `called` writes them: those of
         the players of the game and of `players`, and of everybody with a profile, here and
         on the other boards, with the bots there."""
-        around = (*self.known_names, *self.names_elsewhere(), *players)
+        there = (*self.names_elsewhere(), *self.unseated())
+        around = (*self.known_names, *there, *players)
         return {called(name) for name in around if name}
 
     def names_in_play(self) -> set[str]:
         """The names that it can't have even where somebody chooses one: those of the
         players in the seats here, and of whoever plays elsewhere."""
-        here = map(self._name, range(len(self.players)))
+        here = (*map(self._name, range(len(self.players))), *self.unseated())
         return {called(name) for name in (*here, *self.playing_elsewhere()) if name}
 
     @property

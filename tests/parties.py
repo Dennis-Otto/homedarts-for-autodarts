@@ -109,12 +109,22 @@ class PartyNight:
         return came
 
     def join(self, name: str = "") -> None:
-        self.did(self.board.join_party(name, self.now))
+        self.did(self.board.join_party(name, self.now), keeps_undo=True)
+
+    def change(self, **changes: Any) -> None:
+        self.board.change_party(self.now, **changes)
+        self.did([], keeps_undo=True)
+
+    def another(self, *names: str, game: int | str = 101, **setup: Any) -> None:
+        """Somebody begins another match meanwhile."""
+        self.board.start_game(game, names=list(names), **setup)
+        self.did([])
 
     def leave(self, name: str) -> None:
-        if self.board.leaves_last(name):
+        decided = self.board.leaves_last(name)
+        if decided:
             self.pass_on()
-        came = self.board.leave_party(name, self.now)
+        came = self.board.leave_party(name, self.now, decided)
         self.events += [(kind, details) for kind, details, _ in came]
         if self.board.left_over:
             self.board.manual.end_visit()

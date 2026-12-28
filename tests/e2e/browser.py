@@ -2113,7 +2113,9 @@ def names_of_a_party(browser: Browser) -> None:
                     continue
                 if len({row["below"] for row in rows}) != 1:
                     found.append(f"{where}: the rows have two layouts: {rows}")
-                if [star["name"] for star in stars] != names[: 3 * finished]:
+                # The winner stands in the middle.
+                podium = [names[1], names[0], names[2]] if finished else []
+                if [star["name"] for star in stars] != podium:
                     found.append(f"{where}: the podium has {stars}")
                 if not all(row["face"] for row in rows):
                     found.append(f"{where}: a photo is missing")

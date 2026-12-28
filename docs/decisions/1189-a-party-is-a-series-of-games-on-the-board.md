@@ -30,7 +30,9 @@ Option 3: `series.py`, with the class `SeriesDirector`. In the code, it is a ser
 - **Whoever comes late begins with the points of whoever is last then,** and whoever leaves keeps theirs. With none, somebody who comes late could only lose.
 - **Everybody has a number that stays,** by which a guest is called, however often the order changes.
 - **A party does nothing to a game that somebody else has begun.** It waits, without a clock, until somebody goes on with it.
-- **The practice settings come back** after the party, as after a tournament.
+- **The practice settings come back** after the party, as after a tournament. What somebody has chosen since goes before them: another game with other players, or a single setting.
+- **A name is one person for the whole party,** also of somebody who waits or has gone home. The bot keeps its own as well, unless somebody comes who has it.
+- **The bot plays along and can't win.** It fills an evening for two, and a crown is for somebody who is there.
 - **Every screen shows the party from the sensor alone.** So a tablet that is switched on during a pause or after the end shows the same table as the one at the board. Only what a screen has seen is its own: the ceremony is for those who were there, and closing the final table counts for one screen.
 
 ## Consequences

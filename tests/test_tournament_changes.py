@@ -172,6 +172,52 @@ def test_another_game_on_the_board_is_played_to_its_end():
     assert host.tournament_snapshot()["last_result"]["match"] == 1
 
 
+def settings(games: BoardGames) -> tuple[list[str], int]:
+    """Who plays the next match on the board, and over how many legs."""
+    games.new_match(NOW)
+    games.changed([], NOW)
+    return [name for name in games.practice.names if name], games.practice.legs_to_win
+
+
+@pytest.mark.parametrize("goes_on", [False, True])
+@pytest.mark.parametrize("at", [0, 1])
+def test_what_somebody_chose_for_another_game_stays_after_the_tournament(at, goes_on):
+    """Kim and Lea play Cricket while their tournament waits: the players of the match
+    before it don't come back over them, on none of its boards."""
+    both = host, _ = boards()
+    for games in both:
+        games.start_game(501, names=["Robin", "Uli"], legs=3)
+    start(host, both[1])
+    both[at].start_game("cricket", names=["Kim", "Lea"], legs=2)
+    both[at].changed([], NOW)
+    if goes_on:
+        # They play their match after all, and the tournament stops during it.
+        both[at].next_tournament_match(LATER)
+        assert names(both[at]) != ["Kim", "Lea"]
+    host.stop_tournament()
+    assert settings(both[at]) == (["Kim", "Lea"], 2)
+    assert settings(both[1 - at]) == (["Robin", "Uli"], 3)
+
+
+def test_a_setting_that_somebody_changed_stays_after_the_tournament():
+    host = alone()
+    host.stop_tournament()
+    host.start_game(501, names=["Robin", "Uli"], legs=3)
+    start(host)
+    practice = host.practice
+    host.adjust(lambda: practice.set_format(5))
+    host.adjust(lambda: practice.set_rule("in_mode", "master"))
+    host.stop_tournament()
+    assert settings(host) == (["Robin", "Uli"], 5)
+    assert practice.in_mode == "master"
+    # A name of a seat is one of those as well, and one player has one seat.
+    start(host)
+    host.adjust(lambda: practice.rename(0, "Uli"))
+    host.adjust(lambda: practice.rename(1, ""))
+    host.stop_tournament()
+    assert settings(host) == (["Uli"], 5)
+
+
 def test_the_last_opponent_wins_a_tournament_everybody_left():
     host = alone(players=["Alex", "Sam", "Kim"], format=KNOCKOUT)
     assert names(host) == ["Sam", "Kim"]

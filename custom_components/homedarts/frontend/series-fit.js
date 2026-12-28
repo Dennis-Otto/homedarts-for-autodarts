@@ -16,9 +16,17 @@ function roomOf(name) {
   return name.getBoundingClientRect().width / range.getBoundingClientRect().width;
 }
 
+// The letters of some systems are whole pixels wide, and smaller ones take more room there than reckoned: so it looks
+// again until the name fits.
 function fitName(name, room) {
-  name.classList.toggle("long", room < SMALLER);
-  if (room < 1 && room >= SMALLER) name.style.setProperty("--fit", Math.floor(room * 100) / 100);
+  let fit = 1;
+  for (let left = room; left < 1 && fit >= SMALLER; left = roomOf(name)) {
+    fit = Math.floor(fit * left * 100) / 100;
+    name.style.setProperty("--fit", fit);
+  }
+  if (fit >= SMALLER) return;
+  name.style.removeProperty("--fit");
+  name.classList.add("long");
 }
 
 export function fitNames(root) {

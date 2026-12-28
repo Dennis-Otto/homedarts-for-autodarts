@@ -403,15 +403,17 @@ The [entity reference](entities.md#start-a-party-homedartsstart_party) has every
 - **Level:** whoever shares a place gets its points, all of them. Whoever has nobody behind them gets nothing, except for the first place, which always brings its points.
 - **The last game counts double,** so that almost everybody can still win. `double_last: false` switches that off.
 - **Level at the top in the end:** those who share the first place throw three darts each, and the highest score wins the party; whoever is still level throws again. If you leave the throw out, they share the first place.
+- **The bot** gets points and a place like everybody, but it can't win the party: with the bot ahead in the table, the best of you wins.
 
 ### During a party
 
 - **Between two games** there is a pause of 30 seconds, or as long as you set it. Darts in it count for nothing. The next game starts once the board is clear; with the pause *On a tap* (`0`), somebody starts it with **Let’s go** or [`homedarts.next_party_game`](entities.md#the-next-game-of-a-party-homedartsnext_party_game).
-- **A wrong result:** *Undo* takes the visit that decided a game back until the first dart of the next one, also after the last game.
-- **Somebody comes late:** they join from the next game on, with the points of whoever is last then. A game to come that has too few seats gives way to a party game.
+- **A wrong result:** *Undo* takes the visit that decided a game back until the first dart of the next one, also after the last game and when somebody has joined since. Once somebody has gone home, the result stays.
+- **Somebody comes late:** they join from the next game on, with the points of whoever is last then, as long as a game is still to begin. A game to come that has too few seats gives way to a party game.
+- **One name, one person:** a name belongs to somebody for the whole party, also while they wait or once they have gone home, so a guest needs another one. Where somebody has the name of the bot, the bot takes a new one, and the table says who it was.
 - **Somebody goes home:** they keep their points and their place in the table, and the others play on. A game of X01 or Cricket between two is left out then. Whoever comes back plays on with their own points. Once only one player is left, the party ends, with its ceremony.
 - **A game you don't like** can be left out; it brings nobody points. The games to come can be changed as well.
-- **Another game in between** is none of the party, which waits until somebody goes on with it.
+- **Another game in between** is none of the party, which waits until somebody goes on with it. Whom and what you choose for it stays after the party; everything else is as it was before.
 - **An early end:** you can end a party at any time, with a ceremony for whoever has the most points until then, or without a winner.
 - **After the end,** every scoreboard shows the final table until the next game starts, also one that is switched on later.
 - **The mood *Party*** goes on with the party and off with it, with more [party fun](tricks.md). It stays off where you leave it out, where somebody has chosen another mood, for children, and where there are no surprises.

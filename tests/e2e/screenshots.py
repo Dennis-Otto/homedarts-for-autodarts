@@ -5733,6 +5733,7 @@ BUDGETS = {
     "games": 510.0,
     "more games": 570.0,
     "formats": 270.0,
+    "party": 240.0,
     "people": 450.0,
     "playground": 180.0,
     "tournaments": 240.0,

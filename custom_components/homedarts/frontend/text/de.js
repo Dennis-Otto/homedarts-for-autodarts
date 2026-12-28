@@ -1421,6 +1421,8 @@ export default {
   "series_covered": "Noch verdeckt",
   "series_points": "{count} Punkte",
   "series_gone": "zu Hause",
+  "series_bot_was": "vorher {name}",
+  "series_bot_about": "Der Bot spielt mit, die Party gewinnen kann er aber nicht.",
   "series_rule_x01": "Runter auf null, und zwar genau.",
   "series_rule_x01_double": "Runter auf null, und zwar genau. Der letzte Dart muss in ein Double.",
   "series_rule_x01_master": "Runter auf null, und zwar genau. Der letzte Dart muss in ein Double oder ein Triple.",

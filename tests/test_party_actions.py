@@ -19,6 +19,7 @@ from .local_helpers import (
     S20,
     board,
     entity_id,
+    mock_board,
     record,
     setup_local,
     state,
@@ -76,9 +77,14 @@ async def test_a_party_goes_from_game_to_game_by_itself(hass, aioclient_mock, fr
     assert result["next_at"] == shown(hass)["next_at"]
     # The next one begins by itself, with somebody else, and only once no dart is left.
     freezer.tick(timedelta(seconds=31))
+    # The board says so as well when it is asked meanwhile: an empty one is a takeout.
+    aioclient_mock.clear_requests()
+    mock_board(aioclient_mock, state=board(MISS))
     coordinator.async_receive("state", board(MISS))
     await pass_pause(hass, 0)
     assert state(hass, "sensor", "party") == "waiting"
+    aioclient_mock.clear_requests()
+    mock_board(aioclient_mock, state=board())
     await throw(hass, coordinator)
     freezer.tick(timedelta(seconds=5))
     await pass_pause(hass, 0)
@@ -227,6 +233,21 @@ async def test_a_visit_that_decides_the_game_counts_before_somebody_goes(
     assert state(hass, "sensor", "party") == "waiting"
 
 
+async def test_whoever_goes_home_with_the_dart_that_ends_the_party(
+    hass, aioclient_mock
+):
+    _, coordinator, events = await begun(hass, aioclient_mock, "Alex", "Sam")
+    for _ in range(2):
+        await throw(hass, coordinator, *CHECKOUT)
+        await action(hass, "next_party_game")
+    last = playing(hass)[0]
+    await throw(hass, coordinator, *CHECKOUT, pull=False)
+    await action(hass, "withdraw_player", player=last)
+    assert state(hass, "sensor", "party") == "finished"
+    assert [one["name"] for one in fired(events, "party_player_left")] == [last]
+    assert {row["name"]: row["gone"] for row in shown(hass)["table"]}[last]
+
+
 async def test_the_darts_of_whoever_goes_count_for_nobody(hass, aioclient_mock):
     _, coordinator, _ = await begun(hass, aioclient_mock)
     await throw(hass, coordinator, S20, pull=False)
@@ -305,3 +326,34 @@ async def test_a_party_that_nobody_goes_on_with_ends(hass, aioclient_mock, freez
     await pass_pause(hass, 0)
     assert state(hass, "sensor", "party") == "idle"
     assert not fired(events, "party_finished")
+
+
+async def test_a_guest_hears_why_a_name_is_taken(hass, aioclient_mock):
+    """Lea waits for the next game: no guest gets her name, and Sam plays already."""
+    await begun(hass, aioclient_mock, "Alex", "Sam", "Kim", games=["shanghai"] * 3)
+    await action(hass, "join_party", player="Lea")
+    await action(hass, "withdraw_player", player="Kim")
+    seat = entity_id(hass, "text", "practice_player_2")
+    for name, why in (
+        ("lea", "party_name_taken"),
+        ("KIM", "party_name_taken"),
+        ("Alex", "duplicate_player"),
+    ):
+        with pytest.raises(ServiceValidationError) as refused:
+            await hass.services.async_call(
+                "text", "set_value", {"entity_id": seat, "value": name}, blocking=True
+            )
+        assert refused.value.translation_key == why
+    assert playing(hass) == ["Alex", "Sam"]
+
+
+async def test_the_number_of_players_waits_as_well_for_the_end(hass, aioclient_mock):
+    """Another number of players is a choice for the board, not for the party."""
+    _, coordinator, _ = await begun(hass, aioclient_mock)
+    before = coordinator.games.series.saved["players"]
+    assert before == 1
+    await coordinator.async_set_players(4)
+    assert state(hass, "sensor", "party") == "waiting"
+    await action(hass, "stop_party")
+    await coordinator.async_new_match()
+    assert len(playing(hass)) == 4

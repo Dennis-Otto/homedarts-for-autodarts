@@ -37,7 +37,7 @@ from .manual import Extra, ManualDarts, stored_position
 from .modes import VisitRefused
 from .moments import parse_moment, stamp
 from .plans import PlanRunner
-from .practice import MAX_PLAYERS, TEAM_PLAYERS, PracticeGame
+from .practice import MAX_PLAYERS, TEAM_PLAYERS, PracticeGame, renamed_slots
 from .profiles import clean_name, valid_name
 from .progress import Pending, Progress
 from .quality import DetectionQuality
@@ -207,6 +207,7 @@ class BoardGames:
         self.tournament = TournamentDirector()
         # The party on the board, several short games with one table.
         self.series = SeriesDirector()
+        self.practice.unseated = lambda: self.series.unseated(self.practice)
         self.practice.sayings.company = lambda: [
             *self._seat()[0].entrants(),
             *self.series.entrants(),
@@ -276,7 +277,9 @@ class BoardGames:
         )
         self.tournament.restore(stored.get("tournament"))
         self.series.restore(stored.get("series"), now)
-        self.practice.hold = self.tournament.waiting or self.series.holds(self.practice)
+        if not self.series.running:
+            self.series.hand_back(self.practice)
+        self.practice.hold = self.tournament.waiting or self.series.holds
         self.plans.day = now.date()
         self.plans.restore(stored.get("plan"), self.practice, now)
         self.life.restore(stored.get("lifecycle"))
@@ -899,13 +902,36 @@ class BoardGames:
         the setting stays as it is now, as they know of it as well."""
         practice = self.practice
         played, before = practice.being_played(), practice.choices()
+        settings, guests = practice.settings(), practice.at_party
         result = change()
         same = practice.being_played() == played
+        self._chosen(settings, guests)
         if same:
             after = practice.choices()
             for undo in self._undo:
                 _carry(undo.practice, before, after)
         return result, same
+
+    def _chosen(self, before: dict[str, Any], guests: bool) -> None:
+        """What somebody has just chosen for the board stays after a party or a tournament
+        as well, where everything else comes back as it was before. A name that a guest
+        gets at a party is that of the guest there, and of no seat."""
+        director, board = self._seat()
+        kept = self.series.saved or director.kept(board)
+        if kept is None:
+            return
+        for name, value in self.practice.settings().items():
+            if not isinstance(value, list):
+                kept[name] = kept[name] if value == before[name] else value
+            elif not guests:
+                for seat, chosen in enumerate(value):
+                    if chosen == before[name][seat]:
+                        continue
+                    kept[name] = [*kept[name][:seat], chosen, *kept[name][seat + 1 :]]
+                    if chosen and name == "names":
+                        # A name is one player, whom another seat gives up.
+                        again = (chosen, chosen)
+                        kept[name] = renamed_slots(kept[name], again, chosen, {seat})
 
     def changed(
         self, events: list[Event], now: datetime, *, keeps_undo: bool = False
@@ -981,7 +1007,6 @@ class BoardGames:
         game on the board, but no match of a tournament gives way to it."""
         if self.host is not None or self.tournament.running:
             raise ActionRefused("plan_in_tournament")
-        self.series.steps_aside(self.practice)
         if (
             steps is None
             and (plan or name) == WEAK_SPOT
@@ -994,6 +1019,8 @@ class BoardGames:
             chosen = self.plans.choose(plan, name, steps)
         if player is not None and not valid_name(player):
             raise ActionRefused("invalid_player_name")
+        # A plan that can't begin leaves the party alone.
+        self.series.steps_aside(self.practice)
         events = self.plans.start(chosen, self.practice, now)
         if player is not None:
             self.practice.seat_first(self.practice.profiles.spelled(player))
@@ -1233,8 +1260,10 @@ class BoardGames:
     def at_party(self) -> bool:
         """Whether whoever goes home now leaves a party, and not another match that
         somebody has begun meanwhile."""
-        going = self.series.running
-        return going and (self.practice.at_party or not self.match_on)
+        party = self.series
+        return party.running and (
+            self.practice.at_party or party.holds or not self.match_on
+        )
 
     def next_party_game(self, now: datetime, skip: bool = False) -> list[Event]:
         """The next game begins at once, or, with `skip`, the one after the game that is on
@@ -1267,20 +1296,45 @@ class BoardGames:
 
     def join_party(self, name: str, now: datetime) -> list[Event]:
         """Somebody joins the party, or is back, see SeriesDirector.join."""
-        events = self.series.join(name, now.astimezone(UTC))
+        utc = now.astimezone(UTC)
+        events = self._also_before(lambda party: party.join(name, utc))
         if name.strip():
             self.practice.evening.leaves(name, gone=False)
+        self.practice.bot_makes_room()
         return events
 
-    def leave_party(self, name: str, now: datetime) -> list[Announcement]:
+    def change_party(self, now: datetime, **changes: Any) -> None:
+        """Other games to come, or another pause, see SeriesDirector.change."""
+        utc = now.astimezone(UTC)
+        self._also_before(lambda party: party.change(utc, **changes))
+
+    def _also_before[Result](
+        self, change: Callable[[SeriesDirector], Result]
+    ) -> Result:
+        """A change of what is still to come at the party. The result before it can still be
+        undone, and the change stays then, as a setting does, see adjust."""
+        undo = self._undoable()
+        result = change(self.series)
+        if undo is not None and undo.series is not None:
+            before = SeriesDirector()
+            before.series = undo.series.series
+            change(before)
+            undo.standing = self.series.standing()
+        return result
+
+    def leave_party(
+        self, name: str, now: datetime, decided: bool = False
+    ) -> list[Announcement]:
         """Somebody goes home from the party, which goes on without them, and so does the
         game on the board if it can. Once only one is left, the party is over, with a
-        ceremony."""
+        ceremony. `decided` after a last visit of theirs that decided the game: it may have
+        ended the party, at which they were until then."""
         director, practice, utc = self.series, self.practice, now.astimezone(UTC)
-        series, who = director.going(), director.who(name)
+        series = director.series if decided and director.series else director.going()
+        who = series.who(name)
         player, seat = series.players[who], director.seat_of(practice, who)
         ended: list[Event] = []
-        booked = False
+        booked = not director.running
         if seat is not None and practice.leaves_enough(seat):
             self._leaves_seat(seat, now)
             booked = not director.running
@@ -1541,9 +1595,15 @@ class BoardGames:
 
     def choose_game(self, game: int | str) -> None:
         """Another game on the board, with the players and the rules as they are; those from
-        before a party where one goes on."""
-        self.series.steps_aside(self.practice)
+        before a party or a tournament where one goes on."""
+        self._steps_aside()
         self.practice.play(game)
+
+    def _steps_aside(self) -> None:
+        """Another game than that of the party or the tournament, which waits meanwhile."""
+        director, board = self._seat()
+        director.gives_back(self.practice, board)
+        self.series.steps_aside(self.practice)
 
     def new_match(self, now: datetime) -> None:
         """The match anew, from zero; a game of a party stays one."""
@@ -1671,7 +1731,7 @@ class BoardGames:
         bot, bot_before = practice.bot_names, practice.bot_name
         if names and not all(valid_name(name) for name in names):
             raise ActionRefused("invalid_player_name")
-        self.series.steps_aside(practice)
+        self._steps_aside()
         bot.wanted = clean_name(bot_name or "") or None
         for option, value in (
             ("double_out", double_out),

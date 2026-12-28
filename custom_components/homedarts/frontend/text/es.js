@@ -1420,6 +1420,8 @@ export default {
   "series_covered": "Aún tapado",
   "series_points": "{count} puntos",
   "series_gone": "en casa",
+  "series_bot_was": "antes {name}",
+  "series_bot_about": "El bot juega con vosotros, pero no puede ganar la fiesta.",
   "series_rule_x01": "Baja hasta cero, justo a cero.",
   "series_rule_x01_double": "Baja hasta cero, justo a cero. El último dardo tiene que dar en un doble.",
   "series_rule_x01_master": "Baja hasta cero, justo a cero. El último dardo tiene que dar en un doble o en un triple.",

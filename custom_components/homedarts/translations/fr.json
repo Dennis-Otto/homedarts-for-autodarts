@@ -1798,6 +1798,12 @@
     "party_full": {
       "message": "Une soirée compte {max} joueurs au maximum, bot compris."
     },
+    "party_last_game": {
+      "message": "Le dernier jeu a déjà commencé. Vous pourrez participer à la prochaine soirée."
+    },
+    "party_name_taken": {
+      "message": "{name} fait déjà partie de la soirée et attend son tour ou est rentré à la maison. L’invité a besoin d’un autre nom."
+    },
     "in_party": {
       "message": "{name} participe déjà à la soirée."
     },

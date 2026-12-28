@@ -403,15 +403,17 @@ Alle Optionen stehen in der [Entitätsreferenz](entities.de.md#eine-party-starte
 - **Gleichstand:** Wer sich einen Platz teilt, bekommt dessen Punkte, und zwar jeder. Wer niemanden hinter sich hat, geht leer aus, außer auf dem ersten Platz, der immer seine Punkte bringt.
 - **Das letzte Spiel zählt doppelt,** so kann fast immer noch jeder gewinnen. `double_last: false` schaltet das ab.
 - **Am Ende gleichauf an der Spitze:** Wer sich den ersten Platz teilt, wirft drei Darts, und die höchste Punktzahl gewinnt die Party; wer dann noch gleichauf liegt, wirft noch einmal. Lasst ihr das Stechen aus, teilen sie sich den ersten Platz.
+- **Der Bot** bekommt Punkte und einen Platz wie alle, gewinnen kann er die Party aber nicht: Liegt er in der Tabelle vorn, gewinnt der Beste von euch.
 
 ### Während einer Party
 
 - **Zwischen zwei Spielen** ist eine Pause von 30 Sekunden, oder so lang, wie ihr sie einstellt. Darts in der Pause zählen nicht. Das nächste Spiel startet, sobald das Board leer ist; mit der Pause *Auf Antippen* (`0`) startet es jemand mit **Los geht’s** oder [`homedarts.next_party_game`](entities.de.md#das-nächste-spiel-einer-party-homedartsnext_party_game).
-- **Ein falsches Ergebnis:** *Rückgängig* nimmt die Aufnahme zurück, die ein Spiel entschieden hat, bis zum ersten Dart des nächsten, auch nach dem letzten Spiel.
-- **Jemand kommt später:** Er steigt ab dem nächsten Spiel ein, mit den Punkten dessen, der dann Letzter ist. Ein kommendes Spiel mit zu wenig Plätzen macht einem Partyspiel Platz.
+- **Ein falsches Ergebnis:** *Rückgängig* nimmt die Aufnahme zurück, die ein Spiel entschieden hat, bis zum ersten Dart des nächsten, auch nach dem letzten Spiel und wenn seitdem jemand dazugekommen ist. Ist jemand nach Hause gegangen, bleibt das Ergebnis.
+- **Jemand kommt später:** Er steigt ab dem nächsten Spiel ein, mit den Punkten dessen, der dann Letzter ist, solange noch ein Spiel aussteht. Ein kommendes Spiel mit zu wenig Plätzen macht einem Partyspiel Platz.
+- **Ein Name, ein Mensch:** Ein Name gehört die ganze Party lang jemandem, auch wenn er gerade wartet oder nach Hause gegangen ist; ein Gast braucht also einen anderen. Heißt jemand wie der Bot, nimmt der Bot einen neuen Namen, und die Tabelle sagt, wer er vorher war.
 - **Jemand geht nach Hause:** Er behält seine Punkte und seinen Platz in der Tabelle, und die anderen spielen weiter. Ein Spiel X01 oder Cricket zu zweit wird dann ausgelassen. Wer zurückkommt, spielt mit seinen eigenen Punkten weiter. Ist nur noch ein Spieler übrig, endet die Party mit ihrer Siegerehrung.
 - **Ein Spiel, das ihr nicht mögt,** könnt ihr auslassen; es bringt niemandem Punkte. Auch die kommenden Spiele lassen sich ändern.
-- **Ein anderes Spiel zwischendurch** gehört nicht zur Party, die wartet, bis jemand mit ihr weitermacht.
+- **Ein anderes Spiel zwischendurch** gehört nicht zur Party, die wartet, bis jemand mit ihr weitermacht. Wen und was ihr dafür wählt, bleibt nach der Party so; alles andere ist wie vorher.
 - **Ein frühes Ende:** Ihr könnt eine Party jederzeit beenden, mit einer Siegerehrung für den, der bis dahin die meisten Punkte hat, oder ohne Sieger.
 - **Nach dem Ende** zeigt jede Anzeigetafel die Endtabelle, bis das nächste Spiel startet, auch eine, die erst später angeht.
 - **Die Stimmung *Party*** geht mit der Party an und wieder aus, mit mehr [Partyspaß](tricks.de.md). Sie bleibt aus, wenn ihr sie weglasst, wenn jemand eine andere Stimmung gewählt hat, bei Kindern und ohne Überraschungen.

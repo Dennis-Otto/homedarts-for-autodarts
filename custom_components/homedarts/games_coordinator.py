@@ -917,8 +917,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_set_players(self, count: int) -> None:
         """A different number of players starts a new match."""
-        self.games.practice.set_players(count)
-        await self._async_changed()
+        await self._async_set(lambda: self.games.practice.set_players(count))
 
     async def async_set_match_format(
         self, legs: int | None = None, sets: int | None = None
@@ -1211,13 +1210,13 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """The games to come, the pause or the wait of the party, see SeriesDirector.change;
         a visit before it can still be undone."""
         with refusals():
-            self.games.series.change(dt_util.utcnow(), **changes)
+            self.games.change_party(dt_util.now(), **changes)
         await self._async_party([], keeps_undo=True)
 
     async def async_join_party(self, name: str) -> None:
         with refusals():
             events = self.games.join_party(name, dt_util.now())
-        await self._async_party(events)
+        await self._async_party(events, keeps_undo=True)
 
     async def async_stop_party(self, ceremony: bool = False) -> None:
         """The party ends early, see BoardGames.stop_party."""
@@ -1229,10 +1228,11 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Somebody goes home from the party, see BoardGames.leave_party. A visit of theirs
         that decides the game is ended first, and the game with it."""
         games = self.games
-        if games.leaves_last(name):
+        decided = games.leaves_last(name)
+        if decided:
             await self.async_next_player()
         with refusals():
-            self._play(lambda: games.leave_party(name, dt_util.now()))
+            self._play(lambda: games.leave_party(name, dt_util.now(), decided))
         self._cancel_bot()
         if games.left_over:
             games.manual.end_visit()

@@ -75,9 +75,11 @@ class AutodartsPlayerName(AutodartsStoredEntity, TextEntity):
         with refusals():
             check_names([value])
         if not await self.coordinator.async_set_player_name(self._index, value):
+            waits = map(str.casefold, self.coordinator.games.practice.unseated())
+            at_party = clean_name(value).casefold() in waits
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
-                translation_key="duplicate_player",
+                translation_key="party_name_taken" if at_party else "duplicate_player",
                 translation_placeholders={"name": clean_name(value)},
             )
 

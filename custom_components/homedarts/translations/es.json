@@ -1798,6 +1798,12 @@
     "party_full": {
       "message": "Una fiesta admite como máximo {max} jugadores, contando el bot."
     },
+    "party_last_game": {
+      "message": "El último juego ya ha empezado. Podéis uniros en la próxima fiesta."
+    },
+    "party_name_taken": {
+      "message": "{name} ya forma parte de la fiesta y está esperando o se ha ido a casa. El invitado necesita otro nombre."
+    },
     "in_party": {
       "message": "{name} ya está en la fiesta."
     },

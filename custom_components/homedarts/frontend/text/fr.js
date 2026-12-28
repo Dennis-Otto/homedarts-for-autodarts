@@ -1420,6 +1420,8 @@ export default {
   "series_covered": "Encore caché",
   "series_points": "{count} points",
   "series_gone": "à la maison",
+  "series_bot_was": "avant : {name}",
+  "series_bot_about": "Le bot joue avec vous, mais il ne peut pas gagner la soirée.",
   "series_rule_x01": "Descendez jusqu'à zéro, exactement.",
   "series_rule_x01_double": "Descendez jusqu'à zéro, exactement. La dernière fléchette doit toucher un double.",
   "series_rule_x01_master": "Descendez jusqu'à zéro, exactement. La dernière fléchette doit toucher un double ou un triple.",

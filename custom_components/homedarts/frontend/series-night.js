@@ -196,7 +196,8 @@ export class SeriesNight {
       leavers: here.map(choose),
       back: view.table.filter((one) => one.gone && one.name).map(choose),
       known: suggestions.filter(({ name }) => !view.table.some((one) => one.name === name)).map(({ name, picture }) => ({ value: name, label: name, picture })),
-      late: size < 8,
+      // Nobody can sit down any more once the last game has begun.
+      late: size < 8 && view.games.some(({ state }) => state === "next"),
       coming: view.shootout ? [] : view.games.filter(({ state }) => state === "next"),
       offered,
       size,

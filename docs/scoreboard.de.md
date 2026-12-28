@@ -247,7 +247,7 @@ Für eine gemischte Runde spielt eine [Party](games.de.md#party) mehrere kurze S
 2. **Während eines Spiels** sagt die Titelzeile, das wievielte es ist und wer führt, etwa *Party · Spiel 2 von 4 · Sam führt*.
 3. **Nach einem Spiel** bleibt das Ergebnis acht Sekunden stehen. Dann zeigt die Tabelle, was das Spiel jedem gebracht hat und wer aufgestiegen ist, und daneben das nächste Spiel mit Bild, seiner Regel in einem Satz und wer anfängt. **Los geht’s** startet es sofort, *Warten* hält den Countdown an, und sonst beginnt es von selbst, sobald das Board leer ist.
 4. **Ein falscher letzter Dart:** **Ergebnis zurücknehmen** nimmt die Aufnahme zurück, die das Spiel entschieden hat, nach einem zweiten Tipp.
-5. **Jemand kommt dazu oder geht nach Hause, oder ein Spiel passt euch nicht:** Öffne **Neues Spiel**. Über dem nächsten Spiel stehen *Jemand geht*, *Jemand kommt dazu*, *Nächste Spiele* und *Spiel auslassen*.
+5. **Jemand kommt dazu oder geht nach Hause, oder ein Spiel passt euch nicht:** Öffne **Neues Spiel**. Über dem nächsten Spiel stehen *Jemand geht*, *Jemand kommt dazu* (solange noch ein Spiel aussteht), *Nächste Spiele* und *Spiel auslassen*.
 6. **Am Ende** gehen drei Vorhänge nacheinander auf: dritter, zweiter, erster Platz. Ein Tipp öffnet alle. Dann bleibt die Endtabelle stehen, bis das nächste Spiel startet, auch auf einem Bildschirm, der erst später angeht, und ✕ schließt sie auf diesem Bildschirm. **Noch eine Party** öffnet die Spielauswahl mit denselben Leuten.
 7. **Früher aufhören:** *Party beenden* in der Spielauswahl beendet sie nach einem zweiten Tipp: *Mit Siegerehrung* gewinnt, wer bis dahin die meisten Punkte hat; bei *Einfach aufhören* gibt es keinen Sieger.
 

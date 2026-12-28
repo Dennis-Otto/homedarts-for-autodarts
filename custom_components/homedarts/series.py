@@ -172,6 +172,9 @@ class Player:
     since: int = 1
     start: int | None = 0
     gone: bool = False
+    # The name that the bot had until somebody else needed it, for as long as the table of
+    # the pause has to say so.
+    was: str = ""
 
     @property
     def key(self) -> str:
@@ -231,6 +234,7 @@ _PLAYER = vol.Schema(
         "since": WHO,
         "start": vol.Any(None, WHO),
         "gone": bool,
+        "was": str,
     },
     required=True,
     extra=vol.REMOVE_EXTRA,
@@ -271,6 +275,9 @@ class Series:
     # Whether the party has put everybody in its mood, which goes with it.
     mood: bool = False
     status: str = PLAYING
+    # Whether somebody has begun something else on the board since: the party waits for
+    # somebody to go on with it, without a clock.
+    aside: bool = False
     # Who has which seat of the practice game, also behind those who play: a guest is known
     # by it, see Evening.guests.
     seats: list[int | None] = field(default_factory=list)
@@ -303,6 +310,20 @@ class Series:
         """How often its points count: a last game counts double, and there is none any
         more once somebody has left it out."""
         return 2 if self.double_last and self.counted[-1] is game else 1
+
+    @property
+    def goes_on(self) -> bool:
+        """Whether a game is to come in which somebody can still sit down."""
+        return any(game.state == NEXT for game in self.counted)
+
+    def who(self, name: str) -> int:
+        """Somebody who is there, by the name, or a guest by the number."""
+        key = clean_name(name).casefold()
+        for who, player in enumerate(self.players):
+            called = player.key or str(player.number)
+            if called == key and not player.bot and not player.gone:
+                return who
+        raise ActionRefused("not_in_party", name=name.strip())
 
     def people(self) -> list[int]:
         """Everybody who is there, without the bot."""
@@ -380,6 +401,7 @@ class Series:
         return [
             {
                 **self.players[who].about(),
+                **({"was": was} if (was := self.players[who].was) else {}),
                 "place": place,
                 "points": self.points(who),
                 "wins": self.wins(who),
@@ -467,6 +489,7 @@ _SERIES = vol.Schema(
         ),
         "mood": bool,
         "status": vol.In((PLAYING, WAITING, FINISHED)),
+        "aside": bool,
         "seats": [vol.Any(None, WHO)],
         "next_at": vol.Any(None, str),
         "winner": vol.Any(None, WHO),
@@ -575,7 +598,6 @@ class SeriesDirector:
         **options: Any,
     ) -> None:
         """The party begins, with its players and games checked before."""
-        self.saved = practice.resume or practice.settings()
         everybody = [Player(name, at) for at, name in enumerate(players, 1)]
         if options.get("bot"):
             everybody.append(Player(number=len(players) + 1, bot=True))
@@ -609,6 +631,9 @@ class SeriesDirector:
         series = self.going()
         game = series.current
         assert game is not None
+        if self.saved is None:
+            # As the party begins, or what somebody has chosen for another match since.
+            self.saved = practice.resume or practice.settings()
         lineup = series.lineup(game)
         new = [who for who in lineup if series.players[who].start is None]
         last = min((series.points(who) for who in lineup if who not in new), default=0)
@@ -618,9 +643,13 @@ class SeriesDirector:
         people = [who for who in lineup if not series.players[who].bot]
         game.order, game.state, game.began = people, PLAYING, stamp(now)
         game.rounds = 1 if game.shootout else rounds_of(game.kind, len(lineup))
-        series.status, series.next_at = PLAYING, None
+        series.status, series.aside, series.next_at = PLAYING, False, None
         self._rules(practice, game, lineup)
         practice.hold = False
+        for who in series.bots():
+            series.players[who].was = ""
+            if series.players[who].name:
+                practice.bot_names.back(series.players[who].name)
         practice.play_at_party(
             game.kind,
             len(people),
@@ -633,7 +662,8 @@ class SeriesDirector:
         """What holds in it: the rules of the board, in one leg, without a throw at the
         bull for who begins, as the party says that."""
         series = self.going()
-        saved = self.saved or practice.settings()
+        saved = self.saved
+        assert saved is not None
         practice.resume = None
         for rule in (*MATCH_RULES, *X01_RULES):
             setattr(practice, rule, saved[rule])
@@ -657,7 +687,7 @@ class SeriesDirector:
         """How the last dart of the game has to land; None for one without such a rule."""
         if not (isinstance(game.kind, int) or game.kind == "gotcha"):
             return None
-        rules: dict[str, Any] = self.saved or practice.settings()
+        rules = self.saved or practice.resume or practice.settings()
         return game.out_mode or rules["out_mode"]
 
     def _average(self, practice: PracticeGame, player: Player) -> float | None:
@@ -689,10 +719,11 @@ class SeriesDirector:
         ]
         practice.names = names + [""] * (PARTY_PLAYERS - len(names))
 
-    def holds(self, practice: PracticeGame) -> bool:
+    @property
+    def holds(self) -> bool:
         """Whether darts count for nothing now: in the pause, unless somebody has begun
         something else."""
-        return self.waiting and (practice.at_party or self._is_empty(practice))
+        return self.waiting and not self.going().aside
 
     @staticmethod
     def _is_empty(practice: PracticeGame) -> bool:
@@ -701,30 +732,40 @@ class SeriesDirector:
 
     def follow(self, practice: PracticeGame) -> None:
         """After every step of the board. A guest who got a name there has it at the party
-        as well, and so has the bot. Where somebody has begun something else, the party
-        waits for somebody to go on with it, and its game begins anew then."""
+        as well, and so has the bot. Another setting begins the match on the board anew, as
+        one of its own: in the pause, it makes way for the party until its first dart, as
+        for a tournament."""
         series = self.series
         if series is None or not self.running:
             return
         if practice.at_party:
             for seat, who in zip(practice.seats_taken, series.seats, strict=False):
                 assert who is not None
-                name = practice.bot_name if seat.bot else seat.name
-                series.players[who].name = name or ""
+                player, name = series.players[who], seat.name or ""
+                if seat.bot:
+                    name = practice.bot_name or ""
+                    player.was = player.name if player.name != name else player.was
+                player.name = name
             return
+        idle = practice.fresh or self._is_empty(practice)
+        if series.status == PLAYING or not (series.aside or idle):
+            self._waits_aside(practice)
+
+    def _waits_aside(self, practice: PracticeGame) -> None:
+        """The party waits until somebody goes on with it, and its game begins anew then."""
+        series = self.going()
         if series.status == PLAYING:
             assert series.current is not None
             series.current.state = NEXT
-        elif self.holds(practice):
-            # A game was left out, and nothing has begun since.
-            return
         practice.hold = False
-        series.status, series.next_at = WAITING, None
+        series.status, series.aside, series.next_at = WAITING, True, None
 
     def steps_aside(self, practice: PracticeGame) -> None:
-        """Somebody starts another game, with the settings from before the party."""
-        if self.plays(practice):
-            practice.resume = copy.deepcopy(self.saved)
+        """Somebody starts another game, with the settings from before the party. Those that
+        they choose now are theirs from then on, also once the party is over."""
+        if self.running:
+            self._gives_back(practice)
+            self._waits_aside(practice)
 
     def booked(
         self, practice: PracticeGame, now: datetime
@@ -815,7 +856,7 @@ class SeriesDirector:
         """The party is over, and the settings from before it come back."""
         series = self.going()
         series.status, series.ended, series.next_at = FINISHED, stamp(now), None
-        self._hand_back(practice)
+        self.hand_back(practice)
         winner = series.winner
         return [
             (
@@ -835,8 +876,12 @@ class SeriesDirector:
             )
         ]
 
-    def _hand_back(self, practice: PracticeGame) -> None:
+    def hand_back(self, practice: PracticeGame) -> None:
+        """The board is its own again, with the settings from before the party."""
         practice.hold = False
+        self._gives_back(practice)
+
+    def _gives_back(self, practice: PracticeGame) -> None:
         if self.saved is not None:
             practice.resume, self.saved = self.saved, None
 
@@ -846,7 +891,7 @@ class SeriesDirector:
         if self.series is None:
             raise ActionRefused("no_party")
         self.series = None
-        self._hand_back(practice)
+        self.hand_back(practice)
 
     def end(
         self, practice: PracticeGame, now: datetime
@@ -889,19 +934,23 @@ class SeriesDirector:
 
     # -- who comes and who goes --------------------------------------------------------
 
-    def who(self, name: str) -> int:
-        """A player of the party by the name, or a guest by the number."""
-        series = self.going()
-        key = clean_name(name).casefold()
-        for who, player in enumerate(series.players):
-            called = player.key or str(player.number)
-            if called == key and not player.bot and not player.gone:
-                return who
-        raise ActionRefused("not_in_party", name=name.strip())
+    def unseated(self, practice: PracticeGame) -> list[str]:
+        """The names of those at the party who have no seat in its game on the board: they wait
+        for the next one, or have gone home and may come back. Nobody else gets them."""
+        series = self.series
+        if series is None or not self.plays(practice):
+            return []
+        seated = series.seats[: len(practice.players)]
+        return [
+            one.name
+            for who, one in enumerate(series.players)
+            if one.name and not one.bot and who not in seated
+        ]
 
     def seat_of(self, practice: PracticeGame, who: int) -> int | None:
         """The seat of a player in the game on the board, if they are still in it."""
-        series = self.going()
+        series = self.series
+        assert series is not None
         if series.status != PLAYING or practice.over or who not in series.seats:
             return None
         seat = series.seats.index(who)
@@ -911,7 +960,8 @@ class SeriesDirector:
     def left(self, practice: PracticeGame, who: int, seat: int | None) -> None:
         """Somebody has gone home, out of the seat of the game on the board, which the
         practice game knows of already: there, all behind them have moved up."""
-        series = self.going()
+        series = self.series
+        assert series is not None
         series.players[who].gone = True
         if seat is not None and seat not in practice.gone:
             series.seats.insert(len(practice.players), series.seats.pop(seat))
@@ -926,21 +976,25 @@ class SeriesDirector:
 
     def join(self, name: str, now: datetime) -> list[tuple[str, dict[str, Any]]]:
         """Somebody joins from the next game on, or is back. Where that makes too many for a
-        game to come, a party game takes its place."""
+        game to come, a party game takes its place. The bot counts for nobody: it takes
+        another name where somebody comes by its own."""
         series = self.going()
         if not valid_name(name):
             raise ActionRefused("invalid_player_name")
         name = clean_name(name)
-        same = [one for one in series.players if name and one.key == name.casefold()]
-        if any(not one.gone for one in same):
+        people = [one for one in series.players if name and not one.bot]
+        player = next((one for one in people if one.key == name.casefold()), None)
+        if player and not player.gone:
             raise ActionRefused("in_party", name=name)
+        if not series.goes_on:
+            raise ActionRefused("party_last_game")
         count = len(series.people()) + len(series.bots()) + 1
         if count > PARTY_PLAYERS:
             raise ActionRefused("party_full", max=str(PARTY_PLAYERS))
         at = series.at
         assert at is not None
-        if same:
-            [player] = same
+        first = at + (2 if series.status == PLAYING else 1)
+        if player:
             player.gone = False
         else:
             taken = {one.number for one in series.players}
@@ -948,11 +1002,10 @@ class SeriesDirector:
             numbers = range(1, PARTY_PLAYERS + 1)
             free = [number for number in numbers if number not in taken]
             free += [number for number in numbers if number not in here]
-            first = at + (2 if series.status == PLAYING else 1)
             player = Player(name, free[0], since=first, start=None)
             series.players.append(player)
         games = self._make_room(count)
-        joined = {**player.about(), "from": max(player.since, at + 1)}
+        joined = {**player.about(), "from": max(player.since, first)}
         joined["players"] = len(series.people())
         return [("party_player_joined", {**joined, "games": games})]
 
@@ -990,7 +1043,7 @@ class SeriesDirector:
             series.double_last = double_last
         if pause is not None:
             series.pause = pause
-        if self.waiting and (pause is not None or wait is not None):
+        if self.holds and (pause is not None or wait is not None):
             self._waits(now)
             if wait:
                 series.next_at = None
@@ -1079,13 +1132,13 @@ class SeriesDirector:
         }
 
     def restore(self, saved: object, now: datetime) -> None:
+        """The party as stored. The settings from before it come back also where nobody can go
+        on with it, as after a step back to an older version."""
         self.series = Series.restored(saved)
-        self.saved = None
-        if self.series is None or not isinstance(saved, dict) or not self.running:
-            return
-        self.saved = valid_settings(saved.get("saved"))
-        at = parse_moment(self.series.next_at)
-        if at is None or now - at > LATE:
+        stored = saved if isinstance(saved, dict) else {}
+        self.saved = valid_settings(stored.get("saved"))
+        at = parse_moment(self.series and self.series.next_at)
+        if self.series and (at is None or now - at > LATE):
             self.series.next_at = None
 
     @property
@@ -1126,7 +1179,7 @@ class SeriesDirector:
             if series.winner is None
             else series.players[series.winner].about(),
             "podium": series.podium() if series.status == FINISHED else [],
-            # Whether the match on the board is one of its games, also the last one: somebody
-            # can begin another one meanwhile.
-            "on_board": practice.at_party,
+            # Whether the match on the board is one of its games, also the last one, or waits
+            # for the next: somebody can begin another one meanwhile.
+            "on_board": practice.at_party or self.holds,
         }

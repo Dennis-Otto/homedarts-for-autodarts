@@ -1798,6 +1798,12 @@
     "party_full": {
       "message": "Een party heeft hoogstens {max} spelers, de bot telt mee."
     },
+    "party_last_game": {
+      "message": "Het laatste spel is al begonnen. Bij de volgende party kun je weer meedoen."
+    },
+    "party_name_taken": {
+      "message": "{name} hoort al bij de party en wacht nu of is naar huis gegaan. De gast heeft een andere naam nodig."
+    },
     "in_party": {
       "message": "{name} is al op de party."
     },

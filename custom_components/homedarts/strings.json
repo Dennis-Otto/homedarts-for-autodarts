@@ -1798,6 +1798,12 @@
     "party_full": {
       "message": "A party takes {max} players at most, with the bot."
     },
+    "party_last_game": {
+      "message": "The last game has already begun. You can join again at the next party."
+    },
+    "party_name_taken": {
+      "message": "{name} belongs to the party already, and is waiting or has gone home. The guest needs another name."
+    },
     "in_party": {
       "message": "{name} is at the party already."
     },

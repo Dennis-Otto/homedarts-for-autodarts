@@ -39,7 +39,7 @@ test("the sensor reads as a view, and malformed values as defaults", () => {
   assert.deepEqual([view.status, view.number, view.of, view.game, view.outMode, view.onBoard], ["waiting", 2, 3, "101", "double", true]);
   assert.deepEqual(view.games.map(({ state, double }) => [state, double]), [["played", false], ["next", false], ["next", true]]);
   assert.deepEqual(view.table[0], {
-    ...{ name: "Sam", guest: null, bot: false, place: 1, points: 3, wins: 1, gone: false },
+    ...{ name: "Sam", guest: null, bot: false, place: 1, points: 3, wins: 1, gone: false, was: null },
     games: [{ place: 1, points: 3 }, null, null],
   });
   assert.deepEqual([view.nextAt, view.pause, view.begins.name, view.winner], [NOW + 30000, 30, "Sam", null]);
@@ -49,7 +49,7 @@ test("the sensor reads as a view, and malformed values as defaults", () => {
   }
   const odd = seriesView({ state: "waiting", attributes: { id: 1, games: "none", table: [{}, null, { games: [{}], points: "x" }], begins: 3, winner: 4, next_at: "soon", game: null } });
   assert.deepEqual([odd.games, odd.number, odd.of, odd.game, odd.nextAt, odd.begins, odd.winner, odd.onBoard, odd.pause], [[], 1, 1, null, null, null, null, false, 0]);
-  assert.deepEqual(odd.table[1], { ...{ name: null, guest: null, bot: false, place: 1, points: 0, wins: 0, gone: false }, games: [{ place: null, points: 0 }] });
+  assert.deepEqual(odd.table[1], { ...{ name: null, guest: null, bot: false, place: 1, points: 0, wins: 0, gone: false, was: null }, games: [{ place: null, points: 0 }] });
 });
 
 test("the line above a game says which it is and who leads", () => {
@@ -212,6 +212,11 @@ test("guests and the bot have a sign where others have a photo, and whoever has 
   });
   assert.deepEqual($$(card, ".sn-row .avatar").map((face) => face.textContent), ["1", "2", "🤖", ""]);
   assert.equal(text(card, ".sn-row.gone .sn-name"), "Alex gone home");
+  // The bot says who it was until somebody came who needed its name.
+  assert.equal($(card, ".sn-name .was"), null);
+  const renamed = attributes.table.map((one) => (one.bot ? { ...one, name: "Ben", was: "Lou" } : one));
+  then(card, party("guests and the bot", { state: "waiting", table: renamed }));
+  assert.equal(text(card, ".sn-name .was"), "was Lou");
 });
 
 test("the curtains open one after the other, the last one for the winner, with paper", (context) => {
@@ -404,6 +409,12 @@ test("whoever has gone home can come back, and a full party takes nobody", (cont
   lobbyTap(card, "now", "leave");
   assert.deepEqual($$(card, ".now-opened .suggestion").map((one) => one.textContent), ["Sam", "Alex", "Kim"]);
   const full = STATES["the first pause"].attributes.table.flatMap((one) => [one, { ...one, name: `${one.name} 2` }]);
+  // Somebody can join as long as one of the games is still to begin.
+  const now = () => $$(card, ".now-actions button").map((one) => one.dataset.value ?? one.dataset.lobby);
+  assert.ok(now().includes("join"));
+  const { games } = STATES["the first pause"].attributes;
+  then(card, party("the first pause", { state: "playing", games: games.map((one, at) => ({ ...one, state: at < games.length - 1 ? "played" : "playing" })) }));
+  assert.equal(now().includes("join"), false);
   then(card, party("a deciding round comes", { table: full }));
   assert.deepEqual($$(card, ".now-actions button").map((one) => one.dataset.value ?? one.dataset.lobby), ["leave", "party-skip", "end"]);
 });
@@ -453,6 +464,9 @@ test("an overlay of a stream shows the table only as the whole picture, and nobo
   assert.equal($(card, ".sn-buttons button"), null);
   then(card, party("the end"));
   assert.ok($(card, ".series-night.over"));
+  // Its curtains open there as well, and then nobody closes it.
+  for (let second = 0; second < 20; second += 1) context.mock.timers.tick(1000);
+  assert.ok($(card, ".sn-end.done .sn-table"));
   assert.equal($(card, ".sn-buttons button"), null);
 });
 
@@ -509,10 +523,14 @@ test("a name goes before the points of the games: smaller letters where little i
   const star = root.querySelector("b");
   // Ten for each letter, and more room once the points stand below the names.
   const wide = (room) => (name) => ({ words: name.textContent.length * 10, box: name === star ? 80 : table.classList.contains("below") ? room + 60 : room });
-  measured(root, wide(200));
+  const fits = (room) => (name) => {
+    const { words, box } = wide(room)(name);
+    return { box, words: words * Number(name.style.getPropertyValue("--fit") || 1) };
+  };
+  measured(root, fits(200));
   fitNames(root);
   assert.deepEqual([table.className, star.style.getPropertyValue("--fit")], ["sn-table", "0.88"]);
-  measured(root, wide(90));
+  measured(root, fits(90));
   fitNames(root);
   assert.equal(table.className, "sn-table below");
   assert.deepEqual([long, short, middle, longest].map((name) => [name.style.getPropertyValue("--fit"), name.className]), [
@@ -521,11 +539,19 @@ test("a name goes before the points of the games: smaller letters where little i
     ["", "sn-name"],
     ["0.83", "sn-name"],
   ]);
-  measured(root, wide(60));
+  // Letters that are half or whole pixels wide take more room than reckoned, so it looks again.
+  const whole = (name) => {
+    const { box } = wide(90)(name);
+    return { box, words: (name.textContent.length * Math.ceil(20 * Number(name.style.getPropertyValue("--fit") || 1))) / 2 };
+  };
+  measured(root, whole);
+  fitNames(root);
+  assert.deepEqual([long.style.getPropertyValue("--fit"), whole(long).words <= whole(long).box], ["0.75", true]);
+  measured(root, fits(60));
   fitNames(root);
   assert.deepEqual([long.className, longest.className, long.style.getPropertyValue("--fit")], ["sn-name long", "sn-name long", ""]);
   // A screen that turns gives the room back.
-  measured(root, wide(300));
+  measured(root, fits(300));
   fitNames(root);
   assert.deepEqual([table.className, long.className], ["sn-table", "sn-name"]);
   root.firstElementChild.remove();

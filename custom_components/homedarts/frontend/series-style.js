@@ -19,6 +19,7 @@ export const SERIES_CSS = `
   }
   .bill-head b { display: block; font-size: clamp(20px, 2.3cqi, 32px); font-weight: 800; }
   .bill-count { color: var(--ad-muted-text); }
+  .lobby .about.bot-about { margin: 8px 2px 10px; }
   .bill-acts { display: flex; gap: clamp(6px, .9cqi, 14px); }
   .act { flex: 0 1 clamp(58px, 7.4cqi, 104px); min-width: 0; display: grid; justify-items: center; align-content: start; gap: 5px; text-align: center; position: relative; }
   .act-name { font-size: clamp(12px, 1.15cqi, 16px); line-height: 1.15; font-weight: 600; max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
@@ -117,6 +118,7 @@ export const SERIES_CSS = `
   .sn-place { min-width: 1.1em; font-weight: 900; font-variant-numeric: tabular-nums; }
   .sn-name { flex: 1 1 2em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--fit, 1) * 1em); line-height: 1.2; }
   .sn-name small { font-size: .6em; font-weight: 500; }
+  .sn-name .was { display: block; line-height: 1; }
   .sn-games { flex: none; display: flex; gap: .22em; font-size: min(var(--row) * .3, 15.5cqi / var(--games)); }
   .sn-games i {
     display: grid; place-items: center; width: 1.75em; height: 1.75em; border-radius: .42em; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums;
@@ -235,7 +237,7 @@ export const SERIES_CSS = `
     .series-night.over { --row: clamp(28px, min(32cqh / var(--rows), 15cqi), 64px); }
     .sn-end { gap: clamp(12px, 3cqh, 28px); }
     .sn-title { font-size: clamp(26px, 9.4cqi, 48px); }
-    .sn-row { font-size: min(var(--row) * .4, 6cqi); }
+    .sn-row { font-size: max(12px, min(var(--row) * .4, 6cqi)); }
     .sn-next { gap: clamp(6px, 1.9cqh, 18px); }
     .sn-label { font-size: 15px; }
     .sn-poster { --picture-size: clamp(64px, 14cqh, 116px); grid-template-columns: auto auto; align-items: center; text-align: start; column-gap: 16px; }

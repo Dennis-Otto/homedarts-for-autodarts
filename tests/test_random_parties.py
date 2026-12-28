@@ -2,8 +2,9 @@
 
 The referee knows the rules of docs/games.md, not the code: how many points a place brings,
 that the last game counts double, what somebody begins with who comes late, and that whoever
-goes home keeps their points. In between, people come and go, games are left out or changed,
-a result is taken back, somebody plays another game, and the board restarts. The same seed
+goes home keeps their points. By the numbers on the board, it also knows who came where. In
+between, people come and go, games are left out or changed, a result is taken back, somebody
+plays another game with settings of its own, and the board restarts. The same seed
 plays the same party; `PARTIES=100 pytest tests/test_random_parties.py --timeout=900` plays
 many more.
 """
@@ -26,8 +27,9 @@ MORE = int(os.environ.get("PARTIES", "1"))
 # Good and bad darts, and every number: in Killer, everybody needs one of their own.
 SINGLES = [(f"S{number}", number, 1) for number in range(1, 21)]
 DARTS = (*[T20, S20, D20, S1] * 5, *[MISS] * 3, *SINGLES)
-FEW = (101, 101, 301, "count_up", "shanghai", "killer")
-MANY = ("count_up", "shanghai", "killer", "halve_it")
+ROUNDS = ("count_up", "shanghai", "halve_it", "golf", "baseball", "bermuda")
+MANY = (*ROUNDS, "killer", "gotcha", "round_the_world")
+FEW = (101, 101, 301, 301, *MANY, "cricket")
 LATE = [f"P{number}" for number in range(1, 30)]
 
 
@@ -57,6 +59,9 @@ class RandomParty(PartyNight):
         self.doubled: int | None = None
         self.last: tuple[Any, ...] | None = None
         self.again = 0
+        # Who plays what on the board outside the party, and over how many legs.
+        self.setup = ["Robin", "Uli"], rng.choice((1, 3))
+        self.another(*self.setup[0], game=501, legs=self.setup[1])
         options = {"bot_level": 45} if self.robot else {}
         self.note(f"{self.names} {self.games} {options} double={self.double}")
         self.start(
@@ -133,19 +138,34 @@ class RandomParty(PartyNight):
         came = self.called("party_game_finished")[-1]
         places = {self.called_by(one): one["place"] for one in came["places"]}
         kind, scores = came["game"], self.practice.snapshot()["scores"]
-        if kind in (101, 301, "count_up") and not any(self.practice.starts):
-            # Of these, the referee knows by the board who came where, unless somebody had
-            # a fair start.
-            by = {}
-            for seat, one in enumerate(scores):
-                who = self.practice.seats_taken[seat]
-                name = "Bot" if who.bot else who.name or str(who.number)
-                left = one["remaining"] if isinstance(kind, int) else -one["points"]
-                by[name] = left
-            assert places == {
-                who: 1 + sum(other < left for other in by.values())
-                for who, left in by.items()
-            }, str(self)
+        by = {}
+        for seat, one in enumerate(scores):
+            who = self.practice.seats_taken[seat]
+            name = "Bot" if who.bot else who.name or str(who.number)
+            left = one["remaining"] if isinstance(kind, int) else one.get("points", 0)
+            # The fewest strokes win in Golf, and what is left of the score in X01.
+            by[name] = left if isinstance(kind, int) or kind == "golf" else -left
+        known = {
+            who: 1 + sum(other < left for other in by.values())
+            for who, left in by.items()
+        }
+        rules = self.practice.party
+        if any(self.practice.starts) or (rules and rules.playoff()):
+            # A fair start or an extra round: the numbers on the board don't say it.
+            pass
+        elif isinstance(kind, int) or kind in ("count_up", "golf", "baseball"):
+            assert places == known, f"{by} {self}"
+        elif kind in ("shanghai", "halve_it", "bermuda", "gotcha"):
+            # A Shanghai and the target of Gotcha win at once, and whoever is level goes by
+            # the hits or the visits: more points are never behind fewer.
+            others = [who for who, place in places.items() if place > 1]
+            assert others == sorted(others, key=lambda who: (places[who], known[who]))
+            assert all(
+                known[one] <= known[other]
+                for one in others
+                for other in others
+                if places[one] < places[other]
+            ), f"{by} {self}"
         self.results.append(self.worth(places))
         self.doubled = len(self.results) - 1 if came["double"] else None
         assert came["double"] == (self.double and came["number"] == came["of"]), str(
@@ -180,7 +200,8 @@ class RandomParty(PartyNight):
         self.look()
 
     def knows(self) -> tuple[Any, ...]:
-        return copy.deepcopy((self.results, self.doubled, self.points, self.series.at))
+        known = self.results, self.doubled, self.begun, self.series.at, self.seated
+        return copy.deepcopy(known)
 
     def undo_it(self) -> None:
         """The visit that decided the last game is taken back."""
@@ -190,14 +211,17 @@ class RandomParty(PartyNight):
         if self.state != "finished":
             self.go() if self.random.random() < 0.3 else None
         self.note("undo")
-        self.results, self.doubled, points, at = self.last
+        self.results, self.doubled, begun, at, seated = self.last
         self.last = None
+        # Who has come since stays, and begins with the points of the last one later on.
+        self.begun = {who: begun.get(who) for who in self.begun}
         try:
             self.undo()
         except ActionRefused as refusal:
             raise AssertionError(f"{refusal.key}: {self}") from refusal
-        assert self.state == "playing" and self.points == points, str(self)
+        assert self.state == "playing" and self.seated == seated, str(self)
         assert self.series.at == at, str(self)
+        self.look()
 
     def begins(self) -> None:
         """The next game: who is new gets the points of the last one then."""
@@ -232,8 +256,10 @@ class RandomParty(PartyNight):
         came = self.called("party_player_joined")[-1]
         who = self.called_by(came)
         self.note(f"{who!r} comes")
-        self.last = None
+        if self.state == "playing":
+            self.last = None
         if back:
+            self.last = None
             self.gone.discard(who)
         else:
             self.begun[who] = None
@@ -248,8 +274,10 @@ class RandomParty(PartyNight):
         except ActionRefused as refusal:
             why = refusal.key
             self.note(f"{name!r} can't come: {why}")
+        late = not any(game["state"] == "next" for game in self.shown["games"])
         full = "party_full" if len(here) == 8 else None
-        assert why == ("in_party" if name in here else full), str(self)
+        expected = "in_party" if name in here else "party_last_game" if late else full
+        assert why == expected, str(self)
         return why is not None
 
     def goes(self) -> None:
@@ -278,7 +306,8 @@ class RandomParty(PartyNight):
         """Somebody plays another game, and they go on with the party later."""
         self.note("another game")
         points = self.points
-        self.did(self.board.start_game(301, names=["Robin", "Uli"]) or [])
+        self.setup = self.random.choice((["Robin", "Uli"], ["Uli", "Pat"])), 2
+        self.another(*self.setup[0], game=301, legs=2)
         self.last = None
         for _ in range(self.random.choice((1, 4))):
             self.one_visit()
@@ -329,9 +358,14 @@ class RandomParty(PartyNight):
             self.stop(ceremony=True)
         if self.state == "idle":
             assert not self.results, str(self)
-            return
-        self.look()
-        self.ends()
+        else:
+            self.look()
+            self.ends()
+        # The next match has what the board had before the party, or what somebody chose
+        # for another one since.
+        self.board.new_match(self.now)
+        names = [name for name in self.practice.names if name]
+        assert (names, self.practice.legs_to_win) == self.setup, str(self)
 
     def ends(self) -> None:
         """Whoever has the most points has won, of those who are level somebody who is there."""
@@ -353,3 +387,8 @@ class RandomParty(PartyNight):
 @pytest.mark.parametrize("seed", range(24 * MORE))
 def test_a_random_party_counts_like_the_referee(seed):
     RandomParty(seed).evening()
+
+
+def test_the_random_parties_play_every_game():
+    kinds = {kind for seed in range(24) for kind in RandomParty(seed).games}
+    assert kinds == {*FEW}

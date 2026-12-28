@@ -247,7 +247,7 @@ For a mixed group, a [party](games.md#party) plays several short games one after
 2. **During a game,** the title line says which one it is and who leads, for example *Party · Game 2 of 4 · Sam leads*.
 3. **After a game,** its result stays for eight seconds. Then the table shows what the game brought everybody and who has moved up, beside the next game with its picture, its rule in one sentence and who starts. **Let’s go** starts it at once, *Wait* stops the countdown, and otherwise it starts by itself as soon as the board is clear.
 4. **A wrong last dart:** **Undo the result** takes the visit back that decided the game, after a second tap.
-5. **Somebody joins or goes home, or a game doesn’t suit you:** open **New game**. Above the next game stand *Somebody leaves*, *Somebody joins*, *Games to come* and *Leave this game out*.
+5. **Somebody joins or goes home, or a game doesn’t suit you:** open **New game**. Above the next game stand *Somebody leaves*, *Somebody joins* (as long as a game is still to begin), *Games to come* and *Leave this game out*.
 6. **At the end,** three curtains open one after the other: third, second, first place. A tap opens them all. Then the final table stays until the next game starts, also on a screen that you switch on later, and ✕ closes it on this screen. **Another party** opens the new game screen with the same people.
 7. **Stop early:** *End the party* on the new game screen stops it after a second tap: *With a ceremony*, whoever has the most points until then wins; *Just stop* has no winner.
 

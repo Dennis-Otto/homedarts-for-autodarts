@@ -1621,10 +1621,6 @@ class TournamentDirector:
             points=self.setup.points,
         )
         self.hall = Hall()
-        # The settings to go back to: those before an earlier tournament, if
-        # the practice game has not gone back to them yet.
-        self.saved = practice.resume or practice.settings()
-        practice.resume = None
         self._play(practice, 0)
         tournament = self.tournament
         return [
@@ -1656,14 +1652,11 @@ class TournamentDirector:
         ]
 
     def join(self, practice: PracticeGame, board: str, now: datetime) -> None:
-        """Another board takes its place as the tournament starts: its practice
-        settings wait for the end of the tournament, and it plays a match at
+        """Another board takes its place as the tournament starts, and plays a match at
         once if one is ready for it."""
         tournament = self.tournament
         assert tournament is not None
         number = self._seat(board)
-        tournament.seats[number].saved = practice.resume or practice.settings()
-        practice.resume = None
         practice.hold = False
         index = tournament.next_for(number)
         if index is not None:
@@ -1728,27 +1721,40 @@ class TournamentDirector:
             raise ActionRefused("no_tournament")
         self.tournament = None
         practice.hold = False
-        self._hand_back(practice)
+        self.gives_back(practice)
 
     def release(self, practice: PracticeGame, board: str | None = None) -> None:
         """A board after the tournament, or before it stops: the practice
         settings from before come back with its next match or change of a
         setting."""
         practice.hold = False
-        if board is None:
-            self._hand_back(practice)
-            return
-        tournament = self.tournament
-        assert tournament is not None
-        seat = tournament.seats[self._seat(board)]
-        if seat.saved is not None:
-            practice.resume, seat.saved = seat.saved, None
+        self.gives_back(practice, board)
 
-    def _hand_back(self, practice: PracticeGame) -> None:
+    def kept(self, board: str | None = None) -> dict[str, Any] | None:
+        """The practice settings of a board from before the tournament, with what somebody
+        has chosen there since; None where the board has them itself."""
+        return self._kept(self._seat(board))
+
+    def _kept(self, number: int) -> dict[str, Any] | None:
+        if self.tournament is None or not number:
+            return self.saved
+        return self.tournament.seats[number].saved
+
+    def _keep(self, number: int, settings: dict[str, Any] | None) -> None:
+        if self.tournament is None or not number:
+            self.saved = settings
+        else:
+            self.tournament.seats[number].saved = settings
+
+    def gives_back(self, practice: PracticeGame, board: str | None = None) -> None:
         """The practice settings from before the tournament go back to the
-        practice game with its next match or change of a setting."""
-        if self.saved is not None:
-            practice.resume, self.saved = self.saved, None
+        practice game with its next match or change of a setting: after the tournament,
+        and also where somebody starts another game meanwhile. What they choose for
+        that is theirs from then on, also once the tournament is over."""
+        number = self._seat(board)
+        if (kept := self._kept(number)) is not None:
+            practice.resume = kept
+            self._keep(number, None)
 
     def check(self, name: str) -> None:
         """A player of the tournament being played cannot be deleted or
@@ -1841,6 +1847,11 @@ class TournamentDirector:
         assert tournament is not None
         index = tournament.seats[number].match
         assert index is not None
+        if self._kept(number) is None:
+            # The settings to go back to: those from before, or what somebody has chosen
+            # for another game since.
+            self._keep(number, practice.resume or practice.settings())
+            practice.resume = None
         entrants = tournament.matches[index].players
         names = self._current_names(number)
         for rule, value in tournament.rules.items():

@@ -964,6 +964,7 @@ export function lobbyHtml(choice, ui) {
       (players || botRow
         ? `<ol class="lobby-players${teamsPlay(choice) ? " paired" : ""}${choice.drawn ? " drawn" : ""}" data-drawn="${choice.drawn}">${players}${botRow}</ol>`
         : `<p class="lobby-nobody muted">${text("lobby_nobody")}</p>`) +
+        (choice.series && bot ? `<p class="about bot-about">${text("series_bot_about")}</p>` : "") +
         lineupHtml(choice, ui, button, text) +
         `<div class="suggestions">${suggestions}</div>${entry}` +
         (bot

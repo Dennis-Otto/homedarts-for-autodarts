@@ -32,6 +32,7 @@ export function seriesView(state) {
       points: finite(one.points) ?? 0,
       wins: finite(one.wins) ?? 0,
       gone: one.gone === true,
+      was: named(one.was),
       games: (Array.isArray(one.games) ? one.games : []).map((game) => (game ? { place: finite(game.place), points: finite(game.points) ?? 0 } : null)),
     })),
     outMode: named(attributes.out_mode),
@@ -114,7 +115,8 @@ function rowHtml(one, at, move, view, ui, faces) {
   const kind = ["sn-row", crowned ? "first" : "", one.gone ? "gone" : ""].filter(Boolean).join(" ");
   return (
     `<li class="${kind}" style="--from:${move.from};--at:${at}"><span class="sn-place">${one.place}</span>${faceHtml(one, ui, faces)}` +
-    `<span class="sn-name">${escapeHtml(name)}${one.gone ? ` <small>${escapeHtml(t("series_gone"))}</small>` : ""}</span>` +
+    `<span class="sn-name">${escapeHtml(name)}${one.gone ? ` <small>${escapeHtml(t("series_gone"))}</small>` : ""}` +
+    `${one.was ? ` <small class="was">${escapeHtml(fill(t("series_bot_was"), { name: one.was }))}</small>` : ""}</span>` +
     boxesHtml(one, view) +
     `<span class="sn-gain" aria-hidden="true">${move.gained ? `+${move.gained}` : ""}</span>` +
     `<b class="sn-points"><span class="sn-old" aria-hidden="true">${move.before}</span><span class="sn-new">${one.points}</span>` +

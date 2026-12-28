@@ -1798,6 +1798,12 @@
     "party_full": {
       "message": "Eine Party hat höchstens {max} Spieler, der Bot zählt mit."
     },
+    "party_last_game": {
+      "message": "Das letzte Spiel läuft schon. Bei der nächsten Party könnt ihr wieder dazukommen."
+    },
+    "party_name_taken": {
+      "message": "{name} gehört schon zur Party und wartet gerade oder ist nach Hause gegangen. Der Gast braucht einen anderen Namen."
+    },
     "in_party": {
       "message": "{name} ist schon auf der Party."
     },
