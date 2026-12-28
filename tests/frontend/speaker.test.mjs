@@ -128,7 +128,7 @@ test("several cue sheets are one after the other, with one crowd", () => {
 // -- one play after the other --------------------------------------------------------
 
 // The plays of a board. `answer` is what Home Assistant says to each of them.
-function turnsOf(t, { delay = 1000, spoken = 1500, told, ruled, length = spoken, stops = true, yields = stops, silent = stops, answer } = {}) {
+function turnsOf(t, { delay = 1000, spoken = 1500, told, answers, ruled, length = spoken, stops = true, yields = stops, silent = stops, answer } = {}) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
   const began = Date.now();
   const log = [];
@@ -140,7 +140,7 @@ function turnsOf(t, { delay = 1000, spoken = 1500, told, ruled, length = spoken,
     play: async (items, sounds, until, counts) => {
       host.counts = counts;
       log.push([Date.now() - began, [...items.map(({ call }) => call.kind), ...sounds.map(({ sound }) => sound)].join(" "), until - Date.now()]);
-      return (await answer?.(log.length)) ?? { played: true, delay, ...(items.some(({ call }) => call.kind === "saying") ? { told } : {}), ...(items.some(({ call }) => call.kind === "rule") ? { ruled } : {}), spoken, length };
+      return (await answer?.(log.length)) ?? { played: true, delay, ...(items.some(({ call }) => call.kind === "saying") ? { told, answers } : {}), ...(items.some(({ call }) => call.kind === "rule") ? { ruled } : {}), spoken, length };
     },
     hush: async () => {
       log.push([Date.now() - began, "hush"]);
@@ -383,6 +383,38 @@ test("a call that comes while a play with a saying is on its way waits only for 
   await passes(3700);
   assert.deepEqual(log().map(([, what]) => what), ["score saying"]);
   await passes(300);
+  assert.deepEqual(log().map(([, what]) => what), ["require"]);
+});
+
+test("the next call comes in place of the answer to a saying, and waits for one that has begun", async (t) => {
+  const { follow, log, passes } = turnsOf(t, { told: 1000, spoken: 6000, answers: 3500 });
+  // The saying is heard to its end at 4560, and the answer would begin after a pause.
+  for (const [pulls, comes] of [[2000, 4560], [4400, 4560], [5000, 7410]]) {
+    follow(at(1, 3), "score", "saying");
+    await passes(pulls);
+    follow(at(2, 0, { player: 2 }), "require");
+    await passes(comes - pulls - 40);
+    assert.deepEqual(log().map(([, what]) => what), ["score saying"], `${pulls}`);
+    await passes(200);
+    assert.deepEqual(log().map(([, what]) => what), comes === 4560 ? ["hush", "require"] : ["require"], `${pulls}`);
+    await passes(9000);
+  }
+  // It comes where nobody waits for anything else, as more of the caller is no such call.
+  follow(at(3, 3), "saying");
+  await passes(2000);
+  follow(at(3, 3), "saying");
+  await passes(2800);
+  assert.deepEqual(log().map(([, what]) => what), ["saying"]);
+});
+
+test("a speaker that nobody can stop has the next call take the place of the answer", async (t) => {
+  const { follow, log, passes } = turnsOf(t, { told: 0, spoken: 6000, answers: 3500, stops: false, yields: true });
+  follow(at(1, 3), "saying");
+  await passes(2000);
+  follow(at(2, 0, { player: 2 }), "require");
+  await passes(2540);
+  assert.deepEqual(log().map(([, what]) => what), ["saying"]);
+  await passes(100);
   assert.deepEqual(log().map(([, what]) => what), ["require"]);
 });
 
@@ -1914,8 +1946,46 @@ test("the answer of the expert comes from the speaker behind the saying", async 
     await shows(told([answered(5000100)], { visit_id: 2 }));
     await passes(t, 1500);
     assert.deepEqual(home.played.map((sheet) => sheet.voice), [voice]);
+    // Home Assistant hears nothing that it doesn't know.
+    assert.ok(!("answers" in home.played[0]));
     card.remove();
   }
+  // One that plays everything to its end gets none, as whoever is up would wait for it.
+  const home = atHome({ told: { ...TOLD, stops: false, yields: false }, sounds: { ...sounds, ...answer }, pack: { language: "en" } });
+  const { card, shows } = await tablet(home);
+  await shows(told([]));
+  await shows(told([answered(5000100)], { visit_id: 2 }));
+  await passes(t, 1500);
+  assert.deepEqual(home.played.map((sheet) => sheet.voice), [[{ file: "/media/dear.mp3", rest_after: 350 }]]);
+  card.remove();
+});
+
+test("whoever is up hears the name in place of the answer, as soon as without the expert", async (t) => {
+  clock(t);
+  forgetBooks();
+  const after = [];
+  for (const expert of [false, true]) {
+    const sounds = { ...VOICE, say_en_miss_02: ["/media/dear.mp3"], ...(expert && { expert_en_answer_wall_01_1: ["/media/dry.mp3"] }) };
+    const times = [];
+    const play = ({ voice }) => {
+      times.push(Date.now());
+      const said = voice.map((_, index) => 2500 * (index + 1));
+      return { played: true, delay: 1000, said, spoken: said.at(-1), length: said.at(-1) };
+    };
+    const home = atHome({ sounds, pack: { language: "en" }, play });
+    const { card, shows } = await tablet(home, { config: { call_turn: true } });
+    const fact = { ...joke(expert ? 5000200 : 5000100, "en_miss_02"), answer: { teases: false, say: { en: "en_answer_wall_01" } } };
+    await shows(told([]));
+    await shows(told([fact], { visit_id: 2 }));
+    await passes(t, 1000);
+    await shows(told([fact], { visit_id: 3, player: 2, name: "Mia", visit: [] }));
+    await passes(t, 9000);
+    assert.equal(times.length, 2, `${expert}`);
+    assert.equal(home.played[0].voice.length, expert ? 2 : 1);
+    after.push(times[1] - times[0]);
+    card.remove();
+  }
+  assert.ok(after[1] <= after[0], `${after}`);
 });
 
 test("without a pack, the engine says it, and a crowd that the speaker doesn't play stays silent", async (t) => {
@@ -2086,6 +2156,36 @@ test("every screen of the board can ban a saying from the speaker, unless a film
   await passes(t, 1100);
   assert.equal(ban.hidden, true);
   card.remove();
+});
+
+test("the thumb is for the answer from the speaker once that is heard, on every screen of the board", async (t) => {
+  clock(t);
+  forgetBooks();
+  const sounds = { ...VOICE, say_en_miss_02: ["/media/dear.mp3"], expert_en_answer_wall_01_1: ["/media/dry.mp3"] };
+  const fact = (id) => ({ ...joke(id, "en_miss_02"), answer: { teases: false, say: { en: "en_answer_wall_01" } } });
+  for (const [at, leads] of [true, false].entries()) {
+    const home = atHome({ told: { ...TOLD, leads }, sounds, pack: { language: "en" } });
+    const { card, shows } = await tablet(home, { config: { call_turn: true } });
+    const ban = $(card, ".saying-ban");
+    await shows(told([]));
+    await shows(told([fact(5000100 + 10 * at)], { visit_id: 2 }));
+    await passes(t, 1200);
+    const host = ban.title;
+    assert.deepEqual([ban.hidden, host.includes("Oh dear.")], [false, true]);
+    // "Oh dear." takes a moment, and then he listens.
+    await passes(t, 1000);
+    assert.notEqual(ban.title, host);
+    ban.click();
+    await settled();
+    assert.deepEqual(home.asked.filter(({ type }) => type === "homedarts/set_sayings").map(({ banned }) => banned), [{ en_answer_wall_01: true }]);
+    // Whoever is up hears the name in its place, so the thumb stays with what was heard.
+    await shows(told([fact(5000105 + 10 * at)], { visit_id: 4 }));
+    await passes(t, 1200);
+    await shows(told([fact(5000105 + 10 * at)], { visit_id: 5, player: 2, name: "Mia", visit: [] }));
+    await passes(t, 1000);
+    assert.equal(ban.title, host);
+    card.remove();
+  }
 });
 
 test("a saying that Home Assistant can't tell costs no other call, and none is said twice", async (t) => {

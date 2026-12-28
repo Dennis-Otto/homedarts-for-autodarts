@@ -175,9 +175,11 @@ def test_only_what_a_voice_has_in_full_is_said():
 def test_none_twice_in_an_evening_nor_two_in_a_row_for_who_wants_little(
     often, in_a_row
 ):
-    party = table(legs=60)
+    # Whoever wants little hears fewer of them, so there it takes more legs.
+    legs = 60 if in_a_row else 150
+    party = table(legs=legs)
     party.settings.often, party.settings.cheek = often, UNFILTERED
-    told = [fact for leg in range(60) if (fact := slowly(party, 1 + leg % 2))]
+    told = [fact for leg in range(legs) if (fact := slowly(party, 1 + leg % 2))]
     both = [shared(fact) for fact in told]
     assert sum(both) > 4
     assert any(one and two for one, two in pairwise(both)) is in_a_row

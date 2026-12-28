@@ -209,6 +209,11 @@ export class CallerQueue {
     this.next();
   }
 
+  // Whether somebody waits for a call of the game, and not only for more to laugh about.
+  get awaited() {
+    return this.waiting.some((item) => !fills(item));
+  }
+
   // Other calls wait behind a saying, but not for one that takes its time to begin: its call is `coming` as long
   // as its sounds are on their way.
   hurry() {

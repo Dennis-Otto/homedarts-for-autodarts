@@ -54,7 +54,7 @@ import {
   utter,
 } from "./caller-voice.js";
 import { BirthdayVoice } from "./birthday-voice.js";
-import { passes } from "./caller-queue.js";
+import { fills, passes } from "./caller-queue.js";
 import { CALLER_TIP_CSS, CallerTip } from "./caller-tip.js";
 import { BANDS, BED, bedOf, directed, HEART, HUSH, isModest, isOver, MARCH, RESULTS, soundsOfShow, victorySheet, WALK_ON, walkOnSheet } from "./direction.js";
 import { playerName } from "./games.js";
@@ -86,6 +86,10 @@ const BAND_WAIT = 2000;
 const LAUGHS = 1 / 3;
 // How long the thumb stays that bans what the caller said, in milliseconds.
 const THUMB = 10_000;
+// How long a call before a saying takes on a speaker, with its pause, in milliseconds, and how many letters he
+// says in a second, as LETTERS of host.py has it.
+const CALL_TAKES = 1350;
+const LETTERS = 14;
 // What the caller says besides the numbers.
 const ASIDES = ["saying", "opening"];
 // The sounds of what the host says, in any language.
@@ -159,6 +163,8 @@ export class CardCaller {
     this.said = null;
     this.due = null;
     this.thumb = null;
+    // When the one for the answer to a saying from the speaker comes, see expect().
+    this.answer = null;
     this.tip = new CallerTip(card);
     this.rules = new HouseRuleVoice(this);
     this.birthdays = new BirthdayVoice(this);
@@ -627,7 +633,9 @@ export class CardCaller {
     // Whoever throws while somebody walks on sends the band home.
     if (this.walking !== null && this.walking !== callerVoice.round) this.breakWalkOn();
     if (told.leads) this.speaker.turns.follow(current, { news, calls: afar.flatMap((call) => this.shared(call)), cue: this.cue });
-    if (afar.includes(saying)) this.expect(saying);
+    // Whoever is up hears a number in place of the answer.
+    if (afar.some((call) => call !== saying && !fills({ call }))) clearTimeout(this.answer);
+    if (afar.includes(saying)) this.expect(saying, afar.indexOf(saying));
   }
 
   // Whether the heart before a dart that can win comes from the speaker now, behind what somebody requires and the
@@ -977,8 +985,10 @@ export class CardCaller {
       // The answer is here by the time it is due.
       for (const { url } of reply?.plan ?? []) loadSound(url, this.fetch, context);
       await (plan.length ? playCall(plan, "", how) : sayWords(words, this.lang, volume * level, tone));
-      if (reply && !over()) await new Promise((done) => setTimeout(done, LISTENS * 1000));
-      if (reply && !over()) {
+      // Whoever is up hears their number, and no answer before it.
+      const due = () => reply && !over() && !callerTurns.awaited;
+      if (due()) await new Promise((done) => setTimeout(done, LISTENS * 1000));
+      if (due()) {
         this.offer(reply.saying);
         await playCall(reply.plan, "", how);
       }
@@ -1047,23 +1057,30 @@ export class CardCaller {
     return this.withCrowd(this.voiced(told), crowd, CROWD_FIRST.includes(crowd));
   }
 
-  // The words of a saying as a speaker gets them: the sounds of the pack, or words for an engine.
+  // The words of a saying as a speaker gets them: the sounds of the pack, or words for an engine. The answer to it,
+  // from the part `answers` on, is only for one that the next call can interrupt.
   voiced({ saying, spoken, plan, words, even, reply }) {
     const { lang, pack } = this;
     const last = plan.length - 1;
-    const all = reply ? [...plan.slice(0, last), { ...plan[last], pause: LISTENS }, ...reply.plan] : plan;
-    if (plan.length) return { language: lang, pack, even, voice: all.map(({ url, ...rest }) => ({ file: url, ...rest })) };
+    const answers = reply && this.told.yields ? plan.length : 0;
+    const all = answers ? [...plan.slice(0, last), { ...plan[last], pause: LISTENS }, ...reply.plan] : plan;
+    if (plan.length) return { language: lang, pack, even, answers, voice: all.map(({ url, ...rest }) => ({ file: url, ...rest })) };
     const { volume } = TONES[saying.mood];
     return { language: lang, voice: spoken ? [{ text: words, ...(volume && { volume }) }] : [] };
   }
 
-  // The thumb for a saying from the speaker, on every screen of the board, once it is heard.
-  async expect(call) {
+  // The thumb for a saying from the speaker, on every screen of the board, once it is heard, and then for the answer
+  // to it. Only the page that leads knows when that begins, so all of them reckon, with the calls `before` it.
+  async expect(call, before) {
     this.due = call;
     const told = await this.wordsOf(call, true).catch(() => null);
     if (!told?.spoken || this.due !== call) return;
+    const { saying, reply } = told;
+    const offers = (one) => callerVoice.sounded < this.landed && this.offer({ ...one, afar: true });
     this.thumb = setTimeout(() => {
-      if (callerVoice.sounded < this.landed) this.offer({ ...told.saying, afar: true });
+      offers(saying);
+      const takes = before * CALL_TAKES + (sayingWords(saying, {}).length / LETTERS + LISTENS) * 1000;
+      if (reply && this.told.yields) this.answer = setTimeout(() => offers(reply.saying), takes);
     }, this.told.delay);
   }
 
@@ -1198,6 +1215,7 @@ export class CardCaller {
   // The thumb that bans a saying shows for a while, or no longer.
   offer(saying) {
     clearTimeout(this.thumb);
+    clearTimeout(this.answer);
     this.due = null;
     const ban = this.parts?.ban;
     if (!ban) return;

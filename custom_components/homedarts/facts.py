@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from . import answers, ceremony, host
 from .board import bounced_off
 from .ceremony import Step, Tour
+from .checkout import HIGHEST
 from .clock import GONE, Clock
 from .doubles import ANY_DOUBLE
 from .evening import QUIET, Evening, Lineup, Seat, Share
@@ -1066,6 +1067,8 @@ class Teller(Moments):
             match_dart=self._match_dart(left),
             tension=match.tension(played),
             decisive=self._decisive(left),
+            finishes=bool(left)
+            and left[(following or 1) - 1] <= HIGHEST[match.out_mode],
             bot_next=bot_next,
             boots=not story.visits,
             known=all(
@@ -1100,8 +1103,10 @@ class Teller(Moments):
         match = self._match
         following = match.following(None)
         if following is None:
-            # Whoever plays alone throws next, and what is left counts already.
-            return len(match.players) == 1 and bool(left) and left[0] <= CLOSE
+            # The leg ends with this visit, whoever wins it. Whoever plays alone throws next,
+            # and what is left counts already.
+            ends = len(match.players) > 1 or match.mode.last_visit()
+            return ends or (bool(left) and left[0] <= CLOSE)
         return match.stakes_of(following - 1) is not None
 
     def _bot_changed(self, seat: int) -> str | None:

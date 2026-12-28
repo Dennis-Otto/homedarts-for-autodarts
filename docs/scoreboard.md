@@ -415,7 +415,7 @@ The host doesn't have to be alone. An expert can answer him: factual, without an
 | **Within a leg** | He answers about every third saying in one dry sentence: "Mathematically speaking: a shame." Every few minutes, a short dialogue of the two takes the place of a saying |
 | **Between the legs,** before and after a match, at the prize giving and with the good night | A short dialogue in place of a line of the host: about two times in three, and one in three with *Now and then* |
 
-So with three beginners at the board and cheeky sayings, you hear him about every three minutes, and every two with *Whenever he can*. Where only nice ones are allowed, there are fewer sayings and so fewer answers. **He is never in the way:** none of it comes between a dart and its score, or before a dart that can win a leg. Whoever pulls the darts hears the sentence to its end, and the next dart ends it at once, like any other saying.
+So with three beginners at the board and cheeky sayings, you hear him about every three minutes, and every two with *Whenever he can*. Where only nice ones are allowed, there are fewer sayings and so fewer answers. **He is never in the way:** none of it comes between a dart and its score, or before a dart that can win a leg. If your name or number is due, it comes in place of an answer that hasn't begun. Whoever pulls the darts hears the sentence to its end, and the next dart ends it at once, like any other saying.
 
 1. The host needs a voice that [was recorded here](#a-better-voice), with the feeling **Lively** or **Party**. The browser has only one voice, so it talks to nobody.
 2. As an administrator, open **Menu → Sound & show → Second commentator** on the scoreboard, and choose who answers him:
@@ -436,7 +436,7 @@ So with three beginners at the board and cheeky sayings, you hear him about ever
 - **They are sayings like the others:** *How often* and *How cheeky* hold for them, so do children, the calm mood and the names of those who hear nice things only, and one tap on 👎 bans the whole dialogue. While the expert answers, the tap is for his answer. With *Ragebait*, he says nothing nice. A dialogue comes once in an evening at most, and none after a leg that took less than a minute or while a bot waits for its throw. There are never two answers in a row and none to a question, and they begin again only once you have heard all of them. The list of the sayings has them as well, with a switch and a sample.
 - **Every voice of the host has its own second voice.** If another voice of this home has recorded some of its part already, that comes along for nothing.
 - **Your second voice goes,** such as a *default voice* of ElevenLabs on December 31, 2026? The page says until when it can record something. What is there stays and goes on speaking. If you choose another voice, you hear the old one no longer, and the new one has to record its part; the host keeps his.
-- **From the [speakers](speakers.md) as well,** where both voices come from a recorded pack. If you [share](#share-a-voice) the voice of the host, the second one stays here.
+- **From the [speakers](speakers.md) as well,** where both voices come from a recorded pack. A speaker that plays every announcement to its end, such as one of Music Assistant, gets no answers within a leg, as you would wait for them. If you [share](#share-a-voice) the voice of the host, the second one stays here.
 
 #### What he remembers
 

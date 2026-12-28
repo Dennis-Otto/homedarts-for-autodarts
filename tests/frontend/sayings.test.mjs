@@ -1119,6 +1119,33 @@ test("whoever throws next waits for no answer: the dart ends it at once, or it n
   }
 });
 
+test("whoever is up hears their name and what is left before any answer", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const pulls of ["while he speaks", "while the expert listens", "while he answers"]) {
+    anew();
+    const sounds = { ...REPLIES, ...media("sam", "require", "121") };
+    const { card, shows } = await scoreboard({ call_checkouts: true }, { pack: { ...NAMED, sounds }, dialogues: [DRY] });
+    await shows(x01([ANSWERED]));
+    const next = () => shows(x01([ANSWERED], { player: 2, name: "Sam", visit_id: 2, checkout: "T20 T11 D14" }));
+    if (pulls === "while he speaks") await next();
+    Context.last.onended();
+    await settle();
+    t.mock.timers.tick(200);
+    if (pulls === "while the expert listens") await next();
+    for (const wait of [200, 200]) {
+      t.mock.timers.tick(wait);
+      for (let turn = 0; turn < 6; turn += 1) await settle();
+    }
+    // One that has begun is said to its end, as every saying is.
+    const answers = pulls === "while he answers";
+    assert.equal(voices()[1] === `${REPLY}.mp3`, answers, pulls);
+    if (answers) await next();
+    else assert.ok(voices()[1]?.startsWith("Sam, you require"), `${pulls}: ${voices()}`);
+    assert.equal(voices().filter((name) => name.startsWith("stop")).length, 0, pulls);
+    card.remove();
+  }
+});
+
 test("nobody answers whom nobody may hear, and nobody who comes too late", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const says = async ({ config = {}, sounds = REPLIES, told = ANSWERED, dialogues = [DRY], meanwhile = () => {}, then = () => {} } = {}) => {

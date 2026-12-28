@@ -54,9 +54,12 @@ ELSE = frozenset(
     }
 )
 ANSWERED = ELSE.union(*ANSWERS.values())
+# Nobody talks away the praise for a great visit, nor what is said to the first one of an evening.
+KEPT = frozenset({"great", "first"})
 # Whoever counts to three, or promises to say nothing, has the last word.
 LAST_WORD = frozenset(
     {
+        "de_low_61",
         *("de_rage_any_63", "de_rage_any_64", "de_rage_any_74", "en_rage_any_49"),
         *("es_rage_any_48", "fr_rage_any_48", "nl_rage_any_48"),
     }
@@ -148,10 +151,14 @@ def with_expert(sayings: Sayings, told: dict[str, Any], scene: Scene) -> dict[st
     pace, chance = sayings.settings.pace, luck.random()
     often = ANSWERS_AT[RAGEBAIT if choice.level == RAGEBAIT else pace]
     rested = now.timestamp() * 1000 - max(evening.led, evening.talked) >= REST
-    if scene.bot_next:
-        # A bot waits for a sentence, and for no dialogue.
-        rested = False
-    if rested and chance < TALKS_AT[pace] and (say := _talk(choice, luck)):
+    # A bot waits for a sentence and for no dialogue, and so does whoever hears a number next.
+    waits = scene.bot_next or scene.finishes or told["moment"] in KEPT
+    if (
+        rested
+        and not waits
+        and chance < TALKS_AT[pace]
+        and (say := _talk(choice, luck))
+    ):
         instead = {key: value for key, value in told.items() if key != "moment"}
         return {
             "seat": told["seat"],

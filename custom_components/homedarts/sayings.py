@@ -480,13 +480,19 @@ def wanted(cheek: str, level: str) -> int:
     return 3 if cheek == level else 1
 
 
+def is_answer(line: str) -> bool:
+    """Whether this is a sentence with which the expert answers a saying."""
+    return line in TALKS and TALKS[line].moment.startswith("answer_")
+
+
 def follows(saying: Saying, ago: Mapping[str, int]) -> bool:
     """Whether a saying can come after what was heard this evening in its language, the last
     one first, each with how many others came `ago`: he never plays the same part twice in a
     row, and tells a story in its order, one at a time, with something else in between. The end
     of it is for the end of an evening or of a match, however far he has come."""
     role, story, step, _ = part_of(saying.when)
-    last = next(iter(ago), None) if role else None
+    # An answer of the expert in between is no part of it.
+    last = next((one for one in ago if not is_answer(one)), None) if role else None
     if last in EVERY:
         return part_of(EVERY[last].when).role != role
     if not story:
@@ -896,8 +902,10 @@ class Scene:
     # it is, see tension.
     match_dart: bool = False
     tension: int = CALM
-    # That dart can win a leg, or the match.
+    # That dart can win a leg, or the match, or this visit ends the leg in any case.
     decisive: bool = False
+    # Whoever throws next in X01 can finish with three darts, so the caller has a number to say.
+    finishes: bool = False
     # The bot throws next, in this seat, and hasn't in this match yet, or takes its time;
     # and what has become of it since its visit before: up, down or closer.
     bot_next: int | None = None
@@ -1068,9 +1076,7 @@ _STATES: dict[str, Callable[[Scene], bool]] = {
 _VALUES: dict[str, Callable[[Scene, str, str, int], bool]] = {
     "points": lambda scene, value, moment, seat: _within(scene.seen.points, value),
     "beds": lambda scene, value, moment, seat: scene.seen.beds == value.split(","),
-    "misses": lambda scene, value, moment, seat: (
-        scene.seen.beds.count("MISS") == int(value)
-    ),
+    "misses": lambda scene, value, moment, seat: scene.seen.misses == int(value),
     # How often the moment has come for the player in the evening, with this time.
     "times": lambda scene, value, moment, seat: _within(
         scene.share(seat).moments.get(moment, 0) + 1, value

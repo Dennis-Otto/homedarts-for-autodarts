@@ -4,6 +4,7 @@ records them in test_second_voice.py."""
 
 import random
 import re
+from dataclasses import replace
 from itertools import pairwise
 from types import SimpleNamespace
 
@@ -11,6 +12,7 @@ import pytest
 
 from custom_components.homedarts import answers, host
 from custom_components.homedarts.const import LANGUAGES
+from custom_components.homedarts.facts import Teller
 from custom_components.homedarts.sayings import (
     ALWAYS,
     CHEEKY,
@@ -26,6 +28,7 @@ from custom_components.homedarts.sayings import (
     SOMETIMES,
     TALKS,
     UNFILTERED,
+    follows,
     part_of,
 )
 
@@ -288,11 +291,70 @@ def test_whoever_plays_alone_throws_next():
     assert not replies(tries("T20 S1 MISS", WALL, players=1, game="101"))
 
 
+def of_the_expert(told: list[dict]) -> list[dict]:
+    return [fact for fact in told if both(fact) or "answer" in fact]
+
+
+@pytest.mark.parametrize(
+    ("game", "players", "setup"),
+    [
+        ("501", 2, {"max_rounds": 2}),
+        ("501", 1, {"max_rounds": 2}),
+        ("count_up", 2, {"count_up_rounds": 2}),
+        ("count_up", 1, {"count_up_rounds": 2}),
+    ],
+)
+def test_nobody_talks_into_the_end_of_a_last_round(game, players, setup):
+    """Whoever wins it, the leg ends once these darts are pulled."""
+    said = []
+    for ends in (False, True):
+        told = []
+        for seed in range(60):
+            evening = long_ago(seed, game=game, players=players, **setup)
+            evening.settings.often = OFF
+            evening.throw(*[FORTY] * (players if ends else 0))
+            evening.throw(*[FORTY] * (players - 1))
+            evening.settings.often = ALWAYS
+            told += filter(None, [evening.after(WALL)])
+        said.append((len(told), len(of_the_expert(told))))
+    [(some, spoken), (last, none)] = said
+    # Whoever plays alone goes on after the first round, and somebody after the first visit.
+    assert some and last and spoken > 0
+    assert none == 0
+
+
 # -- short dialogues ------------------------------------------------------------------------
 
 
 def both(fact: dict) -> bool:
     return any(line in TALKS for line in fact["say"].values())
+
+
+def test_whoever_hears_a_number_next_waits_for_no_dialogue():
+    """With 170 left or less, the caller says what somebody requires."""
+    for left, talk in (("T20 T20 S20", True), ("T20 T20 T20", False)):
+        # 301 without 140 are 161, and 501 without 180 are 321.
+        game = "501" if talk else "301"
+        told = []
+        for seed in range(60):
+            evening = long_ago(seed, game=game)
+            evening.settings.often = OFF
+            evening.throw(left)
+            evening.settings.often = ALWAYS
+            told += filter(None, [evening.after(WALL)])
+        assert any(map(both, told)) is talk
+        # He has one sentence for them all the same.
+        assert any("answer" in fact for fact in told) is not talk
+
+
+def test_no_dialogue_takes_the_place_of_the_praise_for_a_great_visit():
+    told = [
+        fact
+        for seed in range(80)
+        if (fact := long_ago(seed).after("T20 T20 T20")) and fact["moment"] == "great"
+    ]
+    assert len(told) > 20 and not any(map(both, told))
+    assert any("answer" in fact for fact in told)
 
 
 def test_every_few_minutes_the_two_talk_within_a_leg():
@@ -368,6 +430,39 @@ def test_a_bot_that_throws_next_waits_for_an_answer_and_for_no_dialogue():
     assert {answer for answer, _ in waits} == {True, False}
 
 
+def test_an_answer_in_between_is_no_other_part_of_a_joke():
+    """Whatever the expert says to it, the host never plays the same part twice in a row."""
+    parts: dict[str, list] = {}
+    for one in EVERY.values():
+        if one.id.startswith("de_") and (role := part_of(one.when).role):
+            parts.setdefault(role, []).append(one)
+    one, two = next(lines for lines in parts.values() if len(lines) > 1)[:2]
+    answer = SHORT["de"][0].id
+    assert not follows(two, {one.id: 0})
+    assert not follows(two, {answer: 0, one.id: 1})
+    # A dialogue is something else in between.
+    assert follows(two, {answers.WITHIN["de"][0].id: 0, one.id: 1})
+
+
+def test_a_dart_that_bounced_off_has_hit_the_board(monkeypatch):
+    scenes = []
+    scene_of = Teller._scene
+    monkeypatch.setattr(
+        Teller,
+        "_scene",
+        lambda self, seen: scenes.append(scene_of(self, seen)) or scenes[-1],
+    )
+    table().after(WALL)
+    scene = scenes[-1]
+    fell = replace(scene, seen=replace(scene.seen, fell=1))
+    asks = [
+        one.fits(f"misses={count}", "miss", 1)
+        for one in (scene, fell)
+        for count in (3, 2)
+    ]
+    assert asks == [True, False, False, True]
+
+
 def test_a_line_that_nobody_can_answer_stays_alone():
     """A question is for the player, and in a story or with a threat the host has the last
     word."""
@@ -376,6 +471,7 @@ def test_a_line_that_nobody_can_answer_stays_alone():
         "story": next(one for one in EVERY.values() if part_of(one.when).story),
         **{line: EVERY[line] for line in answers.LAST_WORD},
     }
+    assert "de_low_61" in lines
     choice = answers.Choice(TALKS.keys(), UNFILTERED, frozenset())
     scene = SimpleNamespace(
         fits=lambda *args: True, seen=SimpleNamespace(seat=1), rough=False
