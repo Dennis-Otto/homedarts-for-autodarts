@@ -223,6 +223,22 @@ def test_there_is_no_award_for_whoever_hears_only_the_nice_sayings(spared):
     assert match.game.over and awards(match) == []
 
 
+@pytest.mark.parametrize("level", ["normal", "party"])
+def test_there_is_no_award_as_the_third_one_that_teases(level):
+    match = Match(players=3, starts=[20, 101, 101, 0], legs_to_win=1)
+    match.throw(*LOST[:3])
+    share = match.game.evening.share(Seat(2, "Kim"), match.now)
+    share.teased = {level: 2}
+    match.throw("S9 D5")
+    assert match.game.over and awards(match) == []
+    # After one, it is the second, and the next one that teases waits.
+    match.game.new_match()
+    match.throw(*LOST[:3])
+    share.teased = {level: 1}
+    match.throw("S9 D5")
+    assert len(awards(match)) == 1 and share.teased[level] == 2
+
+
 def test_a_game_that_only_knows_its_winner_has_no_last_one():
     match = Match("killer", players=3)
     assert match.game.mode.order() == []

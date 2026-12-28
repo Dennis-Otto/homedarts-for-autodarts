@@ -41,7 +41,7 @@ from .sayings import CALLS, CHEEK, CLOSE, OFF, Scene, Settings
 from .scoring import BULL_25_50, score
 from .sports import level_of
 from .training import hit_key
-from .tricks import ASIDE, COBWEBS, ENOUGH, LAST_PLACE, PARTY, Seen
+from .tricks import ASIDE, COBWEBS, LAST_PLACE, Seen
 
 if TYPE_CHECKING:
     from .practice import PracticeGame
@@ -847,19 +847,24 @@ class Teller(Moments):
     @only_talks(list)
     def _last_place(self, facts: list[Fact], ended: Ended) -> list[Fact]:
         """The award for the last one of a match that is won, from three players on: not
-        where two share that place, and neither for the bot nor for whoever is spared."""
+        where two share that place, and neither for the bot nor for whoever is spared or was
+        teased twice just before."""
         match, order = self._match, self._match.mode.order()
         won = next((fact for fact in facts if fact.kind == "match_won"), None)
         if won is None or match._teamed() or len(order) < PODIUM:
             return []
         last = [seat for seat, one in enumerate(order) if one == min(order)]
         seat = match.seated(last[0])
-        if len(last) > 1 or seat.bot or match.sayings.settings.spares(seat.name):
+        share, together = match.evening.of(seat), match.evening.together
+        level = match.tricks.level_of(LAST_PLACE, together)
+        if (
+            len(last) > 1
+            or seat.bot
+            or match.sayings.settings.spares(seat.name)
+            or match.tricks.tired(share, level)
+        ):
             return []
-        evening = match.evening
-        told = match.tricks.aside(
-            LAST_PLACE, ended.visit, evening.of(seat), evening.together, len(order)
-        )
+        told = match.tricks.aside(LAST_PLACE, ended.visit, share, together, len(order))
         return [Fact("trick", {"seat": last[0] + 1, **told})]
 
     def _rest(self, now: datetime) -> None:
@@ -1478,7 +1483,7 @@ class Teller(Moments):
             match.stakes() is not None
             or match.sayings.settings.spares(seat.name)
             or share.pace.get("rest")
-            or share.teased.get(PARTY, 0) >= ENOUGH
+            or match.tricks.tired(share, match.tricks.level_of(COBWEBS, together))
             or share.came.get(COBWEBS, 0) >= WEBS_OF_AN_EVENING
         ):
             return False

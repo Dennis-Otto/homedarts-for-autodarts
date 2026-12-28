@@ -1013,6 +1013,11 @@ class Tricks:
         level = PARTY if name in seen.together.came else NORMAL
         return self._told(seen, name, level, rolls)
 
+    @staticmethod
+    def level_of(name: str, together: Share) -> str:
+        """From which level on somebody sees such a one: cobwebs only at a party."""
+        return PARTY if name == COBWEBS or name in together.came else NORMAL
+
     @only_talks(nothing)
     def aside(
         self, name: str, visit: int, own: Share, together: Share, value: int | None
@@ -1020,7 +1025,7 @@ class Tricks:
         """A trick that is none of a visit, for whoever takes long or has lost a match, as
         its fact tells it. The evening knows of it at once."""
         trick, rolls = TRICKS[name], self.rolls(visit)
-        level = PARTY if name == COBWEBS or name in together.came else NORMAL
+        level = self.level_of(name, together)
         told = {
             "trick": name,
             "mood": trick.mood,
@@ -1081,13 +1086,19 @@ class Tricks:
                 return self._told(seen, one, NORMAL, rolls)
         return self._told(seen, name, PARTY, rolls)
 
-    @staticmethod
-    def _enough(seen: Seen, name: str) -> bool:
+    @classmethod
+    def _enough(cls, seen: Seen, name: str) -> bool:
         """Whether a trick would tease somebody once too often in a row, as anybody counts
         it who would see it: a first time, whoever wants Normal as well."""
-        levels = (PARTY,) if name in seen.together.came else (NORMAL, PARTY)
-        row = max(seen.evening.teased.get(level, 0) for level in levels)
-        return TRICKS[name].mood == FAIL and row >= ENOUGH
+        level = PARTY if name in seen.together.came else NORMAL
+        return TRICKS[name].mood == FAIL and cls.tired(seen.evening, level)
+
+    @staticmethod
+    def tired(evening: Share, level: str) -> bool:
+        """Whether a player was teased so often in a row that nothing more teases them, for
+        anybody who would see a trick of this level."""
+        sees = LEVELS[LEVELS.index(level) :]
+        return max(evening.teased.get(each, 0) for each in sees) >= ENOUGH
 
     def _in_order(
         self, seen: Seen, names: list[str], chance: random.Random
