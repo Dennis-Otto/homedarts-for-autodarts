@@ -12,12 +12,14 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from itertools import combinations
 from pathlib import Path
 from typing import Any
+
+from homeassistant.util import dt as dt_util
 
 from .referee import DOUBLE, Person, Table, Turn
 
@@ -42,8 +44,9 @@ UNCHECKED = (
     "one_dart",
 )
 # These come at their own time: tests/test_random_ceremonies.py has the ceremony and
-# the break of a tournament. Whoever walks on, see WALKS.
-SHOWS = ("host_break", "host_ceremony", "host_walkon")
+# the break of a tournament. Whoever walks on, see WALKS, and whoever is congratulated, see
+# congratulated.
+SHOWS = ("host_break", "host_ceremony", "host_walkon", "host_birthday_bye")
 
 
 @dataclass
@@ -71,6 +74,8 @@ class Case:
     called: tuple[str, ...] = ()
     # Until when somebody had him forget the evenings before.
     forgotten: datetime | None = None
+    # The birthdays of the players, MM-DD, by their names.
+    born: Mapping[str, str] = field(default_factory=dict)
     # Of a tournament: who is on its podium, and whether its final comes next.
     podium: tuple[str, ...] = ()
     final: bool = False
@@ -122,7 +127,8 @@ class Case:
 
 
 def comes(turn: Turn, moment: str) -> bool:
-    if turn.won:
+    if turn.sums and turn.lacked == turn.counted:
+        # A dart has won the leg. The takeout alone makes no other visit of it.
         return False
     if moment == "twenty_six":
         return breakfast(turn)
@@ -412,6 +418,7 @@ HOST: dict[str, Callable[[Case], bool]] = {
     "two": lambda case: case.two,
     "teams": lambda case: case.table.teams,
     "each": lambda case: len(case.people) > 2 and not case.table.teams,
+    "birthday": lambda case: all(celebrates(case, who) for who in case.called),
     "bot": lambda case: len(case.table.seats) == 2 and len(case.people) == 1,
     "evening": evening,
     "room": lambda case: case.told["places"]["room"] == case.room,
@@ -611,9 +618,11 @@ def lost(case: Case) -> bool:
 MOMENTS: dict[str, Callable[[Case], bool]] = {
     "miss": lambda case: case.turn.beds == ["MISS"] * 3,
     "low": lambda case: case.turn.points <= 15,
-    # Outside X01, only the takeout decides a leg: until then, it is a visit as any other.
+    # Outside X01 and in the last round of X01, only the takeout decides: until then, it
+    # is a visit as any other.
     "twenty_six": lambda case: (
-        breakfast(case.turn) and not (case.turn.x01 and case.turn.won)
+        breakfast(case.turn)
+        and not (case.turn.x01 and case.turn.won and not case.turn.by_rounds)
     ),
     "good": lambda case: case.turn.points > usual(case),
     "great": lambda case: case.turn.points >= 140,
@@ -655,6 +664,11 @@ MOMENTS: dict[str, Callable[[Case], bool]] = {
         and not any(one.match == case.turn.match for one in case.diary.turns)
     ),
     "first": lambda case: not case.diary.turns,
+    "birthday": lambda case: (
+        celebrates(case, case.turn.who)
+        # In a game that isn't played for points, it is worth a lot in another way.
+        and (case.turn.points > usual(case) or not case.turn.x01)
+    ),
     "late": lambda case: case.now.hour >= 23 or case.now.hour < 5,
     "comfort": lambda case: True,
     "recover": lambda case: True,
@@ -754,9 +768,6 @@ def times(case: Case, value: str) -> bool:
 def laughs_about(case: Case, what: str, own: bool) -> bool:
     """It happened again and again tonight."""
     turn = case.turn
-    if turn is not None and turn.by_rounds:
-        # The visit that ends the last round is a joke all the same, whoever wins then.
-        turn = replace(turn, winner=None)
     now = turn is not None and comes(turn, what)
     if own and case.count(what, case.who(case.seat)) + now < 3:
         return False
@@ -830,14 +841,18 @@ def earned(case: Case, prize: str) -> bool:
 def far_back(diary: Any, turn: Turn) -> bool:
     """Whether somebody was a hundred points behind in a leg, and in front with this
     visit."""
+    # Later in the leg, somebody can have gone home.
+    until = next(at for at, one in enumerate(diary.turns) if one is turn)
     leg = [
         one
-        for one in diary.turns
+        for one in diary.turns[: until + 1]
         if (one.match, one.leg, one.who) == (turn.match, turn.leg, turn.who)
     ]
-    others = [at for at in range(len(turn.left)) if at not in turn.side]
     return ahead(turn, [*turn.side]) > 0 and any(
-        one.start[one.seat] - min(one.start[at] for at in others) >= 100 for one in leg
+        one.start[one.seat]
+        - min(start for at, start in enumerate(one.start) if at not in one.side)
+        >= 100
+        for one in leg
     )
 
 
@@ -877,6 +892,20 @@ WALKS: dict[str, Callable[[Case, str], bool]] = {
 }
 
 
+def celebrates(case: Case, who: str) -> bool:
+    """Whether somebody has a birthday, on the day on which the evening began or today."""
+    days = [case.now, *([case.diary.began] if case.diary.began else [])]
+    return case.born.get(who) in [f"{dt_util.as_local(day):%m-%d}" for day in days]
+
+
+def congratulated(case: Case) -> list[str]:
+    """Whoever is congratulated before a match without a birthday. Somebody who has lost the
+    name since then can be anybody."""
+    seats = [case.table.seats[wish["seat"] - 1] for wish in case.told.get("wishes", ())]
+    who = [case.table._key(seat) for seat in seats if seat.name or seat.bot]
+    return [f"no birthday of {one}" for one in who if not celebrates(case, one)]
+
+
 def enters(case: Case) -> list[str]:
     """What of those who walk on isn't true."""
     found = []
@@ -905,7 +934,7 @@ def wrong_of_before(case: Case, words: Iterable[str] = EARLIER) -> list[str]:
 
 def wrong(case: Case) -> list[str]:
     """What of a saying isn't true, by its line."""
-    found = enters(case)
+    found = enters(case) + congratulated(case)
     if case.moment in MOMENTS and not MOMENTS[case.moment](case):
         found.append(f"the moment {case.moment}")
     states = HOST if case.moment.startswith("host_") else STATES

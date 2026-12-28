@@ -392,6 +392,7 @@ function connection(response) {
   const callWS = (message) => {
     // No voice has a name that somebody has spoken, see own-name.test.mjs.
     if (message.type === "homedarts/voice_packs") return Promise.resolve({ packs: [] });
+    if (message.type === "homedarts/voice_names") return Promise.resolve({ away: [] });
     requests.push(message);
     if (message.type === "auth/sign_path") return Promise.resolve({ path: `${message.path}?authSig=signed` });
     return Promise.resolve({ context: {}, response });
@@ -630,7 +631,7 @@ test("the menu of a profile opens with a click or the arrows and goes with Escap
   assert.deepEqual(
     items(card).map((item) => [item.textContent, item.tabIndex]),
     [
-      ["Nickname", -1],
+      ["Nickname and birthday", -1],
       ["Rename", -1],
       ["Merge into …", -1],
       ["Delete", -1],

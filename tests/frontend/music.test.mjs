@@ -54,6 +54,19 @@ test("a great visit brings more of the band for a while, a bust takes some, and 
   assert.equal(course.level(81_000), "calm");
 });
 
+test("a fever of the evening has everybody play, for as long as there is a game", () => {
+  const course = thrown({ progress: 0 });
+  course.fever = 10_000;
+  assert.deepEqual([course.level(0), course.level(9999), course.level(10_000)], ["full", "full", "calm"]);
+  // Before the dart that can win the match there is the heart all the same.
+  course.follow({ current: says({ stakes: "match" }) }, 0);
+  assert.equal(course.level(1000), "heart");
+  // And between two matches it is as between any two.
+  const over = new Course();
+  over.fever = 60_000;
+  assert.equal(over.parties(0), false);
+});
+
 test("the end of the leg that decides a match is dark, and before its last dart there is only a heart", () => {
   const course = thrown();
   const level = (more, asked) => {
@@ -661,6 +674,26 @@ test("where the winning dart is taken back, the band has nothing to play for, an
   news({ ...match, darts: 0 });
   await pass(2.5);
   assert.deepEqual([hear(), played.at(-2).until], [[["heart", 6.05]], 6.45]);
+});
+
+test("the fever begins with a silence and all of the band, once", async (t) => {
+  const { conductor, hear, news, pass, sit, starts } = page(t, { pieces: [piece({ calm: ["calm"], full: ["full"], fill: ["drums"] })] });
+  await starts();
+  hear();
+  sit("card", "board", { fever: Date.now() + 60_000 });
+  await pass(5);
+  const heard = hear().map(([name]) => name);
+  assert.deepEqual([heard.at(-1), heard.includes("calm")], ["full", false]);
+  assert.equal(conductor.lead.course.fever, 60_300);
+  // The card tells it with every update, and nothing begins anew.
+  sit("card", "board", { fever: 60_300 });
+  await pass(1);
+  assert.deepEqual(hear(), []);
+  // One that was none is over at once.
+  sit("card", "board", { fever: 0 });
+  news({ darts: 2 });
+  await pass(34);
+  assert.deepEqual(hear().map(([name]) => name).at(-1), "calm");
 });
 
 test("before a match dart there is nothing but the heart, whatever was to come and whoever asks", async (t) => {
@@ -1299,6 +1332,8 @@ test("a level that a skin asks for is played at once, and a skin that asks for n
 
 test("the beat is on the clock of the pictures", async (t) => {
   const { conductor, context, pass, starts } = page(t);
+  // It stands still while the test looks, also on a busy computer.
+  t.mock.method(performance, "now", () => Date.now());
   assert.equal(conductor.beat, null);
   await starts();
   await pass(1.2);

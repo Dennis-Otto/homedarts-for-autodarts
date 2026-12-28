@@ -11,6 +11,7 @@ import { withFocus } from "./page.js";
 import { balancedCss, BASE_CSS, cueHtml, DIALOG_CSS, SUMMARY_CSS } from "./styles.js";
 import { spreadHtml } from "./training.js";
 import { askDarts, DART_CSS, keepDart, openDresser } from "./dresser.js";
+import { askBirthday } from "./birthday-field.js";
 import { askNicknames, NICK_CSS, openNickname } from "./nicknames.js";
 import {
   badgesHtml,
@@ -409,7 +410,8 @@ export function playersCard(CardBase) {
       const nick = await ask({}).catch(() => null);
       this._focusLater = name;
       const closed = () => this._focusMenuButton();
-      if (nick) openNickname(this, { shown: name, nick, change: (wanted) => ask({ seat: 1, ...wanted }), closed });
+      const birthday = (wanted) => askBirthday(this, { players: [name], seat: 1 }, wanted);
+      if (nick) openNickname(this, { shown: name, nick, change: (wanted) => ask({ seat: 1, ...wanted }), birthday, closed });
       else closed();
     }
 
@@ -426,7 +428,7 @@ export function playersCard(CardBase) {
       const others = playersView(this._state("profiles"), null)
         .players.map((player) => player.name)
         .filter((other) => nameKey(other) !== nameKey(name));
-      const stays = '<p class="manage-own" role="status" hidden></p>';
+      const stays = '<p class="manage-own" role="status" hidden></p><p class="manage-away" role="status" hidden></p>';
       const body = {
         rename:
           `<label class="manage-field">${text("rename_label")}<input class="manage-input" type="text"` +
@@ -447,6 +449,7 @@ export function playersCard(CardBase) {
       confirm.disabled = confirm.hidden = false;
       dialog.querySelector(".manage-cancel").textContent = this._t("manage_cancel");
       asked.packs = this._voicePacks();
+      asked.away = this._boardsAway();
       this._tellWhatStays(asked);
       dialog.querySelector(".manage-error").hidden = true;
       dialog.showModal();
@@ -463,14 +466,28 @@ export function playersCard(CardBase) {
       }
     }
 
-    // The recording of a real voice doesn't go with the player, and whoever deletes one, or makes
-    // two of them one, has read that before.
+    // The boards that aren't loaded, by name: they keep the birthday of the player, and bring it back with them.
+    async _boardsAway() {
+      try {
+        return (await this._hass.callWS({ type: "homedarts/voice_names" })).away ?? [];
+      } catch {
+        return [];
+      }
+    }
+
+    // The recording of a real voice doesn't go with the player, nor a birthday that a board has which isn't loaded, and
+    // whoever deletes one, or makes two of them one, has read that before.
     async _tellWhatStays(asked) {
       const { action, name } = asked;
       const confirm = this._el.dialog.querySelector(".manage-confirm");
       confirm.disabled = action !== "rename";
-      const voices = voicesWithName(await asked.packs, name);
-      if (this._managing !== asked) return;
+      const away = this._el.dialog.querySelector(".manage-away");
+      const [packs, boards] = await Promise.all([asked.packs, asked.away]);
+      // The dialog asks something else by now, or tells how a quick rename went.
+      if (this._managing !== asked || !away.isConnected) return;
+      away.textContent = boards.length ? fill(this._t("birthday_away"), { name, boards: boards.join(", ") }) : "";
+      away.hidden = !boards.length;
+      const voices = voicesWithName(packs, name);
       asked.stays = voices.length ? fill(this._t("own_name_stays"), { name, voices: voices.join(", ") }) : "";
       if (action === "rename") {
         this._renameHint();

@@ -47,6 +47,7 @@ from .test_elevenlabs import (
 from .test_pack_recording import few  # noqa: F401
 from .test_second_voice import talks  # noqa: F401
 from .test_voice_budget import engines_recipe
+from .test_voice_names import keep
 from .test_voice_recorder import (
     ask,
     board,  # noqa: F401
@@ -391,6 +392,66 @@ async def test_another_yes_lets_a_pack_go_on_by_itself(
     await pack_recording.async_agree(hass, "Nobody")
 
 
+async def tapped(hass, socket, which: str) -> str:
+    """How a tap on the dialogues or on the names of the bot ends."""
+    one = await pack_of(socket)
+    shown = one[which]["characters"]
+    what = {"second": {"second": shown}, "bots": {"bots": True, "characters": shown}}
+    return (await paid(hass, socket, pack=PACK, **what[which]))[1]["state"]
+
+
+async def by_itself(hass, client) -> list[str]:  # noqa: F811
+    """What the voice says without a tap."""
+    said = len(client.asked)
+    voice_recorder.keep_up(hass)
+    await spoken(hass)
+    return client.texts[said:]
+
+
+@pytest.mark.parametrize("which", ["second", "bots"])
+async def test_a_tap_at_the_new_price_lifts_the_pause_at_its_end(
+    hass,
+    socket,
+    client,  # noqa: F811
+    which,
+):
+    """The price has risen in the middle of the dialogues or of the names of the bot. Once
+    somebody has paid it for them, the calls of a later release come by themselves again."""
+    shown = await new_one(socket)
+    grows = allows(90_000, grows=True)
+    await paid(hass, socket, voice=VOICE, budget=grows, characters=shown)
+    costs(client, 2)
+    assert await tapped(hass, socket, which) == "paused"
+    assert (await pack_of(socket))["budget"]["dearer"] is True
+    assert await tapped(hass, socket, which) == "done"
+    assert (await pack_of(socket))["budget"]["dearer"] is False
+    forget_180(hass)
+    assert len(await by_itself(hass, client)) == 1
+    assert (await pack_of(socket))["missing"] == 0
+
+
+@pytest.mark.parametrize("which", ["second", "bots"])
+async def test_the_calls_that_a_rising_price_has_held_back_wait_for_their_own_tap(
+    hass,
+    socket,
+    client,  # noqa: F811
+    which,
+):
+    shown = await new_one(socket)
+    costs(client, 2)
+    grows = allows(90_000, grows=True)
+    _, end = await paid(hass, socket, voice=VOICE, budget=grows, characters=shown)
+    assert end["state"] == "paused"
+    assert await tapped(hass, socket, which) == "done"
+    one = await pack_of(socket)
+    assert one["missing"] > 0 and one["budget"]["dearer"] is True
+    assert await by_itself(hass, client) == []
+    left = one["budget"]["missing"]
+    cost, end = await paid(hass, socket, pack=PACK, characters=left)
+    assert (cost, end["state"]) == (left, "done")
+    assert (await pack_of(socket))["budget"]["dearer"] is False
+
+
 @pytest.mark.parametrize(
     "error",
     [
@@ -536,6 +597,37 @@ async def test_a_guest_who_comes_back_waits_with_another_model_for_a_tap(
     assert (cost, end["state"]) == (left, "done")
     assert all("Zoe" in text for text in client.texts)
     assert (await pack_of(socket))["missing"] == 0
+
+
+async def test_a_corrected_name_comes_by_itself_also_after_another_model(
+    hass,
+    socket,
+    board,  # noqa: F811
+    client,  # noqa: F811
+):
+    """A guest who is back is heard in the model of before until somebody taps. Whoever
+    corrects how the name is said wants it now, as with a name of this model."""
+    await keep(hass, socket, "Zoe", "Toni")
+    turbo = {**VOICE, "model": "eleven_v4_turbo"}
+    budget = allows(90_000)
+    await record(hass, socket, voice=turbo, budget=budget)
+    everybody = voice_recorder.everybody_here
+    with patch.object(
+        voice_recorder,
+        "everybody_here",
+        lambda hass: [n for n in everybody(hass) if n not in {"Zoe", "Toni"}],
+    ):
+        await record(hass, socket, voice=VOICE, budget=budget)
+    said = len(client.asked)
+    await keep(hass, socket, {"name": "Zoe", "spoken": "Zoh-eh"}, "Toni")
+    texts = client.texts[said:]
+    assert texts and all("Zoh-eh" in text for text in texts), texts
+    assert await by_itself(hass, client) == []
+    # Toni still waits, with each tone of the name.
+    left = (await pack_of(socket))["budget"]["missing"]
+    cost, _ = await paid(hass, socket, pack=PACK, characters=left)
+    assert cost == left > 0
+    assert all("Toni" in text for text in client.texts[said + len(texts) :])
 
 
 async def test_another_model_leaves_the_names_of_the_bot_as_they_are(

@@ -58,9 +58,10 @@ export class Desk {
     this.load = load;
     this.music = music;
     this.out = null;
-    // What sounds now or in a moment, the bed among it, and what ends the bed in the end.
+    // What sounds now or in a moment, the bed among it with its file, and what ends the bed in the end.
     this.sounding = new Set();
     this.lies = null;
+    this.file = null;
     this.lying = null;
     this.rests = null;
     // The music of somebody else on the page.
@@ -82,6 +83,11 @@ export class Desk {
   // Whether the caller speaks.
   get speaks() {
     return this.until === Infinity;
+  }
+
+  // Whether a band plays for somebody, rather than under something as a bed does.
+  get plays() {
+    return [...this.sounding].some(({ music, source }) => music && !source.loop);
   }
 
   // How much is left behind him of what sounds now.
@@ -222,6 +228,7 @@ export class Desk {
     clearTimeout(this.rests);
     this.rests = setTimeout(() => this.lies?.stop?.(GOES), sound.lasts ?? LASTS);
     const lies = (this.lies = {});
+    this.file = sound.file;
     const plays = await this.begin(sound, volume);
     if (this.lies === lies) this.lies = plays;
     else plays?.stop(SNAP);

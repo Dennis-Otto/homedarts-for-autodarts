@@ -303,5 +303,10 @@
     "mood": "funny",
     "rarity": 3,
     "secret": true
+  },
+  "gold_rush": {
+    "mood": "funny",
+    "rarity": 1,
+    "secret": false
   }
 }

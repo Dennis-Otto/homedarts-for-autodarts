@@ -226,6 +226,17 @@ def test_what_a_prize_is_given_for_is_counted_dart_by_dart():
     assert bot.bot and (bot.did["visit"], bot.did["wall"]) == (120, 1)
 
 
+@pytest.mark.parametrize(
+    ("game", "highest"), [("count_up", 180), ("gotcha", 180), ("baseball", 0)]
+)
+def test_the_highest_visit_is_one_of_every_game_that_adds_up_the_points(game, highest):
+    """Nobody went higher today, so 180 in Count-Up is more than 140 in X01."""
+    party = Evening(game)
+    party.throw("T20 T20 T20")
+    [share] = party.game.evening.shares.values()
+    assert share.did["visit"] == highest
+
+
 def test_a_joke_is_never_on_the_same_one_twice():
     party = evening(1, 2, 1)
     night = party.game.evening
@@ -831,6 +842,28 @@ def test_a_restart_does_not_take_the_ceremony_of_a_tournament_away(count, gives_
         for made in off_and_on(told_, back):
             assert ceremonies(made, back) == []
     assert ceremonies(again[at - 1], back) == []
+
+
+def test_the_break_of_a_tournament_comes_once_whenever_home_assistant_restarts():
+    made, soon = tournament(pause=120), NOW + timedelta(seconds=5)
+    wins(made, NOW)
+    # He had not come to it yet, also when it starts twice in a row.
+    [again] = off_and_on(off_and_on([made], soon), soon)
+    [(starts, _)] = speaks(again, soon)
+    assert starts["moment"] == host.PAUSE
+    # And then he has said it.
+    [later] = off_and_on([again], soon + host.SOON)
+    assert speaks(later, soon + host.SOON) == []
+
+
+def test_nobody_is_asked_for_another_match_twice_after_a_restart():
+    made, later = long_evening(), NOW + timedelta(seconds=30)
+    assert made.break_silence(made.silence(NOW))
+    assert made.practice.facts.told[-1]["moment"] == host.NEXT
+    [again] = off_and_on([made], later)
+    said = moments(speaks(again, later))
+    assert [moment for moment, _ in said] == [host.CEREMONY, host.BYE]
+    assert said[0][1] == host.END.total_seconds() - 30
 
 
 def test_after_a_restart_nobody_hears_an_old_ceremony():

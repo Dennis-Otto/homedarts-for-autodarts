@@ -119,6 +119,17 @@ export const HUSH = 900;
 // And until the next name where it comes with nothing but the hit.
 const RINGS = 1500;
 
+// The song of the band for whoever has their birthday, see tools/sounds/birthday.mjs: when everybody cheers at the end of
+// it, and how long all of it takes, in milliseconds. host.py waits as long.
+export const SONG = { file: "desk-birthday.mp3", cheers: 7900, lasts: 10_000 };
+
+// It comes after so many parts of the voice, and the crowd with it.
+export function birthdaySheet(after, crowd) {
+  const { file, cheers, lasts } = SONG;
+  const cheer = { file: BIG_CHEER, after, at: cheers, lasts: lasts - cheers };
+  return [{ file, after, behind: BAND_BEHIND }, ...(crowd ? [cheer] : [])];
+}
+
 // The cue sheet of somebody who walks on. `parts` are the line, where there is one, and the name. `brief` is the
 // name with the hit alone, while another board of the tournament has the march. A speaker gets all of it as one
 // sound from `afar`: without the march, nobody waits for the first word, and what comes after the name has the

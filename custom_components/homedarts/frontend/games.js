@@ -4,6 +4,7 @@
  */
 
 import { finite, keyScore, LOBBY_LIMITS, named, usable } from "./entities.js";
+import { sign } from "./signs.js";
 import { escapeHtml, fill } from "./texts.js";
 import { hitBeds } from "./training.js";
 
@@ -111,6 +112,7 @@ export function practiceView(state) {
       player: score.player,
       name: named(score.name),
       nickname: named(score.nickname),
+      celebrates: score.celebrates === true,
       remaining: score.remaining,
       start: finite(score.start),
       opened: score.opened !== false,
@@ -300,6 +302,7 @@ export function cricketView(state) {
       player: score.player,
       name: named(score.name),
       nickname: named(score.nickname),
+      celebrates: score.celebrates === true,
       marks: score.marks.map((mark) => (Number.isInteger(mark) ? Math.min(Math.max(mark, 0), 3) : 0)),
       points: finite(score.points) ?? 0,
       team: teamOf(score),
@@ -464,6 +467,7 @@ export function partyView(state) {
       name: named(score.name),
       ...botOf(score),
       nickname: named(score.nickname),
+      celebrates: score.celebrates === true,
       points: finite(score.points) ?? 0,
       legs: finite(score.legs) ?? 0,
       sets: finite(score.sets) ?? 0,
@@ -530,6 +534,9 @@ export function pickedNumber({ phase, visit, taken }) {
 export function bullOffView(state) {
   const bullOff = state?.attributes?.bull_off;
   if (!state || state.state === "unavailable" || !bullOff || typeof bullOff !== "object") return null;
+  // Home Assistant keeps the history of the bull-off, so the hat of a birthday is only at the scores.
+  const { scores } = state.attributes;
+  const hats = (Array.isArray(scores) ? scores : []).filter((score) => score?.celebrates === true).map(({ player }) => player);
   return {
     player: Number.isInteger(bullOff.player) ? bullOff.player : 1,
     name: named(bullOff.name),
@@ -546,6 +553,7 @@ export function bullOffView(state) {
         player: item.player,
         name: named(item.name),
         nickname: named(item.nickname),
+        celebrates: hats.includes(item.player),
         ...botOf(item),
         hit: named(item.hit),
         distance: finite(item.distance),
@@ -791,10 +799,13 @@ export function botTitle(t, name) {
 export const playerName = (ui, score, match) =>
   score.bot ? botTitle(ui.t, score.botName) : score.name || (match ? `${ui.t("score_player")} ${score.place ?? score.player}` : "");
 
+// The hat of whoever celebrates today stands before the name, where no narrow screen cuts it off.
+export const hatHtml = ({ t }) => `<span class="hat" role="img" style="margin-inline-end: .2em" aria-label="${escapeHtml(t("birthday_hat"))}">${sign("hat", true)}</span>`;
+
 // The name as HTML: where a narrow screen cuts it, "(Bot)" stays.
 export function nameHtml(ui, score, match) {
   const name = playerName(ui, score, match);
-  if (!score.bot || !score.botName) return escapeHtml(name);
+  if (!score.bot || !score.botName) return `${score.celebrates ? hatHtml(ui) : ""}${escapeHtml(name)}`;
   const cut = name.lastIndexOf(" (");
   return `<span class="bot-name"><span>${escapeHtml(name.slice(0, cut))}</span> <span>${escapeHtml(name.slice(cut + 1))}</span></span>`;
 }

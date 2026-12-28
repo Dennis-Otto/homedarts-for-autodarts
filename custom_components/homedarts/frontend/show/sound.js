@@ -56,17 +56,18 @@ export class Sounds {
   // sound of a film keeps up with its picture. `heard` tells whether it plays: false where the
   // browser can't read it, null where nobody wants it now. One with `loop` goes on until stop(): it
   // begins once something can sound, and again after somebody switched the sound off and on.
+  // Of its volume, a `share` is heard.
   // Where nobody sees the page, or `lost()` says that Home Assistant is out of reach, it rests too.
-  play(sound, { board, key, owner, loop = false, volume = 1, from = () => 0, lost = () => false }) {
+  play(sound, { board, key, owner, loop = false, volume = 1, share = 1, from = () => 0, lost = () => false }) {
     const rests = () => loop && (document.visibilityState === "hidden" || lost());
-    const played = { ended: false, source: null, gain: null, loop, loud: volume, rests };
+    const played = { ended: false, source: null, gain: null, loop, loud: volume * share, rests };
     played.begin = async () => {
       const heard = await this.begin(sound, played, { once: `${board} ${key}`, owner, from }).catch(() => false);
       if (!heard && !this.held.has(played)) played.ended = true;
       return heard;
     };
     played.stop = () => this.stop(played);
-    played.volume = (value, seconds = FADE_OUT) => this.fade(played, value, seconds);
+    played.volume = (value, seconds = FADE_OUT) => this.fade(played, value * share, seconds);
     played.heard = played.begin();
     return played;
   }

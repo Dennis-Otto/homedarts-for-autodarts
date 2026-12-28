@@ -47,6 +47,12 @@ test("every trick of the integration has a picture, and every picture a trick", 
   assert.equal(draw(told("ton", { mood: "of tomorrow" }), ""), draw(told("ton", { mood: "funny" }), ""));
 });
 
+test("the gold of a fever is found in three places", () => {
+  const places = [0, 0.4, 0.999, undefined].map((dice) => draw(told("gold_rush", { dice }), ""));
+  assert.deepEqual([new Set(places).size, places[3] === places[0]], [3, true]);
+  for (const html of places) assert.doesNotMatch(html, /undefined|NaN/);
+});
+
 test("a picture says what the trick is about, and does without it", () => {
   for (const [trick, value] of Object.entries(VALUES)) assert.match(drawn(told(trick)).textContent, new RegExp(value), trick);
   for (const trick of Object.keys(PICTURES)) assert.doesNotMatch(draw(told(trick, { value: null }), ""), /undefined|null/, trick);

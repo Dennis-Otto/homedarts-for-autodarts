@@ -210,8 +210,9 @@ class Seen:
     # The bot threw it.
     bot: bool = False
     effects: tuple[Fact, ...] = ()
-    # The visit won the leg.
+    # The visit won the leg, and has a dart in the fever of the party, see fever.py.
     won: bool = False
+    fever: bool = False
     # The points on the board are what the players play for, as in X01.
     sums: bool = False
     # X01: what was left before the visit and is now, and whether a double ends it.
@@ -706,9 +707,13 @@ TRICKS: dict[str, Trick] = {
         secret=True,
     ),
     "night_owl": Trick(3, FUNNY, lambda v: v.past_midnight, secret=True),
+    # No visit is one: it comes in the fever alone, see Tricks.of.
+    "gold_rush": Trick(1, FUNNY, lambda v: False),
 }
 
 
+# The one that a visit in the fever of a party brings where it has no other one to laugh at.
+GOLD_RUSH = "gold_rush"
 # The one that comes because it went wrong: neither a cheer nor teasing.
 COMFORT = "cheer_up"
 # These cheer about something else than what the darts of the visit brought.
@@ -788,7 +793,19 @@ class Tricks:
 
     @only_talks(nothing)
     def of(self, seen: Seen) -> dict[str, Any] | None:
-        """The trick that a visit brings, as its fact tells it, or None."""
+        """The trick that a visit brings, as its fact tells it, or None. In the fever of a
+        party, one that brings something always has one: where a party would see none, or
+        one that teases, it is the gold rush."""
+        trick = self._of(seen)
+        if not seen.fever:
+            return trick
+        poor = trick is None or (trick["level"], trick["mood"]) == (PARTY, FAIL)
+        if poor and not (seen.great or seen.bot or seen.wrong):
+            trick = self._told(seen, GOLD_RUSH, PARTY, self.rolls(seen.visit))
+        return trick and {**trick, "fever": True}
+
+    def _of(self, seen: Seen) -> dict[str, Any] | None:
+        """The trick of a visit without a fever."""
         rolls = self.rolls(seen.visit)
         fits = found(seen)
         if not fits:

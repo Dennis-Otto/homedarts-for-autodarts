@@ -14,10 +14,10 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.homedarts import engines, speaker_sounds
 from custom_components.homedarts.const import DOMAIN
+from custom_components.homedarts.ffmpeg import SoundError
 from custom_components.homedarts.mixing import RATE, milliseconds
 from custom_components.homedarts.pack_files import Voice
 from custom_components.homedarts.speaker_sounds import (
-    SoundError,
     UnknownSound,
     sounds_of,
 )
@@ -183,6 +183,16 @@ async def test_a_sound_that_takes_too_long_is_none(hass, media, tmp_path):
         patch.object(speaker_sounds, "_PATIENCE", 0.05),
         pytest.raises(SoundError, match="took too long"),
     ):
+        await sounds_of(hass).async_file(f"{PACK}/180.wav")
+
+
+async def test_half_a_sound_is_none(hass, media, tmp_path):
+    """What FFmpeg has written before it broke off isn't played as if it were all of it."""
+    program = tmp_path / "broken"
+    program.write_text("#!/bin/sh\nprintf half; echo Broken pipe >&2; exit 1\n")
+    program.chmod(0o755)
+    hass.data["ffmpeg"] = SimpleNamespace(binary=str(program))
+    with pytest.raises(SoundError, match="No sound: Broken pipe"):
         await sounds_of(hass).async_file(f"{PACK}/180.wav")
 
 

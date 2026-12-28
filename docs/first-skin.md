@@ -78,6 +78,7 @@ At your own board, you see your own games. **Select *Check my skin***, further d
 
 5. **Load the page of your scoreboard again,** and choose your skin under **Look**:
 
+    - On the scoreboard itself, open **Menu → [Sound & show](scoreboard.md#sound-and-show) → Look** and choose *Neon*. **Try for 10 seconds** shows it before you decide.
     - In the [automatic dashboard](cards.md#automatic-dashboard), select the pencil at the top right, on a phone the menu (⋮) → **Edit dashboard**. Open *Scoreboard view*, choose *Neon* under *Look*, and select **Save**.
     - In a dashboard of your own, *Look* is in the editor of the scoreboard card.
 

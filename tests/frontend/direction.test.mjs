@@ -283,6 +283,178 @@ test("music that is still on its way when the leg goes on without it is not hear
   assert.equal(desk.lies, null);
 });
 
+test("the fever of a party has the march for its minute, but for the moments in which somebody can win", async (t) => {
+  const { shows, pass } = await scoreboard(t, { tricks: "party" });
+  const at = (seconds) => new Date(Date.now() + seconds * 1000).toISOString();
+  const evening = (fever) => ({ evening: { began: at(-60), last: at(0), meter: fever ? 0 : 1, fever, finale: null } });
+  await shows(game({ left: 501, visit_id: 2, ...evening(null) }));
+  assert.deepEqual(only(), []);
+  const hot = evening({ began: at(0), until: at(60) });
+  await shows(game({ left: 501, visit_id: 3, visit: ["T20"], ...hot }));
+  assert.deepEqual(only(), ["desk-march.mp3 at 0"]);
+  await shows(game({ left: 501, visit_id: 3, visit: ["T20", "S5"], ...hot }));
+  assert.deepEqual(only(), [], "it goes round and round");
+  await shows(game({ left: 40, stakes: "leg", visit_id: 4, ...hot }));
+  assert.deepEqual(only(), ["stop desk-march.mp3 in 1000"]);
+  await shows(game({ left: 40, visit_id: 5, player: 2, ...hot }));
+  assert.deepEqual(only(), ["desk-march.mp3 at 0"]);
+  await pass(60_100);
+  assert.deepEqual(only().filter((what) => what.includes("march")), ["stop desk-march.mp3 in 1000"]);
+});
+
+test("the march makes room for whoever throws for the leg, and for the ticking of the leg", async (t) => {
+  const { shows, pass } = await scoreboard(t, { tricks: "party" });
+  const at = (seconds) => new Date(Date.now() + seconds * 1000).toISOString();
+  const hot = { evening: { began: at(-60), last: at(0), meter: 0, fever: { began: at(0), until: at(60) }, finale: null } };
+  await shows(game({ left: 501, visit_id: 2, ...hot }));
+  assert.deepEqual(only(), ["desk-march.mp3 at 0"]);
+  // The end is near, and the fever goes on.
+  await shows(game({ ...NEAR, visit_id: 3, ...hot }));
+  assert.deepEqual(only(), []);
+  await shows(game({ ...NEAR, stakes: "leg", left: 40, visit_id: 4, ...hot }));
+  assert.deepEqual(only(), ["stop desk-march.mp3 in 1000", "desk-tight.mp3 at 0"]);
+  // Once in a leg: the march has the rest of the minute.
+  await shows(game({ ...NEAR, visit_id: 5, player: 2, ...hot }));
+  await pass(1000);
+  const heardOf = only();
+  assert.ok(!heardOf.some((what) => what.includes("tight.mp3 at")), `${heardOf}`);
+});
+
+test("a march that lies while somebody comes to throw for the leg in the middle of a visit goes as well", async (t) => {
+  const { shows } = await scoreboard(t, { tricks: "party" });
+  const at = (seconds) => new Date(Date.now() + seconds * 1000).toISOString();
+  const hot = { evening: { began: at(-60), last: at(0), meter: 0, fever: { began: at(0), until: at(60) }, finale: null } };
+  await shows(game({ left: 100, visit_id: 2, ...NEAR, tension: 1, progress: 0.5, ...hot }));
+  assert.deepEqual(only(), ["desk-march.mp3 at 0"]);
+  await shows(game({ ...NEAR, stakes: "leg", left: 40, visit: ["T20"], visit_id: 2, ...hot }));
+  assert.deepEqual(only(), ["stop desk-march.mp3 in 1000"]);
+  // Nor does it come again while somebody throws.
+  await shows(game({ ...NEAR, left: 40, visit: ["T20", "S5"], visit_id: 2, ...hot }));
+  assert.deepEqual(only(), []);
+});
+
+// A second board of the page, whose states are given like those of the first.
+async function neighbour(t, card, config = {}) {
+  const { _hass: hass } = card;
+  const twice = (id) => `${id}_two`;
+  const renamed = (all, more) => Object.fromEntries(Object.entries(all).map(([id, one]) => [twice(id), { ...one, entity_id: twice(id), ...more }]));
+  const two = mount(
+    "homedarts-scoreboard-card",
+    {
+      ...hass,
+      devices: { ...hass.devices, two: { id: "two", name: "Second" } },
+      entities: { ...hass.entities, ...renamed(hass.entities, { device_id: "two" }) },
+      states: { ...hass.states, ...renamed(hass.states) },
+    },
+    { caller: true, tricks: "party", device_id: "two", ...config }
+  );
+  t.after(() => two.remove());
+  await settle();
+  const id = Object.keys(two._hass.states).find((name) => name.endsWith("_two") && name.includes("practice_remaining"));
+  return async (states) => {
+    const [state] = Object.values(states);
+    two.hass = { ...two._hass, states: { ...two._hass.states, [id]: { ...two._hass.states[id], ...state } } };
+    for (let turn = 0; turn < 12; turn += 1) await settle();
+  };
+}
+const fever = () => {
+  const at = (seconds) => new Date(Date.now() + seconds * 1000).toISOString();
+  return { evening: { began: at(-60), last: at(0), meter: 0, fever: { began: at(0), until: at(60) }, finale: null } };
+};
+
+test("a throw for the match at another board of the page ends the march of this one, and nobody counts over it", async (t) => {
+  const { card, shows, pass } = await scoreboard(t, { tricks: "party", call_sayings: true });
+  const there = await neighbour(t, card);
+  const hot = fever();
+  await shows(game({ left: 501, visit_id: 2, ...hot }));
+  await pass(10_000);
+  only();
+  await there(game({ left: 40, stakes: "leg", visit_id: 5 }));
+  assert.deepEqual(only().filter((what) => what.includes("march")), [], "a leg there is none of its business");
+  await there(game({ ...LAST, visit_id: 6 }));
+  assert.deepEqual(only().filter((what) => what.includes("march")), ["stop desk-march.mp3 in 30"]);
+  await shows(game({ left: 441, visit_id: 3, player: 2, ...hot }));
+  await pass(45_000);
+  assert.deepEqual(only().filter((what) => what.includes("march") || /^\d+$/.test(what)), []);
+  // They have thrown there.
+  await there(game({ left: 141, visit_id: 7, player: 2 }));
+  await shows(game({ left: 381, visit_id: 4, ...hot }));
+  assert.match(only().filter((what) => what.includes("march")).join(), /^desk-march\.mp3 at \d+$/);
+});
+
+test("a board that shows no moments has its silence before a match dart as well", async (t) => {
+  const { card, shows, pass } = await scoreboard(t, { tricks: "party", call_sayings: true });
+  const there = await neighbour(t, card, { caller: false, moments: "off" });
+  const hot = fever();
+  await shows(game({ left: 501, visit_id: 2, ...hot }));
+  await pass(10_000);
+  only();
+  await there(game({ ...LAST, visit_id: 6 }));
+  assert.deepEqual(only().filter((what) => what.includes("march")), ["stop desk-march.mp3 in 30"]);
+  await pass(45_000);
+  assert.deepEqual(only().filter((what) => /^\d+$/.test(what)), [], "nobody counts over it");
+});
+
+test("whoever left a leg at a finish minutes ago keeps no other board of the page quiet", async (t) => {
+  const { card, shows, pass } = await scoreboard(t, { tricks: "party", call_sayings: true });
+  const there = await neighbour(t, card, { caller: false });
+  await there(game({ ...LAST, visit_id: 6 }));
+  const { _showtime: time } = card;
+  assert.deepEqual([time.hushed, time.silent], [true, true]);
+  t.mock.timers.tick(179_990);
+  assert.deepEqual([time.hushed, time.silent], [true, true]);
+  t.mock.timers.tick(10);
+  assert.deepEqual([time.hushed, time.silent], [false, false]);
+  // What is no dart, such as a new average, is no news of it.
+  await there(game({ ...LAST, visit_id: 6, average: 60 }));
+  assert.equal(time.hushed, false);
+  only();
+  await shows(game({ left: 501, visit_id: 2, ...fever() }));
+  await pass(51_000);
+  const heardOf = only();
+  assert.ok(heardOf.some((what) => what.startsWith("desk-march")) && heardOf.includes("10"), `${heardOf}`);
+});
+
+test("two cards of one board change from the march to the ticking together", async (t) => {
+  const { card, shows, pass } = await scoreboard(t, { tricks: "party" });
+  const twin = mount("homedarts-scoreboard-card", card._hass, { caller: true, tricks: "party" });
+  t.after(() => twin.remove());
+  await pass(500);
+  only();
+  const hot = fever();
+  const both = async (states) => {
+    await shows(states);
+    await pass(10);
+    twin.hass = card._hass;
+    await pass(10);
+    return only().map((what) => what.replace(/ at \d+$/, ""));
+  };
+  assert.deepEqual(await both(game({ left: 501, visit_id: 2, ...hot })), ["desk-march.mp3"]);
+  assert.deepEqual(await both(game({ ...NEAR, stakes: "leg", left: 40, visit_id: 4, ...hot })), ["stop desk-march.mp3 in 1000", "desk-tight.mp3"]);
+});
+
+test("a march that comes too late for the fever is there with the next visit, and at night there is none", async (t) => {
+  const { card, shows, pass } = await scoreboard(t, { tricks: "party" });
+  const at = (seconds) => new Date(Date.now() + seconds * 1000).toISOString();
+  const evening = { began: at(-60), last: at(0), meter: 0, fever: { began: at(0), until: at(60) }, finale: null };
+  let comes;
+  const { fetch } = window;
+  window.fetch = async (url) => {
+    if (String(url).includes("march")) await new Promise((resolve) => (comes = resolve));
+    return fetch(url);
+  };
+  await shows(game({ left: 501, visit_id: 2, evening }));
+  await pass(700);
+  comes();
+  await pass(10);
+  assert.deepEqual(only().filter((what) => what.includes("march")), []);
+  await shows(game({ left: 501, visit_id: 3, evening }));
+  assert.match(only().join(), /^desk-march\.mp3 at \d+$/);
+  Object.defineProperty(card, "_night", { value: true });
+  await shows(game({ left: 501, visit_id: 4, evening }));
+  assert.deepEqual(only().filter((what) => what.includes("march")), ["stop desk-march.mp3 in 1000"]);
+});
+
 test("the music ends with the leg, with the game, with the card, and where nobody plays any more", async (t) => {
   const { card, shows, pass, says } = await scoreboard(t);
   await shows(game({ ...NEAR, visit_id: 2 }));

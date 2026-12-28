@@ -28,6 +28,7 @@ export const HOUSE_OPTIONS = {
   teasing: isSwitch,
   tension: isSwitch,
   moments_sound: isSwitch,
+  party_meter: isSwitch,
   call_darts: anyOf("off", "score", "bed"),
   moments: anyOf("full", "light", "off"),
   tricks: anyOf(...TRICK_LEVELS),

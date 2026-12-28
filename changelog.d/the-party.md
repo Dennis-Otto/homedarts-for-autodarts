@@ -1,0 +1,10 @@
+### Features
+
+- **A party meter that all of you fill together.** Choose *Party* in **Sound & show**, and a thin line above the scores fills with every visit: a good one brings more, and a surprise the most, at any level of skill. For a few seconds the line says what you got and why, such as *Party meter +4 · Flying doubles!* With four friends it is full about every twenty minutes, and then everybody plays a minute of **party fever**: the edge of the screen glows, every surprise is golden, and most visits have one. The caller announces it and counts the last ten seconds down, but never over a dart that can win. Without the music of a skin, the march of the walk-on plays under it. Nothing covers the scores, and no throw waits.
+- **The surprises of the evening take a bow.** After a match with at least three new surprises, they come back on a small stage around the dart of the winner. A tap or a dart ends it. Whoever plays with a skin that celebrates a win in its own way keeps that.
+- **The quiet hours go for the screens too.** *The screens are softer at night, and nothing flashes* stands below the quiet hours of the speakers: then the caller speaks half as loud on every screen of the board, music and effects are softer still, there is no confetti and no film, and a glow is only dim. If you have quiet hours already, it is off until you switch it on.
+- **For automations and skins:** the event `party_fever` for [a lamp in the fever](https://dennis-otto.github.io/homedarts-for-autodarts/automations.html#a-lamp-for-the-fever), and `evening.meter`, `evening.fever` and `ui.quiet` in the [skin interface](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html#scenes-that-live). A skin with `draws: "meter"` draws a meter of its own. *Party meter* in **Sound & show** or `party_meter: false` switches the meter, the fever and the bow off; the surprises stay.
+
+### Bug fixes
+
+- **On a full screen, the three beds to throw next no longer cover the lower edge of the points.** Where the points need the room, the beds and what they leave, such as *T20 T20 T16 leaves 40*, now share one line. That was so on phones and on most tablets.

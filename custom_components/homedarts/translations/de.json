@@ -782,6 +782,7 @@
               "personal_best": "Bestleistung",
               "trick": "Kunststück",
               "house_rule": "Hausregel erfüllt",
+              "party_fever": "Party-Fieber",
               "daily_goal_reached": "Tagesziel erreicht",
               "bull_off_won": "Ausbullen gewonnen",
               "tournament_started": "Turnier gestartet",
@@ -1327,8 +1328,20 @@
     "voice_pack_dearer": {
       "message": "Der nächste Satz würde mehr kosten, als auf dem Knopf stand, darum nimmt die Stimme nichts weiter auf. Was da ist, bleibt. Auf der Seite steht jetzt der neue Preis: Tippe noch einmal, wenn er dir passt."
     },
+    "voice_second_none": {
+      "message": "Für diese Stimme hat noch niemand eine zweite Stimme gewählt. Wähle zuerst eine."
+    },
+    "voice_second_language": {
+      "message": "Die zweite Stimme muss die Sprache der ersten sprechen. Wähle eine Stimme in derselben Sprache."
+    },
     "voice_ahead_dearer": {
       "message": "Inzwischen wären es {now} Zeichen statt {shown}. Sieh dir den neuen Preis an und sag noch einmal Ja, wenn er dir passt."
+    },
+    "voice_host_dearer": {
+      "message": "Der Teil des Moderators ist inzwischen teurer. Zusammen wären es jetzt {now} Zeichen statt {shown}. Sieh dir den neuen Preis an und sag noch einmal Ja, wenn er dir passt."
+    },
+    "voice_expert_dearer": {
+      "message": "Der Teil der zweiten Stimme ist inzwischen teurer. Zusammen wären es jetzt {now} Zeichen statt {shown}. Sieh dir den neuen Preis an und sag noch einmal Ja, wenn er dir passt."
     },
     "voice_pack_not_counted": {
       "message": "Home Assistant konnte nicht aufschreiben, was die nächste Ansage kostet. Deshalb wird nichts mehr aufgenommen. Sieh nach, ob der Speicher voll ist."

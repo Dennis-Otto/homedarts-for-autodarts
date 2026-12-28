@@ -363,7 +363,9 @@ export const CHECKS = {
     }
     if (aims.shown < aims.wanted / 2) found.push(finding("warning", "no_target", aims.first, { name }));
     if (slowest > SLOW) found.push(finding("warning", "slow", { ms: Math.round(slowest) }, { name }));
-    if (!scenes && !stage.heard.some(({ level }) => level === "error")) found.push(finding("hint", "standard", {}, { name }));
+    // The registry says the same failure only once, though it keeps every game from being drawn.
+    const failed = stage.heard.some(({ level }) => level === "error") || stage.registry.known.get(stage.view.skin)?.failures.size;
+    if (!scenes && !failed) found.push(finding("hint", "standard", {}, { name }));
     return found;
   },
 

@@ -243,7 +243,7 @@ Die Tabelle ordnet nach Punkten, zwei für einen Sieg und einen für ein [Unents
 
 **Menü → Ton & Show** oben rechts auf der Anzeigetafel öffnet eine Seite für alles, was ihr hört und seht: lauter oder leiser, ein ruhiger Abend, eine andere Stimme, ein anderes Aussehen. Niemand muss dafür in die Einstellungen von Home Assistant, und nichts ist weiter weg als vier Tipps.
 
-<img src="images/de/sound-and-show.png" alt="Die Seite Ton und Show auf einem Handy. Dieser Bildschirm: der Caller, aus, mit der Lautstärke 100 %. Heute Abend: die Stimmungen Wie immer, Party, Ruhig und Mit Kindern. So soll es immer sein: Stimme, Sprüche, Effekte, Aussehen, Ansagen und Lautsprecher, darunter der Schalter Alle dürfen das ändern" width="380">
+<img src="images/de/sound-and-show.png" alt="Die Seite Ton und Show auf einem Handy. Dieser Bildschirm: der Caller, aus, mit der Lautstärke 100 %. Heute Abend: die Stimmungen Wie immer, Party, Ruhig und Mit Kindern. So soll es immer sein: Stimme, Sprüche, Zweiter Kommentator, Hausregeln, Effekte, Aussehen, Ansagen und Lautsprecher, darunter der Schalter Alle dürfen das ändern" width="380">
 
 Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, was immer gilt:
 
@@ -253,17 +253,19 @@ Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, 
     | Stimmung | Was sie tut |
     | --- | --- |
     | **Wie immer** | Was ihr weiter unten gewählt habt |
-    | **Party** | Der Caller sagt etwas, so oft es geht, und die [Überraschungen](tricks.de.md) kommen, so oft es geht |
+    | **Party** | Der Caller sagt etwas, so oft es geht, und die [Überraschungen](tricks.de.md) kommen, so oft es geht, dazu das [Partymeter](tricks.de.md#das-partymeter) mit seinem Fieber |
     | **Ruhig** | Nur die Ansagen: keine Sprüche, keine Überraschungen, keine Filme, keine Musik und kein Publikum |
     | **Mit Kindern** | Nur Nettes, und niemand wird geneckt |
 
     Eine Stimmung schaltet nie ein, was ihr ausgeschaltet habt, und sie bringt nie schlimmere Worte, als ihr erlaubt habt. *Mit Kindern* geht auch, wenn der Caller aus ist, und nur ein Administrator beendet es früher. Bis dahin hat auch die Seite der Sprüche nur die netten, auch in ihren Hörproben.
 
-- **So soll es immer sein:** die Stimme, die Sprüche, die [Hausregeln](#hausregeln), die Effekte, das Aussehen, die Ansagen und die Lautsprecher. Ein Tipp öffnet jedes davon, ein Tipp auf eure Wahl genügt, und zu speichern gibt es nichts. Die Seiten fragen, wo die Wahl gilt: auf **allen Bildschirmen** des Boards oder auf **nur diesem hier**. Die Sprüche, die Hausregeln und die [Lautsprecher](speakers.de.md) sind immer die des Boards. Administratoren können hier auch Stimmen [aufnehmen](#eine-bessere-stimme), [laden](#stimmen-von-anderen), [teilen](#eine-stimme-teilen) und [löschen](#eine-stimme-löschen).
+    Schläft nebenan jede Nacht jemand? Dann überlasst es der Uhr: Die [Ruhezeit](speakers.de.md#stimme-lautstärke-und-ruhezeit) unter **Lautsprecher** macht die Bildschirme des Boards leiser, und nichts blitzt.
+
+- **So soll es immer sein:** die Stimme, die Sprüche, der [zweite Kommentator](#der-zweite-kommentator), die [Hausregeln](#hausregeln), die Effekte, das Aussehen, die Ansagen und die Lautsprecher. Ein Tipp öffnet jedes davon, ein Tipp auf eure Wahl genügt, und zu speichern gibt es nichts. Die Seiten fragen, wo die Wahl gilt: auf **allen Bildschirmen** des Boards oder auf **nur diesem hier**. Die Sprüche, die Hausregeln und die [Lautsprecher](speakers.de.md) sind immer die des Boards. Administratoren können hier auch Stimmen [aufnehmen](#eine-bessere-stimme), [laden](#stimmen-von-anderen), [teilen](#eine-stimme-teilen) und [löschen](#eine-stimme-löschen).
 
 **Erst hören und sehen.** ▶ neben einer Stimme und neben jeder Stufe der Sprüche spielt eine Hörprobe, **Eine zeigen** spielt eine Überraschung, und **10 Sekunden ausprobieren** legt ein Aussehen auf die Anzeigetafel, über euer Spiel oder über ein Beispiel. Das Spiel geht dabei weiter, und ein Tipp irgendwohin bringt die Seite zurück. Unter einem Aussehen steht, wer es gemacht hat, und wie flüssig es auf diesem Bildschirm lief, sobald ihr es dort ausprobiert habt, oder warum es nicht zu sehen war. Was ein [Skin](skins.de.md) einstellen lässt, etwa seine Farben oder seine Musik, steht unter ihm, sobald ihr ihn gewählt habt, für alle Bildschirme oder für diesen hier.
 
-**Gäste und Administratoren.** Wer das Board bedienen darf, ändert hier alles, auch dauerhaft die Stimme und das Aussehen aller Bildschirme: **Alles wie eingestellt** nimmt es mit zwei Tipps zurück. Was Geld kostet oder sich nicht zurücknehmen lässt, bleibt bei den Administratoren: eine Stimme aufnehmen, laden und löschen, ihr Limit und die Lautsprecher im Haus. Ein Administrator, der auch das Dauerhafte behalten will, schaltet unten auf der Seite **Alle dürfen das ändern** aus. Alle anderen sehen es dann mit einem Schloss und ändern weiterhin diesen Bildschirm und den heutigen Abend. Ein Benutzer, der in Home Assistant das Board nur ansehen darf, ändert nichts für andere.
+**Gäste und Administratoren.** Wer das Board bedienen darf, ändert hier alles, auch dauerhaft die Stimme und das Aussehen aller Bildschirme: **Alles wie eingestellt** nimmt es mit zwei Tipps zurück. Was Geld kostet oder sich nicht zurücknehmen lässt, bleibt bei den Administratoren: eine Stimme aufnehmen, laden und löschen, ihr Limit, der zweite Kommentator und die Lautsprecher im Haus. Ein Administrator, der auch das Dauerhafte behalten will, schaltet unten auf der Seite **Alle dürfen das ändern** aus. Alle anderen sehen es dann mit einem Schloss und ändern weiterhin diesen Bildschirm und den heutigen Abend. Ein Benutzer, der in Home Assistant das Board nur ansehen darf, ändert nichts für andere.
 
 **Nichts geht verloren.** Die Seite ändert nie euer Dashboard. Was jemand hier wählt, liegt über dessen Einstellungen, und **Alles wie eingestellt** nimmt alles davon zurück. Die Sprüche und die Lautsprecher behält das Board selbst, deshalb bleiben sie. Die Editoren der Karte und des Dashboards sagen, wenn stattdessen etwas auf dieser Seite gewählt ist, mit einer Taste, die es zurücknimmt.
 
@@ -359,13 +361,40 @@ Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, s
 | Kinder spielen mit | Alle hören nur die netten Sprüche, und nur ein Administrator schaltet es wieder aus. Auch ein Backup, das du wiederherstellst, nimmt die Sperre nicht ab und macht den Caller nicht frecher, als er gerade ist |
 | Nur Nettes für | Spieler, die von den Frechheiten verschont bleiben. Solange einer von ihnen mitspielt, flucht der Caller bei niemandem, auch nicht beim Bot. Was er allen sagt, etwa die gute Nacht, bleibt den ganzen Abend nett, sobald einer von ihnen gespielt hat |
 | Was er sich merkt | Wie viele Abende er kennt, ob er von ihnen erzählt und über wen er nichts von früher sagt, siehe [unten](#was-er-sich-merkt) |
-| Die Liste | Alle Sprüche, die bei deiner Einstellung vorkommen, nach Anlässen, jeder mit einem Schalter und einer Hörprobe. Von den frecheren steht nur da, wie viele es sind |
+| Die Listen | Alle Sprüche, die bei deiner Einstellung vorkommen, nach Anlässen, jeder mit einem Schalter und einer Hörprobe, darunter die Gespräche mit dem [zweiten Kommentator](#der-zweite-kommentator). Von den frecheren steht nur da, wie viele es sind |
 
 <img src="images/de/caller-sayings.png" alt="Die Sprüche des Callers in den Einstellungen des automatischen Dashboards: wie oft, von Nie bis Bei jeder Gelegenheit, wie frech, mit Nett, Frech und Ohne Filter und was jede Stufe bedeutet, der Schalter Kinder spielen mit, die Spieler, die nur Nettes hören, und die geschlossene Liste der Sprüche" width="520">
 
 **Einen Spruch satt?** Das 👎 oben auf der Anzeigetafel erscheint für einige Sekunden, nachdem er etwas gesagt hat. Ein Tipp, und der Caller verstummt sofort und sagt diesen Spruch nie wieder, auf keinem Board; in der Liste schaltest du ihn wieder ein.
 
 Mit `call_sayings: false` sagt ein einzelner Bildschirm keine, und mit `teasing: false` lässt er die neckenden weg. Eine [aufgenommene Stimme](#eine-bessere-stimme) sagt nur, was sie aufgenommen hat, statt zwei Stimmen zu mischen. Nimmt HomeDarts sie auf, sind die Sprüche dabei, die bei deiner Einstellung vorkommen; machst du den Caller später frecher, kommen die neuen von selbst, sobald niemand spielt, oder mit einem Tipp, wo die Stimme etwas kosten kann, und die Zahl der Zeichen steht daneben. Machst du ihn braver oder schaltest die Sprüche aus, bleiben die aufgenommenen da, damit niemand noch einmal auf sie wartet oder für sie bezahlt. Sprüche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch, jeweils in der Sprache geschrieben und nicht übersetzt.
+
+#### Der zweite Kommentator
+
+> „Dein Tipp für dieses Spiel?“ „Jemand gewinnt.“ „Mutig.“ „Ich lege mich da fest.“
+
+Der Moderator muss nicht allein sein. Ein Experte kann ihm antworten: sachlich, emotionslos, ein Vollprofi. Etwa jeder dritte Satz des Moderators ist dann ein kurzes Gespräch der beiden, vor einem Match, zwischen zwei Legs, nach einem Match, bei der Siegerehrung oder zur guten Nacht. **Nie, während jemand ein Leg wirft:** Kein Gespräch kommt zwischen einen Dart und seine Punkte oder vor einen Dart, der gewinnen kann. Dein nächster Dart beendet es sofort, wie jeden anderen Spruch.
+
+1. Der Moderator braucht eine Stimme, die [hier aufgenommen wurde](#eine-bessere-stimme), und zwar **Lebendig** oder als **Party**. Der Browser hat nur eine Stimme und unterhält sich deshalb mit niemandem.
+2. Öffne als Administrator auf der Anzeigetafel **Menü → Ton & Show → Zweiter Kommentator** und wähle, wer ihm antwortet:
+
+    | Wer antwortet | Was du hörst |
+    | --- | --- |
+    | **Eine zweite Stimme** | Zwei Stimmen, das klingt am besten. Du kannst jede Stimme nehmen, die du auch [aufnehmen](#eine-bessere-stimme) könntest, auch von einem anderen Anbieter, etwa Piper für den Experten und ElevenLabs für den Moderator |
+    | **Der Moderator selbst** | Dieselbe Stimme, etwas langsamer und tiefer. So ist es, solange niemand gewählt hat |
+    | **Niemand** | Keine Gespräche. Was aufgenommen ist, bleibt da |
+
+3. Mit ElevenLabs steht unser Vorschlag ganz oben: der **Trockene Experte**. **Erfinden** hat seine Beschreibung schon parat, ElevenLabs macht daraus drei Stimmen, und du behältst eine. Was die drei zusammen zählen, steht vorher daneben.
+4. Eine Stimme zu wählen kostet nichts. Danach sagt die Seite, wie viele Gespräche du hören kannst und was die fehlenden zählen, für den Moderator und für die zweite Stimme. Erst der Tipp auf **Gespräche aufnehmen** bezahlt es, innerhalb deines [monatlichen Limits](#elevenlabs). Zwei Anbieter haben jeder ihr eigenes.
+
+<img src="images/de/second-commentator.png" alt="Die Seite Zweiter Kommentator auf einem Handy. Oben ein Gespräch: Moderator, Und was sagt die Fachwelt? Experte, Der Dart muss in die Scheibe. Moderator, Das ist alles? Experte, Neun Jahre Studium. Darunter, wer dem Moderator antwortet: Gewählt ist eine zweite Stimme, der Trockene Experte, vor Der Moderator selbst und Niemand. Auswählen kostet nichts. 0 von 114 Gesprächen sind zu hören, es fehlen noch 381 Ansagen, zusammen 9.435 Zeichen: 5.639 für den Moderator und 3.796 für die zweite Stimme. Die Knöpfe Gespräche aufnehmen (9.435 Zeichen), Limit und Andere Stimme aussuchen" width="380">
+
+- **Die zweite Stimme sagt nur ihren eigenen Teil,** nie eine ganze Stimme: Alles zusammen sind das mit ElevenLabs auf Deutsch etwa 3.800 Zeichen, mit netteren Sprüchen weniger. Eine Stimme, die nichts kostet, etwa Piper, nimmt ihn von selbst auf, solange niemand spielt, oder sofort mit **Jetzt aufnehmen**. Dass der Moderator gerade nichts aufnehmen darf, etwa weil sein Limit erreicht ist, hält sie nicht auf.
+- **Niemand hört ein halbes Gespräch.** Sobald beide Hälften da sind, kann es kommen. Hat der Moderator schon beide gesagt, antwortet er sich in jedem Gespräch weiter selbst, bis die zweite Stimme ihren ganzen Teil davon hat: Wer eine wählt, hört also kein Gespräch weniger. Bis dahin, und auf einem Bildschirm, dessen Stimme es nicht hat, sagt der Moderator, was er allein gesagt hätte.
+- **Es sind Sprüche wie die anderen:** *Wie oft* und *Wie frech* gelten auch für sie, ebenso Kinder, die Stimmung *Ruhig* und die Spieler, die nur Nettes hören, und ein Tipp auf 👎 verbannt das ganze Gespräch. Jedes kommt höchstens einmal am Abend, nie zwei hintereinander, und keines nach einem Leg von weniger als einer Minute oder während ein Bot auf seinen Wurf wartet. Auch die Liste der Sprüche hat sie, mit Schalter und Hörprobe.
+- **Jede Stimme des Moderators hat ihre eigene zweite Stimme.** Hat eine andere Stimme in diesem Zuhause schon etwas von deren Teil aufgenommen, kommt das kostenlos mit.
+- **Deine zweite Stimme geht,** etwa eine der *Default Voices* von ElevenLabs am 31. Dezember 2026? Die Seite sagt, bis wann sie noch etwas aufnehmen kann. Was da ist, bleibt und spricht weiter. Wählst du eine andere, hörst du die alte nicht mehr, und die neue muss ihren Teil aufnehmen; der Moderator behält seinen.
+- **Auch aus den [Lautsprechern](speakers.de.md),** wenn beide Stimmen aufgenommen sind. [Teilst](#eine-stimme-teilen) du die Stimme des Moderators, bleibt die zweite hier.
 
 #### Was er sich merkt
 
@@ -397,6 +426,23 @@ Das erste Match eines Abends beginnt wie im Fernsehen. Hat der Moderator gesagt,
 - **Heute zu lang?** Wirf. Der erste Dart beendet ihn sofort und zählt wie jeder andere. Ein Bot, der anfängt, wartet, bis alle eingelaufen sind, aber nur, solange ihn auch jemand hört, von einem Bildschirm mit eingeschaltetem Caller oder aus einem [Lautsprecher](speakers.de.md).
 
 Er dauert etwa eine halbe Minute. Er gehört zu den Sprüchen: Wer dort *Nie* gewählt oder `call_sayings` oder `call_show` ausgeschaltet hat, beginnt mit „Game on!“. Das gilt auch für ein Board, dessen Moderator aus den [Lautsprechern im Raum](#lautsprecher-im-raum) spricht.
+
+### Ein Geburtstag
+
+Heute feiert jemand? Dann hat der Abend einen eigenen Moment, vor dem ersten Match, in dem diese Person mitspielt, und noch vor dem Einmarsch:
+
+> „Moment noch, heute wird gefeiert! Alles Gute zum Geburtstag, Ruben!“ *Die Band spielt „For he's a jolly good fellow“, und die Halle klatscht mit.*
+
+- **Tag und Monat,** nie ein Jahr. Sie stehen im Dialog des [Spitznamens](tricks.de.md#spitznamen), im neuen Spiel und im Menü der [Spielerkarte](cards.de.md#spielerkarte). Niemand wird danach gefragt: Wer sie leer lässt, hört nie ein Wort davon.
+- **Heute feiern** ist der Schalter für eine Party an einem anderen Tag und für einen Gast ohne Namen. Am Tag selbst ausgeschaltet, passiert nichts. Kurz vor Mitternacht eingeschaltet, gilt er für die ganze Nacht, auch wenn das erste Match erst danach beginnt.
+- **Ein kleiner Hut** sitzt auf jedem Bildschirm des Boards am Namen, den ganzen Abend, auch wenn es später als Mitternacht wird.
+- **Noch ein Spruch** kommt bei der ersten guten Aufnahme danach und ein letzter, bevor der Moderator Gute Nacht sagt. Alles davon kommt am Tag genau einmal, egal wie viele Spiele ihr spielt und an welchem Board im Haus. Über das Alter macht er nie einen Witz, egal was bei *Wie frech* steht.
+- **Zu lang?** Wirf. Der erste Dart beendet die Worte und das Lied.
+- **Nur, was passt.** Das Lied gehört zu `call_show`: Ohne die Show, mit ausgeschalteten *großen Momenten*, solange an einem anderen Board des Turniers die Band spielt oder über Musik, die nicht vom Skin kommt, bleiben nur die Worte. Die Musik eines Skins macht Pause, solange die Band spielt. An einem *ruhigen* Abend, mit den Sprüchen auf *Nie* oder ohne `call_sayings`, sagt und spielt niemand etwas, und nur der Hut ist da.
+- **Wer bei [*Nichts von früher über*](#was-er-sich-merkt) steht,** bekommt weder Worte noch Lied noch Hut.
+- **Eine aufgenommene Stimme** hat diese Sprüche, sobald ihre [neuen Ansagen](#eine-bessere-stimme) aufgenommen sind. Bis dahin spielt die Band ohne sie.
+
+Das Datum bleibt im Profil des Spielers in Home Assistant und in den [Backups](entities.de.md#board-sichern-homedartsbackup) des Boards, die es wiederherstellen müssen. Keine Entität hat es, kein Protokoll, keine Diagnose und keine geteilte Stimme; die Anzeigetafel weiß nur, wer heute Abend feiert. Leerst du das Feld oder löschst du den Spieler, ist es an jedem geladenen Board im Haus weg.
 
 ### Das Ende eines Matches: Stille und Sieg
 
@@ -500,17 +546,17 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 | --- | --- |
 | **Sachlich**, nur was ein Schiedsrichter sagt | 5.200 |
 | **Lebendig**, ohne Sprüche | 8.500 |
-| mit den netten Sprüchen | 30.500 |
-| auch mit den frechen | 38.500 |
-| ohne Filter | 43.000 |
-| **Party** statt **Lebendig**, dazu | 2.100 |
-| Die netten Gespräche von zwei Kommentatoren, dazu | 5.300 |
+| mit den netten Sprüchen | 31.500 |
+| auch mit den frechen | 41.000 |
+| ohne Filter | 45.500 |
+| **Party** statt **Lebendig**, dazu | 2.200 |
+| Die netten Gespräche mit einem zweiten Kommentator, dazu | 5.300 |
 | die netten und die frechen | 7.900 |
 | alle, auch die ohne Filter | 9.800 |
 
 Namen zählt die Tabelle nicht mit: Jeder eurer Spieler kommt einmal mit etwa 75 Zeichen dazu, mit **Party** mit etwa 90. Und ohne Sprüche sind es bei **Party** nur etwa 850 mehr.
 
-**Die Gespräche hörst du noch nicht.** Der zweite Kommentator, ein trockener Experte, kommt mit einer der nächsten Versionen. Aufnehmen kannst du sie schon jetzt, denn die *Default Voices* von ElevenLabs gehen nur noch bis zum 31. Dezember 2026: Tippe neben der Stimme auf **Gespräche aufnehmen**, dort steht auch, wie viele Zeichen es sind, bei **Party** etwa ein Zehntel mehr. Beide Kommentatoren sprechen dann mit dieser Stimme. [Mehr als das](#was-auf-dem-knopf-steht) bezahlst du nicht. Mit einer anderen Stimmung fehlt keines von ihnen, und wenn du ein anderes Modell probierst und zurückkehrst, sind sie noch da, außer du hast sie damit neu aufgenommen. Bei einer Stimme, die etwas kosten kann, kommen die Gespräche nie von selbst, und keine andere Zahl enthält sie. Eine Stimme zu Hause nimmt sie nicht gleich beim Tippen auf, sondern danach von selbst, solange niemand spielt.
+Die Gespräche sind die mit dem [zweiten Kommentator](#der-zweite-kommentator). Etwas mehr als die Hälfte ihrer Zeichen gehört dem Moderator, der Rest der zweiten Stimme, die sonst nichts sagt. Mit **Party** sind es bis zu ein Zehntel mehr. Bei einer Stimme, die etwas kosten kann, kommen sie nie von selbst, und keine andere Zahl enthält sie: Die Seite **Zweiter Kommentator** sagt, wie viele Zeichen beide Hälften zählen, und nimmt sie mit einem Tipp auf.
 
 Die Zeichen eines kostenlosen Kontos reichen also im ersten Monat für die Namen, alle Punkte und die ersten Sprüche, und in den Monaten danach für den Rest. Genau zählen es die Einstellungen, bevor du aufnimmst, für deine Sprache und deine Wahl. Mit einem kostenlosen Konto geht aber nicht jede Stimme von ElevenLabs:
 
@@ -649,7 +695,7 @@ Eine aufgenommene Stimme ist ein Voice-Pack, und die Packs von anderen sind es a
 | Nur in Packs, die HomeDarts aufnimmt: Cricket und Baseball | `marks_1` bis `marks_9`, `runs_1` bis `runs_9`; eine Zahl, die Hidden Cricket zeigt, `shown_17`; die Zahlen von Random Cricket `numbers`, `s20`, `s15` und so weiter, `and_the_bull` |
 | Nur dort: Legs, Matches und Turniere | `gameshot_set` für einen Satz; der Stand in Legs mit einem Namen und `leads_2_1`, oder `leg_leads`, `2`, `leg_to` und `1` oder `leg_zero`, oder `legs_level_2` ohne Namen; `draw`, `leg_tied`, `limit_leg` und `limit_match` für das Rundenlimit, `next_match`, ein Name, `against` und ein Name, ein Name und `wins_tournament` |
 | Nur dort: ein [Spruch](#mehr-als-zahlen-sprüche) | `say_` und seine Kennung, etwa `say_de_bust_01`; steht der Name eines Spielers darin, die Teile um den Namen, `say_de_wait_01_1` |
-| Nur dort, und nicht in einem sachlichen: eine Party | `fever_near`, `fever` und `fever_over` für das Fieber des Abends, `count_10` bis `count_1` für seine letzten Sekunden, `bows` für die Verbeugung nach einem Match. Das Scoreboard sagt sie noch nicht |
+| Nur dort, und nicht in einem sachlichen: eine Party | `fever_near`, `fever` und `fever_over` für das Fieber des Abends, `count_10` bis `count_1` für seine letzten Sekunden, `bows` für die Verbeugung nach einem Match. Siehe [Das Partymeter](tricks.de.md#das-partymeter) |
 | Nur dort: alles andere | `leave_yourself` und eine Punktzahl, `bs_any_triple`, `player_1` bis `player_4` für Spieler ohne Namen, `the_bot` und `the_bot_calm_on` für einen Bot, dessen Name fehlt, `caller_on` |
 
 Die Dateien sind `.mp3`, `.wav`, `.ogg` oder `.flac`, auch in Ordnern des Packs. Eine Ansage mit mehreren Dateien, etwa `gameshot.mp3` und `gameshot+2.mp3`, spielt eine davon nach Zufall, wie bei darts-caller. Jede Ansage, für die das Pack keine Datei hat, etwa die Marks einer Cricket-Aufnahme bei einem Pack von darts-caller, sagt die Stimme des Browsers, ebenso eine Ansage, deren Datei nicht rechtzeitig lädt. Nur wer beginnt und wie es in Legs steht, entfällt, wenn das Pack keine Dateien dafür hat. Die Dateien einer Ansage folgen aufeinander wie die Wörter eines Satzes, ohne die Stille und den Atem an ihren Enden und mit einer kurzen Pause, wo ein Komma stünde. Die Sounds, die HomeDarts aufgenommen hat, sind alle gleich laut. Ansagen überlagern sich nie. Der Bildschirm lädt die Dateien mit seiner eigenen Anmeldung aus Home Assistant, und nur die, die Home Assistant für das Pack nennt: die dieses Spiels, solange niemand spricht, damit keine Ansage auf das WLAN wartet.
