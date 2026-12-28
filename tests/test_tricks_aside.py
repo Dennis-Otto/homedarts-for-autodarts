@@ -223,6 +223,21 @@ def test_there_is_no_award_for_whoever_hears_only_the_nice_sayings(spared):
     assert match.game.over and awards(match) == []
 
 
+@pytest.mark.parametrize(("weak", "teases"), [(2, True), (3, False)])
+def test_nothing_teases_after_three_weak_visits(weak, teases):
+    table = Table()
+    for _ in range(3):
+        table.round()
+    game = table.games.practice
+    game.tricks.story(game.serial, 1).weak = weak
+    assert (COBWEBS in waits(table)) is teases
+    match = Match(players=3, starts=[20, 101, 101, 0], legs_to_win=1)
+    match.throw(*LOST[:3])
+    match.game.tricks.story(match.game.serial, 3).weak = weak
+    match.throw("S9 D5")
+    assert match.game.over and bool(awards(match)) is teases
+
+
 @pytest.mark.parametrize("level", ["normal", "party"])
 def test_there_is_no_award_as_the_third_one_that_teases(level):
     match = Match(players=3, starts=[20, 101, 101, 0], legs_to_win=1)

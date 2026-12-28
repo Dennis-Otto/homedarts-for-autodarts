@@ -41,7 +41,7 @@ from .sayings import CALLS, CHEEK, CLOSE, OFF, Scene, Settings
 from .scoring import BULL_25_50, score
 from .sports import level_of
 from .training import hit_key
-from .tricks import ASIDE, COBWEBS, LAST_PLACE, Seen
+from .tricks import ASIDE, COBWEBS, ENOUGH, LAST_PLACE, Seen
 
 if TYPE_CHECKING:
     from .practice import PracticeGame
@@ -847,8 +847,8 @@ class Teller(Moments):
     @only_talks(list)
     def _last_place(self, facts: list[Fact], ended: Ended) -> list[Fact]:
         """The award for the last one of a match that is won, from three players on: not
-        where two share that place, and neither for the bot nor for whoever is spared or was
-        teased twice just before."""
+        where two share that place, and neither for the bot nor for whoever is spared, was
+        teased twice just before or had three weak visits in a row."""
         match, order = self._match, self._match.mode.order()
         won = next((fact for fact in facts if fact.kind == "match_won"), None)
         if won is None or match._teamed() or len(order) < PODIUM:
@@ -862,6 +862,7 @@ class Teller(Moments):
             or seat.bot
             or match.sayings.settings.spares(seat.name)
             or match.tricks.tired(share, level)
+            or match.tricks.story(match.serial, last[0] + 1).weak > ENOUGH
         ):
             return []
         told = match.tricks.aside(LAST_PLACE, ended.visit, share, together, len(order))
@@ -1476,7 +1477,8 @@ class Teller(Moments):
     def _cobwebs(self, now: datetime) -> bool:
         """The dart in the hand of whoever takes that long gathers cobwebs; whether they
         were told. Never before a dart that can win something, not for somebody who is
-        spared, was teased twice or was called of late, and seldom for everybody else."""
+        spared, was teased twice, has a weak run or was called of late, and seldom for
+        everybody else."""
         match, seat = self._match, self._match.seated(self._match.current)
         share, together = match.evening.of(seat), match.evening.together
         if (
@@ -1484,6 +1486,7 @@ class Teller(Moments):
             or match.sayings.settings.spares(seat.name)
             or share.pace.get("rest")
             or match.tricks.tired(share, match.tricks.level_of(COBWEBS, together))
+            or match.tricks.story(match.serial, match.current + 1).weak > ENOUGH
             or share.came.get(COBWEBS, 0) >= WEBS_OF_AN_EVENING
         ):
             return False
