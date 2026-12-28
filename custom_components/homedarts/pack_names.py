@@ -218,18 +218,24 @@ class Names:
         def before(call: Call) -> bool:
             return mark is not None and mark.is_from_before(call.file)
 
-        def new(key: str, call: Call) -> bool:
+        def other(key: str, call: Call) -> bool:
             said = heard[call.file].say if call.file in heard else key
-            other = said.lower() != call.text.lower()
-            return other or key not in sounds or before(call)
+            return said.lower() != call.text.lower()
 
-        def again(call: Call) -> bool:
+        def new(key: str, call: Call) -> bool:
+            return other(key, call) or key not in sounds or before(call)
+
+        def again(key: str, call: Call) -> bool:
+            # Whoever corrects how a name is said waits for no button, whatever model has
+            # said it before.
             unsaid = call.file in heard and heard[call.file].say in UNSAID
-            return unsaid or before(call)
+            return unsaid or (before(call) and not other(key, call))
 
         ours = self.ours(sounds, named).says
         lacks = {key: call for key, call in ours.items() if new(key, call)}
-        left = (key for key, call in lacks.items() if key in sounds and again(call))
+        left = (
+            key for key, call in lacks.items() if key in sounds and again(key, call)
+        )
         begun = mark.begun - sounds.keys() if mark else frozenset()
         return replace(self, says=lacks, again=frozenset(left), begun=begun)
 

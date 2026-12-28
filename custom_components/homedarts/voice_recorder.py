@@ -1133,19 +1133,26 @@ async def async_complete_voice(
             await async_ask_voice(hass, pack, voice, recipe)
         if second:
             await _say_dialogues(hass, last, asked, purse)
-            return
-        await async_complete_voice_pack(
-            hass,
-            pack,
-            names,
-            playing=_playing(hass),
-            bots=more,
-            calls=calls and not bots,
-            stay=stay,
-            go_on=lambda: not last.stopped,
-            step=_step(hass, last),
-            purse=purse,
-        )
+        else:
+            await async_complete_voice_pack(
+                hass,
+                pack,
+                names,
+                playing=_playing(hass),
+                bots=more,
+                calls=calls and not bots,
+                stay=stay,
+                go_on=lambda: not last.stopped,
+                step=_step(hass, last),
+                purse=purse,
+            )
+        mark = await async_recorded_mark(hass, pack)
+        if mark.dearer and not last.stopped:
+            # With the price of now for these, nothing holds back the calls of a later
+            # release, but what has waited since the price rose has a button of its own.
+            left = await _asked(hass, pack, mark, calls=True, bots=False, second=False)
+            if not left:
+                await async_agree(hass, pack)
 
     _start(hass, last, work(), voice.engine, language)
 
