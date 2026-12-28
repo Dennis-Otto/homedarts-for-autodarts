@@ -317,6 +317,8 @@ class Evening:
         self.listens = False
         # Those who play, where the same few meet again and again.
         self.circle: Sequence[str] = NAMES
+        # Who has a birthday, by dice of its own: evenings without one stay as they were.
+        self.born: random.Random | None = None
         self.told: dict[tuple[int, int], tuple[Any, ...]] = {}
         self.past: list[tuple[Table, Table]] = []
         self.claims: Counter[str] = Counter()
@@ -1864,6 +1866,7 @@ class Evening:
         await self.coordinator.async_set_sayings(
             often="always", cheek=rng.choice(("nice", "unfiltered", "unfiltered"))
         )
+        self.give_birthdays()
         for _ in range(matches):
             if visits <= 0:
                 break
@@ -1879,6 +1882,22 @@ class Evening:
                 if self.table is None or self.table.winner is not None:
                     break
             await self.linger()
+
+    def give_birthdays(self) -> None:
+        """Some of those who play have one today, and some tomorrow."""
+        if self.born is None:
+            return
+        today = dt_util.now().date()
+        for name in self.circle:
+            if day := self.born.choice((None, today, today + timedelta(days=1))):
+                self.note(f"{name} was born on {day:%m-%d}")
+                profiles = self.coordinator.games.practice.profiles
+                profiles.born(name, f"{day:%m-%d}")
+
+    def birthdays(self) -> dict[str, str]:
+        """Those of the players, whom somebody can have renamed since."""
+        players = self.coordinator.games.practice.profiles.players
+        return {key: one.birthday for key, one in players.items() if one.birthday}
 
     async def linger(self) -> None:
         """A match is over, and nobody hurries to begin another one."""
@@ -2138,6 +2157,7 @@ class Evening:
             night is not None and diary.last_at is not None and night > diary.last_at,
             self.coordinator.games.practice.room(),
             since,
+            born=self.birthdays(),
         )
 
     def check_session(self) -> None:

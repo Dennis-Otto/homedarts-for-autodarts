@@ -162,7 +162,11 @@ class Discretion:
 
     def hides(self, name: str | None) -> bool:
         """Whether he says nothing of earlier evenings about somebody."""
-        return not self.tells or key_of(name or "") in self.spared
+        return not self.tells or self.spares(name)
+
+    def spares(self, name: str | None) -> bool:
+        """Whether somebody wants him to leave them out, whatever he tells of the others."""
+        return key_of(name or "") in self.spared
 
     def champion(self, name: str, nights: Sequence[Mapping[str, Any]]) -> str:
         """Who won the last one of these evenings, where he may speak of it."""

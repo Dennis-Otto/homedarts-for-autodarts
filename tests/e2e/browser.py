@@ -1584,7 +1584,7 @@ def lobby(browser: Browser) -> None:
         f"Players {players.all_text_contents()}",
     )
     # Alex gets a nickname: one by the die, and then one of his own, which the scoreboard
-    # shows below his name.
+    # shows below his name. In the same dialog, he celebrates today, and wears a hat.
     nick = page.locator(f"{card} .lobby-player .nick").first
     nick.wait_for(timeout=15000)
     check(nick.text_content() == "+ Nickname", f"Alex is {nick.text_content()!r}")
@@ -1592,6 +1592,8 @@ def lobby(browser: Browser) -> None:
     page.locator(f"{card} .lobby-player .nick:not(.none)").wait_for(timeout=15000)
     nick.click()
     dialog = page.locator(f"{card} .nick-dialog")
+    dialog.locator("[data-birthday='today']").check(timeout=15000)
+    page.locator(f"{card} .lobby-player .hat").wait_for(timeout=15000)
     dialog.locator("input[type='text']").fill("The Kettle")
     dialog.locator("[type='submit']").click()
     dialog.wait_for(state="detached", timeout=15000)
@@ -1613,6 +1615,8 @@ def lobby(browser: Browser) -> None:
         [line.strip() for line in lines] == ["“The Kettle”", ""],
         f"The nicknames on the chalkboard are {lines}",
     )
+    hats = page.locator(f"{card} .cricket thead .hat").count()
+    check(hats == 1, f"{hats} players with a birthday on the chalkboard")
     legs = page.evaluate(STATE_OF, "practice_legs")
     check(legs in ("2", "2.0"), f"Legs to win a set {legs!r}")
 
@@ -1626,8 +1630,10 @@ def lobby(browser: Browser) -> None:
         f"() => !({SCOREBOARD_CARDS})()[0].shadowRoot.querySelector(\"[data-lobby='end']\")",
         timeout=15000,
     )
-    # Without a nickname again, as it stays with his profile.
+    # Without a nickname and a hat again, as both stay with his profile.
     nick.click()
+    dialog.locator("[data-birthday='today']").uncheck(timeout=15000)
+    page.locator(f"{card} .lobby-player .hat").wait_for(state="detached", timeout=15000)
     dialog.locator("[data-nick='none']").click()
     page.locator(f"{card} .lobby-player .nick.none").first.wait_for(timeout=15000)
     page.locator(f"{card} [data-lobby='close']").click()

@@ -87,7 +87,8 @@ import {
 } from "./tournament.js";
 import { askBotName, botShown, lineupKey, rollDie, rolled } from "./bot-picker.js";
 import { optionSaid } from "./lobby-options.js";
-import { askNicknames, closeNickname, NICK_CSS, openNickname, quoted, sameSeats, seatsKey } from "./nicknames.js";
+import { askBirthday } from "./birthday-field.js";
+import { askNicknames, closeNickname, guestsOf, NICK_CSS, openNickname, quoted, sameSeats, seatsKey } from "./nicknames.js";
 import {
   lastChoice,
   lobbyAverages,
@@ -2756,7 +2757,21 @@ export function scoreboardCard(PadCard) {
     }
     _openNick(index) {
       const { players, nicks } = this._lobby;
-      openNickname(this, { shown: this._atSeat(index), nick: nicks[index], guest: !players[index], change: (wanted) => this._callPlayer(index, wanted), closed: () => this._lobby && this._lobbyFocus(`nick:${index}`) });
+      openNickname(this, {
+        shown: this._atSeat(index),
+        nick: nicks[index],
+        guest: !players[index],
+        change: (wanted) => this._callPlayer(index, wanted),
+        birthday: (wanted) => this._wishDay(index, wanted),
+        closed: () => this._lobby && this._lobbyFocus(`nick:${index}`),
+      });
+    }
+    // The birthday of a player, and the hat in the row after a change of it.
+    async _wishDay(index, wanted) {
+      const { players, nicks } = this._lobby;
+      const told = await askBirthday(this, { players, guests: guestsOf(players, nicks), seat: index + 1 }, wanted);
+      if (Object.keys(wanted).length) await this._nicknames().catch(() => null);
+      return told;
     }
 
     // The editor of a dart. The integration keeps the choice of whoever it knows; that of a new name, and of a guest

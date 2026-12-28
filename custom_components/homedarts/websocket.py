@@ -75,7 +75,7 @@ from .plans import (
     read_plans,
 )
 from .practice import PARTY_PLAYERS
-from .profiles import NAME_LENGTH, clean_name
+from .profiles import NAME_LENGTH, clean_name, valid_birthday
 from .sayings import CHEEK, CHILDREN, IDS, MOODS, NICE, OFF, PACE, SAYINGS
 from .shared_voices import (
     CHECKED,
@@ -124,7 +124,7 @@ from .voice_recorder import (
     players,
     recording_state,
 )
-from .voice_takes import line_of, takes, walk_on_of
+from .voice_takes import line_of, takes, walk_on_of, wish_of
 from .voices import PACK_LENGTH, async_mark, async_voice_pack
 
 if TYPE_CHECKING:
@@ -180,6 +180,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_dress_dart)
     websocket_api.async_register_command(hass, ws_bot_name)
     websocket_api.async_register_command(hass, ws_nicknames)
+    websocket_api.async_register_command(hass, ws_birthday)
     websocket_api.async_register_command(hass, ws_sayings)
     websocket_api.async_register_command(hass, ws_set_sayings)
     websocket_api.async_register_command(hass, ws_set_household)
@@ -336,6 +337,13 @@ LANGUAGE = vol.All(str, vol.Length(min=2, max=35))
 ADDRESS = vol.All(str, vol.Length(min=3, max=300))
 
 
+def valid_day(value: object) -> str:
+    """The month and the day of a birthday, MM-DD."""
+    if not (day := valid_birthday(value)):
+        raise vol.Invalid("no month and day")
+    return day
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/voice_pack",
@@ -400,7 +408,9 @@ def ws_voice_pack_changes(
         # The saying that the board has told, by the identifier of its fact, and who walks
         # on with it, counted from 0: then it is their name.
         vol.Required("fact"): int,
-        vol.Optional("walk"): vol.All(int, vol.Range(min=0)),
+        vol.Exclusive("walk", "whom"): vol.All(int, vol.Range(min=0)),
+        # Or whom he congratulates with it, counted in the same way.
+        vol.Exclusive("wish", "whom"): vol.All(int, vol.Range(min=0)),
     }
 )
 @websocket_api.async_response
@@ -422,7 +432,9 @@ async def ws_voice_take(
         if "walk" in msg:
             line = walk_on_of(told[0], msg["walk"], seats, spoken)
         else:
-            line = line_of(told[0], seats, speaks(mark.voice.language), spoken)
+            says = wish_of(told[0], msg["wish"]) if "wish" in msg else told[0]
+            language = speaks(mark.voice.language)
+            line = line_of(says, seats, language, spoken) if says else None
         place = await takes(hass).async_take(mark, line) if line else None
     url = quote(f"/media/{place}") if place else None
     connection.send_result(msg["id"], {"url": url})
@@ -1307,6 +1319,17 @@ def ws_bot_name(
         connection.send_result(msg["id"], {"name": name})
 
 
+def _seats(players: list[str]) -> list[Seat]:
+    """Those who would play, in the order of the seats."""
+    return [Seat(place, clean_name(name) or None) for place, name in enumerate(players)]
+
+
+def _no_seat(connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    connection.send_error(
+        msg["id"], websocket_api.ERR_NOT_FOUND, "Nobody sits in this seat"
+    )
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/nicknames",
@@ -1341,27 +1364,64 @@ async def ws_nicknames(
         return
     if not controls_board(hass, connection, msg, board.board_id):
         return
-    seats = [
-        Seat(place, clean_name(name) or None)
-        for place, name in enumerate(msg["players"])
-    ]
+    seats = _seats(msg["players"])
     if msg.get("seat", 1) > len(seats):
-        connection.send_error(
-            msg["id"], websocket_api.ERR_NOT_FOUND, "Nobody sits in this seat"
-        )
+        _no_seat(connection, msg)
         return
     if "seat" in msg:
         seat = seats[msg["seat"] - 1]
         wanted = {key: msg[key] for key in ("roll", "words", "fresh") if key in msg}
         await board.async_call_player(seat, seats, msg["guests"], **wanted)
-        for entry in hass.config_entries.async_loaded_entries(DOMAIN):
-            other: AutodartsGamesCoordinator | None = entry.runtime_data.local
-            if seat.name is None or other is None or other is board:
-                continue
-            if key_of(seat.name) in other.games.practice.profiles.players:
+        for other in board.others:
+            if seat.name and key_of(seat.name) in other.games.practice.profiles.players:
                 await other.async_follow_nickname(seat.name, board.games.practice)
     nicks = board.offer_nicknames(seats, msg["guests"])
     connection.send_result(msg["id"], {"players": nicks})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/birthday",
+        vol.Required("device_id"): str,
+        # Who would play, and which guest sits where, as for the nicknames.
+        vol.Required("players"): vol.All(
+            [vol.All(str, vol.Length(max=100))], vol.Length(min=1, max=100)
+        ),
+        vol.Optional("guests", default=list): vol.All(
+            [vol.All(str, vol.Length(max=20))], vol.Length(max=100)
+        ),
+        # The seat of the player whom it is about, from 1.
+        vol.Required("seat"): vol.All(int, vol.Range(1, 100)),
+        # What changes: the month and the day, empty for none, and whether they celebrate
+        # today.
+        vol.Optional("birthday"): vol.Any("", valid_day),
+        vol.Optional("today"): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_birthday(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The birthday of a player, see birthdays.py, after a change of it, which every other
+    board takes over. It is told here alone, and only to whoever may play at the board and
+    opens the dialog of the player."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        no_board(connection, msg)
+        return
+    if not controls_board(hass, connection, msg, board.board_id):
+        return
+    seats = _seats(msg["players"])
+    if msg["seat"] > len(seats):
+        _no_seat(connection, msg)
+        return
+    seat = seats[msg["seat"] - 1]
+    wanted = {key: msg[key] for key in ("birthday", "today") if key in msg}
+    others = board.others if wanted else ()
+    told = await board.async_birthday(seat, seats, msg["guests"], others, **wanted)
+    # Whoever takes a day back hears where it stays.
+    away = _away(hass) if msg.get("birthday") == "" else []
+    connection.send_result(msg["id"], {**told, **({"away": away} if away else {})})
 
 
 @websocket_api.websocket_command(

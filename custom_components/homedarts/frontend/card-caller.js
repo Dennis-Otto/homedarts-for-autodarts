@@ -53,6 +53,7 @@ import {
   switchSound,
   utter,
 } from "./caller-voice.js";
+import { BirthdayVoice } from "./birthday-voice.js";
 import { passes } from "./caller-queue.js";
 import { CALLER_TIP_CSS, CallerTip } from "./caller-tip.js";
 import { BANDS, BED, bedOf, directed, HEART, HUSH, isModest, isOver, MARCH, RESULTS, soundsOfShow, victorySheet, WALK_ON, walkOnSheet } from "./direction.js";
@@ -157,6 +158,7 @@ export class CardCaller {
     this.thumb = null;
     this.tip = new CallerTip(card);
     this.rules = new HouseRuleVoice(this);
+    this.birthdays = new BirthdayVoice(this);
     // Whether the pack has the words of the host.
     this.hosts = false;
     // The match and the leg whose sounds are on their way, the leg that has had its music, as it comes once in
@@ -613,12 +615,14 @@ export class CardCaller {
     callerVoice.show.clear();
   }
 
-  // A call as the speaker gets it: whoever walks on after it is one of their own there, see speaker.js.
+  // A call as the speaker gets it: whom he congratulates after it, and whoever walks on, are calls of their own there,
+  // see speaker.js.
   shared(call) {
-    const { walks = [] } = call;
+    const { walks = [], wishes = [] } = call;
+    const congratulates = wishes.map((wish) => ({ kind: "wish", wish, song: wish.song }));
     const enter = walks.filter(({ here }) => !here);
     const crowd = this.crowdsFor(enter);
-    return [call, ...walks.map((walk) => ({ kind: "walk", walk, walks, crowd, last: walk === enter[enter.length - 1] }))];
+    return [call, ...congratulates, ...walks.map((walk) => ({ kind: "walk", walk, walks, crowd, last: walk === enter[enter.length - 1] }))];
   }
 
   // Whether the crowd is there for those who walk on: not at the boards of a tournament that have no march.
@@ -626,11 +630,11 @@ export class CardCaller {
     return this.config.call_sounds && enter.some(({ brief }) => !brief);
   }
 
-  // The speaker didn't say these, and this page can. A saying is no loss, nor is a walk-on.
+  // The speaker didn't say these, and this page can. A saying is no loss, nor is a birthday or a walk-on.
   alone(items) {
     if (!callerAudio.unlocked || this.told.muted) return;
     const board = this.card._deviceId;
-    for (const { call, state, facts } of items) if (![...ASIDES, "walk"].includes(call.kind)) callerTurns.add(call, (one) => this.say(one), { board, state, facts });
+    for (const { call, state, facts } of items) if (![...ASIDES, "wish", "walk"].includes(call.kind)) callerTurns.add(call, (one) => this.say(one), { board, state, facts });
   }
 
   // A call as the speaker gets it, a cue sheet of its own, see sheetOf() in speaker.js: the files of the pack,
@@ -638,6 +642,7 @@ export class CardCaller {
   cue = async (call, before) => {
     await this.coming;
     if (ASIDES.includes(call.kind)) return this.asideCue(call, before);
+    if (call.kind === "wish") return this.birthdays.cue(call);
     if (call.kind === "walk") return this.walkCue(call);
     if (call.kind === "rule") return this.rules.cue(call, before);
     if (this.voice) {
@@ -833,7 +838,8 @@ export class CardCaller {
         say: teases && teasing === false ? {} : say,
       }))
       .filter(({ player }) => player);
-    return { kind, stays, ...line(first), instead: instead && line(instead), whole: first === told, fact: told.id, walks };
+    const wishes = this.birthdays.of(told, seats);
+    return { kind, stays, ...line(first), instead: instead && line(instead), whole: first === told, fact: told.id, wishes, walks };
   }
 
   // A saying in the language that the pack speaks, or the browser's voice, and its sounds where the
@@ -870,13 +876,15 @@ export class CardCaller {
     return reacts && (spoken || claps) ? crowd : null;
   }
 
-  // Says something besides the numbers. Before a match, everybody may walk on after it.
+  // Says something besides the numbers. Before a match, somebody may have their birthday, and everybody may walk on after
+  // it.
   async aside(call) {
     const { round } = callerVoice;
     // A film may begin while he waits, also for the crowd: he doesn't talk into it.
     const over = () => round !== callerVoice.round || callerVoice.sounded >= this.landed;
     const told = await this.wordsOf(call, Boolean(callerAudio.context));
     if (told && !over()) await this.remark(told, over);
+    if (call.wishes.length && !over()) await this.birthdays.say(call.wishes, over);
     const walks = [];
     for (const walk of over() ? [] : call.walks) walks.push({ ...walk, saying: await this.sentence(walk.say) });
     if (walks.length && !over()) await this.walkOn(walks, over);
@@ -913,36 +921,37 @@ export class CardCaller {
   }
 
   // What a saying needs is on its way while he still says what comes before it: the sentence in one go
-  // first, then the names of those who walk on.
+  // first, then those for a birthday, and the names of those who walk on.
   order(saying, place) {
-    const { fact, walks } = saying;
+    const { fact } = saying;
     const take = this.take(saying, place);
-    const first = orNothing(take);
+    const wishes = this.birthdays.order(saying.wishes, { fact, place, before: orNothing(take) });
+    const first = orNothing(wishes.length ? wishes[wishes.length - 1].take : take);
     // Whoever is there already is called as always.
-    const comes = ({ here, index }) => (here ? null : first.then(() => this.asks(fact, place, index)));
-    Object.assign(saying, { take, told: Date.now(), walks: walks.map((walk) => ({ ...walk, take: comes(walk) })) });
+    const comes = ({ here, index }) => (here ? null : first.then(() => this.asks(fact, place, { walk: index })));
+    Object.assign(saying, { take, told: Date.now(), wishes, walks: saying.walks.map((walk) => ({ ...walk, take: comes(walk) })) });
   }
 
   // A saying as one sentence, where a name would stand between its parts; null where there is none, and then
-  // the parts speak.
-  async take({ say, who, fact, whole }, place) {
+  // the parts speak. `which` says that it is one for a birthday.
+  async take({ say, who, fact, whole }, place, which = {}) {
     if (!this.voice?.names || !whole) return null;
     const saying = await this.sentence(say).catch(() => null);
-    return saying && sayingSounds(saying, who, () => false).length > 1 ? this.asks(fact, place) : null;
+    return saying && sayingSounds(saying, who, () => false).length > 1 ? this.asks(fact, place, which) : null;
   }
 
-  // The address of a saying in one go in the voice of the pack, or of the name of whoever walks on with it.
+  // The address of a saying in one go in the voice of the pack, or of `which` part of it: the congratulation for a `wish`,
+  // or the name of whoever walks on with it, for a `walk`, each by its place in what the board has told.
   // Home Assistant has said it now or keeps it from another evening, and for this screen its sound is here
   // already; null where it has none.
-  async asks(fact, place, walk) {
+  async asks(fact, place, which) {
     const { voice, pack } = this;
     const { context } = callerAudio;
     const here = place === "screen";
     if (!voice?.names || (here && !context) || callerVoice.sounded >= this.landed) return null;
     const { _hass: hass, _deviceId: device_id } = this.card;
-    const who = walk === undefined ? {} : { walk };
     try {
-      const { url } = await hass.callWS({ type: "homedarts/voice_take", device_id, pack, fact, ...who });
+      const { url } = await hass.callWS({ type: "homedarts/voice_take", device_id, pack, fact, ...which });
       if (url && here) await loadSound(url, this.fetch, context);
       return url;
     } catch {
@@ -952,21 +961,24 @@ export class CardCaller {
 
   // The same as the speaker gets it. Without a saying, it still says the rest. A sentence that Home Assistant is
   // still saying never holds up what comes before it: it comes `later`, by itself. Only behind a victory it
-  // doesn't, as the band plays on, nor where somebody walks on after it.
+  // doesn't, as the band plays on, nor where somebody has a birthday or walks on after it.
   async asideCue(call, before) {
-    const { pack, lang } = this;
     const patience = before.length ? TAKE_AFAR.behind : TAKE_AFAR.first;
     const take = await orNothing(call.take, Math.max(0, call.told + patience - Date.now()), ON_ITS_WAY);
     const comes = take === ON_ITS_WAY;
-    if (comes && before.length && !call.walks.length && !before.some(({ victory }) => victory !== undefined)) return { later: true };
+    if (comes && before.length && ![...call.wishes, ...call.walks].length && !before.some(({ victory }) => victory !== undefined)) return { later: true };
     const told = await this.wordsOf({ ...call, take: comes ? null : take }, true).catch(() => null);
     if (!told) return {};
-    const { saying, spoken, plan, words, even } = told;
-    const { volume } = TONES[saying.mood];
-    const voice = plan.length ? plan.map(({ url, ...rest }) => ({ file: url, ...rest })) : spoken ? [{ text: words, ...(volume && { volume }) }] : [];
-    const how = plan.length ? { language: lang, pack, even } : { language: lang };
     const crowd = this.crowdFor(told);
-    return this.withCrowd({ ...how, voice }, crowd, CROWD_FIRST.includes(crowd));
+    return this.withCrowd(this.voiced(told), crowd, CROWD_FIRST.includes(crowd));
+  }
+
+  // The words of a saying as a speaker gets them: the sounds of the pack, or words for an engine.
+  voiced({ saying, spoken, plan, words, even }) {
+    const { lang, pack } = this;
+    if (plan.length) return { language: lang, pack, even, voice: plan.map(({ url, ...rest }) => ({ file: url, ...rest })) };
+    const { volume } = TONES[saying.mood];
+    return { language: lang, voice: spoken ? [{ text: words, ...(volume && { volume }) }] : [] };
   }
 
   // The thumb for a saying from the speaker, on every screen of the board, once it is heard.

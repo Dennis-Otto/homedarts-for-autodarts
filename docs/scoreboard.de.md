@@ -400,6 +400,23 @@ Das erste Match eines Abends beginnt wie im Fernsehen. Hat der Moderator gesagt,
 
 Er dauert etwa eine halbe Minute. Er gehört zu den Sprüchen: Wer dort *Nie* gewählt oder `call_sayings` oder `call_show` ausgeschaltet hat, beginnt mit „Game on!“. Das gilt auch für ein Board, dessen Moderator aus den [Lautsprechern im Raum](#lautsprecher-im-raum) spricht.
 
+### Ein Geburtstag
+
+Heute feiert jemand? Dann hat der Abend einen eigenen Moment, vor dem ersten Match, in dem diese Person mitspielt, und noch vor dem Einmarsch:
+
+> „Moment noch, heute wird gefeiert! Alles Gute zum Geburtstag, Ruben!“ *Die Band spielt „For he's a jolly good fellow“, und die Halle klatscht mit.*
+
+- **Tag und Monat,** nie ein Jahr. Sie stehen im Dialog des [Spitznamens](tricks.de.md#spitznamen), im neuen Spiel und im Menü der [Spielerkarte](cards.de.md#spielerkarte). Niemand wird danach gefragt: Wer sie leer lässt, hört nie ein Wort davon.
+- **Heute feiern** ist der Schalter für eine Party an einem anderen Tag und für einen Gast ohne Namen. Am Tag selbst ausgeschaltet, passiert nichts. Kurz vor Mitternacht eingeschaltet, gilt er für die ganze Nacht, auch wenn das erste Match erst danach beginnt.
+- **Ein kleiner Hut** sitzt auf jedem Bildschirm des Boards am Namen, den ganzen Abend, auch wenn es später als Mitternacht wird.
+- **Noch ein Spruch** kommt bei der ersten guten Aufnahme danach und ein letzter, bevor der Moderator Gute Nacht sagt. Alles davon kommt am Tag genau einmal, egal wie viele Spiele ihr spielt und an welchem Board im Haus. Über das Alter macht er nie einen Witz, egal was bei *Wie frech* steht.
+- **Zu lang?** Wirf. Der erste Dart beendet die Worte und das Lied.
+- **Nur, was passt.** Das Lied gehört zu `call_show`: Ohne die Show, mit ausgeschalteten *großen Momenten*, solange an einem anderen Board des Turniers die Band spielt oder über Musik, die nicht vom Skin kommt, bleiben nur die Worte. Die Musik eines Skins macht Pause, solange die Band spielt. An einem *ruhigen* Abend, mit den Sprüchen auf *Nie* oder ohne `call_sayings`, sagt und spielt niemand etwas, und nur der Hut ist da.
+- **Wer bei [*Nichts von früher über*](#was-er-sich-merkt) steht,** bekommt weder Worte noch Lied noch Hut.
+- **Eine aufgenommene Stimme** hat diese Sprüche, sobald ihre [neuen Ansagen](#eine-bessere-stimme) aufgenommen sind. Bis dahin spielt die Band ohne sie.
+
+Das Datum bleibt im Profil des Spielers in Home Assistant und in den [Backups](entities.de.md#board-sichern-homedartsbackup) des Boards, die es wiederherstellen müssen. Keine Entität hat es, kein Protokoll, keine Diagnose und keine geteilte Stimme; die Anzeigetafel weiß nur, wer heute Abend feiert. Leerst du das Feld oder löschst du den Spieler, ist es an jedem geladenen Board im Haus weg.
+
 ### Das Ende eines Matches: Stille und Sieg
 
 Je näher ein Match seinem Ende kommt, desto weniger sagt der Caller, und wer es gewinnt, bekommt eine Show wie im Fernsehen:
@@ -502,10 +519,10 @@ Was mit welcher Stimme und in welcher Stimmung aufgenommen wurde, steht in `reci
 | --- | --- |
 | **Sachlich**, nur was ein Schiedsrichter sagt | 5.200 |
 | **Lebendig**, ohne Sprüche | 8.500 |
-| mit den netten Sprüchen | 30.500 |
-| auch mit den frechen | 38.500 |
-| ohne Filter | 43.000 |
-| **Party** statt **Lebendig**, dazu | 2.100 |
+| mit den netten Sprüchen | 31.500 |
+| auch mit den frechen | 41.000 |
+| ohne Filter | 45.500 |
+| **Party** statt **Lebendig**, dazu | 2.200 |
 | Die netten Gespräche von zwei Kommentatoren, dazu | 5.300 |
 | die netten und die frechen | 7.900 |
 | alle, auch die ohne Filter | 9.800 |

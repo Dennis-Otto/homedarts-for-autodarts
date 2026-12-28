@@ -20,6 +20,7 @@ from custom_components.homedarts.const import CONF_SPEAKER, DOMAIN
 from custom_components.homedarts.listeners import (
     Listener,
     async_follow_listeners,
+    has_band,
     shown,
 )
 from custom_components.homedarts.speaker_sounds import sounds_of
@@ -634,6 +635,12 @@ async def test_the_band_gives_way_to_the_next_match(
     choose(world, world.add("kitchen", features, platform))
     told, _ = listens(world, sound=False)
     assert told[-1]["yields"] is yields
+    # One that plays everything to its end gets no song of a birthday, but the page does.
+    entry_id = world.entry.entry_id
+    assert has_band(hass, entry_id) is yields
+    world.board.set(everything=False)
+    assert has_band(hass, entry_id) is has_band(hass, "another") is True
+    world.board.set(everything=True)
     await play(world, "180")
     await until(lambda: len(world.sounds) == 1)
     world.board.players[0].play.ends += 17

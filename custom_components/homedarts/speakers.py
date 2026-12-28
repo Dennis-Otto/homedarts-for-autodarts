@@ -581,6 +581,15 @@ class BoardSpeaker:
         return frozenset().union(*(one.show for one in self._hosts))
 
     @property
+    def has_band(self) -> bool:
+        """Whether the band plays for a birthday where somebody hears the host. Speakers
+        that play everything to its end get only the words, as whoever throws would wait
+        for the song, see BirthdayVoice.cue."""
+        told = self.told
+        afar = bool(self._hosts) and self._speaks(told, self.leader)
+        return not (afar and told["everything"]) or told["stops"] or told["yields"]
+
+    @property
     def _hosts(self) -> list[Listener]:
         """The pages whose host somebody hears: the one that leads from the speakers, as
         long as they aren't too slow for him, and otherwise each that somebody sees, see
@@ -906,6 +915,10 @@ class Speakers:
     def shown(self, entry_id: str) -> frozenset[int]:
         board = self.boards.get(entry_id)
         return board.shown if board else frozenset()
+
+    def has_band(self, entry_id: str) -> bool:
+        board = self.boards.get(entry_id)
+        return board.has_band if board else True
 
     @callback
     def player(self, entity_id: str) -> Player:

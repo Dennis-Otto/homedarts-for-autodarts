@@ -59,13 +59,15 @@ WELCOME, MATCH, BREAK = "host_welcome", "host_match", "host_between"
 NEXT, BYE = "host_next", "host_bye"
 WALK_ON = "host_walkon"
 PAUSE, CEREMONY = "host_break", "host_ceremony"
+# On a birthday, see birthdays.py: before a match, and before the good night.
+BIRTHDAY, BIRTHDAY_BYE = "host_birthday", "host_birthday_bye"
 # With more players than this, everybody else would wait for too long. And so many of those
 # who walk on get a line, by how many they are: about half a minute, and the game is on.
 WALKERS = 4
 LINES = {1: 1, 2: 2, 3: 2, 4: 1}
 # What is said before the first dart of a match, and what once it is over.
 OPENINGS = (WELCOME, MATCH)
-AFTERWARDS = (NEXT, BYE, PAUSE, CEREMONY)
+AFTERWARDS = (NEXT, BYE, PAUSE, CEREMONY, BIRTHDAY_BYE)
 
 # How surely the host says who plays, something between two legs, and asks for another
 # game. The first match of an evening and what is in SURE are never without a word.
@@ -97,6 +99,8 @@ SHORT, WAITS = 75, 6.0
 # what a nickname adds to that; the name with only the hit of the band; and the name alone of
 # somebody who is there already.
 WALKS, NICKED, BRIEF_WALK, NAMED = 6.0, 1.5, 2.5, 1.5
+# How long the band plays for whoever has a birthday, with the applause, in seconds.
+SONG = 10.0
 # Later than so long after it was time for it, nobody wants to hear it any more.
 MISSED = timedelta(seconds=30)
 # So many matches and so much time make an evening that ends with a ceremony and a good
@@ -498,23 +502,51 @@ def takes(lines: Iterable[str]) -> float:
     return BEGINS + _lasts(lines)
 
 
-def lasts(told: Mapping[str, Any], shows: Collection[int], late: float = 0) -> float:
-    """For how many seconds a bot waits until this is said and everybody of `shows`, the seats
-    whose name somebody hears, has walked on. From a speaker, each of them does so in a sound
-    of their own, which begins so many seconds `late`, see SpeakerTurns in speaker.js."""
+def lasts(
+    told: Mapping[str, Any],
+    shows: Collection[int],
+    late: float = 0,
+    band: bool = True,
+) -> float:
+    """For how many seconds a bot waits until this is said, whoever celebrates has been
+    congratulated, and everybody of `shows` has walked on, the seats whose name somebody
+    hears. Those are none without the show, and then the band doesn't play for a birthday
+    either, nor where there is no `band`. From a speaker, each of them is a sound of its
+    own, which begins so many seconds `late`, see SpeakerTurns in speaker.js."""
     walks = [walk for walk in told.get("walks", ()) if walk["seat"] in shows]
-    sounds = 1 + sum(not walk.get("here") for walk in walks)
-    said = min(WAITS, takes(either(told)))
+    wishes = told.get("wishes", ())
+    sounds = 1 + len(wishes) + sum(not walk.get("here") for walk in walks)
+    said = min(WAITS, takes(either(told))) + _congratulates(
+        wishes, band and bool(shows)
+    )
     return said + sum(map(_walks, walks)) + late * sounds
 
 
 def named(told: Mapping[str, Any]) -> list[tuple[int, float]]:
     """Whose name is called with this, by the seat, and after how many seconds."""
-    at, found = takes(either(told)), []
+    at, found = takes(either(told)) + _congratulates(told.get("wishes", ())), []
     for walk in told.get("walks", ()):
         at += _walks(walk)
         found.append((walk["seat"], at))
     return found
+
+
+def wished(told: Mapping[str, Any]) -> list[tuple[int, float]]:
+    """Who is congratulated with this, by the seat, and after how many seconds that is
+    said: the band plays only then, for all of them together."""
+    at, found = takes(either(told)), []
+    for wish in told.get("wishes", ()):
+        at += takes(wish["say"].values())
+        found.append((wish["seat"], at))
+    return found
+
+
+def _congratulates(wishes: Sequence[Mapping[str, Any]], shows: bool = True) -> float:
+    """For how many seconds the host congratulates, and with a show the band plays after it,
+    unless it does so at another board."""
+    said = sum(takes(wish["say"].values()) for wish in wishes)
+    plays = shows and not all(wish.get("brief") for wish in wishes)
+    return said + (SONG if plays else 0)
 
 
 def _walks(walk: Mapping[str, Any]) -> float:

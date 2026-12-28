@@ -179,6 +179,9 @@ MOMENTS = {
     # ceremony.py.
     "host_break": Moment(5, apart=True, once=True),
     "host_ceremony": Moment(5, apart=True, once=True),
+    # On a birthday, see birthdays.py: before a match and before the good night.
+    "host_birthday": Moment(5, apart=True, once=True),
+    "host_birthday_bye": Moment(5, apart=True, once=True),
     "host_crowd": Moment(1, apart=True, once=True),
     "bot_won": Moment(4, teases=True),
     "bot_lost": Moment(5),
@@ -190,6 +193,8 @@ MOMENTS = {
     "comeback": Moment(3),
     # An evening begins once.
     "first": Moment(24, once=True),
+    # Whoever has a birthday has one good visit that is worth a word more.
+    "birthday": Moment(24, once=True),
     "rematch": Moment(2, once=True),
     "recover": Moment(3),
     "hot": Moment(3),
@@ -318,10 +323,11 @@ HOST = "host_"
 
 
 def said_in(told: Mapping[str, Any]) -> list[str]:
-    """Every saying of a fact, in all languages: its own, and those with which the players
-    walk on. Not what a voice says that lacks its own: most of them never do, so nobody has
-    asked the question of an evening in it, and nobody can answer."""
-    each = (told, *told.get("walks", ()))
+    """Every saying of a fact, in all languages: its own, those that congratulate somebody
+    and those with which the players walk on. Not what a voice says that lacks its own: most
+    of them never do, so nobody has asked the question of an evening in it, and nobody can
+    answer."""
+    each = (told, *told.get("wishes", ()), *told.get("walks", ()))
     return [saying for one in each for saying in one["say"].values()]
 
 
@@ -563,6 +569,8 @@ class Scene:
     legs: Sequence[int] = ()
     dawdles: bool = False
     pace: str | None = None
+    # The seats of those who have a birthday and wait for a good visit, see birthdays.py.
+    toasts: Sequence[int] = ()
 
     @property
     def people(self) -> int:
@@ -785,6 +793,16 @@ def _is_good(scene: Scene) -> bool:
     return seen.fair and seen.own.visits > 0 and seen.points >= usual + more
 
 
+def _is_great(scene: Scene) -> bool:
+    return scene.seen.fair and scene.seen.points >= GREAT
+
+
+def _has_birthday(scene: Scene) -> bool:
+    """A visit to be proud of, in whichever game, on the birthday of whoever threw it."""
+    proud = scene.seen.beat or _is_good(scene) or _is_great(scene)
+    return proud and scene.seen.seat in scene.toasts
+
+
 def _is_low(scene: Scene) -> bool:
     seen = scene.seen
     far = seen.start is None or seen.start > SETUP
@@ -812,7 +830,7 @@ _BOT: dict[str, Callable[[Seen], bool]] = {
 # The moments of a visit that is said to whoever threw it.
 _TRUE: dict[str, Callable[[Scene], bool]] = {
     "bust": lambda scene: scene.seen.bust,
-    "great": lambda scene: scene.seen.fair and scene.seen.points >= GREAT,
+    "great": _is_great,
     # In front by the own darts, and not because whoever led has left.
     "comeback": lambda scene: (
         scene.seen.own.worst >= BEHIND
@@ -841,6 +859,7 @@ _TRUE: dict[str, Callable[[Scene], bool]] = {
     ),
     "fast": lambda scene: scene.fast,
     "first": lambda scene: scene.evening.new(scene.seen.now),
+    "birthday": _has_birthday,
     "rematch": lambda scene: scene.rematch and not scene.evening.over(scene.seen.now),
     "late": _is_late,
     # Nobody talks to the crowd once somebody can finish.

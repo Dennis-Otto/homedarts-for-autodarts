@@ -62,7 +62,7 @@ async def async_get_config_entry_diagnostics(
             "data": async_redact_data(dict(entry.data), TO_REDACT),
             "options": _options(entry.options),
         },
-        "local": async_redact_data(local.data, TO_REDACT),
+        "local": async_redact_data(_without_birthdays(local.data), TO_REDACT),
         # The motion flags, the cameras' state, frame rates and the board PC's load.
         "local_readings": async_redact_data(
             board.readings if board else None, TO_REDACT
@@ -118,6 +118,25 @@ async def async_get_config_entry_diagnostics(
             runtime.bridge.diagnostics() if runtime.bridge else {"enabled": False}
         ),
     }
+
+
+def _without_birthdays(data: dict[str, Any] | None) -> dict[str, Any]:
+    """The data of the board without a word of who celebrates today: a report has a date,
+    and nobody asked them for theirs."""
+    practice = (data or {}).get("practice") or {}
+    kept = {
+        "moments": [
+            {key: value for key, value in fact.items() if key != "wishes"}
+            for fact in practice.get("moments", ())
+            if "birthday" not in str(fact.get("moment"))
+        ],
+        "scores": [
+            {key: value for key, value in score.items() if key != "celebrates"}
+            for score in practice.get("scores", ())
+        ],
+    }
+    told = {key: value for key, value in kept.items() if key in practice}
+    return {**(data or {}), "practice": {**practice, **told}}
 
 
 def _options(options: Mapping[str, Any]) -> dict[str, Any]:

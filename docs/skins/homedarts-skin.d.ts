@@ -960,6 +960,8 @@ export interface Side extends Standing {
 export interface Player extends Standing {
   /** The nickname for the show, such as `Lightning Lisa`, in the language of the game, up to 32 characters; `null` without one and for the bot. It never replaces `name`. */
   nickname: string | null;
+  /** Whether somebody celebrates a birthday this evening. Give them something small, such as a hat. Nothing says which day it is. */
+  celebrates: boolean;
   /** The place in the order of throwing, from 1. It can change when somebody goes home, `key` doesn't. */
   seat: number;
   /** Whether somebody gave the name. `false` for a guest without one and for the bot. */

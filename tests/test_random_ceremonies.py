@@ -29,7 +29,7 @@ QUICK = (6, 10, 12, 18, 19, 23, 518)
 NIGHTS = int(os.environ.get("NIGHTS", "0"))
 SEEDS = range(1, 1 + NIGHTS) if NIGHTS else QUICK
 GAMES = ("101", "101", "101", "count_up", "shanghai", "baseball", "golf", "cricket")
-CLOSING = ("host_ceremony", "host_bye")
+CLOSING = ("host_ceremony", "host_birthday_bye", "host_bye")
 # As the docs say it: so many matches, in so long.
 MATCHES, LONG = 3, timedelta(minutes=45)
 
@@ -58,6 +58,7 @@ class LastHour(Evening):
         await self.coordinator.async_set_sayings(
             often="always", cheek=rng.choice(("nice", "unfiltered", "unfiltered"))
         )
+        self.give_birthdays()
         for number in range(rng.choice((2, 3, 3, 4, 4))):
             # The referee knows a guest by the seat, which another one has in a rematch.
             guests = self.table and not all(
@@ -129,6 +130,7 @@ class LastHour(Evening):
             fact["moment"],
             fact,
             called=called,
+            born=self.birthdays(),
             **more,
         )
 
@@ -237,6 +239,7 @@ async def test_every_prize_of_an_evening_is_true(
     rng = random.Random(f"last hour {seed}")
     evening = LastHour(hass, aioclient_mock, entry, freezer, rng, generation=2)
     evening.homesick = random.Random(f"home {seed}")
+    evening.born = random.Random(f"born {seed}")
     await evening.play()
     diary = copy.deepcopy(evening.ledger.diary)
     told = await evening.close()

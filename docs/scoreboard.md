@@ -400,6 +400,23 @@ The first match of an evening begins as on television. Once the host has said wh
 
 It takes about half a minute. It belongs to the sayings: whoever has chosen *Never*, or switched off `call_sayings` or `call_show`, begins with "Game on!". So does a board whose host speaks from the [speakers in the room](#speakers-in-the-room).
 
+### A birthday
+
+Somebody celebrates today? Then the evening has a moment of its own, before the first match in which they play and before anybody walks on:
+
+> "Hold on, today we celebrate! Happy birthday, Ruben!" *The band plays "For he's a jolly good fellow", and the hall claps along.*
+
+- **The day and the month,** never a year. They stand in the dialog of the [nickname](tricks.md#nicknames), on the new game screen and in the menu of the [players card](cards.md#players-card). Nobody is asked for them: whoever leaves them empty never hears a word about it.
+- **Celebrate today** is the switch for a party on another day, and for a guest without a name. Switched off on the day itself, nothing happens. Switched on shortly before midnight, it counts for the whole night, also when the first match begins only after it.
+- **A small hat** sits at the name on every screen of the board, for the whole evening, also when it gets later than midnight.
+- **One more line** comes at their first good visit after that, and another one before the host says good night. Each of all this comes once in the day, however many games you play and at whichever board of the house. Nobody's age is ever a joke, whatever *How cheeky* says.
+- **Too long?** Throw. The first dart ends the words and the song.
+- **Only what fits.** The song belongs to `call_show`: without it, with *Big moments* off, while another board of a tournament has the band, or over music that isn't that of the skin, there are only the words. The music of a skin rests while the band plays. In a *Calm* evening, with the sayings on *Never* or without `call_sayings`, nobody says or plays anything, and only the hat is there.
+- **Whoever is on [*Nothing about the past of*](#what-he-remembers)** gets neither words nor a song nor a hat.
+- **A recorded voice** has these lines once its [new calls](#a-better-voice) are recorded. Until then, the band plays without them.
+
+The date stays in the profile of the player in Home Assistant, and in the [backups](entities.md#back-up-a-board-homedartsbackup) of the board, which have to bring it back. No entity has it, no log, no diagnosis and no shared voice; the scoreboard only knows who celebrates this evening. Whoever empties the field or deletes the player takes it away at every board of the house that is loaded.
+
 ### The end of a match: silence and victory
 
 The closer a match comes to its end, the less the caller says, and whoever wins it gets a show, as on television:
@@ -502,10 +519,10 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | --- | --- |
 | **Plain**, only what a referee says | 4,800 |
 | **Lively**, without sayings | 8,100 |
-| with the nice sayings | 28,000 |
-| with the cheeky ones as well | 35,000 |
-| with no filter | 39,000 |
-| **Party** instead of **Lively**, on top | 2,000 |
+| with the nice sayings | 29,500 |
+| with the cheeky ones as well | 37,000 |
+| with no filter | 41,500 |
+| **Party** instead of **Lively**, on top | 2,100 |
 | The nice dialogues of two commentators, on top | 5,000 |
 | the nice and the cheeky ones | 7,500 |
 | all of them, also those with no filter | 9,300 |

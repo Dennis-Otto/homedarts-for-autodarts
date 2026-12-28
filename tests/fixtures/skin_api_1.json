@@ -227,6 +227,7 @@
  "Side.players": "Player[]",
  "Player": "extends Standing",
  "Player.nickname": "string | null",
+ "Player.celebrates": "boolean",
  "Player.seat": "number",
  "Player.named": "boolean",
  "Player.bot": "number | null",

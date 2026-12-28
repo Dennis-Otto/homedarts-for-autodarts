@@ -1332,6 +1332,8 @@ test("a level that a skin asks for is played at once, and a skin that asks for n
 
 test("the beat is on the clock of the pictures", async (t) => {
   const { conductor, context, pass, starts } = page(t);
+  // It stands still while the test looks, also on a busy computer.
+  t.mock.method(performance, "now", () => Date.now());
   assert.equal(conductor.beat, null);
   await starts();
   await pass(1.2);

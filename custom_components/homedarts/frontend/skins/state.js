@@ -93,6 +93,7 @@ function playersOf({ view, game, attributes, bullOff, up, winners, ui, card }) {
       key: text(seat.key) ?? `${attributes.match}.${player}`,
       name: shown,
       nickname: text(seat.nickname),
+      celebrates: seat.celebrates === true,
       seat: player,
       named: name !== null,
       bot: seat.bot === true ? (whole(attributes.bot?.level) ?? 0) : null,

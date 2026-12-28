@@ -545,6 +545,19 @@ test("whoever walks on has a play of their own, and the next one waits for the c
   assert.deepEqual(failed, []);
 });
 
+test("a birthday has a play for itself, and the next one waits for the end of its song", async (t) => {
+  const { turns, log, passes } = turnsOf(t, { delay: 1000, spoken: 4000, length: 14_000 });
+  const [host, first, , , game] = BEGINS;
+  begins(turns, [host, { kind: "wish", song: true }, first, game]);
+  await passes(60_000);
+  assert.deepEqual(log().map(([time, what]) => [time, what]), [[60, "opening"], [5420, "wish"], [19_420, "walk game_on"]]);
+  // Without the song, there is nothing to wait for, but it stays alone.
+  begins(turns, [{ kind: "wish", song: false }, game], at(2, 0));
+  await passes(60_000);
+  const [[wish, what], [then, next]] = log();
+  assert.deepEqual([what, next, then - wish], ["wish", "game_on", 5360]);
+});
+
 test("a slow speaker needs no time for the crowd, and one that can't be cut off plays it to its end", async (t) => {
   for (const [more, times] of [
     [{ delay: 2500 }, [60, 6920, 13_780]],
@@ -555,6 +568,26 @@ test("a slow speaker needs no time for the crowd, and one that can't be cut off 
       begins(turns);
       await passes(60_000);
       assert.deepEqual(log().map(([time]) => time), times);
+    });
+  }
+});
+
+test("a quick thrower hears the score behind the words, also where the speaker plays the band and the crowd on", async (t) => {
+  for (const [call, length] of [[{ kind: "wish", song: true }, 14_000], [{ kind: "walk", walk: { player: 1 } }, 9000]]) {
+    await t.test(call.kind, async (one) => {
+      const answer = async (nth) => ({ played: true, delay: 1000, ...[{ spoken: 3000, length: 3000 }, { spoken: 4000, length }][nth - 1] });
+      const { turns, follow, log, passes } = turnsOf(one, { stops: false, yields: true, answer });
+      begins(turns, [{ kind: "opening" }, call]);
+      // The first dart comes before anybody hears a word of the second sound, and then in the middle of it.
+      for (const [darts, waits] of [[1, 5000], [2, 2000], [3, 1500]]) {
+        await passes(waits);
+        follow(at(1, darts));
+      }
+      follow(at(1, 3), "score");
+      await passes(20_000);
+      // 4,000 ms of words after the delay, and a breath.
+      assert.deepEqual(log().map(([time, what]) => [time, what]), [[60, "opening"], [4420, call.kind], [5000, "hush"], [9780, "score"]]);
+      one.mock.timers.reset();
     });
   }
 });

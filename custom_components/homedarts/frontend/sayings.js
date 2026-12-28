@@ -51,7 +51,7 @@ export function forgetBooks() {
 
 // Those that ask for somebody at the board, or for another game: not while the screen shows that
 // somebody is busy with it.
-export const ASKING = ["wait", "wait_more", "slow", "host_next", "host_bye", "host_break", "host_ceremony"];
+export const ASKING = ["wait", "wait_more", "slow", "host_next", "host_birthday_bye", "host_bye", "host_break", "host_ceremony"];
 // What the host says before the first throw of a match or of a leg: before "Game on!", and gone with
 // that throw.
 export const OPENING = ["host_welcome", "host_match", "host_between"];

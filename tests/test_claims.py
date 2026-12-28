@@ -39,6 +39,7 @@ async def test_whatever_the_caller_claims_is_true(
         hass, aioclient_mock, entry, freezer, rng, generation=rng.choice((1, 2))
     )
     evening.backups = True
+    evening.born = random.Random(f"born {seed}")
     await evening.listen_to_the_host(3, visits=60)
     assert evening.claims.total() > 2
 

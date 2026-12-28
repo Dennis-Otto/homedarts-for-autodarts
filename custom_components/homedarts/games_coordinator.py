@@ -55,7 +55,7 @@ from .evening import Seat, key_of
 from .games import Announcement, BoardGames, Event
 from .house_rules import Rule
 from .household import USUAL, VOICE_CHOSEN
-from .listeners import async_follow_listeners, heard, shown
+from .listeners import async_follow_listeners, has_band, heard, shown
 from .night import async_follow_night
 from .plans import Plan, own_plans, own_stored
 from .positions import Aim
@@ -186,6 +186,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.games.practice.names_elsewhere = self._names_elsewhere
         self.games.practice.playing_elsewhere = self._playing_elsewhere
         self.games.practice.nicknames.elsewhere = self._nickname_elsewhere
+        self.games.practice.birthdays.others = self._practices_elsewhere
         self.games.practice.sayings.past.elsewhere = lambda: [
             other.sayings.past for other in self._practices_elsewhere()
         ]
@@ -239,13 +240,18 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         practice, language = self.games.practice, self.hass.config.language
         practice.bot_names.language = practice.nicknames.language = language
 
-    def _boards_elsewhere(self) -> list[BoardGames]:
-        """The games of the other boards."""
+    @property
+    def others(self) -> list[AutodartsGamesCoordinator]:
+        """The other boards of the house."""
         return [
-            other.games
+            other
             for entry in self.hass.config_entries.async_loaded_entries(DOMAIN)
             if (other := entry.runtime_data.local) and other is not self
         ]
+
+    def _boards_elsewhere(self) -> list[BoardGames]:
+        """The games of the other boards."""
+        return [other.games for other in self.others]
 
     def _practices_elsewhere(self) -> list[PracticeGame]:
         return [games.practice for games in self._boards_elsewhere()]
@@ -714,7 +720,15 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # The voices forget the name with the others, see voice_recorder.py.
             async_dispatcher_send(self.hass, PLAYER_DELETED, name)
             await self._async_changed()
+            await self._async_day_leaves(name)
         return deleted
+
+    async def _async_day_leaves(self, name: str, new_name: str | None = None) -> None:
+        """No other board keeps the birthday of a player who is deleted or has a new name,
+        see Birthdays.leave."""
+        for other in self.others:
+            if other.games.practice.birthdays.leave(name, new_name):
+                await other._async_dressed()
 
     async def async_set_sayings(
         self,
@@ -804,16 +818,22 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Rename a player profile or merge it into another, see
         BoardGames.rename_player, and announce it with player_renamed; the same
         name again is no change. A merged player's aim model is worked out anew
-        from the darts of both."""
+        from the darts of both. The birthday goes along, also one that only another board
+        has."""
+        practice = self.games.practice
+        day = practice.birthdays.day_of(new_name, name)
         with refusals():
             renamed = self.games.rename_player(name, new_name, dt_util.now())
         if renamed["old"] == renamed["new"]:
             return
+        practice.profiles.born(renamed["new"], day)
         if not renamed["merged"]:
             async_dispatcher_send(
                 self.hass, PLAYER_RENAMED, renamed["old"], renamed["new"]
             )
         await self._async_changed()
+        if key_of(renamed["old"]) != key_of(renamed["new"]):
+            await self._async_day_leaves(renamed["old"], renamed["new"])
         self._schedule_aim()
         self._emit("player_renamed", renamed, "training")
 
@@ -947,6 +967,28 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """The same where the player chose it on another board."""
         self.games.practice.follow_nickname(name, other)
         await self._async_dressed()
+
+    async def async_birthday(
+        self,
+        seat: Seat,
+        seats: list[Seat],
+        guests: Sequence[str] = (),
+        others: Iterable[AutodartsGamesCoordinator] = (),
+        **wanted: Any,
+    ) -> dict[str, Any]:
+        """The birthday of a player of the next game, as somebody has just changed it, which
+        these `others` take over, see birthdays.py. It changes no game, either."""
+        practice, now = self.games.practice, dt_util.now()
+        with practice.nicknames.setting_up([one.name for one in seats], guests):
+            practice.meet_players(seats)
+            practice.birthdays.choose(seat, now, **wanted)
+            for other in others:
+                other.games.practice.birthdays.follow(seat, practice.birthdays)
+            told = practice.birthdays.told(seat, now)
+        for board in (self, *others) if wanted else ():
+            await board._async_dressed()
+        self.store.save_later()
+        return told
 
     async def async_set_bot(
         self,
@@ -1330,7 +1372,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if late is None:
             return 0
         shows = shown(self.hass, self._entry.entry_id)
-        return self.games.practice.facts.speaks(dt_util.now(), shows, late)
+        band = has_band(self.hass, self._entry.entry_id)
+        return self.games.practice.facts.speaks(dt_util.now(), shows, late, band)
 
     @callback
     def _listeners_changed(self) -> None:
