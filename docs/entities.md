@@ -146,7 +146,7 @@ The [walk-on music blueprint](automations.md#walk-on-music) plays the songs of t
 The integration counts your darts in training sessions, in Home Assistant and independent of Autodarts games. Sessions survive restarts.
 
 - **Start and end:** the *Training session* switch starts a session from zero and ends it. *New training session* ends the running session and starts the next one.
-- **Automatically:** with *Start sessions automatically* on, the first dart starts a session when none runs. *Session idle timeout* ends a session that many minutes after its last dart; `0` keeps it running.
+- **Automatically:** with *Start sessions automatically* on, the first dart starts a session when none runs, or with [only games in HomeDarts](#what-counts) the first dart of a game. *Session idle timeout* ends a session that many minutes after its last dart; `0` keeps it running.
 - **Without a session,** darts and visits are still announced as [board events](#board-events), for example for a 180 celebration during an online game, but they are not counted.
 - **By hand and the bot:** darts entered by hand count like detected ones, and a corrected dart counts as corrected; the bot's darts count for no session, and neither do those at the bull in a [bull-off](games.md#bull-off).
 - **History:** a finished session keeps its totals until the next one starts. *Last session average* keeps the 3-dart average of every finished session with darts, so its history shows your progress.
@@ -170,7 +170,8 @@ The defaults, automatic start on and no pause limit, count every dart as version
 | Training session start | Sensor, timestamp | When the session started. |
 | Training session | Switch | On while a session runs. Turning it on starts a session from zero; turning it off ends it. |
 | New training session | Button | Ends the running session and starts the next one. The board itself is not touched. |
-| Start sessions automatically | Switch, *Configuration* | The first dart starts a session when none runs. On by default. |
+| What counts | Select, *Configuration* | Which darts count: *Every dart*, the default, or [only games in HomeDarts](#what-counts). A [dartboard without Autodarts](without-autodarts.md) doesn't have it, as it gets its darts in HomeDarts alone. |
+| Start sessions automatically | Switch, *Configuration* | The first dart that counts starts a session when none runs. On by default. |
 | Session idle timeout | Number, *Configuration* | Minutes without darts, 0–240, after which a session ends by itself. `0`, the default, keeps it running. |
 | Last session average | Sensor, points | 3-dart average of the last finished session. |
 
@@ -182,9 +183,22 @@ In detail:
 
 Totals use the state class *total*, with the start of the session as `last_reset`: Home Assistant's statistics sum them per session, and a correction or an undone visit may lower them. The 100+, 140+ and 180 visits count once a visit is complete, when its darts are pulled. [How the counting works](how-it-works.md#training-session).
 
+### What counts
+
+You also play in the Autodarts app and want only your games in HomeDarts in the statistics? Set *What counts* to *Only games in HomeDarts*, in the **Training** view of the [automatic dashboard](cards.md#automatic-dashboard) under *Training settings*, or on the device page of the board.
+
+- **Outside a game, no dart counts:** not for a session, the last visits, the heatmap, the darts of the day, the streak, the daily goal, the personal bests, the doubles or the weekly report. The [board events](#board-events) still come, so lights and automations go on as before.
+- **In a game, every dart counts as ever.** A game is a match, a party game, a training game, a training plan or a match of a tournament, from the moment somebody starts it in HomeDarts until it is decided.
+- **Nobody starts a game by accident:** the first dart after a match or a training game starts no other one, as it can be one of the Autodarts app. **Rematch**, **Play again** or the [new game screen](cards.md#new-game-screen) does. Between two matches of a tournament, darts count for nothing either.
+- **A game that you leave in the middle** goes on with the next dart, whatever you play then. Tap **End game** on the new game screen before you go over to the Autodarts app.
+- **A session that you start yourself,** with the *Training session* switch, *Start session* or *New session*, counts every dart until it ends, in a game or not: you asked for it.
+- ***Start sessions automatically*** says only whether the first dart that counts also begins a session. Off, your games count for the day and the personal bests all the same, but in no session.
+
+Another choice holds from the next dart on; what has counted stays.
+
 ## Personal bests, streak and daily goal
 
-Home Assistant keeps your best values, the days you trained and your darts per day. Every detected dart counts for the day, in a session or not. The records are those of the board: with several players, the best before may be somebody else's. The first value of each record sets it quietly; beating it fires `personal_best`, and equal values do not count. The records of a leg count when the leg is booked, as its darts are pulled, so a win that a correction takes back sets none; those of a training game count with its last visit in the same way. An [undone visit](#undo-a-visit-homedartsundo_visit) takes back the records it set; its darts are the current visit again and still count for the day, the streak and the daily goal. Darts that a further undo takes away, and one that the board takes back, count for none of them any more.
+Home Assistant keeps your best values, the days you trained and your darts per day. Every detected dart counts for the day, in a session or not, unless you let [only games in HomeDarts](#what-counts) count. The records are those of the board: with several players, the best before may be somebody else's. The first value of each record sets it quietly; beating it fires `personal_best`, and equal values do not count. The records of a leg count when the leg is booked, as its darts are pulled, so a win that a correction takes back sets none; those of a training game count with its last visit in the same way. An [undone visit](#undo-a-visit-homedartsundo_visit) takes back the records it set; its darts are the current visit again and still count for the day, the streak and the daily goal. Darts that a further undo takes away, and one that the board takes back, count for none of them any more.
 
 | Record | Best value | From |
 | --- | --- | --- |
@@ -213,7 +227,7 @@ In detail:
 
 ## Weekly report
 
-Home Assistant sums up your training week. Every detected dart counts, in a session or not, like the darts of the day. When the week ends, by default on Monday at midnight in Home Assistant's time zone, the event `weekly_report` announces the week, and the next week starts from zero. The [weekly report blueprint](automations.md#weekly-report-on-your-phone) sends it to your phone.
+Home Assistant sums up your training week. Every detected dart counts, in a session or not, like the darts of the day, and with [only games in HomeDarts](#what-counts) those of the games. When the week ends, by default on Monday at midnight in Home Assistant's time zone, the event `weekly_report` announces the week, and the next week starts from zero. The [weekly report blueprint](automations.md#weekly-report-on-your-phone) sends it to your phone.
 
 | Value | Meaning |
 | --- | --- |
@@ -269,7 +283,7 @@ Play X01, [Cricket](#cricket) or a [party game](#party-games) on the local board
 - **Bull-off:** with *Practice bull-off* and two or more players, a match starts with one dart per player at the bull. As in the official rules, the bullseye beats the outer bull, which beats every other bed; two darts in the same bull bed throw again, in reverse order. Outside the bull, and inside it with *Practice bull-off by distance*, the dart closest to the center wins, measured from the dart positions the board reports; a dart without a position never beats a measured one. A dart beside one that is still in the board is the next player's, with three darts in the board at most, and one that bounced off is thrown again. [The bull-off rules](games.md#bull-off).
 - **Visits:** a visit ends when you pull the darts. After a bust, the score of the visit start stays. Darts after a bust or after the winning dart do not count.
 - **Checkout:** the route for the darts left in the visit, for example `T20 T20 BULL` for 170. [How the route is chosen](how-it-works.md#practice-game).
-- **Matches:** set *Practice players* to 2, 3 or 4, in a [party game](#party-games) up to 8. After a visit, the next player throws; a bust passes the turn too. The first player to win as many legs as *Practice legs to win a set* says wins the set, and the first to win *Practice sets to win* sets wins the match. The first throw passes every leg within a set, and every set starts with the next player. The result, with the legs of the deciding set, stays on the card until the next dart, which starts a new match. With one player, legs count up; there are no sets and no match. [The match rules](games.md#matches-legs-and-sets).
+- **Matches:** set *Practice players* to 2, 3 or 4, in a [party game](#party-games) up to 8. After a visit, the next player throws; a bust passes the turn too. The first player to win as many legs as *Practice legs to win a set* says wins the set, and the first to win *Practice sets to win* sets wins the match. The first throw passes every leg within a set, and every set starts with the next player. The result, with the legs of the deciding set, stays on the card until the next dart, which starts a new match unless [only games in HomeDarts count](#what-counts). With one player, legs count up; there are no sets and no match. [The match rules](games.md#matches-legs-and-sets).
 - **Match summary:** a finished match of several players is summed up for every player: legs, sets and darts; in X01 the 3-dart and first-9 average, the checkout rate, the highest checkout, 100+, 140+ and 180 visits, the best leg and the darts at a double; in Cricket the marks per round and the marks. The [scoreboard](cards.md#match-summary) shows it after an X01 or Cricket match, `match_won` announces it, and *Practice remaining score* keeps it in `summary` until the next match ends. [How the numbers are counted](how-it-works.md#match-summary).
 - **Sessions:** the practice game and [training sessions](#training-session) are independent. A dart counts in both.
 - **Corrections and darts entered by hand:** a dart the board read wrong is corrected with an action or a tap on the scoreboard, missed darts are entered by hand, and the last visit can be taken back; see [Corrections and darts entered by hand](#corrections-and-darts-entered-by-hand).
@@ -654,7 +668,7 @@ In Shanghai and Halve-It, a tie in points goes to the player with more hits; if 
 
 ## Training games
 
-Nine classic drills, chosen in *Practice game*. Each follows the darts of the current visit and books the visit when you pull the darts. Darts already on the board when a game starts do not count. A finished game stays on the card until the next dart starts it again; *New practice leg* starts it again at once. Every game keeps its last 10 results.
+Nine classic drills, chosen in *Practice game*. Each follows the darts of the current visit and books the visit when you pull the darts. Darts already on the board when a game starts do not count. A finished game stays on the card until the next dart starts it again, unless [only games in HomeDarts count](#what-counts); *New practice leg* starts it again at once. Every game keeps its last 10 results.
 
 <img src="images/en/training-game.webp" alt="Animation: Around the Clock. Each hit moves the target from 1 to 6 and outlines every bed of the next number on the board" width="620">
 

@@ -16,7 +16,7 @@ from __future__ import annotations
 import copy
 import random
 from collections import deque
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import partial
@@ -55,6 +55,8 @@ from .tournament import (
     points_of,
 )
 from .training import (
+    COUNTED,
+    ONLY_GAMES,
     UNDO_VISITS,
     TrainingSession,
     segments,
@@ -190,6 +192,7 @@ class BoardGames:
     ) -> None:
         self.training = TrainingSession(now)
         self.practice = PracticeGame()
+        self.practice.only_started = lambda: self.training.counts == ONLY_GAMES
         self.quality = DetectionQuality()
         self.records = PersonalRecords()
         # The visit whose bests were looked up last, by its fact, and those.
@@ -444,7 +447,8 @@ class BoardGames:
         clock.ready, clock.live = state.get("running") is True and waits, source == LIVE
         self.plans.day = now.date()
         self.training.bull_mode = self.bull_mode
-        before = len(self.training.visit())
+        self.training.game_on = self.practice.takes_darts
+        before, outside = len(self.training.visit()), self.training.outside()
         observed = self.training.observe(state, now)
         completed = any(kind == "visit_completed" for kind, _ in observed)
         for _ in range(self.training.withdrawn()):
@@ -484,7 +488,8 @@ class BoardGames:
                 if not attributes.get("bot"):
                     self.training.weigh(self.practice.worth(ended=True))
                 self._checkpoint(attributes, before, reports, records)
-                self._book_visit(source, now, bot=attributes.get("bot") is True)
+                bot = attributes.get("bot") is True
+                self._book_visit(source, now, bot=bot, outside=outside)
         if (positions := _throw_positions(state)) is not None:
             self._positions = positions
         # The visit is the last darts on the board; positions of rejected states
@@ -521,7 +526,7 @@ class BoardGames:
         told = visit["id"]
         if self._ahead[0] == told:
             return self._ahead[1]
-        thrown = visit_details(self.training.visit(), self.bull_mode)
+        thrown = visit_details(self.training.counted_darts(), self.bull_mode)
         thrown["score"] = points_counted(thrown["score"], visit.get("worth"))
         bests = [
             (visit["seat"], best)
@@ -535,16 +540,23 @@ class BoardGames:
         return bests
 
     def _book_visit(
-        self, source: str, now: datetime, bot: bool = False, empty: bool = False
+        self,
+        source: str,
+        now: datetime,
+        bot: bool = False,
+        empty: bool = False,
+        outside: Collection[int] = (),
     ) -> None:
-        """Book the pulled darts in the practice game and the players' progress;
-        with empty, the player at the board passes, see PracticeGame.finish_visit."""
+        """Book the pulled darts in the practice game and the players' progress, of which
+        those `outside` count for nothing; with empty, the player at the board passes, see
+        PracticeGame.finish_visit."""
         pending = self.progress.before(self.practice)
         # The bot's darts are nobody's training, and those at the bull are none.
         if self.training.active and not bot:
-            self.progress.session_visit(pending.booking, self.practice.bull_from)
+            bull = self.practice.bull_from
+            self.progress.session_visit(pending.booking, bull, outside)
         decided = self.practice.over
-        events = self.practice.finish_visit(empty, now=now)
+        events = self.practice.finish_visit(empty, now=now, outside=outside)
         booked = self._booked(pending, decided)
         events += self.progress.after(pending, self.practice, now)
         # The step of a training plan may be over, once its game booked the visit.
@@ -585,29 +597,40 @@ class BoardGames:
         announced with the last dart.
         """
         result: list[Event] = []
+        # What the weekly report hears: all of it, but no more than counts.
+        counted: list[Event] = []
         for kind, attributes in events:
+            part = attributes.pop(COUNTED, attributes)
             if kind == "session_started":
                 # The positions of a session start over with it, like its hits.
                 self.progress.session_started()
             result.append((kind, attributes))
+            if part is None:
+                # Darts outside a game while only games count, see TrainingSession.
+                continue
+            brought: list[Event] = []
             if kind == "session_ended":
                 started = datetime.fromisoformat(attributes["started"])
                 since = started.astimezone(now.tzinfo).date()
-                result.extend(self.progress.improved(since, now.date()))
+                brought += self.progress.improved(since, now.date())
             # The bot sets no personal bests and throws no darts of the day.
             # What somebody throws at the bull for the start is no visit.
             nobodys = attributes.get("bot") or attributes.get("bull_off")
             if not nobodys and kind not in RESULT_EVENTS:
+                shown = part
                 if kind == "visit_completed":
                     # The game still has the visit, and knows which points count.
                     worth = self.practice.worth(ended=True)
-                    counted = points_counted(attributes["score"], worth)
-                    attributes = {**attributes, "score": counted}
-                result.extend(self.records.observe(kind, attributes, now))
+                    shown = {**part, "score": points_counted(part["score"], worth)}
+                brought += self.records.observe(kind, shown, now)
+            result += brought
+            counted += [(kind, part), *brought]
         for kind, attributes in booked or []:
             if not attributes.get("bot"):
-                result.extend(self.records.observe(kind, attributes, now))
-        self._reports.observe(result, now, booked)
+                bests = self.records.observe(kind, attributes, now)
+                result += bests
+                counted += bests
+        self._reports.observe(counted, now, booked)
         return result
 
     def _booked(self, pending: Pending, decided: bool) -> list[Event]:

@@ -94,7 +94,7 @@ A dart the board read wrong, a dart it missed, or the visits of a player without
 - **Players:** set *Practice players* to 2, 3 or 4, in a [party game](#party-games) up to 8, or choose them on the new game screen. After every visit the next player throws; a bust passes the turn too.
 - **Legs and sets:** the first player to win as many legs as *Practice legs to win a set* says wins the set; there is no tie-break and no need for two clear legs. The first player to win *Practice sets to win* sets wins the match. With one set to win, a match is simply the first to that many legs. With one player, legs just count up.
 - **Throwing first:** as in PDC set play, the first throw passes to the next player every leg within a set, and every new set starts with the player after the one who started the previous set. With two players, player 1 starts sets 1, 3 and 5 and player 2 sets 2 and 4. The first leg of a match starts with player 1, or with the winner of the [bull-off](#bull-off).
-- **Result:** the result stays on the cards until the next dart, which starts a new match. The winner keeps the legs of the deciding set, so a first-to-3 match ends 3–2 on the scoreboard. `match_won`, the match history and the [player profiles](statistics.md#player-profiles) keep every player's legs and sets; `match_legs` counts the legs of the whole match.
+- **Result:** the result stays on the cards until the next dart, which starts a new match, or until somebody starts one where [only games in HomeDarts count](entities.md#what-counts). The winner keeps the legs of the deciding set, so a first-to-3 match ends 3–2 on the scoreboard. `match_won`, the match history and the [player profiles](statistics.md#player-profiles) keep every player's legs and sets; `match_legs` counts the legs of the whole match.
 - **Averages:** each player's average and marks per round cover the whole match.
 
 ## Match summary
@@ -573,7 +573,7 @@ Killer, Round the World and Gotcha go on until somebody has done it, which can t
 
 ## Training games
 
-Nine classic drills for one player. Each follows the darts of the current visit, books the visit when you pull the darts and outlines its target on the board. A finished game stays on the cards until the next dart starts it again; *New practice leg* starts it again at once. Every game keeps its last 10 results, and its best result is a [personal best](statistics.md#personal-bests-streak-and-daily-goal). `drill_finished` and `checkout_attempt` announce the results. In the checkout training, 121 and Catch 40, as in X01, every dart at a score that one double finishes counts for your [doubles analysis](statistics.md#doubles-analysis).
+Nine classic drills for one player. Each follows the darts of the current visit, books the visit when you pull the darts and outlines its target on the board. A finished game stays on the cards until the next dart starts it again; *New practice leg* starts it again at once. Where [only games in HomeDarts count](entities.md#what-counts), no dart does. Every game keeps its last 10 results, and its best result is a [personal best](statistics.md#personal-bests-streak-and-daily-goal). `drill_finished` and `checkout_attempt` announce the results. In the checkout training, 121 and Catch 40, as in X01, every dart at a score that one double finishes counts for your [doubles analysis](statistics.md#doubles-analysis).
 
 ### Around the Clock
 

@@ -100,7 +100,7 @@ Training sessions are computed in Home Assistant from what the board detects. Th
 - **Statistics.** The totals are sensors of the state class *total* whose `last_reset` is the start of the session. Home Assistant's long-term statistics sum them per session, and a correction or an undone visit may lower them.
 - **Storage.** The session, its settings, the visit on the board, the last 20 sessions and the last 10 visits are saved in Home Assistant's `.storage` folder at most every five seconds, at once when a session starts or ends, and on shutdown. They are deleted together with the integration.
 
-Sessions do not know players or games. A running session counts every detected dart, whether you play X01, Cricket or just practice.
+Sessions do not know players or games. A running session counts every detected dart, whether you play X01, Cricket or just practice, unless [*What counts*](entities.md#what-counts) is on *Only games in HomeDarts*. Then the integration decides for each dart in the moment in which it lands: one outside a game counts for nothing, also when a game begins before the darts are pulled, and a visit counts with the others alone. Only a session that somebody started by hand counts it as well.
 
 ## Practice game
 
@@ -245,7 +245,7 @@ When a match of several players ends, the practice game sums it up for every pla
 
 The weekly report counts what the board detects, like the darts of the day, and follows these rules:
 
-- **Every dart counts.** Darts count in a session or not, in a game or not. The 3-dart average covers every completed visit of the week, also merged visits after a missed takeout; the highest visit and the 180s count visits of up to three darts.
+- **Every dart counts.** Darts count in a session or not, in a game or not, unless you let [only games in HomeDarts](entities.md#what-counts) count. The 3-dart average covers every completed visit of the week, also merged visits after a missed takeout; the highest visit and the 180s count visits of up to three darts.
 - **Training time** is the time from one dart to the next. A pause of more than five minutes between two darts does not count, so a break between two sessions is not training.
 - **Sessions** count when they end: a session that runs over the end of the week counts for the next one.
 - **Checkout rate** follows the X01 practice legs booked in the week: legs checked out per dart thrown at a double, like *Practice checkout rate*.

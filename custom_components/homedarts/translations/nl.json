@@ -502,6 +502,13 @@
       }
     },
     "select": {
+      "what_counts": {
+        "name": "Wat telt",
+        "state": {
+          "every_dart": "Elke dart",
+          "only_games": "Alleen spellen in HomeDarts"
+        }
+      },
       "standby_minutes": {
         "name": "Camerastand-by",
         "state": {

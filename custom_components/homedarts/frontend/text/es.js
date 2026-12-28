@@ -174,7 +174,7 @@ export default {
   "drill_checked": "cerrados",
   "drill_done": "Completado en {darts} dardos",
   "drill_bobs_done": "Completado con {points} puntos",
-  "drill_bobs_lost": "Por debajo de cero – con el siguiente dardo vuelves a empezar",
+  "drill_bobs_lost": "Por debajo de cero – la partida ha terminado",
   "drill_bobs_lost_short": "Bajo cero",
   "drill_checkout_121": "121 checkout",
   "drill_catch_40": "Catch 40",

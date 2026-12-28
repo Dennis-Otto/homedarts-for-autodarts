@@ -183,6 +183,7 @@ test("the training view adds the training settings, the board view the detection
       ...board("dev1", "b"),
       entity("switch.b_auto_start", "training_auto_start", "dev1"),
       entity("number.b_idle", "training_idle_timeout", "dev1"),
+      entity("select.b_counts", "what_counts", "dev1"),
       entity("sensor.b_corrected", "correction_rate", "dev1"),
     ])
   );
@@ -190,7 +191,7 @@ test("the training view adds the training settings, the board view the detection
   assert.deepEqual(training.sections[1].cards.at(-1), {
     type: "entities",
     title: "Training settings",
-    entities: ["switch.b_auto_start", "number.b_idle"],
+    entities: ["select.b_counts", "switch.b_auto_start", "number.b_idle"],
   });
   const maintenance = config.views.find((view) => view.path === "board").sections[1].cards;
   assert.deepEqual(maintenance.slice(-2), [

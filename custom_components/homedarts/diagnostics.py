@@ -73,6 +73,7 @@ async def async_get_config_entry_diagnostics(
         "training_sessions": {
             "active": local.games.training.active,
             "auto_start": local.games.training.auto_start,
+            "counts": local.games.training.counts,
             "idle_minutes": local.games.training.idle_minutes,
             "stored_sessions": len(local.games.training.history),
         },

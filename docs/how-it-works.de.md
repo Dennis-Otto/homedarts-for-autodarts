@@ -100,7 +100,7 @@ Trainingssessions berechnet Home Assistant aus dem, was das Board erkennt. Sie f
 - **Statistik.** Die Summen sind Sensoren der Zustandsklasse *total*, deren `last_reset` der Start der Session ist. Die Langzeitstatistik von Home Assistant summiert sie pro Session, und eine Korrektur oder eine zurückgenommene Aufnahme kann sie senken.
 - **Speicherung.** Session, Einstellungen, die Aufnahme am Board, die letzten 20 Sessions und die letzten 10 Aufnahmen liegen im Ordner `.storage` von Home Assistant. Sie werden höchstens alle fünf Sekunden gespeichert, sofort beim Start oder Ende einer Session und beim Beenden von Home Assistant, und zusammen mit der Integration gelöscht.
 
-Spieler und Spiele kennen die Sessions nicht. Eine laufende Session zählt jeden erkannten Dart, egal ob du X01, Cricket oder freies Training spielst.
+Spieler und Spiele kennen die Sessions nicht. Eine laufende Session zählt jeden erkannten Dart, egal ob du X01, Cricket oder freies Training spielst, außer [*Was zählt*](entities.de.md#was-zählt) steht auf *Nur Spiele in HomeDarts*. Dann entscheidet die Integration bei jedem Dart in dem Moment, in dem er landet: Einer außerhalb eines Spiels zählt für nichts, auch wenn ein Spiel beginnt, bevor die Darts gezogen sind, und die Aufnahme zählt nur mit den anderen. Nur eine Session, die jemand von Hand gestartet hat, zählt ihn mit.
 
 ## Übungsspiel
 
@@ -245,7 +245,7 @@ Endet ein Match mehrerer Spieler, fasst das Übungsspiel es für jeden Spieler z
 
 Der Wochenbericht zählt, was das Board erkennt, wie bei den Darts des Tages, und folgt diesen Regeln:
 
-- **Jeder Dart zählt.** Darts zählen mit oder ohne Session, im Spiel oder ohne. Der 3-Dart-Average umfasst jede abgeschlossene Aufnahme der Woche, auch zusammengelegte Aufnahmen nach einer verpassten Entnahme; höchste Aufnahme und 180er zählen Aufnahmen mit bis zu drei Darts.
+- **Jeder Dart zählt.** Darts zählen mit oder ohne Session, im Spiel oder ohne, außer du lässt [nur Spiele in HomeDarts](entities.de.md#was-zählt) zählen. Der 3-Dart-Average umfasst jede abgeschlossene Aufnahme der Woche, auch zusammengelegte Aufnahmen nach einer verpassten Entnahme; höchste Aufnahme und 180er zählen Aufnahmen mit bis zu drei Darts.
 - **Trainingszeit** ist die Zeit von einem Dart zum nächsten. Eine Pause von mehr als fünf Minuten zwischen zwei Darts zählt nicht, eine Pause zwischen zwei Sessions ist also kein Training.
 - **Sessions** zählen, wenn sie enden: Eine Session über das Wochenende hinaus zählt für die nächste Woche.
 - **Checkout-Quote** folgt den X01-Übungslegs, die in der Woche verbucht wurden: ausgecheckte Legs pro Dart aufs Double, wie bei *Übungsspiel Checkout-Quote*.

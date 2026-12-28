@@ -165,7 +165,11 @@ Die Details stehen unter [Was du selbst änderst](new-name.de.md#was-du-selbst-�
 - Reißt die Verbindung während einer Aufnahme ab, geht die Aufnahme weiter, wenn das Board danach noch ihre Darts zeigt. Wurden die Darts inzwischen gezogen, wird die Aufnahme mit den Darts abgeschlossen, die vor der Unterbrechung bekannt waren; Darts, die danach noch während der Unterbrechung geworfen wurden, zählen nicht.
 - Das Training zählt, was das Board erkennt. Korrigierst du ein falsch erkanntes Feld in Autodarts, übernimmt das Training die Korrektur nur, wenn das Board sie meldet.
 
-Neu beginnen: **Neue Trainingssession** oder *Neue Session* auf der Trainingskarte. Soll nichts mehr gezählt werden, schalte **Trainingssession** und *Sessions automatisch starten* aus.
+Neu beginnen: **Neue Trainingssession** oder *Neue Session* auf der Trainingskarte. Soll keine Session mehr zählen, schalte **Trainingssession** und *Sessions automatisch starten* aus. Sollen die Darts einer anderen App, etwa von Autodarts selbst, für gar nichts zählen, stelle [*Was zählt*](entities.de.md#was-zählt) auf *Nur Spiele in HomeDarts*.
+
+### Meine Darts zählen für nichts
+
+*Was zählt*, in der Ansicht **Training** des automatischen Dashboards, steht auf *Nur Spiele in HomeDarts*. Dann zählen Darts nur, solange in HomeDarts ein Spiel läuft, und der erste Dart nach einem Match startet kein neues. Starte ein Spiel oder von Hand eine Session, oder wähle *Jeder Dart*. [Was zählt](entities.de.md#was-zählt)
 
 ### Der Abstand beim Ausbullen stimmt nicht
 

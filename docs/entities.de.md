@@ -146,7 +146,7 @@ Der [Blueprint für Walk-on-Musik](automations.de.md#walk-on-music) spielt mit `
 Die Integration zählt deine Darts in Trainingssessions, in Home Assistant und unabhängig von Autodarts-Spielen. Sessions überstehen Neustarts.
 
 - **Starten und beenden:** Der Schalter *Trainingssession* startet eine Session bei null und beendet sie. *Neue Trainingssession* beendet die laufende Session und startet die nächste.
-- **Automatisch:** Ist *Sessions automatisch starten* an, startet der erste Dart eine Session, wenn keine läuft. *Session-Timeout* beendet eine Session so viele Minuten nach ihrem letzten Dart; `0` lässt sie weiterlaufen.
+- **Automatisch:** Ist *Sessions automatisch starten* an, startet der erste Dart eine Session, wenn keine läuft, oder mit [nur Spielen in HomeDarts](#was-zählt) der erste Dart eines Spiels. *Session-Timeout* beendet eine Session so viele Minuten nach ihrem letzten Dart; `0` lässt sie weiterlaufen.
 - **Ohne Session** werden Darts und Aufnahmen weiter als [Board-Ereignisse](#board-ereignisse) gemeldet, etwa für eine 180-Feier im Online-Spiel, aber nicht gezählt.
 - **Von Hand und der Bot:** Von Hand eingegebene Darts zählen wie erkannte, ein korrigierter Dart zählt korrigiert; die Darts des Bots zählen für keine Session, und die beim [Ausbullen](games.de.md#ausbullen) auch nicht.
 - **Historie:** Eine beendete Session behält ihre Summen, bis die nächste beginnt. *Average der letzten Session* hält den 3-Dart-Average jeder beendeten Session mit Darts fest; sein Verlauf zeigt deine Entwicklung.
@@ -170,7 +170,8 @@ Mit den Standardwerten, automatischer Start an und keine Pausengrenze, zählt je
 | Beginn der Trainingssession | Sensor, Zeitstempel | Wann die Session begonnen hat. |
 | Trainingssession | Schalter | An, solange eine Session läuft. Einschalten startet eine Session bei null, Ausschalten beendet sie. |
 | Neue Trainingssession | Taste | Beendet die laufende Session und startet die nächste; das Board selbst bleibt unberührt. |
-| Sessions automatisch starten | Schalter, *Konfiguration* | Der erste Dart startet eine Session, wenn keine läuft. Standardmäßig an. |
+| Was zählt | Auswahl, *Konfiguration* | Welche Darts zählen: *Jeder Dart*, der Standard, oder [nur Spiele in HomeDarts](#was-zählt). Eine [Dartscheibe ohne Autodarts](without-autodarts.de.md) hat sie nicht, denn ihre Darts kommen nur in HomeDarts an. |
+| Sessions automatisch starten | Schalter, *Konfiguration* | Der erste Dart, der zählt, startet eine Session, wenn keine läuft. Standardmäßig an. |
 | Session-Timeout | Zahl, *Konfiguration* | Minuten ohne Darts, 0–240, nach denen eine Session von selbst endet. `0`, der Standard, lässt sie weiterlaufen. |
 | Average der letzten Session | Sensor, Punkte | 3-Dart-Average der letzten beendeten Session. |
 
@@ -182,9 +183,22 @@ Im Einzelnen:
 
 Die Summen nutzen die Zustandsklasse *total* mit dem Start der Session als `last_reset`: Die Statistik von Home Assistant summiert sie pro Session, und eine Korrektur oder eine zurückgenommene Aufnahme kann sie senken. Die Aufnahmen mit 100+, 140+ und 180 zählen, sobald eine Aufnahme abgeschlossen ist, wenn ihre Darts gezogen werden. [So wird gezählt](how-it-works.de.md#trainingssession).
 
+### Was zählt
+
+Du spielst auch in der Autodarts-App und willst nur deine Spiele in HomeDarts in der Statistik haben? Stelle *Was zählt* auf *Nur Spiele in HomeDarts*, in der Ansicht **Training** des [automatischen Dashboards](cards.de.md#automatisches-dashboard) unter *Trainingseinstellungen* oder auf der Geräteseite des Boards.
+
+- **Außerhalb eines Spiels zählt kein Dart:** nicht für eine Session, die letzten Aufnahmen, die Heatmap, die Darts des Tages, die Serie, das Tagesziel, die Bestleistungen, die Doubles oder den Wochenbericht. Die [Board-Ereignisse](#board-ereignisse) kommen weiter, Licht und Automationen bleiben also, wie sie sind.
+- **Im Spiel zählt jeder Dart wie bisher.** Ein Spiel ist ein Match, ein Partyspiel, ein Trainingsspiel, ein Trainingsplan oder ein Match eines Turniers, ab dem Moment, in dem jemand es in HomeDarts startet, bis es entschieden ist.
+- **Niemand startet aus Versehen ein Spiel:** Der erste Dart nach einem Match oder Trainingsspiel startet kein neues, denn er kann schon einer der Autodarts-App sein. Das machen **Revanche**, **Noch einmal** oder die [Spielauswahl](cards.de.md#spielauswahl). Auch zwischen zwei Matches eines Turniers zählen Darts für nichts.
+- **Ein Spiel, das du mittendrin verlässt,** geht mit dem nächsten Dart weiter, egal was du dann spielst. Tippe in der Spielauswahl auf **Spiel beenden**, bevor du zur Autodarts-App wechselst.
+- **Eine Session, die du selbst startest,** mit dem Schalter *Trainingssession*, mit *Session starten* oder *Neue Session*, zählt jeden Dart, bis sie endet, im Spiel und ohne: Du hast sie ja gewollt.
+- ***Sessions automatisch starten*** sagt nur, ob mit dem ersten Dart, der zählt, auch eine Session beginnt. Ist es aus, zählen deine Spiele trotzdem für den Tag und die Bestleistungen, nur in keiner Session.
+
+Eine andere Wahl gilt ab dem nächsten Dart; was schon gezählt hat, bleibt.
+
 ## Bestleistungen, Serie und Tagesziel
 
-Home Assistant merkt sich deine besten Werte, die Tage, an denen du trainiert hast, und deine Darts pro Tag. Jeder erkannte Dart zählt für den Tag, mit oder ohne Session. Die Rekorde sind die des Boards: Bei mehreren Spielern kann der beste Wert davor auch von jemand anderem sein. Der erste Wert eines Rekords setzt ihn still; wer ihn übertrifft, löst `personal_best` aus, gleiche Werte zählen nicht. Die Rekorde eines Legs zählen, wenn das Leg verbucht wird, also wenn seine Darts gezogen werden; ein Sieg, den eine Korrektur zurücknimmt, setzt also keinen; die eines Trainingsspiels zählen ebenso mit seiner letzten Aufnahme. Eine [zurückgenommene Aufnahme](#aufnahme-zurücknehmen-homedartsundo_visit) nimmt die Rekorde zurück, die sie aufgestellt hat; ihre Darts sind wieder die laufende Aufnahme und zählen weiter für den Tag, die Serie und das Tagesziel. Darts, die ein weiteres Zurücknehmen wegnimmt, und einer, den das Board zurücknimmt, zählen dafür nicht mehr.
+Home Assistant merkt sich deine besten Werte, die Tage, an denen du trainiert hast, und deine Darts pro Tag. Jeder erkannte Dart zählt für den Tag, mit oder ohne Session, außer du lässt [nur Spiele in HomeDarts](#was-zählt) zählen. Die Rekorde sind die des Boards: Bei mehreren Spielern kann der beste Wert davor auch von jemand anderem sein. Der erste Wert eines Rekords setzt ihn still; wer ihn übertrifft, löst `personal_best` aus, gleiche Werte zählen nicht. Die Rekorde eines Legs zählen, wenn das Leg verbucht wird, also wenn seine Darts gezogen werden; ein Sieg, den eine Korrektur zurücknimmt, setzt also keinen; die eines Trainingsspiels zählen ebenso mit seiner letzten Aufnahme. Eine [zurückgenommene Aufnahme](#aufnahme-zurücknehmen-homedartsundo_visit) nimmt die Rekorde zurück, die sie aufgestellt hat; ihre Darts sind wieder die laufende Aufnahme und zählen weiter für den Tag, die Serie und das Tagesziel. Darts, die ein weiteres Zurücknehmen wegnimmt, und einer, den das Board zurücknimmt, zählen dafür nicht mehr.
 
 | Rekord | Bester Wert | Aus |
 | --- | --- | --- |
@@ -213,7 +227,7 @@ Im Einzelnen:
 
 ## Wochenbericht
 
-Home Assistant fasst deine Trainingswoche zusammen. Jeder erkannte Dart zählt, mit oder ohne Session, wie bei den Darts des Tages. Endet die Woche, standardmäßig montags um Mitternacht in der Zeitzone von Home Assistant, meldet das Ereignis `weekly_report` die Woche, und die nächste Woche beginnt bei null. Der [Blueprint Weekly report](automations.de.md#weekly-report) schickt ihn auf dein Handy.
+Home Assistant fasst deine Trainingswoche zusammen. Jeder erkannte Dart zählt, mit oder ohne Session, wie bei den Darts des Tages, und mit [nur Spielen in HomeDarts](#was-zählt) die der Spiele. Endet die Woche, standardmäßig montags um Mitternacht in der Zeitzone von Home Assistant, meldet das Ereignis `weekly_report` die Woche, und die nächste Woche beginnt bei null. Der [Blueprint Weekly report](automations.de.md#weekly-report) schickt ihn auf dein Handy.
 
 | Wert | Bedeutung |
 | --- | --- |
@@ -654,7 +668,7 @@ Bei Shanghai und Halve-It entscheidet bei Punktgleichheit die Zahl der Treffer; 
 
 ## Trainingsspiele
 
-Neun klassische Übungen, gewählt in *Übungsspiel*. Jede folgt den Darts der aktuellen Aufnahme und verbucht die Aufnahme, wenn du die Darts ziehst. Darts, die beim Start schon im Board stecken, zählen nicht. Ein beendetes Spiel bleibt in der Karte stehen, bis der nächste Dart es neu startet; *Übungsspiel neues Leg* startet es sofort neu. Jedes Spiel behält seine letzten 10 Ergebnisse.
+Neun klassische Übungen, gewählt in *Übungsspiel*. Jede folgt den Darts der aktuellen Aufnahme und verbucht die Aufnahme, wenn du die Darts ziehst. Darts, die beim Start schon im Board stecken, zählen nicht. Ein beendetes Spiel bleibt in der Karte stehen, bis der nächste Dart es neu startet, außer es zählen [nur Spiele in HomeDarts](#was-zählt); *Übungsspiel neues Leg* startet es sofort neu. Jedes Spiel behält seine letzten 10 Ergebnisse.
 
 <img src="images/de/training-game.webp" alt="Animation: Around the Clock. Jeder Treffer bringt das Ziel von 1 bis 6 weiter und umrandet alle Felder der nächsten Zahl" width="620">
 

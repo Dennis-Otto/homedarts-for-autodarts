@@ -174,7 +174,7 @@ export default {
   "drill_checked": "gecheckt",
   "drill_done": "Geschafft in {darts} Darts",
   "drill_bobs_done": "Geschafft mit {points} Punkten",
-  "drill_bobs_lost": "Unter null – der nächste Dart startet neu",
+  "drill_bobs_lost": "Unter null – das Spiel ist vorbei",
   "drill_bobs_lost_short": "Unter null",
   "drill_checkout_121": "121-Checkout",
   "drill_catch_40": "Catch 40",

@@ -155,6 +155,7 @@ ENTITIES = {
     "training_highest_visit": "sensor",
     "training_session": "switch",
     "training_auto_start": "switch",
+    "what_counts": "select",
     "training_idle_timeout": "number",
     "training_last_session": "sensor",
     "practice_game": "select",

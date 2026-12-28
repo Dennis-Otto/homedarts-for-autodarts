@@ -502,6 +502,13 @@
       }
     },
     "select": {
+      "what_counts": {
+        "name": "Was zählt",
+        "state": {
+          "every_dart": "Jeder Dart",
+          "only_games": "Nur Spiele in HomeDarts"
+        }
+      },
       "standby_minutes": {
         "name": "Kamera-Standby",
         "state": {

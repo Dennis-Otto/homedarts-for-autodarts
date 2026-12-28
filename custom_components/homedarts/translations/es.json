@@ -502,6 +502,13 @@
       }
     },
     "select": {
+      "what_counts": {
+        "name": "Qué cuenta",
+        "state": {
+          "every_dart": "Todos los dardos",
+          "only_games": "Solo las partidas de HomeDarts"
+        }
+      },
       "standby_minutes": {
         "name": "Reposo de las cámaras",
         "state": {

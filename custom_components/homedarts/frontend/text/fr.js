@@ -174,7 +174,7 @@ export default {
   "drill_checked": "réussis",
   "drill_done": "Terminé en {darts} fléchettes",
   "drill_bobs_done": "Terminé avec {points} points",
-  "drill_bobs_lost": "Sous zéro – la prochaine fléchette relance le jeu",
+  "drill_bobs_lost": "Sous zéro – la partie est terminée",
   "drill_bobs_lost_short": "Sous zéro",
   "drill_checkout_121": "121 checkout",
   "drill_catch_40": "Catch 40",

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import copy
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from itertools import islice
@@ -471,11 +471,18 @@ class Progress:
             first=bool(name) and drill not in games,
         )
 
-    def session_visit(self, booking: Booking, darts: int | None = None) -> None:
-        """The darts of a completed visit of the training session, or so many of them."""
+    def session_visit(
+        self,
+        booking: Booking,
+        darts: int | None = None,
+        outside: Collection[int] = (),
+    ) -> None:
+        """The darts of a completed visit of the training session, or so many of them,
+        without those `outside`, see TrainingSession.outside."""
         each = zip(booking.positions, booking.aims, strict=True)
-        for position, aim in islice(each, darts):
-            self.session.add(position, aim)
+        for index, (position, aim) in enumerate(islice(each, darts)):
+            if index not in outside:
+                self.session.add(position, aim)
 
     def session_started(self) -> None:
         self.session.clear()

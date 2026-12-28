@@ -119,7 +119,7 @@ test("a note says what it is about, and most in few letters", () => {
     "Start with a double": ["aim", "Any double"],
     "Killer – hit the others' doubles": ["aim", "Killer"],
     "7 is taken · Pull your dart, then throw again": ["aim", "7 is taken"],
-    "Below zero – the next dart starts again": ["info", "Below zero"],
+    "Below zero – the game is over": ["info", "Below zero"],
     "Done in 21 darts": ["info", "21 darts"],
     "": [null, ""],
   };

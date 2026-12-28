@@ -373,7 +373,7 @@ function trainingTrends(board) {
     "sensor.practice_doubles_rate",
   ]);
   if (practice.length) trends.push(week(t("practice_trend"), practice));
-  const settings = rows(["switch.training_auto_start", "number.training_idle_timeout"]);
+  const settings = rows(["select.what_counts", "switch.training_auto_start", "number.training_idle_timeout"]);
   if (settings.length) trends.push({ type: "entities", title: t("training_settings"), entities: settings });
   return trends;
 }

@@ -472,6 +472,7 @@
     'training_sessions': dict({
       'active': True,
       'auto_start': True,
+      'counts': 'every_dart',
       'idle_minutes': 0,
       'stored_sessions': 0,
     }),
@@ -774,6 +775,7 @@
     'training_sessions': dict({
       'active': True,
       'auto_start': True,
+      'counts': 'every_dart',
       'idle_minutes': 0,
       'stored_sessions': 0,
     }),

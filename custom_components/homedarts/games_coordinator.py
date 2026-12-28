@@ -640,6 +640,11 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             partial(setattr, self.games.training, "auto_start", enabled)
         )
 
+    async def async_set_what_counts(self, counts: str) -> None:
+        """Which darts count from now on, see training.WHAT_COUNTS; what counted before
+        stays."""
+        await self._async_set(partial(setattr, self.games.training, "counts", counts))
+
     async def async_set_daily_goal(self, darts: int) -> None:
         today = dt_util.now().date()
         await self._async_set(lambda: self.games.records.set_goal(darts, today))

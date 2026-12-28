@@ -502,6 +502,13 @@
       }
     },
     "select": {
+      "what_counts": {
+        "name": "Ce qui compte",
+        "state": {
+          "every_dart": "Toutes les fléchettes",
+          "only_games": "Seulement les parties de HomeDarts"
+        }
+      },
       "standby_minutes": {
         "name": "Veille des caméras",
         "state": {

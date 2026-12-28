@@ -629,7 +629,7 @@ For every board, the dashboard gets up to six views in its tabs, the stream over
 
 In detail:
 
-- **Training:** The graphs show the darts per day of the last 30 days (from long-term statistics, which Home Assistant compiles hourly), the 3-dart average of the last 7 days, the practice legs per day, and the first 9 average, checkout rate and doubles rate of the practice game. The settings start sessions automatically and end them after a pause.
+- **Training:** The graphs show the darts per day of the last 30 days (from long-term statistics, which Home Assistant compiles hourly), the 3-dart average of the last 7 days, the practice legs per day, and the first 9 average, checkout rate and doubles rate of the practice game. The settings say [what counts](entities.md#what-counts), every dart or only your games in HomeDarts, start sessions automatically and end them after a pause.
 - **Game settings:** Every setting of the games is here, also those that the new game screen sets for the next game. The names and the start scores show for as many players as the next game has, and the settings of a tournament those that its format uses.
 - **Board:** The power and the light show once the options of the board name them. How well the board detects is the share of darts it corrected and, on Board Manager 2, its *Calibration problem* and *Calibration error*. A [dartboard without Autodarts](without-autodarts.md) has only the power and the light here, and no such view without them.
 - **Stream overlay and Big moments:** The tabs leave them out; their addresses are the one of the dashboard with `/overlay` and `/show` at its end.

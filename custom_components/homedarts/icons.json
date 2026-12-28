@@ -159,6 +159,9 @@
       }
     },
     "select": {
+      "what_counts": {
+        "default": "mdi:counter"
+      },
       "standby_minutes": {
         "default": "mdi:timer-outline"
       },

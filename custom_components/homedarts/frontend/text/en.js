@@ -176,7 +176,7 @@ export default {
   "drill_checked": "checked out",
   "drill_done": "Done in {darts} darts",
   "drill_bobs_done": "Done with {points} points",
-  "drill_bobs_lost": "Below zero – the next dart starts again",
+  "drill_bobs_lost": "Below zero – the game is over",
   "drill_bobs_lost_short": "Below zero",
   "drill_checkout_121": "121 checkout",
   "drill_catch_40": "Catch 40",

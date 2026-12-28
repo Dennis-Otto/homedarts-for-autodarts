@@ -144,5 +144,6 @@
     'board-1_weekly_report': 'sensor.autodarts_board_weekly_report | - | enabled | - | darts | total | weekly_report | named',
     'board-1_weekly_report_day': 'select.autodarts_board_weekly_report_day | config | enabled | - | - | - | weekly_report_day | named',
     'board-1_weekly_report_time': 'time.autodarts_board_weekly_report_time | config | enabled | - | - | - | weekly_report_time | named',
+    'board-1_what_counts': 'select.autodarts_board_what_counts | config | enabled | - | - | - | what_counts | named',
   })
 # ---

@@ -174,7 +174,7 @@ export default {
   "drill_checked": "uitgegooid",
   "drill_done": "Klaar in {darts} darts",
   "drill_bobs_done": "Klaar met {points} punten",
-  "drill_bobs_lost": "Onder nul – met de volgende dart begin je opnieuw",
+  "drill_bobs_lost": "Onder nul – het spel is afgelopen",
   "drill_bobs_lost_short": "Onder nul",
   "drill_checkout_121": "121 checkout",
   "drill_catch_40": "Catch 40",

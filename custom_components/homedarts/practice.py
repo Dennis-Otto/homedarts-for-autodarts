@@ -440,6 +440,9 @@ class PracticeGame:
         # after it, or with the next change of a setting.
         self.hold = False
         self.resume: dict[str, Any] | None = None
+        # Whether only games count that somebody starts in HomeDarts: then the first dart
+        # after the end of one starts no other, as it can be one of the Autodarts app.
+        self.only_started: Callable[[], bool] = lambda: False
         # What Home Assistant calls the room of the board, if it knows it.
         self.room: Callable[[], str | None] = lambda: None
         self._visit: list[dict[str, Any]] = []
@@ -489,6 +492,19 @@ class PracticeGame:
     def goes_on(self) -> bool:
         """Whether a game or a training game is played, also one that waits for darts."""
         return self.played != "" and not self.over
+
+    @property
+    def takes_darts(self) -> bool:
+        """Whether a dart that lands now is one of a game that somebody has started, and
+        of none that is over."""
+        drill = self.drills.get(self.drill or "")
+        return self.goes_on and not (drill and drill.finished)
+
+    def _waits(self) -> bool:
+        """Whether a dart that lands after the end of a game starts no other one: the next
+        match of a tournament comes by itself, and somebody starts every other game where
+        only those count."""
+        return self.only_started() or (self.hold and self.drill is None)
 
     def at_the_board(self) -> list[str]:
         """The names of the players of the game that goes on, none between games."""
@@ -1609,7 +1625,8 @@ class PracticeGame:
         if dart is not None and self._gone is not None and dart <= self._skip:
             return {"name": self._gone or None}
         if dart is not None and self.mode.playing and self.over:
-            return {"name": None if self.hold else self._name(self._stay_first()[0])}
+            first = self._stay_first()[0]
+            return {"name": None if self._waits() else self._name(first)}
         bot = self.mode.playing and self.up == self.bot_seat
         return {"name": self.thrower, **({"bot_name": self.bot_name} if bot else {})}
 
@@ -1829,15 +1846,17 @@ class PracticeGame:
         self._visit = list(visit)
         self._positions = list(positions or [])
         self._skip = min(self._skip, len(self._visit))
+        if self.played and not self.takes_darts and self._thrown() and self._waits():
+            # Darts thrown between two games count for none.
+            self._skip = len(self._visit)
+            return []
         if self.mode.playing:
             if self.over and self._thrown():
-                if self.hold:
-                    # Darts thrown while a tournament waits count for no match.
-                    self._skip = len(self._visit)
-                    return []
-                # The first dart after a finished match starts the next one.
+                # The first dart after a finished match starts the next one, without those
+                # that landed while no dart did.
+                before = self._skip
                 self.new_match()
-                self._skip = 0
+                self._skip = before
             if self.match_started is None and self._thrown():
                 self.match_started = stamp(now)
         events = [] if self.bulling else self.mode.track()
@@ -1884,19 +1903,23 @@ class PracticeGame:
         each = {} if ended else {"darts": [dart.told() for dart in count.each]}
         return {**count.worth.told(), **each}
 
-    def finish_visit(self, empty: bool = False, *, now: datetime) -> Events:
+    def finish_visit(
+        self, empty: bool = False, *, now: datetime, outside: Collection[int] = ()
+    ) -> Events:
         """Book the visit whose darts were pulled; then the next player throws.
 
         With empty, a visit without darts is booked as well where passes()
         allows it: the player at the board passes. A training game books
-        every visit, a match none after its end.
+        every visit, a match none after its end. The darts `outside` count for
+        nothing, see TrainingSession.outside.
         """
         events: Events = []
         # Every double hit counts, in a game or not and whatever the dart was aimed
         # at; the bot's darts count for nobody.
         if not self.bot_up:
             counted = (self.bull_dart or 0) + 1 if self.bulling else VISIT_DARTS
-            self.double_hits.record(self._thrown()[:counted])
+            darts = enumerate(self._thrown()[:counted], self._skip)
+            self.double_hits.record([dart for at, dart in darts if at not in outside])
         played = self.drill is not None or (self.mode.playing and not self.over)
         # The last one of Killer wins with the darts of those who left.
         ends = bool(self._thrown()) or self.last_one or (empty and self.passes())
