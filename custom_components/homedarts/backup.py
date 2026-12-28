@@ -22,6 +22,9 @@ what this board holds already are refused, because their darts would count
 twice. A backup of a newer version than this release knows is refused. Before
 a restore writes, what the board holds is backed up, so a restore can be undone.
 
+A backup also holds the photos of the players of the board, see photos.py. Both
+ways of a restore give them to whoever has none now.
+
 A board added again, with nothing stored yet and the board ID of a backup,
 offers the newest backup that holds player data with a repair. A dartboard
 without Autodarts gets a new board ID with every setup, so one with no backup of
@@ -59,6 +62,7 @@ from .const import CONF_BOARD_ID, CONF_MANUAL_BOARD, DOMAIN
 from .evening import Evening
 from .export import ExportFolderError, allowed_path, media_folder, offer_download
 from .journal import TrainingJournal
+from .photos import photos_of
 from .profiles import Profiles
 from .progress import Progress
 from .records import PersonalRecords
@@ -139,6 +143,7 @@ async def async_collect(
     if entry.state is ConfigEntryState.LOADED:
         local = entry.runtime_data.local
         stores = [local.store.training, *local.reports.stores]
+    held = [await store.async_load() for store in stores]
     return {
         "format": BACKUP_FORMAT,
         "version": BACKUP_VERSION,
@@ -150,11 +155,21 @@ async def async_collect(
             name: {
                 "version": store.version,
                 "minor_version": store.minor_version,
-                "data": await store.async_load(),
+                "data": data,
             }
-            for name, store in zip(STORES, stores, strict=True)
+            for name, store, data in zip(STORES, stores, held, strict=True)
         },
+        # They are of the house, see photos.py; those of the players of this board. An
+        # older release leaves them alone.
+        "photos": photos_of(hass).of(_players(held[0])),
     }
+
+
+def _players(training: dict[str, Any] | None) -> list[str]:
+    """The names of the players in a training store."""
+    profiles = Profiles()
+    profiles.restore(_part(_part(training or {}, "practice"), "profiles"))
+    return [profile.name for profile in profiles.players.values()]
 
 
 def has_data(backup: dict[str, Any]) -> bool:
@@ -583,6 +598,10 @@ async def async_restore(
         ) from err
     finally:
         await hass.config_entries.async_reload(entry.entry_id)
+    if changed:
+        await photos_of(hass).async_bring(backup.get("photos"))
+        # With the players whom the board had before.
+        await photos_of(hass).async_sweep()
     ir.async_delete_issue(hass, DOMAIN, f"{ISSUE}_{entry.entry_id}")
     _LOGGER.info("Restored the backup %s into %s (%s)", backup["id"], entry.title, mode)
     return {

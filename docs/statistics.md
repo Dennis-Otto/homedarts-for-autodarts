@@ -249,7 +249,7 @@ The [leaderboard card](cards.md#leaderboard-card) ranks the records of all named
 
 ## Players and persons
 
-Link a player to a person of Home Assistant, and the [scoreboard](scoreboard.md), the players card and the new game screen show the person's picture. The new game screen lists the players who are at home first.
+Link a player to a person of Home Assistant, and the [scoreboard](scoreboard.md), the players card and the new game screen show the person's picture. The new game screen lists the players who are at home first. A [photo of the player](scoreboard.md#a-photo-of-a-player) comes before that picture, and needs no person.
 
 ```yaml
 action: homedarts.link_player

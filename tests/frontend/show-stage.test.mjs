@@ -937,7 +937,8 @@ test("one hears the heart on a phone, and on a large loudspeaker it is as soft a
 });
 
 test("the second screen says in words what the confetti is for", () => {
-  const said = { names: { 1: "Alex", 2: "<b>Sam</b>", 3: null }, t: (key) => TEXT.en[key] ?? key, greatOf, worthText };
+  const faces = (seats) => seats.filter((seat) => seat !== 3).map((seat) => `/${seat}.jpg`);
+  const said = { names: { 1: "Alex", 2: "<b>Sam</b>", 3: null }, faces, t: (key) => TEXT.en[key] ?? key, greatOf, worthText };
   const shown = (what) => {
     const answer = words(what, said);
     if (!answer) return null;
@@ -946,17 +947,21 @@ test("the second screen says in words what the confetti is for", () => {
     const room = element("room");
     root.append(room);
     assert.deepEqual([answer.over, answer.beside, answer.mount({ root, room })], ["card", true, {}]);
-    return [...room.querySelectorAll(".words > *")].map((part) => part.textContent);
+    pictures = [...room.querySelectorAll(".words > .faces:first-child > img")].map((image) => image.getAttribute("src"));
+    return [...room.querySelectorAll(".words > :not(.faces)")].map((part) => part.textContent);
   };
-  assert.deepEqual(shown(visit(180)), ["180", "Alex"]);
+  // Whose moment it is stands above the words, and never whoever is out.
+  let pictures = [];
+  assert.deepEqual([shown(visit(180)), pictures], [["180", "Alex"], ["/1.jpg"]]);
   // In Cricket the marks are what is great, and 180 on numbers that nobody needs are nothing.
   const marks = (value) => shown(visit(180, { worth: { value, unit: "marks" }, seat: 3 }));
   assert.deepEqual([marks(9), marks(5), marks(4), marks(0)], [["9 marks", ""], ["5 marks", ""], null, null]);
   assert.deepEqual([shown(visit(99)), shown(visit(180, { bust: true })), shown(fact("dart"))], [null, null, null]);
   assert.deepEqual(shown(fact("leg_won", { winners: [2] })), ["Game shot!", "<b>Sam</b>"]);
-  assert.deepEqual(shown(fact("match_won", { winners: [1, 2] })), ["Alex & <b>Sam</b>", "Winner"]);
-  assert.deepEqual(shown(fact("match_won", { winners: [3] })), ["Winner", ""]);
-  assert.deepEqual(shown(fact("player_out", { seat: 2 })), ["<b>Sam</b>", "out"]);
+  assert.deepEqual([shown(fact("match_won", { winners: [1, 2] })), pictures], [["Alex & <b>Sam</b>", "Winner"], ["/1.jpg", "/2.jpg"]]);
+  assert.deepEqual([shown(fact("match_won", { winners: [3] })), pictures], [["Winner", ""], []]);
+  assert.deepEqual([shown(fact("match_won")), shown(fact("leg_won"))], [["Winner", ""], ["Game shot!", ""]]);
+  assert.deepEqual([shown(fact("player_out", { seat: 2 })), pictures], [["<b>Sam</b>", "out"], []]);
 });
 
 test("a moment whose sound comes from a speaker is seen when it is heard, and not before", async (t) => {

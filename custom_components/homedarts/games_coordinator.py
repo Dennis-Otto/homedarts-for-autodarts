@@ -58,6 +58,7 @@ from .house_rules import Rule
 from .household import USUAL, VOICE_CHOSEN
 from .listeners import async_follow_listeners, has_band, heard, shown
 from .night import async_follow_night
+from .photos import photos_of
 from .plans import Plan, own_plans, own_stored
 from .positions import Aim
 from .practice import PracticeGame
@@ -730,6 +731,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if deleted:
             # The voices forget the name with the others, see voice_recorder.py.
             async_dispatcher_send(self.hass, PLAYER_DELETED, name)
+            await photos_of(self.hass).async_forget(name)
             await self._async_changed()
             await self._async_day_leaves(name)
         return deleted
@@ -846,6 +848,7 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             async_dispatcher_send(
                 self.hass, PLAYER_RENAMED, renamed["old"], renamed["new"]
             )
+        await photos_of(self.hass).async_rename(renamed["old"], renamed["new"])
         await self._async_changed()
         if key_of(renamed["old"]) != key_of(renamed["new"]):
             await self._async_day_leaves(renamed["old"], renamed["new"])
@@ -859,6 +862,17 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         It changes no game, so the visit before can still be undone."""
         self.games.practice.dress(name, place, dart, dt_util.now())
         await self._async_dressed()
+
+    async def async_photo(self, name: str, picture: bytes | None) -> str | None:
+        """The photo of a player, or None to take it away, for every board of the house, see
+        photos.py; its token. Whoever has one has a profile here, with which it goes."""
+        if picture is None:
+            await photos_of(self.hass).async_forget(name)
+            return None
+        token = await photos_of(self.hass).async_set(name, picture)
+        self.games.practice.profiles.meet(name)
+        await self._async_dressed()
+        return token
 
     async def _async_dressed(self) -> None:
         """Something about a player changed that no game counts."""
@@ -930,7 +944,16 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         tournament, which come back with any change of a setting."""
         practice = self.games.practice
         resumes = practice.resume is not None
+        old, players = practice.names[index], practice.profiles.players
+        known = key_of(old) in players
         named, same = self.games.adjust(lambda: practice.rename(index, name))
+        if (
+            known
+            and key_of(old) not in practice.profiles.players
+            and await photos_of(self.hass).async_rename(old, name)
+        ):
+            # It was mistyped, and the photo is of whoever has the right name now.
+            practice.profiles.meet(name)
         if named or resumes:
             await self._async_changed(keeps_undo=same)
         return named

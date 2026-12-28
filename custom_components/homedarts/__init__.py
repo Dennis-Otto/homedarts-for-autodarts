@@ -52,6 +52,7 @@ from .local_coordinator import ISSUES, AutodartsLocalCoordinator
 from .manual_coordinator import AutodartsManualCoordinator
 from .online import async_setup_bridge
 from .pack_recording import async_bring_back
+from .photos import async_setup_photos, photos_of
 from .report import BoardReports
 from .rule_api import async_setup_rules
 from .runtime import AutodartsConfigEntry, AutodartsRuntimeData
@@ -85,6 +86,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     the blueprints once, independent of entries."""
     await async_register_card(hass)
     await async_load_names(hass)
+    await async_setup_photos(hass)
     async_setup_services(hass)
     async_setup_websocket(hass)
     await async_setup_speakers(hass)
@@ -292,6 +294,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: AutodartsConfigEntry) -
     else:
         await store.async_remove()
         await BoardReports.async_remove(hass, entry.entry_id)
+        # Of whoever played at this board alone.
+        await photos_of(hass).async_sweep(without=entry.entry_id)
     await broadcasts(hass).async_remove(str(entry.data.get(CONF_BOARD_ID)))
     _delete_issues(hass, entry)
     ir.async_delete_issue(hass, DOMAIN, f"{BACKUP_AVAILABLE}_{entry.entry_id}")

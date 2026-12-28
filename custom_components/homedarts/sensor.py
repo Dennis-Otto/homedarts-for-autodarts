@@ -45,6 +45,7 @@ from .games_coordinator import AutodartsGamesCoordinator
 from .local_coordinator import AutodartsLocalCoordinator
 from .online import SENSOR_KEY as ONLINE_SENSOR_KEY
 from .online import OnlineBridge
+from .photos import photos_of
 from .runtime import AutodartsConfigEntry
 from .scoring import BULL_25_50, average, score
 from .topics import Topic
@@ -994,7 +995,7 @@ class AutodartsStreak(AutodartsRecordsEntity):
 class AutodartsPlayerProfiles(AutodartsStoredEntity, SensorEntity):
     """Named players with their statistics and personal bests."""
 
-    _unrecorded_attributes = frozenset({"players"})
+    _unrecorded_attributes = frozenset({"players", "photos"})
     _attr_native_unit_of_measurement = "players"
 
     def __init__(self, coordinator: AutodartsGamesCoordinator) -> None:
@@ -1009,7 +1010,10 @@ class AutodartsPlayerProfiles(AutodartsStoredEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         # The best aims follow a visit, once they are worked out.
         return self._cache.get(
-            self.coordinator, self._players, self.coordinator.aim_revision
+            self.coordinator,
+            self._players,
+            self.coordinator.aim_revision,
+            photos_of(self.coordinator.hass).revision,
         )
 
     def _players(self) -> dict[str, Any]:
@@ -1020,7 +1024,9 @@ class AutodartsPlayerProfiles(AutodartsStoredEntity, SensorEntity):
             "players": [
                 {**profile, **games.progress.summary(profile["name"], today)}
                 for profile in profiles
-            ]
+            ],
+            # By the name, also of somebody who plays here for the first time.
+            "photos": photos_of(self.coordinator.hass).tokens(),
         }
 
 

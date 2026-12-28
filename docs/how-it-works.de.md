@@ -357,6 +357,7 @@ Die Kamera-Entitäten geben den Livestream von Board Manager 2 an höchstens zwe
 - **Exporte** enthalten Spielernamen. Die Aktion schreibt sie nur auf Anforderung; Dateien in `www` liefert Home Assistant unter `/local/` ohne Anmeldung aus, siehe [Exporte](#trainingskalender-und-exporte).
 - **Highlight-Fotos** und Clips zeigen den Raum und die Spieler. Standardmäßig bleiben sie in der Galerie in deinem Medienordner, der eine Anmeldung braucht, und die Galerie liest nichts anderes; in einem Ordner von `www`, den du wählst, liefert Home Assistant sie unter `/local/` ohne Anmeldung aus, unter Namen mit einem zufälligen Teil, siehe [die Aktion](entities.de.md#highlight-foto-speichern-homedartssave_highlight).
 - **Personen:** Ein mit einer Person verknüpfter Spieler behält nur die Entitäts-ID der Person; Bild und Anwesenheit liest die Karte aus Home Assistant.
+- **[Fotos von Spielern](scoreboard.de.md#ein-foto-eines-spielers)** bleiben in Home Assistant, in einem Speicher des Hauses. Nur eine angemeldete Seite bekommt sie, und der Server zeichnet jedes neu, ohne den Ort und die Zeit, die in vielen Fotos versteckt sind.
 - **Der Caller der Anzeigetafel** spricht mit der Stimme des Browsers auf dem Bildschirm am Board. Welche Stimme das ist, hängt von Browser und Betriebssystem ab: Die Stimmen des Betriebssystems arbeiten offline, manche Browser bieten Online-Stimmen an, die den Text der Ansagen an ihren Anbieter schicken. Wähle eine Offline-Stimme in den Einstellungen des Geräts, wenn dir das wichtig ist.
 
 ### Gespeicherte Daten
@@ -369,6 +370,7 @@ Alles, was die Integration speichert, liegt im Ordner `.storage` von Home Assist
 | `homedarts.<entry>.report` | Die laufende Woche und der letzte Wochenbericht |
 | `homedarts.<entry>.journal` | Sessions und Matches des Trainingskalenders, 365 Tage, höchstens je 3.000 |
 | `homedarts.broadcasts` | Die [Berichte der letzten fünf Abende](scoreboard.de.md#der-abend-als-sportbericht) jedes Boards, 30 Tage, und ob Kinder dabei waren; in keinem Backup eines Boards und mit ihm gelöscht. Ihr Ton liegt in `homedarts/broadcasts` des Medienordners und verschwindet mit ihnen |
+| `homedarts.photos` | Die [Fotos der Spieler](scoreboard.de.md#ein-foto-eines-spielers) aller Boards, nach dem Namen, höchstens 200; das Backup eines Boards enthält die seiner Spieler, und das letzte Board nimmt sie mit |
 
 Im Einzelnen:
 

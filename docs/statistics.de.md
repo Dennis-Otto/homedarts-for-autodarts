@@ -249,7 +249,7 @@ Die [Bestenliste](cards.de.md#bestenliste) ordnet die Rekorde aller Spieler mit 
 
 ## Spieler und Personen
 
-Verknüpfe einen Spieler mit einer Person von Home Assistant, dann zeigen die [Anzeigetafel](scoreboard.de.md), die Spielerkarte und die Spielauswahl das Bild der Person. Die Spielauswahl listet die Spieler, die zu Hause sind, zuerst.
+Verknüpfe einen Spieler mit einer Person von Home Assistant, dann zeigen die [Anzeigetafel](scoreboard.de.md), die Spielerkarte und die Spielauswahl das Bild der Person. Die Spielauswahl listet die Spieler, die zu Hause sind, zuerst. Ein [Foto des Spielers](scoreboard.de.md#ein-foto-eines-spielers) kommt vor diesem Bild und braucht keine Person.
 
 ```yaml
 action: homedarts.link_player

@@ -35,6 +35,8 @@ TO_REDACT = {
     "team_name",
     "previous_name",
     "nickname",
+    # Whose photo it is, and its token.
+    "photos",
     # The words of a house rule, which somebody wrote for their friends.
     "text",
     # Goes by the names of the players.

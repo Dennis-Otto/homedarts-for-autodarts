@@ -6,6 +6,7 @@
 
 import { escapeHtml, fill, translate } from "./texts.js";
 import { BIRTHDAY_CSS, birthdayField } from "./birthday-field.js";
+import { PHOTO_CSS, photoField } from "./photo-field.js";
 import { dieHtml, rollDie } from "./bot-picker.js";
 
 // As many characters as the integration keeps, see NICK_LENGTH in profiles.py.
@@ -65,7 +66,7 @@ export const nickRoom = (width) => `nicks nicks-${STEPS.find((most) => width <= 
 
 const withoutLine = (tiles) => `.scoreboard.full ${tiles} .sheet { --nicked: 0; } .scoreboard.full .players${tiles} .nick-line { display: none; }`;
 
-export const NICK_CSS = `${BIRTHDAY_CSS}
+export const NICK_CSS = `${BIRTHDAY_CSS}${PHOTO_CSS}
   .lobby-player .nick {
     max-width: calc(100% - 46px); min-height: 44px; margin-inline-start: -6px; padding: 6px 8px; border: 0; border-radius: 10px;
     background: none; color: var(--ad-muted-text); font-size: 15px; font-weight: 400; line-height: 1.2; text-align: start; overflow-wrap: anywhere;
@@ -79,7 +80,19 @@ export const NICK_CSS = `${BIRTHDAY_CSS}
   .nick-entry .roll-die { min-width: 48px; min-height: 44px; padding: 0; }
   .nick-fresh { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 14px; cursor: pointer; }
   .nick-fresh input { width: 22px; height: 22px; margin: 0; accent-color: var(--ad-accent); }
-  .nick-dialog .controls { margin-top: 12px; }
+  .nick-dialog { padding-bottom: 0; }
+  .nick-dialog h2 { font-size: 22px; overflow-wrap: anywhere; }
+  .nick-dialog h2:focus { outline: none; }
+  .nick-dialog h3 { margin: 0 0 6px; font-size: 15px; }
+  .nick-part { margin: 14px 0 0; padding: 10px 0 0; border-top: 1px solid var(--ad-line, rgba(127, 127, 127, .3)); min-width: 0; }
+  [data-place="photo"]:empty + .nick-part { margin: 0; padding: 0; border: 0; }
+  /* It stays in sight below a dialog that is longer than the screen. */
+  .nick-dialog form > .controls {
+    position: sticky; z-index: 1; bottom: 0; flex-wrap: wrap; margin: 16px -20px 0; padding: 12px 20px 16px; border-top: 1px solid var(--ad-line, rgba(127, 127, 127, .3));
+    background: linear-gradient(var(--ad-card-fill), var(--ad-card-fill)), var(--primary-background-color, #fff);
+  }
+  .nick-dialog form > .controls .manage-error { flex: 1 0 100%; margin: 0; }
+  .nick-dialog form > .controls .action { flex: 1; }
   .nick-line { display: block; container-type: inline-size; }
   .nick-line > span {
     display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; line-height: 1.3;
@@ -94,10 +107,11 @@ export const NICK_CSS = `${BIRTHDAY_CSS}
   @container (max-height: 159px) { ${withoutLine(".nicks")} }
 `;
 
-// Asks in a card what a player wants to be called. `change` takes the wish to the integration and gives the nickname
-// that is there now, and `birthday` does the same for the day that they celebrate, see birthday-field.js; `guest` is
-// somebody whom it won't know next time, and `closed` hears that the dialog is gone.
-export function openNickname(card, { shown, nick, guest, change, birthday, closed }) {
+// The dialog of a player in a card: what they look like, what they want to be called and when they celebrate. `change`
+// takes a nickname to the integration and gives the one that is there now, and `birthday` does the same for the day that they celebrate, see birthday-field.js; `photo` is
+// what photoWish says of them; `guest` is somebody whom it won't know next time, and `closed` hears that the dialog is
+// gone.
+export function openNickname(card, { shown, nick, guest, change, birthday, photo, closed }) {
   if (card.shadowRoot.querySelector(".nick-dialog")) return;
   const t = (key) => translate(card._hass, key);
   const text = (key) => escapeHtml(fill(t(key), { name: shown }));
@@ -105,12 +119,13 @@ export function openNickname(card, { shown, nick, guest, change, birthday, close
   dialog.className = "manage-dialog nick-dialog";
   dialog.setAttribute("aria-labelledby", "nick-title");
   dialog.innerHTML =
-    `<form method="dialog"><h2 id="nick-title">${text("nick_of")}</h2><p class="muted">${text("nick_about")}</p>` +
-    `<div class="nick-entry"><label class="manage-field">${text("nick")}<input type="text" maxlength="${NICK_LENGTH}" autocomplete="off" enterkeyhint="done"></label>` +
+    `<form method="dialog"><h2 id="nick-title" tabindex="-1">${escapeHtml(shown)}</h2><div data-place="photo"></div>` +
+    `<div class="nick-part" role="group" aria-labelledby="nick-part"><h3 id="nick-part">${text("nick")}</h3><p class="muted">${text("nick_about")}</p>` +
+    `<div class="nick-entry"><label class="manage-field"><span class="visually-hidden">${text("nick")}</span><input type="text" maxlength="${NICK_LENGTH}" autocomplete="off" enterkeyhint="done"></label>` +
     `<button type="button" class="roll-die" data-nick="roll" aria-label="${text("nick_roll")}" title="${text("nick_roll")}">${dieHtml()}</button></div>` +
     (guest ? "" : `<label class="nick-fresh"><input type="checkbox">${text("nick_fresh")}</label>`) +
-    `<p class="manage-error" role="alert" hidden></p><div class="controls"><button type="button" class="action" data-nick="none">${text("nick_none")}</button>` +
-    `<button type="submit" class="action primary">${text("nick_done")}</button></div></form>`;
+    `<button type="button" class="action" data-nick="none">${text("nick_none")}</button></div><div data-place="birthday"></div>` +
+    `<div class="controls"><p class="manage-error" role="alert" hidden></p><button type="submit" class="action primary">${text("nick_done")}</button></div></form>`;
   card.shadowRoot.append(dialog);
   const [field, fresh] = [dialog.querySelector("input[type=text]"), dialog.querySelector("input[type=checkbox]")];
   let now = nick;
@@ -138,7 +153,7 @@ export function openNickname(card, { shown, nick, guest, change, birthday, close
   dialog.addEventListener("click", async ({ target }) => {
     const action = target.closest("[data-nick]")?.dataset.nick;
     if (action === "roll" && (await wish({ roll: true }))) rollDie(dialog.querySelector(".roll-die"), field);
-    if (action === "none" && (await wish({ words: "", fresh: false }))) dialog.close();
+    if (action === "none") await wish({ words: "", fresh: false });
   });
   // One that somebody types is for good.
   field.addEventListener("input", () => {
@@ -154,15 +169,19 @@ export function openNickname(card, { shown, nick, guest, change, birthday, close
     dialog.remove();
     closed();
   });
-  // It comes below the nickname once the integration has told it.
+  // What a part of the dialog shows, in its place: the photo, the nickname and the birthday, in this order.
+  const put = (place, part) => part && dialog.querySelector(`[data-place="${place}"]`).append(part);
+  // The integration has to tell the birthday first.
   const born = async () => {
     const told = await birthday({}).catch(() => null);
-    const part = birthdayField(card, { told, shown, guest, change: (wanted) => ask(birthday, wanted) });
-    if (part) dialog.querySelector(".manage-error").before(part);
+    put("birthday", birthdayField(card, { told, shown, guest, change: (wanted) => ask(birthday, wanted) }));
   };
   show();
+  put("photo", photo && photoField(card, { dialog, shown, token: photo.token, change: (wanted) => ask(photo.change, wanted) }));
+  field.addEventListener("focus", () => field.select());
   dialog.showModal();
-  field.select();
+  // The keyboard of a phone would cover the photo. A guest has none, and the nickname is what somebody came for.
+  (photo ? dialog.querySelector("h2") : field).focus();
   born();
 }
 

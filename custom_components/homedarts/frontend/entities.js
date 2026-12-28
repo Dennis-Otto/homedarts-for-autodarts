@@ -4,6 +4,7 @@
  * darts of the visit, the status of the board and the people behind the players.
  */
 
+import { photoTokens, photoUrl } from "./photos.js";
 import { escapeHtml } from "./texts.js";
 
 export const CARD_TYPE = "homedarts-card";
@@ -473,6 +474,11 @@ export function pictureUrl(value, hass) {
   return value.startsWith("/") && typeof hass?.hassUrl === "function" ? hass.hassUrl(value) : value;
 }
 
+// What stands for a photo that is on its way: nothing to see, and it keeps the place.
+export const COMING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+// The same for whoever asks for a picture and has no place to keep, such as a skin.
+export const arrived = (picture) => (picture === COMING ? null : picture);
+
 export const avatarHtml = (picture) =>
   picture ? `<img class="avatar" src="${escapeHtml(picture)}" alt="" draggable="false">` : "";
 
@@ -497,8 +503,9 @@ export const cleanName = (name) =>
 // both read their cases from tests/fixtures/name_keys.json.
 export const nameKey = (name) => cleanName(name).toLowerCase().toUpperCase().toLowerCase();
 
-// The person each player is linked to, with the picture and whether they are home.
-export function personLinks(hass, profiles) {
+// The person each player is linked to, with the picture and whether they are home. A photo of the player comes before the
+// picture of the person, and nothing shows until it is there.
+export function personLinks(hass, profiles, photos = true) {
   const links = new Map();
   const players = Array.isArray(profiles?.attributes?.players) ? profiles.attributes.players : [];
   for (const player of players) {
@@ -508,6 +515,18 @@ export function personLinks(hass, profiles) {
       person: player.person,
       picture: pictureUrl(state?.attributes?.entity_picture, hass),
       home: state?.state === "home",
+    });
+  }
+  for (const [name, token] of Object.entries((photos && photoTokens(profiles)) || {})) {
+    const link = links.get(nameKey(name));
+    links.set(nameKey(name), {
+      person: link?.person ?? null,
+      home: link?.home ?? false,
+      // Nobody fetches the photo of a player who isn't on the screen.
+      get picture() {
+        const url = photoUrl(hass, token);
+        return url === "" ? (link?.picture ?? null) : (url ?? COMING);
+      },
     });
   }
   return links;

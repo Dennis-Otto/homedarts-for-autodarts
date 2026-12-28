@@ -33,6 +33,7 @@ import {
   visitThrows,
 } from "./entities.js";
 import { chooseKeypad, keypadChoice, madeApart, neighbours, onCast, onDark, scrollerOf, setParts, withFocus } from "./page.js";
+import { PHOTO_CAME } from "./photos.js";
 import { Hand } from "./hand.js";
 import { askForCards, cardComes, cardGoes } from "./new-version.js";
 import { BASE_CSS } from "./styles.js";
@@ -196,6 +197,7 @@ export function cardBases(Base) {
     // A pending confirmation ends with the card, so it shows no "Confirm?" when it returns.
     disconnectedCallback() {
       cardGoes(this);
+      window.removeEventListener(PHOTO_CAME, this._photoCame);
       window.removeEventListener("homedarts-keypad", this._keypadListener);
       this._keypadListener = null;
       this._hand.goes();
@@ -207,11 +209,19 @@ export function cardBases(Base) {
       clearTimeout(this._summaryTimer);
     }
 
+    _photoCame = () => this._built && this._came();
+
+    // A photo of a player that comes later than the names is drawn at once, and none after the card has left the page.
+    _awaitPhotos() {
+      if (this.constructor.avatars) window.addEventListener(PHOTO_CAME, this._photoCame);
+    }
+
     // A summary whose time ran out while the card was away is gone when it returns, and
     // the keypad shows as another card of the board chose it meanwhile.
     connectedCallback() {
       cardComes(this);
       this._followTheme();
+      this._awaitPhotos();
       if (this._built && (this._summarySeen || this._el.keypadToggle)) this._update();
     }
 
@@ -338,7 +348,8 @@ export function cardBases(Base) {
 
     // Texts, numbers, beds and the pictures of players as the shared renderers read them.
     _ui() {
-      const links = personLinks(this._hass, this._state("profiles"));
+      // What everybody watches in a stream shows no photo that somebody gave for the board at home.
+      const links = personLinks(this._hass, this._state("profiles"), !this._overlay);
       return {
         t: (key) => this._t(key),
         format: (value, digits) => this._format(value, digits),

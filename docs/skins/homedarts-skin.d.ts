@@ -985,7 +985,7 @@ export interface Player extends Standing {
   bot: number | null;
   /** The bot as an opponent; `null` for a person. */
   rival: Rival | null;
-  /** The address of the picture of the person whom the player is linked to. */
+  /** The address of the player's photo, else of the picture of their person. Only this page can open it. */
   avatar: string | null;
   /** The little dart of the player, for the figures of your scenes. */
   dart: HeroDart;

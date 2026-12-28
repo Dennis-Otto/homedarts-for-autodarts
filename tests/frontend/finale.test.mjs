@@ -94,7 +94,7 @@ function finale(context, more = {}) {
   const [played, bowed] = [[], []];
   const time = {
     ...{ party: { finale: 7 }, bows: true, talks: false, calm: false, evening: { tricks: EVENING, players: [] }, names: { 1: "Alex", 3: "Kim & Lee" } },
-    ...{ rule: () => "full", wants: () => true, dartOf: (seat) => `the dart of ${seat}`, takesBow: () => bowed.push(1) },
+    ...{ rule: () => "full", wants: () => true, dartOf: (seat) => `the dart of ${seat}`, takesBow: () => bowed.push(1), faces: (seats) => (seats[0] === 1 ? ["face of 1"] : []) },
     stickers: { bows: (scene, { still }) => ({ ...scene, still }) },
     ...more,
   };
@@ -120,7 +120,7 @@ test("they come once the confetti is down, nothing plays and nobody speaks", (co
   page.wait(250);
   assert.deepEqual([page.played.length, page.bowed.length], [1, 1]);
   const [{ fact, answer, otherwise }] = page.played;
-  assert.deepEqual([fact, answer.winner, answer.title, answer.still], [{ id: 7, type: "finale" }, { name: "[Alex & Kim & Lee]", wears: "the dart of 1" }, "[party_bows]", false]);
+  assert.deepEqual([fact, answer.winner, answer.title, answer.still], [{ id: 7, type: "finale" }, { name: "[Alex & Kim & Lee]", wears: "the dart of 1", face: null }, "[party_bows]", false]);
   assert.deepEqual(answer.figures.map(({ title }) => title), ["[sandwich]", "[landing]", "[rescue]", "[ton]"]);
   // Where the picture fails there is nothing else in its place.
   assert.equal(otherwise(), undefined);
@@ -195,7 +195,18 @@ test("fewer than three that this screen wants are none, and a slow tablet gets t
   page.stage.slow = true;
   page.comes({ ...page.won, winners: [2] });
   page.wait(3500);
-  assert.deepEqual([page.played[0].answer.still, page.played[0].answer.winner.name], [true, "[]"]);
+  assert.deepEqual([page.played[0].answer.still, page.played[0].answer.winner.name, page.played[0].answer.winner.face], [true, "[]", null]);
+});
+
+test("a winner with a photo stands there with it, and a team with the dart", (context) => {
+  const page = finale(context);
+  page.comes({ ...page.won, winners: [1] });
+  page.wait(3500);
+  const { winner } = page.played[0].answer;
+  assert.deepEqual(winner, { name: "[Alex]", wears: "the dart of 1", face: "[face of 1]" });
+  const box = window.document.createElement("div");
+  box.innerHTML = drawBows({ width: 800, height: 600 }, { figures: cast(EVENING), winner: { ...winner, face: "/alex.jpg" }, title: "" });
+  assert.deepEqual([box.querySelector(".hero img").getAttribute("src"), box.querySelector(".hero svg")], ["/alex.jpg", null]);
 });
 
 // On the scoreboard ------------------------------------------------------------------------

@@ -66,6 +66,7 @@ from .household import CHANGES, USUAL
 from .moods import EXPRESSIVE, Feeling, Mood
 from .pack_files import Answers, Voice
 from .pack_recording import PACK_CHANGED
+from .photos import NoPhotoError, TooManyPhotosError
 from .plans import (
     MAX_DARTS,
     MAX_NAME,
@@ -197,6 +198,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_bot_name)
     websocket_api.async_register_command(hass, ws_nicknames)
     websocket_api.async_register_command(hass, ws_birthday)
+    websocket_api.async_register_command(hass, ws_photo)
     websocket_api.async_register_command(hass, ws_sayings)
     websocket_api.async_register_command(hass, ws_set_sayings)
     websocket_api.async_register_command(hass, ws_set_household)
@@ -1489,6 +1491,44 @@ async def ws_birthday(
     # Whoever takes a day back hears where it stays.
     away = _away(hass) if msg.get("birthday") == "" else []
     connection.send_result(msg["id"], {**told, **({"away": away} if away else {})})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/photo",
+        vol.Required("device_id"): str,
+        vol.Required("name"): vol.All(str, vol.Length(min=1, max=100)),
+        # A JPEG in base64, or null to take the photo away.
+        vol.Required("photo"): vol.Any(None, vol.All(str, vol.Length(max=400_000))),
+    }
+)
+@websocket_api.async_response
+async def ws_photo(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Keep the photo of a player for every board of the house, or take it away, see
+    photos.py. For every user who may control the board, as with the nickname, so that
+    whoever stands at the tablet can also take their own photo away."""
+    board = _board(hass, msg["device_id"])
+    if board is None:
+        no_board(connection, msg)
+        return
+    if not controls_board(hass, connection, msg, board.board_id):
+        return
+    try:
+        if not (name := clean_name(msg["name"])):
+            raise NoPhotoError
+        photo = msg["photo"]
+        picture = None if photo is None else base64.b64decode(photo, validate=True)
+        token = await board.async_photo(name, picture)
+    except TooManyPhotosError:
+        connection.send_error(msg["id"], "photos_full", "The house has its photos")
+    except ValueError:
+        connection.send_error(
+            msg["id"], websocket_api.ERR_INVALID_FORMAT, "No photo that can be kept"
+        )
+    else:
+        connection.send_result(msg["id"], {"photo": token})
 
 
 @websocket_api.websocket_command(

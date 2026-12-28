@@ -2620,6 +2620,9 @@ class PracticeGame:
         nicknames, birthdays = self.nicknames.stored(), self.birthdays.stored()
         self.restore(checkpoint)
         for one in named:
+            if one == Profile(name=one.name):
+                # Somebody who has nothing yet but a photo, see photos.py.
+                self.profiles.meet(one.name)
             self.profiles.dress(one.name, one.dart)
             self.profiles.call(one.name, one.nick)
             self.profiles.born(one.name, one.birthday)
