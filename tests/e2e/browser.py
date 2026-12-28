@@ -4654,10 +4654,14 @@ SAYING = f"""async (before) => {{
   const said = newest();
   if (!said) return null;
   const asked = {{ type: 'homedarts/sayings', device_id: card._deviceId, language: 'en' }};
-  const {{ sayings }} = await hass.callWS(asked);
+  const {{ sayings, when }} = await hass.callWS(asked);
   const saying = sayings.find(({{ id }}) => id === said.say.en);
   const names = card._state('practice').attributes.scores.map(({{ name }}) => name);
-  const say = saying.say.replace('{{name}}', names[said.seat - 1]).replace('{{other}}', names[said.other - 1]);
+  // The words for an earlier evening have a capital where a sentence begins with them.
+  const day = (words, at) => (/(^|[.!?…])\\s*$/.test(saying.say.slice(0, at)) ? words[0].toUpperCase() + words.slice(1) : words);
+  const places = {{ name: names[said.seat - 1], other: names[said.other - 1], ...said.places }};
+  const fill = (all, place, at) => (place === 'when' ? day(when[places.when], at) : (places[place] ?? all));
+  const say = saying.say.replace(/\\{{(\\w+)\\}}/g, fill);
   return {{ ...saying, say, fact: said.id }};
 }}"""
 
