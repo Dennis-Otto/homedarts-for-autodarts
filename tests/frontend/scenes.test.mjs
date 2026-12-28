@@ -38,6 +38,8 @@ const FACTS = {
   serial_bust: [{}, { beds: ["S20", "T19"], points: 0 }],
   first_dart_bust: [{}, { beds: ["T20"], points: 0 }],
   crash: [{ value: 104 }, { beds: ["S5", "S1", "S1"], points: 7 }],
+  double_trouble: [{ value: 16 }, { beds: ["S16", "S8", "MISS"], points: 24 }],
+  closed_shop: [{}, { beds: ["S20", "S20", "BULL"], points: 0 }, [{ beds: ["S20", "S20", "S19"] }]],
 };
 // How often a surprise came where its scene of this place is in this round.
 const timesOf = (trick, round, place = 0) => 1 + ((round - 1) * SCENES[trick].scenes.length + place) * (SCENES[trick].every ?? 1);

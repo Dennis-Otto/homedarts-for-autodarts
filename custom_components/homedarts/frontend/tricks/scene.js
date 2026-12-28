@@ -27,6 +27,7 @@ import { MOVES_CSS } from "./parts.js";
 import { overtake } from "./overtake.js";
 import { phoenix } from "./phoenix.js";
 import { search } from "./search.js";
+import { shop } from "./shop.js";
 import { slide } from "./slide.js";
 import { tumbleweed } from "./tumbleweed.js";
 import { review } from "./var.js";
@@ -57,6 +58,8 @@ export const SCENES = {
   duel: { scenes: [duel] },
   last_place: { scenes: [award] },
   crash: { scenes: [lift] },
+  double_trouble: { scenes: [shop] },
+  closed_shop: { scenes: [shop] },
 };
 
 // The scene for what has just happened, with its round from 1 on, or null. One in gold is rarer than any scene, so it stays
