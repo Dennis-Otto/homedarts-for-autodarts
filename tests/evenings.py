@@ -612,6 +612,8 @@ class Evening:
         bot: bool = False,
     ) -> None:
         thrown = darts if thrown is None else thrown
+        if self.fresh and darts:
+            self.undo, self.fresh = [], False
         if darts and not bot:
             # A pass has no darts to bring back: it goes with the visit before it.
             moment = Moment(
@@ -1289,7 +1291,10 @@ class Evening:
         table = self.table
         if self.cup is not None:
             if self.fresh:
-                self.undo, self.fresh, self.loose = [], False, False
+                self.loose = False
+                assert table is not None
+                if table.at_the_bull:
+                    self.undo, self.fresh = [], False
             return
         if table is None or table.winner is None:
             return
@@ -2666,7 +2671,8 @@ class Evening:
         self.table.bull_off = rules.get("bull_off", False)
         self.table.at_the_bull = self.table.bull_off
         self.note(f"match {current['match']} {current['stage']} {names}")
-        # The visit that decided the match before comes back until the first dart.
+        # The visit that decided the match before comes back until the first dart, and
+        # again once somebody has deleted all of them.
         self.fresh = True
         return True
 
