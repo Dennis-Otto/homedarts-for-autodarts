@@ -4,6 +4,27 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.32.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.31.0...v2.32.0) (2026-12-28)
+
+### Features
+
+- **Six finished voices for your caller, free and with a few taps.** The settings of the caller offer them under **Voices from others**: Thorsten in German, Cori and LJ Speech in English, davefx in Spanish, SIWIS in French and Pim in Dutch. Listen, load, and the caller speaks with it at your home, without an account and without recording anything. [A finished voice](https://dennis-otto.github.io/homedarts-for-autodarts/free-voice.html#a-finished-voice)
+- **For skins: the band can answer the darts.** With [`answers`](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html#music) in a piece of music, each dart that sticks gets three tones that fit the bar that plays, higher with each dart of the visit. After two triples that can still become 140 points or seven marks, the drums roll until the third dart, while the band waits behind a curtain, and a bust stops the music like a record, for two seconds. Before the dart that can win the match there is still nothing but the heart. The example *Groove* shows how; a skin without `answers` sounds as before.
+- **The evening as a sports report.** Once the host has said good night, a button on the scoreboard and in the players card opens about a minute to read and to hear, as after a match on television: the headline, the story of your evening, the best moment, a dry word of the expert, how it ended and what is still open for the next time. It comes only on a tap. A tournament has a report of its own, with the podium.
+- **Everything in it is true, and nobody who lost is laughed at.** There are 171 lines in each of five languages, written by us, so no AI makes anything up. How cheeky it may be goes by the caller, and with children every line is a nice one. Whoever doesn't want to be in it is chosen in **Sound & show**, **Sayings**, under **Nothing in the report about**. HomeDarts keeps the reports of the last five evenings for 30 days, and one goes at once with the profile of anybody in it.
+- **The caller reads the report, with a band and a crowd.** Tap on **Listen**, and it plays on the speakers of the board or on your phone, with a laugh behind the dry word of the expert, who has the voice of the second commentator. With Piper it costs nothing. With a voice of ElevenLabs the button says the price, it counts within your monthly limit, and once it is there, the report plays as often as you like for nothing. Without such a voice, your device reads it aloud. The new action `homedarts.play_report` plays it from an automation, such as with the first coffee.
+- **Send the report to whoever wasn't there.** Your phone sends it as a short audio file, after HomeDarts has asked whether that is all right with everybody whose name is in it. The page says what the voice allows, such as with a free account at ElevenLabs, and where a browser has no menu to send a file, it saves it. The report of an evening with children is sent nowhere, also not later.
+
+### Bug fixes
+
+- **The prize for the highest visit** counts Halve-It, Bermuda and Shanghai as well, so nobody hears "higher than anybody" after a better visit there.
+- **Whoever goes home before their first leg is over** isn't greeted as somebody new the next time.
+- **A long name in the players card** takes a second line in a narrow tile, instead of ending in "…". And whoever has thrown at the board has a place there from the first visit on, not only once a leg is over.
+- **Renaming a player** says before when another birthday is saved for the new name, and which day stays.
+- **Another name for a seat in the middle of a leg** leaves the birthday with whoever had the seat before, once they have played here on an earlier evening.
+- **The ordinary Thorsten of Piper says short calls more clearly, too.** With *thorsten*, the German voice that many have, "5" and "Ziel" lost their first sound and were hard to understand. They have it now, like most other short calls. A voice that you have recorded before gets this once you record it again, in the settings or with the action `homedarts.generate_voice_pack`.
+- **With a skin, a tournament goes on after its first match.** From the second match on, the scoreboard stood still at "Next up … starts in 3 s" until the match was over. Thanks to [redzer-irl](https://github.com/redzer-irl) for finding and mending it.
+
 ## [2.31.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.30.1...v2.31.0) (2026-12-28)
 
 ### Features

@@ -1,3 +1,0 @@
-### Features
-
-- **For skins: the band can answer the darts.** With [`answers`](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html#music) in a piece of music, each dart that sticks gets three tones that fit the bar that plays, higher with each dart of the visit. After two triples that can still become 140 points or seven marks, the drums roll until the third dart, while the band waits behind a curtain, and a bust stops the music like a record, for two seconds. Before the dart that can win the match there is still nothing but the heart. The example *Groove* shows how; a skin without `answers` sounds as before.
