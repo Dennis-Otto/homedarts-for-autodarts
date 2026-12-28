@@ -1559,8 +1559,8 @@ class Sayings:
         others came after it."""
         ago: dict[str, dict[str, int]] = {language: {} for language in LANGUAGES}
         for one in reversed(self.evening.said):
-            if (heard := ago.get(one[:2])) is not None:
-                heard[one] = len(heard)
+            heard = ago.setdefault(one[:2], {})
+            heard[one] = len(heard)
         return ago
 
     def _always(self, now: datetime) -> Callable[[str], bool]:
