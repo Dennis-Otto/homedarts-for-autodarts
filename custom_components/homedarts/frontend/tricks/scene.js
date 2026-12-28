@@ -106,14 +106,16 @@ const SCENE_CSS = `
 // What the stage plays for it. `about` is what the show knows: `styles` for older browsers, `context()` of the
 // audio of the page, `file(name)`, a sound that ships with the cards, `t`, whether the picture stands `still`,
 // `wears`, the dart of the player, `main`, the part of the scoreboard with the scores, `table()`, what stands in
-// it, `points` of the visit and its `beds`, `name` of the player, and `stays()`, whether the scene may go on.
+// it, `points` of the visit and its `beds`, `name` of the player, `seen(parts)`, where parts of the scoreboard are,
+// `rest()`, where a skin has room, and `stays()`, whether the scene may go on.
 export function scene(found, fact, about) {
   return {
     // One that comes to the table of a match leaves the buttons free: a tap on them does what it is meant for.
     ...(found.part ? { over: "scene", part: found.part, through: true } : { over: "screen" }),
     ms: found.ms,
     beside: true,
-    keys: true,
+    // One that keeps to the edges leaves the scoreboard as it is: taps and keys go to what lies below.
+    ...(found.edges ? { through: true } : { keys: true }),
     mount({ root, room, play, pace }) {
       const { still, wears, styles, context, file, stays } = about;
       const sheet = document.createElement("style");
