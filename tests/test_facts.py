@@ -85,8 +85,8 @@ def new(game, names=NAMES[:2], **rules) -> BoardGames:
 
 
 def bare(facts, *without) -> list[dict]:
-    """The facts without their numbers."""
-    left_out = ("id", "corrected", *without)
+    """The facts without their numbers and how they warm the party, see test_fever.py."""
+    left_out = ("id", "corrected", "heat", *without)
     return [
         {key: value for key, value in fact.items() if key not in left_out}
         for fact in facts
@@ -880,6 +880,7 @@ def test_a_visit_entered_as_its_score_is_told_in_one_step():
             "scored": 180,
             "bust": False,
             "worth": worth(180),
+            "heat": 5,
         }
     ]
     games.practice.players[1].remaining = 32
@@ -893,6 +894,7 @@ def test_a_visit_entered_as_its_score_is_told_in_one_step():
             "scored": 0,
             "bust": True,
             "worth": worth(0),
+            "heat": 1,
         }
     ]
     games.practice.players[0].remaining = 40

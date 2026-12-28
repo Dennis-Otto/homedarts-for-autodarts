@@ -543,6 +543,31 @@ def test_who_went_home_from_killer_counts_in_no_later_leg():
     assert "sam" not in played or not played["sam"].legs_played
 
 
+def test_who_went_home_from_killer_has_no_match():
+    """As in every other game: no defeat, no head-to-head and no place in the history,
+    where the others keep their numbers."""
+    games = games_of("killer", ["Lea", "Sam", "Kim"], bot_adapts=False)
+    for bed in (S20, S5, ("S1", 1, 1)):
+        visit(games, bed)
+    practice = games.practice
+    practice.set_name(2, "")
+    leave(games, "Lea")
+    visit(games, D5, D1, D1)
+    visit(games, MISS)
+    visit(games, D1)
+    assert practice.over and practice.winner == 1
+    [match], played = practice.profiles.matches, practice.profiles.players
+    assert (match["winner"], [one["name"] for one in match["players"]]) == (
+        1,
+        ["Sam", None],
+    )
+    assert match["players"][1]["place"] == 3
+    assert "lea" not in played or not played["lea"].matches_played
+    assert practice.profiles.head_to_head == {}
+    # And this evening, Sam and the guest have met, just the two.
+    assert len(practice.evening.rivals) == 2 and len(practice.evening.duels) == 1
+
+
 def test_the_bot_adapts_to_nobody_who_went_home():
     games = killer(S20, S5, ("S1", 1, 1), names=FRIENDS[:3])
     practice = games.practice

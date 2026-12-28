@@ -176,7 +176,7 @@ export const MANAGE_ACTIONS = {
   delete: { title: "delete_title", button: "manage_delete" },
 };
 // The first one asks nothing: its dialog is that of the new game screen.
-const MANAGE_LABELS = { nick: "nick", rename: "manage_rename", merge: "manage_merge", delete: "manage_delete" };
+const MANAGE_LABELS = { nick: "nick_menu", rename: "manage_rename", merge: "manage_merge", delete: "manage_delete" };
 
 // The small dart beside the name, which opens its editor: for everybody, not only administrators.
 const profileDart = (player, ui) =>

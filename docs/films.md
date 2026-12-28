@@ -148,6 +148,7 @@ In the editor of the scoreboard card, the section *Big moments* has them; for th
 | *Celebrate with*: films, glow and confetti; only glow and confetti; nothing | `moments`: `full`, `light`, `off` | `full` |
 | *Which moments*: the same choice for each kind of them, see below | `moment_rules`: `big`, `small`, `fails` | as above |
 | *Party fun* and whether it may tease, see [Party fun](tricks.md) | `tricks`: `party`, `normal`, `rare`, `off`; `teasing` | `normal`, `true` |
+| *Party meter*, see [The party meter](tricks.md#the-party-meter) | `party_meter` | `true` |
 | *Films on the whole screen*, instead of only over the card | `moments_screen` | `true` |
 | *Films with their sound* | `moments_sound` | `true` |
 | *Heartbeat before a dart that can win* | `tension` | `false` |

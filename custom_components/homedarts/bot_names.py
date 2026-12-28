@@ -13,10 +13,10 @@ player who is at a board right now stays theirs.
 from __future__ import annotations
 
 import random
-import re
 import unicodedata
 from collections.abc import Collection
 from dataclasses import dataclass, field
+from itertools import dropwhile, takewhile
 
 from .profiles import clean_name
 
@@ -83,9 +83,14 @@ def plain(name: str) -> str:
 
 def called(name: str) -> str:
     """The first word of a name, which tells two players apart when they are called: Nora
-    K. is Nora, and so is Nora-Marie."""
-    words = re.search(r"[^\W\d_]+", plain(name))
-    return words[0] if words else plain(name)
+    K. is Nora, and so is Nora-Marie. The signs of the vowels belong to it, which Hindi
+    or Thai write above or beside the letters."""
+    letters = dropwhile(lambda letter: not letter.isalpha(), plain(name))
+    return "".join(takewhile(_in_a_word, letters)) or plain(name)
+
+
+def _in_a_word(letter: str) -> bool:
+    return letter.isalpha() or unicodedata.category(letter).startswith("M")
 
 
 @dataclass

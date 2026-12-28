@@ -23,6 +23,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from .birthdays import Birthdays
 from .board import bounced_off, measured_mm
 from .bot import (
     BOT_DARTS,
@@ -133,6 +134,12 @@ MATCH_RULES = ("double_out", "double_in", "bull_off", "bull_off_distance")
 # mode double, and their switches and the actions' fields for double or straight.
 X01_RULES = ("in_mode", "out_mode", "bull_mode", "max_rounds")
 MODE_ALIASES = {"double_in": "in_mode", "double_out": "out_mode"}
+# Everything else that players choose besides the names and the start scores, whether the
+# game at the board needs it or only another one does.
+CHOICES = (
+    *(*OPTIONS, *X01_RULES, *PARTY_RULES, "golf_holes", "count_up_rounds"),
+    *("legs_to_win", "sets_to_win", "draws", "bot_level", "bot_delay", "bot_invited"),
+)
 DEFAULT_RULES: dict[str, str | int] = {
     "in_mode": STRAIGHT,
     "out_mode": DOUBLE,
@@ -452,6 +459,8 @@ class PracticeGame:
         self.house_rules = HouseRules(self.sayings.settings)
         # What the caller calls the players besides their names, see nicknames.py.
         self.nicknames = Nicknames()
+        # Whom the board celebrates today, see birthdays.py.
+        self.birthdays = Birthdays(self)
         # The number of the visit at the board, which grows with every visit and leg
         # and comes back with an undo, and that of the first visit of the match.
         self.visit_id = 1
@@ -677,6 +686,7 @@ class PracticeGame:
         else:
             self.evening.adopt(tricks)
         self.nicknames.restore(saved.get("nicknames"))
+        self.birthdays.restore(saved.get("birthdays"))
         self.visit_id = bounded_count(saved.get("visit_id"), 1, 10**9, 1)
         self._first_visit = bounded_count(
             saved.get("first_visit"), 1, self.visit_id, self.visit_id
@@ -757,6 +767,7 @@ class PracticeGame:
             "sayings": self.sayings.stored(),
             "evening": self.evening.stored(),
             "nicknames": self.nicknames.stored(),
+            "birthdays": self.birthdays.stored(),
             "visit_id": self.visit_id,
             "first_visit": self._first_visit,
             "leg": self.leg_number,
@@ -1117,6 +1128,7 @@ class PracticeGame:
         profiles = self.profiles
         known = key_of(name) in profiles.players
         if not old:
+            self.birthdays.rename(self.nicknames.key(Seat(index, None)), name)
             if not known:
                 self.nicknames.name(index, name)
             waiting, _ = self.evening.waiting.get(index, ({}, None))
@@ -1129,6 +1141,7 @@ class PracticeGame:
         mistyped = not fresh and (profile is None or not profile.legs_played)
         if mistyped:
             self.evening.rename(old, name)
+            self.birthdays.rename(key_of(old), name)
             if not known:
                 self.nicknames.rename(old, name)
         if profile is None or key_of(old) == key_of(name):
@@ -1138,8 +1151,10 @@ class PracticeGame:
         if mistyped or (alone and not known):
             profiles.hand_dart(name, profile.dart)
             profiles.hand_nick(name, profile.nick)
-            profile.dart, profile.nick = {}, {}
+            profiles.hand_birthday(name, profile.birthday)
+            profile.dart, profile.nick, profile.birthday = {}, {}, ""
             if alone:
+                self.birthdays.rename(key_of(old), name)
                 del profiles.players[key_of(old)]
 
     def seat_first(self, name: str) -> None:
@@ -1171,6 +1186,7 @@ class PracticeGame:
         self.names = cleared(self.names)
         self.evening.forget(name)
         self.nicknames.forget(name)
+        self.birthdays.forget(name)
         if self.resume:
             self.resume["names"] = cleared(self.resume["names"])
 
@@ -1188,6 +1204,7 @@ class PracticeGame:
         self.names = names
         self.evening.rename(name, new_name)
         self.nicknames.rename(name, new_name)
+        self.birthdays.rename(key_of(name), new_name)
         if self.resume:
             self.resume["names"] = renamed_slots(
                 self.resume["names"], (name, new_name), new_name
@@ -1693,13 +1710,13 @@ class PracticeGame:
             for index, player in enumerate(self.players)
         ]
 
-    def _seat(self, index: int) -> dict[str, Any]:
+    def _seat(self, index: int, shown: int | None = None) -> dict[str, Any]:
         """The team of a seat, whether the bot sits there and the number of a guest,
         where that applies."""
         seat: dict[str, Any] = {"team": index % 2 + 1} if self._teamed() else {}
         if index == self.bot_seat:
             seat.update(self._bot_mark())
-        return {**seat, **self._guest(index)}
+        return {**seat, **self._guest(index, shown)}
 
     def number_of(self, index: int) -> int:
         """The number that a player without a name is called by, on the scoreboard and by
@@ -1707,11 +1724,12 @@ class PracticeGame:
         the seats moved up."""
         return self._places[index]
 
-    def _guest(self, index: int) -> dict[str, int]:
-        """This number, where it isn't the one of the seat."""
-        number = self.number_of(index)
+    def _guest(self, index: int, shown: int | None = None) -> dict[str, int]:
+        """This number, where it isn't the one of the seat, or of the place in which the
+        player is `shown`."""
+        number, place = self.number_of(index), index if shown is None else shown
         nameless = self._name(index) is None and index != self.bot_seat
-        return {"place": number} if nameless and number != index + 1 else {}
+        return {"place": number} if nameless and number != place + 1 else {}
 
     def _won(
         self, winner: int, leg: dict[str, Any], won_match: dict[str, Any]
@@ -2310,16 +2328,18 @@ class PracticeGame:
             entries.append(entry)
         return entries
 
-    def _match_entries(self) -> list[dict[str, Any]]:
-        """Every player's result of the match that just ended, for the history."""
+    def _match_entries(self, seats: list[int]) -> list[dict[str, Any]]:
+        """The results of the players in these seats in the match that just ended, for
+        the history."""
         entries = []
-        for index, player in enumerate(self.players):
+        for place, index in enumerate(seats):
+            player = self.players[index]
             entry: dict[str, Any] = {
                 "name": self._name(index),
                 "legs": player.legs,
                 "sets": player.sets,
                 "match_legs": player.match_legs,
-                **self._seat(index),
+                **self._seat(index, place),
                 **self.mode.match_entry(index, player),
             }
             entries.append(entry)
@@ -2360,13 +2380,15 @@ class PracticeGame:
             # The summary of an X01 or Cricket match goes with it into the
             # history, which keeps it; party games sum up nothing to look at again.
             kept = isinstance(self.mode, X01Mode | CricketMode)
+            # Whoever has gone home from Killer has no match, as in every other game.
+            stayed = [at for at in range(len(self.players)) if at not in self.gone]
             self.profiles.match(
                 self.mode.kind,
-                self._match_entries(),
-                self.current,
+                self._match_entries(stayed),
+                stayed.index(self.current),
                 self.legs_to_win,
                 self.sets_to_win,
-                side,
+                [stayed.index(at) for at in side],
                 self.match_started,
                 now=now,
                 rated=self._rated(),
@@ -2487,6 +2509,7 @@ class PracticeGame:
             id(self.names_elsewhere): tuple,
             id(self.playing_elsewhere): tuple,
             id(self.nicknames.elsewhere): Nicknames.elsewhere,
+            id(self.birthdays.others): tuple,
             id(self.room): lambda: None,
             id(self.profiles): Profiles(),
             id(self.doubles): DoubleStats(),
@@ -2540,6 +2563,23 @@ class PracticeGame:
         kept = {key: stored.pop(key) for key in ("profiles", "moments", "evening")}
         return {**copy.deepcopy(stored), **kept, **self.stored_visit()}
 
+    def being_played(self) -> tuple[object, ...]:
+        """The game at the board, as another setting may begin it anew or change the rules
+        that it goes on with."""
+        out = (self.out_mode, self.rule("out_mode")) if self.mode.uses_out_mode else ()
+        bull = (self.bull_off_distance,) if self.bulling else ()
+        seats = (self._name(index) for index in range(len(self.players)))
+        return self.serial, self.visit_id, self.played, *out, *bull, *seats
+
+    def choices(self) -> dict[str, Any]:
+        """The settings that players choose, as `stored` has them."""
+        return {
+            **{name: getattr(self, name) for name in CHOICES},
+            "names": list(self.names),
+            "starts": list(self.starts),
+            "rival": {"adapts": self.bot_adapts, **self.rival.stored()},
+        }
+
     def rewind(
         self,
         checkpoint: dict[str, Any],
@@ -2554,17 +2594,25 @@ class PracticeGame:
         booked, and what follows goes on after the last one that was told.
         """
         self.mode = GameMode(self)
-        # Whoever dressed a dart or chose a nickname since then keeps it.
+        # Whoever dressed a dart, chose a nickname or became somebody of Home Assistant's
+        # since then stays so.
         named = list(self.profiles.players.values())
         dresses, given = self.evening.dresses(), self.evening.given()
-        nicknames = self.nicknames.stored()
+        nicknames, birthdays = self.nicknames.stored(), self.birthdays.stored()
         self.restore(checkpoint)
         for one in named:
             self.profiles.dress(one.name, one.dart)
             self.profiles.call(one.name, one.nick)
+            self.profiles.born(one.name, one.birthday)
+            self.profiles.unlink(one.name)
+            if one.person:
+                self.profiles.link(one.name, one.person)
         self.evening.dress_again(dresses, now)
         self.evening.give_again(given)
         self.nicknames.go_on(nicknames)
+        self.birthdays.go_on(birthdays)
+        # The name that the bot had then may be that of a player by now.
+        self.bot_makes_room()
         self.resume_visit(checkpoint, visit, positions, now)
 
     def stored_visit(self) -> dict[str, Any]:
@@ -2648,6 +2696,11 @@ class PracticeGame:
         nickname = self.nickname_of(seat)
         return {"nickname": nickname} if nickname else {}
 
+    def _celebrating(self, seat: Seat) -> dict[str, bool]:
+        """That somebody wears the hat of a birthday; which day it is stays at home."""
+        celebrates = self.birthdays.celebrates(seat, self._now())
+        return {"celebrates": True} if celebrates else {}
+
     def _level(self, seat: Seat, seats: Sequence[Seat] = ()) -> str:
         """How far a nickname for somebody in a seat may go."""
         seats = seats or self.seats_taken
@@ -2673,6 +2726,7 @@ class PracticeGame:
                 "nickname": self.nickname_of(seat, seats),
                 "fresh": self.nicknames.fresh(seat, self.profiles),
                 **({} if seat.name else {"guest": self.nicknames.guest(seat)}),
+                **self._celebrating(seat),
             }
             for seat in seats
         ]
@@ -2849,7 +2903,7 @@ class PracticeGame:
         for score, lead in zip(game.get("scores", []), ahead, strict=False):
             score["lead"] = lead
         for score, who in zip(game.get("scores", []), self.seats_taken, strict=False):
-            score.update(self._nicked(who))
+            score.update(self._nicked(who) | self._celebrating(who))
         game["tension"] = self.tension(game["leg_progress"] or 0)
         # What the visit is worth in the game, which its beds don't say.
         game["worth"] = self.worth()

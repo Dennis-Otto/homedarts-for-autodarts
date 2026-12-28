@@ -88,7 +88,7 @@ export class Stage {
   // board; `fills()`, whether a moment may cover the whole screen; `types()`, whether somebody
   // enters darts by hand; `alone()`, whether no scene is to be seen, as on a second screen;
   // `play()`, see sound.js; `ahead(heard, key)`, which takes the first sound of a moment to a
-  // speaker, or returns null, see speaker.js; and `complain(error)`.
+  // speaker, or returns null, see speaker.js; `rests()`, once nothing plays or waits any more; and `complain(error)`.
   constructor(host) {
     this.host = host;
     // Who may answer a fact, in this order: a function of the fact, of whether only the light
@@ -169,7 +169,7 @@ export class Stage {
     }
     const root = layer.attachShadow({ mode: "open" });
     const room = document.createElement("div");
-    room.style.cssText = "position:absolute;inset:0;overflow:hidden";
+    room.style.cssText = "position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden";
     root.append(room);
     host.board.append(layer);
     if (over === "screen") {
@@ -341,6 +341,7 @@ export class Stage {
   next() {
     const next = this.waiting.shift();
     if (next) this.start(next);
+    else this.host.rests?.();
   }
 }
 

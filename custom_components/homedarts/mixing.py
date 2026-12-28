@@ -47,6 +47,9 @@ _LOUDEST = 0.98
 # so after the last one and comes back.
 BEHIND = 0.14
 _BEFORE, _HOLD, _BACK = 320, 120, 580
+# A host who answers himself speaks so much slower then, and with that deeper, as on the page
+# (caller-voice.js): two people talk, and both of them have his voice.
+DEEP = 0.88
 # A sound that is cut off fades within so many milliseconds, as at the desk of the page.
 _FADE = 600
 # A gain that changes does so in steps of so many samples, which nobody hears.
@@ -62,12 +65,14 @@ type Samples = array[int]
 @dataclass(frozen=True)
 class Voice:
     """A part of what the caller says, the milliseconds of silence after it, how loud it
-    is, and whether it is as loud as the parts beside it."""
+    is, whether it is as loud as the parts beside it, and whether it is one of the host's in
+    which he speaks as the second commentator."""
 
     samples: Samples
     rest: int = 0
     volume: float = 1
     even: bool = False
+    deep: bool = False
 
 
 @dataclass(frozen=True)
@@ -139,6 +144,20 @@ def _scaled(samples: array[int], gain: float) -> Samples:
     return scaled
 
 
+def _deeper(samples: Samples) -> Samples:
+    """The same words slower and deeper."""
+    deep: Samples = array("h")
+    last = len(samples) - 1
+    for at, end in _pieces(0, int(len(samples) / DEEP)):
+        piece = []
+        for index in range(at, end):
+            before, part = divmod(index * DEEP, 1)
+            one, other = samples[int(before)], samples[min(last, int(before) + 1)]
+            piece.append(int(one + (other - one) * part))
+        deep.extend(piece)
+    return deep
+
+
 def _loud(samples: Samples) -> tuple[int, int, float]:
     """From which sample to which one somebody speaks, and how loud where it is loud, as the
     root mean square: a pause in a sentence makes no word quieter. There is no sound in
@@ -190,6 +209,20 @@ def _evened(voice: Sequence[Voice]) -> list[float]:
     ]
 
 
+def in_time(voice: Sequence[Voice], by: Sequence[int | None], voice_at: int = 0) -> int:
+    """How many parts of the voice can be said: one with a `by` begins words that go up to
+    the next such part, and they and all that follow are left out where they aren't over by
+    then, in milliseconds."""
+    begins = [(index, most) for index, most in enumerate(by) if most is not None]
+    ends = [index for index, _ in begins[1:]] + [len(voice)]
+    for (index, most), end in zip(begins, ends, strict=False):
+        rests = sum(part.rest for part in voice[: end - 1])
+        said = sum(milliseconds(len(part.samples)) for part in voice[:end])
+        if voice_at + rests + said > most:
+            return index
+    return len(voice)
+
+
 def mixed(
     voice: Sequence[Voice], sounds: Iterable[Behind], lead: int = 0, voice_at: int = 0
 ) -> Mix:
@@ -200,9 +233,10 @@ def mixed(
     spans: list[tuple[int, int]] = []
     rest = voice_at
     for part, volume in zip(voice, _evened(voice), strict=True):
+        samples = _deeper(part.samples) if part.deep else part.samples
         spoken.extend(silence(rest))
-        spans.append((len(spoken), len(spoken) + len(part.samples)))
-        spoken.extend(_scaled(part.samples, volume))
+        spans.append((len(spoken), len(spoken) + len(samples)))
+        spoken.extend(_scaled(samples, volume))
         rest = part.rest
     done = len(spoken)
     behind = [

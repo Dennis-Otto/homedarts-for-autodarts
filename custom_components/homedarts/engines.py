@@ -8,8 +8,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
-from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass, field
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import date
 from functools import partial
 from http import HTTPStatus
@@ -27,6 +27,7 @@ from .const import DOMAIN
 from .elevenlabs import (
     DEAR,
     DEFAULTS_END,
+    NoSoundError,
     OddClientError,
     Said,
     added,
@@ -41,11 +42,15 @@ from .elevenlabs import (
     has_spoken,
     heard,
     is_over,
+    is_priced,
     last_day,
     needs_plan,
+    note_cost,
     price_of,
+    rate_of,
     switched_off,
 )
+from .ffmpeg import SoundError, async_ffmpeg
 from .moods import (
     CLOUD,
     ELEVENLABS,
@@ -58,6 +63,7 @@ from .moods import (
     ways,
 )
 from .pack_files import AUDIO_TYPES, Recipe, Voice
+from .short_calls import last_word
 from .voice_budget import Purse, Refusal, Terms, VoiceRefusedError, Why, books
 from .voices import printable
 
@@ -69,6 +75,11 @@ if TYPE_CHECKING:
 
 # The seconds in which an engine says one short sentence, also on a slow computer.
 PATIENCE = 60
+# How Home Assistant makes the MP3 of a sentence.
+_TO_MP3 = (
+    *("-f", "wav", "-i", "pipe:0", "-f", "mp3", "-q:a", "0"),
+    *("-fflags", "+bitexact", "pipe:1"),
+)
 # The engines in the internet that nobody pays for by the word: a subscription that is there
 # anyway, and the voice that Home Assistant starts with.
 _NO_BILL = {CLOUD, "google_translate"}
@@ -81,6 +92,13 @@ _OUT_OF_REACH = (
     httpx.TransportError,
     aiohttp.ClientConnectionError,
     aiohttp.ClientPayloadError,
+)
+# Of these, the ones without a connection: nobody has heard the question, so it cost nothing.
+_UNHEARD = (
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.PoolTimeout,
+    aiohttp.ClientConnectorError,
 )
 # The engines that make something of drawn words, such as "one hundred and eeeighty".
 _ACTORS = {GEMINI, ELEVENLABS}
@@ -294,19 +312,32 @@ def elevenlabs_purse(
 
     async def look() -> Terms:
         rate: float | None = 1
+        named: float | None = 1
         if voice is None:
             account = await async_account(hass, engine)
         else:
             account, rate = await asyncio.gather(
                 async_account(hass, engine), async_rate(hass, engine, voice.voice)
             )
+            named = rate
+            if rate is not None or is_priced(hass, voice):
+                # By its answers it may cost more than anybody tells.
+                rate = rate_of(hass, engine, voice.voice)
         price = price_of(account, model)
         # A voice of which nobody tells anything is a dear one: without a voice or a model,
         # Home Assistant speaks, which doesn't say what a sentence has cost.
         least = price if rate is None else None
         cost = price * (DEAR if rate is None else rate)
         told = rate is not None and not account.guessed
-        return Terms(cost, account.resets, account.left, least, told, account.limit)
+        return Terms(
+            cost,
+            account.resets,
+            account.left,
+            least,
+            told,
+            account.limit,
+            None if named is None else price * named,
+        )
 
     return Purse(hass, engine, look, cap)
 
@@ -319,6 +350,7 @@ async def async_say(
     way: Way,
     text: str,
     why: Why,
+    instead: Sequence[str] = (),
 ) -> tuple[str, bytes]:
     """The type of a sentence, such as .mp3, and its sound, in one of the ways of a recipe.
     Whatever HomeDarts has an engine say comes through here, and what may cost through its
@@ -327,15 +359,52 @@ async def async_say(
     it refuses is asked for again only with a tap, and for the words of a speaker an hour
     later. So is one whose last day is over, as whatever comes then may be in another voice,
     and one that the plan of the account no longer has. The last day isn't that of one that
-    nobody names: only its provider ends it, so no speaker falls silent by the calendar."""
+    nobody names: only its provider ends it, so no speaker falls silent by the calendar.
+    Piper says a short call as the last word of what it is given `instead`."""
     if why not in _TAPS and (ended := _ended(hass, voice, recipe)):
         raise VoiceRefusedError(ended)
     if purse is None:
+        if word := await _async_last_word(hass, voice, recipe, way, text, instead):
+            return ".mp3", word
         speak = speaker(hass, voice, recipe, way, text)
         return (await _async_say(voice.engine, speak))[:2]
     if why is Why.LIVE:
         await _async_ask_again(hass, purse, voice, recipe)
     return await _async_paid(hass, purse, voice, recipe, way, text, why)
+
+
+async def _async_last_word(
+    hass: HomeAssistant,
+    voice: Voice,
+    recipe: Recipe,
+    way: Way,
+    text: str,
+    ways: Sequence[str],
+) -> bytes | None:
+    """What Piper says after the pause of the first sentence in which a call is as long as
+    alone, as the MP3 that Home Assistant would make of it; None where it is in none, or where
+    FFmpeg fails: the call is then said as it always was. What goes wrong with Piper itself
+    is an error as for any other call, so nobody waits longer for one that hangs."""
+    if not ways or platform_of(hass, voice.engine) != PIPER:
+        return None
+    way = replace(way, options={**way.options, "preferred_format": "wav"})
+
+    async def said(words: str) -> bytes:
+        speak = speaker(hass, voice, recipe, way, words)
+        return (await _async_say(voice.engine, speak)).audio
+
+    alone = await said(text)
+    for words in ways:
+        sound = await said(words)
+        if word := await hass.async_add_executor_job(last_word, sound, alone):
+            break
+    else:
+        return None
+    try:
+        return await async_ffmpeg(hass, *_TO_MP3, data=word, patience=PATIENCE)
+    except SoundError as err:
+        _LOGGER.debug("Piper says no word behind another one: %s", err)
+        return None
 
 
 async def _async_ask_again(
@@ -378,14 +447,22 @@ async def _async_paid(
         cost = said.cost
     except HomeAssistantError as err:
         cost = cost_of(err)
+        if cost is None and any(isinstance(one, _UNHEARD) for one in causes(err)):
+            cost = 0
         if isinstance(err, VoiceRefusedError):
             if cost is None:
                 cost = min(receipt.characters, len(words))
             await books(hass).async_note(spoken, recipe.model, err.refusal)
             _rest(hass, spoken).asked = hass.loop.time()
+        if cost is None:
+            # It counts for the limit, as it may have cost everything. But nobody can tell, so
+            # what somebody has said yes to still comes to its end.
+            purse.cost -= receipt.shown
         raise
     finally:
         await purse.async_settle(receipt, cost)
+    if cost is not None:
+        note_cost(hass, voice, recipe.model, len(words), cost)
     await books(hass).async_note(spoken, recipe.model, None)
     has_spoken(hass, voice.engine, voice.voice)
     return said[:2]
@@ -492,11 +569,14 @@ async def _async_say(engine: str, ask: Speak) -> Said:
         if (told := explained(err)) is err:
             raise
         raise told from err
+    # It counts all the same, as it has said.
     if not audio:
-        raise HomeAssistantError(f"{engine} gave an empty sound")
+        error = HomeAssistantError(f"{engine} gave an empty sound")
+        raise error from NoSoundError(cost)
     suffix = f".{extension.lower()}"
     if suffix not in AUDIO_TYPES:
-        raise HomeAssistantError(f"{engine} speaks {extension}, not mp3")
+        error = HomeAssistantError(f"{engine} speaks {extension}, not mp3")
+        raise error from NoSoundError(cost)
     return Said(suffix, audio, cost)
 
 

@@ -873,7 +873,12 @@ async def test_a_voice_goes_on_with_the_names_of_the_players(
     pack = board.folder / LOADED
     origin = await origin_of(client, LOADED)
     assert origin["goes_on"] == ENGINE
-    assert origin["adds"] == {"names": 2, "characters": None, "at_home": True}
+    assert origin["adds"] == {
+        "names": 2,
+        "characters": None,
+        "sure": True,
+        "at_home": True,
+    }
     # Nothing is said before somebody wants it.
     await spoken(hass)
     before = sounds_of(pack)

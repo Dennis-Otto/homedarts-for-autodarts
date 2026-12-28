@@ -122,7 +122,7 @@ async def async_voice_pack(
     media view, which load with the login of the scoreboard; none without the
     pack. A sound that was recorded once more, or that somebody has said once more, has
     another address: browsers keep that of an address for days. A name in a tone that the
-    voice has no more is none of them."""
+    voice has no more is none of them, nor is a dialogue that nobody hears."""
     source, sounds = await _pack(hass, pack)
     found = voice_folder(hass)
     theirs: set[str] = set()
@@ -149,13 +149,15 @@ async def async_voice_pack(
     # Whose name somebody has said themselves is heard in that voice alone, and in no tone
     # of the recording.
     theirs |= sounds.keys() - names.keys()
+    silent = mark.silent(sounds.keys()) if mark else set()
     return {
         key: [
             quote(f"/media/{_place(source, pack, file)}") + version.get(file, "")
             for file in files
         ]
         for key, files in sounds.items()
-        if key in theirs or not (key in old or whose(key) in theirs)
+        if key not in silent
+        and (key in theirs or not (key in old or whose(key) in theirs))
     }
 
 

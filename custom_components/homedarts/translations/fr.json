@@ -782,6 +782,7 @@
               "personal_best": "Record personnel",
               "trick": "Clin d’œil",
               "house_rule": "Règle de la maison remplie",
+              "party_fever": "Fièvre de la fête",
               "daily_goal_reached": "Objectif quotidien atteint",
               "bull_off_won": "Bull-off gagné",
               "tournament_started": "Tournoi démarré",
@@ -1324,8 +1325,23 @@
     "voice_make_slow": {
       "message": "ElevenLabs n'a pas répondu à temps. Cela compte peut-être quand même. Réessayez plus tard."
     },
+    "voice_pack_dearer": {
+      "message": "La phrase suivante coûterait plus que ce qu'indiquait le bouton, donc rien d'autre n'est enregistré. Ce qui est là reste. La page montre maintenant le nouveau prix : appuyez encore une fois s'il vous convient."
+    },
+    "voice_second_none": {
+      "message": "Personne n’a encore choisi de deuxième voix pour cette voix. Choisissez-en une d’abord."
+    },
+    "voice_second_language": {
+      "message": "La deuxième voix doit parler la langue de la première. Choisissez une voix dans la même langue."
+    },
     "voice_ahead_dearer": {
       "message": "Entre-temps, ce serait {now} caractères au lieu de {shown}. Regardez le nouveau prix et dites oui encore une fois s'il vous convient."
+    },
+    "voice_host_dearer": {
+      "message": "La part de l'animateur coûte maintenant plus cher. En tout, ce serait {now} caractères au lieu de {shown}. Regardez le nouveau prix et dites oui encore une fois s'il vous convient."
+    },
+    "voice_expert_dearer": {
+      "message": "La part de la deuxième voix coûte maintenant plus cher. En tout, ce serait {now} caractères au lieu de {shown}. Regardez le nouveau prix et dites oui encore une fois s'il vous convient."
     },
     "voice_pack_not_counted": {
       "message": "Home Assistant n'a pas pu noter ce que coûte l'annonce suivante, donc rien d'autre n'est enregistré. Vérifiez si le stockage est plein."

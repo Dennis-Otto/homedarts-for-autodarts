@@ -1,6 +1,7 @@
-"""The dialogues of the host with an expert, whose voice is still to come: a voice records
-them and nobody says one yet. Where somebody pays, they come only with a tap of their own.
-No sentence ever reaches ElevenLabs here: its client is a stand-in."""
+"""The dialogues of the host with an expert: their words, and how the voice of the host
+records its part of them. Where somebody pays, they come only with a tap of their own. Who
+answers the host is in test_experts.py. No sentence ever reaches ElevenLabs here: its client is
+a stand-in."""
 
 import json
 import re
@@ -97,7 +98,7 @@ def test_a_dialogue_is_short_and_goes_back_and_forth(language):
     entries = json.loads((FOLDER / f"{language}.json").read_text(encoding="utf-8"))
     assert sum("turns" in entry for entry in entries) == len(SAID[language])
     ids = [talk.id for talk in SAID[language]]
-    assert len(set(ids)) == len(ids) and not set(ids) & IDS
+    assert len(set(ids)) == len(ids) and set(ids) < IDS and not set(ids) & {*EVERY}
     whole = [tuple(turn.say for turn in talk.turns) for talk in SAID[language]]
     assert len(set(whole)) == len(whole)
     for talk in SAID[language]:
@@ -144,7 +145,7 @@ def test_a_dialogue_has_the_manners_of_the_sayings(language):
         assert bool(SWEARING.search(said)) <= (talk.cheek == UNFILTERED), talk
 
 
-def test_nobody_says_a_dialogue_yet():
+def test_nobody_says_a_dialogue_that_no_voice_has():
     """Not even a host who has nothing else to say, wherever he could."""
     party = Party(legs=2)
     party.game.evening.clear()
@@ -157,7 +158,6 @@ def test_nobody_says_a_dialogue_yet():
         return re.findall(r"[a-z]{2}_\w+_\d\d\b", told)
 
     assert said() and not [line for line in said() if "_duo_" in line]
-    assert not {talk.id for some in SAID.values() for talk in some} & EVERY.keys()
     settings.banned |= IDS
     for _ in range(6):
         assert said() == []
@@ -262,7 +262,9 @@ async def test_a_voice_at_home_says_them_by_itself(
     await record(hass, socket, voice=VOICE)
     assert talks_in(board.folder / PACK) == set()
     listed = await pack_of(socket)
-    assert (listed["missing"], listed["second"]) == (0, None)
+    # Whoever doesn't want to wait may tap, for nothing.
+    waits = {"sounds": len(few), "characters": None}
+    assert (listed["missing"], listed["second"]) == (0, waits)
     engine.rendered.clear()
     audio = engine.audio
 
@@ -517,7 +519,8 @@ async def test_a_voice_at_home_in_the_same_pack_takes_nothing_away(
     await generate(hass, pack=CLOUD_PACK)
     assert dialogue_files(pack) == paid
     listed = await pack_of(socket)
-    assert (listed["missing"], listed["second"], listed["own"]) == (0, None, 1)
+    waits = {"sounds": len(talks["en"]), "characters": None}
+    assert (listed["missing"], listed["second"], listed["own"]) == (0, waits, 1)
     await generate(hass, pack=CLOUD_PACK, tts_entity=ELEVEN, language="de", voice="b1")
     # The action names no model, so for ElevenLabs it is another voice than before.
     assert dialogue_files(pack) == paid

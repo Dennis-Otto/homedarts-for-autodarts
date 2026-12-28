@@ -20,12 +20,15 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_SUPPORTED_FEATURES
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import CONF_BOARD_ID, DOMAIN
 from .engines import async_ending
+from .ffmpeg import SoundError
 from .listeners import Listener
+from .night import CHANGED
 from .pack_files import whose
-from .speaker_sounds import LARGEST, SoundError, UnknownSound, sounds_of
+from .speaker_sounds import LARGEST, UnknownSound, sounds_of
 from .speakers import (
     LONGEST_DELAY,
     BoardSpeaker,
@@ -62,7 +65,11 @@ _VOICE = vol.All(
         vol.Exclusive("file", "part"): _ADDRESS,
         vol.Exclusive("text", "part"): vol.All(str, vol.Length(min=1, max=_TEXT)),
         vol.Optional("rest_after"): _MOMENT,
+        # The host answers himself, see mixing.py.
+        vol.Optional("deep"): bool,
         vol.Optional("volume"): _VOLUME,
+        # By when the words that begin here have to be over, see BoardSpeaker.async_play.
+        vol.Optional("by"): _MOMENT,
     },
     cv.has_at_least_one_key("file", "text"),
 )
@@ -206,6 +213,9 @@ def ws_show(
         vol.Optional("even", default=True): bool,
         # Whether a call of another board ends what sounds behind the words, as of a heart.
         vol.Optional("gives_way", default=False): bool,
+        # Which of the sounds is the heart that belongs before a dart that can win, -1 where
+        # it isn't there.
+        vol.Optional("heart"): vol.All(int, vol.Range(min=-1, max=_PARTS - 1)),
     }
 )
 @websocket_api.async_response
@@ -225,6 +235,7 @@ async def ws_play(
             even=msg["even"],
             voice_at=msg["voice_at"],
             gives_way=msg["gives_way"],
+            heart=msg.get("heart"),
         )
     except UnknownSound as err:
         connection.send_error(msg["id"], UNKNOWN_SOUND, str(err))
@@ -386,6 +397,8 @@ async def _settings(
         vol.Optional("volume"): vol.Any(None, vol.All(int, vol.Range(5, 100))),
         vol.Optional("engine"): vol.Any(None, cv.entity_domain("tts")),
         vol.Optional("quiet"): vol.Any(None, vol.ExactSequence([_CLOCK, _CLOCK])),
+        # Whether the screens of the board keep the quiet hours, too.
+        vol.Optional("screens"): bool,
         # How long a speaker takes, or None to go by its kind again.
         vol.Optional("delays"): {
             cv.entity_domain("media_player"): vol.Any(
@@ -404,7 +417,7 @@ async def ws_set(
         no_board(connection, msg)
         return
     speaker = speakers_of(hass).board(entry)
-    asked = ("everything", "volume", "engine")
+    asked = ("everything", "volume", "engine", "screens")
     changes: dict[str, Any] = {key: msg[key] for key in asked if key in msg}
     if "speakers" in msg:
         changes["speakers"] = tuple(dict.fromkeys(msg["speakers"]))
@@ -418,6 +431,7 @@ async def ws_set(
             entity_id: delay for entity_id, delay in delays.items() if delay is not None
         }
     speaker.set(**changes)
+    async_dispatcher_send(hass, CHANGED.format(entry.entry_id))
     connection.send_result(msg["id"], await _settings(hass, entry, msg))
 
 

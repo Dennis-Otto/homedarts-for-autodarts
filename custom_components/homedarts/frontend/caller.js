@@ -8,6 +8,7 @@ import { fill } from "./texts.js";
 import { GOLD, VISIT_COLORS } from "./board.js";
 import { dartKey, keyScore, visitThrows } from "./entities.js";
 import { hitBeds, newestVisit } from "./training.js";
+import { COUNTS } from "./party-time.js";
 import { JOINED, nameSound, nameSounds, SENTENCE, soundName, wholeSound } from "./joints.js";
 import { CHECKOUT_DRILLS, cricketMarks, greatOf, guestPlace, playerName, targetBeds, upScore } from "./games.js";
 
@@ -506,6 +507,8 @@ export function callerText(call, t) {
   }
   if (call.kind === "draw") return t("say_draw");
   if (call.kind === "tie") return t("leg_tied");
+  if (call.kind === "count") return String(call.number);
+  if (call.kind in PARTY_WORDS) return t(PARTY_WORDS[call.kind]);
   if (["match", "limit_match", "limit_leg"].includes(call.kind)) {
     // Without a name the call ends with the match or the leg, before the punctuation of
     // the language.
@@ -613,6 +616,10 @@ function targetSounds(target) {
 // The calls of the frame of a match, which not every pack has the sounds for. There they are left
 // out: nobody asked for a second voice between the calls of the first one.
 export const EXTRA_CALLS = ["game_on", "standing"];
+// What is said of the party, see party-calls.js, and the last seconds of its fever, which only packs of HomeDarts have.
+const PARTY_WORDS = { fever: "say_fever", fever_over: "say_fever_over", fever_near: "say_fever_near", bows: "say_bows" };
+const PARTY_SOUNDS = Object.keys(PARTY_WORDS);
+export const isExtra = ({ kind }) => EXTRA_CALLS.includes(kind) || PARTY_SOUNDS.includes(kind) || kind === "count";
 
 // The calls that are one sound, with the name of a player after it where the call has one, and the
 // mood of those that are no shout, as the packs say them, see pack_calls.py.
@@ -730,6 +737,8 @@ export function callerSounds(call, has, t) {
   const count = call.marks ?? call.runs;
   if (count !== undefined) return one(count === 0 ? "0" : `${call.kind}_${count}`);
   if (call.kind === "shown") return one(`shown_${call.number}`);
+  if (call.kind === "count") return one(`count_${call.number}`);
+  if (PARTY_SOUNDS.includes(call.kind)) return one(call.kind);
   if (call.kind === "numbers") {
     return parts([["numbers"], ...call.numbers.map((number) => [`s${number}`, String(number)]), ["and_the_bull"]]);
   }
@@ -782,6 +791,7 @@ export function soundsAhead({ sounds }, { mode, seats }, options) {
     ...seats.flatMap(({ name }) => (name ? nameSounds(name) : [])),
     ...["busted", "gameshot", "matchshot", "matchon", "gameon", "first_to_throw", "you_require"],
     ...(aims ? beds : []),
+    ...(options.tricks === "party" && options.party_meter !== false ? [...PARTY_SOUNDS, ...numbers(1, COUNTS, "count_")] : []),
     ...counts,
     ...whole.filter((key) => requires.length || !key.startsWith("yr_")),
     ...requires,

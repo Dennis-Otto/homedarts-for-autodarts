@@ -153,6 +153,12 @@ export interface SkinParts {
    * @preview
    */
   pages: { readonly [page: string]: Page };
+  /**
+   * What the skin draws in place of the card: with `"meter"`, neither the line of the party meter shows nor the glow of its
+   * fever. Draw both from {@link Evening}.
+   * @preview
+   */
+  draws: "meter" | "meter"[];
 }
 
 /** A sound: the name of a file beside the skin, or a function that gives the bytes of one, such as a WAV. */
@@ -536,6 +542,11 @@ export interface Ui {
    * a scene shows by itself, such as a number that is closed, needs an answer of `moment` on this one.
    */
   readonly alone: boolean;
+  /**
+   * `true` in the quiet hours of a board: what you play is softer by itself, and `effects` is `light`. Keep your own lights
+   * dim, and let nothing flash.
+   */
+  readonly quiet: boolean;
   /** Gets a file beside the skin into memory, once for each page, and gives an address that plays at once. For `prepare`. */
   load(name: string): Promise<string>;
   /**
@@ -949,6 +960,8 @@ export interface Side extends Standing {
 export interface Player extends Standing {
   /** The nickname for the show, such as `Lightning Lisa`, in the language of the game, up to 32 characters; `null` without one and for the bot. It never replaces `name`. */
   nickname: string | null;
+  /** Whether somebody celebrates a birthday this evening. Give them something small, such as a hat. Nothing says which day it is. */
+  celebrates: boolean;
   /** The place in the order of throwing, from 1. It can change when somebody goes home, `key` doesn't. */
   seat: number;
   /** Whether somebody gave the name. `false` for a guest without one and for the bot. */
@@ -1086,6 +1099,13 @@ export interface Evening {
   tricks: EveningTrick[];
   /** The last 32 big moments, once for each player, the newest last. */
   moments: EveningMoment[];
+  /**
+   * How full the party meter is, 0 to 1: everybody fills it together. It stays 1 for as long as its fever lasts, and is 0 where
+   * this scoreboard has none. The card draws it, unless the skin does, see `draws`.
+   */
+  meter: number;
+  /** The minute in which every surprise is golden: when it began and when it ends, as `Date.now()` counts. `null` without one. */
+  fever: { began: number; until: number } | null;
 }
 
 export interface EveningPlayer {
@@ -1820,6 +1840,8 @@ export interface VisitEvent extends EventBase {
   worth: Worth | null;
   great: 0 | 1 | 2 | 3;
   bust: boolean;
+  /** How many hundredths of the party meter it brought: 0 for the bot, and where this scoreboard has none. */
+  heat: number;
 }
 
 export interface BustEvent extends EventBase {
@@ -2036,5 +2058,5 @@ export type Trick =
   | "comeback" | "long_night" | "cheer_up" | "three_misses" | "breakfast" | "lonely_one" | "wrong_door"
   | "crash" | "first_dart_bust" | "serial_bust" | "on_one" | "double_trouble" | "wire" | "bogey"
   | "white_horse" | "closed_shop" | "hole_in_one" | "bunker" | "home_run" | "diet" | "revenge" | "own_goal"
-  | "nine_lives" | "back_to_start" | "seven_leagues"
+  | "nine_lives" | "back_to_start" | "seven_leagues" | "gold_rush"
   | (string & {});

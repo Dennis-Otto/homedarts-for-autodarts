@@ -157,6 +157,10 @@ export function formatNumber(hass, value, digits = 0) {
   return formatter("number", target, options).format(value);
 }
 
+// What a sentence costs of so many characters, of which each costs so much, as Home Assistant counts
+// it before it pays: its provider may count in whole ones.
+export const worth = (characters, each = 1) => Math.ceil(Number((characters * each).toFixed(6)));
+
 // "45 %" in German, "45%" in English, as Home Assistant writes percentages.
 const PERCENT_SPACE = ["cs", "de", "fi", "fr", "sk", "sv"];
 export function formatPercent(hass, value, digits = 0) {

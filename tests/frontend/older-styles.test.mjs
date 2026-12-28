@@ -98,6 +98,17 @@ test("a container that no element of the card is waits for one", (t) => {
   assert.equal(containers.watched.size, 0);
 });
 
+test("a browser without inset gets the four sides", () => {
+  const sides = (value) => legacyCss(`.a { color: red; inset: ${value} }`).match(/top:.*/)[0].replace(/\}/g, "").trim();
+  assert.equal(sides("0"), "top: 0; right: 0; bottom: 0; left: 0");
+  assert.equal(sides("5cqh 4cqw"), "top: calc(5 * var(--ad-cqh, 1vh)); right: calc(4 * var(--ad-cqw, 1vw)); bottom: calc(5 * var(--ad-cqh, 1vh)); left: calc(4 * var(--ad-cqw, 1vw))");
+  assert.equal(sides("1px 2px 3px"), "top: 1px; right: 2px; bottom: 3px; left: 2px");
+  assert.equal(sides("0 0 0 auto"), "top: 0; right: 0; bottom: 0; left: auto");
+  // Its other meanings stay, and so does a style with a name of its own.
+  const other = ".b { box-shadow: inset 0 0 2px red; clip-path: inset(0 1px); --inset: 2px; inset-inline: 0;";
+  assert.ok(legacyCss(`${other} }`).includes(other));
+});
+
 test("container units become shares of the size of the container", () => {
   const css = legacyCss(`
     /* A comment, { with braces }, goes. */

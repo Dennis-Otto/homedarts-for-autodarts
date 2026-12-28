@@ -53,6 +53,8 @@ class Heard(Protocol):
 
     def shown(self, entry_id: str) -> frozenset[int]: ...
 
+    def has_band(self, entry_id: str) -> bool: ...
+
 
 HEARD: HassKey[Heard] = HassKey(f"{DOMAIN}_heard")
 # Somebody comes or goes, for the entry of a board.
@@ -70,6 +72,12 @@ def shown(hass: HomeAssistant, entry_id: str) -> frozenset[int]:
     """Who walks on before a match for somebody who hears it, by the seats."""
     boards = hass.data.get(HEARD)
     return boards.shown(entry_id) if boards else frozenset()
+
+
+def has_band(hass: HomeAssistant, entry_id: str) -> bool:
+    """Whether the band plays for a birthday where somebody hears the host."""
+    boards = hass.data.get(HEARD)
+    return boards.has_band(entry_id) if boards else True
 
 
 @callback

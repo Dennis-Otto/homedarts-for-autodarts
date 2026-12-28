@@ -101,7 +101,7 @@ Jede Marke hat ein eigenes Modul in `custom_components/homedarts/bluetooth_board
 
 - **Granboard:** ein paar ASCII-Zeichen pro Treffer, die Zeile und der Pin des Schalters unter dem Feld, etwa `3.4@`, und `BTN@` für die Taste, so wie die MIT-lizenzierten Apps [gran-app](https://github.com/sobassy/gran-app) von sobassy und [granboard-app](https://github.com/bastiennoel93/granboard-app) von bastiennoel93 sie lesen. Die Lichter des Rings bleiben vorerst aus: Keine App dokumentiert, wie man sie verlässlich setzt.
 - **Unicorn Smartboard:** zwei Bytes pro Treffer, die Zahl, wie das Board sie zählt, und der Ring, so wie das Projekt [kcapp](https://github.com/kcapp/smartboard) sie beschreibt; [pydarts](https://github.com/sufio/pydarts) liest sie genauso.
-- **DARTSLIVE Home:** fünf Bytes pro Treffer mit einem Code für jedes Feld, so wie [dartboard-connector](https://github.com/minimalcorp/dartboard-connector) von minimalcorp und [dartslive-scorer](https://github.com/drfletcher2k/dartslive-scorer) von drfletcher2k sie lesen.
+- **DARTSLIVE Home:** fünf Bytes pro Treffer mit einem Code für jedes Feld, so wie [dartboard-connector](https://github.com/minimalcorp/dartboard-connector) von minimalcorp und das inzwischen von GitHub verschwundene dartslive-scorer von drfletcher2k sie lesen.
 - **Scheiben von Smartness:** ein Byte pro Treffer, mit den Codes des DARTSLIVE Home, so wie [online-dart](https://github.com/GittiMcHub/online-dart) von GittiMcHub sie beschreibt.
 - **Scheiben von SDBplay:** zehn Bytes pro Treffer mit einer Prüfsumme, so wie [dartpunk](https://github.com/aassif/dartpunk) von aassif und [smart-dartboard](https://github.com/gamma/smart-dartboard) von gamma sie lesen.
 

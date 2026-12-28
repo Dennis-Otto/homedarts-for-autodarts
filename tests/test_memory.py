@@ -558,6 +558,40 @@ def test_the_weeks_that_the_calendar_may_have_forgotten(monkeypatch):
     assert WEEKLY not in board.before()
 
 
+def test_an_evening_that_the_calendar_has_cut_in_half(monkeypatch):
+    """Of 3 to 1, it holds the last two matches, one for each of them."""
+    evening = [
+        match(NOW - timedelta(days=7, minutes=20 * back), won=won)
+        for back, won in enumerate((2, 1, 1, 1))
+    ]
+    board = Board(*evening)
+    assert board.before()[MET].about == (1, 2)
+    board.matches = board.matches[-2:]
+    assert DREW in board.before()
+    monkeypatch.setattr("custom_components.homedarts.memory.HOLDS", 2)
+    assert board.before().keys().isdisjoint({MET, DREW})
+    # All of it is there, but the evening before was last week as well.
+    board = Board(*evening, days_ago(8, "Sam", "Lea"))
+    monkeypatch.setattr("custom_components.homedarts.memory.HOLDS", 5)
+    assert MET not in board.before()
+    board = Board(*evening, days_ago(40, "Sam", "Lea"))
+    assert board.before()[MET].places == {"when": "week"}
+
+
+def test_a_month_that_the_calendar_has_cut_in_half(monkeypatch):
+    """Nobody knows who has won the evenings at its beginning."""
+    board = Board(
+        match(datetime(2026, 7, 28, 19, tzinfo=UTC)),
+        match(datetime(2026, 7, 10, 19, tzinfo=UTC), "Sam", "Lea"),
+    )
+    now = datetime(2026, 11, 20, 19, tzinfo=UTC)
+    assert board.before(now=now)[MET].places == {"when": "july"}
+    monkeypatch.setattr("custom_components.homedarts.memory.HOLDS", 2)
+    assert MET not in board.before(now=now)
+    board.matches[0] = match(datetime(2026, 6, 30, 19, tzinfo=UTC), "Sam", "Lea")
+    assert MET in board.before(now=now)
+
+
 def test_nobody_was_ever_here():
     board = Board()
     assert board.before() == {BLANK: Memory(BLANK)}
