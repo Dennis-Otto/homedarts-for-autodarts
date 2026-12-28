@@ -32,6 +32,12 @@ test("a mood changes the evening, and what is off stays off", () => {
   });
   assert.equal(at("calm", { moments: "off" }).moments, "off");
   assert.deepEqual(at("children"), { ...config, teasing: false });
+  // But for the one that everybody in the room has said yes to.
+  const raging = { ...config, tricks: "party", call_sayings: true, teasing: true };
+  assert.deepEqual(at("ragebait", { call_sayings: false, teasing: false }), raging);
+  // Surprises that somebody has switched off stay so, and as a level of the sayings it changes nothing else.
+  for (const off of ["off", false]) assert.equal(at("ragebait", { tricks: off }).tricks, "off");
+  assert.deepEqual(layered(config, { mood: null, options: {}, sayings: { cheek: "ragebait" } }, {}), config);
 });
 
 test("this screen lies over all screens, those over the dashboard, and the mood over everything", () => {

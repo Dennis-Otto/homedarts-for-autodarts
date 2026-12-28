@@ -256,8 +256,9 @@ Von oben nach unten geht die Seite von dem, was für einen Moment gilt, zu dem, 
     | **Party** | Der Caller sagt etwas, so oft es geht, und die [Überraschungen](tricks.de.md) kommen, so oft es geht, dazu das [Partymeter](tricks.de.md#das-partymeter) mit seinem Fieber |
     | **Ruhig** | Nur die Ansagen: keine Sprüche, keine Überraschungen, keine Filme, keine Musik und kein Publikum |
     | **Mit Kindern** | Nur Nettes, und niemand wird geneckt |
+    | **Ragebait** | Ab 18: Er macht jeden nach jeder Aufnahme runter, auch nach einer guten, aber nur wegen seiner Würfe. Vorher fragt die Seite, ob das für alle im Raum in Ordnung ist, siehe [Ragebait](#ragebait) |
 
-    Eine Stimmung schaltet nie ein, was ihr ausgeschaltet habt, und sie bringt nie schlimmere Worte, als ihr erlaubt habt. *Mit Kindern* geht auch, wenn der Caller aus ist, und nur ein Administrator beendet es früher. Bis dahin hat auch die Seite der Sprüche nur die netten, auch in ihren Hörproben.
+    Eine Stimmung schaltet nie ein, was ihr ausgeschaltet habt, und sie bringt nie schlimmere Worte, als ihr erlaubt habt. Nur *Ragebait* tut das, und fragt vorher. *Mit Kindern* geht auch, wenn der Caller aus ist, und nur ein Administrator beendet es früher. Bis dahin hat auch die Seite der Sprüche nur die netten, auch in ihren Hörproben.
 
     Schläft nebenan jede Nacht jemand? Dann überlasst es der Uhr: Die [Ruhezeit](speakers.de.md#stimme-lautstärke-und-ruhezeit) unter **Lautsprecher** macht die Bildschirme des Boards leiser, und nichts blitzt.
 
@@ -357,7 +358,7 @@ Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, s
 | Einstellung | Auswahl |
 | --- | --- |
 | Wie oft | *Nie*, *Ab und zu* (etwa bei jeder achten Aufnahme, die Vorgabe), *Oft* (etwa bei jeder fünften, mit *Frech* oder *Ohne Filter* bei jeder dritten) oder *Bei jeder Gelegenheit* (bei jeder zweiten oder dritten; mit *Frech* oder *Ohne Filter* bei mehr als jeder zweiten, unter Anfängern bei etwa zwei von dreien) |
-| Wie frech | *Nett* (die Vorgabe) zwinkert und lobt. *Frech* neckt richtig, aber ohne Schimpfwörter. *Ohne Filter* ist für Erwachsene: Er flucht und lästert, und er fragt nach, bevor du es einschaltest |
+| Wie frech | *Nett* (die Vorgabe) zwinkert und lobt. *Frech* neckt richtig, aber ohne Schimpfwörter. *Ohne Filter* ist für Erwachsene: Er flucht und lästert, und er fragt nach, bevor du es einschaltest. [*Ragebait*](#ragebait) geht noch weiter und fragt ebenfalls nach |
 | Kinder spielen mit | Alle hören nur die netten Sprüche, und nur ein Administrator schaltet es wieder aus. Auch ein Backup, das du wiederherstellst, nimmt die Sperre nicht ab und macht den Caller nicht frecher, als er gerade ist |
 | Nur Nettes für | Spieler, die von den Frechheiten verschont bleiben. Solange einer von ihnen mitspielt, flucht der Caller bei niemandem, auch nicht beim Bot. Was er allen sagt, etwa die gute Nacht, bleibt den ganzen Abend nett, sobald einer von ihnen gespielt hat |
 | Was er sich merkt | Wie viele Abende er kennt, ob er von ihnen erzählt und über wen er nichts von früher sagt, siehe [unten](#was-er-sich-merkt) |
@@ -368,6 +369,16 @@ Was er sagt, handelt vom Werfen, nie von dir. Wie viel davon du hören willst, s
 **Einen Spruch satt?** Das 👎 oben auf der Anzeigetafel erscheint für einige Sekunden, nachdem er etwas gesagt hat. Ein Tipp, und der Caller verstummt sofort und sagt diesen Spruch nie wieder, auf keinem Board; in der Liste schaltest du ihn wieder ein.
 
 Mit `call_sayings: false` sagt ein einzelner Bildschirm keine, und mit `teasing: false` lässt er die neckenden weg. Eine [aufgenommene Stimme](#eine-bessere-stimme) sagt nur, was sie aufgenommen hat, statt zwei Stimmen zu mischen, und das Board wählt aus dem, was sie hat: Fehlen ihr die frecheren Sprüche, macht sie mit den netten weiter und wiederholt nach einer Weile lieber einen, als nichts zu sagen. Nimmt HomeDarts sie auf, sind die Sprüche dabei, die bei deiner Einstellung vorkommen; machst du den Caller später frecher, kommen die neuen von selbst, sobald niemand spielt, oder mit einem Tipp, wo die Stimme etwas kosten kann, und die Zahl der Zeichen steht daneben. Machst du ihn braver oder schaltest die Sprüche aus, bleiben die aufgenommenen da, damit niemand noch einmal auf sie wartet oder für sie bezahlt. Sprüche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch, jeweils in der Sprache geschrieben und nicht übersetzt.
+
+#### Ragebait
+
+**Für Erwachsene, die sich fertigmachen lassen wollen.** Er macht jeden runter, auch nach guten Aufnahmen, und flucht dabei. Es geht nur um das Werfen: nie um Aussehen, Herkunft, Familie oder sonst etwas.
+
+- **Für heute Abend oder für immer.** Auf der Seite [Ton & Show](#ton-und-show) ist *Ragebait* eine Stimmung für den Abend: Er sagt bei jeder Aufnahme etwas, auch wenn die Sprüche auf *Nie* stehen oder für einen Bildschirm aus sind, und auch mit `teasing: false`. Dazu kommen die [Überraschungen](tricks.de.md) so oft wie bei *Party*, außer du hast sie ausgeschaltet. Bei den Sprüchen ist es die Stufe über *Ohne Filter*, so oft, wie du es dort gewählt hast, und ändert sonst nichts. Beide fragen vorher, ob das für alle im Raum in Ordnung ist.
+- **Er verliert selbst die Nerven.** Er beginnt mit Verachtung, steigert sich mit jeder schwachen Aufnahme in seine Wut, und am Ende bricht er zusammen. Dann fängt er sich und beginnt von vorn.
+- **Er zählt, was stimmt:** die Darts in der Wand, die Darts seit dem letzten Triple, deinen Durchschnitt. Über den Abend erzählt er Geschichten in mehreren Schritten und spielt Rollen, etwa einen Richter, ein Navi oder einen Flughafen. Die Geschichten, die Rollen und die Gespräche gibt es bisher nur auf Deutsch; auf Englisch, Spanisch, Französisch und Niederländisch gibt es die kurzen Sprüche.
+- **Kinder gehen vor, und wer nur Nettes hören soll.** Solange jemand von ihnen mitspielt, lässt sich *Ragebait* nicht wählen, und die Seite sagt, warum. Ist es schon an, ruht es so lange: Mit Kindern hören alle nur Nettes; spielt jemand aus *Nur Nettes für* mit, hört diese Person nur Nettes, und die anderen hören, was sie mit *Frech* hören würden.
+- **Eine aufgenommene Stimme muss es erst lernen.** Fehlen ihr Sprüche davon, sagt die Seite, wie viele, und ein Administrator nimmt sie mit einem Tipp auf. Kann die Stimme etwas kosten, steht die Zahl der Zeichen auf dem Knopf, und vor diesem Tipp nimmt niemand etwas auf.
 
 #### Der zweite Kommentator
 

@@ -70,8 +70,7 @@ NICE, CHEEKY, UNFILTERED, RAGEBAIT = CHEEK = (
 OFF, SOMETIMES, OFTEN, ALWAYS = "off", "sometimes", "often", "always"
 PACE = {SOMETIMES: 24, OFTEN: 9, ALWAYS: 1}
 # The moods of an evening, see household.py; without one, everything is as it was set.
-PARTY, HUSHED, CHILDREN = "party", "calm", "children"
-MOODS = (PARTY, HUSHED, CHILDREN, RAGEBAIT)
+PARTY, HUSHED, CHILDREN, *_ = MOODS = ("party", "calm", "children", "ragebait")
 # How surely somebody who takes too long is called.
 CALLS = {SOMETIMES: 0.6, OFTEN: 0.85, ALWAYS: 1}
 # How many in a row the same player may hear while others play.

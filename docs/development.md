@@ -49,7 +49,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `voice-mic.js`, `voice-take.js` | A call that somebody speaks into the microphone there, and how its words are cut out of the room around them |
 | `direction.js`, `victories.js`, `desk.js` | [The show around the caller](#how-a-match-becomes-a-show): what sounds when and how a call is said then, how much of a victory there is, and the desk that plays it |
 | `house-rules.js` | The [house rules](#how-a-house-rule-holds) on the scoreboard and in the voice of the caller |
-| `sayings.js`, `sayings-picker.js` | What the caller [says besides the numbers](#how-the-caller-finds-something-to-say), and its settings |
+| `sayings.js`, `sayings-picker.js`, `voice-gap.js` | What the caller [says besides the numbers](#how-the-caller-finds-something-to-say), its settings, and what a recorded voice still lacks for *Ragebait* |
 | `speaker.js`, `speaker-picker.js` | The caller on [speakers of Home Assistant](#how-a-call-reaches-a-speaker): what comes from there and when, and how somebody chooses them |
 | `signs.js` | The signs that the cards draw themselves, such as the triangle of a sample: an iPhone makes a colored emoji of many a character |
 | `editors.js`, `dashboard.js` | The forms of the cards in the visual editor, and the automatic dashboard |
