@@ -122,7 +122,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "The board is set up. Next comes the dashboard with the scoreboard, training and statistics: open [Settings → Dashboards](/config/lovelace/dashboards), select **Add dashboard** and, at the very bottom, **HomeDarts**. You then find it in the sidebar."
+      "default": "The board is set up. Next comes the dashboard with the scoreboard, training and statistics: open {open}Settings → Dashboards{close}, select **Add dashboard** and, at the very bottom, **HomeDarts**. You then find it in the sidebar.\n\nWhere Home Assistant is open on another screen, such as a tablet, a TV or a phone, load the page there again once."
     }
   },
   "options": {

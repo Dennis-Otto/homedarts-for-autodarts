@@ -122,7 +122,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "La diana está configurada. Ahora viene el panel con el marcador, el entrenamiento y las estadísticas: abre [Configuración → Paneles de control](/config/lovelace/dashboards), selecciona **Añadir panel de control** y, al final del todo, **HomeDarts**. Después lo encuentras en la barra lateral."
+      "default": "La diana está configurada. Ahora viene el panel con el marcador, el entrenamiento y las estadísticas: abre {open}Configuración → Paneles de control{close}, selecciona **Añadir panel de control** y, al final del todo, **HomeDarts**. Después lo encuentras en la barra lateral.\n\nDonde Home Assistant esté abierto en otra pantalla, como una tableta, un televisor o un móvil, vuelve a cargar allí la página una vez."
     }
   },
   "options": {

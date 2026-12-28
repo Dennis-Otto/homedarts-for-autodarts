@@ -7,6 +7,8 @@ from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.homedarts.config_flow import DASHBOARDS_LINK
+
 from .local_helpers import (
     BASE,
     CONFIG,
@@ -37,6 +39,7 @@ async def test_create_local_entry_without_credentials(hass, aioclient_mock):
         )
         await hass.async_block_till_done()
     assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["description_placeholders"] == DASHBOARDS_LINK
     assert result["data"] == {**local_entry_data(), "api_generation": 1}
     assert result["result"].unique_id == "board-1"
     assert all(str(call[1]).startswith(BASE) for call in aioclient_mock.mock_calls)

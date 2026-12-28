@@ -44,6 +44,7 @@ from custom_components.homedarts.bluetooth_boards.link import (
     RETRY_MAX_SECONDS,
     WARM_UP_SECONDS,
 )
+from custom_components.homedarts.config_flow import DASHBOARDS_LINK
 from custom_components.homedarts.diagnostics import async_get_config_entry_diagnostics
 
 from .local_helpers import mock_board
@@ -417,6 +418,7 @@ async def test_a_discovered_board_is_set_up_as_a_dartboard(hass):
         )
         await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["description_placeholders"] == DASHBOARDS_LINK
     assert result["title"] == "Pub"
     entry = result["result"]
     assert entry.unique_id == BOARD_ID

@@ -122,7 +122,7 @@
     },
     "flow_title": "{name}",
     "create_entry": {
-      "default": "Het bord is ingesteld. Nu komt het dashboard met scorebord, training en statistieken: open [Instellingen → Dashboards](/config/lovelace/dashboards), selecteer **Voeg dashboard toe** en helemaal onderaan **HomeDarts**. Daarna vind je het in de zijbalk."
+      "default": "Het bord is ingesteld. Nu komt het dashboard met scorebord, training en statistieken: open {open}Instellingen → Dashboards{close}, selecteer **Voeg dashboard toe** en helemaal onderaan **HomeDarts**. Daarna vind je het in de zijbalk.\n\nWaar Home Assistant op een ander scherm open is, zoals een tablet, tv of telefoon, laad je de pagina daar één keer opnieuw."
     }
   },
   "options": {
