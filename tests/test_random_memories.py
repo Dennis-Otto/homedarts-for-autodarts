@@ -6,7 +6,8 @@ name, two become one, somebody is deleted, wants to hear nothing of it, or has t
 forget everything; on them, a visit is undone, a match ends in a draw, the bot plays along,
 midnight passes and somebody ends the evening by hand. Some houses have two boards, at which
 they play in turns, and some of them children, or somebody whom he never teases. And some
-have calendars that are soon full and forget an evening in the middle.
+have calendars that are soon full and forget an evening in the middle, or nobody plays for
+two months. Each house is a case of its own with few evenings, so that they run side by side.
 `MEMORIES=100 pytest tests/test_random_memories.py --timeout=900` plays a hundred others.
 """
 
@@ -37,17 +38,22 @@ from .local_helpers import board
 from .referee import DOUBLE, STRAIGHT, Dart, Diary, Ledger, Night, Seat, Table
 from .test_games import Reports
 
-SEEDS = range(1, 1 + int(os.environ.get("MEMORIES", "8")))
+USUAL = 15
+SEEDS = range(1, 1 + int(os.environ.get("MEMORIES", USUAL)))
 NAMES = ("Alex", "Kim", "Sam", "Lea")
-# Over both changes of the hour, the turn of a year, and a day like any other.
+# Over both changes of the hour, the turn of a year, and a day like any other: each comes
+# about three weeks later, in the middle of the evenings.
 STARTS = (
-    (date(2026, 9, 21), "Europe/Berlin"),
-    (date(2026, 11, 23), "Europe/Berlin"),
-    (date(2027, 2, 15), "Europe/Berlin"),
-    (date(2027, 2, 1), "America/New_York"),
-    (date(2027, 3, 1), "Australia/Lord_Howe"),
+    (date(2026, 10, 5), "Europe/Berlin"),
+    (date(2026, 12, 7), "Europe/Berlin"),
+    (date(2027, 3, 8), "Europe/Berlin"),
+    (date(2027, 2, 22), "America/New_York"),
+    (date(2027, 3, 15), "Australia/Lord_Howe"),
     (date(2027, 5, 3), "Pacific/Kiritimati"),
 )
+# After so many evenings, nobody plays for so many days in some houses: of what was before,
+# the host only names the month.
+BEFORE_THE_PAUSE, PAUSE = 7, 63
 MISS = Dart(0, 0)
 GOOD = [Dart(20, 3), Dart(20, 1), Dart(19, 3), Dart(20, 3), Dart(18, 3)]
 BAD = [Dart(20, 1), Dart(1, 1), Dart(5, 1), MISS, Dart(7, 1)]
@@ -334,8 +340,9 @@ class Board:
             darts = out[left]
         darts = self.counted(darts)
         decides = table.look(darts)[1].winner is not None
-        before = (copy.deepcopy(self.table), self.recalled, self.recalls)
-        sore = {*self.sore[-1]}
+        # Only such a visit is ever taken back, and a copy of everything takes a while.
+        kept = copy.deepcopy(table) if decides else None
+        before, sore = (kept, self.recalled, self.recalls), {*self.sore[-1]}
         self.throw(darts)
         if decides and rng.random() < 0.15:
             # He may have said something to a dart that was none.
@@ -480,7 +487,7 @@ class Board:
         for night in sorted(nights, key=lambda night: night.began):
             days.setdefault(evening_of(night.began, self.at), []).append(night)
         return replace(
-            copy.deepcopy(diaries[0]),
+            diaries[0],
             turns=merged(diary.turns for diary in tonight),
             results=merged(diary.results for diary in tonight),
             legs=sum((diary.legs for diary in tonight), Counter()),
@@ -565,9 +572,11 @@ def test_what_he_remembers_is_true(freezer, monkeypatch, seed):
         monkeypatch.setattr("custom_components.homedarts.memory.HOLDS", size - 1)
     weeks = Weeks(seed, freezer)
     every = weeks.rng.choice((None, None, 7))
-    for _ in range(10 if every else 25):
-        weeks.comes_to(every or weeks.rng.choice((1, 1, 2, 3, 5, 9)))
+    for evening in range(10 if every else 13):
+        days = every or weeks.rng.choice((1, 1, 2, 3, 5, 9))
+        pauses = seed % 5 == 3 and evening == BEFORE_THE_PAUSE
+        weeks.comes_to(days + PAUSE * pauses)
         weeks.evening()
         weeks.between()
     # One board in a hundred has nothing to tell, and none of the usual ones.
-    assert weeks.claims or seed not in range(1, 9)
+    assert weeks.claims or seed > USUAL
