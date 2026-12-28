@@ -511,6 +511,110 @@ async def test_a_heart_gives_way_to_a_call_of_another_board(hass, world):
         assert other._free(beats, player) == 100
 
 
+async def test_a_house_rule_gives_way_to_a_call_of_another_board(hass, world):
+    """Behind the score of its own board, and the other one is no later for it."""
+    choose(world, world.add("kitchen", ANNOUNCES, "sonos"))
+    listens(world)
+    other = beside(hass, world)
+    score = {"file": f"{PACK}/alex.wav?1", "rest_after": 200}
+    rule = {"file": f"{PACK}/180.wav?1", "by": 20_000}
+    player = world.board.players[0]
+    asks = {"start_by": 5000, "language": "en"}
+
+    async def rests(*voice, sounds=()) -> float:
+        answer = await world.board.async_play(list(voice), list(sounds), **asks)
+        rest = round(player.play.rest * 1000)
+        player.play = None
+        return answer["length"] - rest
+
+    said = (await world.board.async_play([score, rule], [], **asks))["said"]
+    player.play = None
+    assert await rests(score, rule, rule) == said[0]
+    # Alone, it does so from the start, and one that was left out is none.
+    assert await rests(rule) == 0
+    assert await rests(score) == await rests(score, {**rule, "by": 1})
+    # The band of a victory is heard to its end, as without a rule.
+    band = {"file": f"{PACK}/180.wav?1", "after": 1, "at": 4000}
+    assert await rests(score, rule, sounds=[band]) > said[1]
+    began = hass.loop.time()
+    first = await world.board.async_play([score, *[rule] * 5], [], **asks)
+    assert (await other.async_play([score], [], **asks))["played"] is True
+    words = (first["delay"] + first["said"][0]) / 1000
+    assert words <= hass.loop.time() - began < words + 1
+    assert player.play.owner is other
+
+
+async def test_a_rule_that_is_not_over_in_time_is_left_out_whole(hass, world):
+    """So that no speaker breaks off in the middle of one, nor says one over the time of the
+    next score."""
+    choose(world, world.add("kitchen", STOPS))
+    listens(world)
+    # What sounds behind it goes with it.
+    groans = {"file": f"{PACK}/180.wav?1", "after": 3}
+
+    async def says(*by: int | None, sounds=()) -> dict:
+        parts = [{"file": f"{PACK}/{name}.wav?1"} for name in ("180", "alex", "alex")]
+        voice = [
+            {**part, "rest_after": 100, **({"by": at} if at is not None else {})}
+            for part, at in zip(parts, by, strict=True)
+        ]
+        return await world.board.async_play(
+            voice, list(sounds), start_by=3000, language="en"
+        )
+
+    whole = await says(None, 20_000, 20_000)
+    assert "kept" not in whole and len(whole["said"]) == 3
+    first, second, third = whole["said"]
+    # A cast speaker gets silence first, which no call has to be over by.
+    lead = speakers._LEAD
+    cut = await says(None, second - lead, third - lead - 1, sounds=[groans])
+    assert (cut["kept"], cut["said"], cut["length"]) == (2, [first, second], second)
+    short = await says(None, second - lead - 1, 20_000)
+    assert (short["kept"], short["spoken"]) == (1, first)
+    # Where nothing else is said, nothing is played.
+    assert await says(0, 20_000, 20_000) == {"played": False, "why": "silent"}
+
+
+async def test_every_page_hears_of_a_heart_that_nobody_heard(hass, world):
+    """Only the one that leads gets the answer, and each takes for granted that it beats."""
+    choose(world, world.add("kitchen", ANNOUNCES, "music_assistant"))
+    leads, _ = listens(world, sound=False)
+    follows, _ = listens(world, caller=False)
+    sound = {"file": f"{PACK}/180.wav?1", "after": 1}
+
+    async def beats(heart: int | None = 0, **more) -> list[int]:
+        before = len(follows)
+        sheet = {"sounds": [sound], "heart": heart, **more}
+        await play(world, "alex", **sheet)
+        assert leads[-1]["heartless"] == follows[-1]["heartless"]
+        return [told["heartless"] for told in follows[before:]]
+
+    assert (follows[-1]["leads"], follows[-1]["heartless"]) == (False, 0)
+    assert await beats() == []
+    # The speaker still says it, for longer than a call waits.
+    player = world.board.players[0]
+    player.play.ends += 17
+    assert await beats(start_by=100) == [1]
+    # Somebody has taken it back meanwhile: that is another moment of the game.
+    waits = hass.async_create_task(beats(start_by=2000))
+    await asyncio.sleep(0.1)
+    await world.board.async_hush()
+    player.play.over.set()
+    assert await waits == []
+    # A play without one, and what no page takes for a heart.
+    player.play = None
+    assert await beats(heart=-1) == [2]
+    player.play = None
+    assert await beats(heart=None) == []
+    # Its sound can't be had, and the words come without it.
+    player.play = None
+    gone = {"file": f"{PACK}/gone.wav?1", "after": 1}
+    assert await beats(sounds=[gone]) == [3]
+    # That of a crowd is no heart.
+    player.play = None
+    assert await beats(heart=1, sounds=[gone, sound]) == []
+
+
 @pytest.mark.parametrize(
     ("platform", "features", "yields"),
     [
@@ -924,6 +1028,7 @@ async def test_the_scoreboards_hear_of_every_change(hass, world, freezer):
         "chosen": False,
         "names": [],
         "muted": False,
+        "heartless": 0,
         "on": False,
         "everything": True,
         "words": True,

@@ -63,6 +63,8 @@ _VOICE = vol.All(
         vol.Exclusive("text", "part"): vol.All(str, vol.Length(min=1, max=_TEXT)),
         vol.Optional("rest_after"): _MOMENT,
         vol.Optional("volume"): _VOLUME,
+        # By when the words that begin here have to be over, see BoardSpeaker.async_play.
+        vol.Optional("by"): _MOMENT,
     },
     cv.has_at_least_one_key("file", "text"),
 )
@@ -206,6 +208,9 @@ def ws_show(
         vol.Optional("even", default=True): bool,
         # Whether a call of another board ends what sounds behind the words, as of a heart.
         vol.Optional("gives_way", default=False): bool,
+        # Which of the sounds is the heart that belongs before a dart that can win, -1 where
+        # it isn't there.
+        vol.Optional("heart"): vol.All(int, vol.Range(min=-1, max=_PARTS - 1)),
     }
 )
 @websocket_api.async_response
@@ -225,6 +230,7 @@ async def ws_play(
             even=msg["even"],
             voice_at=msg["voice_at"],
             gives_way=msg["gives_way"],
+            heart=msg.get("heart"),
         )
     except UnknownSound as err:
         connection.send_error(msg["id"], UNKNOWN_SOUND, str(err))

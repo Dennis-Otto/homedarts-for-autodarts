@@ -377,7 +377,7 @@ test("a voice that is late or silent, and a Home Assistant without an answer, le
   assert.deepEqual(heard, []);
 });
 
-test("a rule comes last and is said to its end, but never while the next dart can win the match", async (t) => {
+test("a rule comes last and is said while the next player throws, but never while the next dart can win the match", async (t) => {
   clock(t);
   const { shows } = await scoreboard({ config: { call_scores: true } });
   const score = visit(1);
@@ -397,18 +397,31 @@ test("a rule comes last and is said to its end, but never while the next dart ca
   callerTurns.clear();
 });
 
-test("a rule that still waits as the next visit is booked gives way to its score", async (t) => {
+test("whoever steps up hears what they require before the rule that still waits", async (t) => {
+  clock(t);
+  const { shows } = await scoreboard({ config: { call_scores: true, call_checkouts: true } });
+  const rules = [rule(2), rule(3, { rule: 2, text: "And a song." })];
+  await shows(x01([visit(1), ...rules], { visit: ["S20", "S5", "S1"], remaining: 475, visit_from: 501 }));
+  await ends();
+  heard.length = 0;
+  await shows(x01([visit(1), ...rules], { visit_id: 2, player: 2, name: "Sam", remaining: 60, checkout: "S20 D20" }));
+  for (let count = 0; count < 4; count += 1) await ends();
+  assert.deepEqual([heard.length, heard[heard.length - 1]], [2, "And a song."]);
+  assert.match(heard[0], /60/);
+});
+
+test("the score of the next visit cuts a rule off, and those that still wait are never said", async (t) => {
   clock(t);
   const { shows } = await scoreboard({ config: { call_scores: true } });
   const rules = [rule(2), rule(3, { rule: 2, text: "And a song." }), rule(4, { rule: 3, text: "And a dance." })];
   await shows(x01([visit(1), ...rules], { visit: ["S20", "S5", "S1"], remaining: 475, visit_from: 501 }));
   await ends();
   heard.length = 0;
-  // The first one is said to its end, and then comes the score.
+  // Three rules last for more than ten seconds, and nobody waits so long for a score.
   const next = { ...visit(5), visit: 2, seat: 2, scored: 3, points: 3, beds: ["S1", "S1", "S1"] };
   await shows(x01([visit(1), ...rules, next], { visit_id: 2, player: 2, visit: ["S1", "S1", "S1"], remaining: 498, visit_from: 501 }));
-  assert.deepEqual(heard, []);
-  await ends();
+  assert.deepEqual(heard.splice(0), ["cancel"]);
+  await passes(t, 140);
   assert.deepEqual(heard.splice(0), ["3"]);
   await ends();
   assert.deepEqual(heard, []);
@@ -489,6 +502,46 @@ test("a rule waits for its sounds without holding up the score, and nothing else
   await shows(at([visit(1), rule(2), rule(3, { rule: 2, text: "{name}" })]));
   await passes(t, 6000);
   assert.deepEqual(files(played), [["26.mp3"], ["breakfast.mp3", "alex_on.mp3", "round.mp3", "alex.mp3"]]);
+});
+
+test("a rule that doesn't fit into a play comes by itself, but only where the next score cuts it off", async (t) => {
+  clock(t);
+  for (const [yields, by, more, ends = [], ...later] of [
+    [true, 20_000, {}, [], ["breakfast.mp3", "alex_on.mp3", "round.mp3"]],
+    // The next score of most players comes twelve seconds later, less the delay and what has passed.
+    [false, 10_940, {}],
+    // At the dart that wins, the board shows the same of a leg and of the match: only the facts know that none comes any more.
+    [false, 10_940, { won: true, winner: null }],
+    [false, 20_000, { won: true, winner: null }, ["match_won"]],
+    [false, 20_000, { won: true, winner: null }, ["match_drawn"]],
+  ]) {
+    const page = await scoreboard({ pack: PACK, speaker: { ...SPEAKER, stops: yields, yields }, on: false, config: { call_scores: true } });
+    // As Home Assistant answers: the score and the first rule are said.
+    page.play = { ...page.play, kept: 4 };
+    const told = Date.now() - NOW;
+    await page.shows(x01([visit(told), rule(told + 1), rule(told + 2, { rule: 2 }), ...ends.map((type) => ({ ...leg(told + 3), type }))], { visit: ["S20", "S5", "S1"], remaining: 475, visit_from: 501, ...more }));
+    await passes(t, 100);
+    assert.deepEqual(page.played[0].voice.slice(-6).map((part) => part.by), [by, undefined, undefined, by, undefined, undefined]);
+    page.play = { ...page.play, kept: undefined };
+    await passes(t, 6000);
+    assert.deepEqual(files(page.played.slice(1)), later, `${yields}`);
+    page.card.remove();
+    await settled();
+  }
+});
+
+test("a rule after a leg has a little longer, and one that is too long for a speaker comes from the screen", async (t) => {
+  clock(t);
+  const page = await scoreboard({ speaker: { ...SPEAKER, stops: false, yields: false, aloud: true }, voice: { sounds: null, words: true } });
+  await page.shows(x01([visit(1), leg(3), rule(4, { late: true })]));
+  await passes(t, 100);
+  assert.deepEqual(page.played[0].voice.map((part) => part.by), [undefined, 14_940]);
+  await passes(t, 5000);
+  assert.deepEqual(heard, []);
+  page.play = { played: false, why: "silent" };
+  await page.shows(x01([{ ...visit(6000), visit: 2 }, rule(6001, { visit: 2 })], { visit_id: 2 }));
+  await passes(t, 100);
+  assert.deepEqual(heard, ["Breakfast! Alex gets the next round."]);
 });
 
 test("what belongs to the end of a leg is said however slow the speaker is", async (t) => {

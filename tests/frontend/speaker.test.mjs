@@ -124,7 +124,7 @@ test("several cue sheets are one after the other, with one crowd", () => {
 // -- one play after the other --------------------------------------------------------
 
 // The plays of a board. `answer` is what Home Assistant says to each of them.
-function turnsOf(t, { delay = 1000, spoken = 1500, told, length = spoken, stops = true, yields = stops, silent = stops, answer } = {}) {
+function turnsOf(t, { delay = 1000, spoken = 1500, told, ruled, length = spoken, stops = true, yields = stops, silent = stops, answer } = {}) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
   const began = Date.now();
   const log = [];
@@ -136,7 +136,7 @@ function turnsOf(t, { delay = 1000, spoken = 1500, told, length = spoken, stops 
     play: async (items, sounds, until, counts) => {
       host.counts = counts;
       log.push([Date.now() - began, [...items.map(({ call }) => call.kind), ...sounds.map(({ sound }) => sound)].join(" "), until - Date.now()]);
-      return (await answer?.(log.length)) ?? { played: true, delay, ...(items.some(({ call }) => call.kind === "saying") ? { told } : {}), spoken, length };
+      return (await answer?.(log.length)) ?? { played: true, delay, ...(items.some(({ call }) => call.kind === "saying") ? { told } : {}), ...(items.some(({ call }) => call.kind === "rule") ? { ruled } : {}), spoken, length };
     },
     hush: async () => {
       log.push([Date.now() - began, "hush"]);
@@ -251,6 +251,114 @@ test("the next call doesn't wait for a saying, and the next dart ends it", async
   turns.show("film");
   await passes(100);
   assert.deepEqual(log().map(([, what]) => what), ["saying", "hush", "film"]);
+});
+
+// After so many visits, with a dart of the one after them.
+const booked = (count, darts = 0, more = {}) => {
+  const facts = Array.from({ length: count }, (_, index) => ({ type: "visit", visit: index + 1, id: 10 * (index + 1) }));
+  return at(count + (darts > 0 && darts < 3), darts, { match: 1, told: { visit: count + (darts > 0 && darts < 3), facts }, ...more });
+};
+
+test("the next score takes the place of the house rules, and nothing before it does", async (t) => {
+  // One that stops, one that only takes the next sound, and one that plays each of them to its end.
+  for (const [how, ...said] of [
+    [{ stops: true }, [5100, "hush"], [5160, "score"]],
+    [{ stops: false, yields: true }, [5160, "score"]],
+    [{ stops: false }, [13_060, "score"]],
+  ]) {
+    const { turns, follow, log, passes } = turnsOf(t, { ruled: 1000, spoken: 12_000, ...how });
+    follow(booked(1, 3), "score", "rule", "rule");
+    await passes(3000);
+    assert.deepEqual(log().map(([time, what]) => [time, what]), [[60, "score rule rule"]]);
+    // The next player throws, which is no reason to break off.
+    follow(booked(1, 1, { player: 2 }));
+    follow(booked(1, 2, { player: 2 }));
+    await passes(2100);
+    assert.deepEqual([log(), turns.playing.items.length], [[], 3]);
+    follow(booked(2, 3, { player: 2 }), "score");
+    await passes(8000);
+    assert.deepEqual(log().map(([time, what]) => [time, what]), said, JSON.stringify(how));
+    turns.clear();
+    t.mock.timers.reset();
+  }
+});
+
+test("a score that comes while the one before it is still being said waits for that alone", async (t) => {
+  const { follow, log, passes } = turnsOf(t, { ruled: 3000, spoken: 12_000 });
+  follow(booked(1, 3), "score", "rule");
+  await passes(2000);
+  follow(booked(2, 3, { player: 2 }), "score");
+  await passes(2000);
+  assert.deepEqual(log().map(([, what]) => what), ["score rule"]);
+  await passes(500);
+  // It is heard to its end, which is four seconds after its order, with a breath.
+  assert.deepEqual(log(), [[4420, "score", 3000]]);
+});
+
+test("a house rule goes before a dart that can win the match, and a saying behind it with any call", async (t) => {
+  const { follow, log, passes } = turnsOf(t, { ruled: 1000, told: 3000, spoken: 12_000 });
+  follow(booked(1, 3), "score", "rule", "saying");
+  await passes(2500);
+  // What is required is no score: it waits for the rule, and not for the saying.
+  follow(booked(1, 0, { player: 2 }), "require");
+  await passes(1500);
+  assert.deepEqual(log().map(([, what]) => what), ["score rule saying"]);
+  await passes(500);
+  assert.deepEqual(log().map(([, what]) => what), ["require"]);
+  await passes(20_000);
+  follow(booked(2, 3), "score", "rule");
+  await passes(2500);
+  follow(booked(2, 0, { stakes: "match" }), "require");
+  await passes(200);
+  assert.deepEqual(log().map(([, what]) => what), ["score rule", "hush", "require"]);
+});
+
+test("a house rule that waits comes behind what the game brings meanwhile", async (t) => {
+  const { follow, log, passes } = turnsOf(t, { spoken: 3000 });
+  follow(booked(1, 3), "score");
+  await passes(500);
+  follow(booked(1, 3), "rule");
+  follow(booked(1, 0, { player: 2 }), "require");
+  await passes(5000);
+  assert.deepEqual(log().map(([, what]) => what), ["score", "require rule"]);
+});
+
+test("the heart before a dart that can win takes the place of the house rules, as every page waits for it", async (t) => {
+  const heart = { kind: "require", heart: "leg" };
+  // The rules are being said, their score still is, or the play is still on its way.
+  for (const [ms, begins] of [
+    [4000, 4060],
+    [1500, 2420],
+    [20, null],
+  ]) {
+    const { turns, follow, log, passes } = turnsOf(t, { ruled: 1000, spoken: 12_000 });
+    follow(booked(1, 3), "score", "rule", "rule");
+    await passes(ms);
+    turns.follow(booked(1, 0, { player: 2, stakes: "leg" }), { news: [], calls: [heart], cue: null });
+    await passes(6000 - ms);
+    assert.deepEqual(log().map(([time, what]) => [time, what]), begins === null ? [[60, "score require"]] : [[60, "score rule rule"], [begins, "require"]]);
+    turns.clear();
+    t.mock.timers.reset();
+  }
+  // Home Assistant is still at the play as the heart comes.
+  let answers;
+  const { turns, follow, log, passes } = turnsOf(t, { answer: (count) => (count === 1 ? new Promise((done) => (answers = done)) : undefined) });
+  follow(booked(1, 3), "score", "rule");
+  await passes(500);
+  turns.follow(booked(1, 0, { player: 2, stakes: "leg" }), { news: [], calls: [heart], cue: null });
+  answers({ played: true, delay: 1000, ruled: 800, spoken: 9000, length: 9000 });
+  await passes(3000);
+  assert.deepEqual(log().map(([, what]) => what), ["score rule", "require"]);
+});
+
+test("a play whose last words were left out is over with those that are said", async (t) => {
+  clock(t);
+  const home = atHome({ told: { ...TOLD, stops: false, yields: false }, play: () => ({ played: true, delay: 1000, kept: 1, said: [700], spoken: 700, length: 700 }) });
+  const { card } = await tablet(home);
+  const item = (kind, more) => ({ call: { kind, ...more }, state: x01(301), cue: () => ({ voice: [{ text: kind }] }) });
+  const answer = await speakerOf(DEVICE).play([item("score"), item("rule", { told: Date.now() }), item("saying")], [], Date.now() + 3000);
+  assert.deepEqual([answer.ruled, answer.told, answer.later], [700, 700, []]);
+  card.remove();
 });
 
 test("a call that comes while a play with a saying is on its way waits only for what counts", async (t) => {
@@ -1187,6 +1295,7 @@ test("the heart before a dart that can win comes from the speaker behind the num
   await passes(t, 100);
   const [{ voice, sounds }] = home.played;
   assert.deepEqual([voice.map(({ text }) => text), sounds], [["Sam, you require 40"], [{ file: "desk-heart.mp3", volume: 0.6, after: 1, at: 350 }]]);
+  assert.deepEqual([home.played[0].gives_way, home.played[0].heart], [true, 0]);
   assert.equal(card._showtime.beatsAfar, true);
   // The board tells the same once more, and then a dart lands: from there on, this screen has it.
   await shows(FORTY({ tension: 3 }));
@@ -1271,6 +1380,49 @@ for (const [when, { answer, film = false, beats = false }] of Object.entries({
     card.remove();
   });
 }
+
+test("a page that doesn't lead has the heart itself as soon as it hears that the speaker doesn't beat", async (t) => {
+  clock(t);
+  const home = atHome({ told: { ...TOLD, leads: false, heartless: 4 } });
+  const { card, shows } = await tablet(home, { config: { caller_voice: null, tension: true }, sound: true });
+  await shows(FORTY());
+  await passes(t, 100);
+  assert.deepEqual([home.played.length, card._showtime.beatsAfar], [0, true]);
+  // Any other news of the speaker says nothing of it.
+  await home.tells({ aloud: true });
+  assert.equal(card._showtime.beatsAfar, true);
+  await home.tells({ heartless: 5 });
+  assert.equal(card._showtime.beatsAfar, false);
+  // The board tells the same once more, and the next one is the speaker's again.
+  await shows(FORTY({ tension: 3 }));
+  assert.equal(card._showtime.beatsAfar, false);
+  await shows(x01(301));
+  await shows(FORTY({ stakes: "match" }));
+  assert.equal(card._showtime.beatsAfar, true);
+  card.remove();
+});
+
+test("the page that leads tells where a number comes without the heart that others wait for", async (t) => {
+  clock(t);
+  for (const [{ film, ...config }, states, heart, told] of [
+    // Nobody wants it on this screen, or a film has the speaker.
+    [{ tension: false }, {}, -1],
+    [{ film: true }, {}, -1],
+    [{}, {}, 0],
+    // No dart can win, and a speaker that only calls never has one.
+    [{}, { stakes: null }, undefined],
+    [{}, {}, undefined, { ...TOLD, everything: false }],
+  ]) {
+    const home = atHome(told && { told });
+    const { card, shows } = await tablet(home, { config: { caller_voice: null, tension: true, ...config }, sound: true });
+    await shows(FORTY(states));
+    if (film) speakerOf(DEVICE).turns.show({ address: "/media/local/homedarts/films/180.mp4?authSig=1" });
+    await passes(t, 100);
+    assert.equal(home.played[0].heart, heart, JSON.stringify([film, config, states]));
+    card.remove();
+    await settled();
+  }
+});
 
 test("a heart that somebody took back says nothing of the next one", async (t) => {
   clock(t);

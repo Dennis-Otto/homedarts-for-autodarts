@@ -107,7 +107,7 @@ The page decides what is said and when, as it does for its own sound, and Home A
 | `speakers.py` | The speakers of a board: which page leads, when a play may still begin, the addresses of the sounds |
 | `borrowed.py` | The volume and the music that a player gets back, also after a restart |
 | `speaker_sounds.py` | Every sound as samples, decoded once with FFmpeg and kept: of a voice pack, of a film, of an engine, or brought by the page |
-| `mixing.py` | One WAV of a cue sheet, with the sounds quieter below the voice; plain Python, without NumPy |
+| `mixing.py` | One WAV of a cue sheet, with the sounds quieter below the voice, and which house rules are over in time; plain Python, without NumPy |
 | `speaker_api.py` | The WebSocket commands and the view that takes the sounds of a page |
 
 - **Nobody waits for a speaker.** The order to the media player is a task of its own. The answer to the page says when the sound will be heard, and the film waits for that. `FILM` in `speaker.js` says how long it waits at the longest; then its sound comes from the screen, and the words go to the speaker without it.
@@ -175,7 +175,7 @@ A [house rule](scoreboard.md#house-rules) is what somebody at the board wrote: w
 - **A fact of the type `house_rule`** in the [journal](entities.md#what-the-last-visits-did) shows and says it, and a rule that is said takes the place of the saying. An undo, a correction and the removal of the rule take the fact back. The event of the board comes once the visit is booked, as it can't be taken back.
 - **`rule_api.py` is the only way to a text,** for whoever may control the board. `clean_words()` leaves plain letters in one line, `are_a_rule()` says whether they are one, which counts a name as ten letters, and the scoreboard shows them as text alone.
 - **`rule_voice.py` has the sounds.** The voice of the caller records the parts around the name when somebody keeps a rule, tries it or has all of them recorded after a change of the voice, and never while a game asks for them, but for an engine that costs nothing. One part comes after the other under one lock, and each counts before the engine hears of it. They lie with the [takes](decisions/1133-a-sentence-with-a-name-is-one-take.md), as a voice pack can be shared, and stay as long as a rule has them.
-- **On the scoreboard,** `house-rules.js` has the sign (`HouseRuleSign`) and the voice (`HouseRuleVoice`). A call of the kind `rule` comes last in `caller-queue.js`, waits its turn behind the numbers and falls silent once the next dart can win the match. `sound/rules.js` is the page.
+- **On the scoreboard,** `house-rules.js` has the sign (`HouseRuleSign`) and the voice (`HouseRuleVoice`). A call of the kind `rule` comes last in `caller-queue.js`, waits its turn behind the numbers and falls silent once the next visit is booked or the next dart can win the match, and on a speaker once the heart is to come from there. `sound/rules.js` is the page.
 - **A new event** needs a line in `EVENTS` with a case in `came()` and `tests/test_house_rules.py`, three sentences in five languages, its sign in `EVENTS` of `sound/rules.js`, and its name, `rule_…`, in `sound/words.js`.
 
 ### How a match becomes a show

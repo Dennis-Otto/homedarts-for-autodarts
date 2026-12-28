@@ -10,6 +10,9 @@
  * one play, with the crowd and the sound of a film behind the voice. A saying is the end of it,
  * which any other call and the next dart cut off, where the speaker can be stopped. One that Home
  * Assistant is still saying in one go doesn't hold up the others, and comes by itself after them.
+ * The house rules are the end of a play as well, which the score of the next visit cuts off, and so does the heart
+ * before a dart that can win. Where nothing can take their place, as on Music Assistant, only those are said that
+ * are over before the next score of most players.
  *
  * Whoever walks on before a match does so in a play of their own, as all of them would be too long for one: it
  * ends with the crowd, and the next one waits for that. The march stays away, as all music that goes round.
@@ -23,7 +26,7 @@
  */
 
 import { isBare } from "./caller.js";
-import { factsTold, fills, fresh, isOpening, passed, passes, queue, untrue } from "./caller-queue.js";
+import { factsTold, fills, fresh, isOpening, passed, passes, queue, saysRule, untrue } from "./caller-queue.js";
 import { callerAudio, callerVoice, CROWD, FULL_STOP, inTime, ROAR } from "./caller-voice.js";
 import { CHEERS, HEART, isOver } from "./direction.js";
 import { COMMA } from "./joints.js";
@@ -55,6 +58,11 @@ const WITHOUT = 400;
 // When a page asks again that Home Assistant had no answer for, such as while it starts: at first
 // and at the latest, in milliseconds.
 const ASKS = { first: 2000, last: 60_000 };
+
+// How long a play is at the most, as LONGEST of mixing.py has it, and how long after a visit the next score of most
+// players comes, also where a leg ended with it, in milliseconds.
+const LONGEST_PLAY = 20_000;
+const NEXT = { visit: 12_000, leg: 16_000 };
 
 // Why a play didn't begin that was too long on its way.
 const TOO_LATE = ["late", "busy"];
@@ -119,11 +127,11 @@ const patience = (items) => {
 };
 
 // The plays of one board, one after the other. `play(items, sounds, until, counts)` asks Home Assistant
-// for one that begins in time and returns its answer, with `told`, when only a saying is left of the
-// words, `later`, the items that aren't ready yet, and `missing`, the places of the sounds that it
-// doesn't have; whatever it waits for, `counts` says afterwards whether somebody still wants the play, or
-// an item of it. `hush()` takes back what nobody has heard yet and returns whether it is `silent` now,
-// `stops()` says whether the speaker can, and `yields()` whether the next play can take the place of one.
+// for one that begins in time and returns its answer, with `ruled` and `told`, when only the house rules
+// and when only a saying is left of the words, `later`, the items that come in a play of their own, and
+// `missing`, the places of the sounds that it doesn't have; whatever it waits for, `counts` says afterwards
+// whether somebody still wants the play, or an item of it. `hush()` takes back what nobody has heard yet and
+// returns whether it is `silent` now, `stops()` says whether the speaker can, and `yields()` whether the next play can take the place of one.
 // `delay()` is how late it is heard, and `failed(items, why)` hears of the calls that it didn't play.
 export class SpeakerTurns {
   constructor(host) {
@@ -149,19 +157,22 @@ export class SpeakerTurns {
     for (const item of [playing, this.fading].flatMap((play) => play?.items ?? [])) {
       item.none ||= item.state !== null && (item.state.match !== state.match || untrue(item, state));
     }
-    // Of a play that has come to its saying, only that is left.
-    const left = playing?.items.filter((item) => Date.now() < playing.told || fills(item)) ?? [];
+    // Of a play that has come to its house rules or to its saying, only that is left.
+    const { heard, ruled, told } = playing ?? {};
+    const now = Date.now();
+    const left = playing?.items.filter((item) => now < Math.min(ruled, told) || fills(item) || (saysRule(item) && now < told)) ?? [];
     if (left.length) {
       const wrong = left.some((item) => item.state !== null && untrue(item, state));
-      // What is heard already is said to its end, unless it only was for the throw that came.
-      const unheard = Date.now() < playing.heard || left.every(({ call }) => passes(call.kind));
-      if (wrong || (unheard && left.every((item) => outdated(item, state)))) this.hush();
+      // What is heard already is said to its end, unless it only was for the throw that came, or for the break before
+      // the next score.
+      const over = (item) => (saysRule(item) && now >= heard ? passed(item, state) : (now < heard || passes(item.call.kind)) && outdated(item, state));
+      if (wrong || left.every(over)) this.hush();
     }
     // The band ends when the next match begins, or as the last dart was none after all, and the heart with the dart.
     const ended = ({ call: { victory, heart }, ...item }) =>
       (victory !== undefined && (victory !== state.match || !isOver(state))) || (heart && passed({ call: { kind: "require" }, ...item }, state));
     if (this.fading?.ends > Date.now() && this.fading.items.some(ended)) this.fade();
-    if (calls.length) this.make();
+    if (calls.length) this.make(calls);
     if (calls.some(({ kind }) => kind === "opening")) this.reopen();
     for (const call of calls) queue(this.waiting, { state, call, cue, facts: factsTold(news, call), at: Date.now() });
     if (calls.length) this.gather();
@@ -189,13 +200,21 @@ export class SpeakerTurns {
     return !playing.gone && !item?.none;
   }
 
-  // Makes room for a call: whatever only fills a silence goes, also at the end of a play.
-  make() {
+  // Makes room for calls: whatever only fills a silence goes, also at the end of a play.
+  make(calls = []) {
     const { playing, waiting } = this;
     this.waiting = waiting.filter((item) => !fills(item));
-    if (!playing || !(playing.items.some(fills) || waiting.some(fills))) return;
+    if (!playing || !(playing.items.some((item) => fills(item) || saysRule(item)) || waiting.some(fills))) return;
     if (playing.items.length && playing.items.every(fills)) this.hush();
-    if (this.playing === playing && playing.heard < Infinity) this.wait(Math.min(playing.told, playing.spoken));
+    if (this.playing === playing && playing.heard < Infinity) this.wait(this.said(playing, calls));
+  }
+
+  // When a play has said what the next one waits for: that is no saying, nor a house rule once the next visit is
+  // booked or the heart is to come from here, which every page of the board waits for.
+  said({ items, ruled, told, spoken }, calls = []) {
+    const beats = calls.some(({ heart }) => heart) || this.waiting.some(({ call }) => call.heart);
+    const over = items.some((item) => saysRule(item) && (beats || passed(item, this.now)));
+    return Math.min(spoken, told, over ? ruled : spoken);
   }
 
   // When the next play begins. It doesn't wait for a crowd to be quiet nor for a saying, where it can
@@ -242,14 +261,19 @@ export class SpeakerTurns {
 
   async send() {
     if (this.playing || this.gathering) return;
-    const items = this.waiting.splice(0).filter(fresh);
+    // A house rule that has waited comes behind what the game brought meanwhile.
+    const last = (item) => (fills(item) ? 2 : saysRule(item) ? 1 : 0);
+    const waiting = this.waiting.splice(0).filter(fresh).sort((one, other) => last(one) - last(other));
+    // And nobody hears one over the heart.
+    const beats = waiting.some(({ call }) => call.heart);
+    const items = waiting.filter((item) => !(beats && saysRule(item)));
     // Whoever walks on begins a play.
     const next = items.findIndex((item, index) => index > 0 && enters(item));
     if (next > 0) this.waiting = items.splice(next);
     const sounds = this.sounds.splice(0);
     if (!items.length && !sounds.length) return;
     const never = Infinity;
-    const playing = { items, sounds, heard: never, words: never, told: never, spoken: never, ends: never, free: never, gone: false };
+    const playing = { items, sounds, heard: never, words: never, ruled: never, told: never, spoken: never, ends: never, free: never, gone: false };
     this.playing = playing;
     this.fading = null;
     const until = sounds.length ? Math.min(...sounds.map((shown) => shown.until)) : Date.now() + patience(items);
@@ -278,12 +302,12 @@ export class SpeakerTurns {
       return;
     }
     const begins = Date.now() + answer.delay;
-    const { told = never, voice_at: words = 0, spoken, length } = answer;
-    Object.assign(playing, { heard: begins, words: begins + words, told: begins + told, spoken: begins + spoken, ends: begins + length });
+    const { ruled = never, told = never, voice_at: words = 0, spoken, length } = answer;
+    Object.assign(playing, { heard: begins, words: begins + words, ruled: begins + ruled, told: begins + told, spoken: begins + spoken, ends: begins + length });
     // What comes by itself lets the crowd be heard, and is no older for that, nor is what waits for a walk-on.
     for (const item of playing.items.some(isOpening) ? this.waiting : comes) item.at = playing.ends;
     if (comes.length && !others) this.wait(playing.ends);
-    else this.wait(this.waiting.length ? Math.min(playing.told, playing.spoken) : playing.spoken);
+    else this.wait(this.waiting.length ? this.said(playing) : playing.spoken);
   }
 
   // Home Assistant is silent: the film begins without it, and the words try it once more, unless the
@@ -355,6 +379,7 @@ export const SILENT_SPEAKER = Object.freeze({
   names: [],
   controls: false,
   muted: false,
+  heartless: 0,
   on: false,
   everything: false,
   words: false,
@@ -489,8 +514,10 @@ class PageSpeaker {
     const hears = (told) => {
       if (this.asked === null) return;
       const muted = told.muted && !this.told.muted;
+      // The page that leads has asked for a heart that nobody heard, see below: the others beat as well then.
+      const heartless = told.heartless !== this.told.heartless;
       this.told = told;
-      if (!told.on || told.muted) this.beat(false);
+      if (!told.on || told.muted || heartless) this.beat(false);
       if (muted) this.turns.mute();
       else if (!told.leads) this.turns.clear();
       for (const one of [...this.cards.keys()]) one.heard(muted);
@@ -551,15 +578,27 @@ class PageSpeaker {
 
   // -- what it plays -------------------------------------------------------------
 
+  // By when a house rule has to be over in a play, in milliseconds: before that ends, and where nothing can take its
+  // place, before the next score, which doesn't come after a match.
+  timeFor({ told, lasts: also, over }) {
+    const { delay, yields } = this.told;
+    return yields || over ? LONGEST_PLAY : Math.min(LONGEST_PLAY, Math.max(0, told + NEXT[also ? "leg" : "visit"] - Date.now() - delay));
+  }
+
   async play(items, sounds, until, counts = () => true) {
     const calls = items.map(({ call }) => call);
     const cues = await Promise.all(items.map(({ call, cue }, index) => (call.kind === "fanfare" ? CHEERED : cue(call, calls.slice(0, index)))));
     const later = items.filter((_, index) => cues[index].later);
     const { voice, voice_at, sounds: behind, about, starts } = sheetOf(cues);
-    const saying = items.findIndex((item) => fills(item) && !later.includes(item));
+    const [rule, saying] = [saysRule, fills].map((is) => items.findIndex((item) => is(item) && !later.includes(item)));
+    items.forEach((item, index) => {
+      if (saysRule(item) && cues[index].voice?.length) voice[starts[index]].by = this.timeFor(item.call);
+    });
     // The sound of a film takes the place of the crowd, the band and the heart, as on the screen.
     const wanted = sounds.length ? sounds.map(({ sound }) => ({ sound })) : behind;
-    const beats = wanted.some(({ file }) => file === HEART.file);
+    const heart = wanted.findIndex(({ file }) => file === HEART.file);
+    // Every other page takes for granted that it is there before a dart that can win, see CardCaller.beatsBehind.
+    const tense = this.told.everything && this.told.stops && items.some(({ call, state }) => call.kind === "require" && state?.stakes);
     const send = async () => {
       const found = ({ sound, ...how }) => inTime(this.source(sound ?? how), until - WITHOUT - Date.now()).then((from) => from && { ...how, ...from });
       const heard = await Promise.all(wanted.map((one) => found(one).catch(() => null)));
@@ -568,15 +607,19 @@ class PageSpeaker {
       if (!counts()) return { played: false, why: "late" };
       if (!voice.length && !there.length) return { played: false, why: "silent", later };
       const start_by = Math.max(0, until - Date.now());
-      const { missing = [], ...answer } = await this.ask({ type: "homedarts/speaker_play", voice, voice_at, sounds: there, start_by, ...(beats && { gives_way: true }), ...about });
+      const { missing = [], ...answer } = await this.ask({ type: "homedarts/speaker_play", voice, voice_at, sounds: there, start_by, ...(heart >= 0 && { gives_way: true }), ...(tense && { heart: there.indexOf(heard[heart]) }), ...about });
       const lost = missing.map((index) => there[index]);
       Object.assign(answer, { later, voice_at, missing: [...heard.keys()].filter((index) => !heard[index] || lost.includes(heard[index])) });
       if (!answer.played) return answer;
-      if (!(beats && there.length > lost.length) && items.some((item) => item.call.heart && counts(item))) this.beat(false);
-      const { delay, said = [] } = answer;
-      const before = starts.map((parts) => said[parts - 1] ?? 0);
+      // A rule that didn't fit comes by itself, but only where the next score takes its place there. Elsewhere, it shows.
+      const { kept = voice.length } = answer;
+      if (this.told.yields) later.push(...items.filter((item, index) => saysRule(item) && !later.includes(item) && starts[index] >= kept));
+      const beats = there.includes(heard[heart]) && !lost.includes(heard[heart]);
+      if (!beats && items.some((item) => item.call.heart && counts(item))) this.beat(false);
+      const { delay, said = [], spoken } = answer;
+      const before = starts.map((parts) => (parts ? (said[parts - 1] ?? spoken) : 0));
       cues.forEach(({ beside }, index) => beside?.(delay, before[index], said.slice(starts[index], starts[index + 1]), () => counts(items[index])));
-      return saying < 0 ? answer : { ...answer, told: before[saying] };
+      return { ...answer, ...(rule >= 0 && { ruled: before[rule] }), ...(saying >= 0 && { told: before[saying] }) };
     };
     try {
       return await send();
