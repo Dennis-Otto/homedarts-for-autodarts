@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { $, $$, DEVICE, READY, entityId, loadCards, makeHass, mount, text, timers, settle, update, Utterance, window } from "./dom.mjs";
+import { PLAN_RESULT } from "./skins.mjs";
+import { frame, look } from "./skins-browser.mjs";
 
 const {
   bracketSlots,
@@ -625,6 +627,111 @@ test("between matches the result shows, then the table with the next match and a
   assert.equal(card._tournamentTick, null);
   assert.equal($(card, ".visit").hidden, false);
 });
+
+test("a skin draws the next match in the place of the table with its countdown", async () => {
+  const id = look.register({ scenes: { game: ({ game }, { html }) => html`<i>${game.players[0].name}</i>` } });
+  const { hass, card } = setup({ ...summarized(practice(["Kim", "Sam"], 2)), ...tournament() }, { skin: id });
+  await settle();
+  assert.equal(shown(card), true);
+  assert.ok($(card, ".countdown"));
+  card.hass = update(hass, { ...practice(["Alex", "Kim"]), ...PLAYING });
+  await settle();
+  assert.equal(shown(card), false);
+  assert.equal($(card, ".main > .scene").shadowRoot.querySelector(".room").textContent, "Alex");
+  assert.equal(card._tournamentTick, null);
+  card.remove();
+});
+
+// What a skin has drawn in the middle, null where the card draws it.
+const scene = (card) => $(card, ".main > .scene")?.shadowRoot.querySelector(".room").textContent ?? null;
+const NAMES = look.register({
+  scenes: {
+    game: ({ game }, { html }) => html`<i>${game.players.map(({ name }) => name).join(" & ")}</i>`,
+    planResult: ({ steps }, { html }) => html`<i>${steps.length} steps</i>`,
+  },
+});
+
+test("with a skin, a tournament goes from its first match over every pause to its winner", async (context) => {
+  clock(context);
+  const { hass, card } = setup({ ...practice(["Kim", "Sam"]), ...OPENING }, { skin: NAMES });
+  // A new state, and the frame in which the skin draws it.
+  const then = async (states) => {
+    card.hass = update(card._hass ?? hass, states);
+    frame();
+    await settle();
+  };
+  await then({});
+  const seen = [scene(card)];
+  const matches = [
+    [["Kim", "Sam"], 2, {}, "Alex"],
+    [["Alex", "Kim"], 1, { round: 3, next: THIRD, last_result: { ...SECOND, winner: "Alex", ended: at(20) }, matches_played: 2 }, "Sam"],
+  ];
+  for (const [players, winner, after, next] of matches) {
+    const from = Date.now();
+    const pause = tournament({ ...after, next_at: new Date(from + 10000).toISOString() });
+    await then({ ...summarized(practice(players, winner)), ...pause });
+    assert.equal(shown(card), false, "the result comes first");
+    context.mock.timers.tick(5000);
+    assert.equal(shown(card), true);
+    assert.equal(scene(card), null);
+    assert.equal(text(card, ".countdown"), "starts in 5 s");
+    context.mock.timers.tick(2000);
+    assert.equal(text(card, ".countdown"), "starts in 3 s");
+    const current = pause["sensor.tournament"].attributes.next;
+    assert.equal(current.players[0], next);
+    await then({ ...practice(current.players), ...tournament({ ...after, status: "playing", current, next: null, next_at: null }) });
+    assert.equal(shown(card), false);
+    assert.equal(card._tournamentTick, null);
+    seen.push(scene(card));
+    // What follows in the match reaches the skin as well, once both sensors have told of a dart.
+    await then(practice([...current.players].reverse()));
+    context.mock.timers.tick(500);
+    seen.push(scene(card));
+  }
+  assert.deepEqual(seen, ["Kim & Sam", "Alex & Kim", "Kim & Alex", "Sam & Alex", "Alex & Sam"]);
+  const won = { status: "finished", current: null, next: null, next_at: null, winner: "Sam", last_result: { ...THIRD, winner: "Sam", ended: at(60) }, matches_played: 3 };
+  await then({ ...summarized(practice(["Sam", "Alex"], 1)), ...tournament(won, "finished") });
+  context.mock.timers.tick(5000);
+  assert.equal(scene(card), null);
+  assert.equal(text(card, ".banner"), "Sam wins the tournament!");
+  // Whoever plays on has the skin back.
+  await then(practice(["Kim", "Alex"]));
+  assert.equal(scene(card), "Kim & Alex");
+});
+
+// What can be in the middle before a skin draws there: the states after a match, how long it takes and what shows then.
+const WON = practice(["Kim", "Sam"], 2);
+const ALONE = { "sensor.tournament": "idle" };
+const NO_GAME = { ...ALONE, "sensor.practice_remaining": "unknown", "select.practice_game": { state: "off", attributes: { options: PRACTICE } } };
+const planned = () => ({
+  ...NO_GAME,
+  "sensor.practice_remaining": { state: "unknown", attributes: { plan_result: { ...PLAN_RESULT, ended: new Date().toISOString() } } },
+});
+for (const [name, states, wait, there, config] of [
+  ["the table of a tournament", { ...summarized(WON), ...tournament() }, 5000, ".tournament"],
+  ["the new game screen", { ...WON, ...ALONE }, 8000, ".lobby"],
+  ["the summary of a match", { ...summarized(WON), ...ALONE }, 0, ".summary"],
+  ["the board without a game", NO_GAME, 0, ".big"],
+  ["the idle panel", NO_GAME, 60000, "[data-panel]", { idle: true, idle_after: 5, idle_panels: ["clock"] }],
+]) {
+  test(`a skin draws what comes after ${name}`, async (context) => {
+    clock(context);
+    const game = [() => practice(["Alex", "Kim"]), "Alex & Kim"];
+    // These two stay until a game begins, so no result of a plan comes right after them.
+    const stays = [".lobby", "[data-panel]"].includes(there);
+    for (const [next, drawn] of stays ? [game] : [game, [planned, "2 steps"]]) {
+      const { hass, card } = setup({ ...practice(["Kim", "Sam"]), ...OPENING }, { skin: NAMES, ...config });
+      card.hass = update(hass, states);
+      context.mock.timers.tick(wait);
+      assert.ok($(card, `.main ${there}`));
+      card.hass = update(card._hass, { ...ALONE, ...next() });
+      await settle();
+      frame();
+      assert.equal(scene(card), drawn);
+      card.remove();
+    }
+  });
+}
 
 test("a game ended by hand right after a match of a tournament starts nothing else before the table shows", (context) => {
   clock(context);

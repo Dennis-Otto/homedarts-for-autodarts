@@ -19,7 +19,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.setup import async_setup_component
 
 from custom_components.homedarts import deleted_packs, shared_voices, voice_recorder
-from custom_components.homedarts.const import DOMAIN
+from custom_components.homedarts.const import DOMAIN, LANGUAGES
 from custom_components.homedarts.elevenlabs import DEFAULTS_END, LISTS
 from custom_components.homedarts.github_release import Release
 from custom_components.homedarts.moods import Mood
@@ -343,7 +343,9 @@ async def test_a_voice_of_the_list_is_the_one_that_was_checked(
 ):
     card = release(aioclient_mock, tmp_path, _180="180")
     client = await hass_ws_client(hass)
-    assert (await ask(client, "voice_packs"))["result"]["checked"] == []
+    # The settings offer the voices of the list, whatever it holds.
+    offered = (await ask(client, "voice_packs"))["result"]["checked"]
+    assert [Checked(**one) for one in offered] == list(shared_voices.CHECKED)
     ours = Checked("Kim", "de-DE", ADDRESS, digest_of(card))
     with patch.object(shared_voices, "CHECKED", (ours,)):
         assert (await look(client))["result"]["checked"] is True
@@ -356,6 +358,13 @@ async def test_a_voice_of_the_list_is_the_one_that_was_checked(
             await install(client, card),
         ):
             assert "since HomeDarts checked it" in answer["error"]["message"]
+    release(aioclient_mock, tmp_path, _180="180")
+    # GitHub takes an address in any case, which is no way round the list.
+    with patch.object(shared_voices, "CHECKED", (replace(ours, address="KIM/Voice"),)):
+        assert (await look(client))["result"]["checked"] is True
+        release(aioclient_mock, tmp_path, replace(KIM, licence="CC0-1.0"), _180="180")
+        changed = await look(client)
+        assert "since HomeDarts checked it" in changed["error"]["message"]
     release(aioclient_mock, tmp_path, _180="180")
     with patch.object(shared_voices, "CHECKED", (replace(ours, address="a/b"),)):
         assert (await look(client))["result"]["checked"] is False
@@ -606,6 +615,8 @@ def test_each_voice_of_the_list_names_its_release():
         assert re.fullmatch(r"[0-9a-f]{64}", one.digest), one.address
     voices = [(one.name, one.language) for one in shared_voices.CHECKED]
     assert len(voices) == len(set(voices))
+    # The page about a free voice promises one for everybody whose language the caller speaks.
+    assert {language[:2] for _name, language in voices} == set(LANGUAGES)
 
 
 @pytest.mark.parametrize(

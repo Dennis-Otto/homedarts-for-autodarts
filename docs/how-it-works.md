@@ -368,6 +368,7 @@ Everything the integration keeps lives in Home Assistant's `.storage` folder, ne
 | `homedarts.<entry>.training` | The training session, the practice game, the tournament, the personal bests, the player profiles with their progress, and the doubles analysis |
 | `homedarts.<entry>.report` | The running week and the last weekly report |
 | `homedarts.<entry>.journal` | The sessions and matches of the training calendar, 365 days, at most 3,000 of each |
+| `homedarts.broadcasts` | The [reports of the last five evenings](scoreboard.md#the-evening-as-a-sports-report) of each board, 30 days, and whether children were there; in no backup of a board, and gone with it. Their sounds are in `homedarts/broadcasts` of the media folder, and go with them |
 
 In detail:
 

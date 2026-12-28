@@ -190,13 +190,13 @@ Jeder Spieler mit Namen bekommt im Übungsspiel ein Profil mit Werten über sein
 
 ## Der Abend
 
-Die [Spielerkarte](cards.de.md#spielerkarte) sagt unter *Der Abend bisher*, wer heute was gewonnen hat, über alle Spiele am Board: Matches, Legs und die höchste Aufnahme von allen, auch von Gästen ohne Namen, und wer führt. Einrichten musst du nichts.
+Die [Spielerkarte](cards.de.md#spielerkarte) sagt unter *Der Abend bisher*, wer heute was gewonnen hat und wer führt: für alle, auch für Gäste ohne Namen, die Matches und Legs über alle Spiele am Board und die höchste Aufnahme. Einrichten musst du nichts.
 
 <img src="images/de/players-evening.png" alt="Der Abend bisher auf der Spielerkarte: Lea und Alex führen mit je zwei Matches und einer höchsten Aufnahme von 101, dahinter Kim, Max und Sam; darunter, wie viele Matches und Legs gespielt wurden, und die Taste Neuer Abend" width="760">
 
 - **Er beginnt mit dem ersten Dart eines Spiels** und geht über jedes Spiel weiter, auch nach einem Neustart von Home Assistant. Nach sechs Stunden ohne Dart beginnt die nächste Aufnahme einen neuen Abend. Bis dahin bleibt der letzte stehen, auch am nächsten Morgen, wenn seine Darts noch im Board stecken. Ein einzelner Dart, der gleich wieder gezogen wird, beginnt keinen, denn er kann eine Hand am Board sein.
 - **Wer führt:** wer die meisten Matches gewonnen hat, und unter ihnen die meisten Legs. Es zählt nur, was jemand gegen jemanden gewinnt: Wer sich allein einwirft, führt damit nicht. Die Tabelle erscheint ab zwei Spielern.
-- **Die höchste Aufnahme** ist die aus X01, wie im Profil, und aus dem Training *99 auf Triple 20*.
+- **Die höchste Aufnahme** ist die aus X01, wie im Profil, und aus dem Training *99 auf Triple 20*. Beim [Preis für die höchste Aufnahme](scoreboard.de.md#die-siegerehrung) zählt der Moderator auch Count-Up, Gotcha, Halve-It, Bermuda und Shanghai, jeweils mit den Punkten, die eine Aufnahme dort bringt. Marks, Runs, Schläge, Treffer und Leben sind keine Punkte, darum gibt es in den anderen Spielen nichts zu vergleichen.
 - **Ein Fehler zählt einmal:** Was du korrigierst oder rückgängig machst, stimmt danach auch im Abend.
 - **Neu anfangen:** *Neuer Abend*, zweimal angetippt, vergisst den Abend, genau wie [`homedarts.new_evening`](entities.de.md#neuen-abend-beginnen-homedartsnew_evening). Darts, die noch im Board sind, gehören zu keinem von beiden. Das Spiel geht weiter, und alle anderen Statistiken bleiben; nur die Aufnahme davor lässt sich nicht mehr rückgängig machen.
 - **Er bleibt zu Hause,** in Home Assistant beim Spiel, und nichts davon geht in den Verlauf. *Löschen* im Menü eines Spielers nimmt ihn auch aus dem Abend.

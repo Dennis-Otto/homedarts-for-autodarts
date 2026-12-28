@@ -31,7 +31,7 @@ from .darts import valid
 from .fever import Party
 from .guard import nothing, only_talks
 from .moments import parse_moment, stamp
-from .profiles import clean_name
+from .profiles import MAXIMUM, clean_name
 
 # An evening ends once nobody has thrown for so long.
 QUIET = timedelta(hours=6)
@@ -65,6 +65,19 @@ class Seat(NamedTuple):
     bot: bool = False
     number: int = 0
     nick: str | None = None
+
+
+class Lineup(NamedTuple):
+    """The match that a visit belongs to: its number, the places of those who play it
+    together, from 1, and whether it goes over several sets."""
+
+    match: int = 0
+    sides: tuple[tuple[int, ...], ...] = ()
+    sets: bool = False
+
+
+# Everybody plays for themselves.
+ALONE = Lineup()
 
 
 def key_of(name: str) -> str:
@@ -294,6 +307,59 @@ def _count(value: object) -> int:
     return value if type(value) is int and value >= 0 else 0
 
 
+def _match_of(saved: object) -> dict[str, Any] | None:
+    """A match of the evening, as stored; None for one that can't be."""
+    data = saved if isinstance(saved, dict) else {}
+    sides = data.get("sides")
+    if not isinstance(sides, list) or not all(isinstance(one, list) for one in sides):
+        return None
+    return {
+        "sides": [_names(side) for side in sides],
+        "won": str(data.get("won") or ""),
+        "legs": _names(data.get("legs")),
+        "sets": data.get("sets") is True,
+    }
+
+
+def _with_key(match: dict[str, Any], key: str, to: str) -> dict[str, Any]:
+    """A match in which somebody goes by the key of who they turned out to be; whoever is
+    gone keeps theirs, which nobody has any more."""
+    if not to:
+        return match
+
+    def new(keys: Iterable[str]) -> list[str]:
+        return [to if one == key else one for one in keys]
+
+    sides = [new(side) for side in match["sides"]]
+    [won] = new([match["won"]])
+    return {**match, "sides": sides, "won": won, "legs": new(match["legs"])}
+
+
+def _cup(saved: object) -> dict[str, Any]:
+    """What a tournament was, as stored; empty for one that can't have been."""
+    data = saved if isinstance(saved, dict) else {}
+    podium, final, moments = (data.get(one) for one in ("podium", "final", "moments"))
+    if not isinstance(podium, list) or not podium:
+        return {}
+    return {
+        # Whoever is gone keeps the place, without a name.
+        "podium": [one if isinstance(one, str) else "" for one in podium],
+        "level": str(data.get("level") or ""),
+        "unbeaten": data.get("unbeaten") is True,
+        "children": data.get("children") is True,
+        "final": [one is True for one in final] if isinstance(final, list) else None,
+        "moments": [
+            one
+            for one in (moments if isinstance(moments, list) else [])
+            if isinstance(one, list) and [type(part) for part in one] == _OF_A_CUP
+        ],
+    }
+
+
+# A moment of a tournament: what it was and whose, by the name, its value and how often.
+_OF_A_CUP = [str, str, int, int]
+
+
 # When the evening began, the darts by the keys, the guests by their seats and what waits.
 type Dresses = tuple[
     datetime | None,
@@ -352,6 +418,22 @@ class Evening:
         # and whom the host has told that he still needs them today, by the key.
         self.broken = 0
         self.promised = ""
+        # Its matches, one after the other: the keys of those who played each together, who
+        # won it and each leg of it. And the legs of the match that is being played, with its
+        # number. None of them ever changes.
+        self.course: tuple[dict[str, Any], ...] = ()
+        self.running: tuple[int, tuple[str, ...]] = (0, ())
+        # What its tournament was, for a report of it, see Teller.crown, and whether children
+        # have played along.
+        self.cup: dict[str, Any] = {}
+        self.children = False
+        # What the beds of the best visit are worth, of anybody and in any game, also of one
+        # that has scored nothing.
+        self.heaviest = 0
+        # Who plays with whom in the visit that is being booked.
+        self.lineup = Lineup()
+        # An evening that somebody has ended by hand, until the next one begins.
+        self.ended: Evening | None = None
         # The matches of two that each has won against the other one, by both keys as in
         # "2>1".
         self.duels: dict[str, int] = {}
@@ -417,10 +499,30 @@ class Evening:
         self.said, self.waited, self.hears, self.in_a_row = {}, 0, "", 0
         self.rivals, self.won_by, self.streak = [], "", 0
         self.duels, self.stopped_by = {}, ""
+        self.course, self.running, self.cup = (), (0, ()), {}
+        self.children, self.ended, self.heaviest = False, None, 0
         self.good_night = self.welcomed = None
         self.broken, self.promised, self.honoured = 0, "", None
         self.left_out, self.doubt = visit, None
         self.recalled, self.recalls = (), False
+
+    def end(self, visit: int | None, now: datetime, whole: Evening) -> None:
+        """Somebody ends it by hand: another one begins with the next visit, and until then
+        there is a report of this one, as a `whole` with the visit on the board. One without
+        a match leaves that of the last one."""
+        before = whole.until(now) if whole.matches else None
+        ended = before or self.ended
+        self.clear(visit)
+        if before:
+            before.ended, before.nights = None, before.nights[-1:]
+            before.good_night = now
+        self.ended = ended
+
+    def until(self, at: datetime) -> Evening:
+        """The same one, in which somebody has thrown a dart then."""
+        shown = copy.copy(self)
+        shown.last_at = max(self.last_at or at, at)
+        return shown
 
     def _with_night(self) -> tuple[dict[str, Any], ...]:
         """The evenings before, with this one, where it is over and had a match."""
@@ -459,6 +561,8 @@ class Evening:
             if until and datetime.fromisoformat(night["began"]) > until
         )
         self.champion = self.champion if self.nights else ""
+        if self.ended:
+            self.ended.forget_nights(until)
 
     def lately(self, at: datetime) -> set[str]:
         """What the host has said on the last ones, by the identifiers."""
@@ -488,7 +592,7 @@ class Evening:
                 if not self._over(since, at)
             }
         if self.began is None:
-            self.began = at
+            self.began, self.ended = at, None
 
     def best(self) -> str:
         """The name of whoever won the most matches of an evening with more than one."""
@@ -644,6 +748,8 @@ class Evening:
 
     def forget(self, name: str) -> None:
         """The share of a player who is deleted, whose name nothing keeps."""
+        if self.ended:
+            self.ended.forget(name)
         share = self._find(name)
         self._call_again(name, "")
         if key_of(name) == key_of(self.champion):
@@ -670,6 +776,9 @@ class Evening:
             self.stopped_by = to
         if self.promised == key:
             self.promised = to
+        self.course = tuple(_with_key(match, key, to) for match in self.course)
+        number, legs = self.running
+        self.running = number, tuple(to if one == key else one for one in legs)
         if key not in self.rivals:
             return
         if not to or to in self.rivals:
@@ -680,6 +789,8 @@ class Evening:
 
     def rename(self, name: str, new_name: str) -> None:
         """The evening of a player goes on under a new name."""
+        if self.ended:
+            self.ended.rename(name, new_name)
         if key_of(name) == key_of(self.champion):
             self.champion = new_name
         self._call_again(name, new_name)
@@ -690,6 +801,18 @@ class Evening:
         for names in (self.honoured or [], self.roasted):
             found = [new_name if key_of(one) == key_of(name) else one for one in names]
             names[:] = [one for one in found if one]
+        if told := self.cup.get("moments"):
+            moments = [
+                [kind, new_name if key_of(one) == key_of(name) else one, *more]
+                for kind, one, *more in told
+            ]
+            self.cup = {**self.cup, "moments": [one for one in moments if one[1]]}
+        if self.cup:
+            podium = [
+                new_name if key_of(one) == key_of(name) else one
+                for one in self.cup["podium"]
+            ]
+            self.cup = {**self.cup, "podium": podium}
         self.nights = tuple(_renamed(night, name, new_name) for night in self.nights)
         self.recalled = _retold(self.recalled, name, new_name)
 
@@ -760,10 +883,14 @@ class Evening:
         seats: Sequence[Seat],
         game: object,
         at: datetime,
+        lineup: Lineup = ALONE,
     ) -> None:
         """What a visit brought, once it is over, from its facts; `at` is when its newest
         dart landed."""
         self.begin(at)
+        self.lineup = lineup
+        if self.running[0] != lineup.match:
+            self.running = lineup.match, ()
         for fact in facts:
             if bring := _BRINGS.get(fact["type"]):
                 bring(self, fact, seats, game)
@@ -782,6 +909,7 @@ class Evening:
         seat = seats[fact["seat"] - 1]
         if fact["beds"]:
             self._here(seat)
+        self.heaviest = max(self.heaviest, fact["points"])
         self.party.warm(fact.get("heat", 0))
         if (fact["marks"] or 0) >= NINE_MARKS:
             self._moment("nine_marks", seat, fact, value=fact["marks"])
@@ -803,6 +931,8 @@ class Evening:
         if len(fact["winners"]) < len(seats):
             for seat in fact["winners"]:
                 shares[seat - 1].legs += 1
+            number, legs = self.running
+            self.running = number, (*legs, shares[fact["winners"][0] - 1].key)
         winner = seats[fact["seat"] - 1]
         if (fact["checkout"] or 0) >= FINISH:
             self._moment("finish_100", winner, fact, value=fact["checkout"])
@@ -818,6 +948,15 @@ class Evening:
         winners = [everybody[seat - 1] for seat in fact.get("winners", ())]
         for share in winners:
             share.matches += 1
+        number, legs = self.running
+        sides = self.lineup.sides or [(place,) for place in range(1, len(seats) + 1)]
+        match = {
+            "sides": [[everybody[place - 1].key for place in side] for side in sides],
+            "won": winners[0].key if winners else "",
+            "legs": [*legs],
+            "sets": self.lineup.sets,
+        }
+        self.course, self.running = (*self.course, match), (number, ())
         # Whoever has gone home from Killer keeps the seat, but has not lost the match.
         shares = [one for one in everybody if one in winners or not one.gone]
         if len(shares) == 2 and len(winners) == 1:
@@ -841,6 +980,60 @@ class Evening:
         entry = {**what, "key": key, "times": 1, "at": fact["id"]}
         self.tricks = _folded([*self.tricks, entry])
 
+    def crown(
+        self,
+        podium: Sequence[str],
+        final: bool,
+        others: Sequence[Evening],
+        level: str = "",
+    ) -> None:
+        """A tournament on this board and these others has ended with this podium, by its
+        `final`, where that was the last match here. For a report of the evening, everybody
+        keeps the same of it: how the final went, leg by leg, whether the other one of it
+        had lost nothing before, what was great on any of the boards, and how far a report
+        may go for all of them."""
+        evenings = [self, *others]
+        last = self.course[-1] if self.course else None
+        names = [self._names_of(side) for side in last["sides"]] if last else []
+        whole = final and last and sorted(names) == sorted([one] for one in podium[:2])
+        legs = last["legs"] if last and whole and not last["sets"] else []
+        results = [one for evening in evenings for one in evening._results(podium[1:2])]
+        moments: dict[tuple[str, str], list[Any]] = {}
+        for evening in evenings:
+            for entry in evening.moments:
+                name = evening.shares[entry["key"]].name
+                if not name:
+                    continue
+                what = entry["type"], key_of(name)
+                _, _, value, times = moments.get(what, (*what, 0, 0))
+                best = max(value, entry.get("value", 0))
+                # Somebody may have done it on more than one board.
+                moments[what] = [what[0], name, best, times + entry["times"]]
+        cup = {
+            "podium": [*podium],
+            "level": level,
+            "unbeaten": bool(whole) and len(results) > 1 and results.count(False) == 1,
+            "final": [last["won"] == leg for leg in legs] if last and whole else None,
+            "moments": [*moments.values()],
+            "children": any(evening.children for evening in evenings),
+        }
+        for evening in evenings:
+            evening.cup = cup
+
+    def _names_of(self, keys: Iterable[str]) -> list[str]:
+        return [self.shares[key].name for key in keys if key in self.shares]
+
+    def _results(self, names: Iterable[str]) -> list[bool]:
+        """For each match of whoever has one of these names, whether they lost none: the
+        other one has won, or nobody."""
+        share = next(filter(None, map(self._find, names)), None)
+        return [
+            not match["won"]
+            or any({share.key, match["won"]} <= {*side} for side in match["sides"])
+            for match in self.course
+            if share and any(share.key in side for side in match["sides"])
+        ]
+
     # -- what it looks like ----------------------------------------------------------
 
     def with_visit(
@@ -849,6 +1042,7 @@ class Evening:
         seats: Sequence[Seat],
         game: object,
         at: datetime,
+        lineup: Lineup = ALONE,
     ) -> Evening:
         """The evening with what the visit on the board has brought so far: another one
         where it is the first visit after so many quiet hours."""
@@ -858,7 +1052,7 @@ class Evening:
         shown.shares = {key: replace(share) for key, share in self.shares.items()}
         shown.guests, shown.duels = dict(self.guests), dict(self.duels)
         shown.party = replace(self.party)
-        shown.book(facts, seats, game, at)
+        shown.book(facts, seats, game, at, lineup)
         return shown
 
     @property
@@ -944,6 +1138,12 @@ class Evening:
             "waited": self.waited,
             "hears": [self.hears, self.in_a_row],
             "rivals": [self.rivals, self.won_by, self.streak],
+            "course": list(self.course),
+            "running": [self.running[0], [*self.running[1]]],
+            "cup": self.cup,
+            "children": self.children,
+            "heaviest": self.heaviest,
+            "ended": self.ended.stored() if self.ended else None,
             "duels": dict(self.duels),
             "champion": self.champion,
             "stopped_by": self.stopped_by,
@@ -1024,6 +1224,22 @@ class Evening:
             for pair, times in (duels if isinstance(duels, dict) else {}).items()
             if type(times) is int and set(pair.split(">")) <= self.shares.keys()
         }
+        course, running = data.get("course"), data.get("running")
+        self.course = tuple(
+            match
+            for one in (course if isinstance(course, list) else [])
+            if (match := _match_of(one))
+        )
+        if isinstance(running, list) and len(running) == 2:
+            self.running = _count(running[0]), tuple(_names(running[1]))
+        self.cup = _cup(data.get("cup"))
+        self.children = data.get("children") is True
+        # Nobody has counted it before version 2.32, and nobody throws more than this.
+        before = MAXIMUM if self.began else 0
+        self.heaviest = _count(data.get("heaviest", before))
+        if isinstance(ended := data.get("ended"), dict):
+            self.ended = Evening()
+            self.ended.restore({**ended, "ended": None})
         self.champion = str(data.get("champion") or "")
         stopped_by = str(data.get("stopped_by") or "")
         self.stopped_by = stopped_by if stopped_by in self.shares else ""

@@ -348,8 +348,7 @@ def test_whoever_stays_walks_on_after_somebody_left(gone):
 
 
 def test_whoever_threw_earlier_tonight_is_no_newcomer():
-    """In a round of five, for example, nobody walks on, and only a leg that is over makes
-    somebody known."""
+    """Not even one who was deleted since then, or whose game knows no statistics."""
     party = Party()
     assert "new" in asked(party, 1)
     party.throw(LOW, LOW, FORTY)
@@ -361,7 +360,7 @@ def test_whoever_threw_earlier_tonight_is_no_newcomer():
         share.moments.clear()
     game.new_match()
     assert "new" not in asked(party, 1)
-    # Another evening begins, and nobody remembers it.
+    # Another evening begins, and nobody remembers who was deleted.
     party.now += timedelta(hours=9)
     assert "new" in asked(party, 1)
 

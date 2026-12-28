@@ -19,6 +19,7 @@ from collections import deque
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any, Protocol
 
 from .bot import BOT_DARTS, MIN_LEVEL, Bot
@@ -26,8 +27,8 @@ from .bull_log import BullOffLog
 from .ceremony import Tour
 from .coach import WEAK_SPOT, WEAKEST
 from .errors import ActionRefused
-from .evening import Seat, key_of
-from .guard import only_talks
+from .evening import Evening, Seat, key_of
+from .guard import nothing, only_talks
 from .house_rules import Rule
 from .household import Household
 from .lifecycle import GameLifecycle
@@ -44,9 +45,11 @@ from .rating import fair_starts, team_averages
 from .records import LEG_RECORDS, PersonalRecords, points_counted
 from .sayings import Settings
 from .scoring import BULL_25_50
+from .sports import Night, night_of, since
 from .tournament import (
     FINISHED,
     MAX_BOARDS,
+    ROUND_ROBIN,
     TournamentCheckpoint,
     TournamentDirector,
     points_of,
@@ -711,7 +714,7 @@ class BoardGames:
         director, _ = self._seat()
         if not director.running:
             self.practice.facts.end_evening(now)
-        self.practice.new_evening()
+        self.practice.new_evening(now)
 
     def forget_evenings(self, now: datetime) -> None:
         """The caller forgets the evenings before; the calendar and the statistics stay."""
@@ -757,7 +760,49 @@ class BoardGames:
             "weak_spot": self._weak_spot(),
             "household": self.household.snapshot(),
             "house_rules": self.house_rules.snapshot(),
+            "broadcast": self._broadcast(),
         }
+
+    @only_talks(nothing)
+    def night(self) -> tuple[Evening, Night] | None:
+        """The evening that there can be a report of, see sports.py, with what there is to
+        tell: that of this board, or the one that somebody has ended, until another one
+        begins. The darts on the board count as well: many a winner leaves them there, and
+        the first one of another evening takes the report away before its visit is over."""
+        evening, landed = self.practice.evening, self.practice.landed()
+        if landed:
+            evening = self.practice.facts.evening()
+        if evening.began is None and evening.ended:
+            evening = evening.ended
+        if landed:
+            evening = evening.until(landed)
+        is_new = partial(self._is_new, evening.began)
+        night = night_of(evening, self.sayings, is_new)
+        return (evening, night) if night else None
+
+    def _is_new(self, began: datetime | None, name: str, matches: int) -> bool:
+        """Whether somebody has played no more matches than those of the evening that began
+        then, and none at another board of the house. Nor is anybody new who only threw here
+        before that: the host doesn't greet them as such either."""
+        key, others = key_of(name), self.practice.sayings.past.elsewhere()
+        profile = self.practice.profiles.players.get(key)
+        if profile is None or not 0 < profile.matches_played <= matches:
+            return False
+        first = parse_moment(profile.since)
+        if began and first and first < began:
+            return False
+        there = [board.profiles().players.get(key) for board in others]
+        return not any(one and one.last_played for one in there)
+
+    @only_talks(nothing)
+    def _broadcast(self) -> dict[str, Any] | None:
+        """From when on a page offers the report of the evening, and of how many matches: with
+        another one, there is another report."""
+        found = self.night()
+        begins = since(found[0]) if found else None
+        if found is None or begins is None:
+            return None
+        return {"from": stamp(begins), "matches": found[0].matches}
 
     def _plan_result(self) -> dict[str, Any] | None:
         """What the last training plan brought, with the days in a row on which its
@@ -1026,6 +1071,7 @@ class BoardGames:
             [other.practice for other in self._boards if other is not games],
             self.tournament.withdrawn(tournament),
             now,
+            final=now is None and tournament.format != ROUND_ROBIN,
         )
 
     def _ends_at(self) -> BoardGames:
@@ -1310,6 +1356,7 @@ class BoardGames:
             self._reports.forget(name)
             self.sayings.spare(name, False)
             self.sayings.memory.spare(name, False)
+            self.sayings.unreport(name, False)
         return deleted
 
     def rename_player(self, name: str, new_name: str, now: datetime) -> dict[str, Any]:

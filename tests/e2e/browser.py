@@ -4038,6 +4038,16 @@ def screen_views(screens: list[Screen]) -> None:
             )
 
     show(pages, f"{HA}/homedarts-auto/live")
+    # More players than the players card compares side by side have thrown, some of them with a
+    # long name, whichever steps have run before this one. The new game screen repeats the last.
+    for names in (LONG_NAMES, ["Alex", "Sam"]):
+        first.evaluate(CALL_ACTION, ["start_game", {"game": "501", "players": names}])
+        for _ in names:
+            thrown(pages, [T20])
+            pulled(pages)
+    first.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
     views = [f"homedarts-auto/{view}" for view in AUTO_VIEWS]
     views += [f"homedarts-demo/{view}" for view in first.evaluate(DEMO_VIEWS)]
     for view in views:
@@ -4893,6 +4903,88 @@ def end_of_a_match(browser: Browser) -> None:
     errors = page_errors(page, problems)
     check(not errors, f"Console problems: {errors}")
     page.close()
+
+
+# What of the page of the sports report nobody could read or tap, once scrolled to.
+REPORT_UNREACHED = """
+(host) => {
+  const root = host.shadowRoot;
+  const found = [];
+  const page = root.querySelector('.page');
+  if (page.scrollWidth > page.clientWidth + 1) found.push('sideways');
+  for (const el of root.querySelectorAll('.bar h2, .bar button, .page button, .paper > *')) {
+    if (!el.getClientRects().length) continue;
+    el.scrollIntoView({ block: 'center' });
+    const box = el.getBoundingClientRect();
+    const hit = root.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    const inside = box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+    if (!inside || !hit || !(el.contains(hit) || hit.contains(el))) found.push(el.textContent);
+    if (el.matches('button') && Math.min(box.width, box.height) < 44) found.push(`${el.textContent} is small`);
+  }
+  return found;
+}
+"""
+
+
+def sports_report(browser: Browser) -> None:
+    """After the good night, the scoreboard and the players card open the report of the evening:
+    it tells who has won, on every screen, the device reads it aloud, and the next dart takes it
+    away."""
+    page, problems = open_view(
+        browser,
+        "scoreboard",
+        SCOREBOARD_CARDS,
+        ".caller-toggle",
+        script=STAND_IN_VOICE,
+    )
+    page.evaluate(CALL_ACTION, ["new_evening", {}])
+    page.evaluate(SET_SAYINGS, {"often": "off"})
+    names = {"game": "101", "players": ["Alex", "Sam"], "legs": 1}
+    page.evaluate(CALL_ACTION, ["start_game", names])
+    expect_state([page], {"practice_game": "101"})
+    for beds in (("T19", "S8", "S4"), ("S5", "S1", "S1"), ("D16",)):
+        for count in range(1, len(beds) + 1):
+            thrown([page], [aimed(bed) for bed in beds[:count]])
+        pulled([page])
+    button = page.locator("homedarts-scoreboard-card [data-broadcast]")
+    check(not button.is_visible(), "There is a report before the good night")
+    page.evaluate(CALL_ACTION, ["new_evening", {}])
+    button.click(timeout=15000)
+    host = page.locator("homedarts-scoreboard-card .broadcast-host")
+    headline = host.locator(".paper h3").first
+    expect(headline).to_be_visible(timeout=15000)
+    told = host.locator(".paper").first.inner_text()
+    check("Alex" in told and "{" not in told, f"The report says {told!r}")
+    for width, height in DRESSING:
+        page.set_viewport_size({"width": width, "height": height})
+        page.evaluate(FRAMES)
+        missed = host.evaluate(REPORT_UNREACHED)
+        check(not missed, f"The report at {width}x{height}, out of reach: {missed}")
+    page.set_viewport_size({"width": 1280, "height": 820})
+    host.locator("[data-part=listen]").first.click()
+    page.wait_for_function(
+        "(words) => __spoken.some(({ text }) => text.includes(words))",
+        arg=headline.inner_text(),
+        timeout=15000,
+    )
+    # The page of the players card is the same one.
+    players, more = open_view(
+        browser, "players", PLAYERS_CARDS, "[data-broadcast]", locale="de-DE"
+    )
+    players.locator("homedarts-players-card [data-broadcast]").first.click()
+    other = players.locator("homedarts-players-card .broadcast-host .paper h3").first
+    expect(other).to_be_visible(timeout=15000)
+    thrown([page, players], [aimed("S20")])
+    expect(host).to_have_count(0, timeout=15000)
+    expect(other).to_have_count(0, timeout=15000)
+    pulled([page, players])
+    page.evaluate(
+        CALL_SERVICE, ["select", "select_option", "practice_game", {"option": "off"}]
+    )
+    for view, noticed in ((page, problems), (players, more)):
+        errors = page_errors(view, noticed)
+        check(not errors, f"Console problems: {errors}")
+        view.close()
 
 
 # Notes which sounds a page asks for, and which it plays, by their seconds.
@@ -7762,6 +7854,7 @@ def steps(browser: Browser, playwright: Playwright) -> list[Step]:
         Step("scoreboard caller", 1, lambda: caller(browser)),
         Step("sayings of the caller", 1, lambda: sayings(browser)),
         Step("the end of a match", 1, lambda: end_of_a_match(browser)),
+        Step("the sports report", 1, lambda: sports_report(browser)),
         Step("the caller on a speaker", 2, lambda: speakers(browser)),
         Step("big moments", 1, lambda: big_moments(browser)),
         Step("party fun", 1, lambda: party_fun(browser)),

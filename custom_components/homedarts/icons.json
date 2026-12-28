@@ -490,6 +490,9 @@
     "voice_sound": {
       "service": "mdi:account-voice"
     },
+    "play_report": {
+      "service": "mdi:newspaper-variant-outline"
+    },
     "generate_voice_pack": {
       "service": "mdi:waveform"
     },

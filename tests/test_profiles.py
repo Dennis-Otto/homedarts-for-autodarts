@@ -493,6 +493,16 @@ def test_a_merge_adds_two_profiles_up_and_keeps_one_person():
     assert sam.fewest_darts == {"501": 15, "301": 9}
     assert sam.doubles == {"D20": [6, 3], "D16": [1, 0]}
     assert sam.last_played == "2026-10-02T20:00:00+00:00"
+    # A profile of before this was kept is as old as its last dart, also with another one.
+    assert sam.since == sam.first_played == "2026-10-01T20:00:00+00:00"
+    old = Profiles()
+    old.players["eva"] = Profile(name="Eva", last_played="2026-01-02T20:00:00+00:00")
+    old.visit("Eva", 60, NOW)
+    eva = old.players["eva"]
+    assert (eva.since, eva.last_played) == (
+        "2026-01-02T20:00:00+00:00",
+        NOW.isoformat(),
+    )
     # The target has no person, so it takes the other one's.
     assert sam.person == "person.sam"
     # The wins against the same player add up, those against each other go.

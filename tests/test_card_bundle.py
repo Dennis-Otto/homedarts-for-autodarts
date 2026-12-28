@@ -11,6 +11,7 @@ from pathlib import Path, PurePosixPath
 import pytest
 
 from custom_components.homedarts.card_bundle import (
+    BROADCAST,
     ENTRY,
     PICTURES,
     SHOW,
@@ -34,6 +35,7 @@ FOLDERS = {
     SKINS: "skins/",
     TRICKS: "tricks/",
     SOUND_PAGE: "sound/",
+    BROADCAST: "broadcast/",
     PICTURES: "pictures/",
 }
 
@@ -151,6 +153,7 @@ def test_no_name_stands_for_two_things_in_a_module(entry):
         (TRICKS, {"tricks"}),
         (PICTURES, {"pictureOf"}),
         (SOUND_PAGE, {"sounds"}),
+        (BROADCAST, {"broadcasts"}),
         (SKINS, {"looks"}),
     ],
 )
@@ -236,28 +239,30 @@ def test_the_skins_run_as_one_module(tmp_path):
 
 
 @pytest.mark.skipif(NODE is None, reason="the cards run in Node")
-def test_the_page_of_sound_and_show_runs_as_one_module(tmp_path):
+@pytest.mark.parametrize(
+    ("entry", "made", "word", "told"),
+    [
+        (SOUND_PAGE, "sounds", "sound_calm", "Ruhig"),
+        (BROADCAST, "broadcasts", "broadcast_close", "Schließen"),
+    ],
+)
+def test_a_page_behind_a_button_runs_as_one_module(tmp_path, entry, made, word, told):
     """The button would say that something didn't work for a slip in it."""
-    (tmp_path / "sound.mjs").write_text(JOINED[SOUND_PAGE], "utf-8")
+    (tmp_path / "page.mjs").write_text(JOINED[entry], "utf-8")
     script = (
         "globalThis.HTMLElement = class {};\n"
-        "const { sounds } = await import(process.argv[1]);\n"
-        "const { words, open } = sounds({});\n"
-        "process.stdout.write([words.de.sound_calm, typeof open].join());"
+        "const [, page, made, word] = process.argv;\n"
+        "const { words, open } = (await import(page))[made]({});\n"
+        "process.stdout.write([words.de[word], typeof open].join());"
     )
+    page = (tmp_path / "page.mjs").as_uri()
     result = subprocess.run(
-        [
-            NODE or "node",
-            "--input-type=module",
-            "-e",
-            script,
-            (tmp_path / "sound.mjs").as_uri(),
-        ],
+        [NODE or "node", "--input-type=module", "-e", script, page, made, word],
         capture_output=True,
         encoding="utf-8",
     )
     assert (result.stdout, result.stderr, result.returncode) == (
-        "Ruhig,function",
+        f"{told},function",
         "",
         0,
     )

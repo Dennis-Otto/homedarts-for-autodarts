@@ -1247,6 +1247,15 @@
     "own_sound_refused": {
       "message": "Esta grabación no se puede guardar: tiene que ser un archivo WAV de 15 segundos como máximo, para una frase o un nombre que tenga la voz."
     },
+    "report_no_voice": {
+      "message": "Ninguna voz de aquí puede leer esta crónica en voz alta: hace falta una voz grabada que diga frases nuevas en el idioma de la crónica. Indica una en el campo del paquete de voz o elige una para el caller de esta diana."
+    },
+    "report_costs": {
+      "message": "Esta voz puede costar dinero, así que HomeDarts no hace leer ninguna crónica por sí solo. Abre la crónica en el marcador y toca Escuchar: a partir de ahí suena cuantas veces quieras sin coste."
+    },
+    "report_not_kept": {
+      "message": "Home Assistant no puede guardar el sonido de la crónica: su carpeta multimedia no acepta archivos, o alguien acaba de seguir jugando. El registro dice más."
+    },
     "own_name_is_call": {
       "message": "La voz dice el nombre {name} con la frase que se llama igual. Di tú esa frase en su lugar."
     },
@@ -2257,6 +2266,24 @@
         "keys": {
           "name": "Claves",
           "description": "Las claves del sonido; cuenta la primera que tenga el paquete, por ejemplo yr_40 y you_require. Son los nombres de archivo de los paquetes de voz de darts-caller: 0 a 180, busted, gameshot, matchshot, yr_2 a yr_170, s1 a t20, bull, bullseye, outside o el nombre de un jugador."
+        }
+      }
+    },
+    "play_report": {
+      "name": "Reproducir la crónica deportiva",
+      "description": "Reproduce la crónica de la última noche de una diana en sus altavoces, por ejemplo con el primer café. Una crónica que nadie ha escuchado aún la lee una voz que no cuesta nada; la de una voz que puede costar dinero suena en cuanto alguien ha tocado Escuchar. No suena nada si el último dardo fue hace más de un día, si los altavoces están silenciados ni en sus horas de silencio. La respuesta dice si suena.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Diana",
+          "description": "La diana. Solo es necesaria si tienes más de una diana."
+        },
+        "pack": {
+          "name": "Paquete de voz",
+          "description": "La voz grabada que la lee, con el nombre de su carpeta. Vacío para la voz que alguien ha elegido para todas las pantallas de la diana."
+        },
+        "language": {
+          "name": "Idioma",
+          "description": "El idioma de la crónica. Vacío para el de Home Assistant."
         }
       }
     },

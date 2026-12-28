@@ -21,6 +21,10 @@ const padded = (number) => String(number).padStart(2, "0");
 // The year 2000 had a February 29.
 const daysIn = (month) => new Date(Date.UTC(2000, Number(month), 0)).getUTCDate();
 
+// A day of a profile, such as "03-05", as people say it.
+export const birthdayWords = (hass, day) =>
+  new Intl.DateTimeFormat(language(hass), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`2000-${day}T00:00:00Z`));
+
 // The question for the birthday of whoever has this `seat` among the players of a game, after a change of it.
 export const askBirthday = (card, { players, guests = players.map(() => ""), seat }, change = {}) =>
   card._hass.callWS({ type: "homedarts/birthday", device_id: card._deviceId, players: players.map((name) => name || ""), guests, seat, ...change });
@@ -31,7 +35,6 @@ export function birthdayField(card, { told: first, shown, guest, change }) {
   if (typeof first?.today !== "boolean") return null;
   const t = (key) => escapeHtml(fill(translate(card._hass, key), { name: shown }));
   const months = new Intl.DateTimeFormat(language(card._hass), { month: "long", timeZone: "UTC" });
-  const whole = new Intl.DateTimeFormat(language(card._hass), { day: "numeric", month: "long", timeZone: "UTC" });
   const option = (value, words) => `<option value="${padded(value)}">${escapeHtml(words)}</option>`;
   const select = (what, label, options) => `<label class="manage-field">${label}<select data-birthday="${what}"><option value="">–</option>${options.join("")}</select></label>`;
   const days = DAYS.map((day) => option(day, String(day)));
@@ -54,7 +57,7 @@ export function birthdayField(card, { told: first, shown, guest, change }) {
   // A day that a shorter month doesn't have goes from the page and not from the profile, until there is another one.
   const about = () => {
     if (now.birthday && !(day.value && month.value)) {
-      return fill(translate(card._hass, "birthday_kept"), { day: whole.format(new Date(`2000-${now.birthday}T00:00:00Z`)) });
+      return fill(translate(card._hass, "birthday_kept"), { day: birthdayWords(card._hass, now.birthday) });
     }
     if (now.away) return fill(translate(card._hass, "birthday_away"), { name: shown, boards: now.away.join(", ") });
     return fill(translate(card._hass, now.spared ? "birthday_spared" : "birthday_about"), { name: shown });

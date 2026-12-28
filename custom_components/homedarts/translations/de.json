@@ -1247,6 +1247,15 @@
     "own_sound_refused": {
       "message": "Diese Aufnahme lässt sich nicht behalten: Es muss eine WAV-Datei von höchstens 15 Sekunden sein, für eine Ansage oder einen Namen, den die Stimme hat."
     },
+    "report_no_voice": {
+      "message": "Keine Stimme hier kann diesen Bericht vorlesen: Es braucht eine aufgenommene Stimme, die neue Sätze in der Sprache des Berichts sagt. Nenne eine im Feld für das Voice-Pack, oder wähle eine für den Caller dieses Boards."
+    },
+    "report_costs": {
+      "message": "Diese Stimme kann Geld kosten, darum lässt HomeDarts keinen Bericht von allein vorlesen. Öffne den Bericht am Scoreboard und tippe auf Anhören: Danach läuft er so oft ihr wollt, ohne etwas zu kosten."
+    },
+    "report_not_kept": {
+      "message": "Home Assistant kann den Ton des Berichts nicht behalten: Der Medienordner nimmt keine Dateien an, oder jemand hat gerade weitergespielt. Mehr dazu steht im Protokoll."
+    },
     "own_name_is_call": {
       "message": "Den Namen {name} sagt die Stimme mit der Ansage, die genauso heißt. Sprich stattdessen diese Ansage selbst ein."
     },
@@ -2257,6 +2266,24 @@
         "keys": {
           "name": "Schlüssel",
           "description": "Die Schlüssel des Sounds; es zählt der erste, den das Pack hat, zum Beispiel yr_40 und you_require. Es sind die Dateinamen der Voice-Packs von darts-caller: 0 bis 180, busted, gameshot, matchshot, yr_2 bis yr_170, s1 bis t20, bull, bullseye, outside oder der Name eines Spielers."
+        }
+      }
+    },
+    "play_report": {
+      "name": "Sportbericht abspielen",
+      "description": "Spielt den Bericht vom letzten Abend eines Boards auf dessen Lautsprechern, zum Beispiel zum ersten Kaffee. Einen Bericht, den noch niemand gehört hat, liest eine Stimme vor, die nichts kostet; einer mit einer Stimme, die Geld kosten kann, läuft, sobald jemand auf Anhören getippt hat. Nichts läuft, wenn der letzte Dart länger als einen Tag her ist, solange die Lautsprecher stumm sind und in ihren Ruhezeiten. Die Antwort sagt, ob er läuft.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Board",
+          "description": "Das Board. Nur bei mehreren Boards nötig."
+        },
+        "pack": {
+          "name": "Voice-Pack",
+          "description": "Die aufgenommene Stimme, die ihn vorliest, mit dem Namen ihres Ordners. Leer für die Stimme, die jemand für alle Bildschirme des Boards gewählt hat."
+        },
+        "language": {
+          "name": "Sprache",
+          "description": "Die Sprache des Berichts. Leer für die von Home Assistant."
         }
       }
     },

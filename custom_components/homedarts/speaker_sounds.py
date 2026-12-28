@@ -154,7 +154,9 @@ class Sounds:
         path, version = found
 
         async def make() -> Samples:
-            return await self._shaped(await self._read(f"file:{path}"), even)
+            return await self._shaped(
+                await async_samples(self.hass, f"file:{path}"), even
+            )
 
         return await self._once(f"{even} {path} {version}", make)
 
@@ -165,7 +167,7 @@ class Sounds:
         )
 
         async def make() -> Samples:
-            return await self._read(_PIPE, data)
+            return await async_samples(self.hass, _PIPE, data)
 
         await self._once(f"brought {name}", make)
         return name
@@ -197,7 +199,9 @@ class Sounds:
                 _, audio = await async_say(
                     self.hass, purse, voice, Recipe(), Way(), words, Why.LIVE
                 )
-                samples = await self._shaped(await self._read(_PIPE, audio), True)
+                samples = await self._shaped(
+                    await async_samples(self.hass, _PIPE, audio), True
+                )
             except PausedError as err:
                 self._pauses(engine_id, err)
                 raise
@@ -276,18 +280,24 @@ class Sounds:
             lambda: shaped(samples, even=even)
         )
 
-    async def _read(self, source: str, data: bytes | None = None) -> Samples:
-        """The samples of a file, or of the bytes of one."""
-        samples = await async_ffmpeg(
-            self.hass,
-            *("-protocol_whitelist", "file,pipe,cache"),
-            *("-format_whitelist", _FORMATS, "-i", source, "-vn"),
-            *("-t", str(LONGEST // 1000), "-f", "s16le", "-ac", "1"),
-            *("-ar", str(RATE), "pipe:1"),
-            data=data,
-            patience=_PATIENCE,
-        )
-        return array("h", samples)
+
+async def async_samples(
+    hass: HomeAssistant,
+    source: str,
+    data: bytes | None = None,
+    seconds: int = LONGEST // 1000,
+) -> Samples:
+    """The samples of a file, or of the bytes of one, no more than so many `seconds` of it."""
+    samples = await async_ffmpeg(
+        hass,
+        *("-protocol_whitelist", "file,pipe,cache"),
+        *("-format_whitelist", _FORMATS, "-i", source, "-vn"),
+        *("-t", str(seconds), "-f", "s16le", "-ac", "1"),
+        *("-ar", str(RATE), "pipe:1"),
+        data=data,
+        patience=_PATIENCE,
+    )
+    return array("h", samples)
 
 
 def _found(source: str, folder: Path | None, address: str) -> tuple[Path, str] | None:

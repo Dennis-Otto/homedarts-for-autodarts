@@ -267,19 +267,65 @@ def test_two_who_only_lost_together_are_no_strangers_once_nobody_remembers_it():
     assert party.lines()["never"] == (1, 2)
 
 
-def test_somebody_who_went_home_early_is_not_new():
-    """Kim threw and left before a leg was over, which no statistics know. Later in the
-    evening, nobody says that Kim has never played here."""
+@pytest.mark.parametrize("kind", ["golf", "cricket", 101])
+def test_somebody_who_went_home_early_is_not_new(kind):
+    """Kim threw and left before a leg was over, which no statistics know. Nobody says ever
+    again that Kim has never played here, neither later in the evening nor in another one."""
     party = Party(3)
-    party.game.names[2] = "Lea"
+    game = party.game
+    game.names[2] = "Lea"
     party.match(1)
-    party.game.names[2] = "Kim"
+    game.names[2] = "Kim"
     assert party.lines()["new"] == (3, None)
-    party.throw(LOW, LOW, FORTY)
-    # In Golf, for example, only a leg that is over makes a player known.
-    party.game.profiles.delete("Kim")
+    game.play(kind)
+    party.throw(LOW, LOW)
+    assert game.profiles.unknown("Kim")
+    party.throw(LOW)
+    game.new_match()
     assert "new" not in party.lines()
-    # Another evening begins, and nobody remembers it.
+    party.now += timedelta(hours=9)
+    assert "new" not in party.lines()
+    kim = game.profiles.players["kim"]
+    assert (kim.legs_played, kim.matches_played) == (0, 0)
+
+
+@pytest.mark.parametrize("birthday", ["", "02-29"])
+def test_an_undo_takes_back_that_somebody_has_thrown(birthday):
+    made = games("Alex", "Sam")
+    made.practice.profiles.born("Alex", birthday)
+    before = made.practice.profiles.stored()
+    made.start_game("golf", names=["Alex", "Sam"])
+    play_board(made)
+    play_board(made, S20)
+    play_board(made)
+    assert made.practice.profiles.players["alex"].since
+    made.undo_visit(NOW)
+    assert made.practice.profiles.stored() == before
+
+
+def test_nobody_is_new_twice_in_an_evening():
+    """In a round of five, nobody walks on. Whoever was welcomed as new and leaves before
+    the own first dart has been here all the same."""
+    party = Party(3)
+    game = party.game
+    game.names[2] = "Lea"
+    party.match(1)
+    game.names[2] = "Kim"
+    party.lines()
+    told = next(
+        fact
+        for seed in range(150)
+        if (fact := party.open(float(seed))) and "new" in when(fact)
+    )
+    assert game.evening.known(Seat(2, "Kim")) is None
+    # One who has left by then, and a line that an update took away.
+    game.sayings.heard({**told, "seat": 4}, game.seats_taken)
+    game.sayings.heard({**told, "say": {"de": "gone"}}, game.seats_taken)
+    assert game.evening.known(Seat(2, "Kim")) is None
+    game.sayings.heard(told, game.seats_taken)
+    assert game.evening.known(Seat(2, "Kim"))
+    assert "new" not in party.lines()
+    # Nobody has seen a dart of Kim, which is new in another evening.
     party.now += timedelta(hours=9)
     assert party.lines()["new"] == (3, None)
 

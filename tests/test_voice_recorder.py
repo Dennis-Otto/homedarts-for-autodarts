@@ -5,6 +5,7 @@ import asyncio
 import base64
 import json
 from collections import Counter, defaultdict
+from dataclasses import asdict
 from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -49,6 +50,7 @@ from custom_components.homedarts.sayings import (
     UNFILTERED,
     recordings,
 )
+from custom_components.homedarts.shared_voices import CHECKED
 
 from .local_helpers import setup_local, until
 from .test_voices import (
@@ -69,6 +71,8 @@ from .test_voices import (
 TIMES = {f"when_{key}" for key in WORDS["en"]}
 CALLS_TOLD = SOUNDS + len(recordings("en", NICE)) + len(TIMES)
 CLOUD = "tts.cloud"
+# The finished voices that administrators see beside their own.
+OFFERED = [asdict(one) for one in CHECKED]
 MOODY = "en_GB-semaine-medium"
 # Its moods that sound different: it has four speakers.
 FOUR = ["calm", "happy", "annoyed", "tipsy"]
@@ -384,7 +388,7 @@ async def test_a_tap_records_a_pack_with_the_names_of_the_players(
             | complete,
         ],
         "deleted": [],
-        "checked": [],
+        "checked": OFFERED,
     }
 
 
@@ -617,7 +621,7 @@ async def test_without_a_media_folder_there_is_nothing_to_record_into(
     client = await hass_ws_client(hass)
     answer = await ask(client, "record_voice", language="en", voice=VOICE)
     assert answer["error"]["message"].startswith("Home Assistant has no media folder")
-    nothing = {"packs": [], "deleted": [], "checked": []}
+    nothing = {"packs": [], "deleted": [], "checked": OFFERED}
     assert (await ask(client, "voice_packs"))["result"] == nothing
     assert await voices.async_mark(hass, PACK) is None
     await voice_recorder.async_keep_packs(hass)

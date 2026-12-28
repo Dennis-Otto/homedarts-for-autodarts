@@ -17,27 +17,44 @@ const chord = (tones) => (time) => tones.reduce((sum, tone) => sum + Math.tanh(3
 const kick = (time) => Math.sin(2 * Math.PI * (45 * time - 5 * Math.exp(-30 * time))) * Math.exp(-9 * time);
 const hat = (time) => (Math.random() * 2 - 1) * Math.exp(-70 * time);
 const clap = (time) => (Math.random() * 2 - 1) * Math.exp(-18 * time);
+const bell = (tone) => (time) => (Math.sin(2 * Math.PI * tone * time) + 0.4 * Math.sin(8 * Math.PI * tone * time) * Math.exp(-9 * time)) * Math.exp(-5 * time);
 
-// Four bars with as much of the band as `level` says, as the bytes of a WAV.
-function band(level) {
-  const wave = new Float32Array(Math.round(BARS * 4 * BEAT * RATE));
+// So many beats of silence, with what somebody plays into them, as the bytes of a WAV.
+function record(beats, play) {
+  const wave = new Float32Array(Math.round(beats * BEAT * RATE));
   // What rings behind the end is at the beginning again, so that the bars go round without a gap.
-  const add = (beat, seconds, loud, instrument) => {
+  play((beat, seconds, loud, instrument) => {
     const from = Math.round(beat * BEAT * RATE);
     for (let at = 0; at < seconds * RATE; at += 1) wave[(from + at) % wave.length] += loud * instrument(at / RATE);
-  };
-  for (let bar = 0; bar < BARS; bar += 1) {
-    const first = 4 * bar;
-    BASS[bar].forEach((note, half) => note && add(first + half / 2, 0.45, 0.15, bass(pitch(note))));
-    for (const beat of [1.5, 3]) add(first + beat, 0.6, 0.05 + 0.02 * level, chord(CHORDS[bar].map(pitch)));
-    for (let beat = 0; beat < 4; beat += 1) {
-      if (level >= 2) add(first + beat + 0.5, 0.1, 0.2, hat);
-      if (level >= 2 && beat % 2) add(first + beat, 0.25, 0.22, clap);
-      if (level >= 3) add(first + beat, 0.4, 0.4, kick);
-    }
-  }
+  });
   return wav(wave);
 }
+
+// Four bars with as much of the band as `level` says.
+const band = (level) =>
+  record(4 * BARS, (add) => {
+    for (let bar = 0; bar < BARS; bar += 1) {
+      const first = 4 * bar;
+      BASS[bar].forEach((note, half) => note && add(first + half / 2, 0.45, 0.15, bass(pitch(note))));
+      for (const beat of [1.5, 3]) add(first + beat, 0.6, 0.05 + 0.02 * level, chord(CHORDS[bar].map(pitch)));
+      for (let beat = 0; beat < 4; beat += 1) {
+        if (level >= 2) add(first + beat + 0.5, 0.1, 0.2, hat);
+        if (level >= 2 && beat % 2) add(first + beat, 0.25, 0.22, clap);
+        if (level >= 3) add(first + beat, 0.4, 0.4, kick);
+      }
+    }
+  });
+
+// How the band answers the darts: a bell with the tones of the chord that plays, and eight strokes a beat for the roll. The
+// bell is an A, two octaves above the first tone of the first chord.
+const answers = {
+  note: () => record(2, (add) => add(0, 1, 0.2, bell(pitch(49)))),
+  tones: CHORDS.map((tones) => tones.map((step) => step - CHORDS[0][0])),
+  roll: () =>
+    record(4, (add) => {
+      for (let stroke = 0; stroke < 32; stroke += 1) add(stroke / 8, 0.2, stroke % 8 ? 0.12 : 0.2, clap);
+    }),
+};
 
 function wav(wave) {
   const bytes = new DataView(new ArrayBuffer(44 + 2 * wave.length));
@@ -75,5 +92,5 @@ function wav(wave) {
   },
   // The bass and a few chords play at the beginning of a leg, then the hi-hat and the claps come in, and at its end the
   // kick drum.
-  music: { pieces: [{ bpm: BPM, parts: { calm: () => band(1), grow: () => band(2), full: () => band(3) } }] },
+  music: { pieces: [{ bpm: BPM, parts: { calm: () => band(1), grow: () => band(2), full: () => band(3) }, answers }] },
 });

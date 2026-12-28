@@ -118,9 +118,11 @@ WARNING_RECORD = re.compile(
 )
 # Every file of the cards: the small module and those that the card module is made of.
 FRONTEND = MANIFEST.parent / "frontend"
-# The folders of it that are modules of their own beside that of the cards, and the file of the
-# pictures of the games.
-PARTS = ("skins", "show", "tricks", "pictures", "sound")
+# The modules beside that of the cards, such as "skins", each a file with a folder of its name or
+# alone. They come from the files, so that a new one is looked at as well.
+PARTS = {
+    path.stem.removeprefix("homedarts-") for path in FRONTEND.glob("homedarts-*.js")
+} - {"card", "strategy"}
 
 # Unique ID suffix -> platform of the entities a three-camera board must create.
 ENTITIES = {
@@ -1709,11 +1711,11 @@ class Scenario:
         """The small module with the stand-ins of the cards and the strategy is served
         and loaded without a resource, from the folder of one version with the card
         module. That one holds every other file of the cards, with the texts of every
-        language, and is compressed but on no page yet. Five modules beside it hold what
+        language, and is compressed but on no page yet. The modules beside it hold what
         draws the skins, what plays at the big moments, the pictures of party fun and those
-        of the games, and the page "Sound & show", and the sounds of the crowd are files of
-        their own. The small module is a dashboard resource too, which Home Assistant Cast
-        loads from its own origin."""
+        of the games, the page "Sound & show" and that of the sports report, and the sounds
+        of the crowd are files of their own. The small module is a dashboard resource too,
+        which Home Assistant Cast loads from its own origin."""
         version = json.loads(await asyncio.to_thread(MANIFEST.read_text))["version"]
         files = {
             path.relative_to(FRONTEND).as_posix(): path.read_bytes()

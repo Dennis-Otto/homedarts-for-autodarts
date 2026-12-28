@@ -205,6 +205,21 @@ export interface MusicPiece {
   parts: MusicParts;
   /** Melodies over the band, without the band in them. They come one after the other, with a rest behind each. */
   hooks?: Sound | Sound[];
+  /**
+   * What the band does when a dart lands.
+   * @preview
+   */
+  answers?: MusicAnswers;
+}
+
+/** After a bust, the band stops like a record for two seconds, also with `{}`. */
+export interface MusicAnswers {
+  /** One short note, a little softer than the parts. Each dart that sticks gets three, higher with each dart of the visit. */
+  note?: Sound;
+  /** At least three tones for each bar of `calm`, `grow` and `full`, from low to high, in semitones from `note`. */
+  tones?: number[][];
+  /** Whole bars of drums that go round after two triples, until the third dart, if it can make 140 points or seven marks. */
+  roll?: Sound;
 }
 
 /**

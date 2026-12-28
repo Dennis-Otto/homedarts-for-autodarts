@@ -29,6 +29,7 @@ from custom_components.homedarts.card import (
     async_remove_card_resources,
 )
 from custom_components.homedarts.card_bundle import (
+    BROADCAST,
     PICTURES,
     SHOW,
     SKINS,
@@ -222,16 +223,17 @@ FILES = {
     if path.is_file()
 }
 SOUNDS = {name: content for name, content in FILES.items() if name.endswith(".mp3")}
-# What a browser gets of them: seven modules, of which five only where they are needed: with
+# What a browser gets of them: eight modules, of which six only where they are needed: with
 # something to show at the big moments, with the first trick, with the first new game screen,
-# with a look of somebody else or with the page "Sound & show"; and the sounds of the crowd,
-# each when it is heard.
+# with a look of somebody else, with the page "Sound & show" or with the report of the
+# evening; and the sounds of the crowd, each when it is heard.
 SERVED = {
     "homedarts-card.js": bundle(FILES),
     SHOW: bundle(FILES, SHOW),
     TRICKS: bundle(FILES, TRICKS),
     PICTURES: bundle(FILES, PICTURES),
     SOUND_PAGE: bundle(FILES, SOUND_PAGE),
+    BROADCAST: bundle(FILES, BROADCAST),
     SKINS: bundle(FILES, SKINS),
     STRATEGY: bundle(FILES, STRATEGY),
     **SOUNDS,
@@ -301,7 +303,7 @@ async def test_the_sounds_of_the_crowd_and_of_the_show_are_sounds(
     hass, hass_client_no_auth, encoding
 ):
     client, _ = await serve_card(hass, hass_client_no_auth)
-    assert len(SOUNDS) == 18
+    assert len(SOUNDS) == 22
     for name, content in SOUNDS.items():
         response = await client.get(
             address(name), headers={"Accept-Encoding": encoding}

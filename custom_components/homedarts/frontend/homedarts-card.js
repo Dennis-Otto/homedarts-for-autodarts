@@ -109,6 +109,7 @@ export * from "./looks.js";
 export * from "./dresser.js";
 export * from "./moods.js";
 export * from "./sound-button.js";
+export * from "./broadcast-button.js";
 export * from "./chosen-note.js";
 export * from "./new-version.js";
 export * from "./hand.js";

@@ -118,6 +118,7 @@
       'practice': dict({
         'average': None,
         'bot': None,
+        'broadcast': None,
         'bull_mode': '25_50',
         'bull_off': None,
         'bust': False,
@@ -563,6 +564,7 @@
       }),
       'practice': dict({
         'bot': None,
+        'broadcast': None,
         'bull_mode': '25_50',
         'bull_off': None,
         'darts_worn': list([

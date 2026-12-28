@@ -76,3 +76,4 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [1157](1157-the-host-remembers-what-is-proven.md) | The host remembers what is proven | accepted |
 | [1176](1176-a-birthday-is-a-day-and-a-month.md) | A birthday is a day and a month | accepted |
 | [1177](1177-an-expert-answers-the-host.md) | An expert answers the host | accepted |
+| [1184](1184-the-evening-as-a-sports-report.md) | The evening as a sports report | accepted |

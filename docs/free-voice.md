@@ -8,6 +8,8 @@ description: "A free voice for your darts caller in Home Assistant, step by step
 
 Does your caller sound like a sat nav? It doesn't have to, and you don't have to pay for it either. Pick one of these two ways. You can change your mind at any time, or keep both voices.
 
+**You want to hear something right now?** [Load a finished voice](#a-finished-voice): tap, listen, load. It costs nothing either, and needs neither of the two ways.
+
 | What matters to you | Piper | A voice of your own |
 | --- | --- | --- |
 | What it sounds like | Friendly, a little like a computer | Like television |
@@ -22,11 +24,30 @@ Whatever is recorded speaks at your home in both cases, without the internet too
 
 **You only want to throw darts?** Take Piper. **You want a show?** Invent a voice of your own. Whether it speaks here with a free account as well, [you know once you have listened for the first time](#does-it-really-work-for-free).
 
-The settings of the caller show both ways as well, as long as you have no better voice:
+The settings of the caller show all of this as well, as long as you have no better voice:
 
-<img src="images/en/free-voice-ways.png" alt="The settings of the caller under Record a better voice, headed How to get a voice that costs nothing: Piper, the voice at home, with the button Get Piper, and below it Your own, freely invented, with the button Show me how" width="480">
+<img src="images/en/free-voice-ways.png" alt="The settings of the caller under Record a better voice, headed How to get a voice that costs nothing: Load a finished voice, with the button See the voices, Piper, the voice at home, with the button Get Piper, and below it Your own, freely invented, with the button Show me how" width="480">
 
-**On this page:** [Piper](#piper-the-voice-at-home) · [A voice of your own](#a-voice-of-your-own-from-elevenlabs) · [Descriptions to copy](#descriptions-to-copy) · [What you get for free](#what-you-get-for-free) · [Does it really work?](#does-it-really-work-for-free)
+**On this page:** [A finished voice](#a-finished-voice) · [Piper](#piper-the-voice-at-home) · [A voice of your own](#a-voice-of-your-own-from-elevenlabs) · [Descriptions to copy](#descriptions-to-copy) · [What you get for free](#what-you-get-for-free) · [Does it really work?](#does-it-really-work-for-free)
+
+## A finished voice
+
+HomeDarts offers six voices that somebody has recorded already. Each says all calls and the sayings of its language, except those for adults:
+
+| Voice | Language | Size |
+| --- | --- | --- |
+| Thorsten | German | 30 MB |
+| Cori | English, British | 31 MB |
+| LJ Speech | English, American | 32 MB |
+| davefx | Spanish | 29 MB |
+| SIWIS | French | 27 MB |
+| Pim | Dutch | 38 MB |
+
+1. In the settings of the caller, under **Voice**, tap **Voices from others**. Only administrators can do that.
+2. Beside the voice that you want, tap **Look at it**, and then **Listen**.
+3. Tap **Load this voice**, and save.
+
+It then speaks at your home, without the internet too. It doesn't know the names of your players yet: it says them once Piper runs at your home as well, with a tap on **Add the names of your players**. A computer speaks in all six. [The page of the voices](https://github.com/Dennis-Otto/homedarts-voices) says whose recordings each comes from, and what else you may do with it.
 
 ## Piper, the voice at home
 

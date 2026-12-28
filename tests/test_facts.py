@@ -1603,7 +1603,10 @@ def test_the_visit_on_the_board_is_always_complete():
 # anew and look at its difference: MOMENTS=write pytest tests/test_facts.py
 CARD_STATES = Path(__file__).parent / "fixtures" / "moments.json"
 # What the caller and the tiles don't read.
-LEFT_OUT = ("summary", "plan", "plan_of_the_day", "weak_spot", "undo", "remaining")
+LEFT_OUT = (
+    *("summary", "plan", "plan_of_the_day", "weak_spot", "undo", "remaining"),
+    "broadcast",
+)
 
 
 class Screen:

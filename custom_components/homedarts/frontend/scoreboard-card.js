@@ -127,6 +127,7 @@ import { CALLER_CSS, CardCaller } from "./card-caller.js";
 import { momentsOf, ruleOf, showConfig, Showtime } from "./showtime.js";
 import { layered, screenChoices } from "./moods.js";
 import { HOUSE_RULE_CSS, HouseRuleSign } from "./house-rules.js";
+import { BROADCAST_CSS, broadcastButton, broadcastIn, openBroadcast } from "./broadcast-button.js";
 import { SOUND_BUTTON_CSS, openSound, soundButton } from "./sound-button.js";
 import { cardComes, isSeen, keepShown, loadNewCards, scoreboardLeaves, shownBefore } from "./new-version.js";
 
@@ -210,6 +211,8 @@ export const SURFACES = {
 // How long what a training plan brought stays at least, in seconds, before the new game screen
 // opens by itself: there is more to read than after one game.
 const PLAN_STAYS = 60;
+// How long idle mode offers the report of an evening, in milliseconds: nobody needs it on the wall for days.
+const REPORT_STAYS = 12 * 3_600_000;
 // How long after somebody last used the menu a dart leaves it open, in milliseconds: who reads the
 // rules in it isn't disturbed.
 const MENU_STAYS = 30_000;
@@ -271,7 +274,7 @@ const MENU_ROW = `
     .scoreboard > .with-menu .pill { flex-shrink: 1; min-width: 0; line-height: 1.2; }
 `;
 
-const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${HOUSE_RULE_CSS}${GAME_PICTURES_CSS}${SOUND_BUTTON_CSS}
+const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}${OWN_COLOURS_CSS}${CALLER_CSS}${HOUSE_RULE_CSS}${GAME_PICTURES_CSS}${SOUND_BUTTON_CSS}${BROADCAST_CSS}
   /* Big moments: a glow around the scoreboard and confetti from its middle, over everything
      and in nobody's way, gone after two seconds and a half. */
   .celebrate {
@@ -1881,6 +1884,8 @@ export function scoreboardCard(PadCard) {
     // The page "Sound & show" while it is open, and the look that somebody tries from there.
     _sheet = null;
     _tries = null;
+    // The report of the evening while somebody reads it, see broadcast-button.js.
+    _broadcast = null;
 
     setConfig(config) {
       this._dashboard = config;
@@ -1925,15 +1930,16 @@ export function scoreboardCard(PadCard) {
       // The page "Sound & show" lies in the card, which has just been built anew.
       if (this._sheet && this._el !== before) this._sheet.stand();
       else this._sheet?.follow();
+      this._broadcast?.follow();
       if (!this._relaid) return;
       this._relaid = false;
       // Another voice is asked for, and what nobody wants to hear any more ends.
       this._caller.changed();
     }
 
-    // The page "Sound & show" lies over the card: a hand on it presses nothing of the game.
+    // A page that lies over the card: a hand on it presses nothing of the game.
     _held() {
-      return !this._sheet && super._held();
+      return !this._sheet && !this._broadcast && super._held();
     }
 
     // Somebody tries a look for some seconds, with the game that is on or with an example of one;
@@ -2014,6 +2020,7 @@ export function scoreboardCard(PadCard) {
       this._openMenu(false);
       this._caller.leave();
       this._sheet?.end();
+      this._broadcast?.end();
       window.removeEventListener("homedarts-choices", this._choices);
       this._leave();
       this._look?.off();
@@ -2028,6 +2035,7 @@ export function scoreboardCard(PadCard) {
       clearTimeout(this._answerTimer);
       clearTimeout(this._idleTimer);
       clearTimeout(this._seenTimer);
+      clearTimeout(this._reportTimer);
       clearTimeout(this._tournamentTimer);
       clearTimeout(this._waitsTimer);
       clearInterval(this._tournamentTick);
@@ -2317,6 +2325,7 @@ export function scoreboardCard(PadCard) {
               <div class="outcome" hidden>
                 <div class="banner appear" role="status" hidden></div>
                 <div class="again" hidden></div>
+                <div class="report" hidden></div>
               </div>
               <div class="main"></div>
               ${c.show_visit ? `<div class="visit"></div>` : ""}
@@ -2342,6 +2351,7 @@ export function scoreboardCard(PadCard) {
         outcome: root.querySelector(".outcome"),
         banner: root.querySelector(".banner"),
         again: root.querySelector(".again"),
+        report: root.querySelector(".report"),
         main: root.querySelector(".main"),
         visit: root.querySelector(".visit"),
         lobby: root.querySelector(".lobby-toggle"),
@@ -2375,6 +2385,7 @@ export function scoreboardCard(PadCard) {
       this._el.fullscreen.addEventListener("click", () => this._toggleFullscreen());
       this._el.keypadToggle.addEventListener("click", () => this._toggleKeypad());
       this._el.sound?.addEventListener("click", () => openSound(this));
+      this._el.report.addEventListener("click", () => openBroadcast(this));
       this._el.board.addEventListener("click", (event) => this._doubleTap(event));
       if (this._el.menu) this._initMenu();
       this.addEventListener("fullscreenchange", this._fullscreenChanged);
@@ -3573,6 +3584,15 @@ export function scoreboardCard(PadCard) {
       };
     }
 
+    // Whether the evening has a report now, see broadcast-button.js: not over the screen of a new game, and
+    // in idle mode only for the night. It is there from a time on, also where nothing else happens.
+    _reports(surface) {
+      clearTimeout(this._reportTimer);
+      const left = surface === "lobby" ? null : broadcastIn(this);
+      if (left > 0 && this.isConnected) this._reportTimer = setTimeout(() => this._update(), Math.min(left, LONGEST_TIMER));
+      return left !== null && left <= 0 && (surface !== "panel" || left > -REPORT_STAYS);
+    }
+
     // Draws a surface: its title and the line below, the banner with the offer to play once
     // more, and what the middle of the card shows.
     _draw(surface, data, ui) {
@@ -3587,7 +3607,10 @@ export function scoreboardCard(PadCard) {
       const { again } = data;
       el.again.hidden = !again;
       this._setHtml(el.again, again ? rematchHtml(again, ui, Boolean(this._starting)) : "");
-      el.outcome.hidden = !banner && !again;
+      const reports = this._reports(surface);
+      el.report.hidden = !reports;
+      this._setHtml(el.report, reports ? broadcastButton(this) : "");
+      el.outcome.hidden = !banner && !again && !reports;
       el.outcome.classList.toggle("offers", Boolean(again));
       el.banner.hidden = !banner;
       // The result stays on one line: 3 : 1.
@@ -3710,7 +3733,8 @@ export function scoreboardCard(PadCard) {
       // The countdown to the next match changes every second, the rest stays; on the page only,
       // because nothing but leaving it stops the countdown.
       const counting = this.isConnected && surface === "tournament" && data.tournament.status === "waiting";
-      const countdown = el.main.querySelector(".countdown");
+      // A skin draws the next match after this, so the table of the pause is still there when that starts.
+      const countdown = surface === "tournament" && el.main.querySelector(".countdown");
       if (countdown) countdown.textContent = tournamentCountdown(data.tournament, Date.now(), t);
       if (counting !== Boolean(this._tournamentTick)) {
         clearInterval(this._tournamentTick);

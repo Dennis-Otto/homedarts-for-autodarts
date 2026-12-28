@@ -26,13 +26,17 @@ from typing import NamedTuple
 # the voices that we have measured: people understand more of their short calls that way,
 # but for those below. Another voice of the same language may do better as it is.
 _BEHIND = {
+    "de_DE-thorsten-medium": ("Also, {}",),
     "de_DE-thorsten_emotional-medium": ("Also, {}",),
     "es_ES-davefx-medium": ("Siete: {}", "Siete, {}", "Ocho: {}"),
     "nl_NL-pim-medium": ("Zeven: {}", "Zeven; {}"),
 }
 # The calls that people understand less often behind a word than as the voice says them alone,
-# and those before which it never pauses there, so asking for them again is in vain.
+# and those before which it hardly ever pauses there, so asking for them again is in vain.
 _AS_IT_IS = {
+    "de_DE-thorsten-medium": frozenset(
+        {"9!", "10!", "Neun!", "Zehn!", "Eben.", "Nein.", "Billard.", "gewonnen."}
+    ),
     "de_DE-thorsten_emotional-medium": frozenset({"60", "70", "Sechs!"}),
     "es_ES-davefx-medium": frozenset(
         {"9", "10", "10!", "de,", "50", "60", "70", "Seis!", "Nada.", "Gana,"}

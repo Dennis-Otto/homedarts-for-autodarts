@@ -31,6 +31,7 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 from .ago import WORDS
+from .broadcast import broadcasts
 from .calls import speaks
 from .card import CARD_RESOURCES
 from .const import CONF_BOARD_ID, CONTROL_DOMAINS, DOMAIN, LANGUAGES
@@ -1211,6 +1212,8 @@ def ws_sayings(
         # forgets them, see memory.py.
         vol.Optional("tells"): bool,
         vol.Optional("silent"): {vol.All(str, vol.Length(min=1, max=100)): bool},
+        # Who is in no report of an evening, see sports.py.
+        vol.Optional("unreported"): {vol.All(str, vol.Length(min=1, max=100)): bool},
         vol.Optional("forget"): True,
     }
 )
@@ -1254,16 +1257,24 @@ async def ws_set_sayings(
         "banned",
         "tells",
         "silent",
+        "unreported",
         "forget",
     )
     await board.async_set_sayings(**{key: msg[key] for key in named if key in msg})
-    house = {key: msg[key] for key in ("banned", "silent", "forget") if key in msg}
+    everywhere = ("banned", "silent", "unreported", "forget")
+    house = {key: msg[key] for key in everywhere if key in msg}
     for entry in hass.config_entries.async_loaded_entries(DOMAIN):
         other: AutodartsGamesCoordinator | None = entry.runtime_data.local
         if other is not None and other is not board and house:
             await other.async_set_sayings(**house)
     if "forget" in msg:
+        await broadcasts(hass).async_forget()
         await takes(hass).async_forget()
+    gone = [name for name, keeps in msg.get("unreported", {}).items() if keeps]
+    if gone:
+        # The reports first: one that is being made is asked for no more takes then.
+        await broadcasts(hass).async_forget(*gone)
+        await takes(hass).async_unreport(*gone)
     connection.send_result(msg["id"], settings.stored())
 
 

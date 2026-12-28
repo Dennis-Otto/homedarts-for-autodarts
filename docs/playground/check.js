@@ -431,13 +431,15 @@ export const CHECKS = {
     return [...found, all > LARGE_FILE.all ? finding("hint", "moving_heavy", sums) : finding("note", "moving_size", sums)];
   },
 
-  // Every file of its music: whether it plays, fits into its bars and is as loud as the others.
+  // Every file of its music: whether it plays, fits into its bars and is as loud as the others. What answers a dart is short, so
+  // that it plays is all that anybody can say of it.
   async music(stage) {
     const found = [];
     await shown(stage, { name: "501", move: 4, full: true });
     const { music } = stage.registry.known.get(stage.view.skin) ?? {};
-    for (const [place, { bpm, beats, bars, parts, hooks }] of (music?.pieces ?? []).entries()) {
+    for (const [place, { bpm, beats, bars, parts, hooks, answers }] of (music?.pieces ?? []).entries()) {
       const all = [...Object.entries(parts).map(([part, sounds]) => [part, `parts.${part}`, sounds]), ["hooks", "hooks", hooks]];
+      for (const name of ["note", "roll"]) if (answers?.[name]) all.push([name, `answers.${name}`, [answers[name]]]);
       for (const [part, name, sounds] of all) {
         for (const [index, bring] of sounds.entries()) {
           const value = `music.pieces[${place}].${name}${sounds.length > 1 ? `[${index}]` : ""}`;
@@ -446,6 +448,7 @@ export const CHECKS = {
             found.push(finding("warning", "music_broken", { value }));
             continue;
           }
+          if (["note", "roll"].includes(part)) continue;
           const count = Math.round((sound.duration * bpm * 10) / beats / 60) / 10;
           const least = bars ?? BARS.find((most) => most <= count) ?? 1;
           if (STEADY.includes(part) && count < least) found.push(finding("warning", "music_short", { value, count, least }));

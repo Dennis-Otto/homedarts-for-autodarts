@@ -1215,6 +1215,7 @@ def test_the_settings_come_back_and_broken_ones_are_new():
         "cheek": NICE,
         "children": False,
         "spared": [],
+        "unreported": [],
         "banned": [],
         "memory": {"tells": True, "spared": [], "forgotten": None},
     }
@@ -1222,6 +1223,7 @@ def test_the_settings_come_back_and_broken_ones_are_new():
     settings.spare("Sam", True)
     settings.memory.tells, settings.memory.forgotten = False, NOW
     settings.memory.spare("Lea", True)
+    settings.unreport("Kim", True)
     settings.ban("de_low_01", True)
     again = Settings()
     again.restore(settings.stored())

@@ -187,7 +187,7 @@ test("a part of the music that doesn't play, has odd bars, or is far too loud", 
   });
   const bring = (name) => `() => new TextEncoder().encode("${name}.mp3")`;
   const piece = (parts, more = "") => `{ bpm: 120, ${more} parts: { ${Object.entries(parts).map(([part, names]) => `${part}: [${names.map(bring).join(", ")}]`).join(", ")} } }`;
-  const music = `music: { pieces: [${piece({ calm: ["right"], full: ["long", "loud"], win: ["long"] })}, ${piece({ full: ["short", "right"] }, "bars: 8,")}, ${piece({ grow: ["short", "soft", "gone"], dark: ["tiny"] }, `hooks: [${bring("none")}, ${bring("rests")}],`)}] },`;
+  const music = `music: { pieces: [${piece({ calm: ["right"], full: ["long", "loud"], win: ["long"] })}, ${piece({ full: ["short", "right"] }, "bars: 8,")}, ${piece({ grow: ["short", "soft", "gone"], dark: ["tiny"] }, `hooks: [${bring("none")}, ${bring("rests")}], answers: { note: ${bring("tiny")}, tones: [[0, 3, 7]], roll: ${bring("gone")} },`)}] },`;
   const { check } = await showing(skin("() => null", music));
   assert.deepEqual(await check("music"), [
     { level: "hint", code: "music_bars", value: "music.pieces[0].parts.full[0]", count: 6, least: 4 },
@@ -198,6 +198,7 @@ test("a part of the music that doesn't play, has odd bars, or is far too loud", 
     { level: "warning", code: "music_broken", value: "music.pieces[2].parts.grow[2]" },
     { level: "warning", code: "music_short", value: "music.pieces[2].parts.dark", count: 0.5, least: 1 },
     { level: "hint", code: "music_quiet", value: "music.pieces[2].hooks[0]", count: 99 },
+    { level: "warning", code: "music_broken", value: "music.pieces[2].answers.roll" },
   ]);
   // It counts the bars as the card plays them.
   const { barsOf } = await import("../../custom_components/homedarts/frontend/show/score.js");

@@ -751,11 +751,13 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         banned: dict[str, bool] | None = None,
         tells: bool | None = None,
         silent: dict[str, bool] | None = None,
+        unreported: dict[str, bool] | None = None,
         forget: bool = False,
     ) -> None:
         """What the caller has to say besides the numbers, and what not, see
         sayings.Settings; what isn't named stays as it is. Of earlier evenings, he `tells`
-        or not, and nothing about whoever is `silent`; he can `forget` them all."""
+        or not, and nothing about whoever is `silent`; he can `forget` them all. Whoever is
+        `unreported` is in no report of an evening."""
         settings = self.games.sayings
         settings.often = often or settings.often
         settings.cheek = cheek or settings.cheek
@@ -767,6 +769,8 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         settings.memory.tells = settings.memory.tells if tells is None else tells
         for name, keeps in (silent or {}).items():
             settings.memory.spare(name, keeps)
+        for name, keeps in (unreported or {}).items():
+            settings.unreport(name, keeps)
         if forget:
             self.games.forget_evenings(dt_util.now())
             # No undo brings them back.
@@ -987,17 +991,19 @@ class AutodartsGamesCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         **wanted: Any,
     ) -> dict[str, Any]:
         """The birthday of a player of the next game, as somebody has just changed it, which
-        these `others` take over, see birthdays.py. It changes no game, either."""
+        these `others` take over, see birthdays.py. It changes no game, either, and a
+        question alone nothing at all: it can be about a name that somebody still types,
+        which nobody has and which gets no nickname."""
         practice, now = self.games.practice, dt_util.now()
         with practice.nicknames.setting_up([one.name for one in seats], guests):
-            practice.meet_players(seats)
-            practice.birthdays.choose(seat, now, **wanted)
+            if wanted:
+                practice.meet_players(seats)
+                practice.birthdays.choose(seat, now, **wanted)
             for other in others:
                 other.games.practice.birthdays.follow(seat, practice.birthdays)
             told = practice.birthdays.told(seat, now)
         for board in (self, *others) if wanted else ():
             await board._async_dressed()
-        self.store.save_later()
         return told
 
     async def async_set_bot(

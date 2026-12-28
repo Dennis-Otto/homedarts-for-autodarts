@@ -579,7 +579,7 @@ export async function cheer(volume) {
 }
 
 // The integration serves the sounds that ship with it beside the cards.
-function shippedUrl(file, base = import.meta.url) {
+export function shippedUrl(file, base = import.meta.url) {
   const url = new URL(file, base);
   url.search = new URL(base).search;
   return url.href;

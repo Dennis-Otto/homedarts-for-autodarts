@@ -1,5 +1,5 @@
 {
-  "sources": "c0d0fc3ff77bee7000316a705c2b34e641536c308d146ded090416281f7ebe4a",
+  "sources": "ae4ab3f7d47eddad39465378a817c89f355f3d0e1e6836c2a38481cab46de80e",
   "files": {
     "boom": {
       "sha256": "53a36581eb33d88a5451620ee9615bed6cce6e59e8976316c2d17707fbcc8461",
@@ -56,6 +56,22 @@
     "birthday": {
       "sha256": "13baf64086f10b308cde7d9cd234f9d9bd3b545bf10766799d67da8eee41de6b",
       "seconds": 9
+    },
+    "news": {
+      "sha256": "a9588e60e9d220007b2e719efc1f2d31f5407e218082b42d57998d2cf40d675a",
+      "seconds": 22.32
+    },
+    "news-open": {
+      "sha256": "e8aa0a0bafe93dde4b03362452ddb686cd1211437de019c0e453b9fbd40bbf9f",
+      "seconds": 5.22
+    },
+    "news-hits": {
+      "sha256": "0e93faa1e148ef68dcabdc738646cd006e2acd83124ee05d8cb7b0824c17a8f6",
+      "seconds": 12.8
+    },
+    "news-end": {
+      "sha256": "98a6379d5d417f3c8862bf89b4591b64a846426a138100ff0e475b111914e071",
+      "seconds": 5
     }
   }
 }

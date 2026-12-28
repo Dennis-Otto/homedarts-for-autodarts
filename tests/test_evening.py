@@ -605,12 +605,51 @@ def test_a_mistyped_name_is_the_same_person():
     evening = visits(made, "S1")
     assert won(evening) == {"Kim": (0, 0), "Sam": (0, 0)}
     assert moments(evening) == {("visit_180", "Kim"): (1, 180)}
+    # Nothing is left of the wrong name, and the right one has thrown, also with a birthday
+    # that somebody has written down under the wrong one.
+    for birthday in ("", "02-29"):
+        made = game("golf", "Kmi", "Sam")
+        visits(made, "S1")
+        made.profiles.born("Kmi", birthday)
+        assert made.rename(0, "Kim")
+        assert made.profiles.players.keys() == {"kim"}
+        kim = made.profiles.players["kim"]
+        assert kim.last_played and kim.birthday == birthday
+    # The very first dart is still on the board: nobody was here before under that name.
+    made = game("golf", "Kmi", "Sam")
+    made.profiles.born("Kmi", "02-29")
+    made.track([dart("S1")], now=NOW)
+    assert made.rename(0, "Kim")
+    assert made.profiles.players.keys() == {"kim"}
+    assert made.profiles.players["kim"].birthday == "02-29"
     # Whoever has finished a leg before is somebody else, who gave up the seat.
     made = game("101", "Alex", "Sam", legs=3)
     visits(made, WIN_101, "S1")
     assert made.rename(0, "Kim")
     evening = visits(made, "S1")
     assert won(evening) == {"Alex": (0, 1), "Sam": (0, 0), "Kim": (0, 0)}
+
+
+@pytest.mark.parametrize("kind", ["501", "cricket", "golf"])
+@pytest.mark.parametrize("thrown", [["S1", "S1", "S1"], []])
+def test_somebody_else_takes_the_seat_of_whoever_was_here_before(kind, thrown):
+    """Kim threw once some weeks ago and has finished no leg yet, neither then nor tonight.
+    Whoever takes the seat is somebody else, and Kim keeps the birthday."""
+    before = NOW - timedelta(days=40)
+    made = game(kind, "Kim", "Sam", clock=lambda: NOW)
+    made.profiles.born("Kim", "02-29")
+    made.track([dart("S1")], now=before)
+    made.finish_visit(now=before)
+    made.profiles.restore(json.loads(json.dumps(made.profiles.stored())))
+    made.play(made.kind, 2)
+    visits(made, *thrown)
+    if not thrown:
+        # The first dart of the evening is still on the board.
+        made.track([dart("S1")], now=NOW)
+    assert made.names[:2] == ["Kim", "Sam"] and made.rename(0, "Lea")
+    kim = made.profiles.players["kim"]
+    assert (kim.birthday, kim.since) == ("02-29", before.isoformat())
+    assert made.profiles.unknown("Lea")
 
 
 def test_two_names_of_one_player_are_joined():

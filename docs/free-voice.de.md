@@ -8,6 +8,8 @@ description: "Eine kostenlose Stimme für deinen Dart-Caller in Home Assistant, 
 
 Dein Caller klingt wie ein Navi? Das muss nicht sein, und bezahlen musst du dafür auch nichts. Such dir einen der beiden Wege aus. Du kannst später jederzeit wechseln oder beide Stimmen behalten.
 
+**Du willst sofort etwas hören?** [Lade eine fertige Stimme](#eine-fertige-stimme): antippen, anhören, laden. Sie kostet auch nichts und braucht keinen der beiden Wege.
+
 | Was dir wichtig ist | Piper | Deine eigene Stimme |
 | --- | --- | --- |
 | So klingt sie | Freundlich, ein wenig nach Computer | Wie im Fernsehen |
@@ -22,11 +24,30 @@ Was aufgenommen ist, spricht bei beiden bei dir zu Hause, auch ohne Internet.
 
 **Du willst einfach nur Darts werfen?** Nimm Piper. **Du willst eine Show?** Erfinde deine eigene Stimme. Ob sie mit einem kostenlosen Konto auch hier spricht, [weißt du nach dem ersten Anhören](#geht-das-wirklich-kostenlos).
 
-Beide Wege stehen auch in den Einstellungen des Callers, solange du noch keine bessere Stimme hast:
+Das alles steht auch in den Einstellungen des Callers, solange du noch keine bessere Stimme hast:
 
-<img src="images/de/free-voice-ways.png" alt="Die Einstellungen des Callers unter Bessere Stimme aufnehmen, überschrieben mit So bekommst du eine Stimme, die nichts kostet: Piper, die Stimme zu Hause, mit dem Knopf Piper holen, und darunter Deine eigene, frei erfunden, mit dem Knopf Zeig mir, wie" width="480">
+<img src="images/de/free-voice-ways.png" alt="Die Einstellungen des Callers unter Bessere Stimme aufnehmen, überschrieben mit So bekommst du eine Stimme, die nichts kostet: Fertige Stimme laden, mit dem Knopf Stimmen ansehen, Piper, die Stimme zu Hause, mit dem Knopf Piper holen, und darunter Deine eigene, frei erfunden, mit dem Knopf Zeig mir, wie" width="480">
 
-**Auf dieser Seite:** [Piper](#piper-die-stimme-zu-hause) · [Deine eigene Stimme](#deine-eigene-stimme-von-elevenlabs) · [Beschreibungen zum Kopieren](#beschreibungen-zum-kopieren) · [Was du kostenlos bekommst](#was-du-kostenlos-bekommst) · [Geht das wirklich?](#geht-das-wirklich-kostenlos)
+**Auf dieser Seite:** [Eine fertige Stimme](#eine-fertige-stimme) · [Piper](#piper-die-stimme-zu-hause) · [Deine eigene Stimme](#deine-eigene-stimme-von-elevenlabs) · [Beschreibungen zum Kopieren](#beschreibungen-zum-kopieren) · [Was du kostenlos bekommst](#was-du-kostenlos-bekommst) · [Geht das wirklich?](#geht-das-wirklich-kostenlos)
+
+## Eine fertige Stimme
+
+HomeDarts bietet sechs Stimmen an, die schon jemand aufgenommen hat. Jede spricht alle Ansagen und Sprüche ihrer Sprache, außer denen für Erwachsene:
+
+| Stimme | Sprache | Größe |
+| --- | --- | --- |
+| Thorsten | Deutsch | 30 MB |
+| Cori | Englisch, britisch | 31 MB |
+| LJ Speech | Englisch, amerikanisch | 32 MB |
+| davefx | Spanisch | 29 MB |
+| SIWIS | Französisch | 27 MB |
+| Pim | Niederländisch | 38 MB |
+
+1. Tippe in den Einstellungen des Callers unter **Stimme** auf **Stimmen von anderen**. Das können nur Administratoren.
+2. Tippe neben der Stimme, die du willst, auf **Ansehen** und dann auf **Anhören**.
+3. Tippe auf **Diese Stimme laden**, und speichere.
+
+Danach spricht sie bei dir zu Hause, auch ohne Internet. Die Namen deiner Spieler kennt sie noch nicht: Die sagt sie, wenn auch Piper bei dir läuft und du auf **Namen deiner Spieler ergänzen** tippst. In allen sechs spricht ein Computer. Auf der [Seite der Stimmen](https://github.com/Dennis-Otto/homedarts-voices/blob/main/README.de.md) steht, aus wessen Aufnahmen jede entstanden ist und was du sonst mit ihr tun darfst.
 
 ## Piper, die Stimme zu Hause
 

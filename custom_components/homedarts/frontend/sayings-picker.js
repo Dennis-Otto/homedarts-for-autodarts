@@ -177,6 +177,7 @@ export function sayingsElements(Base) {
       if (name === "spared") this._keep({ spared: { [value]: checked } });
       if (name === "tells") this._keep({ tells: checked });
       if (name === "silent") this._keep({ silent: { [value]: checked } });
+      if (name === "unreported") this._keep({ unreported: { [value]: checked } });
       if (name === "saying") this._keep({ banned: { [value]: !checked } });
       if (name !== "cheek") return;
       // Nobody hears swearing by a slip of the finger.
@@ -264,16 +265,20 @@ export function sayingsElements(Base) {
     }
 
     // What he remembers: who doesn't want to hear of it, and an administrator can have him forget it.
-    _memoryHtml({ settings: { memory }, evenings }, players, t) {
+    // And who isn't to be found in the report of an evening, see broadcast-button.js.
+    _memoryHtml({ settings: { memory, unreported = [] }, evenings }, known, t) {
       const tells = this._option("checkbox", "tells", "on", memory.tells, t("sayings_tells"), { hint: this._t("sayings_tells_hint") });
-      const options = players.map((name) => this._option("checkbox", "silent", name, memory.spared.includes(name), escapeHtml(name))).join("");
-      const silent = memory.tells && options ? `<div role="group" aria-label="${t("sayings_silent")}"><h5>${t("sayings_silent")}</h5><div class="row">${options}</div></div>` : "";
+      const without = (kind, spared) => {
+        const options = [...new Set([...known, ...spared])].map((name) => this._option("checkbox", kind, name, spared.includes(name), escapeHtml(name))).join("");
+        return options && `<div role="group" aria-label="${t(`sayings_${kind}`)}"><h5>${t(`sayings_${kind}`)}</h5><div class="row">${options}</div></div>`;
+      };
+      const silent = memory.tells ? without("silent", memory.spared) : "";
       const button = (value, words, more = "") => `<button type="button" data-forget="${value}" data-key="forget ${value}"${more}>${t(words)}</button>`;
       const sure =
         `<div class="box" role="alert"><p>${t("sayings_forget_sure")}</p><div class="row">` +
         `${button("yes", "sayings_forget_yes", ' class="main"')}${button("no", "sayings_sure_no")}</div></div>`;
       const forget = this._forgets ? sure : `<div class="row">${button("ask", "sayings_forget")}</div>`;
-      return `<p>${t("sayings_evenings", { count: evenings })}</p>${tells}${silent}${this._hass.user?.is_admin && evenings ? forget : ""}`;
+      return `<p>${t("sayings_evenings", { count: evenings })}</p>${tells}${silent}${without("unreported", unreported)}${this._hass.user?.is_admin && evenings ? forget : ""}`;
     }
 
     _settingsHtml({ settings, sayings, nice: told, more: left = 0 }) {
@@ -314,7 +319,7 @@ export function sayingsElements(Base) {
         part(t("sayings_cheek_title"), cheekHtml + tonight + sure + childrenHtml) +
         (players.length ? part(t("sayings_spared"), `<div class="row">${sparedHtml}</div>`) : "") +
         // Until Home Assistant restarts after an update, the integration is the one before.
-        (settings.memory ? part(t("sayings_memory"), this._memoryHtml(this._told, [...new Set([...known, ...settings.memory.spared])], t)) : "") +
+        (settings.memory ? part(t("sayings_memory"), this._memoryHtml(this._told, known, t)) : "") +
         `<details class="part" id="sayings"><summary>${t("sayings_all", { count: listed.length })}</summary>${this._listHtml(settings, listed)}${more}</details>` +
         this._talksHtml(this._told, levels, t)
       );

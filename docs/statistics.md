@@ -190,13 +190,13 @@ Every named player of a practice game gets a profile with lifetime numbers: legs
 
 ## The evening
 
-The [players card](cards.md#players-card) says under *The evening so far* who has won what tonight, over all games of the board: matches, legs and the highest visit of everybody, also of guests without a name, and who leads. It needs no setting up.
+The [players card](cards.md#players-card) says under *The evening so far* who has won what tonight and who leads: for everybody, also for guests without a name, the matches and legs over all games of the board, and the highest visit. It needs no setting up.
 
 <img src="images/en/players-evening.png" alt="The evening so far on the players card: Lea and Alex lead with two matches each and a highest visit of 101, then Kim, Max and Sam; below them how many matches and legs were played, and the button New evening" width="760">
 
 - **It begins with the first dart of a game** and goes on over every game, also after a restart of Home Assistant. After six hours without a dart, the next visit begins another evening. Until then, the last one stays to look at, also the next morning with its darts still in the board. A single dart that is pulled at once begins none, as it can be a hand at the board.
 - **Who leads:** whoever has won the most matches, and of those the most legs. Only what somebody wins against somebody counts, so nobody leads by warming up alone. The table shows from two players on.
-- **The highest visit** is that of X01, as in the profile, and of the training *99 at treble 20*.
+- **The highest visit** is that of X01, as in the profile, and of the training *99 at treble 20*. The host's [prize for the highest visit](scoreboard.md#the-prize-giving) also counts Count-Up, Gotcha, Halve-It, Bermuda and Shanghai, each with the points that a visit brings there. Marks, runs, strokes, hits and lives are no points, so the other games have none to compare.
 - **A mistake counts once:** what you correct or undo is corrected in the evening as well.
 - **Start anew:** *New evening*, tapped twice, forgets the evening, as [`homedarts.new_evening`](entities.md#begin-a-new-evening-homedartsnew_evening) does. Darts that are still in the board belong to neither. The game goes on, and all other statistics stay; only the visit before can't be undone any more.
 - **It stays at home,** in Home Assistant with the game, and nothing of it goes into the history. *Delete* in the menu of a player takes the player out of the evening too.

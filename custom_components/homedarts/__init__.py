@@ -24,6 +24,8 @@ from homeassistant.helpers.typing import ConfigType
 from . import takeover
 from .backup import ISSUE as BACKUP_AVAILABLE
 from .backup import async_backup, async_offer_backup
+from .broadcast import async_setup_broadcasts, broadcasts
+from .broadcast_api import async_setup_broadcast_api
 from .button import V1_BUTTONS
 from .card import (
     async_add_card_resources,
@@ -87,6 +89,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_websocket(hass)
     await async_setup_speakers(hass)
     async_setup_rules(hass)
+    async_setup_broadcasts(hass)
+    async_setup_broadcast_api(hass)
     await async_bring_back(hass)
     async_clean_packs(hass)
     await async_install_blueprints(hass)
@@ -288,6 +292,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: AutodartsConfigEntry) -
     else:
         await store.async_remove()
         await BoardReports.async_remove(hass, entry.entry_id)
+    await broadcasts(hass).async_remove(str(entry.data.get(CONF_BOARD_ID)))
     _delete_issues(hass, entry)
     ir.async_delete_issue(hass, DOMAIN, f"{BACKUP_AVAILABLE}_{entry.entry_id}")
     # An ignored board loads nothing; a disabled one can come back.

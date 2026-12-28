@@ -23,8 +23,16 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.loader import async_get_integration
 from homeassistant.util.hass_dict import HassKey
 
+from .card_bundle import (
+    BROADCAST,
+    PICTURES,
+    SHOW,
+    SKINS,
+    SOUND_PAGE,
+    TRICKS,
+    bundle,
+)
 from .card_bundle import ENTRY as CARD
-from .card_bundle import PICTURES, SHOW, SKINS, SOUND_PAGE, TRICKS, bundle
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -287,6 +295,7 @@ def _load() -> tuple[dict[str, tuple[bytes, bytes]], str]:
         TRICKS: bundle(files, TRICKS),
         PICTURES: bundle(files, PICTURES),
         SOUND_PAGE: bundle(files, SOUND_PAGE),
+        BROADCAST: bundle(files, BROADCAST),
         **{name: content for name, content in files.items() if name.endswith(SOUND)},
     }
     # Without a time stamp the same file always compresses to the same bytes.

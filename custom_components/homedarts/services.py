@@ -29,6 +29,7 @@ from homeassistant.helpers.translation import async_get_translations
 from .backup import RESTORE_MODES, async_backup, async_restore
 from .board import RADIUS_MM, bed_name, segment_at
 from .bot import ADAPTIVE, FIGURES, OFF, valid_level
+from .broadcast_api import async_play_report
 from .calls import speaks
 from .const import DOMAIN, LANGUAGES
 from .cricket import CRICKET_GAMES
@@ -119,6 +120,7 @@ SERVICE_NEXT_PLAYER = "next_player"
 SERVICE_UNDO_VISIT = "undo_visit"
 SERVICE_SAVE_HIGHLIGHT = "save_highlight"
 SERVICE_VOICE_SOUND = "voice_sound"
+SERVICE_PLAY_REPORT = "play_report"
 SERVICE_GENERATE_VOICE_PACK = "generate_voice_pack"
 SERVICE_DELETE_VOICE_PACK = "delete_voice_pack"
 
@@ -378,6 +380,9 @@ SAVE_HIGHLIGHT_SCHEMA = vol.Schema(
 PACK = vol.All(cv.string, vol.Strip, vol.Length(min=1, max=PACK_LENGTH))
 # The keys of the sound for a call, the first one the pack has is played: a
 # template renders a score such as 180 as a number.
+PLAY_REPORT_SCHEMA = BOARD_SCHEMA.extend(
+    {vol.Optional("pack"): PACK, vol.Optional("language"): vol.In(LANGUAGES)}
+)
 VOICE_SOUND_SCHEMA = vol.Schema(
     {
         vol.Required("pack"): PACK,
@@ -1169,6 +1174,20 @@ def async_setup_services(hass: HomeAssistant) -> None:
         voice_sound,
         schema=VOICE_SOUND_SCHEMA,
         supports_response=SupportsResponse.ONLY,
+    )
+
+    async def play_report(call: ServiceCall) -> ServiceResponse:
+        coordinator = _coordinator(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        played = await async_play_report(hass, coordinator, call.data)
+        return played if call.return_response else None
+
+    # It writes a file, but only where nobody pays for it, and only what the board has told.
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_PLAY_REPORT,
+        play_report,
+        schema=PLAY_REPORT_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
     )
 
     async def generate_voice_pack(call: ServiceCall) -> ServiceResponse:

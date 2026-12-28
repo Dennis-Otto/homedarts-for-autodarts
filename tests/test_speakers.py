@@ -15,7 +15,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 
-from custom_components.homedarts import speakers
+from custom_components.homedarts import speaker_sounds, speakers
 from custom_components.homedarts.const import CONF_SPEAKER, DOMAIN
 from custom_components.homedarts.listeners import (
     Listener,
@@ -277,15 +277,14 @@ async def test_the_words_never_wait_for_a_sound_behind_them(hass, world, monkeyp
     listens(world)
     film = {"file": f"{FILMS}/180.mp4"}
     await play(world, "alex", sounds=[film])
-    source = sounds_of(hass)
-    read = source._read
+    read = speaker_sounds.async_samples
 
-    async def sleeps(where, data=None):
+    async def sleeps(hass, where, data=None):
         if "films" in where:
             await asyncio.Event().wait()
-        return await read(where, data)
+        return await read(hass, where, data)
 
-    monkeypatch.setattr(source, "_read", sleeps)
+    monkeypatch.setattr(speaker_sounds, "async_samples", sleeps)
     films = Path(hass.config.media_dirs["local"]) / "homedarts" / "films"
     (films / "slow.mp4").write_bytes(tone_file(900))
     slow = {"file": f"{FILMS}/slow.mp4"}

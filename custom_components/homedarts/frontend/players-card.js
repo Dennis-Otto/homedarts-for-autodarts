@@ -11,7 +11,8 @@ import { withFocus } from "./page.js";
 import { balancedCss, BASE_CSS, cueHtml, DIALOG_CSS, SUMMARY_CSS } from "./styles.js";
 import { spreadHtml } from "./training.js";
 import { askDarts, DART_CSS, keepDart, openDresser } from "./dresser.js";
-import { askBirthday } from "./birthday-field.js";
+import { askBirthday, birthdayWords } from "./birthday-field.js";
+import { BROADCAST_CSS, broadcastButton, broadcastIn, openBroadcast } from "./broadcast-button.js";
 import { askNicknames, NICK_CSS, openNickname } from "./nicknames.js";
 import {
   badgesHtml,
@@ -32,7 +33,7 @@ import {
 // Files of the action homedarts.export, downloaded with the user's login.
 const EXPORT_DOWNLOADS = "/api/homedarts/export/";
 
-const PLAYERS_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${DART_CSS}
+const PLAYERS_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${DART_CSS}${BROADCAST_CSS}
   .profile-name .dress { margin: -10px 2px -10px -8px; }
   .compare .profile-name .dress { margin: -6px 0 0; }
   .players-card { display: flex; flex-direction: column; gap: 16px; padding: 18px; box-sizing: border-box; }
@@ -45,7 +46,8 @@ ${balancedCss(".profiles", 210, 10, 36)}
   .profile-name {
     display: flex; align-items: center; min-width: 0; font-size: 17px; font-weight: 800; color: var(--primary-text-color);
   }
-  .profile-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A long name takes a second line: a tile beside others is narrower than many a name. */
+  .profile-name span { min-width: 0; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
   /* Building block, menu: a button with three dots opens the actions of what it sits on,
      in a list below it, for a mouse, a finger and the keyboard alike. */
   .profile { position: relative; }
@@ -81,7 +83,7 @@ ${balancedCss(".profiles", 210, 10, 36)}
   .compare .best { color: var(--ad-ok-text); background: color-mix(in srgb, var(--ad-ok-text) 10%, transparent); }
   .compare .profile { display: table-cell; padding: 0 4px 8px; border-radius: 0; background: none; vertical-align: bottom; }
   .compare .profile-name { flex-direction: column; font-size: 15px; line-height: 1.15; }
-  .compare .profile-name > span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+  .compare .profile-name > span { max-width: 100%; line-height: inherit; }
   .compare .profile-name .avatar { margin: 0 0 4px; }
   .compare .profile-name .manage { order: 1; margin: -6px 0 -6px; }
   .compare .manage-menu { top: 100%; }
@@ -228,7 +230,9 @@ export function playersCard(CardBase) {
 
     // Of the game that is being played, the card shows only what the evening has brought.
     _relevant(id, state) {
-      return id === this._ids.practice ? state?.attributes?.evening : super._relevant(id, state);
+      if (id !== this._ids.practice) return super._relevant(id, state);
+      const { evening, broadcast } = state?.attributes ?? {};
+      return JSON.stringify([evening, broadcast]);
     }
 
     _build() {
@@ -433,7 +437,7 @@ export function playersCard(CardBase) {
         rename:
           `<label class="manage-field">${text("rename_label")}<input class="manage-input" type="text"` +
           ` maxlength="${LOBBY_LIMITS.name}" autocomplete="off" required value="${escapeHtml(name)}"></label>` +
-          `<p class="muted manage-hint" aria-live="polite">${text("rename_hint")}</p>${stays}`,
+          `<p class="muted manage-hint" aria-live="polite">${text("rename_hint")}</p><p class="manage-day" role="status" hidden></p>${stays}`,
         merge:
           `<label class="manage-field">${text("merge_label")}<select class="manage-input">` +
           others.map((other) => `<option>${escapeHtml(other)}</option>`).join("") +
@@ -450,6 +454,7 @@ export function playersCard(CardBase) {
       dialog.querySelector(".manage-cancel").textContent = this._t("manage_cancel");
       asked.packs = this._voicePacks();
       asked.away = this._boardsAway();
+      asked.day = this._dayOf(name);
       this._tellWhatStays(asked);
       dialog.querySelector(".manage-error").hidden = true;
       dialog.showModal();
@@ -533,6 +538,35 @@ export function playersCard(CardBase) {
       const other = this._whoHas(this._el.dialog.querySelector(".manage-input").value, name);
       hint.textContent = other ? fill(this._t("rename_merges"), { other: other.name }) : this._t("rename_hint");
       this._showWhatStays(other);
+      this._tellOfOtherDay();
+    }
+
+    // The birthday of whoever has this name here or at another board, "" without one.
+    async _dayOf(name) {
+      try {
+        return (await askBirthday(this, { players: [name], seat: 1 })).birthday || "";
+      } catch {
+        // An integration that knows no such question.
+        return "";
+      }
+    }
+
+    // The day of the new name stays, also one that only another board has, and that of the old name goes: whoever
+    // gives one away reads that before.
+    async _tellOfOtherDay() {
+      const { name, day } = this._managing;
+      const line = this._el.dialog.querySelector(".manage-day");
+      const input = this._el.dialog.querySelector(".manage-input");
+      const typed = input.value.trim();
+      const old = await day;
+      const stays = old && typed && nameKey(typed) !== nameKey(name) ? await this._dayOf(typed) : "";
+      // Somebody types on, or the dialog asks something else by now.
+      if (!input.isConnected || input.value.trim() !== typed) return;
+      line.hidden = !stays || stays === old;
+      if (line.hidden) return;
+      const other = this._whoHas(typed, name)?.name ?? typed;
+      const days = { day: birthdayWords(this._hass, stays), old: birthdayWords(this._hass, old) };
+      line.textContent = fill(this._t("rename_birthday"), { name, other, ...days });
     }
 
     // The action the dialog asked for; its error stays in the dialog, in the words of the integration.
@@ -626,6 +660,12 @@ export function playersCard(CardBase) {
       }
     }
 
+    _render() {
+      super._render();
+      // The page of the report lies in the card, which may have just been built anew, and the next dart closes it.
+      this._broadcast?.follow();
+    }
+
     _update() {
       const c = this._config;
       const el = this._el;
@@ -664,12 +704,18 @@ export function playersCard(CardBase) {
       const { eveningSection: section, evening } = this._el;
       if (!section) return;
       const view = eveningView(this._state("practice"));
-      section.hidden = !view;
-      if (!view) return;
-      section.querySelector(".section-label").textContent = this._t(view.left ? "evening_now" : "evening_last");
-      // It is the last one as soon as nobody has thrown for so long, also where nothing else changes.
-      if (view.left && this.isConnected) this._eveningTimer = setTimeout(() => this._updateEvening(), view.left);
-      this._setHtml(evening, eveningHtml(view, { ...this._ui(), sure: this._confirm === "new_evening" }));
+      // An evening that somebody has ended has its report still.
+      const report = broadcastIn(this);
+      const told = report !== null && report <= 0;
+      section.hidden = !view && !told;
+      if (section.hidden) return;
+      section.querySelector(".section-label").textContent = this._t(view?.left ? "evening_now" : "evening_last");
+      // It is the last one as soon as nobody has thrown for so long, and has its report before that, also where
+      // nothing else changes.
+      const due = Math.min(view?.left || Infinity, report > 0 ? report : Infinity);
+      if (due < Infinity && this.isConnected) this._eveningTimer = setTimeout(() => this._updateEvening(), due);
+      const rows = view ? eveningHtml(view, { ...this._ui(), sure: this._confirm === "new_evening" }) : "";
+      this._setHtml(evening, rows + (told ? `<div class="report">${broadcastButton(this)}</div>` : ""));
     }
 
     connectedCallback() {
@@ -680,10 +726,12 @@ export function playersCard(CardBase) {
     disconnectedCallback() {
       super.disconnectedCallback();
       clearTimeout(this._eveningTimer);
+      this._broadcast?.end();
     }
 
     // Forgets the evening with the second tap; the statistics stay.
     _eveningClick(event) {
+      if (event.target.closest("[data-broadcast]")) openBroadcast(this);
       if (this.preview || !event.target.closest("[data-new-evening]")) return;
       if (this._confirmed("new_evening")) this._call("homedarts", "new_evening", this._entryData());
       this._updateEvening();

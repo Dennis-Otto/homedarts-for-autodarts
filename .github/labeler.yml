@@ -122,6 +122,8 @@
           - custom_components/homedarts/house_rules/*.json
           - custom_components/homedarts/sayings.py
           - custom_components/homedarts/sayings/*.json
+          - custom_components/homedarts/sports.py
+          - custom_components/homedarts/sports/*.json
           - custom_components/homedarts/standing.py
           - custom_components/homedarts/tricks.py
           - custom_components/homedarts/darts.py
@@ -134,6 +136,7 @@
       - any-glob-to-any-file:
           - custom_components/homedarts/frontend/**
           - custom_components/homedarts/borrowed.py
+          - custom_components/homedarts/broadcast*.py
           - custom_components/homedarts/card*.py
           - custom_components/homedarts/clean_sounds.py
           - custom_components/homedarts/deleted_packs.py

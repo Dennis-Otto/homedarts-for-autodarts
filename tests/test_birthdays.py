@@ -952,6 +952,35 @@ async def test_whoever_is_deleted_or_renamed_takes_the_day_along_everywhere(
     assert there.games.revision == before and days(ours) == {"kim": "03-04"}
 
 
+async def test_a_question_about_a_name_gives_it_no_nickname(
+    hass, aioclient_mock, hass_ws_client, device_registry
+):
+    """The dialog that renames a player asks for the day of every name that is typed: the
+    player keeps the nickname of tonight, and nobody else gets one."""
+    entry = await setup_local(hass, aioclient_mock)
+    board = entry.runtime_data.local
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, board.board_id), entry.entry_id
+    )
+    client = await hass_ws_client(hass)
+
+    async def ask(what: str, name: str, **data) -> dict:
+        about = {"device_id": device.id, "players": [name], "seat": 1}
+        await client.send_json_auto_id({"type": f"homedarts/{what}", **about, **data})
+        return (await client.receive_json())["result"]
+
+    board.games.practice.profiles.born("Lisa", "07-04")
+    [lisa] = (await ask("nicknames", "Lisa", fresh=True))["players"]
+    tonight = board.games.practice.nicknames.tonight
+    assert lisa["nickname"] and tonight.keys() == {"lisa"}
+    for name, day in (("Lisa", "07-04"), ("E", ""), ("El", ""), ("Elisabeth", "")):
+        assert (await ask("birthday", name))["birthday"] == day
+    assert tonight.keys() == {"lisa"}
+    await board.async_rename_player("Lisa", "Elisabeth")
+    [renamed] = (await ask("nicknames", "Elisabeth"))["players"]
+    assert renamed["nickname"] == lisa["nickname"]
+
+
 async def test_whoever_takes_a_day_back_hears_where_it_may_still_be(
     hass, aioclient_mock, hass_ws_client, device_registry
 ):
