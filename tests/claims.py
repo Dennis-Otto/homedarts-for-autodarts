@@ -611,11 +611,7 @@ def level_tonight(case: Case) -> bool:
 def usual(case: Case) -> float:
     """What a visit of the player brings in the match."""
     turn = case.turn
-    own = [
-        one.counted
-        for one in case.diary.turns
-        if one.match == turn.match and one.who == turn.who
-    ]
+    own = [one.counted for one in own_visits(case)]
     visits = len(own) + case.diary.passes[turn.match, turn.who]
     return sum(own) / visits if visits else 0
 
@@ -648,11 +644,13 @@ def nameless(who: Iterable[str]) -> list[str]:
 
 
 def own_visits(case: Case) -> list[Turn]:
-    """The visits of the player in the match before this one."""
+    """The visits of the player in the match before this one, also those before a night in
+    the middle of it."""
     turn = case.turn
+    nights = [one for night in case.diary.nights for one in night.turns]
     return [
         one
-        for one in case.diary.turns
+        for one in [*nights, *case.diary.turns]
         if one.match == turn.match and one.who == turn.who
     ]
 
