@@ -161,6 +161,7 @@ async def test_a_pack_of_darts_caller_works_as_it_is(
         "language": None,
         "names": False,
         "learns": False,
+        "helps": False,
     }
     response = await (await hass_client()).get(f"{base}/names/alex%20bee.mp3")
     assert response.status == 200
