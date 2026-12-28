@@ -8,7 +8,7 @@ import { documentation, escapeHtml, fill, TEXT } from "./texts.js";
 import { avatarHtml, cleanName, finite, LOBBY_LIMITS, named, nameKey } from "./entities.js";
 import { cueHtml } from "./styles.js";
 import { BOT_MOODS, botChange, botChoice, botPickerHtml, botRowHtml, botStart, closestLevel, lineupKey } from "./bot-picker.js";
-import { botTitle, gameGroup } from "./games.js";
+import { botTitle, gameGroup, hatHtml } from "./games.js";
 import { evenTeams, longestWaiting, meanOf, nextPartners, shuffled } from "./lineup.js";
 import {
   boardOptions,
@@ -802,7 +802,7 @@ export function lobbyHtml(choice, ui) {
       return (
         `<li class="lobby-player${index >= seats ? " resting" : ""}${choice.moving === index ? " moving" : ""}">` +
         `<span class="lobby-row">${avatarHtml(ui.avatar(name))}${ui.dart(index, who.name)}` +
-        `<span class="who">${escapeHtml(who.name)}</span><span class="lobby-moves">` +
+        `<span class="who">${nick?.celebrates ? hatHtml(ui) : ""}${escapeHtml(who.name)}</span><span class="lobby-moves">` +
         // Where a row has no room for the arrows, a handle opens those of one player.
         (last ? button("handle", index, "⇅", ` class="handle" aria-label="${text("lobby_move", who)}"`) : "") +
         button("up", index, "▲", ` class="move" aria-label="${text("lobby_move_up", who)}"${index === 0 ? " disabled" : ""}`) +

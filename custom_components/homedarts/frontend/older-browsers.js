@@ -86,6 +86,15 @@ function unmixed(text) {
   return `${text.slice(0, start)}${colour(Number(weight) >= 50 ? first : second)}${unmixed(text.slice(close + 1))}`;
 }
 
+// Before Chrome 87, a browser knows no inset either: a picture that fills the card with it had no size there.
+const INSET = /(^|[\s;{])inset:\s*([^;}]+)/g;
+const LENGTH = /(?:[^\s()]|\((?:[^()]|\([^()]*\))*\))+/g;
+const sides = (css) =>
+  css.replace(INSET, (_, before, value) => {
+    const [top, right = top, bottom = top, left = right] = value.match(LENGTH);
+    return `${before}top: ${top}; right: ${right}; bottom: ${bottom}; left: ${left}`;
+  });
+
 const CSS_COMMENT = /\/\*[\s\S]*?\*\//g;
 const CONTAINER_UNIT = /(-?(?:\d*\.)?\d+)(cqi|cqw|cqh|cqb|cqmin|cqmax)\b/g;
 const CONTAINER_WIDTH = "var(--ad-cqw, 1vw)";
@@ -110,7 +119,7 @@ const legacyStyles = new Map();
 export function legacyCss(css) {
   let legacy = legacyStyles.get(css);
   if (legacy === undefined) {
-    const plain = legacyUnits(css.replace(CSS_COMMENT, ""));
+    const plain = sides(legacyUnits(css.replace(CSS_COMMENT, "")));
     // An element that matches the selector of a container only in a media query it fails
     // is no container, and the mark of one around it doesn't pass down.
     legacy = `* { --ad-container: none; }\n${legacyBlock(plain, [])}`;

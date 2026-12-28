@@ -93,4 +93,5 @@ export const TENSION_CSS = (colors) => `
   .tension.match { box-shadow: inset 0 0 clamp(30px, 7cqi, 110px) clamp(3px, .7cqi, 12px) ${colors.match}; }
   @keyframes tension { 0%, 60%, 100% { opacity: .22; } 8% { opacity: .75; } 20% { opacity: .38; } 32% { opacity: .62; } }
   @media (prefers-reduced-motion: reduce) { .tension { animation: none; } }
+  .by-night > .tension { animation: none; opacity: .2; }
 `;

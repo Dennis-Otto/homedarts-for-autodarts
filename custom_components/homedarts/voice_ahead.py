@@ -19,7 +19,6 @@ again later, by itself, and never counts more with all the others than somebody 
 from __future__ import annotations
 
 import json
-import math
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import asdict, dataclass, field, replace
 from datetime import timedelta
@@ -44,7 +43,15 @@ from .pack_files import Mark, read_mark
 from .profiles import Profile
 from .spelling import plain
 from .takes import DRAWN, LEG
-from .voice_budget import DearerError, PausedError, Purse, Terms, counted
+from .voice_budget import (
+    DearerError,
+    PausedError,
+    Purse,
+    Terms,
+    counted,
+    dearer,
+    worth,
+)
 from .voice_names import spoken_as
 from .voice_takes import Asked, Line, takes
 from .voices import async_home
@@ -308,11 +315,7 @@ class Ahead:
             lacks = {} if ended else _lacks(mark, found)
             now = sum(_costs(lacks, SENTENCES[much], key, terms) for key in chosen)
             if terms and now > shown:
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN,
-                    translation_key="voice_ahead_dearer",
-                    translation_placeholders={"now": str(now), "shown": str(shown)},
-                )
+                raise dearer(now, shown)
             # Whoever isn't shown now, as their board is away or they have said their name
             # themselves, keeps what is there.
             hidden = {
@@ -525,8 +528,8 @@ class Ahead:
                 is_there = await takes(self._hass).async_say_ahead(lacks[key], purse)
             except DearerError as err:
                 # They are asked again, unless only nobody tells the price right now.
-                dearer = replace(before, dearer=before.dearer or err.told)
-                await self._keep(pack, yes, dearer)
+                waits = replace(before, dearer=before.dearer or err.told)
+                await self._keep(pack, yes, waits)
                 return
             except HomeAssistantError as err:
                 failure = err
@@ -652,9 +655,8 @@ def _lacks(mark: Mark, found: _Found) -> dict[str, Asked]:
 
 
 def _cost(asked: Asked, each: float) -> int:
-    """What a sentence counts at most where a character costs `each`: its provider may count
-    in whole ones."""
-    return math.ceil(round(len(asked.tagged) * each, 6))
+    """What a sentence counts at most where a character costs `each`."""
+    return worth(len(asked.tagged), each)
 
 
 def _costs(

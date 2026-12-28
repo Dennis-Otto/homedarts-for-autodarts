@@ -13,12 +13,17 @@ const books = new Map();
 function sayingBook(hass, device, lang) {
   const asked = hass
     .callWS({ type: "homedarts/sayings", device_id: device, language: lang })
-    .then(({ sayings, when }) => new Map(sayings.map((saying) => [saying.id, { ...saying, when }])));
+    // Until Home Assistant restarts after an update, the integration before it knows no dialogues.
+    .then(({ sayings, dialogues = [], when }) => new Map([...sayings, ...dialogues.map(asSaying)].map((saying) => [saying.id, { ...saying, when }])));
   books.set(lang, asked);
   // Without an answer, the next one asks again.
   asked.catch(() => books.delete(lang));
   return asked;
 }
+
+// What the host talks about with the expert, as a saying among the others: its words are those of both, with a
+// dash where the other one begins, in the mood in which the first one does.
+export const asSaying = (talk) => ({ ...talk, say: talk.turns.map(({ say }) => say).join(" – "), mood: talk.turns[0].mood });
 
 // A saying by its identifier. While children play along, a board tells only the nice ones: one that
 // is missing is asked for once more. One without words in this language has no identifier here.
@@ -51,7 +56,7 @@ export function forgetBooks() {
 
 // Those that ask for somebody at the board, or for another game: not while the screen shows that
 // somebody is busy with it.
-export const ASKING = ["wait", "wait_more", "slow", "host_next", "host_bye", "host_break", "host_ceremony"];
+export const ASKING = ["wait", "wait_more", "slow", "host_next", "host_birthday_bye", "host_bye", "host_break", "host_ceremony"];
 // What the host says before the first throw of a match or of a leg: before "Game on!", and gone with
 // that throw.
 export const OPENING = ["host_welcome", "host_match", "host_between"];
@@ -105,11 +110,26 @@ export function sentenceParts(say, spoken = LETTER) {
   return found;
 }
 
+// Whoever answers has listened first, so many seconds.
+const LISTENS = 0.35;
+
+// The sounds of a dialogue, one for each turn: those of the expert in the second voice, or in that of the host, who
+// speaks a bit deeper then, see pack_files.py.
+function turnSounds({ id, turns }, has) {
+  return turns.map(({ who }, index) => {
+    const [host, expert] = ["say", "expert"].map((voice) => `${voice}_${id}_${index + 1}`);
+    const pause = index < turns.length - 1 && { pause: LISTENS };
+    if (who === "host") return { sound: host, ...pause };
+    return has(expert) ? { sound: expert, ...pause } : { sound: host, deep: true, ...pause };
+  });
+}
+
 // The sounds of a saying in a voice pack, each with the pause after it: one, or the parts around the
 // names of the players, each of which has sounds of its own, as have the room and a number. As
 // sayings.py names them. `who` is what stands in the places, and `has` tells what the pack has: a
 // name comes in the tone of the saying, and goes on where its sentence does, see joints.js.
-export function sayingSounds({ id, say, mood }, who, has) {
+export function sayingSounds({ id, say, mood, turns }, who, has) {
+  if (turns) return turnSounds({ id, turns }, has);
   if (!PLACES.test(say)) return [{ sound: `say_${id}` }];
   let spoken = 0;
   const found = sentenceParts(say).map(({ place, marks }) => {

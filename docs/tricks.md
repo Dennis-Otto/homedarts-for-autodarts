@@ -12,7 +12,7 @@ Most people never throw a 180. But everybody throws 26, hits three doubles by ac
 
 You need to do nothing for it: it works in every game, on phone, tablet and TV, for a beginner as often as for a strong player.
 
-**On this page:** [What you see](#what-you-see) · [How often](#how-often) · [Teasing](#teasing) · [Your own dart](#your-own-dart) · [Nicknames](#nicknames) · [The tricks](#the-tricks) · [There are more](#there-are-more) · [Your own film](#your-own-film) · [The light joins in](#the-light-joins-in) · [How often, measured](#how-often-measured)
+**On this page:** [What you see](#what-you-see) · [How often](#how-often) · [The party meter](#the-party-meter) · [Teasing](#teasing) · [Your own dart](#your-own-dart) · [Nicknames](#nicknames) · [The tricks](#the-tricks) · [There are more](#there-are-more) · [Your own film](#your-own-film) · [The light joins in](#the-light-joins-in) · [How often, measured](#how-often-measured)
 
 ## What you see
 
@@ -53,6 +53,22 @@ teasing: true
 ```
 
 *Celebrate with: Nothing* switches the tricks off as well, and with *Glow and confetti* the sticker is small from the start. *Which moments* takes away one kind of them: [cheers and jokes](films.md#settings) belong to the small surprises, what teases to what goes wrong.
+
+## The party meter
+
+With *Party*, everybody fills a meter together. It is a line in the gap between the title and the scores, so nothing gets smaller for it.
+
+<img src="images/en/party-meter.png" alt="The scoreboard of a 501 between Alex and Sam on a tablet: between the title and the scores runs a line in orange and gold, filled to three quarters, and on it stands Party meter +4 · Flying doubles!" width="760">
+
+- **Every visit counts,** also a bad one. A strong visit, one far above the own average, brings more, a 180 and a high finish more still, and so does each surprise, above all a rare one. A spark flies from the darts to the line, and a small sign says why it has grown. The bot fills nothing.
+- **It is full about every twenty minutes,** for beginners and for club players alike. Four friends throw about fifty visits for it, so everybody has a part in it. In *Gotcha*, where points go back to 0, it takes about half an hour.
+- **Then comes the fever.** It begins with the next dart and lasts a minute: the edge of the scoreboard glows, every surprise is golden, and most visits have one, if need be a *Gold rush*. Whoever doesn't want to be teased gets one too: a *Gold rush* takes the place of what would tease. Hurry up, and everybody gets a turn. The music goes along: a skin with [music](skins.md#music) plays its loudest part, and without one the [show of the caller](scoreboard.md#before-a-match-everybody-walks-on) has its march, until somebody can win the leg.
+- **The caller goes along:** he says when the meter is nearly full, when it is full, and that the fever is over, and he counts its last ten seconds down. He never speaks over somebody who throws for the leg or the match, and with [speakers in the room](speakers.md), which are late, he leaves the countdown out.
+- **After a match,** the surprises of the evening take a bow around the dart of the winner, once the winner has had their moment and as soon as there are three new ones. A tap or a dart ends it.
+
+<img src="images/en/party-bows.png" alt="The bow after a match on a tablet: under The stars of the evening stand eight stickers in two groups, and between them in two spotlights the little dart of the winner with the name Alex" width="760">
+
+Don't want it? Switch off *Party meter* (`party_meter: false`): the surprises stay as they are. With *Normal*, *Rare* and *Off* there is none of this, nor on a calm evening or over a stream. In the [quiet hours](speakers.md#voice-volume-and-quiet-hours) of a screen, the fever has no glow, and nobody takes a bow. Lamps can [join in](automations.md#a-lamp-for-the-fever), and a [skin](skins.md#scenes-that-live) can draw a meter of its own.
 
 ## Teasing
 
@@ -98,7 +114,7 @@ They are made at home from lists that each language wrote for itself, and no ser
 
 ## The tricks
 
-55 tricks stand here. The name in the last column is for films, automations and skins.
+56 tricks stand here. The name in the last column is for films, automations and skins.
 
 ### Darts that anybody throws
 
@@ -131,6 +147,7 @@ They are made at home from lists that each language wrote for itself, and no ser
 | Copycat! | The same score as the player before you | `copycat` |
 | Right back at you! | An answer that beats 80 or more of the player before you | `counter` |
 | Perfect landing! | Leaves exactly 40, 32, 16 or 8 | `landing` |
+| Gold rush! | In the fever of the [party meter](#the-party-meter), where no other one fits | `gold_rush` |
 
 What is about points comes in the games that are played for them, X01, Count-Up and Gotcha, and only where every point counts.
 
@@ -206,6 +223,8 @@ We didn't guess the numbers above: the [bot](games.md) of HomeDarts played 36 ev
 | 85, a strong player | every 1.5 visits | every 3.0 | every 2.3 | every 3.3 | every 49 |
 
 The visits are those of all players together. Alone at the board, a beginner gets one every 3.6 visits with *Normal*, the others every 3. Without teasing, a beginner gets one every 1.8 visits with *Party* and every 3.7 with *Normal*.
+
+The [party meter](#the-party-meter) was full every 14 to 24 minutes, with four players and 23 seconds for each visit: in 501, 301, Cricket, Halve-It, Golf, Round the World, Count-Up and Shanghai, at all three levels.
 
 What they were, for *Normal* and *Party*; *Chin up!* is the comfort:
 

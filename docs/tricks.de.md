@@ -12,7 +12,7 @@ Die meisten Menschen werfen nie eine 180. Aber jeder wirft 26, trifft aus Verseh
 
 Du musst nichts dafür tun: Es klappt in jedem Spiel, auf Handy, Tablet und Fernseher, und für Anfänger so oft wie für starke Spieler.
 
-**Auf dieser Seite:** [Was du siehst](#was-du-siehst) · [Wie oft](#wie-oft) · [Necken](#necken) · [Dein eigener Dart](#dein-eigener-dart) · [Spitznamen](#spitznamen) · [Die Kunststücke](#die-kunststücke) · [Es gibt noch mehr](#es-gibt-noch-mehr) · [Dein eigener Film](#dein-eigener-film) · [Das Licht macht mit](#das-licht-macht-mit) · [Wie oft, gemessen](#wie-oft-gemessen)
+**Auf dieser Seite:** [Was du siehst](#was-du-siehst) · [Wie oft](#wie-oft) · [Das Partymeter](#das-partymeter) · [Necken](#necken) · [Dein eigener Dart](#dein-eigener-dart) · [Spitznamen](#spitznamen) · [Die Kunststücke](#die-kunststücke) · [Es gibt noch mehr](#es-gibt-noch-mehr) · [Dein eigener Film](#dein-eigener-film) · [Das Licht macht mit](#das-licht-macht-mit) · [Wie oft, gemessen](#wie-oft-gemessen)
 
 ## Was du siehst
 
@@ -53,6 +53,22 @@ teasing: true
 ```
 
 *Feiern mit: Nichts* schaltet auch die Kunststücke aus, und mit *Leuchten und Konfetti* ist der Sticker von Anfang an klein. *Welche Momente* nimmt eine Art davon weg: [Jubel und Scherze](films.de.md#einstellungen) gehören zu den kleinen Überraschungen, Neckendes zu dem, was schiefgeht.
+
+## Das Partymeter
+
+Mit *Party* füllen alle gemeinsam ein Partymeter. Es ist eine Linie in der Lücke zwischen dem Titel und den Punkten, also wird nichts dafür kleiner.
+
+<img src="images/de/party-meter.png" alt="Die Anzeigetafel eines 501 zwischen Alex und Sam auf einem Tablet: Zwischen dem Titel und den Punkten läuft eine Linie in Orange und Gold, zu drei Vierteln gefüllt, und darauf steht Partymeter +4 · Doppeldecker!" width="760">
+
+- **Jede Aufnahme zählt,** auch eine schlechte. Eine starke, weit über dem eigenen Schnitt, bringt mehr, eine 180 und ein hoher Checkout noch mehr, und jede Überraschung auch, vor allem eine seltene. Ein Funke fliegt von den Darts zur Linie, und ein kleines Schild sagt, warum sie gewachsen ist. Der Bot füllt nichts.
+- **Voll ist es etwa alle zwanzig Minuten,** bei Anfängern wie bei Vereinsspielern. Vier Freunde werfen dafür ungefähr fünfzig Aufnahmen, also hat jeder seinen Anteil daran. Bei *Gotcha*, wo Punkte auf 0 zurückgehen, dauert es etwa eine halbe Stunde.
+- **Dann kommt das Fieber.** Es beginnt mit dem nächsten Dart und dauert eine Minute: Der Rand der Anzeigetafel leuchtet, jede Überraschung ist golden, und die meisten Aufnahmen haben eine, zur Not einen *Goldrausch*. Wer nicht geneckt werden will, geht nicht leer aus: Statt der Neckerei gibt es einen *Goldrausch*. Beeilt euch, dann kommt jeder dran. Die Musik geht mit: Ein Skin mit [Musik](skins.de.md#musik) spielt ihren lautesten Teil, und ohne einen spielt der [Marsch des Callers](scoreboard.de.md#vor-dem-match-der-einmarsch), bis jemand das Leg gewinnen kann.
+- **Der Caller macht mit:** Er sagt, wenn das Partymeter fast voll ist, wenn es voll ist und wenn das Fieber vorbei ist, und zählt dessen letzte zehn Sekunden herunter. Er spricht nie dazwischen, wenn jemand auf das Leg oder das Match wirft, und mit [Lautsprechern im Raum](speakers.de.md), die sich verspäten, lässt er das Herunterzählen weg.
+- **Nach einem Match** verbeugen sich die Überraschungen des Abends rund um den Dart des Siegers, sobald der Sieger seinen Moment hatte und mindestens drei neue dabei sind. Ein Tipp oder ein Dart beendet es.
+
+<img src="images/de/party-bows.png" alt="Die Verbeugung nach einem Match auf einem Tablet: Unter Die Stars des Abends stehen acht Sticker in zwei Gruppen, und dazwischen in zwei Scheinwerfern der kleine Dart des Siegers mit dem Namen Alex" width="760">
+
+Lieber nicht? Schalte *Partymeter* aus (`party_meter: false`): Die Überraschungen bleiben, wie sie sind. Mit *Normal*, *Selten* und *Aus* gibt es nichts davon, ebenso wenig an einem ruhigen Abend oder über einem Stream. In der [Ruhezeit](speakers.de.md#stimme-lautstärke-und-ruhezeit) eines Bildschirms leuchtet das Fieber nicht, und niemand verbeugt sich. Lampen können [mitmachen](automations.de.md#eine-lampe-für-das-fieber), und ein [Skin](skins.de.md#szenen-die-leben) kann ein eigenes Partymeter zeichnen.
 
 ## Necken
 
@@ -98,7 +114,7 @@ Sie entstehen zu Hause aus Listen, die jede Sprache für sich geschrieben hat, u
 
 ## Die Kunststücke
 
-55 Kunststücke stehen hier. Der Name in der letzten Spalte ist für Filme, Automationen und Skins.
+56 Kunststücke stehen hier. Der Name in der letzten Spalte ist für Filme, Automationen und Skins.
 
 ### Darts, die jeder wirft
 
@@ -131,6 +147,7 @@ Sie entstehen zu Hause aus Listen, die jede Sprache für sich geschrieben hat, u
 | Nachgemacht! | Dieselbe Punktzahl wie der Spieler vor dir | `copycat` |
 | Und Konter! | Eine Antwort, die 80 oder mehr des Spielers vor dir übertrifft | `counter` |
 | Punktlandung! | Lässt genau 40, 32, 16 oder 8 übrig | `landing` |
+| Goldrausch! | Im Fieber des [Partymeters](#das-partymeter), wenn keine andere passt | `gold_rush` |
 
 Was mit Punkten zu tun hat, kommt in den Spielen, in denen es um sie geht, also X01, Count-Up und Gotcha, und nur, wenn jeder Punkt zählt.
 
@@ -206,6 +223,8 @@ Die Zahlen oben sind nicht geraten: Der [Bot](games.de.md) von HomeDarts hat auf
 | 85, ein starker Spieler | alle 1,5 Aufnahmen | alle 3,0 | alle 2,3 | alle 3,3 | alle 49 |
 
 Gezählt sind die Aufnahmen aller Spieler zusammen. Allein am Board bekommt ein Anfänger mit *Normal* alle 3,6 Aufnahmen eins, die anderen alle 3. Ohne Necken bekommt ein Anfänger mit *Party* alle 1,8 Aufnahmen eins und mit *Normal* alle 3,7.
+
+Das [Partymeter](#das-partymeter) war alle 14 bis 24 Minuten voll, mit vier Spielern und 23 Sekunden je Aufnahme: bei 501, 301, Cricket, Halve-It, Golf, Round the World, Count-Up und Shanghai, auf allen drei Stufen.
 
 Was es war, mit *Normal* und mit *Party*; *Kopf hoch!* ist der Trost:
 

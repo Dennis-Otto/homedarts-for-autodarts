@@ -169,7 +169,9 @@ export function speakerElements(Base) {
       if (name === "everything") this._keep({ everything: value === "yes" });
       if (name === "volume") this._keep({ volume: value ? Number(value) : null });
       if (name === "engine") this._keep({ engine: value || null });
-      if (name === "quiet") this._keep({ quiet: checked ? NIGHT : null });
+      // The screens keep them as well, until somebody says that they don't.
+      if (name === "quiet") this._keep({ quiet: checked ? NIGHT : null, ...(checked && { screens: true }) });
+      if (name === "screens") this._keep({ screens: checked, ...(checked && !quiet && { quiet: NIGHT }) });
       // A field that somebody has just emptied is none yet.
       if (name === "from" && value) this._keep({ quiet: [value, quiet[1]] });
       if (name === "to" && value) this._keep({ quiet: [quiet[0], value] });
@@ -287,15 +289,15 @@ export function speakerElements(Base) {
       const rows = players.map((player) => this._row(player, settings)).join("");
       const list = rows || `<p>${t("speaker_none")}</p>`;
       const result = this._result ? `<p role="status">${escapeHtml(this._result)}</p>` : "";
-      if (!speakers.length) return list + result;
       const part = (title, inside) => `<div class="part" role="group" aria-label="${title}"><h4>${title}</h4>${inside}</div>`;
+      if (!speakers.length) return list + result + this._night(settings, t, part);
       // What is heard together goes by the slowest of them.
       const delay = Math.max(...players.filter((player) => speakers.includes(player.entity_id)).map((player) => this._delay(player)));
       const speed = ["speaker_fast", "speaker_usual", "speaker_slow"][[FAST, USUAL, Infinity].findIndex((most) => delay <= most)];
       const what =
         this._option("radio", "everything", "yes", settings.everything, this._t("speaker_everything"), this._t("speaker_everything_hint")) +
         this._option("radio", "everything", "no", !settings.everything, this._t("speaker_calls"));
-      const { volume, engine, quiet } = settings;
+      const { volume, engine } = settings;
       const louds = [...new Set([...VOLUMES, volume ?? 100])].sort((one, other) => one - other);
       const volumes = this._item("", this._t("speaker_volume_same"), volume === null) + louds.map((one) => this._item(one, `${one} %`, one === volume)).join("");
       // Some take no volume for a call, and what is chosen for the others would do nothing there.
@@ -310,19 +312,27 @@ export function speakerElements(Base) {
       const costs = Number.isInteger(limit) ? `<p>${t("speaker_engine_limit", { limit: new Intl.NumberFormat(language(this._hass)).format(limit) })}</p>` : "";
       const mute = !engine && !this._pack ? `<p class="error">${t("speaker_no_voice")}</p>` : "";
       const nameless = names === false ? `<p class="box">${t("speaker_no_names")}</p>` : "";
-      const clock = (name, value, label) => `<input type="time" name="${name}" data-key="${name}" value="${value}" aria-label="${label}">`;
-      const [from, to] = quiet ?? [];
-      const hours = quiet
-        ? `<div class="row">${clock("from", from, t("speaker_from"))}<span aria-hidden="true">–</span>${clock("to", to, t("speaker_to"))}</div>`
-        : "";
       return (
         (twice.length ? `<p class="box error">${t("speaker_twice", { names: twice.join(", ") })}</p>` : "") +
         `${list}${result}<p>${t(speed)}</p>` +
         part(t("speaker_what"), what) +
         part(t("speaker_volume"), louder + alone) +
         part(t("speaker_engine"), `<select name="engine" data-key="engine" aria-label="${t("speaker_engine")}">${voices}</select>${costs}${mute}${nameless}${this._endingHtml(t)}`) +
-        part(t("speaker_quiet"), this._option("checkbox", "quiet", "on", quiet !== null, this._t("speaker_quiet_on")) + hours)
+        this._night(settings, t, part)
       );
+    }
+
+    // The quiet hours of the board: of its speakers, where it has some, and of its screens.
+    _night({ speakers, quiet, screens }, t, part) {
+      const clock = (name, value, label) => `<input type="time" name="${name}" data-key="${name}" value="${value}" aria-label="${label}">`;
+      const silent = speakers.length ? this._option("checkbox", "quiet", "on", quiet !== null, this._t("speaker_quiet_on")) : "";
+      const soft = quiet || !silent ? this._option("checkbox", "screens", "on", quiet !== null && screens, this._t("speaker_quiet_screens")) : "";
+      const [from, to] = quiet ?? [];
+      const hours =
+        quiet && (silent || screens)
+          ? `<div class="row">${clock("from", from, t("speaker_from"))}<span aria-hidden="true">–</span>${clock("to", to, t("speaker_to"))}</div>`
+          : "";
+      return part(t("speaker_quiet"), silent + soft + hours);
     }
 
     _row(player, { speakers, delays }) {

@@ -6,6 +6,8 @@ import { test } from "node:test";
 
 import { fits, IDEAS } from "../../docs/playground/ideas.js";
 import { EVENTS, TEXT } from "../../docs/playground/texts.js";
+import { SOUND_WORDS } from "../../custom_components/homedarts/frontend/sound/words.js";
+import { TEXT as CARD } from "../../custom_components/homedarts/frontend/texts.js";
 
 const read = (path) => readFileSync(new URL(`../../docs/${path}`, import.meta.url), "utf8");
 const PAGES = { en: read("first-skin.md"), de: read("first-skin.de.md") };
@@ -20,6 +22,15 @@ test("the guide names what is on the page, in both languages", () => {
     }
     const events = { en: ["180", "Bust", "Killer"], de: ["180", "Überworfen", "Killer"] }[language];
     for (const event of events) assert.ok(page.includes(`*${event}*`) && Object.values(EVENTS[language]).includes(event), event);
+  }
+});
+
+test("the way to the look on the scoreboard has the names of its buttons", () => {
+  for (const [language, page] of Object.entries(PAGES)) {
+    const { menu_open: menu, sound_open: sound, skin } = CARD[language];
+    const way = page.match(/\*\*(.+?) → \[(.+?)\]\(scoreboard\.\S+\) → (.+?)\*\*/)?.slice(1);
+    assert.deepEqual(way, [menu, sound, skin], language);
+    assert.ok(page.includes(`**${SOUND_WORDS[language].sound_try}**`), language);
   }
 });
 

@@ -219,18 +219,19 @@ class Nicknames:
 
     def fresh(self, seat: Seat, profiles: Profiles) -> bool:
         """Whether that is for one evening, and the next one brings another."""
-        entry = self.tonight.get(self._key(seat))
+        entry = self.tonight.get(self.key(seat))
         kept = _profile(seat, profiles)
         return bool(
             (kept and kept.nick.get("fresh"))
             or (entry and entry.chosen and entry.chosen.get("fresh"))
         )
 
-    def _key(self, seat: Seat) -> str:
+    def key(self, seat: Seat) -> str:
+        """Who somebody is this evening: the key of the name, or the number of a guest."""
         return key_of(seat.name) if seat.name else self.guests.get(seat.place, "")
 
     def _own(self, seat: Seat, profiles: Profiles) -> Nick | None:
-        profile, entry = _profile(seat, profiles), self.tonight.get(self._key(seat))
+        profile, entry = _profile(seat, profiles), self.tonight.get(self.key(seat))
         if profile and (words := profile.nick.get("words")):
             return Nick(words, profile.nick["cheek"])
         return entry.nick if entry else None
@@ -253,7 +254,7 @@ class Nicknames:
         for number, seat in enumerate(seats, 1):
             if seat.bot:
                 continue
-            entry, profile = self.tonight.get(self._key(seat)), _profile(seat, profiles)
+            entry, profile = self.tonight.get(self.key(seat)), _profile(seat, profiles)
             # What somebody with a profile chose, here or on another board: empty for one
             # who wants none.
             chosen = profile.nick if profile else None
@@ -317,7 +318,7 @@ class Nicknames:
         profile = _profile(seat, profiles)
         if profile:
             profile.nick = chosen
-            self.tonight.pop(self._key(seat), None)
+            self.tonight.pop(self.key(seat), None)
         if fresh or not profile:
             entry = self._give(seat, nick, now)
             entry.chosen = chosen if seat.name and not profile else None
@@ -365,7 +366,7 @@ class Nicknames:
         return nick
 
     def _give(self, seat: Seat, nick: Nick, now: datetime) -> Tonight:
-        key = self._key(seat)
+        key = self.key(seat)
         if not key:
             self.count += 1
             key = self.guests[seat.place] = f"#{self.count}"

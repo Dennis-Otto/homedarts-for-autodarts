@@ -41,7 +41,7 @@ EMOTIONAL = "de_DE-thorsten_emotional-medium"
 
 
 # What only a pack with sayings has.
-SAID = ("say_", "when_")
+SAID = ("say_", "expert_", "when_")
 
 
 def messages(language: str) -> dict[str, str]:

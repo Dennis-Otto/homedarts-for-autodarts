@@ -4,6 +4,8 @@ import io
 import math
 import wave
 from array import array
+from dataclasses import replace
+from itertools import pairwise
 
 import pytest
 
@@ -14,6 +16,7 @@ from custom_components.homedarts.mixing import (
     Behind,
     Voice,
     beeps,
+    in_time,
     milliseconds,
     mixed,
     shaped,
@@ -43,6 +46,27 @@ def level(samples: array, begin: float, end: float) -> float:
 def mean(samples: array) -> float:
     """How loud a sound is, as the root mean square."""
     return math.sqrt(sum(value * value for value in samples) / len(samples)) / 32767
+
+
+def test_words_that_would_come_too_late_are_left_out_whole():
+    """A call of 1.5 seconds and a pause, and three rules of 2 seconds in two parts each."""
+    rule = [Voice(tone(1000), rest=0), Voice(tone(1000), rest=100)]
+    voice = [Voice(tone(1500), rest=300), *rule, *rule, *rule]
+
+    def kept(*by: int | None, voice_at: int = 0) -> int:
+        first, second, third = by
+        return in_time(voice, [None, first, None, second, None, third, None], voice_at)
+
+    assert kept(None, None, None) == 7
+    assert kept(3800, 5900, 8000) == 7
+    # One millisecond less, and a pause before all of it, which goes with the call.
+    assert kept(3800, 5900, 7999) == 5
+    assert kept(3800, 5900, 8000, voice_at=1) == 1
+    # Whatever follows goes as well, however short it is.
+    assert kept(3799, 20_000, 20_000) == 1
+    # Without a time of its own, a rule belongs to the one before it.
+    assert (kept(5900, None, 8000), kept(5899, None, 8000)) == (7, 1)
+    assert in_time(rule, [0, None]) == 0
 
 
 def test_a_sound_loses_the_silence_around_it_and_gets_the_loudness_of_all():
@@ -163,6 +187,18 @@ def test_a_word_may_be_whispered():
     mix = mixed([Voice(tone(400, 0.5), 100, 0.6), Voice(tone(400, 0.5))], [])
     assert level(mix.samples, 0, 400) == pytest.approx(0.3, abs=0.01)
     assert level(mix.samples, 500, 900) == pytest.approx(0.5, abs=0.01)
+
+
+def test_a_host_who_answers_himself_speaks_slower_and_deeper():
+    host = Voice(tone(440), 350)
+    mix = mixed([host, replace(host, deep=True)], [])
+    assert mix.said == [440, 1290]
+    asked, answered = mix.samples[: len(host.samples)], mix.samples[-22_050:]
+    assert level(answered, 0, 500) == pytest.approx(0.5, abs=0.01)
+    # As many waves in more time.
+    waves = [sum(a < 0 <= b for a, b in pairwise(one)) for one in (asked, answered)]
+    assert waves[0] == pytest.approx(waves[1], abs=1)
+    assert mixed([Voice(silence(0), deep=True)], []).length == 0
 
 
 def test_a_sound_that_lasts_has_faded_out_by_then():

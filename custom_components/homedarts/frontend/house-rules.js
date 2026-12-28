@@ -140,11 +140,14 @@ export class HouseRuleVoice {
   calls(news, { seats }) {
     const { card, t } = this.caller;
     const told = (news ?? []).filter((fact) => isRule(fact) && fact.speaks && !isStale(fact, card._hass.states));
-    const lasts = told.length > 0 && news.some(({ type }) => ["leg_won", "leg_tied"].includes(type));
+    const happened = (...types) => told.length > 0 && news.some(({ type }) => types.includes(type));
+    const lasts = happened("leg_won", "leg_tied");
+    // At the dart that decides, the board shows the same of a leg and of the match.
+    const over = happened("match_won", "match_drawn");
     return told.map(({ id: fact, text, language: lang, seat }) => {
       const who = seats.find(({ player }) => player === seat) ?? { player: seat };
       const own = { fact, text, lang, seat: who.place ?? seat, name: who.name || null, called: playerName({ t }, who, true) };
-      return { kind: "rule", ...own, ...(lasts && { lasts }) };
+      return { kind: "rule", ...own, ...(lasts && { lasts }), ...(over && { over }) };
     });
   }
 

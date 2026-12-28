@@ -12,10 +12,10 @@ const WILL = { pack: "Will", people: ["alex"], mine: ["180", "alex"] };
 const player = (name) => ({ name, legs_played: 3, legs_won: 1, matches_played: 1, matches_won: 0 });
 
 // The dialog of the players card for what somebody does with Alex, and what it asks of Home Assistant.
-function dialogOf(action, { packs = [WILL], language = "en", keeps = () => null } = {}) {
+function dialogOf(action, { packs = [WILL], away, language = "en", keeps = () => null } = {}) {
   const asked = [];
   const told = { packs: Promise.resolve(packs && { packs }) };
-  const answers = { "homedarts/voice_packs": () => told.packs, call_service: () => ({}), "homedarts/own_sound": keeps };
+  const answers = { "homedarts/voice_packs": () => told.packs, "homedarts/voice_names": () => (away === null ? null : { away }), call_service: () => ({}), "homedarts/own_sound": keeps };
   const callWS = async (message) => {
     asked.push(message);
     return answers[message.type](message);
@@ -92,6 +92,23 @@ test("without a spoken name, the dialog says nothing of one", async () => {
     const { dialog } = dialogOf("delete", { packs });
     await settle();
     assert.deepEqual([staysOf(dialog).hidden, staysOf(dialog).textContent, confirmOf(dialog).disabled], [true, "", false]);
+  }
+});
+
+test("whoever deletes, merges or renames a player reads which boards aren't loaded, as a birthday stays there", async () => {
+  for (const action of ["delete", "merge", "rename"]) {
+    const { dialog } = dialogOf(action, { away: ["Cellar", "Loft"] });
+    const away = dialog.querySelector(".manage-away");
+    assert.equal(away.hidden, true);
+    await settle();
+    const says = "Not loaded right now: Cellar, Loft. If Alex has a birthday there as well, it stays there and comes back with the board.";
+    assert.deepEqual([away.hidden, away.textContent, confirmOf(dialog).disabled], [false, says, false], action);
+  }
+  // Every board is there, and a Home Assistant of before the update says nothing of it.
+  for (const away of [[], undefined, null]) {
+    const { dialog } = dialogOf("delete", { away });
+    await settle();
+    assert.deepEqual([dialog.querySelector(".manage-away").hidden, confirmOf(dialog).disabled], [true, false]);
   }
 });
 

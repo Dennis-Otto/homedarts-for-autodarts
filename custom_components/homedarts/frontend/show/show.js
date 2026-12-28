@@ -5,8 +5,10 @@
  */
 
 import { film } from "./film.js";
+import { Finale } from "./finale.js";
 import { atHome } from "./films.js";
 import { Panel, PANEL_CSS } from "./panel.js";
+import { Party, PARTY_CSS } from "./party.js";
 import { replay, WAITS } from "./replay.js";
 import { Stage, STAGE_CSS } from "./stage.js";
 import { Tension, TENSION_CSS } from "./tension.js";
@@ -55,7 +57,7 @@ export class Show {
     this.board = time.parts.board;
     this.sheet = document.createElement("style");
     this.sheet.textContent = card.styles(
-      `${STAGE_CSS}${PANEL_CSS}${SHOW_CSS}${TENSION_CSS({ leg: card.VISIT_COLORS.ton, match: card.GOLD })}`
+      `${STAGE_CSS}${PANEL_CSS}${SHOW_CSS}${PARTY_CSS}${TENSION_CSS({ leg: card.VISIT_COLORS.ton, match: card.GOLD })}`
     );
     this.board.append(this.sheet);
     this.names = {};
@@ -72,6 +74,7 @@ export class Show {
       types: () => !time.parts.pad.hidden,
       alone: () => time.only,
       starts: () => time.starts(),
+      rests: () => this.party.rests(),
       // A speaker takes the sound of a moment from here, and the picture waits for it.
       ahead: (heard, key) => (time.sounds ? (time.speaker?.show(heard, `${time.board} ${key}`) ?? null) : null),
       play: (sound, options) => {
@@ -93,6 +96,8 @@ export class Show {
       play: (sound, options) => this.play(sound, options),
       context: () => (this.sounds.ready && !this.pulses ? card.callerAudio.context : null),
     });
+    this.party = new Party(this, card);
+    this.finale = new Finale(this, card);
     this.panel = new Panel(this, card);
     this.buttons();
     this.changed = () => this.shown();
@@ -172,14 +177,18 @@ export class Show {
     return Boolean(answer);
   }
 
+  // The name of a trick. The second and the third of an evening can have one of their own.
+  titleOf({ trick, times_all: times = 1 }) {
+    const name = `trick_${trick}`;
+    const keys = [`${name}_${Math.min(times, 3)}`, name, "trick_surprise"];
+    return this.t(keys.find((key) => this.t(key) !== key));
+  }
+
   // The picture of the card for a trick.
   stickerFor(fact, light, facts) {
     const { stickers } = this.time;
     if (fact.type !== "trick" || !stickers || this.taken(facts)) return undefined;
-    // The second and the third of an evening can have a title of their own.
-    const name = `trick_${fact.trick}`;
-    const keys = [`${name}_${Math.min(fact.times_all ?? 1, 3)}`, name, "trick_surprise"];
-    const title = this.t(keys.find((key) => this.t(key) !== key));
+    const title = this.titleOf(fact);
     this.surprised = true;
     this.shown();
     // The beds of the visit, for a picture that shows where the darts went.
@@ -213,7 +222,7 @@ export class Show {
   play(sound, { alone = false, ...options }) {
     // Whoever switched the caller off for everybody means every sound.
     if (!this.time.sounds || this.muted) return { ended: true, stop() {}, volume() {}, heard: Promise.resolve(null) };
-    const played = this.sounds.play(sound, { ...options, board: this.time.board, owner: this, lost: () => this.time.lost });
+    const played = this.sounds.play(sound, { ...options, share: this.time.softly, board: this.time.board, owner: this, lost: () => this.time.lost });
     if (alone) played.heard.then((does) => does && this.conductor.hush(played));
     return played;
   }
@@ -256,8 +265,8 @@ export class Show {
     if (this.stage.playing) this.hint?.remove();
   }
 
-  // What happened: see Stage.follow. `stakes` is what the next dart can win.
-  follow({ facts, clear, names, stakes, otherwise }) {
+  // What happened: see Stage.follow. `stakes` is what the next dart can win, and `over` whether the match is decided.
+  follow({ facts, clear, names, stakes, otherwise, over }) {
     this.names = names;
     this.tension.set(this.time.tense ? stakes : null, clear || facts.length > 0, this.time.beatsAfar);
     // Nobody looks for a film while darts fly.
@@ -267,6 +276,10 @@ export class Show {
     const late = (fact) => fact.type === "personal_best" && this.time.tooLate(fact);
     const wanted = facts.filter((fact) => this.time.rule(fact) !== "off" && !late(fact));
     const plays = this.stage.follow({ facts: wanted, clear, otherwise });
+    if (clear || over === false) this.finale.ends();
+    const won = wanted.find(({ type }) => type === "match_won");
+    // The words of a second screen are no celebration of their own.
+    if (won && (!plays || this.time.only)) this.finale.comes(won);
     // What goes on hears of the takeout, and of everything else that doesn't end it.
     if (playing && playing === this.stage.playing) this.stage.tell();
     if (this.stage.playing) this.hint?.remove();
@@ -349,6 +362,8 @@ export class Show {
   // The card leaves the page, or is built anew.
   leave() {
     this.tension.set(null);
+    this.party.off();
+    this.finale.drop();
     this.conductor.leave(this);
     this.stage.leave();
     this.sounds.release(this);

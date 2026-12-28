@@ -155,6 +155,7 @@
         'household': dict({
           'everybody': True,
           'mood': None,
+          'night': False,
           'options': dict({
           }),
           'sayings': dict({
@@ -262,6 +263,7 @@
             ]),
             'bust': False,
             'dart': None,
+            'heat': 5,
             'marks': None,
             'points': 180,
             'scored': 180,
@@ -587,6 +589,7 @@
         'household': dict({
           'everybody': True,
           'mood': None,
+          'night': False,
           'options': dict({
           }),
           'sayings': dict({
