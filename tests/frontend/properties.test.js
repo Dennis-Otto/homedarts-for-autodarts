@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   bedPath,
@@ -31,8 +31,8 @@ const dart = fc.record({
   y: fc.oneof(fc.double({ min: -2, max: 2 }), fc.constant(Number.NaN)),
 });
 
-test("escaped text never contains markup and decodes back to the original", () => {
-  fc.assert(
+test("escaped text never contains markup and decodes back to the original", async () => {
+  await fc.assert(
     fc.property(fc.string({ unit: "binary" }), (text) => {
       const escaped = escapeHtml(text);
       assert.ok(!/[<>"']/.test(escaped));
@@ -45,8 +45,8 @@ test("escaped text never contains markup and decodes back to the original", () =
   );
 });
 
-test("every highlighted bed of any dart has a drawable path", () => {
-  fc.assert(
+test("every highlighted bed of any dart has a drawable path", async () => {
+  await fc.assert(
     fc.property(dart, (value) => {
       for (const id of beds(value)) assert.notEqual(bedPath(id), null, id);
     }),
@@ -54,10 +54,10 @@ test("every highlighted bed of any dart has a drawable path", () => {
   );
 });
 
-test("every bed is drawn around its number, between its wires", () => {
+test("every bed is drawn around its number, between its wires", async () => {
   // The radii of the beds on the board of 170 mm, as the Board Manager draws them.
   const RINGS = { T: [97, 107], D: [160, 170], SI: [17, 97], SO: [107, 160], M: [170, 225] };
-  fc.assert(
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: 19 }), fc.constantFrom(...Object.keys(RINGS)), (index, ring) => {
       const path = bedPath(`${ring}${NUMBERS[index]}`);
       // The four corners: the first point, the end of the line and the end of each arc.
@@ -75,8 +75,8 @@ test("every bed is drawn around its number, between its wires", () => {
   );
 });
 
-test("a dart position is attributed to the sector it points at", () => {
-  fc.assert(
+test("a dart position is attributed to the sector it points at", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 19 }),
       fc.double({ min: -8.5, max: 8.5, noNaN: true }),
@@ -91,8 +91,8 @@ test("a dart position is attributed to the sector it points at", () => {
   );
 });
 
-test("segment names never crash the parser and yield valid darts", () => {
-  fc.assert(
+test("segment names never crash the parser and yield valid darts", async () => {
+  await fc.assert(
     fc.property(fc.oneof(fc.string(), fc.constantFrom("T20", "D16", "Bull", "25", "S5", "M3", "x")), (name) => {
       const parsed = parseSegment(name);
       if (parsed === null) return;
@@ -103,14 +103,14 @@ test("segment names never crash the parser and yield valid darts", () => {
   );
 });
 
-test("heat levels only name real beds and add up to the hits", () => {
+test("heat levels only name real beds and add up to the hits", async () => {
   const key = fc.oneof(
     fc.constantFrom("BULL", "25", "MISS", "X9", "T21", "__proto__", "constructor"),
     fc.tuple(fc.constantFrom("S", "D", "T"), fc.integer({ min: 0, max: 25 })).map(([bed, n]) => `${bed}${n}`),
     fc.string()
   );
   const hits = fc.dictionary(key, fc.oneof(fc.integer({ min: -3, max: 50 }), fc.string(), fc.constant(null)));
-  fc.assert(
+  await fc.assert(
     fc.property(hits, fc.constantFrom("beds", "numbers"), (value, mode) => {
       const levels = heatLevels(value, mode);
       for (const [bed, count] of levels) {
@@ -127,8 +127,8 @@ test("heat levels only name real beds and add up to the hits", () => {
   );
 });
 
-test("the most hit beds are sorted, limited and never misses", () => {
-  fc.assert(
+test("the most hit beds are sorted, limited and never misses", async () => {
+  await fc.assert(
     fc.property(fc.dictionary(fc.string(), fc.integer({ min: -2, max: 30 })), fc.integer({ min: 0, max: 8 }), (hits, limit) => {
       const top = topHits(hits, limit);
       assert.ok(top.length <= limit);
@@ -139,9 +139,9 @@ test("the most hit beds are sorted, limited and never misses", () => {
   );
 });
 
-test("higher visits never fall into a lower bucket", () => {
+test("higher visits never fall into a lower bucket", async () => {
   const order = ["low", "good", "ton", "high", "max"];
-  fc.assert(
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: 200 }), fc.integer({ min: 0, max: 200 }), (a, b) => {
       const [low, high] = a <= b ? [a, b] : [b, a];
       assert.ok(order.indexOf(visitBucket(low)) <= order.indexOf(visitBucket(high)));
@@ -150,8 +150,8 @@ test("higher visits never fall into a lower bucket", () => {
   );
 });
 
-test("any recorder history is read without errors", () => {
-  fc.assert(
+test("any recorder history is read without errors", async () => {
+  await fc.assert(
     fc.property(fc.anything(), fc.integer({ min: 0, max: 2e12 }), (rows, since) => {
       for (const visit of visitsFromHistory(rows, since)) {
         assert.ok(Number.isFinite(visit.score) && visit.time >= since);
@@ -162,8 +162,8 @@ test("any recorder history is read without errors", () => {
   );
 });
 
-test("session and visit lists from hostile attributes stay finite and textual", () => {
-  fc.assert(
+test("session and visit lists from hostile attributes stay finite and textual", async () => {
+  await fc.assert(
     fc.property(fc.anything(), fc.anything(), (visits, sessions) => {
       for (const visit of recentVisits(visits)) {
         assert.ok(Number.isInteger(visit.score) && visit.score >= 0);
