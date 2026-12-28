@@ -794,6 +794,13 @@ def occasions(scene: Scene) -> list[tuple[str, int]]:
     return _results(scene) if scene.leg else _visit(scene)
 
 
+def _booked(scene: Scene) -> list[tuple[str, int]]:
+    """Every moment that a visit was, once it is over. A leg that its last round decides
+    is one only with the takeout: the caller has taken the visit as any other by then."""
+    by_rounds = scene.leg is not None and scene.leg["how"] == "rounds"
+    return [*(_visit(scene) if by_rounds else ()), *occasions(scene)]
+
+
 def _results(scene: Scene) -> list[tuple[str, int]]:
     """What the end of a leg or of a match is."""
     leg = scene.leg
@@ -940,7 +947,7 @@ def _for_a_prize(seen: Seen) -> dict[str, int]:
     """What a visit adds to what a prize is given for, see ceremony.py."""
     x01 = isinstance(seen.kind, int)
     return {
-        "visit": (seen.scored or 0) if x01 else 0,
+        "visit": (seen.scored or 0) if seen.sums else 0,
         "finish": (seen.start or 0) if x01 and seen.won else 0,
         "kitchen": int(seen.fair and seen.points == BREAKFAST),
         "wall": seen.beds.count("MISS"),
@@ -1160,7 +1167,7 @@ class Sayings:
             self.behind = []
         # Whoever threw came first, also to a leg that somebody else loses.
         self.evening.of(scene.seats[seen.seat - 1]).does(_for_a_prize(seen))
-        for moment, seat in occasions(scene):
+        for moment, seat in _booked(scene):
             if not MOMENTS[moment].apart:
                 self.evening.of(scene.seats[seat - 1]).came_to(moment)
                 self.evening.together.came_to(moment)

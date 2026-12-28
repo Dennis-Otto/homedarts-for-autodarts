@@ -24,10 +24,12 @@ from .local_helpers import board, entity_id, setup_local
 from .referee import Diary
 
 # Short evenings with a ceremony: many others take a while, or end without one. In 6 and
-# 18, somebody goes home before it; 23 and 518 had caught this judge out.
-QUICK = (6, 10, 12, 18, 19, 23, 518)
+# 18, somebody goes home before it; those from 23 on had caught this judge out.
+QUICK = (6, 10, 12, 18, 19, 23, 518, 7005, 7149)
 NIGHTS = int(os.environ.get("NIGHTS", "0"))
 SEEDS = range(1, 1 + NIGHTS) if NIGHTS else QUICK
+# In 38, the caller announces the break of a tournament right after a restart.
+CUPS = range(1, 1 + NIGHTS) if NIGHTS else (1, 2, 3, 38)
 GAMES = ("101", "101", "101", "count_up", "shanghai", "baseball", "golf", "cricket")
 CLOSING = ("host_ceremony", "host_birthday_bye", "host_bye")
 # As the docs say it: so many matches, in so long.
@@ -59,7 +61,7 @@ class LastHour(Evening):
             often="always", cheek=rng.choice(("nice", "unfiltered", "unfiltered"))
         )
         self.give_birthdays()
-        for number in range(rng.choice((2, 3, 3, 4, 4))):
+        for _ in range(rng.choice((2, 3, 3, 4, 4))):
             # The referee knows a guest by the seat, which another one has in a rematch.
             guests = self.table and not all(
                 seat.name or seat.bot for seat in self.table.seats
@@ -82,8 +84,10 @@ class LastHour(Evening):
             if self.table.winner is None and len(self.table.seats) > 1:
                 # The bot would throw on in a break.
                 return
-            # Later never for so long that he ends the evening by himself, see `close`.
-            await self.rest(rng.choice((600, 1800, 2400) if number < 2 else (60, 240)))
+            # Never for so long that he ends the evening by himself, see `close`. Whoever
+            # is left alone with the bot has played some matches in one go.
+            short = len(self.ledger.diary.results) >= MATCHES
+            await self.rest(rng.choice((60, 240) if short else (600, 1800, 2400)))
 
     async def rest(self, seconds: int, step: int = 0) -> None:
         """Nobody throws for so long, and the clock goes on in steps."""
@@ -260,7 +264,7 @@ async def test_every_prize_of_an_evening_is_true(
         assert not missing, (missing, called)
 
 
-@pytest.mark.parametrize("seed", range(1, 1 + (NIGHTS or 3)))
+@pytest.mark.parametrize("seed", CUPS)
 async def test_a_tournament_has_its_breaks_and_its_podium(
     hass, aioclient_mock, hass_storage, freezer, media, seed
 ):

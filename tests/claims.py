@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from itertools import combinations
 from pathlib import Path
@@ -127,7 +127,8 @@ class Case:
 
 
 def comes(turn: Turn, moment: str) -> bool:
-    if turn.won:
+    if turn.sums and turn.lacked == turn.counted:
+        # A dart has won the leg. The takeout alone makes no other visit of it.
         return False
     if moment == "twenty_six":
         return breakfast(turn)
@@ -617,8 +618,8 @@ def lost(case: Case) -> bool:
 MOMENTS: dict[str, Callable[[Case], bool]] = {
     "miss": lambda case: case.turn.beds == ["MISS"] * 3,
     "low": lambda case: case.turn.points <= 15,
-    # Outside X01, only the takeout decides a leg: until then, it is a visit as any other.
-    # In the last round of X01, somebody else can win with it.
+    # Outside X01 and in the last round of X01, only the takeout decides: until then, it
+    # is a visit as any other.
     "twenty_six": lambda case: (
         breakfast(case.turn)
         and not (case.turn.x01 and case.turn.won and not case.turn.by_rounds)
@@ -767,9 +768,6 @@ def times(case: Case, value: str) -> bool:
 def laughs_about(case: Case, what: str, own: bool) -> bool:
     """It happened again and again tonight."""
     turn = case.turn
-    if turn is not None and turn.by_rounds:
-        # The visit that ends the last round is a joke all the same, whoever wins then.
-        turn = replace(turn, winner=None)
     now = turn is not None and comes(turn, what)
     if own and case.count(what, case.who(case.seat)) + now < 3:
         return False
@@ -843,14 +841,18 @@ def earned(case: Case, prize: str) -> bool:
 def far_back(diary: Any, turn: Turn) -> bool:
     """Whether somebody was a hundred points behind in a leg, and in front with this
     visit."""
+    # Later in the leg, somebody can have gone home.
+    until = next(at for at, one in enumerate(diary.turns) if one is turn)
     leg = [
         one
-        for one in diary.turns
+        for one in diary.turns[: until + 1]
         if (one.match, one.leg, one.who) == (turn.match, turn.leg, turn.who)
     ]
-    others = [at for at in range(len(turn.left)) if at not in turn.side]
     return ahead(turn, [*turn.side]) > 0 and any(
-        one.start[one.seat] - min(one.start[at] for at in others) >= 100 for one in leg
+        one.start[one.seat]
+        - min(start for at, start in enumerate(one.start) if at not in one.side)
+        >= 100
+        for one in leg
     )
 
 

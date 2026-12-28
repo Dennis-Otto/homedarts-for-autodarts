@@ -616,6 +616,25 @@ def test_a_long_evening_has_a_word_before_the_good_night():
     assert silence(party) == [(host.NEXT, 20.0), (host.BYE, 900.0)]
 
 
+def test_a_restart_in_the_middle_of_the_good_night_leaves_nobody_out():
+    """After the ceremony of the evening, they play on, and two remember their birthday."""
+    party = long_evening()
+    silence(party)
+    party.game.new_match()
+    for seat in (ALEX, SAM):
+        party.game.birthdays.choose(seat, party.now, today=True)
+    party.leg(1)
+    facts = party.game.facts
+    while party.facts()[-1]["moment"] != host.BIRTHDAY_BYE:
+        party.now = facts.due(party.now)
+        facts.call(party.now)
+    assert party.game.birthdays.feasts.keys() == {"alex"}
+    party.game.restore(json.loads(json.dumps(party.game.stored())))
+    said = [moment for moment, _ in silence(party)]
+    assert said == [host.BIRTHDAY_BYE, host.BYE]
+    assert party.game.birthdays.feasts.keys() == {"alex", "sam"}
+
+
 def test_whoever_went_home_or_changed_their_mind_hears_none():
     def parted(between, **more) -> bool:
         party = long_evening("Sam", between=between, players=3, **more)

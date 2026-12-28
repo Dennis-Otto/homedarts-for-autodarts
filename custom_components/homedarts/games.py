@@ -88,13 +88,13 @@ def _carry(
     stored: dict[str, Any], before: dict[str, Any], after: dict[str, Any]
 ) -> None:
     """What changed between two of PracticeGame.choices, also in the `stored` game; of a
-    list only the seats that changed, as the others can be somebody else's by then."""
+    list only the seats that were as before the change: another one was somebody else's."""
     for name, value in after.items():
         if isinstance(value, dict):
             _carry(stored[name], before[name], value)
         elif name in ("names", "starts"):
             seats = zip(stored[name], before[name], value, strict=True)
-            stored[name] = [kept if new == old else new for kept, old, new in seats]
+            stored[name] = [new if kept == old else kept for kept, old, new in seats]
         elif value != before[name]:
             stored[name] = value
 

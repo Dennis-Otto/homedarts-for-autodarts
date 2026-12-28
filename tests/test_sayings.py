@@ -502,6 +502,24 @@ def test_a_match_that_the_last_round_decides():
     assert [fact["moment"] for fact in evening.facts()] == ["twenty_six"]
 
 
+def test_a_visit_that_the_last_round_ends_counts_for_the_evening():
+    """He has spoken of the 26 before anybody knew that it ends the leg, so the next one
+    is the second of the evening, and the host has counted both."""
+    evening = Evening("501", legs_to_win=2, max_rounds=1)
+    quietly(evening, TON)
+    evening.throw("S20 S5 S1")
+    share = evening.game.evening
+    assert share.together.moments["twenty_six"] == 1
+    assert share.of(Seat(2, "Sam")).moments["twenty_six"] == 1
+    # And the leg is one all the same.
+    assert share.together.moments["leg"] == 1
+    # A leg that a dart wins is no other visit.
+    evening = Evening("101", legs_to_win=2)
+    quietly(evening, "T20 S1 S14", LOW)
+    evening.throw("S20 S2 D2")
+    assert "twenty_six" not in evening.game.evening.together.moments
+
+
 def test_a_draw_is_nobodys_moment():
     evening = Evening("501", legs_to_win=2, draws=True)
     evening.game.players[0].legs = 1

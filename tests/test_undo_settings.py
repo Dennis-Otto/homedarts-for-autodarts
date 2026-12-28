@@ -219,6 +219,32 @@ async def test_every_visit_before_knows_the_setting(hass, aioclient_mock):
         assert (game.up, game.golf_holes, game.personal_routes) == (up, 18, True)
 
 
+async def test_a_name_goes_to_nobody_who_sat_there_before(hass, aioclient_mock):
+    """Whoever goes home from Killer leaves the seats to the others in the next match."""
+    names = ["Alex", "Sam", "Kim"]
+    _, local = await in_a_game(hass, aioclient_mock, "killer", names=names)
+    await visit(local, "S5")
+    await visit(local, "S1")
+    await local.async_withdraw_player("Sam")
+    # Kim takes a life of Alex with every dart, once at the own double.
+    await visit(local, "MISS")
+    await visit(local, "D1", "D20", "D20")
+    await visit(local, "MISS")
+    await visit(local, "D20")
+    assert local.games.practice.over
+    await visit(local, "MISS")
+
+    def seats() -> list[str]:
+        return [one["name"] for one in local.data["practice"]["scores"]]
+
+    assert seats() == ["Alex", "Kim"]
+    # The third seat is free now, and was that of Kim before.
+    await local.async_set_player_name(2, "Zoe")
+    for _ in range(2):
+        await local.async_undo_visit()
+    assert seats() == names
+
+
 async def test_achievements_switched_on_again_stay_quiet_after_an_undo(
     hass, aioclient_mock
 ):

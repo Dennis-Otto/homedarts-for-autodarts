@@ -549,8 +549,14 @@ class Teller(Moments):
     @only_talks(dict)
     def stored(self) -> dict[str, Any]:
         """The facts, and since when nobody plays: who switches Home Assistant off and on
-        after a match gets the end of the evening all the same."""
+        after a match gets the end of the evening all the same, and hears nothing of what
+        the host has said by then again."""
         waits = self.closed is not None and self.parting is None
+        # A ceremony has begun or not, see ceremony_due.
+        after = self.after if waits and not self.holds else 0
+        if self._parts is not None:
+            # After his question, only those stand there who haven't had their word yet.
+            after = min(after, 1)
         return {
             **super().stored(),
             "closed": stamp(self.closed) if self.closed and waits else None,
@@ -559,21 +565,24 @@ class Teller(Moments):
                 if self._wished
                 else {}
             ),
+            **({"after": after} if after else {}),
             **({"owed": list(self._owed)} if self._owed else {}),
         }
 
     @only_talks(nothing)
     def restore(self, saved: object) -> None:
         super().restore(saved)
-        closed = parse_moment(saved.get("closed") if isinstance(saved, dict) else None)
+        data = saved if isinstance(saved, dict) else {}
+        closed, after = parse_moment(data.get("closed")), data.get("after")
         self.closed, self._parts = closed if closed and closed.tzinfo else None, None
-        wished = saved.get("wished") if isinstance(saved, dict) else None
+        self.after = after if type(after) is int else 0
+        wished = data.get("wished")
         self._wished = {
             who: at
             for who, one in (wished if isinstance(wished, dict) else {}).items()
             if (at := parse_moment(one)) and at.tzinfo
         }
-        owed = saved.get("owed") if isinstance(saved, dict) else None
+        owed = data.get("owed")
         self._owed = [
             one
             for one in (owed if isinstance(owed, list) else [])
