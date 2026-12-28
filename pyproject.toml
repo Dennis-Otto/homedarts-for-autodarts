@@ -17,10 +17,9 @@ markers = [
 ]
 
 # The weekly mutation tests (.github/workflows/mutation.yml) with mutmut. They change
-# the modules of the game rules whose roughly 2,800 mutants one run reaches on the
-# four cores of a runner (1 h 51 min); practice.py, drills.py and tournament.py, with
-# about 5,900 more, join once the run is split into parts. See
-# docs/development.md#mutation-tests.
+# the modules of the game rules, about 4,800 mutants, which a run in two parts reaches
+# in under three hours; practice.py, drills.py and tournament.py would more than double
+# them. See docs/development.md#mutation-tests.
 [tool.mutmut]
 source_paths = ["custom_components"]
 only_mutate = [
@@ -92,6 +91,19 @@ also_copy = [
 # snapshot reports each one as unused and fails, so mutmut ran no mutant (#919).
 # A run of the tests in CI still fails on an unused snapshot.
 pytest_add_cli_args = ["--snapshot-warn-unused"]
+# mutmut runs all tests once to note which function each one reaches (the stats), and
+# those of the mutants once more without a mutant (the clean run). In one process, the
+# stats of 11,000 tests took longer than the 25 minutes that a pull request has for them,
+# so both runs share the four cores of a runner. No test is left out, as a selection
+# would: only 46 of the 228 test files reach none of the modules above, and they take 3 %
+# of the time. The notes were compared: of some 128,000, 14 are missing with four
+# processes and 34 new, and 8 are missing and 37 new when one process takes them twice.
+# What runs at the end of a test counts for the next one, and a bot throws at random. Each
+# function with a note less has over a hundred others, and four processes let none of 218
+# mutants of scoring.py and checkout.py survive that one finds. When a worker dies, mutmut
+# stops.
+pytest_add_cli_args_stats_run = ["-n", "4"]
+pytest_add_cli_args_clean_run = ["-n", "4"]
 
 [tool.coverage.run]
 branch = true

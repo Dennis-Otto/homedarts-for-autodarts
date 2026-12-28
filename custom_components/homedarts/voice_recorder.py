@@ -701,7 +701,7 @@ async def _budget(hass: HomeAssistant, engine: str) -> dict[str, Any] | None:
     return {
         "engine": engine,
         "limit": allowed.limit,
-        "spent": math.ceil(allowed.spent),
+        "spent": math.ceil(allowed.said),
         "grows": allowed.grows,
         "names": allowed.names,
         "show": allowed.show,
