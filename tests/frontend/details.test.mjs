@@ -213,7 +213,7 @@ test("the marks per round stay longest below the points of Cricket", () => {
   const card = board(attributes, { state: practice.state, config: { details: "large" } });
   const table = $(card, ".cricket");
   assert.deepEqual([...table.querySelectorAll("tr.total, tr.detail")].map((row) => row.querySelector("th").textContent), ["Points", "MPR", "Legs", "Sets"]);
-  assert.deepEqual(["numbers", "total", "more", "columns"].map((name) => told(table, name)), [7, 1, 3, 2]);
+  assert.deepEqual(["numbers", "total", "lines-below", "columns"].map((name) => told(table, name)), [7, 1, 3, 2]);
   assert.equal(told(table, "points"), Number(bold("000").toFixed(2)));
   // The rows and their names are the same as without the choice.
   const plain = $(board(attributes, { state: practice.state }), ".cricket");
@@ -222,7 +222,7 @@ test("the marks per round stay longest below the points of Cricket", () => {
   // Alone there is nobody to beat, so no points.
   const alone = STATES.find(({ game, moment }) => game === "cricket" && moment === "alone").practice;
   const one = $(board(alone.attributes, { state: alone.state, config: { details: "large" } }), ".cricket");
-  assert.deepEqual(["total", "more", "columns"].map((name) => told(one, name)), [0, 1, 1]);
+  assert.deepEqual(["total", "lines-below", "columns"].map((name) => told(one, name)), [0, 1, 1]);
   // The names of partners stand together above the numbers, with what stands before and behind them.
   const scores = [1, 2, 3, 4].map((player) => ({ ...attributes.scores[0], player, name: NAMES[player - 1] }));
   const wide = (more) => told($(board({ ...attributes, scores, ...more }, { state: practice.state, config: { details: "large" } }), ".cricket"), "one");

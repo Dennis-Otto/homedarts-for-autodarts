@@ -157,6 +157,8 @@ export const LARGE_DETAILS_CSS = `
   ${LARGE_FULL} .players.teams .player > .sheet {${sized("partner", "var(--m) * 1cqh", "var(--m2) * 1cqh", "var(--spare) - var(--detail-room)")}
   }
   ${LARGE_FULL} .players.long-names .player > .sheet { --name: clamp(14px, min(10cqi, 8.5cqh, 100cqi / var(--wider) / var(--name-word)), 60px); --names: 2.3; }
+  /* A team has a line more than a player, so each of them takes less. */
+  ${LARGE_FULL}.very .players.teams { --d: 12.5; --m: 11; --r: 18; }
   /* A party in two rows: every name on one line, and no line takes the score its room. */
   ${LARGE_FULL}.very .players:is(.n5, .n6, .n7, .n8) { --d: 13.5; --r: 19; }
   ${LARGE_FULL} .players:is(.n5, .n6, .n7, .n8) .player > .sheet { --name: clamp(13px, min(100cqi / var(--wider) / var(--name-line), 13cqh), 60px); --names: 1.15; --route: clamp(13px, min(17cqi, (var(--r) - 4) * 1cqh), 90px); }
@@ -218,7 +220,7 @@ export const LARGE_DETAILS_CSS = `
     --fit: calc(78cqi / var(--columns));
     --head: clamp(12px, min(3cqi, 6cqh, 74cqi / var(--columns) / var(--wider) / var(--word), max(2.3cqi, var(--fit) / (var(--wider) * var(--two) + .6))), 54px);
     --heads: calc(var(--head)${["one", "two", "three"].map((lines) => ` + clamp(0px, (var(--head) - var(--fit) / (var(--wider) * var(--${lines}) + .6)) * 999, var(--head))`).join("")});
-    --rates: calc(var(--mpr) + .5 * (1 - var(--total)));
+    --more: var(--lines-below); --rates: calc(var(--mpr) + .5 * (1 - var(--total)));
     --row: calc((100cqh - 4px - 1.1 * var(--heads)) / (var(--numbers) + 1.2 * var(--total) + 1.1 * var(--rates) * var(--more)));
   }
   ${CHALK} :is(th, td) { padding-block: 0; line-height: 1; }
@@ -233,7 +235,7 @@ export const LARGE_DETAILS_CSS = `
   ${CHALK} tbody tr.detail th { font-size: clamp(11px, min(.86 * var(--row), var(--rates) * var(--row), 19cqi / var(--wider) / var(--label)), 110px); }
   /* Tactics on a low screen: of what stands below the points, the marks per round stay. */
   @container (max-height: 260px) {
-    ${CHALK}.many { --more: 1; }
+    ${CHALK}.many { --more: 1; --mpr: 1.15; }
     ${CHALK}.many tbody tr.total + tr.detail { display: table-row; }
     ${CHALK}.many tbody tr.detail + tr.detail { display: none; }
   }

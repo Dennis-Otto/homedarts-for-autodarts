@@ -582,7 +582,7 @@ export function cricketTable(cricket, ui, { aim = true } = {}) {
     const headings = keys.map((key) => (WILD_TARGETS.includes(key) ? t(`wild_${key}`) : "Bull"));
     const points = columns.map((column) => String(column.points).padStart(3, "0"));
     return (
-      `${headWidth(columns.map((column) => column.words))};--numbers:${keys.length};--total:${match ? 1 : 0};--more:${rows.length - keys.length - (match ? 1 : 0)};--columns:${Math.max(columns.length, 1)};` +
+      `${headWidth(columns.map((column) => column.words))};--numbers:${keys.length};--total:${match ? 1 : 0};--lines-below:${rows.length - keys.length - (match ? 1 : 0)};--columns:${Math.max(columns.length, 1)};` +
       `--word:${widest(cricket.scores.flatMap((score) => playerName(ui, score, match).split(/[\s-]/)))};--heading:${widest(headings)};--label:${widest(words)};--points:${widest(points)};--rate:${widest(columns.map((column) => column.mpr.replaceAll("–", ui.format(1, 2))))}`
     );
   };

@@ -168,12 +168,29 @@ drawn("nothing gets smaller with the large details than without them", async () 
   const golf = stateOf("golf", "the last but one of 18 holes");
   const alone = stateOf("cricket", "alone", { game: "tactics", numbers: [20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 25] });
   alone.practice.attributes.scores[0].marks = [3, 1, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0];
-  for (const [game, part, sizes] of [[golf, "holes", [HD, PHONE]], [alone, "rate", [HD, PHONE]]]) {
+  const two = structuredClone(alone);
+  two.practice.attributes.scores = ["Lea", "Sam"].map((name, index) => ({ ...alone.practice.attributes.scores[0], player: index + 1, name, points: 40 * index }));
+  for (const [game, part, sizes] of [[golf, "holes", [HD, PHONE]], [alone, "rate", [HD, PHONE]], [two, "rate", [HD, PHONE]]]) {
     for (const size of sizes) {
       const all = [];
       for (const details of ["normal", "large", "very_large"]) all.push((await seen(game, size, { details })).sizes[part]);
       const [normal, large, very] = all;
       assert.ok(large >= normal && very >= normal, `${part} ${size}: ${normal}, ${large}, ${very}`);
+    }
+  }
+});
+
+drawn("Tactics on a low phone gives the marks and the marks per round the room of the lines that it leaves out", async () => {
+  const game = stateOf("cricket", "alone", { game: "tactics", numbers: [20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 25] });
+  const [score] = game.practice.attributes.scores;
+  game.practice.attributes.scores = ["Lea", "Sam"].map((name, index) => ({ ...score, player: index + 1, name, marks: [3, 1, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0], points: 40 * index }));
+  for (const legs of [{}, { legs_to_win: 3 }, { legs_to_win: 3, sets_to_win: 2 }]) {
+    Object.assign(game.practice.attributes, legs);
+    const { sizes: usual } = await seen(game, [740, 360], { details: "normal" });
+    for (const details of ["large", "very_large"]) {
+      const { sizes, below } = await seen(game, [740, 360], { details });
+      const told = `${JSON.stringify(legs)} ${details}: marks ${sizes.mark} of ${usual.mark}, per round ${sizes.rate}, ${below} px below the room`;
+      assert.ok(sizes.mark >= usual.mark && sizes.rate >= sizes.mark && below <= 1, told);
     }
   }
 });
@@ -215,6 +232,19 @@ drawn("very large details leave the score more than half of its size, and are ab
         const told = `${size} ${details[0]}: score ${sizes.score} of ${usual.score}, details ${sizes.detail} of ${usual.detail}`;
         assert.ok(sizes.score >= 0.58 * usual.score && sizes.detail >= 1.45 * usual.detail, told);
       }
+    }
+  }
+});
+
+drawn("very large details leave the score of two teams more than half of its size as well", async () => {
+  const game = stateOf("301", "two teams", { names: ["Lea", "Mia", "Opa", "Uwe"], legs_to_win: 3, setup: { route: "T20 T20 T20", leave: 121 }, checkout: null });
+  for (const score of game.practice.attributes.scores) Object.assign(score, { legs: 1, average: 60 });
+  for (const size of [[768, 1024], PHONE, [740, 360], HD, TV]) {
+    for (const language of ["en", "de"]) {
+      const usual = (await seen(game, size, { details: "normal", language })).sizes;
+      const { sizes, details } = await seen(game, size, { details: "very_large", language });
+      const told = `${size} ${details[0]}: score ${sizes.score} of ${usual.score}, details ${sizes.detail} of ${usual.detail}, partners ${sizes.partner} of ${usual.partner}`;
+      assert.ok(sizes.score >= 0.55 * usual.score && sizes.detail >= 1.45 * usual.detail && sizes.partner > usual.partner, told);
     }
   }
 });
