@@ -270,6 +270,7 @@ export default {
   "gotcha_left": "nog {points}",
   "gotcha_ahead": "{points} verder",
   "gotcha_chase": "Precies {points} punten erbij, en {name} begint weer bij 0",
+  "gotcha_chase_one": "Precies 1 punt erbij, en {name} begint weer bij 0",
   "killer_life": "1 leven",
   "killer_lives": "{count} levens",
   "needs_players": "Killer heeft minstens twee spelers nodig",

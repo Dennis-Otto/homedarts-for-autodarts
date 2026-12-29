@@ -77,6 +77,22 @@ test("a route scores exactly the distance, with the fewest darts and the easiest
   }
 });
 
+test("a way takes the bull only where nothing else gets there with as few darts", () => {
+  const rings = [1, 2, 3].flatMap((times) => Array.from({ length: 20 }, (_, index) => times * (index + 1)));
+  const without = [new Set([0])];
+  for (const darts of [1, 2, 3]) without.push(new Set([...without[darts - 1]].flatMap((sum) => rings.map((points) => sum + points))));
+  const bulls = [];
+  for (let points = 1; points <= 170; points += 1) {
+    const route = routeTo(points, 3);
+    if (!/25|BULL/.test(route.join(" "))) continue;
+    bulls.push(points);
+    assert.ok(!without[route.length].has(points), `${points}: ${route}`);
+  }
+  assert.ok([25, 50, 110, 170].every((points) => bulls.includes(points)), String(bulls));
+  // Not the bull and a double 20.
+  assert.equal(routeTo(90, 2).join(" "), "T20 D15");
+});
+
 const notes = (changes = {}) => $$(board({ ...practice.attributes, ...changes }), ".player .route-line").map((line) => line.textContent);
 
 test("the tiles of the others say it, and that of the player at the board what is left", () => {
@@ -93,6 +109,17 @@ test("the tiles of the others say it, and that of the player at the board what i
   assert.match($$(card, ".player .details-line")[1].textContent, /238 to go/);
   // The hunt is over with the leg.
   assert.deepEqual(notes({ won: true }).slice(1), ["", "", "", ""]);
+});
+
+test("the hint has words for one point, and says nothing where that dart busts", () => {
+  const hint = (points, left, changes = {}) => {
+    const scores = practice.attributes.scores.map((score) => ({ ...score, ...{ 1: { points: 283, left: 18 }, 2: { points, left } }[score.player] }));
+    return $$(board({ ...practice.attributes, ...changes, scores }), ".chase")[0].getAttribute("title");
+  };
+  assert.equal(hint(284, 17), "Exactly 1 more point, and Sam starts again at 0");
+  assert.equal(hint(285, 16), "Exactly 2 more points, and Sam starts again at 0");
+  assert.equal(hint(300, 1), null);
+  assert.equal(hint(300, 1, { out_mode: "straight" }), "Exactly 17 more points, and Sam starts again at 0");
 });
 
 test("a name that is markup stays a name in the hint", () => {

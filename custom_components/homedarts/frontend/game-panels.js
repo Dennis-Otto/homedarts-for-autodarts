@@ -5,6 +5,7 @@
 
 import { escapeHtml, fill } from "./texts.js";
 import { avatarHtml, finite, named } from "./entities.js";
+import { outOfReach } from "./gotcha.js";
 import {
   botHunts,
   botOf,
@@ -257,11 +258,13 @@ function partyNote(party, ui) {
 
 // In Gotcha, on the tile of whoever is ahead of the player at the board: what to throw to send them back to 0, and how far
 // ahead they are. One dart that does it stands out, and what no dart of this visit reaches is only told.
-function chaseNote({ chase }, name, ui) {
+function chaseNote(score, party, name, ui) {
+  const { chase } = score;
   if (!chase) return "";
   const { points, route } = chase;
   const ahead = fill(ui.t("gotcha_ahead"), { points });
-  const hint = ` title="${escapeHtml(fill(ui.t("gotcha_chase"), { points, name }))}"`;
+  const how = ui.t(points === 1 ? "gotcha_chase_one" : "gotcha_chase");
+  const hint = outOfReach(score, party) ? "" : ` title="${escapeHtml(fill(how, { points, name }))}"`;
   if (!route.length) return `<span class="note chase"${hint}>${escapeHtml(ahead)}</span>`;
   const width = `--beds:${route.length};${routeWidth(route.map((bed) => ui.label(bed)), ahead)}`;
   return `<span class="setup chase${{ 1: " now", 3: " three" }[route.length] ?? ""}"${hint} style="${width}">${bedChips(ui, route)}<span class="leave">${escapeHtml(ahead)}</span></span>`;
@@ -309,7 +312,7 @@ function partyPlayers(party, ui) {
   const winners = legWinners(party);
   const noteOf = (score, active) => {
     if (winners.length) return winners.includes(score.player) ? note(t(shotKey(party)), "won") : "";
-    return active ? partyNote(party, ui) : chaseNote(score, playerName(ui, score, match), ui);
+    return active ? partyNote(party, ui) : chaseNote(score, party, playerName(ui, score, match), ui);
   };
   return party.scores.map((score) => {
     const active = party.winner === null && score.player === party.player;
