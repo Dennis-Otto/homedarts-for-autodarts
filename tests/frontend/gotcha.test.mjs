@@ -90,7 +90,7 @@ test("a way takes the bull only where nothing else gets there", () => {
       const route = routeTo(points, darts);
       if (!/25|BULL/.test(route.join(" "))) continue;
       bulls.push(`${points} with ${darts}`);
-      assert.ok(!without[route.length].has(points), `${points}: ${route}`);
+      assert.ok(!without.slice(1, darts + 1).some((sums) => sums.has(points)), `${points} with ${darts}: ${route}`);
     }
   }
   assert.ok(["25 with 1", "50 with 1", "110 with 2", "170 with 3"].every((one) => bulls.includes(one)), String(bulls));

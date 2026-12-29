@@ -42,7 +42,8 @@ function searchWay(points, darts) {
 // one treble, so a treble and the bull wait until nothing else gets there with the darts left.
 export function routeTo(points, darts) {
   const ways = Array.from({ length: darts }, (_, index) => easiestWay(points, index + 1)).filter(Boolean);
-  return (ways.find(({ hard }) => hard < HUNT_TREBLE) ?? ways[0])?.route ?? [];
+  const below = (limit) => ways.find(({ hard }) => hard < limit);
+  return (below(HUNT_TREBLE) ?? below(HUNT_BULLS[0].hard) ?? ways[0])?.route ?? [];
 }
 
 // Whoever leaves 1 with double or master out busts, so nobody gets to a player who stands there.

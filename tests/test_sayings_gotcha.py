@@ -10,6 +10,7 @@ import pytest
 from custom_components.homedarts.const import LANGUAGES
 from custom_components.homedarts.evening import Seat
 from custom_components.homedarts.sayings import (
+    ALWAYS,
     CHEEK,
     CHEEKY,
     EVERY,
@@ -20,6 +21,7 @@ from custom_components.homedarts.sayings import (
     SAYINGS,
     SOMETIMES,
     UNFILTERED,
+    Repertoire,
 )
 
 from .test_sayings import (
@@ -29,6 +31,7 @@ from .test_sayings import (
     Evening,
     heard,
     quietly,
+    voice_of,
 )
 
 NOTHING = "MISS MISS MISS"
@@ -106,6 +109,24 @@ def test_he_never_runs_out_of_words_for_it():
     evening.game.evening.said = dict.fromkeys((one.id for one in nice), 1)
     assert heard(evening.after(TON)) == ("kill", 2)
     assert "de" in evening.after(TON)["say"]
+
+
+@pytest.mark.parametrize("cheek", [NICE, CHEEKY, UNFILTERED])
+def test_a_voice_that_was_recorded_before_says_what_it_has(cheek):
+    """The applause for a kill is no reason to keep silent about the visit."""
+    old = voice_of("de", cheek)
+    old = Repertoire(frozenset(key for key in old.sounds if "_kill_" not in key))
+    # A hundred is a good visit as well, after forty.
+    evening = gotcha(FORTY, FORTY, TON, cheek=cheek)
+    evening.settings.often = ALWAYS
+    evening.game.sayings.voices = lambda: (old,)
+    said = []
+    for seed in range(40):
+        evening.game.tricks.seed = float(seed)
+        said.append(evening.after(TON))
+    said = [told for told in said if told]
+    assert said
+    assert all(told["moment"] != "kill" and "de" in told["say"] for told in said)
 
 
 def test_a_kill_that_a_bust_takes_back_is_none():

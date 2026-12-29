@@ -593,7 +593,7 @@
   {"id": "de_kill_03", "moment": "kill", "cheek": "nice", "mood": "happy", "say": "Rausgeworfen! Das ist hier ausdrücklich erlaubt.", "crowd": "applause"},
   {"id": "de_kill_04", "moment": "kill", "cheek": "nice", "mood": "calm", "say": "{other}, das war nicht persönlich. Das waren nur Zahlen.", "crowd": "applause"},
   {"id": "de_kill_05", "moment": "kill", "cheek": "nice", "mood": "excited", "say": "Zwei auf einen Streich! Das tapfere Schneiderlein staunt.", "when": "kills=2", "crowd": "applause"},
-  {"id": "de_kill_06", "moment": "kill", "cheek": "nice", "mood": "happy", "say": "Jetzt seid ihr quitt. Handschlag?", "when": "revenge", "crowd": "applause"},
+  {"id": "de_kill_06", "moment": "kill", "cheek": "nice", "mood": "happy", "say": "Das war die Retourkutsche. Handschlag?", "when": "revenge", "crowd": "applause"},
   {"id": "de_kill_07", "moment": "kill", "cheek": "cheeky", "mood": "teasing", "say": "Dieser Platz war besetzt. War.", "crowd": "laugh"},
   {"id": "de_kill_08", "moment": "kill", "cheek": "cheeky", "mood": "calm", "say": "{other} war hier. Das haben wir eben weggewischt.", "crowd": "laugh"},
   {"id": "de_kill_09", "moment": "kill", "cheek": "cheeky", "mood": "excited", "say": "Mensch, {other}, ärgere dich! Dann haben alle was davon.", "crowd": "laugh"},

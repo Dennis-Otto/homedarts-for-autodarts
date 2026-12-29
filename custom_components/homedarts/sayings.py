@@ -1688,7 +1688,10 @@ class Sayings:
         voices = self.voices()
         spoken = {language for one in voices if one for language in one.languages}
         silent = voices and None not in voices and spoken.isdisjoint(say)
-        if not say or (silent and not _claps(moment, say.values())):
+        # Applause is enough for a good visit. What is sure comes before everything else,
+        # so that alone would take the place of words that the voice has.
+        claps = not MOMENTS[moment].sure and _claps(moment, say.values())
+        if not say or (silent and not claps):
             return None
         teases = MOMENTS[moment].teases or level == RAGEBAIT
         told = {"seat": seat, "moment": moment, "teases": teases, "say": say}
