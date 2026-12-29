@@ -208,10 +208,10 @@ const PACK = {
   language: "en",
   sounds: Object.fromEntries(["say_en_good_01", "say_en_host_next_01", "say_en_miss_01", "expert_en_answer_wall_01_1"].map((key) => [key, [`/media/${key}.mp3`]])),
 };
-function atHome({ take = async () => ({ url: null }) } = {}) {
+function atHome({ take = async () => ({ url: null }), pack = PACK } = {}) {
   const played = [];
   const callWS = async (message) => {
-    if (message.type === "homedarts/voice_pack") return PACK;
+    if (message.type === "homedarts/voice_pack") return pack;
     if (message.type === "homedarts/voice_take") return take();
     if (message.type === "homedarts/sayings") return { sayings: WORDS, dialogues: DIALOGUES };
     if (message.type === "homedarts/films") return { films: [], problems: [], folder: null };
@@ -233,7 +233,7 @@ async function inTheRoom(t, way, [, game, words, more], options) {
   clock(t);
   const { home, played } = atHome(options);
   const [before, after] = told(game, words, more);
-  const { card, shows } = await scoreboard(before, wears(way), { config: { caller_voice: "home" }, home });
+  const { card, shows } = await scoreboard(before, way ? wears(way) : {}, { config: { caller_voice: "home" }, home });
   const began = Date.now();
   await shows(after);
   // The picture of a film begins once the speaker is heard.
@@ -264,6 +264,19 @@ test("a picture doesn't wait for a sentence that Home Assistant is still saying:
   const plays = await inTheRoom(t, "beside its picture", ["surprise", HAPPENS[1][1], named, [TRICK]], { take: slow });
   assert.deepEqual(plays.map(({ voice, sounds: behind }) => [voice, behind]), [[["180"], ["the skin"]], [["/media/whole.mp3"], []]]);
   assert.ok(plays[0].after <= 700, `the picture comes after ${plays[0].after}`);
+});
+
+// Without a recorded voice, an engine of Home Assistant says everything, and nobody knows how long it takes for that.
+test("a picture doesn't wait for what an engine has yet to say: the words come behind it", async (t) => {
+  const plays = await inTheRoom(t, "beside its picture", ["visit", BIG.visit, GOOD], { pack: null });
+  assert.deepEqual(plays.map(({ sounds: behind }) => behind), [["the skin"], []]);
+  assert.ok(!plays[0].voice.includes("Lovely stuff!"), JSON.stringify(plays));
+  assert.deepEqual(plays[1].voice, ["Lovely stuff!"]);
+});
+
+test("without a picture, the words of an engine come in one go with the score", async (t) => {
+  const [play, ...more] = await inTheRoom(t, null, ["visit", BIG.visit, GOOD], { pack: null });
+  assert.deepEqual([play.voice.at(-1), more], ["Lovely stuff!", []]);
 });
 
 test("the second commentator answers beside the sound of a skin as well", async (t) => {

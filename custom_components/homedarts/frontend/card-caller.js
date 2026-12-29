@@ -1061,9 +1061,12 @@ export class CardCaller {
     const patience = before.length || shows ? TAKE_AFAR.behind : TAKE_AFAR.first;
     const take = await orNothing(call.take, Math.max(0, call.told + patience - Date.now()), ON_ITS_WAY);
     const comes = take === ON_ITS_WAY;
-    if (comes && (before.length || shows) && ![...call.wishes, ...call.walks].length && !before.some(({ victory }) => victory !== undefined)) return { later: true };
+    const alone = () => ![...call.wishes, ...call.walks].length && !before.some(({ victory }) => victory !== undefined);
+    if (comes && (before.length || shows) && alone()) return { later: true };
     const told = await this.wordsOf({ ...call, take: comes ? null : take }, true).catch(() => null);
     if (!told) return {};
+    // Nobody knows how long an engine takes for words, and the picture of a skin would wait for them.
+    if (shows && alone() && !told.plan.length) return { later: true };
     const crowd = this.crowdFor(told);
     return this.withCrowd(this.voiced(told), crowd, CROWD_FIRST.includes(crowd));
   }
