@@ -28,6 +28,18 @@ HomeDarts for Autodarts bringt dein Autodarts-Board nach Home Assistant: Darts e
 
 HomeDarts for Autodarts ist ein inoffizielles Community-Projekt ohne Verbindung zu Autodarts. Bis Version 1.18 hieß es Autodarts: [Von Autodarts zu HomeDarts](new-name.de.md) erklärt den neuen Namen und wie HomeDarts deine Boards übernimmt.
 
+## Deine Show, dein Aussehen
+
+**Ein TV-Finale für dein Dartboard.** Mit dem kostenlosen Skin **Big Show** wird die Anzeigetafel zu einer Halle in 3D, mit einem Publikum, das den Atem anhält, einer Band und deinem Namen in Gold, wenn du gewinnst.
+
+<a href="https://github.com/user-attachments/assets/6413965d-d087-4bca-ac3b-a4057d30f75c"><img class="off-glb" src="images/skins/big-show-de.webp" alt="Der Film von Big Show: Alex betritt in goldenen Buchstaben die Bühne einer Halle, drei Darts landen in der Triple 20, und eine goldene 180 steht zwischen Feuer und Papier. Tippe, um ihn mit Ton abzuspielen" width="100%"></a>
+
+[:material-stadium: Big Show holen](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin){ .md-button .md-button--primary } [:material-led-on: Pixel holen, den LED-Automaten](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin){ .md-button } <a href="playground/index.html?lang=de" class="md-button">:material-palette: Selbst einen machen</a>
+
+Auch die Stimme des Callers und seinen Humor, die Fotos und Spitznamen der Spieler, die Musik und die Filme für die großen Momente suchst du aus.
+
+[:octicons-arrow-right-24: Alles über Skins](skins.de.md) · [Ton und Show](scoreboard.de.md#ton-und-show)
+
 ## Das kann die Integration
 
 <div class="grid cards pictures" markdown>

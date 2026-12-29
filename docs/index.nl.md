@@ -28,6 +28,18 @@ HomeDarts for Autodarts brengt je Autodarts-bord naar Home Assistant: een dart v
 
 HomeDarts for Autodarts is een onofficieel communityproject, niet verbonden aan Autodarts. Tot versie 1.18 heette het Autodarts: [From Autodarts to HomeDarts](new-name.md) legt de nieuwe naam uit en hoe HomeDarts je borden overneemt.
 
+## Zoals jij het wilt
+
+**Een tv-finale voor je dartbord.** Met de gratis skin **Big Show** wordt het scorebord een hal in 3D, met publiek dat de adem inhoudt, een band en je naam in goud als je wint.
+
+<a href="https://github.com/user-attachments/assets/ec06927b-9c95-49b5-9c05-b1ef95676149"><img class="off-glb" src="images/skins/big-show-en.webp" alt="De film van Big Show: Alex komt in gouden letters het podium van een hal op, drie darts landen in de triple 20 en een gouden 180 staat tussen vuur en confetti. Tik om hem met geluid af te spelen" width="100%"></a>
+
+[:material-stadium: Big Show ophalen](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin){ .md-button .md-button--primary } [:material-led-on: Pixel ophalen, de ledautomaat](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin){ .md-button } <a href="playground/index.html?lang=nl" class="md-button">:material-palette: Zelf een maken</a>
+
+Ook de stem van de caller en zijn humor, de foto's en bijnamen van de spelers, de muziek en de films voor de grote momenten kies je zelf.
+
+[:octicons-arrow-right-24: Alles over skins](skins.md) · [Geluid & show](scoreboard.md#sound-and-show)
+
 ## Wat het doet
 
 <div class="grid cards pictures" markdown>
