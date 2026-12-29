@@ -453,7 +453,7 @@ export interface ShowOptions {
   over?: "scene" | "card" | "screen";
   /** The longest that it may take, in milliseconds: 2500 for HTML, 8000 for a living one, 20 000 at most. */
   ms?: number;
-  /** One of `sounds`, which plays from its start. */
+  /** One of `sounds`, which plays from its start, quieter while the caller speaks: he leaves nothing out for it. */
   sound?: string;
   /** Your moment says itself that the visit has set a best of the board ({@link PersonalBestEvent}): the card leaves its line about it away. */
   best?: boolean;

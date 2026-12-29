@@ -84,7 +84,7 @@ function loaded(kept = {}, { state = "running", voices, speaks = true, sounds = 
   silenceCaller();
   heard.length = 0;
   Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
-  callerVoice.sounded = 0;
+  callerVoice.sounded = callerVoice.crowded = 0;
   callerVoice.show.clear();
   callerVoice.roar = null;
   callerVoice.ahead.clear();

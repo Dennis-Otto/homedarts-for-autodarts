@@ -289,9 +289,10 @@ export class SpeakerTurns {
   }
 
   // A sound of the show, with the next play. Returns how it goes on: `begins`, the promise of when
-  // it is heard, false where it isn't, and stop(). Null where it would come too late.
-  show(sound) {
-    this.make();
+  // it is heard, false where it isn't, and stop(). Null where it would come too late. Nobody jokes behind one
+  // that wants to be `alone`.
+  show(sound, alone = false) {
+    if (alone) this.make();
     const until = Date.now() + Math.min(FILM.busy, FILM.all - this.host.delay());
     if (this.playing?.free > until) return null;
     const shown = { sound, until };
@@ -648,7 +649,7 @@ class PageSpeaker {
 
   async play(items, sounds, until, counts = () => true) {
     const calls = items.map(({ call }) => call);
-    const cues = await Promise.all(items.map(({ call, cue }, index) => (call.kind === "fanfare" ? CHEERED : cue(call, calls.slice(0, index)))));
+    const cues = await Promise.all(items.map(({ call, cue }, index) => (call.kind === "fanfare" ? CHEERED : cue(call, calls.slice(0, index), sounds.length > 0))));
     const later = items.filter((_, index) => cues[index].later);
     const { voice, voice_at, sounds: behind, about, starts } = sheetOf(cues);
     const [rule, saying] = [saysRule, fills].map((is) => items.findIndex((item) => is(item) && !later.includes(item)));
@@ -721,16 +722,16 @@ class PageSpeaker {
 
   // The sound of a big moment, where it goes to the speaker: what makes it, and what tells one
   // moment from the next. Returns `begins`, the promise of the moment in which it is heard, with
-  // which the picture begins, and stop(). Null where the screen has it for itself.
-  show(sound, key) {
+  // which the picture begins, and stop(). Null where the screen has it for itself. That of a film wants to be `alone`.
+  show(sound, key, alone) {
     const { on, everything, delay, leads } = this.told;
     if (!sound || !on || !everything || delay > USUAL) return null;
-    // Nobody jokes behind it.
-    callerVoice.sounded = Date.now();
+    callerVoice.crowded = Date.now();
+    if (alone) callerVoice.sounded = callerVoice.crowded;
     if (!leads) return { begins: new Promise((done) => setTimeout(() => done(true), delay + ON_THE_WAY)), stop() {} };
     const known = this.shown.get(key);
     if (known) return known;
-    const shown = this.turns.show(sound);
+    const shown = this.turns.show(sound, alone);
     if (!shown) return null;
     this.shown.clear();
     this.shown.set(key, shown);
