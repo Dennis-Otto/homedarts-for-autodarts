@@ -172,7 +172,7 @@ A free account has 10,000 characters a month and three places for voices of your
 | What he should know | Complete in |
 | --- | --- |
 | The names of your players, all scores and the great moments | Month 1 |
-| All the nice sayings on top | Month 3 |
+| All the nice sayings on top | Month 4 |
 | The cheeky ones on top | Month 4 |
 | Those with no filter as well | Month 5 |
 | Everything, Ragebait as well | Month 6 |

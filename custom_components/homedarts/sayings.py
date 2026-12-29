@@ -27,7 +27,10 @@ What keeps it funny:
   say of every visit, a good one too, nobody is spared and nothing is kind. It begins with
   contempt, goes over into rage, and in the end he breaks down. It is about the throwing and
   nothing else, and nobody can choose it while children play or somebody who wants it nice.
-- Before a dart that can win the match, nobody says anything.
+- Before a dart that can win the match, nobody says anything: the first time in a leg that a
+  player comes to it, and the second time as well, unless somebody wants to hear something at
+  every chance. After that he talks again, as beginners need many of these darts. With Ragebait
+  he never keeps silent.
 - A recorded voice says only what it has. So the board chooses among the sayings that a voice
   can say which somebody hears, and rather repeats one than that nobody hears any.
 
@@ -42,7 +45,7 @@ import json
 import random
 import re
 from collections.abc import Callable, Collection, Container, Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from enum import Enum
 from functools import cache, cached_property, partial
@@ -54,6 +57,7 @@ from .evening import Evening, Kept, Seat, Share, key_of
 from .guard import nothing, only_talks
 from .memory import AT_MOST, MEMORIES, Discretion, Past, told_of
 from .profiles import BREAKFAST
+from .scoring import SCORE_BEDS, score
 
 if TYPE_CHECKING:
     from .tricks import Seen
@@ -98,6 +102,13 @@ COUNTED = ("times=", "dry=", "walls=", "all_walls=", "darts=", "aims=", "evening
 # So far ahead was whoever was overtaken, once, and every so many visits somebody far behind
 # hears of it.
 LED, REMINDED = 60, 4
+# Gotcha: what one dart can score, so that it catches whoever is so many points in front, and
+# how near a visit has to end to somebody for a near miss.
+ONE_DART = frozenset(map(score, SCORE_BEDS))
+NARROW = 3
+# Before how many visits of a player in a leg that can win the match he keeps silent, by how
+# often somebody wants to hear something.
+SILENT = {SOMETIMES: 2, OFTEN: 2, ALWAYS: 1}
 # The numbers beside the 20.
 TWENTY, BESIDE = 20, (1, 5)
 # The darts of a visit, and the game that a professional ends with nine of them.
@@ -256,12 +267,14 @@ class Moment(NamedTuple):
     whether it is said apart from the visits, by the clock, see clock.py, or by the host:
     it is no turn to hear one, and whether it lasts, so that its sayings would come again
     and again: each is said once in an evening, however often somebody wants to hear
-    something."""
+    something. One that is `sure` comes in any case, also to somebody who has just heard
+    others, and once more rather than not at all."""
 
     worth: int
     teases: bool = False
     apart: bool = False
     once: bool = False
+    sure: bool = False
 
 
 # Every moment. Of several, the one that is worth most is said, if it may be; chance decides
@@ -307,6 +320,14 @@ MOMENTS = {
     "leg": Moment(2),
     "fast": Moment(2, teases=True),
     "leads": Moment(2, teases=True),
+    # Gotcha: somebody was sent back to 0, by a visit that counts; to whoever that was, with
+    # their next visit; a visit that ends right beside somebody, one dart of the next player
+    # that would do it, and somebody who gets everything back, as the visit was too much.
+    "kill": Moment(25, sure=True),
+    "killed": Moment(4, teases=True),
+    "kill_near": Moment(1, teases=True, once=True),
+    "kill_next": Moment(1, teases=True, once=True),
+    "kill_lost": Moment(4, teases=True),
     # The bot is another machine: the caller is ashamed of it, or for it in secret.
     "bot_boots": Moment(4, once=True),
     "bot_next": Moment(1, once=True),
@@ -341,6 +362,8 @@ MOMENTS = {
     "trails": Moment(1, teases=True),
     ANY: Moment(1, teases=True),
 }
+# What is about two of them, so it goes only as far as both want.
+OF_TWO = frozenset({"kill", "kill_near", "kill_next", "kill_lost"})
 
 # Of a hundred sayings, how many each moment brings: measured with players of tests/test_sayings.py
 # whose averages go from 25 to 70, over sixty evenings of 120 visits, and what the host brings with
@@ -727,6 +750,12 @@ class Settings:
         return ALWAYS if self.mood == PARTY else self.often
 
     @property
+    def eager(self) -> bool:
+        """Whether somebody wants to hear something each time, also after a visit that began
+        with a call: beginners take their time, so they would miss most of it."""
+        return self.pace == ALWAYS or self.far == RAGEBAIT
+
+    @property
     def far(self) -> str:
         """How far he goes tonight: the one mood that goes further than what is set asks
         first whether everybody is grown up and wants it."""
@@ -877,6 +906,8 @@ class Tale(Kept):
     # All darts of the leg, and how many poor visits in a row were thrown in it.
     darts: int = 0
     poor: int = 0
+    # The visits that began close to a dart that could win the match.
+    decides: int = 0
 
 
 @dataclass(frozen=True)
@@ -898,9 +929,10 @@ class Scene:
     # The leg that is won with it, as its fact tells it; whether the match is.
     leg: dict[str, Any] | None = None
     match: bool = False
-    # The next dart can win the match for somebody who plays against others, and how tense
-    # it is, see tension.
+    # The next dart can win the match for somebody who plays against others, whether nobody
+    # speaks before it, see `Sayings.silent`, and how tense it is, see tension.
     match_dart: bool = False
+    hushed: bool = False
     tension: int = CALM
     # That dart can win a leg, or the match, or this visit ends the leg in any case.
     decisive: bool = False
@@ -916,6 +948,8 @@ class Scene:
     legs: Sequence[int] = ()
     dawdles: bool = False
     pace: str | None = None
+    # The visit began with a call, as nobody had thrown for long.
+    called: bool = False
     # The seats of those who have a birthday and wait for a good visit, see birthdays.py.
     toasts: Sequence[int] = ()
     # How far a saying to whoever threw may go.
@@ -953,6 +987,24 @@ class Scene:
         """Somebody else had nearly won the leg."""
         near = [self.left[seat - 1] for seat in self.losers if self.left]
         return min(near, default=CLOSE + 1) <= CLOSE
+
+    @cached_property
+    def victims(self) -> dict[int, int]:
+        """Gotcha: whom the visit has sent back to 0, by the seat, each from how many points,
+        whoever loses most first."""
+        sent = {one["seat"]: one["from"] for one in self.seen.effect("sent_back")}
+        return dict(sorted(sent.items(), key=lambda one: -one[1]))
+
+    def second(self, moment: str) -> int | None:
+        """The seat of whom a moment is about besides whoever hears of it; mostly it is
+        whoever throws next."""
+        saved = self.seen.saved
+        others: dict[str, Callable[[], int | None]] = {
+            "kill": lambda: next(iter(self.victims)),
+            "kill_near": lambda: _narrow(self),
+            "kill_lost": lambda: max(saved, key=saved.__getitem__),
+        }
+        return others.get(moment, lambda: self.other)()
 
     def fits(self, when: str, moment: str, seat: int) -> bool:
         """Whether everything that a saying asks for is true, for whom it is said to."""
@@ -1072,6 +1124,8 @@ _STATES: dict[str, Callable[[Scene], bool]] = {
     ),
     "dawdles": lambda scene: scene.dawdles,
     "bot": lambda scene: any(seat.bot for seat in scene.seats),
+    # Whoever was sent back had done the same to whoever threw, and that was open.
+    "revenge": lambda scene: scene.seen.own.grudge == next(iter(scene.victims), 0) > 0,
 }
 _VALUES: dict[str, Callable[[Scene, str, str, int], bool]] = {
     "points": lambda scene, value, moment, seat: _within(scene.seen.points, value),
@@ -1142,6 +1196,19 @@ _VALUES: dict[str, Callable[[Scene, str, str, int], bool]] = {
     "behind": lambda scene, value, moment, seat: _within(
         -(scene.seen.ahead or 0), value
     ),
+    # Gotcha: how many the visit has sent back to 0, and whoever lost most by it: from how
+    # many points, from how much of the target, in percent, and how often tonight, with this
+    # time.
+    "kills": lambda scene, value, moment, seat: _within(len(scene.victims), value),
+    "took": lambda scene, value, moment, seat: _within(
+        max(scene.victims.values(), default=0), value
+    ),
+    "fell": lambda scene, value, moment, seat: _within(
+        100 * max(scene.victims.values(), default=0) / (scene.seen.goal or 1), value
+    ),
+    "fallen": lambda scene, value, moment, seat: _within(
+        scene.share(next(iter(scene.victims))).did.get("fallen", 0) + 1, value
+    ),
     # What the evening laughs about, whoever it is about.
     "joke": lambda scene, value, moment, seat: (
         gag(scene.evening.everybody(scene.seen.now).moments) == value
@@ -1200,6 +1267,7 @@ def _visit(scene: Scene) -> list[tuple[str, int]]:
         # Nobody has thrown in a visit that is passed.
         told = [(name, seen.seat) for name, true in _TRUE.items() if true(scene)]
         told += [("melts", seat) for seat in _caught(scene)]
+        told += [("kill_next", seat) for seat in _reached(scene)]
         if scene.cheek == RAGEBAIT:
             told += [(name, seen.seat) for name, true in _MEAN.items() if true(scene)]
             told += [("passed", seat) for seat in _passed(scene)]
@@ -1238,6 +1306,36 @@ def _passed(scene: Scene) -> list[int]:
         and max(lead, chased.get(str(seat), 0)) >= LED
         and not scene.seats[seat - 1].bot
     ][:1]
+
+
+def _narrow(scene: Scene) -> int | None:
+    """Gotcha: the seat of whoever stands right beside the player after a visit that brought
+    something and sent nobody back."""
+    seen = scene.seen
+    own = seen.board.get(seen.seat, 0)
+    beside = [
+        seat
+        for seat, points in seen.board.items()
+        if seat != seen.seat and points and abs(points - own) <= NARROW
+    ]
+    return next(iter(beside), None) if seen.scored and not scene.victims else None
+
+
+def _reached(scene: Scene) -> list[int]:
+    """Gotcha: the seat of whoever leads those that one dart of the next player would send
+    back, once they have something to lose."""
+    board, following = scene.seen.board, scene.other
+    if not following or following not in board:
+        return []
+    near = [
+        seat
+        for seat, points in board.items()
+        if seat != following
+        and points - board[following] in ONE_DART
+        and 2 * points >= (scene.seen.goal or 0)
+        and not scene.seats[seat - 1].bot
+    ]
+    return sorted(near, key=lambda seat: -board[seat])[:1]
 
 
 def _dry(seen: Seen, before: int) -> int:
@@ -1351,6 +1449,12 @@ _TRUE: dict[str, Callable[[Scene], bool]] = {
         and not _is_good(scene)
     ),
     "fast": lambda scene: scene.fast,
+    "kill": lambda scene: bool(scene.victims),
+    "killed": lambda scene: (
+        scene.seen.own.sent > 0 and scene.seen.own.leg == scene.seen.leg
+    ),
+    "kill_near": lambda scene: _narrow(scene) is not None,
+    "kill_lost": lambda scene: bool(scene.seen.saved),
     "first": lambda scene: scene.evening.new(scene.seen.now),
     "birthday": _has_birthday,
     "rematch": lambda scene: scene.rematch and not scene.evening.over(scene.seen.now),
@@ -1480,12 +1584,15 @@ class Sayings:
     def of(self, scene: Scene) -> dict[str, Any] | None:
         """The saying that a visit brings, as its fact tells it, or None."""
         settings, seen = self.settings, scene.seen
-        if settings.pace == OFF or scene.match_dart:
+        if settings.pace == OFF or scene.hushed:
             return None
         luck = self.luck(seen.visit)
         chance = luck.random()
         waited = self.evening.waited + 1
         found = occasions(scene)
+        if scene.called and not settings.eager:
+            # That was enough for once, unless it is worth it in any case.
+            found = [one for one in found if MOMENTS[one[0]].sure]
         luck.shuffle(found)
         mean = scene.cheek == RAGEBAIT
         if mean or (scene.cheek == UNFILTERED and luck.random() >= KIND):
@@ -1500,28 +1607,37 @@ class Sayings:
         ago = self.ago()
         # Ragebait has something new to say as long as there is any of it, whatever it is
         # about: then what others hear without a filter, and then all of it once more.
-        for only in Only if mean else (Only.ANY,):
-            for moment, seat in found:
-                if first and seat != first["seat"]:
+        # And what is sure comes before all of that, also in words that somebody has heard.
+        sure = [one for one in found if MOMENTS[one[0]].sure]
+        rest = [one for one in found if one not in sure]
+        each = tuple(Only) if mean else (Only.ANY,)
+        ways = [(only, one) for one in sure for only in each]
+        ways += [(only, one) for only in each for one in rest]
+        for only, (moment, seat) in ways:
+            if first and seat != first["seat"]:
+                continue
+            told = self.told(
+                moment,
+                scene.seats,
+                seat,
+                seen.visit,
+                seen.now,
+                partial(scene.fits, moment=moment, seat=seat),
+                tension=scene.tension,
+                other=scene.second(moment),
+                only=only,
+                ago=ago,
+            )
+            if told and first:
+                about = {**told, **first}.get("other")
+                if told.get("other", about) != about:
+                    # It names somebody else, and there is room for one.
                     continue
-                told = self.told(
-                    moment,
-                    scene.seats,
-                    seat,
-                    seen.visit,
-                    seen.now,
-                    partial(scene.fits, moment=moment, seat=seat),
-                    tension=scene.tension,
-                    other=scene.other,
-                    only=only,
-                    ago=ago,
-                )
-                if told and first:
-                    # Each language runs out of them at a time of its own.
-                    first = {**told, **first, "say": {**told["say"], **first["say"]}}
-                first = first or told
-                if first and (not mean or len(first["say"]) == len(LANGUAGES)):
-                    return first
+                # Each language runs out of them at a time of its own.
+                first = {**told, **first, "say": {**told["say"], **first["say"]}}
+            first = first or told
+            if first and (not mean or len(first["say"]) == len(LANGUAGES)):
+                return first
         return first
 
     def worth(self, seats: Sequence[Seat], moment: str, seat: int) -> int:
@@ -1553,7 +1669,7 @@ class Sayings:
         everything was, see `ago`."""
         if not MOMENTS[moment].apart and self._enough(moment, seats, seat, now):
             return None
-        level = self.level(moment, seats, seat, self.listening(now))
+        level = self.level(moment, seats, seat, self.listening(now), other)
         tight = tension >= TENSE
         names = {
             NAME: seats[seat - 1].name,
@@ -1577,7 +1693,7 @@ class Sayings:
         teases = MOMENTS[moment].teases or level == RAGEBAIT
         told = {"seat": seat, "moment": moment, "teases": teases, "say": say}
         named = any(OTHER in EVERY[saying].say for saying in say.values())
-        return {**told, "other": other} if named else told
+        return {**told, "other": other} if named or moment in OF_TWO else told
 
     def ago(self) -> dict[str, dict[str, int]]:
         """What was heard this evening in each language, the last one first, and how many
@@ -1613,13 +1729,22 @@ class Sayings:
         return level
 
     def level(
-        self, moment: str, seats: Sequence[Seat], seat: int, others: Iterable[str]
+        self,
+        moment: str,
+        seats: Sequence[Seat],
+        seat: int,
+        others: Iterable[str],
+        other: int | None = None,
     ) -> str:
         """How far a saying of this moment may go. What the host says is for everybody, so
-        the others who have played this evening count as well: they are still in the room."""
+        the others who have played this evening count as well: they are still in the room.
+        What is about two of them goes only as far as the `other` one wants, too."""
         if moment.startswith(HOST):
             return self.settings.level_of_all(seats, others)
-        return self.goes(seats, seat)
+        level = self.goes(seats, seat)
+        if moment in OF_TWO and other:
+            return milder(level, self.goes(seats, other))
+        return level
 
     def allows(
         self, told: dict[str, Any], seats: Sequence[Seat], others: Iterable[str]
@@ -1627,7 +1752,9 @@ class Sayings:
         """Whether a saying that was told may still be said: in every language, as each
         screen speaks its own."""
         settings, instead = self.settings, told.get("instead", {"say": {}})
-        level = CHEEK.index(self.level(told["moment"], seats, told["seat"], others))
+        level = CHEEK.index(
+            self.level(told["moment"], seats, told["seat"], others, told.get("other"))
+        )
         if "memory" in told and not self.past.allows(told, seats):
             return False
         return settings.pace != OFF and all(
@@ -1642,7 +1769,9 @@ class Sayings:
     ) -> bool:
         """Whether the player in a seat has to be left alone: teased as often in a row as the
         level goes, or the only one whom the caller has talked to for a while. With Ragebait,
-        nobody ever is."""
+        nobody ever is, nor where the moment is sure."""
+        if MOMENTS[moment].sure:
+            return False
         evening = self.evening
         share = evening.share(seats[seat - 1], now)
         level = self.goes(seats, seat)
@@ -1693,13 +1822,14 @@ class Sayings:
             mean = [saying for saying in fitting if saying.cheek != NICE]
             fitting = mean or fitting
         fresh = [saying for saying in fitting if saying.id not in said]
-        again = self.settings.pace != SOMETIMES and not MOMENTS[moment].once
+        sure = MOMENTS[moment].sure
+        again = sure or (self.settings.pace != SOMETIMES and not MOMENTS[moment].once)
         if not fresh and again and only in (Only.MEAN, Only.ANY):
             # The half of them that nobody has heard for longest, so that the order is another
             # one each time, and none that still rings in everybody's ears.
             fitting.sort(key=lambda saying: -ago[saying.id])
             half = fitting[: (len(fitting) + 1) // 2]
-            apart = (0 if level == NICE else APART) - self.evening.waited
+            apart = (0 if level == NICE or sure else APART) - self.evening.waited
             fresh = [saying for saying in half if ago[saying.id] >= apart]
         if not fresh:
             return None
@@ -1723,19 +1853,40 @@ class Sayings:
 
     # -- the visits that are booked --------------------------------------------------
 
+    def _begin(self, match: int, players: int) -> None:
+        """Nothing is known of a match that is new."""
+        if match != self.match or len(self.tales) != players:
+            self.match = match
+            self.tales = [Tale() for _ in range(players)]
+            self.behind = []
+
+    def silent(self, match: int, seats: Sequence[Seat], seat: int, leg: int) -> bool:
+        """Whether nobody speaks before the player in a seat throws, who can win the match:
+        only the first times in a leg, and with Ragebait never."""
+        if self.goes(seats, seat) == RAGEBAIT:
+            return False
+        before = self.tale(match, seat, leg).decides
+        return before < SILENT.get(self.settings.pace, before + 1)
+
+    @only_talks(nothing)
+    def decides(self, match: int, players: int, seat: int, leg: int) -> None:
+        """The player in a seat throws next, and can win the match."""
+        self._begin(match, players)
+        tale = self.tale(match, seat, leg)
+        self.tales[seat - 1] = replace(tale, decides=tale.decides + 1)
+
     @only_talks(nothing)
     def book(self, scene: Scene, told: Iterable[dict[str, Any]]) -> None:
         """The visit is over: the next ones know of it, and so does the evening. Only for
         a visit that is part of the evening."""
         seen = scene.seen
-        if seen.match != self.match or len(self.tales) != len(scene.seats):
-            self.match = seen.match
-            self.tales = [Tale() for _ in scene.seats]
-            self.behind = []
+        self._begin(seen.match, len(scene.seats))
         # Whoever threw came first, also to a leg that somebody else loses.
         share = self.evening.of(scene.seats[seen.seat - 1])
         share.does(_for_a_prize(seen))
         share.dry = _dry(seen, share.dry)
+        for victim in scene.victims:
+            self.evening.of(scene.seats[victim - 1]).does({"fallen": 1})
         for moment, seat in _booked(scene):
             if not MOMENTS[moment].apart:
                 self.evening.of(scene.seats[seat - 1]).came_to(moment)
@@ -1751,6 +1902,7 @@ class Sayings:
             int(tale.led or any(fact["moment"] == "leads" for fact in told)),
             tale.darts + len(seen.beds),
             poor,
+            tale.decides,
         )
         self.evening.waited += 1
         told = list(told)

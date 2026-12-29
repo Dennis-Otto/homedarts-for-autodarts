@@ -36,6 +36,7 @@ from custom_components.homedarts.sayings import (
     MOMENTS,
     NAME,
     NICE,
+    OF_TWO,
     OFF,
     OFTEN,
     OTHER,
@@ -139,11 +140,15 @@ def test_the_words_of_a_language_can_be_said(language):
             most = 240
         assert 3 <= len(saying.say) <= most, saying
         # Only the host asks for somebody, and names both who play, the room or a number, and
-        # Ragebait whoever throws next.
+        # Ragebait whoever throws next. In Gotcha, one has sent the other back.
         assert saying.say.count(NAME) <= 1 + hosted
         # A line about earlier evenings needs one place more, or two to say how it stands.
         told = MEMORIES.intersection(saying.when.split())
-        both = hosted or (mean and "company" in saying.when.split())
+        both = (
+            hosted
+            or (mean and "company" in saying.when.split())
+            or saying.moment in OF_TWO
+        )
         places = int(both) + bool(told) + ("stands" in told)
         assert len(PLACES.findall(saying.say.replace(NAME, ""))) <= places, saying
         assert "{" not in PLACES.sub("", saying.say), saying
@@ -944,24 +949,91 @@ def test_before_a_dart_that_can_win_the_match_nobody_talks():
     ("game", "players"),
     [("cricket", 2), ("cut_throat", 2), ("round_the_world", 2), ("301", 2)],
 )
-def test_nobody_talks_before_a_match_dart_of_any_game(game, players):
-    """Not only in X01: whoever can win with the next dart has silence, also where that
-    is known only once the darts before it are pulled."""
+@pytest.mark.parametrize(("often", "silent"), [(OFTEN, 2), (ALWAYS, 1)])
+def test_nobody_talks_before_a_match_dart_of_any_game(game, players, often, silent):
+    """Not only in X01, where a visit from 60 on can win: whoever can win has silence the
+    first times of a leg, also where that is known only once the darts before are pulled."""
     chances = said = 0
     for seed in range(25):
         evening = Evening(game, players, legs_to_win=1)
+        evening.settings.often = often
         evening.game.rng = random.Random(seed)
         evening.game.tricks.seed = float(seed)
         levels = [70] * players
+        times: Counter[tuple[int, int]] = Counter()
+        bot = Bot(random.Random(seed))
         for _ in range(60):
-            told = throw_like_the_bot(evening, levels, 1)
+            told = throw_like_the_bot(evening, levels, 1, bot)
             said += told[0] is not None
-            if evening.game.facts.told and evening.game.stakes() == "match":
-                chances += 1
+            up = evening.game.players[evening.game.current]
+            close = game == "301" and up.remaining <= 60
+            if evening.game.facts.told and (evening.game.stakes() == "match" or close):
+                leg = evening.game.serial, evening.game.current
+                times[leg] += 1
                 visit = evening.game.visit_id
-                assert not [one for one in evening.facts() if one["visit"] >= visit - 1]
+                if times[leg] <= silent:
+                    chances += 1
+                    assert all(one["visit"] < visit - 1 for one in evening.facts())
     assert chances > 10
     assert said > 50
+
+
+@pytest.mark.parametrize(
+    ("often", "cheek", "silent"),
+    [
+        (SOMETIMES, UNFILTERED, 2),
+        (OFTEN, NICE, 2),
+        (ALWAYS, UNFILTERED, 1),
+        (ALWAYS, NICE, 1),
+        (SOMETIMES, RAGEBAIT, 0),
+    ],
+)
+def test_before_how_many_match_darts_of_a_leg_he_keeps_silent(often, cheek, silent):
+    """Sam needs his double and misses it: Alex hears nothing until Sam has had his chance
+    in peace. From then on he talks again; in the next match it is as at first."""
+    evening = Evening("101", legs_to_win=1)
+    evening.settings.cheek, evening.settings.often = cheek, often
+    evening.throw(FORTY)
+    evening.throw("T20 S1 MISS")
+    told = []
+    for _ in range(4):
+        evening.game.evening.waited = 1000
+        told.append(evening.after("MISS MISS MISS") is not None)
+        evening.throw("MISS MISS MISS")
+        assert evening.game.stakes() == "match"
+        evening.throw("MISS MISS MISS")
+    assert told.index(True) == silent
+    sayings, seats = evening.game.sayings, evening.game.seats_taken
+    assert not sayings.silent(evening.game.serial, seats, 2, 1)
+    evening.game.new_match()
+    assert sayings.silent(evening.game.serial, seats, 2, 1) == (silent > 0)
+
+
+def test_the_match_darts_of_a_leg_are_known_after_a_restart_and_an_undo():
+    evening = Evening("101", legs_to_win=1)
+    evening.settings.often = ALWAYS
+    evening.throw(FORTY)
+    evening.throw("T20 S1 MISS")
+    first = json.loads(json.dumps(evening.game.stored()))
+    assert evening.after(LOW) is None
+    evening.throw(LOW)
+    evening.throw("MISS MISS MISS")
+    evening.game.restore(json.loads(json.dumps(evening.game.stored())))
+    assert evening.after(LOW) is not None
+    # The undo of the first one takes it back.
+    evening.game.restore(first)
+    assert evening.after(LOW) is None
+
+
+def test_the_match_darts_of_somebody_go_with_them():
+    evening = Evening("101", 3, legs_to_win=1)
+    evening.settings.often = ALWAYS
+    for visit in (FORTY, FORTY, "T20 S1 MISS", FORTY, LOW, LOW):
+        evening.throw(visit)
+    sayings, match = evening.game.sayings, evening.game.serial
+    assert [sayings.tale(match, seat, 1).decides for seat in (1, 2, 3)] == [1, 0, 1]
+    evening.game.leave(0)
+    assert [sayings.tale(match, seat, 1).decides for seat in (1, 2)] == [0, 1]
 
 
 def test_a_match_dart_that_only_the_visit_before_makes_ends_what_is_said():
@@ -1248,10 +1320,13 @@ def test_nobody_hears_more_than_two_in_a_row_while_others_play():
     assert heard(alone.after("T20 T20 S20")) == ("great", 1)
 
 
-def throw_like_the_bot(evening: Evening, levels: list[int], visits: int) -> list:
+def throw_like_the_bot(
+    evening: Evening, levels: list[int], visits: int, bot: Bot | None = None
+) -> list:
     """So many visits of players with these averages, match after match: what was said to
-    each, or None."""
-    bot, game = Bot(random.Random(sum(levels))), evening.game
+    each, or None. Whoever asks for one visit after another has a `bot` of their own, as a
+    new one throws the same darts again."""
+    bot, game = bot or Bot(random.Random(sum(levels))), evening.game
     told: list = []
     while len(told) < visits:
         darts, places = [], []
@@ -1692,6 +1767,44 @@ class Table:
                 fact = self.games.practice.facts.told[-1]
                 told.append((fact["moment"], fact["seat"], waited))
         return told
+
+
+@pytest.mark.parametrize(
+    ("often", "cheek", "more"),
+    [
+        (SOMETIMES, UNFILTERED, False),
+        (OFTEN, UNFILTERED, False),
+        (ALWAYS, NICE, True),
+        (SOMETIMES, RAGEBAIT, True),
+    ],
+)
+def test_who_takes_long_hears_of_the_visit_as_well(often, cheek, more):
+    """Only where somebody wants to hear something each time: beginners take their time."""
+    table = Table()
+    table.games.sayings.often, table.games.sayings.cheek = often, cheek
+    for _ in range(3):
+        table.round()
+    called = heard = 0
+    for _ in range(8):
+        # Until somebody is called: as they are again and again, that is not each time.
+        table.games.practice.evening.shares.clear()
+        silence = table.silence()
+        table.games.practice.evening.waited = 1000
+        table.visit(3, 3, 3)
+        visit = table.games.practice.visit_id
+        said = [
+            fact["moment"]
+            for fact in table.games.practice.facts.told
+            if fact["type"] == "saying" and fact["visit"] == visit
+        ]
+        if silence:
+            called += 1
+            assert said[0] == "wait"
+            heard += said[-1] not in ("wait", "wait_more", "at_last")
+        table.wait(4)
+        table.pull()
+    assert called > 2
+    assert heard > 0.7 * called if more else heard == 0
 
 
 def test_who_is_up_and_does_not_throw_is_called_twice_and_then_left_alone():

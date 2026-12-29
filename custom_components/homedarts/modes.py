@@ -1776,16 +1776,29 @@ class PartyMode(MatchMode):
             return {"sums": True, "ahead": None, "lives": None, "goal": None}
         points = party.points[current] + (count.scored or 0)
         others = [other for seat, other in enumerate(party.points) if seat != current]
+        hunt = self._hunt(party) if isinstance(party, Gotcha) else {}
         return {
+            **hunt,
             "sums": party.kind in SUMS,
             "ahead": points - max(others) if party.kind in SUMS and others else None,
             # In Gotcha, whoever lands on the points of another sends them back.
             "tied": points if party.kind == COUNT_UP and points in others else None,
             "lives": party.lives[current] if isinstance(party, Killer) else None,
             "goal": party.goal,
-            "lacked": party.left(party.points[current])
-            if isinstance(party, Gotcha)
-            else None,
+        }
+
+    def _hunt(self, party: Gotcha) -> dict[str, Any]:
+        """Where everybody stands in Gotcha once the visit counts, and whom it had sent back
+        before a dart was too much."""
+        current, darts = self.match.current, self._darts()
+        result = party.visit(current, darts)
+        undone = party.effects(
+            current, darts[: result.darts - 1] if result.bust else []
+        )
+        return {
+            "lacked": party.left(party.points[current]),
+            "board": dict(enumerate(result.points, 1)),
+            "saved": {fact.details["seat"]: fact.details["from"] for fact in undone},
         }
 
     def order(self) -> list[tuple[int, ...]]:

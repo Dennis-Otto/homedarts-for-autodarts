@@ -37,7 +37,10 @@ AFTERWARDS = ("host_next", "host_bye")
 THROWN = {
     *("bust", "great", "comeback", "recover", "hot", "comfort", "miss", "twenty_six"),
     *("doubles", "leads", "low", "good", "again", "first", "melts", "finish"),
+    *("kill", "killed", "kill_near", "kill_next", "kill_lost"),
 }
+# Gotcha: what a dart can score.
+ONE_DART = {number * ring for number in range(1, 21) for ring in (1, 2, 3)} | {25, 50}
 # What the clock, and not the dart, brings; and the bot, whose mood is its own.
 UNCHECKED = (
     *("wait", "wait_more", "at_last", "slow", "fast", "bot_up", "bot_down"),
@@ -190,12 +193,77 @@ def beside(turn: Turn) -> bool:
     return near > 1 and not any(bed[1:] == "20" for bed in beds)
 
 
+def felled(turn: Turn) -> dict[int, int]:
+    """Gotcha: whom a visit has sent back to 0, by the seat from 0, each from how many
+    points. The diary has the points below zero."""
+    return {
+        at: -had
+        for at, (had, has) in enumerate(zip(turn.start, turn.left, strict=True))
+        if at != turn.seat and had < 0 == has
+    }
+
+
+def most(found: Mapping[int, int]) -> int:
+    """The seat of whoever lost most, from 1; 0 for nobody."""
+    return max(found, key=found.__getitem__) + 1 if found else 0
+
+
+def undone(turn: Turn) -> dict[int, int]:
+    """Whom the darts before the one that was too much had sent back."""
+    own, found = -turn.start[turn.seat], {}
+    for dart in turn.darts[: turn.used - 1] if turn.bust and turn.beds else ():
+        own += dart.value
+        for at, had in enumerate(turn.start):
+            if dart.value and at != turn.seat and -had == own:
+                found[at] = own
+    return found
+
+
+def fell_before(case: Case) -> int:
+    """How often tonight whoever lost most by this visit was sent back before."""
+    victim, turns = case.who(most(felled(case.turn))), case.diary.turns
+    return sum(one.seated[seat] == victim for one in turns for seat in felled(one))
+
+
+def every_turn(case: Case) -> list[Turn]:
+    """Also those of the evenings before: a match can take until the next day."""
+    nights = [one for night in case.diary.nights for one in night.turns]
+    return [*nights, *case.diary.turns]
+
+
+def owed(case: Case) -> str | None:
+    """Who has sent the thrower back in this match, without having paid for it."""
+    turns = [one for one in every_turn(case) if one.match == case.turn.match]
+    debts: dict[str, str] = {}
+    for one in turns:
+        for seat in felled(one):
+            victim = one.seated[seat]
+            debts[victim] = one.who
+            if debts.get(one.who) == victim:
+                del debts[one.who]
+    return debts.get(case.turn.who)
+
+
+def was_sent_back(case: Case) -> bool:
+    """Whether somebody has taken everything from the thrower since their last visit."""
+    turn = case.turn
+    own = [
+        one
+        for one in every_turn(case)
+        if (one.match, one.leg, one.who) == (turn.match, turn.leg, turn.who)
+        and one.beds
+    ]
+    return bool(own) and own[-1].left[own[-1].seat] < 0 == turn.start[turn.seat]
+
+
 def comes(turn: Turn, moment: str) -> bool:
     if turn.sums and turn.lacked == turn.counted:
         # A dart has won the leg. The takeout alone makes no other visit of it.
         return False
     if moment == "twenty_six":
         return breakfast(turn)
+    if moment == "kill":
+        return bool(felled(turn))
     if moment == "miss":
         return turn.beds == ["MISS"] * 3
     if moment == "bust":
@@ -624,18 +692,20 @@ def ahead(turn: Turn, side: list[int]) -> int:
 
 def was_behind(case: Case, seat: int | None = None) -> int:
     """By how many points the thrower was behind the best of the others in the leg, or
-    behind this seat, at most, as a visit began."""
+    behind this seat, at most, as a visit began or was over: in Gotcha, somebody can send
+    whoever leads back to 0 in between."""
     turn = case.turn
     side = case.table.side(turn.seat)
     most = 0
     for one in [*case.diary.turns, turn]:
         if (one.match, one.leg) == (turn.match, turn.leg) and one.seat == turn.seat:
-            others = [
-                left
-                for at, left in enumerate(one.start)
-                if at not in side and seat in (None, at + 1)
-            ]
-            most = max(most, one.start[one.seat] - min(others)) if others else 0
+            for points in (one.start, one.left):
+                others = [
+                    left
+                    for at, left in enumerate(points)
+                    if at not in side and seat in (None, at + 1)
+                ]
+                most = max(most, points[one.seat] - min(others)) if others else 0
     return most
 
 
@@ -716,6 +786,24 @@ MOMENTS: dict[str, Callable[[Case], bool]] = {
         and was_behind(case, case.seat) >= 100
     ),
     "leads": lambda case: ahead(case.turn, case.table.side(case.turn.seat)) >= 150,
+    # Those of Gotcha, each of which is about somebody else as well.
+    "kill": lambda case: is_thrower(case) and case.other == most(felled(case.turn)) > 0,
+    "killed": lambda case: is_thrower(case) and was_sent_back(case),
+    "kill_near": lambda case: (
+        is_thrower(case)
+        and case.turn.counted > 0
+        and not felled(case.turn)
+        and case.turn.left[case.other - 1] < 0
+        and abs(case.turn.left[case.other - 1] - case.turn.left[case.turn.seat]) <= 3
+    ),
+    "kill_next": lambda case: (
+        case.after.up == case.other - 1
+        and case.turn.left[case.after.up] - case.turn.left[case.seat - 1] in ONE_DART
+        and -2 * case.turn.left[case.seat - 1] >= case.table.rules["target"]
+    ),
+    "kill_lost": lambda case: (
+        is_thrower(case) and case.other == most(undone(case.turn)) > 0
+    ),
     "hot": lambda case: True,
     "leg": lambda case: (
         case.turn.won and case.seat - 1 in case.table.side(case.turn.winner)
@@ -854,6 +942,7 @@ STATES: dict[str, Callable[[Case], bool]] = {
     "dawdles": lambda case: True,
     "bot": lambda case: len(case.people) < len(case.table.seats),
     "last": lambda case: case.turn.left[case.turn.seat] == max(case.turn.left),
+    "revenge": lambda case: owed(case) == case.who(case.other),
 }
 
 
@@ -941,6 +1030,12 @@ VALUES: dict[str, Callable[[Case, str], bool]] = {
         3 * (1 + sum(one.leg == case.turn.leg for one in own_visits(case))), value
     ),
     "aims": lambda case, value: within(missed(case) + case.turn.tries, value),
+    "kills": lambda case, value: within(len(felled(case.turn)), value),
+    "took": lambda case, value: within(max(felled(case.turn).values()), value),
+    "fell": lambda case, value: within(
+        100 * max(felled(case.turn).values()) / case.table.rules["target"], value
+    ),
+    "fallen": lambda case, value: within(fell_before(case) + 1, value),
     "evening": lambda case, value: within(
         (case.now - case.diary.turns[0].at).total_seconds() // 60, value
     ),
@@ -1007,6 +1102,7 @@ NAMED = {
     *("stopped", "beaten", "defended", "crowned", "returned", "new", "known"),
     *("times", "had", "all", "gag", "turned", "open", "asks"),
     *("prize", "first", "tied", "shared", "nameless", "away", "speech"),
+    *("revenge", "fallen"),
 }
 # What is about the evenings before this one.
 EARLIER = {

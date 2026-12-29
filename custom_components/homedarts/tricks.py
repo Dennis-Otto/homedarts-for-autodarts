@@ -151,9 +151,11 @@ class Story(Kept):
     # X01, for each of the others by the number of their seat: by how many points they
     # were ahead at most as one of these visits began.
     chased: dict[str, int] = field(default_factory=dict)
-    # Killer: visits in a row that began with the last life, and who took the last one.
+    # Killer: visits in a row that began with the last life, and who took the last one; in
+    # Gotcha, who sent the player back to 0, and from how many points since their last visit.
     last_life: int = 0
     grudge: int = 0
+    sent: int = 0
     # The ones that the player hit without wanting them, and the darts beside the board.
     ones: int = 0
     wall: int = 0
@@ -255,6 +257,10 @@ class Seen:
     lives: int | None = None
     goal: int | None = None
     lacked: int | None = None
+    # Gotcha: the points of each seat, from 1, once the visit counts, and whom it had sent
+    # back to 0, each from how many points, before a dart was too much.
+    board: Mapping[int, int] = field(default_factory=dict)
+    saved: Mapping[int, int] = field(default_factory=dict)
     # The score that somebody else has as well now, where the points say that.
     tied: int | None = None
     # The darts of the visit that didn't stay in the board.
@@ -1241,9 +1247,19 @@ class Tricks:
         own.last_life = own.last_life + 1 if seen.lives == 1 else 0
         for lost in seen.effect("life_lost"):
             if lost["seat"] != lost["by"]:
-                self.stories[lost["seat"] - 1].grudge = lost["by"]
-                if own.grudge == lost["seat"]:
-                    own.grudge = 0
+                self._takes(own, seen, lost["seat"])
+        if seen.beds:
+            own.sent = 0
+        for sent in seen.effect("sent_back"):
+            self._takes(own, seen, sent["seat"])
+            self.stories[sent["seat"] - 1].sent = sent["from"]
+
+    def _takes(self, own: Story, seen: Seen, victim: int) -> None:
+        """Somebody has lost something to whoever threw, and that settles what was between
+        them before."""
+        self.stories[victim - 1].grudge = seen.seat
+        if own.grudge == victim:
+            own.grudge = 0
 
     @only_talks(nothing)
     def leg_again(self, leg: int) -> None:
