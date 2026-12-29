@@ -602,7 +602,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .chase:not(.now) .bed { font-weight: 600; color: var(--ad-secondary); border-color: var(--ad-line); background: none; }
   .chase.now .leave { color: var(--ad-text); }
   .note.chase { font-weight: 600; }
-  .chase .bed { padding-inline: .3em; margin-block: -2px; }
+  .route-line > .chase .bed { padding-inline: .3em; margin-block: -2px; }
   /* Three beds need more room than a narrow tile has, where only the distance is told. */
   @container (max-width: 240px) { .chase.three .bed { display: none; } }
   .route .bed, .setup .bed { padding: .12em .55em; border-radius: 10px; border-width: 2px; }
@@ -1390,7 +1390,7 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .scoreboard.full .player .route-line > .setup:has(> .bed:nth-child(3)) { font-size: min(1em, 10cqi, max(7.2cqi, 8.5cqh, 23.5cqh - 12.6cqi)); }
   /* It changes on several tiles with every dart, so it stays on one line, whatever it says. */
   .scoreboard.full:not(.large-details) .player .route-line > .setup.chase {
-    flex-wrap: nowrap; gap: max(6px, .2em); font-size: min(1em, 11.6cqi, (100cqi - 10px * var(--beds) - 2px) / (var(--wide) + .2 * var(--beds)));
+    flex-wrap: nowrap; gap: max(6px, .2em); font-size: min(1em, 11.6cqi, (100cqi - 10px * var(--beds) - 2px) / (var(--wider, 1) * var(--wide) + .2 * var(--beds)));
   }
   .scoreboard.full .player .members { font-size: clamp(12px, min(4.4cqi, 7cqh), 44px); }
   .scoreboard.full .player :is(.route, .members, .details) { align-self: end; justify-self: stretch; }
@@ -3951,7 +3951,9 @@ export function scoreboardCard(PadCard) {
       if (!this._keepPad(pad)) this._setHtml(el.pad, pad ? padHtml(pad, { t }) : "");
       if (el.visit) this._showVisit(view, visit, darts, away);
       el.board.classList.toggle("by-night", this._night);
-      if (this._large()) el.board.style.setProperty("--wider", widerBy(el.board).toFixed(2));
+      // What takes one line in any case has to know how wide the font of this device is.
+      const oneLine = this._large() || view.party?.scores?.some(({ chase }) => chase);
+      if (oneLine) el.board.style.setProperty("--wider", widerBy(el.board).toFixed(2));
       el.board.classList.toggle("large-details", this._large());
       el.board.classList.toggle("very", this._config.details === "very_large");
       // A skin keeps no place for a photo on its way: it has none until it is there.

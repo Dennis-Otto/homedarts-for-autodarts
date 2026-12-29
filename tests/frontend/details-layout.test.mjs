@@ -75,7 +75,7 @@ const inPage = {
       over: route ? Math.round(Math.max(...[...route.children].map((part) => words(part).bottom)) - Math.min(...all(".player.active .members > *, .player.active .details-line > *").map((part) => words(part).top))) : 0,
       // Where everything in the tiles stands, and what of the hunt in Gotcha reaches beyond its line or its tile.
       places: all(".players .sheet > *").map((one) => [box(one).top, box(one).height].map(Math.round).join()),
-      hunts: all(".chase").filter((one) => one.scrollWidth > one.clientWidth + 1 || box(one).right > box(one.closest(".player")).right || box(one).height > 1.7 * parseFloat(getComputedStyle(one.closest(".route-line")).fontSize)).map((one) => one.textContent),
+      hunts: all(".chase").filter((one) => [one, one.closest(".route-line")].some(({ scrollWidth, clientWidth }) => scrollWidth > clientWidth + 1) || box(one).height > 1.7 * parseFloat(getComputedStyle(one.closest(".route-line")).fontSize)).map((one) => one.textContent),
       kept: all(".details-line").map(kept),
       details: all(".details-line").map((line) => line.textContent),
     };
