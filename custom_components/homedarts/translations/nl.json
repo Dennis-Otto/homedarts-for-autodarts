@@ -2111,12 +2111,12 @@
           "description": "De score waartot Gotcha telt, 101 tot 1001; de out-modus bepaalt hoe het eindigt."
         },
         "same_digits": {
-          "name": "Zelfde laatste twee cijfers",
-          "description": "Gotcha: ook een dart die een speler op precies 100, 200, 300… punten achterstand brengt, stuurt de leider terug naar 0."
+          "name": "Dezelfde laatste twee cijfers",
+          "description": "Gotcha: ook een dart die een speler op precies 100, 200, 300… punten achterstand brengt, stuurt de koploper terug naar 0."
         },
         "joker": {
-          "name": "Joker",
-          "description": "Gotcha: wie voor een beurt minstens 100 punten achterstaat, krijgt er een nummer voor. De eerste dart daarin stuurt de leider terug naar 0."
+          "name": "Jokergetal",
+          "description": "Gotcha: wie voor een beurt minstens 100 punten achterstaat, krijgt er een nummer voor. De eerste dart daarin stuurt de koploper terug naar 0."
         },
         "bot": {
           "name": "Bot",

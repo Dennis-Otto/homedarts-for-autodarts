@@ -2115,7 +2115,7 @@
           "description": "Gotcha: a dart that brings a player exactly 100, 200, 300 … points behind whoever leads sends the leader back to 0 as well."
         },
         "joker": {
-          "name": "Joker",
+          "name": "Joker number",
           "description": "Gotcha: whoever is at least 100 points behind before a visit gets a number for it. The first dart in it sends whoever leads back to 0."
         },
         "bot": {

@@ -2115,7 +2115,7 @@
           "description": "Gotcha\u00a0: une fléchette qui place un joueur à exactement 100, 200, 300… points du meneur renvoie aussi le meneur à 0."
         },
         "joker": {
-          "name": "Joker",
+          "name": "Numéro joker",
           "description": "Gotcha\u00a0: un joueur qui a au moins 100 points de retard avant une volée reçoit un numéro pour celle-ci. La première fléchette dedans renvoie le meneur à 0."
         },
         "bot": {
