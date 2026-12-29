@@ -280,6 +280,9 @@ def _gotcha_goal(
 ) -> Goal:
     """The finish where it is near, somebody who can be sent back, or points. Whoever it
     has chosen in the visit stays the same as long as its darts can reach them."""
+    if joker := party.joker(seat, darts):
+        # It takes everything from whoever leads, wherever the dart lands in it.
+        return Goal(f"S{joker}", party.leaders(seat, party.points)[0])
     after, ways, points = None, {}, party.points
     for thrown in range(len(darts) + 1):
         points = party.visit(seat, darts[:thrown]).points

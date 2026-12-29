@@ -1476,6 +1476,8 @@ class BoardGames:
         last_round: bool | None = None,
         order: str | None = None,
         target_score: int | None = None,
+        same_digits: bool | None = None,
+        joker: bool | None = None,
     ) -> None:
         """Set up a practice game in one step; unset values stay as they are.
         Double in and double out set the In and Out mode to double or straight.
@@ -1497,6 +1499,8 @@ class BoardGames:
             ("three_in_a_bed", three_in_a_bed),
             ("bermuda_halve_on_miss", halve_on_miss),
             ("last_round", last_round),
+            ("gotcha_same_digits", same_digits),
+            ("gotcha_joker", joker),
         ):
             if value is not None:
                 practice.set_option(option, value)

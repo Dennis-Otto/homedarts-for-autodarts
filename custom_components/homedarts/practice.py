@@ -124,6 +124,8 @@ OPTIONS = (
     "three_in_a_bed",
     "bermuda_halve_on_miss",
     "last_round",
+    "gotcha_same_digits",
+    "gotcha_joker",
 )
 # The games to choose from, as the practice game select and start_game offer them.
 GAME_OPTIONS = (*(str(game) for game in GAMES), *CRICKET_GAMES, *PARTY_GAMES, *DRILLS)
@@ -400,6 +402,9 @@ class PracticeGame:
         self.last_round = False
         self.round_the_world_order = ASCENDING
         self.gotcha_target = GOTCHA_TARGET
+        # What gives whoever is far behind in Gotcha a second chance, see party.Gotcha.
+        self.gotcha_same_digits = False
+        self.gotcha_joker = False
         # The bull-off before a match of several players, while it runs.
         self.bulling: BullOff | None = None
         self.legs_to_win = 1
@@ -777,6 +782,8 @@ class PracticeGame:
             "count_up_rounds": self.count_up_rounds,
             "bermuda_halve_on_miss": self.bermuda_halve_on_miss,
             "last_round": self.last_round,
+            "gotcha_same_digits": self.gotcha_same_digits,
+            "gotcha_joker": self.gotcha_joker,
             **{rule: getattr(self, rule) for rule in PARTY_RULES},
             "drawn": own["drawn"],
             "doubles": self.doubles.stored(),
@@ -862,7 +869,12 @@ class PracticeGame:
         options: dict[str, dict[str, Any]] = {
             "bermuda": {"halve": self.bermuda_halve_on_miss},
             "round_the_world": {"order": self.round_the_world_order},
-            "gotcha": {"target": self.gotcha_target, "out_mode": self.out_mode},
+            "gotcha": {
+                "target": self.gotcha_target,
+                "out_mode": self.out_mode,
+                "same_digits": self.gotcha_same_digits,
+                "joker": self.gotcha_joker,
+            },
         }
         rounds = {"golf": self.golf_holes, "count_up": self.count_up_rounds}
         return make_party(kind, players, rounds.get(kind), **options.get(kind, {}))

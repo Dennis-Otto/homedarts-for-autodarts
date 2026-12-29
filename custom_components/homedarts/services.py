@@ -187,6 +187,8 @@ START_GAME_SCHEMA = vol.Schema(
         vol.Optional("target_score"): vol.All(
             vol.Coerce(int), vol.Range(min=GOTCHA_TARGETS[0], max=GOTCHA_TARGETS[1])
         ),
+        vol.Optional("same_digits"): cv.boolean,
+        vol.Optional("joker"): cv.boolean,
         vol.Exclusive("bot_level", "bot"): vol.Coerce(int),
         vol.Exclusive("bot", "bot"): vol.In((OFF, ADAPTIVE, *FIGURES)),
         vol.Optional("bot_mood"): vol.In(MOODS),
@@ -858,6 +860,8 @@ def async_setup_services(hass: HomeAssistant) -> None:
             last_round=call.data.get("last_round"),
             order=call.data.get("order"),
             target_score=call.data.get("target_score"),
+            same_digits=call.data.get("same_digits"),
+            joker=call.data.get("joker"),
         )
         return game
 
