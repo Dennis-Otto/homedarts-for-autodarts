@@ -944,6 +944,8 @@ class Turn:
     # picks the number of Killer.
     used: int = 3
     at: datetime = field(default_factory=lambda: dt_util.utcnow())
+    # Who sat in each seat.
+    seated: tuple[str, ...] = ()
 
     @property
     def won(self) -> bool:
@@ -1104,7 +1106,10 @@ class Diary:
             return new if who == old else who
 
         def turns(some: Iterable[Turn]) -> list[Turn]:
-            return [replace(turn, who=one(turn.who)) for turn in some]
+            return [
+                replace(turn, who=one(turn.who), seated=tuple(map(one, turn.seated)))
+                for turn in some
+            ]
 
         def results(some: Iterable[Finished]) -> list[Finished]:
             return [
@@ -1366,8 +1371,12 @@ class Table:
         for at in range(gone, len(self.seats)):
             before, now = f"#{at + 1}", f"#{at}"
             diary.turns = [
-                replace(turn, who=now)
-                if (turn.match, turn.who) == (self.serial, before)
+                replace(
+                    turn,
+                    who=now if turn.who == before else turn.who,
+                    seated=tuple(now if one == before else one for one in turn.seated),
+                )
+                if turn.match == self.serial
                 else turn
                 for turn in diary.turns
             ]
@@ -1437,6 +1446,7 @@ class Table:
             self.rules.get("out_mode"),
             lacks(goal) - lacks(after[self.up]) if self.game in TARGETS else 0,
             1 if getattr(self.leg, "picks", False) else done.used,
+            seated=tuple(map(self._key, self.seats)),
         )
 
     def _write(self, turn: Turn) -> None:

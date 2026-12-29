@@ -167,6 +167,7 @@
   {"id": "es_rage_leads_01", "moment": "leads", "cheek": "ragebait", "mood": "calm", "say": "Vas por delante. Imagina la mierda que son los demás."},
   {"id": "es_rage_leads_02", "moment": "leads", "cheek": "ragebait", "mood": "teasing", "say": "En cabeza. De una carrera de caracoles, joder."},
   {"id": "es_rage_melts_01", "moment": "melts", "cheek": "ragebait", "mood": "shout", "say": "¡Tu ventaja! ¡A la mierda tu ventaja!"},
+  {"id": "es_rage_kill_01", "moment": "kill", "cheek": "ragebait", "mood": "teasing", "say": "Por fin le das a algo. Y va y es {other}."},
   {"id": "es_rage_comeback_01", "moment": "comeback", "cheek": "ragebait", "mood": "annoyed", "say": "¿Has remontado? ¿Quién leches te ha dado permiso?"},
   {"id": "es_rage_close_01", "moment": "close", "cheek": "ragebait", "mood": "calm", "say": "¿Emocionante? No. Todo igual de malo."},
   {"id": "es_rage_good_01", "moment": "good", "cheek": "ragebait", "mood": "calm", "say": "Cuidado. Eso casi parecían dardos.", "when": "rage=1"},

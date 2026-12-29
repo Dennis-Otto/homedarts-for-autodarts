@@ -17,7 +17,7 @@ from custom_components.homedarts import voice_recorder
 from custom_components.homedarts.sayings import TALKS
 
 from .claims import HOST, LINES, MOMENTS, REPLIES, STATES, UNCHECKED, VALUES, WALKS
-from .evenings import Evening
+from .evenings import NAMES, Evening
 from .local_helpers import board, setup_local
 from .referee import Ledger, Seat, Table
 
@@ -50,6 +50,30 @@ async def test_whatever_the_caller_claims_is_true(
     evening.born = random.Random(f"born {seed}")
     await evening.listen_to_the_host(3, visits=60)
     assert evening.claims.total() > 2
+
+
+@pytest.mark.parametrize("seed", SEEDS[:3] if len(SEEDS) < 10 else SEEDS)
+async def test_whatever_he_says_about_the_hunt_in_gotcha_is_true(
+    hass, aioclient_mock, hass_storage, freezer, media, seed
+):
+    """Who sends whom back to 0, for the how many-eth time, and who takes revenge."""
+    entry = await setup_local(hass, aioclient_mock, state=board())
+    rng = random.Random(f"gotcha {seed}")
+    evening = Evening(hass, aioclient_mock, entry, freezer, rng, generation=2)
+    evening.listens = True
+    evening.circle = rng.sample(NAMES, 3)
+    await evening.coordinator.async_set_sayings(
+        often="always", cheek=("nice", "unfiltered", "ragebait")[seed % 3]
+    )
+    for _ in range(3):
+        await evening.start("gotcha")
+        for _ in range(30):
+            evening.check()
+            await evening.play_visit()
+            if evening.table is None or evening.table.winner is not None:
+                break
+    evening.check_claims()
+    assert evening.claims.total() > 10
 
 
 def test_whoever_goes_home_from_killer_is_new_the_next_evening():
