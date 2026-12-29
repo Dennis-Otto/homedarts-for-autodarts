@@ -75,7 +75,8 @@ Open the pull request that makes the decision first, as a draft if needed. Then 
 | [1156](1156-house-rules-of-a-board.md) | House rules of a board | accepted |
 | [1157](1157-the-host-remembers-what-is-proven.md) | The host remembers what is proven | accepted |
 | [1176](1176-a-birthday-is-a-day-and-a-month.md) | A birthday is a day and a month | accepted |
-| [1177](1177-an-expert-answers-the-host.md) | An expert answers the host | accepted |
+| [1177](1177-an-expert-answers-the-host.md) | An expert answers the host | accepted; since [1208](1208-the-expert-answers-within-a-leg.md), he also answers within a leg, and more lines of the host between two legs are a dialogue |
 | [1184](1184-the-evening-as-a-sports-report.md) | The evening as a sports report | accepted |
 | [1188](1188-a-photo-belongs-to-its-player.md) | A photo belongs to its player | accepted |
 | [1198](1198-ragebait-asks-first-and-costs-nothing-by-itself.md) | Ragebait asks first and costs nothing by itself | accepted |
+| [1208](1208-the-expert-answers-within-a-leg.md) | The expert answers within a leg | accepted |

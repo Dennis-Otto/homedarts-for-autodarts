@@ -4,6 +4,16 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.35.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.34.0...v2.35.0) (2026-12-29)
+
+### Features
+
+- **You hear the second commentator much more often**, also in the middle of a leg: now and then he answers a saying of the host in one dry sentence, such as "For the record: nothing.", and every few minutes the two have a short dialogue while somebody pulls the darts. With three beginners at the board and cheeky sayings, that is about every three minutes, instead of about once in an hour. Between the legs, with *Often* and *Whenever he can*, two of three lines of the host are now a dialogue, instead of one in three or one in two; *Now and then* stays as it is. Nothing of it comes before a dart that can win, and the next dart ends it. A voice that costs nothing records the new answers by itself; for ElevenLabs, the page **Sound & show → Second commentator** says how many characters they count, and nothing is recorded before you tap **Record the dialogues**.
+- **Ten more surprises over the whole screen,** with *Party fun* on *Party*. A dart beside its double by the width of a wire goes to the video referee. After three darts at a double without a hit, you ring at a door where nobody wants to buy anything. Whoever keeps hitting the 1 has a bonus card for it, and a round in which nobody hits much puts the board to sleep. A dart that bounces off hands in its notice, the lift goes down after a strong visit, two players with the same score meet at high noon, and whoever is far ahead lies in a deck chair. Each goes on with the evening, and the next dart ends it at once. [The whole screen](https://dennis-otto.github.io/homedarts-for-autodarts/tricks.html#the-whole-screen)
+- **An award for the last one.** With three players or more, the last one of a match of X01, Count-Up or Gotcha gets a medal of their own, once the show of the winner is over: *Place 3 of 3. Bronze!* It leaves the button for the rematch free. Like everything that teases, there is none without the teasing, with children, on a calm evening and for whoever is in *Only nice ones for*.
+- **Cobwebs for whoever takes aim for ages.** They grow in the corners of the screen, and a skeleton waits. The scores and the darts stay free, nothing makes a loud noise, and the dart ends it. They come at most twice for each player in an evening, never before a dart that can win a leg, and for nobody who isn’t to be teased.
+- **Something happens at nearly every visit now.** Where a visit brought no surprise and the caller said nothing either, a small sticker fills the gap: the mandatory applause for 7 points, the wall that leads 4 to 0, or a dart that was meant exactly like that. In our evenings of three beginners, about 7 of 100 visits still went by without a word or a picture, instead of 13. The scenes over the whole screen take turns with the new ones, so there are about as many as before.
+
 ## [2.34.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.33.0...v2.34.0) (2026-12-28)
 
 ### Features
