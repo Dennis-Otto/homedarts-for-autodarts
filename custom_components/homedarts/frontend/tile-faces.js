@@ -102,7 +102,8 @@ const aboveName = (tiles) => `${shows(tiles)}
     ${tiles} .player:not(.faced) .sheet::before { content: ""; }`;
 
 export const FACES_CSS = `
-  .face { display: none; position: relative; width: var(--face); height: var(--face); }
+  /* The dartboard of the keypad has a .face of its own, which is no photo. */
+  div.face { display: none; position: relative; width: var(--face); height: var(--face); }
   .face img {
     display: block; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; object-fit: cover;
     border: max(2px, .025 * var(--face)) solid color-mix(in srgb, var(--ad-text) 30%, transparent); background: color-mix(in srgb, var(--ad-text) 10%, transparent);
