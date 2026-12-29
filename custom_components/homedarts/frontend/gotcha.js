@@ -7,7 +7,8 @@ const HUNT_DARTS = 3;
 
 // How hard a bed is, so that a route takes a treble only where singles and doubles don't get there, and the bull last.
 // Three beds of one kind never weigh as much as one of the next.
-const HUNT_RINGS = [["S", 1, 0], ["D", 2, 1], ["T", 3, 4]];
+const HUNT_TREBLE = 4;
+const HUNT_RINGS = [["S", 1, 0], ["D", 2, 1], ["T", 3, HUNT_TREBLE]];
 const HUNT_BULLS = [{ bed: "25", scores: 25, hard: 16 }, { bed: "BULL", scores: 50, hard: 16 }];
 const HUNT_BEDS = [
   ...HUNT_RINGS.flatMap(([ring, times, hard]) => Array.from({ length: 20 }, (_, index) => ({ bed: `${ring}${index + 1}`, scores: times * (index + 1), hard }))),
@@ -37,13 +38,11 @@ function searchWay(points, darts) {
   return best;
 }
 
-// The fewest darts that score exactly these points, of so many; empty where they can't.
+// The way with the fewest darts, of so many, that score exactly these points; empty where they can't. Two singles are easier than
+// one treble, so a treble and the bull wait until nothing else gets there with the darts left.
 export function routeTo(points, darts) {
-  for (let used = 1; used <= darts; used += 1) {
-    const way = easiestWay(points, used);
-    if (way) return way.route;
-  }
-  return [];
+  const ways = Array.from({ length: darts }, (_, index) => easiestWay(points, index + 1)).filter(Boolean);
+  return (ways.find(({ hard }) => hard < HUNT_TREBLE) ?? ways[0])?.route ?? [];
 }
 
 // Whoever leaves 1 with double or master out busts, so nobody gets to a player who stands there.

@@ -2010,8 +2010,8 @@ export interface GotchaChase {
   /** The points that this player is ahead: `ui.t("gotcha_ahead", { points })` says `17 ahead`. */
   points: number;
   /**
-   * The beds that score exactly these points with the darts left in the visit: as few darts as can be, singles before doubles and
-   * trebles, and the bull last. With one bed, the next dart can do it. Empty where the darts don't get there.
+   * The beds that score exactly these points with the darts left in the visit: as few darts as can be, singles before doubles, and
+   * a treble or the bull only where nothing else gets there. With one bed, the next dart can do it. Empty where the darts don't get there.
    */
   route: Bed[];
 }
