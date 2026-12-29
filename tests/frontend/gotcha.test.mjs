@@ -30,7 +30,7 @@ test("whoever is ahead has the distance, and the way there with the darts left",
 
 test("it moves on with every dart, and after the last one only the distance is left", () => {
   const after = (visit, points) => chases({ visit }, { 1: { points } }).map((chase) => chase && [chase.points, chase.route.join(" ")]);
-  assert.deepEqual(after([], 26), [null, [37, "S20 S17"], [63, "T20 S3"], null, [154, "T20 T20 D17"]]);
+  assert.deepEqual(after([], 26), [null, [37, "S20 S17"], [63, "D20 S20 S3"], null, [154, "T20 T20 D17"]]);
   assert.deepEqual(after(["S20", "MISS"], 46), [null, [17, "S17"], [43, ""], null, [134, ""]]);
   assert.deepEqual(after(["S20", "MISS", "MISS"], 46), [null, [17, ""], [43, ""], null, [134, ""]]);
   // A bust counts nothing, so everybody is as far away as before the visit, and it is over.
@@ -59,12 +59,15 @@ test("a dart that busts sends nobody back", () => {
   }
 });
 
-test("a route scores exactly the distance, with the fewest darts and the easiest beds", () => {
-  for (const [points, route] of Object.entries({ 1: "S1", 20: "S20", 24: "D12", 25: "25", 33: "T11", 34: "D17", 40: "D20", 50: "BULL", 60: "T20" })) {
+test("a route scores exactly the distance, with easy beds before few darts", () => {
+  for (const [points, route] of Object.entries({ 1: "S1", 20: "S20", 24: "D12", 25: "S20 S5", 33: "S20 S13", 34: "D17", 40: "D20", 50: "D20 S10", 60: "D20 S20" })) {
     assert.equal(routeTo(Number(points), 3).join(" "), route);
   }
   assert.equal(routeTo(23, 3).join(" "), "S20 S3");
-  assert.equal(routeTo(61, 3).join(" "), "T20 S1");
+  assert.equal(routeTo(61, 3).join(" "), "D20 S20 S1");
+  // With the last dart, a treble and the bull are all that is left.
+  assert.deepEqual([25, 33, 50, 60].map((points) => routeTo(points, 1).join(" ")), ["25", "T11", "BULL", "T20"]);
+  assert.equal(routeTo(61, 2).join(" "), "T20 S1");
   assert.equal(routeTo(110, 2).join(" "), "T20 BULL");
   assert.deepEqual([routeTo(23, 1), routeTo(121, 2), routeTo(179, 3), routeTo(181, 3), routeTo(17, 0)], [[], [], [], [], []]);
   const singles = (route) => route.filter((bed) => bed.startsWith("S")).length;
@@ -73,22 +76,24 @@ test("a route scores exactly the distance, with the fewest darts and the easiest
     assert.ok(!route.length || route.reduce((sum, bed) => sum + scored(bed), 0) === points, `${points}: ${route}`);
     // Two darts take a treble or the bull only where two singles, or a single and a double, don't get there.
     if (route.length === 2 && points <= 40) assert.equal(singles(route), 2, `${points}: ${route}`);
-    if (route.length === 2 && points <= 58) assert.ok(!/T|B|25/.test(route.join(" ")), `${points}: ${route}`);
+    if (points <= 98) assert.ok(!/T|B|25/.test(route.join(" ")), `${points}: ${route}`);
   }
 });
 
-test("a way takes the bull only where nothing else gets there with as few darts", () => {
+test("a way takes the bull only where nothing else gets there", () => {
   const rings = [1, 2, 3].flatMap((times) => Array.from({ length: 20 }, (_, index) => times * (index + 1)));
   const without = [new Set([0])];
   for (const darts of [1, 2, 3]) without.push(new Set([...without[darts - 1]].flatMap((sum) => rings.map((points) => sum + points))));
   const bulls = [];
-  for (let points = 1; points <= 170; points += 1) {
-    const route = routeTo(points, 3);
-    if (!/25|BULL/.test(route.join(" "))) continue;
-    bulls.push(points);
-    assert.ok(!without[route.length].has(points), `${points}: ${route}`);
+  for (const darts of [1, 2, 3]) {
+    for (let points = 1; points <= 170; points += 1) {
+      const route = routeTo(points, darts);
+      if (!/25|BULL/.test(route.join(" "))) continue;
+      bulls.push(`${points} with ${darts}`);
+      assert.ok(!without[route.length].has(points), `${points}: ${route}`);
+    }
   }
-  assert.ok([25, 50, 110, 170].every((points) => bulls.includes(points)), String(bulls));
+  assert.ok(["25 with 1", "50 with 1", "110 with 2", "170 with 3"].every((one) => bulls.includes(one)), String(bulls));
   // Not the bull and a double 20.
   assert.equal(routeTo(90, 2).join(" "), "T20 D15");
 });
