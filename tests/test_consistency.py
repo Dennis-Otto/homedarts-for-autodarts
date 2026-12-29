@@ -673,7 +673,7 @@ RULES = frozenset(
     (
         *("bull_off", "bull_off_distance", "fair_start", "own_starts", "last_round"),
         *("halve_on_miss", "three_in_a_bed", "third_place", "random_draw"),
-        *("max_rounds", "rounds", "target_score"),
+        *("max_rounds", "rounds", "target_score", "same_digits", "joker"),
         *(f"{key}_{mode}" for key in ("in_mode", "out_mode") for mode in MODES),
         *(f"bull_mode_{mode}" for mode in BULL_MODES),
         *(f"order_{order}" for order in WORLD_ORDERS),

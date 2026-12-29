@@ -60,6 +60,8 @@
     'board-1_practice_first_9_average': 'sensor.autodarts_board_practice_first_9_average | - | enabled | - | points | measurement | practice_first_9_average | named',
     'board-1_practice_game': 'select.autodarts_board_practice_game | - | enabled | - | - | - | practice_game | named',
     'board-1_practice_golf_holes': 'select.autodarts_board_practice_golf_holes | config | enabled | - | - | - | practice_golf_holes | named',
+    'board-1_practice_gotcha_joker': 'switch.autodarts_board_practice_gotcha_joker | config | enabled | - | - | - | practice_gotcha_joker | named',
+    'board-1_practice_gotcha_same_digits': 'switch.autodarts_board_practice_gotcha_same_last_digits | config | enabled | - | - | - | practice_gotcha_same_digits | named',
     'board-1_practice_gotcha_target': 'number.autodarts_board_practice_gotcha_target_score | config | enabled | - | - | - | practice_gotcha_target | named',
     'board-1_practice_in_mode': 'select.autodarts_board_practice_in_mode | config | enabled | - | - | - | practice_in_mode | named',
     'board-1_practice_last_round': 'switch.autodarts_board_practice_last_round | config | enabled | - | - | - | practice_last_round | named',
