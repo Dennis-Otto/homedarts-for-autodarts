@@ -15,7 +15,7 @@ import copy
 import math
 import random
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import Any
@@ -73,6 +73,8 @@ WORLD_NUMBERS = 20
 # Gotcha counts up to a target score of 101 to 1001, 301 unless players choose.
 GOTCHA_TARGETS = (101, 1001)
 GOTCHA_TARGET = 301
+# From so many points behind whoever leads, a player can have a second chance.
+FAR_BEHIND = 100
 KILLER_LIVES = 3
 # The last round of the games without a fixed number of them, where a leg has one: of the
 # legs of players from level 40 on, 98 of 100 are over by then, and one of two beginners
@@ -1181,16 +1183,27 @@ class Gotcha(OpenGame):
     with double or master out, or reaches the target with a dart that does
     not fit the Out mode busts the visit, which then counts nothing. A dart
     that brings the player to exactly another player's score sends that
-    player back to 0: gotcha. After a last round, the most points win."""
+    player back to 0: gotcha. After a last round, the most points win.
+
+    Two rules give whoever is far behind a second chance against whoever leads: a dart that
+    brings the player exactly 100, 200, 300 … points behind them does the same, and so does
+    the first dart of a visit in the joker."""
 
     kind = "gotcha"
     goal: int
 
     def __init__(
-        self, players: int, target: int = GOTCHA_TARGET, out_mode: str = STRAIGHT
+        self,
+        players: int,
+        target: int = GOTCHA_TARGET,
+        out_mode: str = STRAIGHT,
+        same_digits: bool = False,
+        joker: bool = False,
     ) -> None:
         self.goal = target if valid_gotcha_target(target) else GOTCHA_TARGET
         self.out_mode = out_mode if out_mode in MODES else STRAIGHT
+        self.same_digits = same_digits
+        self.jokers = joker
         super().__init__(players)
 
     def target(self, player: int) -> str | None:
@@ -1214,8 +1227,44 @@ class Gotcha(OpenGame):
         """What a player with these points has left to score."""
         return self.goal - points
 
+    def leaders(self, player: int, points: Sequence[int]) -> list[int]:
+        """Whoever has the most points of all the others, if they have any."""
+        others = [seat for seat in range(self.players) if seat != player]
+        most = max((points[seat] for seat in others), default=0)
+        return [seat for seat in others if points[seat] == most > 0]
+
+    def joker(self, player: int, darts: Iterable[dict[str, Any]] = ()) -> int | None:
+        """The number that sends whoever leads back to 0, for a player who was far behind
+        them before the visit; None once a dart of it was in there. It follows from the
+        visit alone, so a restart, an undo and a correction don't change it. Too far from
+        the target, no dart in it is too much."""
+        behind = self.points[player]
+        leaders = self.leaders(player, self.points)
+        if (
+            not self.jokers
+            or self.tied
+            or not leaders
+            or self.points[leaders[0]] - behind < FAR_BEHIND
+        ):
+            return None
+        visit = f"{self.visits[player]} {player} {self.points}"
+        number = random.Random(visit).randint(1, 20)
+        hit = any(score(dart) and dart["number"] == number for dart in darts)
+        return None if hit else number
+
+    def _second_chance(
+        self, player: int, points: list[int], leaders: list[int], joker: bool
+    ) -> None:
+        """Send whoever leads back to 0 as well, if a rule for those behind says so."""
+        lead = max((points[seat] for seat in leaders), default=0) - points[player]
+        digits = self.same_digits and lead > 0 and lead % FAR_BEHIND == 0
+        if digits or joker:
+            for seat in leaders:
+                points[seat] = 0
+
     def played(self, player: int, darts: list[dict[str, Any]]) -> Visit:
         points, hits = list(self.points), 0
+        joker = self.joker(player)
         for count, dart in enumerate(darts, 1):
             scored = score(dart)
             left = self.left(points[player] + scored)
@@ -1231,9 +1280,13 @@ class Gotcha(OpenGame):
             hits += 1
             if left == 0:
                 return Visit(points, player, hits=hits, darts=count)
+            leaders = self.leaders(player, points)
             for other in range(self.players):
                 if other != player and points[other] == points[player]:
                     points[other] = 0
+            hit = dart["number"] == joker
+            self._second_chance(player, points, leaders, hit)
+            joker = None if hit else joker
         return Visit(points, hits=hits, darts=len(darts))
 
     def effects(self, player: int, darts: list[dict[str, Any]]) -> Iterator[Fact]:

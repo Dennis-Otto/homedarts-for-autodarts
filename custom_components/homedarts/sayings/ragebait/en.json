@@ -181,6 +181,7 @@
   {"id": "en_rage_leads_01", "moment": "leads", "cheek": "ragebait", "mood": "calm", "say": "You're ahead. Says more about them."},
   {"id": "en_rage_leads_02", "moment": "leads", "cheek": "ragebait", "mood": "teasing", "say": "First place. In a bin fire."},
   {"id": "en_rage_melts_01", "moment": "melts", "cheek": "ragebait", "mood": "shout", "say": "Your lead! You've pissed away your lead!"},
+  {"id": "en_rage_kill_01", "moment": "kill", "cheek": "ragebait", "mood": "teasing", "say": "You finally hit something. And it had to be {other}."},
   {"id": "en_rage_comeback_01", "moment": "comeback", "cheek": "ragebait", "mood": "annoyed", "say": "Caught up? Nobody fucking asked for that."},
   {"id": "en_rage_close_01", "moment": "close", "cheek": "ragebait", "mood": "calm", "say": "Tight finish. Like bins rolling downhill."},
   {"id": "en_rage_good_01", "moment": "good", "cheek": "ragebait", "mood": "calm", "say": "Careful. That was nearly darts.", "when": "rage=1"},

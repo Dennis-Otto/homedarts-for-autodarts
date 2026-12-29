@@ -5,6 +5,7 @@ or somebody who wants it nice, and it is about nothing but the throwing. That ev
 true, claims.py shows in random evenings.
 """
 
+import random
 import re
 from collections import Counter
 from dataclasses import replace
@@ -15,6 +16,7 @@ import pytest
 from homeassistant.util import dt as dt_util
 
 from custom_components.homedarts import host, sayings
+from custom_components.homedarts.bot import Bot
 from custom_components.homedarts.ceremony import Step
 from custom_components.homedarts.const import DOMAIN, LANGUAGES
 from custom_components.homedarts.evening import Seat
@@ -303,6 +305,38 @@ def test_three_beginners_hear_something_after_every_visit(game):
             if part.story:
                 assert part.step == begun.get(part.story, 0) + 1
                 begun[part.story] = part.step
+
+
+@pytest.mark.parametrize(
+    ("game", "points", "out"),
+    [
+        ("gotcha", 0, "straight"),
+        ("gotcha", 230, "straight"),
+        ("gotcha", 230, "double"),
+        ("301", 0, "straight"),
+        ("301", 0, "double"),
+    ],
+)
+def test_nobody_is_left_in_silence_near_the_end(game, points, out):
+    """Beginners need many darts for the last points, all of which can win the match. In that
+    time, a recorded voice has something to say as well."""
+    said = visits = 0
+    for seed in range(3):
+        evening = Evening(game, 3, legs_to_win=1, out_mode=out)
+        evening.settings.cheek, evening.settings.often = RAGEBAIT, ALWAYS
+        voice = voice_of("de", RAGEBAIT, "Alex", "Sam", "Kim")
+        evening.game.sayings.voices = lambda voice=voice: (voice,)
+        evening.game.rng = random.Random(seed)
+        evening.game.tricks.seed = float(seed)
+        match, bot = -1, Bot(random.Random(seed))
+        for _ in range(100):
+            if points and evening.game.serial != match:
+                match = evening.game.serial
+                evening.game.mode.party.points = [points] * 3
+            told = throw_like_the_bot(evening, BEGINNERS, 1, bot)
+            visits += 1
+            said += told[0] is not None and "de" in told[0]["say"]
+    assert said >= 0.95 * visits, said / visits
 
 
 def test_a_good_visit_is_no_way_out():

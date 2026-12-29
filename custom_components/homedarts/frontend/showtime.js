@@ -457,12 +457,15 @@ export class Showtime {
     this.card._caller.show();
   }
 
-  // A film or a moment of a skin has a sound of its own, which takes the place of the crowd and of
-  // what the caller says besides the numbers.
-  sound() {
-    callerVoice.sounded = Date.now();
+  // A film or a moment of a skin has a sound of its own, which takes the place of the crowd and of the band. That of
+  // a film wants to be `alone`, as it can have a voice of its own: it takes the place of what the caller says besides
+  // the numbers as well. That of a skin gets quiet below him.
+  sound(alone = false) {
+    callerVoice.crowded = Date.now();
     callerVoice.cheering?.stop();
     desk.clear();
+    if (!alone) return;
+    callerVoice.sounded = callerVoice.crowded;
     callerTurns.make();
   }
 

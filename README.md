@@ -12,11 +12,11 @@
 [![Home Assistant 2026.8 or newer](https://img.shields.io/badge/Home%20Assistant-2026.8%2B-41BDF5.svg?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![Documentation](https://img.shields.io/badge/docs-website-526CFE.svg?logo=materialformkdocs&logoColor=white)](https://dennis-otto.github.io/homedarts-for-autodarts/)
 
-[**Documentation**](https://dennis-otto.github.io/homedarts-for-autodarts/) · [**Try it live**](https://dennis-otto.github.io/homedarts-for-autodarts/demo/index.html) · [**Deutsche Anleitung**](https://dennis-otto.github.io/homedarts-for-autodarts/de/) · [Nederlands](https://dennis-otto.github.io/homedarts-for-autodarts/nl/) · [Français](https://dennis-otto.github.io/homedarts-for-autodarts/fr/) · [Español](https://dennis-otto.github.io/homedarts-for-autodarts/es/) · [Does it fit my board?](#does-it-fit-my-board) · [Quick start](#quick-start) · [Changelog](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/CHANGELOG.md) · [💛 Sponsor](https://github.com/sponsors/Dennis-Otto)
+[**Documentation**](https://dennis-otto.github.io/homedarts-for-autodarts/) · [**Try it live**](https://dennis-otto.github.io/homedarts-for-autodarts/demo/index.html) · [**Skins**](#make-it-yours) · [**Deutsche Anleitung**](https://dennis-otto.github.io/homedarts-for-autodarts/de/) · [Nederlands](https://dennis-otto.github.io/homedarts-for-autodarts/nl/) · [Français](https://dennis-otto.github.io/homedarts-for-autodarts/fr/) · [Español](https://dennis-otto.github.io/homedarts-for-autodarts/es/) · [Does it fit my board?](#does-it-fit-my-board) · [Quick start](#quick-start) · [Changelog](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/CHANGELOG.md) · [💛 Sponsor](https://github.com/sponsors/Dennis-Otto)
 
 </div>
 
-**HomeDarts for Autodarts** makes your dartboard part of your smart home. A tablet or TV at the board becomes the scoreboard, a caller announces the score, your lights flash for a 180, and every dart counts for your statistics. X01, Cricket, party games, training, tournaments and a bot are included.
+**HomeDarts for Autodarts** makes your dartboard part of your smart home. A tablet or TV at the board becomes the scoreboard, a caller announces the score, your lights flash for a 180, and every dart counts for your statistics. With a [skin](#make-it-yours), it all looks like a TV final, a machine of the eighties or whatever you make of it. X01, Cricket, party games, training, tournaments and a bot are included.
 
 It runs in [Home Assistant](https://www.home-assistant.io/), the free software for a smart home, in your own network. HomeDarts itself needs no account and no cloud, and costs nothing.
 
@@ -25,6 +25,52 @@ It runs in [Home Assistant](https://www.home-assistant.io/), the free software f
 **[Try the cards live in your browser](https://dennis-otto.github.io/homedarts-for-autodarts/demo/index.html)**: a 501 against the bot, a Cricket game and a tournament, played by the integration at a simulated board and shown by its cards, on a phone too and in all five languages. Nothing to install.
 
 HomeDarts for Autodarts is an unofficial community project, not affiliated with Autodarts. Up to version 1.18 it was called Autodarts; [From Autodarts to HomeDarts](https://dennis-otto.github.io/homedarts-for-autodarts/new-name.html) explains the new name and how HomeDarts takes over your boards.
+
+## Make it yours
+
+**Your board, your show.** A skin turns the scoreboard into something else entirely, with a stage, sounds and music of its own. Two are ready for you, both free, and you can make one yourself.
+
+### Big Show
+
+**A TV final for your dartboard:** a hall in 3D, a crowd that holds its breath, and your name in gold when you win.
+
+<a href="https://github.com/user-attachments/assets/ec06927b-9c95-49b5-9c05-b1ef95676149"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/skins/big-show-en.webp" alt="The film of Big Show: Alex walks onto the stage of a hall in golden letters, three darts land in the treble 20, and a golden 180 stands between fire and paper. Tap to play it with sound" width="100%"></a>
+
+Everybody walks on in letters of gold, the darts stick where yours really landed, and the closer the leg, the more of the band plays. One dart for the match, and the hall goes dark. You don't need a 180 for a show either: small surprises come for beginners as often as for strong players.
+
+<img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-big-show/main/pictures/en/moments.jpg" alt="Four pictures of Big Show: the hall in the dark with a light on the bull and the words For the match, a golden 180 between fire and paper, the name Alex in gold, and the figures of the evening in a row in front of it, a dart with a crown in the middle" width="100%">
+
+[![Open your Home Assistant instance and show Big Show in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin)
+
+**[Try Big Show in your browser](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=Dennis-Otto/homedarts-big-show)**, before you install anything · [What it can do](https://github.com/Dennis-Otto/homedarts-big-show)
+
+### Pixel
+
+**The LED dart machine of the eighties:** every game on a wall of lamps, and a 180 that rolls in like a jackpot.
+
+<a href="https://github.com/user-attachments/assets/d9af5944-a280-4c71-8e0d-be495440e593"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/skins/pixel-en.webp" alt="The film of Pixel: a 301 match on a wall of LEDs, a 180 that rolls in like a jackpot, with sparks, and Killer for eight. Tap to play it with sound" width="100%"></a>
+
+[![Open your Home Assistant instance and show Pixel in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin)
+
+**[Try Pixel in your browser](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=Dennis-Otto/homedarts-pixel)** · [What it can do](https://github.com/Dennis-Otto/homedarts-pixel)
+
+Select **Install**, then choose the skin at the scoreboard under **Menu → Sound & show → Look**. [More about skins, also with HACS →](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html)
+
+### Make your own skin
+
+In the **[playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html)**, a skin is running already, right in your browser: change a color or a line, and you see it at once, in every game, on a TV, a tablet and a phone. *Check my skin* says what is wrong, and an AI helps if you like. Nothing to install.
+
+<p align="center"><a href="https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/en/first-skin.webp" alt="Animation in five steps. 1: in the playground, a skin is running on a scoreboard, beside its code. 2: another color is chosen, and the scoreboard has it. 3: two ideas are selected, and the scores get bigger and glow. 4: the skin shows on a TV, a tablet, a phone and in a column at once. 5: Check my skin says that there is nothing to complain about" width="600"></a></p>
+
+[Your first skin in ten minutes →](https://dennis-otto.github.io/homedarts-for-autodarts/first-skin.html)
+
+### And everything around it
+
+- **The voice:** a caller with [the voice you like](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#a-better-voice), from ElevenLabs, from Piper in your own home or [recorded by yourself](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#your-own-voice), as nice or as cheeky as your evening can take, up to [Ragebait](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#ragebait)
+- **The players:** [photos](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#a-photo-of-a-player), [nicknames](https://dennis-otto.github.io/homedarts-for-autodarts/tricks.html#nicknames) and [a caller for each player](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#a-voice-for-each-player)
+- **The big moments:** [films of your own](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) for the 180, the game shot and the match
+- **The evening:** [moods](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#moods-and-party) from calm to party, and [house rules](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#house-rules) of your own
+- **The room:** a [light show](https://dennis-otto.github.io/homedarts-for-autodarts/automations.html#light-show) on your lamps, and the sound on [your speakers](https://dennis-otto.github.io/homedarts-for-autodarts/speakers.html)
 
 ## Does it fit my board?
 
@@ -66,6 +112,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 ## Why
 
 - **Instant and local.** Darts appear in Home Assistant a fraction of a second after they land, straight from the Board Manager in your network. HomeDarts itself needs no account, no cloud and no client ID.
+- **Your own show.** A skin such as [Big Show](#big-show) turns the scoreboard into a TV final, a caller has the voice and the humor that you choose, and what is missing you make yourself.
 - **A whole darts evening.** X01 from 101 to 1001, six Cricket games, nine party games and nine training games, alone, as a match of up to four, a party game of up to eight or a tournament of up to 32, with a scoreboard for the tablet at the board.
 - **Your progress in numbers.** Averages, heatmaps of the real dart positions, where to aim with your own spread, personal bests, badges, weekly trends, player profiles, a weekly report and a year of history, all kept in your home.
 - **Your home plays along.** Lights for a 180, a caller on your speakers, the board light for the takeout, a photo of your best checkout.
@@ -159,46 +206,12 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 - Idle mode with a leaderboard, personal bests, today's darts and a clock
 - [Films of your own](https://dennis-otto.github.io/homedarts-for-autodarts/films.html) for the 180, the game shot or the match, over the whole screen as at a bowling alley, and a second screen for them
 - [Party fun](https://dennis-otto.github.io/homedarts-for-autodarts/tricks.html) for everybody: a small moving picture for three doubles, for 26 once more or for the best visit so far, as often for a beginner as for a strong player
-- [Skins](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html) that give the scoreboard another look, from the Marketplace or [made by yourself](#make-your-own-skin)
+- [Skins](#make-it-yours) that give the scoreboard another look, from the Marketplace or [made by yourself](#make-your-own-skin)
 - A [stream overlay](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html#stream-overlay) for OBS: the score, the route and the visit over the picture of your stream, see-through or on a key colour
 
 <p align="center"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/en/lobby.webp" alt="Animation: on the tablet, New game opens the game screen, Cricket and a second player are chosen and the game starts" width="600"></p>
 
 [Scoreboard at the board →](https://dennis-otto.github.io/homedarts-for-autodarts/scoreboard.html)
-
-### Give it another look
-
-Two skins are ready for your scoreboard, both free. The button opens the skin in the Marketplace of your Home Assistant, where you select **Install**. Then choose it in the editor of the scoreboard, under **Look**.
-
-#### Big Show
-
-**A TV final for your dartboard:** a hall in 3D, a crowd that holds its breath, and your name in gold when you win.
-
-<a href="https://github.com/user-attachments/assets/ec06927b-9c95-49b5-9c05-b1ef95676149"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/skins/big-show-en.webp" alt="The film of Big Show: Alex walks onto the stage of a hall in golden letters, three darts land in the treble 20, and a golden 180 stands between fire and paper. Tap to play it with sound" width="100%"></a>
-
-[![Open your Home Assistant instance and show Big Show in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin)
-
-[What Big Show can do](https://github.com/Dennis-Otto/homedarts-big-show)
-
-#### Pixel
-
-**The LED dart machine of the eighties:** every game on a wall of lamps, and a 180 that rolls in like a jackpot.
-
-<a href="https://github.com/user-attachments/assets/d9af5944-a280-4c71-8e0d-be495440e593"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/skins/pixel-en.webp" alt="The film of Pixel: a 301 match on a wall of LEDs, a 180 that rolls in like a jackpot, with sparks, and Killer for eight. Tap to play it with sound" width="100%"></a>
-
-[![Open your Home Assistant instance and show Pixel in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin)
-
-[What Pixel can do](https://github.com/Dennis-Otto/homedarts-pixel)
-
-[More about skins, also with HACS →](https://dennis-otto.github.io/homedarts-for-autodarts/skins.html)
-
-### Make your own skin
-
-Your scoreboard, your look. In the **[playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html)**, a skin is running already, right in your browser: change a color or a line, and you see it at once, in every game, on a TV, a tablet and a phone. *Check my skin* says what is wrong, and an AI helps if you like. Nothing to install.
-
-<p align="center"><a href="https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html"><img src="https://raw.githubusercontent.com/Dennis-Otto/homedarts-for-autodarts/main/docs/images/en/first-skin.webp" alt="Animation in five steps. 1: in the playground, a skin is running on a scoreboard, beside its code. 2: another color is chosen, and the scoreboard has it. 3: two ideas are selected, and the scores get bigger and glow. 4: the skin shows on a TV, a tablet, a phone and in a column at once. 5: Check my skin says that there is nothing to complain about" width="600"></a></p>
-
-[Your first skin in ten minutes →](https://dennis-otto.github.io/homedarts-for-autodarts/first-skin.html)
 
 ### Automate
 

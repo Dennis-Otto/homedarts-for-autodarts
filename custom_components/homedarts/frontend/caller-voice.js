@@ -224,8 +224,9 @@ export function sayWords(text, lang, volume, tone) {
 // `sounds` are the decoded ones, kept for the next calls; `files` those that came ahead of their
 // call, as Home Assistant sent them, and `ahead` who brings them for each pack. `playing` is what
 // plays now, `rest` until when on the clock of the audio context, `cheering` the crowd, and
-// `sounded` when a film or a skin had a sound for a moment last. Whatever ends a call begins a
-// new round.
+// `crowded` when a film or a skin had a sound for a moment last, which takes the place of the crowd, and `sounded` when
+// a film had, which can have a voice of its own: that one takes the place of the words as well. Whatever ends a call
+// begins a new round.
 export const callerVoice = {
   round: 0,
   sounds: new Map(),
@@ -243,6 +244,7 @@ export const callerVoice = {
   // How often a dart silenced it.
   hushed: 0,
   sounded: 0,
+  crowded: 0,
 };
 // The decoded sounds kept, the most recent last: so many, and no more bytes than this, as a sentence of the host is
 // as large as ten numbers.

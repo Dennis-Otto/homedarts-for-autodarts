@@ -28,6 +28,18 @@ HomeDarts for Autodarts brings your Autodarts board into Home Assistant: darts a
 
 HomeDarts for Autodarts is an unofficial community project, not affiliated with Autodarts. Up to version 1.18 it was called Autodarts: [From Autodarts to HomeDarts](new-name.md) explains the new name and how HomeDarts takes over your boards.
 
+## Make it yours
+
+**A TV final for your dartboard.** With the free skin **Big Show**, the scoreboard becomes a hall in 3D, with a crowd that holds its breath, a band, and your name in gold when you win.
+
+<a href="https://github.com/user-attachments/assets/ec06927b-9c95-49b5-9c05-b1ef95676149"><img class="off-glb" src="images/skins/big-show-en.webp" alt="The film of Big Show: Alex walks onto the stage of a hall in golden letters, three darts land in the treble 20, and a golden 180 stands between fire and paper. Tap to play it with sound" width="100%"></a>
+
+[:material-stadium: Get Big Show](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin){ .md-button .md-button--primary } [:material-led-on: Get Pixel, the LED machine](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin){ .md-button } [:material-palette: Make your own](playground/index.html){ .md-button }
+
+The voice of the caller, its humor, the photos and nicknames of the players, the music and the films for the big moments are yours to choose as well.
+
+[:octicons-arrow-right-24: All about skins](skins.md) · [Sound and show](scoreboard.md#sound-and-show)
+
 ## What it does
 
 <div class="grid cards pictures" markdown>

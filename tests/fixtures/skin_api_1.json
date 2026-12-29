@@ -196,6 +196,8 @@
  "GameStart.targetScore?": "number",
  "GameStart.order?": "\"ascending\" | \"descending\" | \"random\"",
  "GameStart.halveOnMiss?": "boolean",
+ "GameStart.sameDigits?": "boolean",
+ "GameStart.joker?": "boolean",
  "GameStart.replace?": "boolean",
  "GameState.scene": "\"game\"",
  "GameState.game": "Game",

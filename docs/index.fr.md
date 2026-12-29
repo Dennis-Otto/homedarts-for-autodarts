@@ -28,6 +28,18 @@ HomeDarts for Autodarts amène votre cible Autodarts dans Home Assistant : une 
 
 HomeDarts for Autodarts est un projet communautaire non officiel, sans lien avec Autodarts. Jusqu'à la version 1.18, il s'appelait Autodarts : [From Autodarts to HomeDarts](new-name.md) explique le nouveau nom et comment HomeDarts reprend vos cibles.
 
+## À votre goût
+
+**Une finale télévisée pour votre cible.** Avec le skin gratuit **Big Show**, le tableau des scores devient une salle en 3D, avec un public qui retient son souffle, un groupe et votre nom en lettres d'or quand vous gagnez.
+
+<a href="https://github.com/user-attachments/assets/ec06927b-9c95-49b5-9c05-b1ef95676149"><img class="off-glb" src="images/skins/big-show-en.webp" alt="Le film de Big Show : Alex entre sur la scène d'une salle en lettres dorées, trois fléchettes se plantent dans le triple 20 et un 180 doré se dresse entre le feu et les confettis. Touchez pour le lire avec le son" width="100%"></a>
+
+[:material-stadium: Obtenir Big Show](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin){ .md-button .md-button--primary } [:material-led-on: Obtenir Pixel, la machine à LED](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin){ .md-button } <a href="playground/index.html?lang=fr" class="md-button">:material-palette: Créer le vôtre</a>
+
+Vous choisissez aussi la voix de l'annonceur et son humour, les photos et les surnoms des joueurs, la musique et les films des grands moments.
+
+[:octicons-arrow-right-24: Tout sur les skins](skins.md) · [Son et spectacle](scoreboard.md#sound-and-show)
+
 ## Ce qu'elle fait
 
 <div class="grid cards pictures" markdown>

@@ -157,7 +157,7 @@ async function begins(t, { config, pack = null, speaker = null, take = () => ({ 
 beforeEach(() => {
   Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
   silenceCaller();
-  Object.assign(callerVoice, { roar: null, cheering: null, sounded: 0 });
+  Object.assign(callerVoice, { roar: null, cheering: null, sounded: 0, crowded: 0 });
   for (const kept of ["sounds", "files", "show", "showFiles"]) callerVoice[kept].clear();
   Object.assign(desk, { out: null, until: 0, volume: 1, rests: null, conductor: null });
   desk.others.clear();
@@ -244,7 +244,7 @@ test("a dart sends the band home, before it begins and in the middle", async (t)
 test("the sound of a film ends the song", async (t) => {
   const { pass } = await begins(t, { wishes: [wish(1)] });
   await pass(3000);
-  callerVoice.sounded = Infinity;
+  callerVoice.sounded = callerVoice.crowded = Infinity;
   await pass(1000);
   const sounds = scene();
   assert.equal(sounds.find((sound) => sound.endsWith("stop desk-birthday.mp3")), "31 stop desk-birthday.mp3");
@@ -317,7 +317,7 @@ test("a dart ends the words and the song of a speaker", async (t) => {
 
 test("a film takes the place of the birthday on a speaker", async (t) => {
   const { pass, plays } = await begins(t, { speaker: { delay: 1000 }, say: { en: "m" }, wishes: [wish(1)] });
-  callerVoice.sounded = Infinity;
+  callerVoice.sounded = callerVoice.crowded = Infinity;
   await pass(12_000);
   assert.deepEqual(plays.map(({ voice }) => voice.map(({ text: words }) => words)), [["Alex to throw first. Game on!"]]);
 });

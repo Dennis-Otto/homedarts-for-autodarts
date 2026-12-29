@@ -438,6 +438,12 @@
       },
       "practice_last_round": {
         "default": "mdi:flag-checkered"
+      },
+      "practice_gotcha_same_digits": {
+        "default": "mdi:numeric-9-plus-box-multiple-outline"
+      },
+      "practice_gotcha_joker": {
+        "default": "mdi:cards-playing-outline"
       }
     },
     "text": {

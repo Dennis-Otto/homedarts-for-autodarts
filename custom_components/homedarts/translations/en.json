@@ -499,6 +499,12 @@
       },
       "practice_last_round": {
         "name": "Practice last round"
+      },
+      "practice_gotcha_same_digits": {
+        "name": "Practice Gotcha same last digits"
+      },
+      "practice_gotcha_joker": {
+        "name": "Practice Gotcha joker"
       }
     },
     "select": {
@@ -2103,6 +2109,14 @@
         "target_score": {
           "name": "Gotcha target score",
           "description": "The score Gotcha counts up to, 101 to 1001; the out mode decides how it ends."
+        },
+        "same_digits": {
+          "name": "Same last two digits",
+          "description": "Gotcha: a dart that brings a player exactly 100, 200, 300 … points behind whoever leads sends the leader back to 0 as well."
+        },
+        "joker": {
+          "name": "Joker number",
+          "description": "Gotcha: whoever is at least 100 points behind before a visit gets a number for it. The first dart in it sends whoever leads back to 0."
         },
         "bot": {
           "name": "Bot",

@@ -168,6 +168,7 @@
   {"id": "nl_rage_leads_01", "moment": "leads", "cheek": "ragebait", "mood": "calm", "say": "Je staat voor. Zo klote gooit de rest dus."},
   {"id": "nl_rage_leads_02", "moment": "leads", "cheek": "ragebait", "mood": "teasing", "say": "Aan kop. In een slakkenrace, verdomme."},
   {"id": "nl_rage_melts_01", "moment": "melts", "cheek": "ragebait", "mood": "shout", "say": "Je voorsprong! Die hele klotevoorsprong is weg!"},
+  {"id": "nl_rage_kill_01", "moment": "kill", "cheek": "ragebait", "mood": "teasing", "say": "Eindelijk raak je iets. En dan is het {other}."},
   {"id": "nl_rage_comeback_01", "moment": "comeback", "cheek": "ragebait", "mood": "annoyed", "say": "Ingelopen? Van wie mocht dat, verdomme?"},
   {"id": "nl_rage_close_01", "moment": "close", "cheek": "ragebait", "mood": "calm", "say": "Spannend? Nee. Gewoon even slecht."},
   {"id": "nl_rage_good_01", "moment": "good", "cheek": "ragebait", "mood": "calm", "say": "Pas op. Dat leek bijna op darten.", "when": "rage=1"},

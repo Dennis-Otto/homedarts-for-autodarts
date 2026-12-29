@@ -329,6 +329,8 @@ export const SCOREBOARD_KEYS = {
   golfHoles: "select.practice_golf_holes",
   countUpRounds: "number.practice_count_up_rounds",
   gotchaTarget: "number.practice_gotcha_target",
+  gotchaDigits: "switch.practice_gotcha_same_digits",
+  gotchaJoker: "switch.practice_gotcha_joker",
   worldOrder: "select.practice_round_the_world_order",
   bermudaHalves: "switch.practice_bermuda_halve_on_miss",
   lastRound: "switch.practice_last_round",

@@ -167,6 +167,7 @@
   {"id": "fr_rage_leads_01", "moment": "leads", "cheek": "ragebait", "mood": "calm", "say": "Tu mènes. Imagine la merde que font les autres."},
   {"id": "fr_rage_leads_02", "moment": "leads", "cheek": "ragebait", "mood": "teasing", "say": "En tête. D'une putain de course d'escargots."},
   {"id": "fr_rage_melts_01", "moment": "melts", "cheek": "ragebait", "mood": "shout", "say": "Ton avance ! Ton avance est partie aux chiottes !"},
+  {"id": "fr_rage_kill_01", "moment": "kill", "cheek": "ragebait", "mood": "teasing", "say": "Enfin tu touches quelque chose. Et il faut que ce soit {other}."},
   {"id": "fr_rage_comeback_01", "moment": "comeback", "cheek": "ragebait", "mood": "annoyed", "say": "Tu remontes ? Qui t'a permis, bordel ?"},
   {"id": "fr_rage_close_01", "moment": "close", "cheek": "ragebait", "mood": "calm", "say": "Du suspense ? Non. Juste la même merde partout."},
   {"id": "fr_rage_good_01", "moment": "good", "cheek": "ragebait", "mood": "calm", "say": "Attention. On aurait presque dit des fléchettes.", "when": "rage=1"},

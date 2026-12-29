@@ -28,6 +28,18 @@ HomeDarts for Autodarts lleva tu diana Autodarts a Home Assistant: un dardo apar
 
 HomeDarts for Autodarts es un proyecto no oficial de la comunidad, sin relación con Autodarts. Hasta la versión 1.18 se llamaba Autodarts: [From Autodarts to HomeDarts](new-name.md) explica el nuevo nombre y cómo HomeDarts transfiere tus dianas.
 
+## A tu manera
+
+**Una final de televisión para tu diana.** Con el skin gratuito **Big Show**, el marcador se convierte en un pabellón en 3D, con un público que contiene la respiración, una banda y tu nombre en oro cuando ganas.
+
+<a href="https://github.com/user-attachments/assets/ec06927b-9c95-49b5-9c05-b1ef95676149"><img class="off-glb" src="images/skins/big-show-en.webp" alt="El vídeo de Big Show: Alex sale al escenario de un pabellón en letras doradas, tres dardos caen en el triple 20 y un 180 dorado se alza entre fuego y confeti. Toca para verlo con sonido" width="100%"></a>
+
+[:material-stadium: Conseguir Big Show](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-big-show&category=plugin){ .md-button .md-button--primary } [:material-led-on: Conseguir Pixel, la máquina de LED](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin){ .md-button } <a href="playground/index.html?lang=es" class="md-button">:material-palette: Crear el tuyo</a>
+
+También eliges la voz del locutor y su humor, las fotos y los apodos de los jugadores, la música y los vídeos de los grandes momentos.
+
+[:octicons-arrow-right-24: Todo sobre los skins](skins.md) · [Sonido y espectáculo](scoreboard.md#sound-and-show)
+
 ## Qué hace
 
 <div class="grid cards pictures" markdown>

@@ -499,6 +499,12 @@
       },
       "practice_last_round": {
         "name": "Oefenspel laatste ronde"
+      },
+      "practice_gotcha_same_digits": {
+        "name": "Oefenspel Gotcha zelfde laatste cijfers"
+      },
+      "practice_gotcha_joker": {
+        "name": "Oefenspel Gotcha joker"
       }
     },
     "select": {
@@ -2103,6 +2109,14 @@
         "target_score": {
           "name": "Gotcha-doelscore",
           "description": "De score waartot Gotcha telt, 101 tot 1001; de out-modus bepaalt hoe het eindigt."
+        },
+        "same_digits": {
+          "name": "Dezelfde laatste twee cijfers",
+          "description": "Gotcha: ook een dart die een speler op precies 100, 200, 300… punten achterstand brengt, stuurt de koploper terug naar 0."
+        },
+        "joker": {
+          "name": "Jokergetal",
+          "description": "Gotcha: wie voor een beurt minstens 100 punten achterstaat, krijgt er een nummer voor. De eerste dart daarin stuurt de koploper terug naar 0."
         },
         "bot": {
           "name": "Bot",

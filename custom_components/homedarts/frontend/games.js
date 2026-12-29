@@ -479,6 +479,8 @@ export function partyView(state) {
       // Round the World: the targets done; Gotcha: the points left to the target score.
       progress: Number.isInteger(score.progress) ? score.progress : null,
       left: Number.isInteger(score.left) ? score.left : null,
+      // Gotcha with a joker: the number that sends the leader back, for whoever is far behind, until it is hit.
+      joker: Number.isInteger(score.joker) ? score.joker : null,
       // What was thrown in the extra round of an open game, once it was.
       thrown: Number.isInteger(score.playoff_points) ? score.playoff_points : null,
     }));
@@ -489,6 +491,8 @@ export function partyView(state) {
     // in Halve-It always and in Bermuda unless it is played without.
     outMode: attributes.game === "gotcha" ? outModeOf(attributes) : null,
     halves: attributes.halve_on_miss === true,
+    // Whether in Gotcha the last two digits of the leader are enough.
+    sameDigits: attributes.same_digits === true,
     round: finite(attributes.round),
     rounds: finite(attributes.rounds),
     // The players of extra rounds after a tie.

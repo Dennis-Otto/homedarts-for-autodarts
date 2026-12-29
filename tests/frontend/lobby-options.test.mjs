@@ -18,6 +18,8 @@ const RULES = {
   "number.practice_gotcha_target": "350",
   "select.practice_round_the_world_order": "ascending",
   "switch.practice_bermuda_halve_on_miss": "on",
+  "switch.practice_gotcha_same_digits": "off",
+  "switch.practice_gotcha_joker": "on",
 };
 const BOARD = {
   "select.practice_game": { state: "501", attributes: { options: GAMES } },
@@ -197,7 +199,7 @@ test("each party game shows its own rule below it and starts with it", () => {
     return $$(card, ".lobby-group.party :is(.rule, .toggle)").map((one) => one.getAttribute("aria-label") ?? one.querySelector(".toggle-name").textContent);
   };
   assert.deepEqual(["golf", "count_up", "gotcha", "round_the_world", "bermuda", "killer"].map(rule), [
-    ["Holes"], ["Rounds"], ["Target", "Out"], ["Order"], ["Halving"], [],
+    ["Holes"], ["Rounds"], ["Target", "Out", "Same last two digits", "Joker number"], ["Order"], ["Halving"], [],
   ]);
   const started = (game, ...taps) => {
     card._lobby ?? $(card, ".lobby-toggle").click();
@@ -211,7 +213,8 @@ test("each party game shows its own rule below it and starts with it", () => {
   assert.deepEqual(started("count_up", ["rounds", 1], ["rounds", 1]), { rounds: 12 });
   assert.equal(text(card, ".said"), "Rounds 12");
   // A target between the steps goes to its neighbours.
-  assert.deepEqual(started("gotcha", ["target_score", -1], ["out_mode", "straight"]), { target_score: 301, out_mode: "straight" });
+  assert.deepEqual(started("gotcha", ["target_score", -1], ["out_mode", "straight"]), { target_score: 301, out_mode: "straight", same_digits: false, joker: true });
+  assert.deepEqual(started("gotcha", ["toggle", "same_digits"], ["toggle", "joker"]), { target_score: 301, out_mode: "straight", same_digits: true, joker: false });
   assert.deepEqual(started("round_the_world", ["order", "random"]), { order: "random" });
   assert.deepEqual(started("bermuda", ["toggle", "halve_on_miss"]), { halve_on_miss: false });
   assert.deepEqual(started("killer"), {});
@@ -380,7 +383,7 @@ test("a tap draws only the parts of the screen that it changes", () => {
 
 test("a page gets the rules of each game in words, and starts with them", () => {
   const choice = { ...lobbyChoice({ game: "501", names: [], max_rounds: 20 }, ["501"]) };
-  const board = { distance: true, bed: true, party: ["holes", "rounds", "target_score", "order", "halve_on_miss", "last_round"] };
+  const board = { distance: true, bed: true, party: ["holes", "rounds", "target_score", "order", "halve_on_miss", "same_digits", "joker", "last_round"] };
   const options = (id) => pageGame(id, id, choice, { board, t }).options;
   assert.deepEqual(options("501").map(({ key }) => key), ["out", "in", "outerBull", "rounds", "bullOff"]);
   assert.deepEqual(options("cricket").map(({ key }) => key), ["bullOff"]);
@@ -400,10 +403,10 @@ test("a page gets the rules of each game in words, and starts with them", () => 
   assert.deepEqual([between.value, between.values.map(({ value }) => value)], [12, [null, 5, 10, 12, 15, 20, 30, 50]]);
   assert.deepEqual(off.values.map(({ value, name, about }) => [value, name, about?.slice(0, 15) ?? null]), [[false, "Off", null], [true, "On", "Before the game"]]);
   // What a page starts with one of them, it finds again in the last game.
-  const own = { holes: 18, countUpRounds: 40, targetScore: 501, order: "random", halveOnMiss: false, threeInABed: false, in: "double", out: "master", outerBull: 50, rounds: 5, bullOff: true, lastRound: true };
+  const own = { holes: 18, countUpRounds: 40, targetScore: 501, order: "random", halveOnMiss: false, sameDigits: true, joker: true, threeInABed: false, in: "double", out: "master", outerBull: 50, rounds: 5, bullOff: true, lastRound: true };
   const { starts, bot, game, players, legs, sets, teams, ...back } = pageStart({ ...choice, ...pageRules(own) });
   assert.deepEqual(back, { ...own, countUpRounds: 20 });
-  assert.deepEqual(pageRules({ holes: "9", countUpRounds: null, targetScore: 1.5, order: "up", halveOnMiss: 1 }), {});
+  assert.deepEqual(pageRules({ holes: "9", countUpRounds: null, targetScore: 1.5, order: "up", halveOnMiss: 1, sameDigits: "on", joker: null }), {});
   assert.deepEqual(pageRules({ rounds: null }), { max_rounds: 0 });
 });
 

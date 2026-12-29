@@ -168,6 +168,7 @@ def test_a_store_from_before_the_modes_loads_unchanged_byte_for_byte(name):
     assert stored.pop("bot_sits") is (stored["bot_level"] > 0)
     assert stored.pop("bot_invited") is False
     assert stored.pop("last_round") is False
+    assert stored.pop("gotcha_same_digits") is stored.pop("gotcha_joker") is False
     if stored["game"] in ("killer", "round_the_world", "gotcha"):
         party, seats = stored["party"], len(stored["players"])
         assert party.pop("rounds") is None and party.pop("round") == 1
@@ -219,6 +220,8 @@ CHANGES = {
     ),
     "gotcha_target": lambda game: game.set_party_rule("gotcha_target", 101),
     "last_round": lambda game: game.set_option("last_round", True),
+    "gotcha_same_digits": lambda game: game.set_option("gotcha_same_digits", True),
+    "gotcha_joker": lambda game: game.set_option("gotcha_joker", True),
 }
 
 

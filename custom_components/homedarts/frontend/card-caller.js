@@ -700,10 +700,11 @@ export class CardCaller {
   }
 
   // A call as the speaker gets it, a cue sheet of its own, see sheetOf() in speaker.js: the files of the pack,
-  // and words for what it lacks. `before` are the calls that it comes behind, in the same sound.
-  cue = async (call, before) => {
+  // and words for what it lacks. `before` are the calls that it comes behind, in the same sound, and `shows` says that
+  // the picture of a moment waits for that.
+  cue = async (call, before, shows) => {
     await this.coming;
-    if (ASIDES.includes(call.kind)) return this.asideCue(call, before);
+    if (ASIDES.includes(call.kind)) return this.asideCue(call, before, shows);
     if (call.kind === "wish") return this.birthdays.cue(call);
     if (call.kind === "walk") return this.walkCue(call);
     if (call.kind === "rule") return this.rules.cue(call, before);
@@ -729,7 +730,7 @@ export class CardCaller {
     }
     // The silence before a call is there already until the speaker is heard.
     const waits = before.length ? call.pause : call.pause - this.told.delay;
-    const crowd = this.config.call_sounds && callerVoice.sounded < this.landed ? call.crowd : null;
+    const crowd = this.crowds ? call.crowd : null;
     const sheet = { ...how, voice: parts.map(file), voice_at: Math.max(0, waits || 0) };
     if (call.heart) return { ...sheet, sounds: [{ file: HEART.file, volume: HEART.volume[call.heart], after: parts.length, at: HEART.waits }] };
     return this.withCrowd(sheet, crowd);
@@ -748,9 +749,14 @@ export class CardCaller {
     const { hushed } = callerVoice;
     return this.withSounds(first ? { ...sheet, ahead: CROWD_AHEAD } : sheet, sounds, async (delay, begins, said, counts) => {
       await moment(delay + (first ? begins : Math.max(begins, ...said)));
-      // Nobody claps for a throw once the next one has landed, nor over a film.
-      if (counts() && hushed === callerVoice.hushed && callerVoice.sounded < this.landed) react(crowd, this.volume);
+      // Nobody claps for a throw once the next one has landed, nor over a film or the sound of a skin.
+      if (counts() && hushed === callerVoice.hushed && this.crowds) react(crowd, this.volume);
     });
+  }
+
+  // Whether the crowd may be heard: it leaves its place to a film and to a skin with a sound of its own for the moment.
+  get crowds() {
+    return this.config.call_sounds && callerVoice.crowded < this.landed;
   }
 
   // The names in a call that the pack has no sound for, though it records them.
@@ -911,8 +917,8 @@ export class CardCaller {
   }
 
   // A saying in the language that the pack speaks, or the browser's voice, and its sounds where the
-  // pack `plays`; null where nobody knows it, or a film or a skin has sounds of its own for the
-  // moment. A pack says it in its own voice or not at all, see `spoken`: as one sentence, where
+  // pack `plays`; null where nobody knows it, or a film has a sound of its own for the moment. A
+  // pack says it in its own voice or not at all, see `spoken`: as one sentence, where
   // that is there by now, or else in its parts.
   async wordsOf({ say, who, answer, instead, take: coming, told }, plays) {
     const saying = await this.sentence(say);
@@ -949,7 +955,7 @@ export class CardCaller {
   // What the crowd does: it may clap for a throw of which the pack says nothing, but it never laughs or groans
   // at a player without a joke, and nothing that the host says is anything without his words.
   crowdFor({ saying: { crowd, moment }, spoken }) {
-    const reacts = this.config.call_sounds && (crowd !== "laugh" || Math.random() < LAUGHS);
+    const reacts = this.crowds && (crowd !== "laugh" || Math.random() < LAUGHS);
     const claps = crowd === "applause" && !moment.startsWith("host_");
     return reacts && (spoken || claps) ? crowd : null;
   }
@@ -998,7 +1004,7 @@ export class CardCaller {
         await playCall(reply.plan, "", how);
       }
     }
-    if (crowd && !first && round === callerVoice.round) react(crowd, volume);
+    if (crowd && !first && round === callerVoice.round && this.crowds) react(crowd, volume);
   }
 
   // A saying in the language that the pack speaks, or the browser's voice, by what the board has chosen in
@@ -1049,15 +1055,18 @@ export class CardCaller {
   }
 
   // The same as the speaker gets it. Without a saying, it still says the rest. A sentence that Home Assistant is
-  // still saying never holds up what comes before it: it comes `later`, by itself. Only behind a victory it
+  // still saying never holds up what comes before it, nor a picture: it comes `later`, by itself. Only behind a victory it
   // doesn't, as the band plays on, nor where somebody has a birthday or walks on after it.
-  async asideCue(call, before) {
-    const patience = before.length ? TAKE_AFAR.behind : TAKE_AFAR.first;
+  async asideCue(call, before, shows) {
+    const patience = before.length || shows ? TAKE_AFAR.behind : TAKE_AFAR.first;
     const take = await orNothing(call.take, Math.max(0, call.told + patience - Date.now()), ON_ITS_WAY);
     const comes = take === ON_ITS_WAY;
-    if (comes && before.length && ![...call.wishes, ...call.walks].length && !before.some(({ victory }) => victory !== undefined)) return { later: true };
+    const alone = () => ![...call.wishes, ...call.walks].length && !before.some(({ victory }) => victory !== undefined);
+    if (comes && (before.length || shows) && alone()) return { later: true };
     const told = await this.wordsOf({ ...call, take: comes ? null : take }, true).catch(() => null);
     if (!told) return {};
+    // Nobody knows how long an engine takes for words, and the picture of a skin would wait for them.
+    if (shows && alone() && !told.plan.length) return { later: true };
     const crowd = this.crowdFor(told);
     return this.withCrowd(this.voiced(told), crowd, CROWD_FIRST.includes(crowd));
   }
@@ -1257,7 +1266,7 @@ export class CardCaller {
   say(call) {
     this.greeting = null;
     const { volume } = this;
-    if (call.kind === "fanfare") return callerVoice.sounded < this.landed ? cheer(volume) : null;
+    if (call.kind === "fanfare") return callerVoice.crowded < this.landed ? cheer(volume) : null;
     if (ASIDES.includes(call.kind)) return this.aloud(() => this.aside(call));
     if (call.kind === "rule") return this.rules.say(call);
     const { round } = callerVoice;
@@ -1275,8 +1284,8 @@ export class CardCaller {
     if (this.plays && this.celebrates(call)) return this.win(call, parts);
     const said = this.aloud(() => this.speak(parts, callerText(call, this.t), call));
     if (!said || !call.crowd || !this.config.call_sounds) return said;
-    // The sound of a film for the leg comes instead of the crowd.
-    return said.then(() => (round === callerVoice.round && callerVoice.sounded < this.landed ? react(call.crowd, volume) : null));
+    // The sound of a film or of a skin for the leg comes instead of the crowd.
+    return said.then(() => (round === callerVoice.round && this.crowds ? react(call.crowd, volume) : null));
   }
 
   // Says the parts of a call in the `voice` that it has or in that of the board, or `words` where a sound doesn't come.
@@ -1317,7 +1326,7 @@ export class CardCaller {
   celebrates({ victory }) {
     if (victory === undefined) return false;
     const now = this.card._callerState;
-    return callerVoice.sounded < this.landed && victory === now.match && isOver(now);
+    return callerVoice.crowded < this.landed && victory === now.match && isOver(now);
   }
 
   // Whether the browser lets the band play.

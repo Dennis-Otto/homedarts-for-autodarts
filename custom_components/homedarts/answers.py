@@ -50,12 +50,13 @@ ANSWERS: dict[str, frozenset[str]] = {
 ELSE = frozenset(
     {
         *(ANY, "again", "beside", "close", "comeback", "first", "leads", "melts"),
-        *("passed", "trails"),
+        *("passed", "trails", "kill", "killed"),
     }
 )
 ANSWERED = ELSE.union(*ANSWERS.values())
-# Nobody talks away the praise for a great visit, nor what is said to the first one of an evening.
-KEPT = frozenset({"great", "first"})
+# Nobody talks away the praise for a great visit or for a kill, nor what is said to the first one
+# of an evening.
+KEPT = frozenset({"great", "first", "kill"})
 # Whoever counts to three, or promises to say nothing, has the last word.
 LAST_WORD = frozenset(
     {
