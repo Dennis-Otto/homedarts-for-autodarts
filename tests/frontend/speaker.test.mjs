@@ -259,9 +259,15 @@ test("the next call waits for the end of a saying, and the next dart ends it", a
   await passes(6000);
   follow(at(7, 0), "saying");
   await passes(1500);
-  turns.show("film");
+  turns.show("film", true);
   await passes(100);
   assert.deepEqual(log().map(([, what]) => what), ["saying", "hush", "film"]);
+  await passes(6000);
+  // A skin with a sound of its own takes no word away: its sound comes with the saying, or behind it.
+  follow(at(8, 0), "saying");
+  turns.show("sound of a skin");
+  await passes(100);
+  assert.deepEqual(log().map(([, what]) => what), ["saying sound of a skin"]);
 });
 
 // After so many visits, with a dart of the one after them.
@@ -1034,7 +1040,7 @@ function atHome({ told = TOLD, sounds = VOICE, pack = {}, play = ({ voice }) => 
 // The page of a tablet. Its sound is on or off, as after a tap.
 async function tablet(home, { config = {}, sound = false, preview = false } = {}) {
   silenceCaller();
-  callerVoice.sounded = 0;
+  callerVoice.sounded = callerVoice.crowded = 0;
   callerVoice.sounds.clear();
   window.localStorage.clear();
   Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
@@ -2153,9 +2159,14 @@ test("every screen of the board can ban a saying from the speaker, unless a film
   await home.tells({});
   ban.hidden = true;
   await shows(told([joke(5000200, "en_miss_02")], { visit_id: 2 }));
-  speakerOf(DEVICE).show(async () => new ArrayBuffer(2), "visit 2");
+  speakerOf(DEVICE).show(async () => new ArrayBuffer(2), "visit 2", true);
   await passes(t, 1100);
   assert.equal(ban.hidden, true);
+  // The sound of a skin leaves him his words, and so the thumb.
+  await shows(told([joke(5000300, "en_miss_02")], { visit_id: 3 }));
+  speakerOf(DEVICE).show(async () => new ArrayBuffer(2), "visit 3");
+  await passes(t, 1100);
+  assert.equal(ban.hidden, false);
   card.remove();
 });
 

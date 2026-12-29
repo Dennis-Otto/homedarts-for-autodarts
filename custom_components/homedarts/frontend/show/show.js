@@ -84,11 +84,11 @@ export class Show {
         this.warming = time.stages && this.audio ? time.stickers?.warmScenes(this.audio) : null;
       },
       // A speaker takes the sound of a moment from here, and the picture waits for it.
-      ahead: (heard, key) => (time.sounds ? (time.speaker?.show(heard, `${time.board} ${key}`) ?? null) : null),
+      ahead: (heard, key, alone) => (time.sounds ? (time.speaker?.show(heard, `${time.board} ${key}`, alone) ?? null) : null),
       // The tune of a small surprise is over in a second: what the caller has to say to the visit is the other
       // half of the joke, and the crowd belongs to it.
       play: (sound, { beside, ...options }) => {
-        if (time.sounds && !beside) time.sound();
+        if (time.sounds && !beside) time.sound(options.alone);
         return this.play(sound, options);
       },
       complain: (error) => console.warn("HomeDarts: a big moment didn't play", error),

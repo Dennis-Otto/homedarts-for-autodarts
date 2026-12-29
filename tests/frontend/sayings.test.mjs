@@ -80,7 +80,7 @@ function anew() {
   forgetBooks();
   heard.length = 0;
   Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
-  Object.assign(callerVoice, { cheering: null, sounded: 0 });
+  Object.assign(callerVoice, { cheering: null, sounded: 0, crowded: 0 });
   callerVoice.sounds.clear();
   callerVoice.files.clear();
   window.localStorage.clear();
@@ -350,7 +350,7 @@ test("the host ends an evening also where nobody plays any more", async () => {
   card.remove();
 });
 
-test("a film or a skin with sounds of its own takes the place of it", async () => {
+test("a film with a sound of its own takes the place of it", async () => {
   const { card, shows } = await scoreboard();
   card._caller.landed = 0;
   const { say } = card._caller;
@@ -366,7 +366,14 @@ test("a film or a skin with sounds of its own takes the place of it", async () =
 test("the sound of a film ends what he says", async () => {
   const { card, shows } = await scoreboard();
   await shows(x01([LOVELY]));
+  // That of a skin doesn't, and only the crowd stays away for it.
   card._showtime.sound();
+  await settle();
+  assert.deepEqual(heard, ["Lovely stuff!"]);
+  await ends();
+  assert.deepEqual(heard.splice(0), ["Lovely stuff!"]);
+  await shows(x01([LOVELY, { ...LOVELY, id: 101 }]));
+  card._showtime.sound(true);
   await settle();
   assert.deepEqual(heard, ["Lovely stuff!", "cancel"]);
   card.remove();
@@ -500,7 +507,7 @@ test("nobody talks into a film that begins while he waits, and pays for no sente
   answer({ url: "/media/take.mp3" });
   for (let turn = 0; turn < 6; turn += 1) await settle();
   assert.deepEqual(heard, []);
-  callerVoice.sounded = Infinity;
+  callerVoice.sounded = callerVoice.crowded = Infinity;
   asked.length = 0;
   await shows(x01([YOURS, { ...YOURS, id: 101 }]));
   assert.deepEqual(asked, []);

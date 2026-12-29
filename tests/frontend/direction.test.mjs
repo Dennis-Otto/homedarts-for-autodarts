@@ -82,7 +82,7 @@ const file = (url) => {
 beforeEach(() => {
   Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
   silenceCaller();
-  Object.assign(callerVoice, { roar: null, cheering: null, sounded: 0 });
+  Object.assign(callerVoice, { roar: null, cheering: null, sounded: 0, crowded: 0 });
   for (const kept of ["sounds", "files", "show", "showFiles"]) callerVoice[kept].clear();
   // A timer of the test before is none any more: this clock would take another one for it.
   Object.assign(desk, { out: null, until: 0, volume: 1, rests: null });
@@ -944,7 +944,7 @@ test("a victory that was none after all ends on the speaker, too, and one with a
   match += 1;
   await shows(game());
   await pass(3000);
-  callerVoice.sounded = Infinity;
+  callerVoice.sounded = callerVoice.crowded = Infinity;
   await shows(won());
   await pass(100);
   assert.deepEqual([plays[plays.length - 1].voice.map(({ text }) => text), plays[plays.length - 1].sounds], [["Game shot, and the match, Alex!"], []]);
@@ -1162,7 +1162,7 @@ test("a screen without sound loads nothing of the show", async (t) => {
 
 test("no victory where a film or a skin has a sound of its own", async (t) => {
   const { shows } = await scoreboard(t);
-  callerVoice.sounded = Infinity;
+  callerVoice.sounded = callerVoice.crowded = Infinity;
   await shows(won());
   assert.deepEqual(only(), ["Game shot, and the match, Alex!"]);
 });
@@ -1936,7 +1936,7 @@ test("a dart ends the walk-on of a speaker, and so does the sound of a film", as
   next["sensor.practice_remaining"].attributes.moments[0].id = 90;
   await shows(next);
   await pass(2500);
-  callerVoice.sounded = Infinity;
+  callerVoice.sounded = callerVoice.crowded = Infinity;
   await pass(15_000);
   assert.deepEqual(plays.slice(4).map(({ voice }) => voice.map(({ text }) => text)), [["Alex to throw first. Game on!"]]);
 });

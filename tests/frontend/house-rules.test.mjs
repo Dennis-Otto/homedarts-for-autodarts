@@ -80,7 +80,7 @@ beforeEach(() => {
   heard.length = 0;
   Context.starts = [];
   Object.assign(callerAudio, { unlocked: false, context: null, wanted: null, waits: false, voice: null });
-  Object.assign(callerVoice, { cheering: null, sounded: 0 });
+  Object.assign(callerVoice, { cheering: null, sounded: 0, crowded: 0 });
   for (const kept of ["sounds", "files", "ahead"]) callerVoice[kept].clear();
   window.localStorage.clear();
   window.document.body.innerHTML = "";

@@ -88,7 +88,7 @@ export class Stage {
   // `host` is what the stage needs of its card: `board` and `main`, elements; `id` of the
   // board; `fills()`, whether a moment may cover the whole screen; `types()`, whether somebody
   // enters darts by hand; `alone()`, whether no scene is to be seen, as on a second screen;
-  // `play()`, see sound.js; `ahead(heard, key)`, which takes the first sound of a moment to a
+  // `play()`, see sound.js; `ahead(heard, key, alone)`, which takes the first sound of a moment to a
   // speaker, or returns null, see speaker.js; `rests()`, once nothing plays or waits any more; and `complain(error)`.
   constructor(host) {
     this.host = host;
@@ -233,7 +233,7 @@ export class Stage {
       }
     };
     // Who tries a film hears it here.
-    const shown = above || again ? null : host.ahead?.(answer.heard, `${fact.type} ${fact.id}`);
+    const shown = above || again ? null : host.ahead?.(answer.heard, `${fact.type} ${fact.id}`, answer.alone === true);
     if (!shown) {
       mount();
       return;
