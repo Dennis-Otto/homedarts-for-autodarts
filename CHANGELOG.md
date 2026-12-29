@@ -4,6 +4,21 @@ All notable changes of HomeDarts for Autodarts, called Autodarts up to version 1
 
 ## Unreleased
 
+## [2.36.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.35.0...v2.36.0) (2026-12-29)
+
+### Features
+
+- **Gotcha shows whom you can catch:** while you throw, the tile of everybody ahead of you says how far, such as "17 ahead", and what sends them back to 0. If one dart can do it, its bed stands out; if it takes two or three, the tile shows an easy way with the darts that you have left. It moves on with every dart. Skins get the same as `chase`.
+- **In Gotcha, the caller has something to say when somebody goes back to 0:** each time, also with *Now and then*, and with words of its own for a revenge, for two at once, for the second time tonight and for somebody who had come far. Whoever was sent back hears of it with the next visit. Now and then he also warns somebody whom the next player can catch, notices a near miss and mourns for a gotcha that a bust takes back.
+- **The caller no longer goes silent near the end of a match:** before a dart that can win the match, he kept silent each time, and beginners need many of these darts. Now he does so only the first two times that a player comes to it in a leg, and only the first time with *Whenever he can*. With *Ragebait*, he never keeps silent.
+- **Whoever takes long hears about the visit as well:** with *Whenever he can* or *Ragebait*, the caller also has something to say to a visit before which he had asked where the player is.
+- **Two rules for Gotcha give whoever is far behind a second chance,** so that nobody is out of it near the end. With *Same last two digits*, a dart that brings you exactly 100, 200, 300 … points behind whoever leads sends the leader back to 0, as if you had the same score. With the *Joker number*, whoever is at least 100 points behind gets a number for each visit, and the first dart in it takes everything from the leader. Both are off until you switch them on, alone or together, also for automations with `same_digits` and `joker` of `homedarts.start_game`.
+
+### Bug fixes
+
+- **The caller no longer falls silent when a skin plays its sounds.** With a skin such as Big Show, a surprise, a high visit, a bust, a leg or the match took his saying away, and with *Ragebait* and *Whenever he can* you often heard nothing at all after a visit. Now the saying comes after the score as always, on the screen and from your speakers, with the answer of the second commentator and the words of the host. The sounds of the skin get quieter while he speaks. A film with its own sound still has the room to itself, and your next dart still ends a saying.
+- **The keypad shows its dartboard again:** since 2.34.0, its view *Board* was empty, although a tap still counted. Found and mended by redzer-irl.
+
 ## [2.35.0](https://github.com/Dennis-Otto/homedarts-for-autodarts/compare/v2.34.0...v2.35.0) (2026-12-29)
 
 ### Features
