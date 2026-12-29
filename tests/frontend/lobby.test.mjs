@@ -194,6 +194,8 @@ test("the choice starts from what the board has set, with every name once", () =
     target_score: 301,
     order: "ascending",
     halve_on_miss: true,
+    same_digits: false,
+    joker: false,
     more: false,
     drawn: 0,
     moving: null,

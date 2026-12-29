@@ -261,10 +261,10 @@ function partyNote(party, ui) {
 function chaseNote(score, party, name, ui) {
   const { chase } = score;
   if (!chase) return "";
-  const { points, route } = chase;
+  const { points, by, needs, route } = chase;
   const ahead = fill(ui.t("gotcha_ahead"), { points });
-  const how = ui.t(points === 1 ? "gotcha_chase_one" : "gotcha_chase");
-  const hint = outOfReach(score, party) ? "" : ` title="${escapeHtml(fill(how, { points, name }))}"`;
+  const how = ui.t(by === "joker" ? "gotcha_chase_joker" : needs === 1 ? "gotcha_chase_one" : "gotcha_chase");
+  const hint = by === "points" && outOfReach(score, party) ? "" : ` title="${escapeHtml(fill(how, { points: needs, name }))}"`;
   if (!route.length) return `<span class="note chase"${hint}>${escapeHtml(ahead)}</span>`;
   const width = `--beds:${route.length};${routeWidth(route.map((bed) => ui.label(bed)), ahead)}`;
   return `<span class="setup chase${{ 1: " now", 3: " three" }[route.length] ?? ""}"${hint} style="${width}">${bedChips(ui, route)}<span class="leave">${escapeHtml(ahead)}</span></span>`;
@@ -347,6 +347,8 @@ function partyPlayers(party, ui) {
         score.thrown === null ? "" : `${score.thrown} ${t("drill_points")}`,
         // The points to go of the others; the winner has none.
         !score.left || active ? "" : fill(t("gotcha_left"), { points: score.left }),
+        // The number that sends the leader back in this visit, shorter than the points to go that have their room here.
+        score.joker !== null && active ? fill(t("gotcha_joker"), { number: score.joker }) : "",
       ],
     };
   });

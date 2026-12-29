@@ -2778,6 +2778,8 @@ export function scoreboardCard(PadCard) {
         target_score: this._number("gotchaTarget"),
         order: this._state("worldOrder")?.state,
         halve_on_miss: !this._state("bermudaHalves") || on("bermudaHalves"),
+        same_digits: on("gotchaDigits"),
+        joker: on("gotchaJoker"),
         last_round: on("lastRound"),
         starts: this._startIds()
           .map((id) => {
@@ -2807,6 +2809,7 @@ export function scoreboardCard(PadCard) {
       const party = {
         ...{ holes: ids.golfHoles, rounds: ids.countUpRounds, target_score: ids.gotchaTarget },
         ...{ order: ids.worldOrder, halve_on_miss: ids.bermudaHalves, last_round: ids.lastRound },
+        ...{ same_digits: ids.gotchaDigits, joker: ids.gotchaJoker },
       };
       return {
         distance: Boolean(ids.bullOffDistance),

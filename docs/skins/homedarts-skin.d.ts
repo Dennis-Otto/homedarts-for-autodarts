@@ -827,6 +827,10 @@ export interface GameStart {
   order?: "ascending" | "descending" | "random";
   /** Whether a visit without a hit halves the points in Bermuda. */
   halveOnMiss?: boolean;
+  /** Whether in Gotcha the same last two digits send the leader back as well, from 100 points behind. */
+  sameDigits?: boolean;
+  /** Whether in Gotcha whoever is 100 points behind gets a number for the visit that sends the leader back. */
+  joker?: boolean;
   /** Ends a game that is being played: ask before. */
   replace?: boolean;
 }
@@ -1600,6 +1604,7 @@ export interface GotchaChase {
   /**
    * The beds that score exactly these points with the darts left in the visit: as few darts as can be, singles before doubles, and
    * a treble or the bull only where nothing else gets there. With one bed, the next dart can do it. Empty where the darts don't get there.
+   * For the leader, `sameDigits` and `joker` can leave fewer points to throw: the route is the easiest way then, and `points` stays as it is.
    */
   route: Bed[];
 }
