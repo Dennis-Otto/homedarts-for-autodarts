@@ -4,6 +4,7 @@
  */
 
 import { finite, keyScore, LOBBY_LIMITS, named, usable } from "./entities.js";
+import { chaseOf } from "./gotcha.js";
 import { sign } from "./signs.js";
 import { escapeHtml, fill } from "./texts.js";
 import { hitBeds } from "./training.js";
@@ -481,7 +482,7 @@ export function partyView(state) {
       // What was thrown in the extra round of an open game, once it was.
       thrown: Number.isInteger(score.playoff_points) ? score.playoff_points : null,
     }));
-  return {
+  const party = {
     kind: attributes.game,
     bot: botView(attributes.bot),
     // How Gotcha has to be finished, and whether a visit without a hit halves the points, as
@@ -515,6 +516,8 @@ export function partyView(state) {
     // else has it and it picks nothing.
     taken: takenNumber(attributes, scores),
   };
+  // Gotcha: how far ahead of whoever is at the board everybody is, and what to throw to send them back to 0.
+  return { ...party, scores: scores.map((score) => ({ ...score, chase: chaseOf(score, party) })) };
 }
 
 function takenNumber({ phase, visit, player }, scores) {

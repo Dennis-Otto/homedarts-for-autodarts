@@ -270,6 +270,8 @@ export default {
   "killer_own": "makes you a killer",
   "killer_hunt": "Killer – hit the others' doubles",
   "gotcha_left": "{points} to go",
+  "gotcha_ahead": "{points} ahead",
+  "gotcha_chase": "Exactly {points} more points, and {name} starts again at 0",
   "killer_life": "1 life",
   "killer_lives": "{count} lives",
   "needs_players": "Killer needs at least two players",

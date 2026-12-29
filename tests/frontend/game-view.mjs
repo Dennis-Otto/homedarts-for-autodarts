@@ -315,11 +315,23 @@ export const TYPES = {
     },
     progress: { type: "number | null", about: "How many of the 21 targets are done", only: ["round_the_world"] },
     left: { type: "number | null", about: "The points left to the target score", only: ["gotcha"] },
+    chase: {
+      type: "Chase | null",
+      about: "How far ahead of the player at the board, and the way there; null for whoever is not ahead, and while the bot throws",
+      only: ["gotcha"],
+    },
     thrown: {
       type: "number | null",
       about: "The points thrown in the extra round after a tie, once the player has thrown",
       only: ["killer", "round_the_world", "gotcha"],
       seen: ["killer"],
+    },
+  },
+  Chase: {
+    points: { type: "number", about: "How many points the player is ahead" },
+    route: {
+      type: "string[]",
+      about: `The beds that score exactly that with the darts left, as few as can be; empty where they can't; ${BEDS}`,
     },
   },
   Drill: {

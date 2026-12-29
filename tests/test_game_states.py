@@ -499,6 +499,16 @@ def moments() -> Iterator[tuple[str, str, PracticeGame, dict[str, Any] | None]]:
     )
     yield one(
         "gotcha",
+        "others ahead, within reach and out of it",
+        at(
+            "gotcha",
+            *("S20 S5 S1", "T20 S3", "T20 S20 S9", "S20", "T20 T20 T20"),
+            on="S20",
+            names=["Alex", "Sam", "Kim", "Lea", "Max"],
+        ),
+    )
+    yield one(
+        "gotcha",
         "the bot goes for somebody",
         at(
             "gotcha",

@@ -64,7 +64,7 @@ const VALUES = {
   }),
   card: ({ points, scorecard }) => ({ score: points, points, scorecard }),
   round_the_world: ({ points, progress, thrown }) => ({ score: points, points, done: progress, shot: thrown }),
-  gotcha: ({ points, left, thrown }) => ({ score: points, points, left, shot: thrown }),
+  gotcha: ({ points, left, thrown, chase }) => ({ score: points, points, left, shot: thrown, chase }),
 };
 const valuesOf = (view) => {
   const kind = view.party?.kind;
@@ -128,7 +128,7 @@ function rivalOf(bot, name) {
 }
 
 // A side for each player, or for each of the two teams, with what both partners share.
-const SHARED = "score remaining start opened marks points number lives killer scorecard done left shot".split(" ");
+const SHARED = "score remaining start opened marks points number lives killer scorecard done left shot chase".split(" ");
 function sidesOf(view, players, teams) {
   const side = (members, key, name) => {
     const [first] = members;

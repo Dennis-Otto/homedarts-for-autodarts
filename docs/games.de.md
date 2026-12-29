@@ -566,6 +566,7 @@ Sechs Kneipenklassiker und drei Spiele von play.autodarts.io für einen bis acht
 - Ein Dart, der über die Zielpunktzahl hinausgeht, mit Double- oder Master-Out 1 übrig lässt oder das Ziel mit einem Dart erreicht, den der Out-Modus nicht nimmt, überwirft die Aufnahme: Sie zählt nichts.
 - **Gotcha:** Ein Dart, der dich genau auf die Punktzahl eines anderen Spielers bringt, schickt diesen auf 0 zurück. Eine überworfene Aufnahme nimmt ihre Gotchas zurück.
 - Die Kacheln zeigen die Punkte jedes Spielers und was ihm noch fehlt. Wer zuerst auscheckt, gewinnt sofort.
+- **Wen du erwischen kannst:** Auf der Anzeigetafel sagt die Kachel von jedem, der vor dir liegt, wie weit, etwa *17 vor dir*, und was ihn auf 0 zurückschickt. Reicht dafür ein Dart, sticht sein Feld hervor wie das nächste eines Checkouts: `S17`. Braucht es zwei oder drei, zeigt die Kachel in ruhigen Farben einen leichten Weg mit den Darts, die du noch hast, etwa `D20` `S3`, und darüber hinaus nur den Abstand. Das ändert sich mit jedem Dart. Während der Bot wirft, sagt stattdessen seine Kachel, wen er jagt.
 - Unter euch läuft ein Leg, bis jemand auscheckt, anders als auf play.autodarts.io; *Übungsspiel maximale Runden* gilt nur für X01. Gegen den Bot, und auf Wunsch auch unter euch, ist es bis 301 spätestens nach 20 Runden vorbei, und je 40 Punkte mehr eine Runde später: Dann gewinnt, wer die meisten Punkte hat ([die letzte Runde](#die-letzte-runde)).
 
 <picture>

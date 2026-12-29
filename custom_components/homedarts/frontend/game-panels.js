@@ -255,6 +255,18 @@ function partyNote(party, ui) {
   return "";
 }
 
+// In Gotcha, on the tile of whoever is ahead of the player at the board: what to throw to send them back to 0, and how far
+// ahead they are. One dart that does it stands out, and what no dart of this visit reaches is only told.
+function chaseNote({ chase }, name, ui) {
+  if (!chase) return "";
+  const { points, route } = chase;
+  const ahead = fill(ui.t("gotcha_ahead"), { points });
+  const hint = ` title="${escapeHtml(fill(ui.t("gotcha_chase"), { points, name }))}"`;
+  if (!route.length) return `<span class="note chase"${hint}>${escapeHtml(ahead)}</span>`;
+  const width = `--beds:${route.length};${routeWidth(route.map((bed) => ui.label(bed)), ahead)}`;
+  return `<span class="setup chase${{ 1: " now", 3: " three" }[route.length] ?? ""}"${hint} style="${width}">${bedChips(ui, route)}<span class="leave">${escapeHtml(ahead)}</span></span>`;
+}
+
 // The line below the note: the legs and sets, and in Killer what the player at the board does
 // next. A number is one dart, which goes first until the turn passes, and the own double makes a
 // killer. Both together would take a second line, and the tile would grow.
@@ -297,7 +309,7 @@ function partyPlayers(party, ui) {
   const winners = legWinners(party);
   const noteOf = (score, active) => {
     if (winners.length) return winners.includes(score.player) ? note(t(shotKey(party)), "won") : "";
-    return active ? partyNote(party, ui) : "";
+    return active ? partyNote(party, ui) : chaseNote(score, playerName(ui, score, match), ui);
   };
   return party.scores.map((score) => {
     const active = party.winner === null && score.player === party.player;

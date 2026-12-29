@@ -861,6 +861,7 @@ export type TextKey =
   | "drill_best"
   | "drill_part"
   | "next_player"
+  | "gotcha_ahead"
   | `trick_${string}`;
 
 /* ------------------------------------------------------------------------------------------- *
@@ -1585,6 +1586,22 @@ export interface RoundTheWorldGame extends PartyBase {
 interface GotchaValues extends ExtraRound {
   /** Points to go. */
   left: number;
+  /**
+   * How far ahead of whoever is at the board, and what to throw to send this player back to 0. `null` for whoever is level or
+   * behind, while the bot throws, in a `playoff` and once the leg is decided.
+   */
+  chase: GotchaChase | null;
+}
+
+/** It moves on with every dart of the visit. */
+export interface GotchaChase {
+  /** The points that this player is ahead: `ui.t("gotcha_ahead", { points })` says `17 ahead`. */
+  points: number;
+  /**
+   * The beds that score exactly these points with the darts left in the visit: as few darts as can be, singles before doubles and
+   * trebles, and the bull last. With one bed, the next dart can do it. Empty where the darts don't get there.
+   */
+  route: Bed[];
 }
 
 export interface GotchaPlayer extends PartyPlayer, GotchaValues {}

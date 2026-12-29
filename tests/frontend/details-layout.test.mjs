@@ -73,6 +73,9 @@ const inPage = {
       cut: route ? [route, ...route.querySelectorAll("*")].filter((one) => one.scrollWidth > one.clientWidth + 1 || box(one).right > box(route.closest(".player")).right + 1).map((one) => one.textContent) : [],
       // How far the route reaches into the line below it.
       over: route ? Math.round(Math.max(...[...route.children].map((part) => words(part).bottom)) - Math.min(...all(".player.active .members > *, .player.active .details-line > *").map((part) => words(part).top))) : 0,
+      // Where everything in the tiles stands, and what of the hunt in Gotcha reaches beyond its line or its tile.
+      places: all(".players .sheet > *").map((one) => [box(one).top, box(one).height].map(Math.round).join()),
+      hunts: all(".chase").filter((one) => one.scrollWidth > one.clientWidth + 1 || box(one).right > box(one.closest(".player")).right || box(one).height > 1.7 * parseFloat(getComputedStyle(one.closest(".route-line")).fontSize)).map((one) => one.textContent),
       kept: all(".details-line").map(kept),
       details: all(".details-line").map((line) => line.textContent),
     };
@@ -160,6 +163,28 @@ drawn("a game of Gotcha to 1001 tells the points to go with their number", async
       const { kept, details } = await seen(game, size, { details: "very_large", language });
       assert.deepEqual(kept.filter((parts) => !parts).length, details.filter((line) => !line).length, `${size} ${language}: ${details}`);
       assert.match(details.join(), /1000/);
+    }
+  }
+});
+
+drawn("whom somebody can catch in Gotcha moves nothing on the tiles, whatever it says", async () => {
+  const game = stateOf("gotcha", "others ahead, within reach and out of it");
+  const [score] = game.practice.attributes.scores;
+  const points = [63, 89, 180, 20, 226, 100, 47];
+  const at = (count, mine, visit) => {
+    const scores = [mine, ...points].slice(0, count).map((own, index) => ({ ...score, player: index + 1, name: `P${index + 1}`, points: own, left: 301 - own }));
+    return { practice: { ...game.practice, attributes: { ...game.practice.attributes, scores, visit } } };
+  };
+  for (const count of [2, 3, 4, 8]) for (const size of [TV, [1080, 1920], [1024, 768], [390, 844], PHONE]) {
+    for (const language of ["en", "de", "nl", "fr", "es"]) {
+      const told = `${count} players, ${size}, ${language}`;
+      // Whoever leads has nobody to catch.
+      const { places } = await seen(at(count, 290, []), size, { details: "normal", language });
+      for (const [mine, visit] of [[26, []], [46, ["S20"]], [46, ["S20", "MISS", "MISS"]]]) {
+        const now = await seen(at(count, mine, visit), size, { details: "normal", language });
+        assert.deepEqual(now.places, places, told);
+        assert.deepEqual(now.hunts, [], told);
+      }
     }
   }
 });

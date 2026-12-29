@@ -597,6 +597,14 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
      ends in an ellipsis. */
   .route-line:has(> .hunt) { flex-wrap: nowrap; }
   .route-line > .hunt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Gotcha, on the tile of whoever is ahead: the one dart that sends them back to 0 looks like the next one of a
+     checkout, and what takes more darts, or can't be done in this visit, steps back. */
+  .chase:not(.now) .bed { font-weight: 600; color: var(--ad-secondary); border-color: var(--ad-line); background: none; }
+  .chase.now .leave { color: var(--ad-text); }
+  .note.chase { font-weight: 600; }
+  .chase .bed { padding-inline: .3em; margin-block: -2px; }
+  /* Three beds need more room than a narrow tile has, where only the distance is told. */
+  @container (max-width: 240px) { .chase.three .bed { display: none; } }
   .route .bed, .setup .bed { padding: .12em .55em; border-radius: 10px; border-width: 2px; }
   .details { font-size: clamp(12px, 1.9cqi, 24px); color: var(--ad-muted-text); font-variant-numeric: tabular-nums; }
   .player .details { align-self: stretch; container-type: inline-size; text-align: center; line-height: 1.4; }
@@ -1374,12 +1382,16 @@ const SCOREBOARD_CSS = `${BASE_CSS}${DIALOG_CSS}${NICK_CSS}${PAD_CSS}${DART_CSS}
   .scoreboard.full .player .route { font-size: clamp(13px, min(14cqi, 12cqh), 104px); }
   .scoreboard.full .player .route-line { column-gap: min(.4em, 3cqi); min-height: 1.6em; font-size: 1em; }
   .scoreboard.full .player .route-line > * { font-size: min(.85em, 10cqi); }
-  .scoreboard.full .player .route-line > :is(.hunt, .rule) { font-size: min(.75em, 8cqi); }
+  .scoreboard.full .player .route-line > :is(.hunt, .rule, .note.chase) { font-size: min(.75em, 8cqi); }
   .scoreboard.full .player .route-line > .bed { font-size: min(1em, 14cqi); }
   .scoreboard.full .player .route-line:has(> .bed:nth-child(3)) > .bed { font-size: min(1em, 10.2cqi - 1.4px); }
   .scoreboard.full .player .route-line > .setup { font-size: min(1em, 11.6cqi); }
   .scoreboard.full .player .route-line > .setup:has(> .bed:nth-child(2)) { font-size: min(1em, 9cqi); }
   .scoreboard.full .player .route-line > .setup:has(> .bed:nth-child(3)) { font-size: min(1em, 10cqi, max(7.2cqi, 8.5cqh, 23.5cqh - 12.6cqi)); }
+  /* It changes on several tiles with every dart, so it stays on one line, whatever it says. */
+  .scoreboard.full:not(.large-details) .player .route-line > .setup.chase {
+    flex-wrap: nowrap; gap: max(6px, .2em); font-size: min(1em, 11.6cqi, (100cqi - 10px * var(--beds) - 2px) / (var(--wide) + .2 * var(--beds)));
+  }
   .scoreboard.full .player .members { font-size: clamp(12px, min(4.4cqi, 7cqh), 44px); }
   .scoreboard.full .player :is(.route, .members, .details) { align-self: end; justify-self: stretch; }
   .scoreboard.full .player .details { font-size: clamp(11px, min(6.4cqi, 7cqh), 44px); line-height: 1.3; }

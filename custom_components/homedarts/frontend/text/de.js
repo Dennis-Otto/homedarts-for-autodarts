@@ -268,6 +268,8 @@ export default {
   "killer_own": "macht dich zum Killer",
   "killer_hunt": "Killer – triff fremde Doubles",
   "gotcha_left": "noch {points}",
+  "gotcha_ahead": "{points} vor dir",
+  "gotcha_chase": "Genau {points} Punkte mehr, und {name} fängt wieder bei 0 an",
   "killer_life": "1 Leben",
   "killer_lives": "{count} Leben",
   "needs_players": "Killer braucht mindestens zwei Spieler",

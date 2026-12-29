@@ -566,6 +566,7 @@ Six pub classics and three games of play.autodarts.io for one to eight players, 
 - A dart that goes past the target score, leaves 1 with double or master out, or reaches the target with a dart the out mode does not take busts the visit: it counts nothing.
 - **Gotcha:** a dart that brings you to exactly another player's score sends that player back to 0. A visit that busts takes its gotchas back.
 - The tiles show every player's points and the points to go. The first to finish wins at once.
+- **Whom you can catch:** on the scoreboard, the tile of everybody ahead of you says how far, such as *17 ahead*, and what sends them back to 0. If one dart can do it, its bed stands out like the next one of a checkout: `S17`. If it takes two or three, the tile shows an easy way with the darts that you have left, such as `D20` `S3`, in quiet colors; beyond that, only the distance. It moves on with every dart. While the bot throws, its tile says whom it goes for instead.
 - Among people, a leg goes on until somebody finishes, unlike on play.autodarts.io; *Practice max rounds* applies to X01 only. Against the bot, and among people if you want, up to 301 it is over after 20 rounds at the latest, and one round later for every 40 points more: whoever has the most points wins ([the last round](#the-last-round)).
 
 <picture>
