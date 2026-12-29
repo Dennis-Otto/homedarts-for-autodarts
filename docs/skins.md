@@ -171,7 +171,7 @@ The page [Sound & show](scoreboard.md#sound-and-show) introduces your skin with 
 
 Everything else is there when you want it. A few of the fields:
 
-- **`game.kind`** is the game, such as `"x01"`, `"cricket"` or `"killer"`, and each kind has fields of its own: `route` and `leaves` in X01, `rows` and `marks` in Cricket, `lives` and `number` in Killer, `scorecard` in Golf.
+- **`game.kind`** is the game, such as `"x01"`, `"cricket"` or `"killer"`, and each kind has fields of its own: `route` and `leaves` in X01, `rows` and `marks` in Cricket, `lives` and `number` in Killer, `scorecard` in Golf, and in Gotcha `chase`: what sends a player back to 0.
 - **`game.aim`** has the beds to aim at next, for a board that you draw. **`darts`** has the darts in the board with the place where they landed.
 - **`match`** has the format, the leg, who won, what the next dart can decide (`stakes`) and with which beds (`stakesBeds`). It is `null` in a training game.
 - **`game.up`** is who throws, and `null` once the game is over. A scene that always shows somebody takes `match?.result?.winners[0]` then.

@@ -94,6 +94,10 @@ test("a device with a wide font has smaller lines, not cut ones", (t) => {
   card.hass = update(card._hass, { [PRACTICE]: { state: "441", attributes: { ...X01, darts: 3 } } });
   assert.equal(wider(), "1.00");
   assert.equal($(board(X01), ".scoreboard").style.getPropertyValue("--wider"), "");
+  // Whom somebody can catch in Gotcha stands on one line without the choice, too.
+  wide = 1.05;
+  const { practice } = STATES.find(({ game, moment }) => game === "gotcha" && moment.startsWith("others ahead"));
+  assert.equal($(board(practice.attributes), ".scoreboard").style.getPropertyValue("--wider"), "1.05");
 });
 
 test("a scoreboard without the choice is as it was", () => {

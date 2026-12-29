@@ -59,6 +59,7 @@ export * from "./styles.js";
 export * from "./signs.js";
 export * from "./training.js";
 export * from "./form.js";
+export * from "./gotcha.js";
 export * from "./games.js";
 export * from "./party-time.js";
 export * from "./plans.js";
