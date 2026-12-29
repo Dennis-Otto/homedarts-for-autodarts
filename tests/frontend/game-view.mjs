@@ -282,6 +282,7 @@ export const TYPES = {
       about: "Whether a visit without a hit halves the points",
       only: ["halve_it", "bermuda"],
     },
+    sameDigits: { type: "boolean", about: "Whether the last two digits of the leader's points are enough in Gotcha", unseen: "No recorded game plays by this rule" },
     points: { type: "number", about: "The points of the player at the board, with the darts in the board" },
     scored: { type: "number | null", about: "What this visit has scored so far; null once the match is over" },
     bust: { type: "boolean", about: "The visit went too far and counts nothing", only: ["gotcha"] },
@@ -315,6 +316,7 @@ export const TYPES = {
     },
     progress: { type: "number | null", about: "How many of the 21 targets are done", only: ["round_the_world"] },
     left: { type: "number | null", about: "The points left to the target score", only: ["gotcha"] },
+    joker: { type: "number | null", about: "The number that sends the leader of Gotcha back in this visit, until it is hit", unseen: "No recorded game plays by this rule" },
     chase: {
       type: "Chase | null",
       about: "How far ahead of the player at the board, and the way there; null for whoever is not ahead, and while the bot throws",
@@ -329,6 +331,8 @@ export const TYPES = {
   },
   Chase: {
     points: { type: "number", about: "How many points the player is ahead" },
+    by: { type: '"points" | "digits" | "joker"', about: "What sends the player back: all of these points, the same last two digits, or the joker" },
+    needs: { type: "number", about: "The points that the route has to score for it" },
     route: {
       type: "string[]",
       about: `The beds that score exactly that with the darts left, as few as can be; empty where they can't; ${BEDS}`,

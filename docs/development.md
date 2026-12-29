@@ -40,7 +40,7 @@ Each card is a file in `custom_components/homedarts/frontend/` with its class an
 | `styles.js` | The [building blocks](#ui-building-blocks): shared styles and icons |
 | `training.js`, `form.js`, `games.js` | What the entities tell of the training, of the form of a player and of the game being played |
 | `game-panels.js`, `plans.js`, `players.js`, `tournament.js`, `lobby.js`, `game-menu.js`, `keypad.js`, `idle.js` | How a part of a card looks: a game, a training plan, the players, a tournament, the new game screen, what the menu does with the game, the keypad, the idle mode |
-| `gotcha.js` | The hunt in Gotcha: how far ahead of whoever is at the board somebody is, and the easiest beds that score exactly that |
+| `gotcha.js` | The hunt in Gotcha: how far ahead of whoever is at the board somebody is, and the easiest beds that send them back to 0 |
 | `details.js` | The [large details](scoreboard.md#large-details) of the scoreboard: how wide each line can become, and the styles that share the room |
 | `lobby-options.js`, `lineup.js` | The rules that each game can be played by, one entry each, for the new game screen and a page of a skin; who plays with whom: the order, other partners and even teams |
 | `caller.js`, `aim-map.js` | What the caller says, in words or in the sounds of a voice pack, and where a player scores the most per dart |

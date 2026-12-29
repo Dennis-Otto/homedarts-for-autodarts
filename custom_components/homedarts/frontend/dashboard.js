@@ -64,6 +64,8 @@ const SINGLE_GAME_KEYS = [
   "switch.practice_last_round",
   "select.practice_round_the_world_order",
   "number.practice_gotcha_target",
+  "switch.practice_gotcha_same_digits",
+  "switch.practice_gotcha_joker",
 ];
 
 const BOT_KEYS = [

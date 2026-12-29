@@ -34,6 +34,8 @@ const OPTIONS = {
     fits: only("round_the_world"),
   },
   halve_on_miss: { page: "halveOnMiss", kind: "toggle", main: true, values: ON_OFF, usual: true, fits: only("bermuda") },
+  same_digits: { page: "sameDigits", kind: "toggle", main: true, values: ON_OFF, usual: false, fits: only("gotcha") },
+  joker: { page: "joker", kind: "toggle", main: true, values: ON_OFF, usual: false, fits: only("gotcha") },
   three_in_a_bed: {
     ...{ page: "threeInABed", label: "three_in_a_bed", kind: "toggle", main: true, values: ON_OFF, usual: true },
     fits: only("wild_mouse"),
@@ -52,7 +54,7 @@ const OPTIONS = {
   fair_start: { label: "fair_start", kind: "toggle", values: ON_OFF, usual: false, fits: x01 },
 };
 // Those of the party games are on the board only in versions that have an entity for each.
-const PARTY_OPTIONS = ["holes", "rounds", "target_score", "order", "halve_on_miss", "last_round"];
+const PARTY_OPTIONS = ["holes", "rounds", "target_score", "order", "halve_on_miss", "same_digits", "joker", "last_round"];
 // A tournament plays straight or double in and out, the bull 25/50 and no round limit.
 const NO_TOURNAMENT = ["bull_mode", "max_rounds", ...PARTY_OPTIONS, "three_in_a_bed"];
 
@@ -76,12 +78,14 @@ export const boardOptions = (board) => ({
   ...partyOptions(board),
 });
 
-const partyOptions = ({ holes, rounds, target_score: target, order, halve_on_miss: halve }) => ({
+const partyOptions = ({ holes, rounds, target_score: target, order, halve_on_miss: halve, same_digits: digits, joker }) => ({
   holes: OPTIONS.holes.values.includes(holes) ? holes : OPTIONS.holes.usual,
   rounds: clamped(rounds, COUNT_UP_ROUNDS, OPTIONS.rounds.usual),
   target_score: clamped(target, GOTCHA_TARGETS, OPTIONS.target_score.usual),
   order: OPTIONS.order.values.includes(order) ? order : OPTIONS.order.usual,
   halve_on_miss: halve !== false,
+  same_digits: digits === true,
+  joker: joker === true,
 });
 
 // What a choice can set of the rules: `match` says whether more than one plays, `bot` whether the
@@ -187,6 +191,8 @@ export function pageRules({ in: opening, out, outerBull, rounds, bullOff, lastRo
     ...number("target_score", party.targetScore),
     ...said("order", party.order),
     ...said("halve_on_miss", party.halveOnMiss),
+    ...said("same_digits", party.sameDigits),
+    ...said("joker", party.joker),
   };
 }
 
@@ -196,7 +202,7 @@ export const pageStartRules = (choice) => ({
   ...{ rounds: pageValue("max_rounds", choice.max_rounds), bullOff: choice.bull_off, threeInABed: choice.three_in_a_bed },
   lastRound: choice.last_round,
   ...{ holes: choice.holes, countUpRounds: choice.rounds, targetScore: choice.target_score },
-  ...{ order: choice.order, halveOnMiss: choice.halve_on_miss },
+  ...{ order: choice.order, halveOnMiss: choice.halve_on_miss, sameDigits: choice.same_digits, joker: choice.joker },
 });
 
 // A switch with what it does below its name.

@@ -64,7 +64,7 @@ const VALUES = {
   }),
   card: ({ points, scorecard }) => ({ score: points, points, scorecard }),
   round_the_world: ({ points, progress, thrown }) => ({ score: points, points, done: progress, shot: thrown }),
-  gotcha: ({ points, left, thrown, chase }) => ({ score: points, points, left, shot: thrown, chase }),
+  gotcha: ({ points, left, thrown, chase }) => ({ ...{ score: points, points, left, shot: thrown }, chase: chase && { points: chase.points, route: chase.route } }),
 };
 const valuesOf = (view) => {
   const kind = view.party?.kind;
