@@ -10,6 +10,7 @@ documentation, not the code that chooses them.
 
 from __future__ import annotations
 
+import copy
 import json
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping
@@ -208,15 +209,16 @@ def most(found: Mapping[int, int]) -> int:
     return max(found, key=found.__getitem__) + 1 if found else 0
 
 
-def undone(turn: Turn) -> dict[int, int]:
+def undone(case: Case) -> dict[int, int]:
     """Whom the darts before the one that was too much had sent back."""
-    own, found = -turn.start[turn.seat], {}
-    for dart in turn.darts[: turn.used - 1] if turn.bust and turn.beds else ():
-        own += dart.value
-        for at, had in enumerate(turn.start):
-            if dart.value and at != turn.seat and -had == own:
-                found[at] = own
-    return found
+    turn = case.turn
+    if not turn.bust or not turn.beds:
+        return {}
+    leg = copy.deepcopy(case.table.leg)
+    before = list(leg.points)
+    leg.throw(turn.seat, turn.darts[: turn.used - 1])
+    pairs = enumerate(zip(before, leg.points, strict=True))
+    return {at: had for at, (had, has) in pairs if at != turn.seat and had and not has}
 
 
 def fell_before(case: Case) -> int:
@@ -801,9 +803,7 @@ MOMENTS: dict[str, Callable[[Case], bool]] = {
         and case.turn.left[case.after.up] - case.turn.left[case.seat - 1] in ONE_DART
         and -2 * case.turn.left[case.seat - 1] >= case.table.rules["target"]
     ),
-    "kill_lost": lambda case: (
-        is_thrower(case) and case.other == most(undone(case.turn)) > 0
-    ),
+    "kill_lost": lambda case: is_thrower(case) and case.other == most(undone(case)) > 0,
     "hot": lambda case: True,
     "leg": lambda case: (
         case.turn.won and case.seat - 1 in case.table.side(case.turn.winner)

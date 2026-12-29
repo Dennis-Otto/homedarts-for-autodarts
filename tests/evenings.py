@@ -1002,7 +1002,10 @@ class Evening:
             rules = {
                 "target": rng.choice((101, 150, 301, 501)),
                 "out_mode": rng.choice(("double", "straight", "master")),
+                "same_digits": rng.random() < 0.4,
+                "joker": rng.random() < 0.4,
             }
+            setup["same_digits"], setup["joker"] = rules["same_digits"], rules["joker"]
             setup["target_score"] = rules["target"]
             setup["out_mode"] = rules["out_mode"]
         if game in OPEN:

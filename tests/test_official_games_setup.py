@@ -28,6 +28,8 @@ async def test_the_rules_of_the_new_games_are_configuration_entities(
         ("switch", "practice_bermuda_halve_on_miss", "on"),
         ("select", "practice_round_the_world_order", "ascending"),
         ("number", "practice_gotcha_target", "301"),
+        ("switch", "practice_gotcha_same_digits", "off"),
+        ("switch", "practice_gotcha_joker", "off"),
     ):
         assert state(hass, platform, key) == value
         entity = registry.async_get(entity_id(hass, platform, key))
@@ -51,6 +53,10 @@ async def test_the_rules_of_the_new_games_are_configuration_entities(
     await set_number(hass, "practice_gotcha_target", 501)
     assert practice.party.goal == 501
     assert state(hass, "number", "practice_gotcha_target") == "501"
+    await switch(hass, "practice_gotcha_same_digits", True)
+    assert practice.party.same_digits and not practice.party.jokers
+    await switch(hass, "practice_gotcha_joker", True)
+    assert practice.party.jokers and practice.party.goal == 501
 
 
 async def test_start_game_plays_the_new_games_with_their_rules(hass, aioclient_mock):
@@ -83,14 +89,18 @@ async def test_start_game_plays_the_new_games_with_their_rules(hass, aioclient_m
             "players": ["Alex", "Sam", "Kim"],
             "target_score": "201",
             "out_mode": "straight",
+            "same_digits": True,
+            "joker": True,
         },
         blocking=True,
     )
+    assert practice.party.same_digits and practice.party.jokers
     assert practice.party.goal == 201 and practice.party.out_mode == "straight"
     await throw(hass, coordinator, T20)
     remaining = hass.states.get(entity_id(hass, "sensor", "practice_remaining"))
     assert remaining.attributes["game"] == "gotcha"
     assert remaining.attributes["scores"][0]["left"] == 141
+    assert remaining.attributes["same_digits"] is remaining.attributes["joker"] is True
     for wrong in ({"order": "sideways"}, {"target_score": 100}):
         with pytest.raises(vol.Invalid):
             await hass.services.async_call(

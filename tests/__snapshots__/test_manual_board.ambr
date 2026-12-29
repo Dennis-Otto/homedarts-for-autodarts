@@ -30,6 +30,8 @@
     'manual_0123456789abcdef0123456789abcdef_practice_first_9_average': 'sensor.garage_practice_first_9_average | - | enabled | - | points | measurement | practice_first_9_average | named',
     'manual_0123456789abcdef0123456789abcdef_practice_game': 'select.garage_practice_game | - | enabled | - | - | - | practice_game | named',
     'manual_0123456789abcdef0123456789abcdef_practice_golf_holes': 'select.garage_practice_golf_holes | config | enabled | - | - | - | practice_golf_holes | named',
+    'manual_0123456789abcdef0123456789abcdef_practice_gotcha_joker': 'switch.garage_practice_gotcha_joker | config | enabled | - | - | - | practice_gotcha_joker | named',
+    'manual_0123456789abcdef0123456789abcdef_practice_gotcha_same_digits': 'switch.garage_practice_gotcha_same_last_digits | config | enabled | - | - | - | practice_gotcha_same_digits | named',
     'manual_0123456789abcdef0123456789abcdef_practice_gotcha_target': 'number.garage_practice_gotcha_target_score | config | enabled | - | - | - | practice_gotcha_target | named',
     'manual_0123456789abcdef0123456789abcdef_practice_in_mode': 'select.garage_practice_in_mode | config | enabled | - | - | - | practice_in_mode | named',
     'manual_0123456789abcdef0123456789abcdef_practice_last_round': 'switch.garage_practice_last_round | config | enabled | - | - | - | practice_last_round | named',

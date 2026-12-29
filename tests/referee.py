@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import copy
 import itertools
+import random
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
@@ -726,10 +727,30 @@ class Gotcha(Open):
 
     def throw(self, seat: int, darts: list[Dart]) -> Outcome:
         before = list(self.points)
+        self.joker = self.lucky(seat)
         done = super().throw(seat, darts)
         if done.bust:
             self.points = before
         return done
+
+    def lucky(self, seat: int) -> int:
+        """The number that sends whoever leads back to 0, or 0: only for somebody who is
+        100 points behind as the visit begins, and another one with every visit."""
+        far = max(self.points) - self.points[seat] >= 100
+        if not self.rules.get("joker") or not far:
+            return 0
+        visit = f"{self.played[seat]} {seat} {self.points}"
+        return random.Random(visit).randint(1, 20)
+
+    def second_chance(self, seat: int, dart: Dart, first: list[int]) -> None:
+        """The same last two digits as whoever leads, or the joker."""
+        lead = max((self.points[one] for one in first), default=0) - self.points[seat]
+        same = self.rules.get("same_digits") and lead > 0 and lead % 100 == 0
+        if dart.number == self.joker or same:
+            for one in first:
+                self.points[one] = 0
+        if dart.number == self.joker:
+            self.joker = 0
 
     def dart(self, seat: int, dart: Dart, visit: list[Dart], done: Outcome) -> bool:
         goal, out = self.rules["target"], self.rules["out_mode"]
@@ -741,9 +762,13 @@ class Gotcha(Open):
             done.bust = not dart.fits(out)
             done.winner = None if done.bust else seat
         elif dart.value:
-            for other in range(self.seats):
-                if other != seat and self.points[other] == self.points[seat]:
+            others = [one for one in range(self.seats) if one != seat]
+            most = max((self.points[one] for one in others), default=0)
+            first = [one for one in others if self.points[one] == most]
+            for other in others:
+                if self.points[other] == self.points[seat]:
                     self.points[other] = 0
+            self.second_chance(seat, dart, first)
         return done.bust or left == 0
 
     def numbers(self) -> list[dict[str, Any]]:
