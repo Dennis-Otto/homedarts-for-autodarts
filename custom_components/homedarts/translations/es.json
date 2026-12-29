@@ -2115,7 +2115,7 @@
           "description": "Gotcha: un dardo que deja a un jugador exactamente a 100, 200, 300… puntos del líder también manda al líder de vuelta a 0."
         },
         "joker": {
-          "name": "Comodín",
+          "name": "Número comodín",
           "description": "Gotcha: quien está al menos 100 puntos por detrás antes de una tirada recibe un número para ella. El primer dardo en él manda al líder de vuelta a 0."
         },
         "bot": {
