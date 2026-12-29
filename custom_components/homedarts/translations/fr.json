@@ -499,6 +499,12 @@
       },
       "practice_last_round": {
         "name": "Dernier tour de la partie"
+      },
+      "practice_gotcha_same_digits": {
+        "name": "Mêmes derniers chiffres de la partie Gotcha"
+      },
+      "practice_gotcha_joker": {
+        "name": "Joker de la partie Gotcha"
       }
     },
     "select": {
@@ -2103,6 +2109,14 @@
         "target_score": {
           "name": "Score cible de Gotcha",
           "description": "Le score jusqu'auquel Gotcha compte, de 101 à 1001\u00a0; le mode de sortie décide de la fin."
+        },
+        "same_digits": {
+          "name": "Mêmes deux derniers chiffres",
+          "description": "Gotcha\u00a0: une fléchette qui place un joueur à exactement 100, 200, 300… points du meneur renvoie aussi le meneur à 0."
+        },
+        "joker": {
+          "name": "Joker",
+          "description": "Gotcha\u00a0: un joueur qui a au moins 100 points de retard avant une volée reçoit un numéro pour celle-ci. La première fléchette dedans renvoie le meneur à 0."
         },
         "bot": {
           "name": "Bot",

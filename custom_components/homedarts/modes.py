@@ -102,6 +102,7 @@ GAME_SETTINGS: dict[int | str, tuple[str, ...]] = {
     "bermuda": ("bermuda_halve_on_miss",),
     "killer": ("last_round",),
     **{game: (rule, "last_round") for rule, game in PARTY_RULES.items()},
+    "gotcha": ("gotcha_target", "last_round", "gotcha_same_digits", "gotcha_joker"),
 }
 # The bot throws faster in the later rounds of a game that takes long: its pause is that
 # much of the usual one, by the round.
@@ -1954,6 +1955,13 @@ class PartyMode(MatchMode):
         )
         playoff, shots = party.playoff(), self._shots()
         player = match.players[match.current]
+        chances: dict[str, bool] = {}
+        if isinstance(party, Gotcha):
+            rules = {"same_digits": party.same_digits, "joker": party.jokers}
+            chances = {rule: True for rule, on in rules.items() if on}
+            joker = party.joker(match.current, self._darts()) if live else None
+            if joker and not won:
+                details[match.current]["joker"] = joker
         return {
             "game": party.kind,
             **common,
@@ -1985,6 +1993,7 @@ class PartyMode(MatchMode):
             "phase": "choose" if party.choosing else "play",
             "needs_players": None if ready else party.min_players,
             "halve_on_miss": party.halves,
+            **chances,
             "goal": party.goal,
             "scores": [
                 {

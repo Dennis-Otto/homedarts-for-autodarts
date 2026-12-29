@@ -251,6 +251,14 @@ start_game:
           min: 101
           max: 1001
           mode: box
+    same_digits:
+      required: false
+      selector:
+        boolean: {}
+    joker:
+      required: false
+      selector:
+        boolean: {}
     bot:
       required: false
       example: "adaptive"

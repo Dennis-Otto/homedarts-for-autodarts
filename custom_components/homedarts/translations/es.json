@@ -499,6 +499,12 @@
       },
       "practice_last_round": {
         "name": "Última ronda de la partida"
+      },
+      "practice_gotcha_same_digits": {
+        "name": "Mismas cifras finales de la partida Gotcha"
+      },
+      "practice_gotcha_joker": {
+        "name": "Comodín de la partida Gotcha"
       }
     },
     "select": {
@@ -2103,6 +2109,14 @@
         "target_score": {
           "name": "Puntuación objetivo de Gotcha",
           "description": "La puntuación hasta la que cuenta Gotcha, de 101 a 1001; el modo de salida decide cómo termina."
+        },
+        "same_digits": {
+          "name": "Mismas dos últimas cifras",
+          "description": "Gotcha: un dardo que deja a un jugador exactamente a 100, 200, 300… puntos del líder también manda al líder de vuelta a 0."
+        },
+        "joker": {
+          "name": "Comodín",
+          "description": "Gotcha: quien está al menos 100 puntos por detrás antes de una tirada recibe un número para ella. El primer dardo en él manda al líder de vuelta a 0."
         },
         "bot": {
           "name": "Bot",

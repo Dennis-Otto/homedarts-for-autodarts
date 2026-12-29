@@ -499,6 +499,12 @@
       },
       "practice_last_round": {
         "name": "Übungsspiel letzte Runde"
+      },
+      "practice_gotcha_same_digits": {
+        "name": "Übungsspiel Gotcha gleiche Endziffern"
+      },
+      "practice_gotcha_joker": {
+        "name": "Übungsspiel Gotcha Joker-Feld"
       }
     },
     "select": {
@@ -2103,6 +2109,14 @@
         "target_score": {
           "name": "Gotcha-Zielpunktzahl",
           "description": "Die Punktzahl, bis zu der Gotcha zählt, 101 bis 1001; der Out-Modus entscheidet, wie es endet."
+        },
+        "same_digits": {
+          "name": "Gleiche Endziffern",
+          "description": "Gotcha: Auch ein Dart, der einen Spieler auf genau 100, 200, 300 … Punkte Rückstand bringt, schickt den Führenden auf 0 zurück."
+        },
+        "joker": {
+          "name": "Joker-Feld",
+          "description": "Gotcha: Wer vor einer Aufnahme mindestens 100 Punkte zurückliegt, bekommt für sie eine Zahl. Der erste Dart darin schickt den Führenden auf 0 zurück."
         },
         "bot": {
           "name": "Bot",
