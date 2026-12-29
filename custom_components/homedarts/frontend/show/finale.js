@@ -3,7 +3,12 @@
  * surprises of the evening take a bow (tricks/bows.js). The board says after which match there are enough new ones
  * (fever.py). It is the last thing to come and the first to go: a dart, a tap or another game ends it, and where a
  * film or a skin has celebrated the match, there is none.
+ *
+ * The award for whoever came last (tricks/award.js) waits for the same, and comes before them.
  */
+
+// The surprise that is the award.
+export const AWARD = "last_place";
 
 // The glow and the confetti of the card have so long for themselves, and nobody waits longer than that for the caller,
 // in milliseconds.
@@ -32,6 +37,7 @@ export class Finale {
     this.show = show;
     this.card = card;
     this.won = null;
+    this.award = null;
     this.clock = null;
     // Since when the band plays.
     this.began = null;
@@ -46,22 +52,37 @@ export class Finale {
     this.look();
   }
 
+  // There is an award as well: with the winner, or once the darts are pulled.
+  gives(award) {
+    clearTimeout(this.clock);
+    if (!this.won) Object.assign(this, { since: Date.now(), began: null });
+    this.award = award;
+    this.look();
+  }
+
   // Until the stage and the voice are free, and the winner had the band.
   look = () => {
-    const { since, show, won } = this;
+    const { award, since, show, won } = this;
     const { stage, time } = show;
     const waited = Date.now() - since;
     if (time.fanfare) this.began ??= Date.now();
-    if (waited > LATEST || !time.bows || document.visibilityState === "hidden") {
+    // The award is told with the takeout, so the others wait for that, but not for ever.
+    const early = !award && time.awaits;
+    if (waited > LATEST + (early ? FIRST : 0) || !(award ? time.mayStay : time.bows) || document.visibilityState === "hidden") {
       this.drop();
       return;
     }
-    if (waited < FIRST || stage.playing || time.talks || (time.fanfare && Date.now() - this.began < TURN)) {
+    if (waited < (early ? LATEST : FIRST) || stage.playing || time.talks || (time.fanfare && Date.now() - this.began < TURN)) {
       this.clock = setTimeout(this.look, LOOKS);
       return;
     }
     this.drop();
-    this.play(won);
+    if (!award) {
+      this.play(won);
+      return;
+    }
+    stage.follow({ facts: [award], clear: false });
+    if (won) this.comes(won);
   };
 
   play({ id, winners }) {
@@ -82,11 +103,13 @@ export class Finale {
   ends() {
     const { stage } = this.show;
     this.drop();
-    if (stage.playing?.fact.type === "finale") stage.clear("dart");
+    const { type, trick } = stage.playing?.fact ?? {};
+    if (type === "finale" || trick === AWARD) stage.clear("dart");
   }
 
   drop() {
     clearTimeout(this.clock);
     this.won = null;
+    this.award = null;
   }
 }

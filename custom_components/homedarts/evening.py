@@ -462,8 +462,8 @@ class Evening:
         self.recalled: tuple[tuple[Any, ...], ...] = ()
         self.recalls = False
         # The last thing that the host said and that an evening remembers, by the id of its
-        # fact.
-        self.led = 0
+        # fact, and the last time that the two commentators talked.
+        self.led = self.talked = 0
         # What the evenings before this one left behind, the oldest first: when each began,
         # who won it, by the name, and of the last ones what the host said and told of
         # earlier ones. An undo has them again, so none of them ever changes.
@@ -1162,6 +1162,7 @@ class Evening:
             "recalled": [[*told] for told in self.recalled],
             "recalls": self.recalls,
             "led": self.led,
+            "talked": self.talked,
             "nights": list(self.nights),
         }
 
@@ -1186,6 +1187,7 @@ class Evening:
         self.recalled = _told(data.get("recalled"))
         self.recalls = data.get("recalls") is True
         self.led = _count(data.get("led"))
+        self.talked = _count(data.get("talked"))
         self.began, self.last_at = _moment(data, "began"), _moment(data, "last_at")
         self.legs, self.matches = _count(data.get("legs")), _count(data.get("matches"))
         self.lost = _count(data.get("lost"))

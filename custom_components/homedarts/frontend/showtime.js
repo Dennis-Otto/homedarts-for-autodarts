@@ -129,6 +129,8 @@ export const loadShow = showLoader(import.meta.url);
 const BEST_STAYS = 6000;
 // How late the picture of the first trick may come, in milliseconds.
 const LATE = 3000;
+// The surprise for whoever holds a dart for ages.
+const AIMS = "cobwebs";
 // Three doubles in one visit.
 const EXAMPLE = { type: "trick", trick: "three_doubles", mood: "cheer", level: "normal", seat: 1, times: 1, times_all: 1, golden: false, beds: ["D20", "D16", "D8"] };
 // Their titles are texts of the cards from then on, for skins as well.
@@ -286,11 +288,21 @@ export class Showtime {
     return TRICK_LEVELS[tricksOf(this.card._config)] === "party" && this.level === "full" && this.fills;
   }
 
-  // Whether one may come for this visit: once its darts are thrown and nobody can throw the next one, and not while the
-  // scoreboard asks something.
-  mayFill({ visit }) {
-    const { stakes, told, darts, bust } = this.card._callerState;
-    return this.stages && !stakes && told && told.visit === visit && (darts >= 3 || bust) && this.card._el.rule.hidden && this.mayStay;
+  // Whether one may come for this visit: once its darts are thrown and nobody can throw the next one, or where it waits
+  // for one of them, before that; and not while the scoreboard asks something. Once the match is over, nobody throws any
+  // more, and its darts may have been pulled.
+  mayFill(fact) {
+    const { _callerState: current, _el: el } = this.card;
+    const { stakes, told, darts, bust } = current;
+    const ended = isOver(current);
+    const here = told && (told.visit === fact.visit || (ended && told.visit === fact.visit + 1));
+    const over = darts >= 3 || bust || ended;
+    return this.stages && !stakes && here && over !== this.waits(fact) && el.rule.hidden && this.mayStay;
+  }
+
+  // Whether a surprise comes while somebody takes aim: only at the edges of the screen, or not at all.
+  waits({ trick }) {
+    return trick === AIMS;
   }
 
   // Whether it may go on: not over whoever throws for the match, nor over a question. A house rule that comes with the
@@ -459,6 +471,14 @@ export class Showtime {
   get bows() {
     const { _callerState: state, _lobby: lobby, _pick: pick } = this.card;
     return this.party.on && this.level === "full" && Boolean(this.stickers) && isOver(state) && !lobby && !pick && this.cup !== state.match;
+  }
+
+  // Whether an award for the last one may still come (facts.py): the darts that won are still in the board, and the game
+  // knows the place of each of three players or more.
+  get awaits() {
+    const { game, players, teams, won, winner } = this.card._state("practice").attributes;
+    const places = Number.isFinite(game) || ["count_up", "gotcha"].includes(game);
+    return Boolean(won) && !winner && places && players > 2 && !teams && this.wants({ type: "trick", level: "normal", mood: "fail" });
   }
 
   // The caller says so, where nobody else speaks. Over the band he would only make it quiet.

@@ -219,6 +219,56 @@
     "rarity": 2,
     "secret": false
   },
+  "fallen_dart": {
+    "mood": "funny",
+    "rarity": 3,
+    "secret": false
+  },
+  "bonus_card": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "snoring_board": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "duel": {
+    "mood": "funny",
+    "rarity": 2,
+    "secret": false
+  },
+  "deck_chair": {
+    "mood": "funny",
+    "rarity": 1,
+    "secret": false
+  },
+  "polite_applause": {
+    "mood": "fail",
+    "rarity": 1,
+    "secret": false
+  },
+  "run_up": {
+    "mood": "fail",
+    "rarity": 1,
+    "secret": false
+  },
+  "lucky_dart": {
+    "mood": "cheer",
+    "rarity": 1,
+    "secret": false
+  },
+  "wall_ball": {
+    "mood": "fail",
+    "rarity": 1,
+    "secret": false
+  },
+  "on_purpose": {
+    "mood": "fail",
+    "rarity": 1,
+    "secret": false
+  },
   "white_horse": {
     "mood": "cheer",
     "rarity": 3,
@@ -307,6 +357,16 @@
   "gold_rush": {
     "mood": "funny",
     "rarity": 1,
+    "secret": false
+  },
+  "cobwebs": {
+    "mood": "fail",
+    "rarity": 2,
+    "secret": false
+  },
+  "last_place": {
+    "mood": "fail",
+    "rarity": 3,
     "secret": false
   }
 }

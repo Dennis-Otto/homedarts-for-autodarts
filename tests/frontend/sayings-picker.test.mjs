@@ -383,7 +383,7 @@ test("the dialogues are a list of their own, turn by turn, with a switch and a s
   const sounds = (...keys) => ({ recorded: true, sounds: Object.fromEntries(keys.map((key) => [key, [`/media/v/mine/${key}.mp3`]])) });
   const { element, asked, changes, hass } = await picker({ context, pack: sounds("say_en_bust_01", "say_en_duo_next_01_1", "expert_en_duo_next_01_2"), dialogues: TALKS, talks: 1 });
   const list = $(element, "#talks");
-  assert.match(list.querySelector("summary").textContent, /^1 dialogues with a second commentator$/);
+  assert.match(list.querySelector("summary").textContent, /^1 dialogues and answers of a second commentator$/);
   assert.deepEqual([...list.querySelectorAll(".turn")].map(({ textContent }) => textContent), ["– One <more>?", "– Two."]);
   assert.equal(list.querySelector("p"), null);
   list.open = true;

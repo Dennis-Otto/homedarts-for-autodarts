@@ -217,19 +217,23 @@ class Turn(NamedTuple):
 
 
 class Dialogue(NamedTuple):
-    """The host and the expert in a few turns, who has the last word. Neither has a name,
-    and nobody else is called by one: each turn is one sound, recorded once."""
+    """The host and the expert in a few turns, who has the last word, or one answer of the
+    expert to a saying. Neither has a name, and nobody else is called by one: each turn is one
+    sound, recorded once."""
 
     id: str
     moment: str
     cheek: str
     turns: tuple[Turn, ...]
     when: str = ""
+    # Whether it is just as true while a leg goes on, see answers.py.
+    leg: bool = False
 
     def told(self) -> dict[str, Any]:
         """It as the pages get it, with the turns in place of the words of a saying."""
         turns = [turn._asdict() for turn in self.turns]
         told = {key: value for key, value in self._asdict().items() if value}
+        told.pop("leg", None)
         return {**told, "turns": turns}
 
     @property
@@ -384,6 +388,7 @@ def _read(
         for path in (
             FOLDER / f"{language}.json",
             FOLDER / RAGEBAIT / f"{language}.json",
+            FOLDER / "answers" / f"{language}.json",
         )
         for entry in json.loads(path.read_text(encoding="utf-8"))
     ]
@@ -458,11 +463,12 @@ _SAY, _EXPERT = "say_", "expert_"
 
 
 def said_in(told: Mapping[str, Any]) -> list[str]:
-    """Every saying of a fact, in all languages: its own, those that congratulate somebody
-    and those with which the players walk on. Not what a voice says that lacks its own: most
-    of them never do, so nobody has asked the question of an evening in it, and nobody can
-    answer."""
-    each = (told, *told.get("wishes", ()), *told.get("walks", ()))
+    """Every saying of a fact, in all languages: its own, the answer to it, those that
+    congratulate somebody and those with which the players walk on. Not what a voice says
+    that lacks its own: most of them never do, so nobody has asked the question of an evening
+    in it, and nobody can answer."""
+    answers = [told["answer"]] if "answer" in told else []
+    each = (told, *answers, *told.get("wishes", ()), *told.get("walks", ()))
     return [saying for one in each for saying in one["say"].values()]
 
 
@@ -474,13 +480,19 @@ def wanted(cheek: str, level: str) -> int:
     return 3 if cheek == level else 1
 
 
+def is_answer(line: str) -> bool:
+    """Whether this is a sentence with which the expert answers a saying."""
+    return line in TALKS and TALKS[line].moment.startswith("answer_")
+
+
 def follows(saying: Saying, ago: Mapping[str, int]) -> bool:
     """Whether a saying can come after what was heard this evening in its language, the last
     one first, each with how many others came `ago`: he never plays the same part twice in a
     row, and tells a story in its order, one at a time, with something else in between. The end
     of it is for the end of an evening or of a match, however far he has come."""
     role, story, step, _ = part_of(saying.when)
-    last = next(iter(ago), None) if role else None
+    # An answer of the expert in between is no part of it.
+    last = next((one for one in ago if not is_answer(one)), None) if role else None
     if last in EVERY:
         return part_of(EVERY[last].when).role != role
     if not story:
@@ -567,12 +579,15 @@ def dialogue_recordings(
     language: str, cheek: str = NICE, half: Half = Half.BOTH
 ) -> list[Recording]:
     """What it records of the dialogues, each turn as a sound of its own: those of one of the
-    two, or all of them in the voice of the host. The second voice has sounds of its own beside
-    those, so nobody pays twice who goes back to one voice."""
+    two, or all of them in the voice of the host. The answers come first, as they are heard
+    most. The second voice has sounds of its own beside those, so nobody pays twice who goes
+    back to one voice."""
     begins = _EXPERT if half is Half.EXPERT else _SAY
+    talks = _by_worth(DIALOGUES[language], cheek)
+    talks.sort(key=lambda talk: len(talk.turns) > 1)
     return [
         Recording(f"{begins}{talk.id}_{number}", turn.say, turn.mood)
-        for talk in _by_worth(DIALOGUES[language], cheek)
+        for talk in talks
         for number, turn in enumerate(talk.turns, 1)
         if half is Half.BOTH or turn.who == half.value
     ]
@@ -740,6 +755,10 @@ class Settings:
         """Whether children play along, so that there is nothing but the nice ones."""
         return self.children or self.mood == CHILDREN
 
+    def spares(self, name: str | None) -> bool:
+        """Whether a player hears nothing but the nice ones, whatever everybody else does."""
+        return self.nice or (name is not None and key_of(name) in self.spared)
+
     @property
     def gentle(self) -> bool:
         """Whether nobody hears anything but the nice ones."""
@@ -883,6 +902,10 @@ class Scene:
     # it is, see tension.
     match_dart: bool = False
     tension: int = CALM
+    # That dart can win a leg, or the match, or this visit ends the leg in any case.
+    decisive: bool = False
+    # Whoever throws next in X01 can finish with three darts, so the caller has a number to say.
+    finishes: bool = False
     # The bot throws next, in this seat, and hasn't in this match yet, or takes its time;
     # and what has become of it since its visit before: up, down or closer.
     bot_next: int | None = None
@@ -1017,6 +1040,10 @@ _STATES: dict[str, Callable[[Scene], bool]] = {
     "over": lambda scene: (
         scene.seen.points > (scene.seen.start or scene.seen.lacked or 0)
     ),
+    # Somebody has thrown all three darts.
+    "full": lambda scene: len(scene.seen.beds) == DARTS,
+    # The visit before this one was no good one.
+    "once": lambda scene: scene.seen.own.good == 0,
     "tight": lambda scene: scene.tight,
     # Whoever threw is behind, and nobody is further behind.
     "last": lambda scene: (
@@ -1049,9 +1076,7 @@ _STATES: dict[str, Callable[[Scene], bool]] = {
 _VALUES: dict[str, Callable[[Scene, str, str, int], bool]] = {
     "points": lambda scene, value, moment, seat: _within(scene.seen.points, value),
     "beds": lambda scene, value, moment, seat: scene.seen.beds == value.split(","),
-    "misses": lambda scene, value, moment, seat: (
-        scene.seen.beds.count("MISS") == int(value)
-    ),
+    "misses": lambda scene, value, moment, seat: scene.seen.misses == int(value),
     # How often the moment has come for the player in the evening, with this time.
     "times": lambda scene, value, moment, seat: _within(
         scene.share(seat).moments.get(moment, 0) + 1, value
@@ -1241,7 +1266,7 @@ def _has_birthday(scene: Scene) -> bool:
     return proud and scene.seen.seat in scene.toasts
 
 
-def _is_low(scene: Scene) -> bool:
+def is_low(scene: Scene) -> bool:
     seen = scene.seen
     if scene.rough:
         return _is_poor(seen)
@@ -1266,7 +1291,7 @@ def _few(seen: Seen) -> float:
 
 def _is_series(scene: Scene) -> bool:
     """Not the first poor visit in a row, but the third at least."""
-    return _is_low(scene) and scene.tale.poor >= SERIES
+    return is_low(scene) and scene.tale.poor >= SERIES
 
 
 def _is_beside(scene: Scene) -> bool:
@@ -1318,7 +1343,7 @@ _TRUE: dict[str, Callable[[Scene], bool]] = {
     ),
     "close": _is_close,
     "leads": lambda scene: (scene.seen.ahead or 0) >= AHEAD and not scene.tale.led,
-    "low": _is_low,
+    "low": is_low,
     "good": _is_good,
     "again": lambda scene: (
         scene.seen.fair
@@ -1338,11 +1363,11 @@ _TRUE: dict[str, Callable[[Scene], bool]] = {
 # And those that only Ragebait has.
 _MEAN: dict[str, Callable[[Scene], bool]] = {
     "roast": _is_series,
-    "worse": lambda scene: scene.seen.own.good > 0 and _is_low(scene),
+    "worse": lambda scene: scene.seen.own.good > 0 and is_low(scene),
     "below_bot": lambda scene: (
-        _is_low(scene) and scene.seen.sums and scene.seen.points < scene.bot_brought
+        is_low(scene) and scene.seen.sums and scene.seen.points < scene.bot_brought
     ),
-    "nothing": lambda scene: not scene.seen.sums and _is_low(scene),
+    "nothing": lambda scene: not scene.seen.sums and is_low(scene),
     "wall": lambda scene: 0 < scene.seen.known.count("MISS") < DARTS,
     "beside": _is_beside,
     "trails": lambda scene: (
@@ -1472,7 +1497,7 @@ class Sayings:
             one for one in found if chance < worths[one] * waited / PACE[settings.pace]
         ]
         first: dict[str, Any] | None = None
-        ago = self._ago()
+        ago = self.ago()
         # Ragebait has something new to say as long as there is any of it, whatever it is
         # about: then what others hear without a filter, and then all of it once more.
         for only in Only if mean else (Only.ANY,):
@@ -1525,7 +1550,7 @@ class Sayings:
         name the `other` one who throws next; None where the player has heard enough, or
         everything, and where no voice that somebody hears has a word for it: that would count as
         said, and nobody would have heard it. Whoever asks for several knows how long `ago`
-        everything was, see `_ago`."""
+        everything was, see `ago`."""
         if not MOMENTS[moment].apart and self._enough(moment, seats, seat, now):
             return None
         level = self.level(moment, seats, seat, self.listening(now))
@@ -1535,7 +1560,7 @@ class Sayings:
             OTHER: seats[other - 1].name if other else None,
         }
         say = {}
-        ago = self._ago() if ago is None else ago
+        ago = self.ago() if ago is None else ago
         for language in LANGUAGES:
             if saying := self._pick(
                 *(language, moment, names, visit, fits or self._always(now), level),
@@ -1554,7 +1579,7 @@ class Sayings:
         named = any(OTHER in EVERY[saying].say for saying in say.values())
         return {**told, "other": other} if named else told
 
-    def _ago(self) -> dict[str, dict[str, int]]:
+    def ago(self) -> dict[str, dict[str, int]]:
         """What was heard this evening in each language, the last one first, and how many
         others came after it."""
         ago: dict[str, dict[str, int]] = {language: {} for language in LANGUAGES}
@@ -1719,7 +1744,7 @@ class Sayings:
         poor = tale.poor
         if seen.beds:
             # Nobody has thrown in a visit that is passed.
-            poor = poor + 1 if seen.bust or _is_low(scene) else 0
+            poor = poor + 1 if seen.bust or is_low(scene) else 0
         self.tales[seen.seat - 1] = Tale(
             seen.leg,
             tale.doubles + seen.off_doubles,
@@ -1770,6 +1795,8 @@ class Sayings:
                     (told["seat"], told.get("other", 0)),
                 )
                 evening.recalled += (told_of(what, much, about, seats),)
+        if any(line in TALKS for line in lines):
+            evening.talked = told["id"]
         if MOMENTS[told["moment"]].apart:
             return
         share = evening.of(seats[told["seat"] - 1])

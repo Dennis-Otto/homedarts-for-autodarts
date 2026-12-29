@@ -5,7 +5,7 @@
  */
 
 import { film } from "./film.js";
-import { Finale } from "./finale.js";
+import { AWARD, Finale } from "./finale.js";
 import { atHome } from "./films.js";
 import { Panel, PANEL_CSS } from "./panel.js";
 import { Party, PARTY_CSS } from "./party.js";
@@ -188,11 +188,13 @@ export class Show {
     return Boolean(answer);
   }
 
-  // The name of a trick. The second and the third of an evening can have one of their own.
-  titleOf({ trick, times_all: times = 1 }) {
+  // The name of a trick. The second and the third of an evening can have one of their own, and the wall has as many
+  // points as it has.
+  titleOf({ trick, times_all: times = 1, value }) {
     const name = `trick_${trick}`;
     const keys = [`${name}_${Math.min(times, 3)}`, name, "trick_surprise"];
-    return this.t(keys.find((key) => this.t(key) !== key));
+    const title = this.t(keys.find((key) => this.t(key) !== key));
+    return trick === "wall_ball" && value > 0 ? title.replace("1", value) : title;
   }
 
   // The picture of the card for a trick.
@@ -203,6 +205,8 @@ export class Show {
     this.shown();
     const visit = visitOf(fact, facts);
     const scene = this.sceneFor(fact, light, facts);
+    // Nothing else may come before the eyes of whoever takes aim.
+    if (!scene && this.time.waits(fact)) return null;
     if (scene) return stickers.scene(scene, fact, this.sceneAbout(fact, visit));
     const title = this.titleOf(fact);
     const { beds } = visit;
@@ -235,20 +239,26 @@ export class Show {
       context: () => this.audio,
       file: card.showSound,
       table: () => time.table(seat),
+      seen: (parts) => this.seen(parts),
+      rest: () => time.rest,
       // It makes room for whoever throws for the match, and for a question.
       stays: () => time.mayStay,
     };
   }
 
+  // Where parts of the scoreboard are. The middle cuts off a scorecard that is too long.
+  seen(parts) {
+    const { bottom: end } = this.time.parts.main.getBoundingClientRect();
+    const place = ({ left, right, top, bottom }) => ({ left, right, top, bottom: top < end ? Math.min(bottom, end) : bottom });
+    return [...this.board.querySelectorAll(parts)].map((part) => place(part.getBoundingClientRect()));
+  }
+
   // What a sticker leaves free at last, the strictest list first: the heading with its buttons, the
   // large numbers with the way to finish them, the chalkboard and the scorecard; at least the
-  // scores of them. Nobody knows them in a skin, which may say where there is room. The middle cuts off a scorecard that is too long.
+  // scores of them. Nobody knows them in a skin, which may say where there is room.
   kept() {
-    const { bottom: end } = this.time.parts.main.getBoundingClientRect();
-    const seen = ({ left, right, top, bottom }) => ({ left, right, top, bottom: Math.min(bottom, end) });
-    const found = (parts) => [...this.board.querySelectorAll(parts)].map((part) => seen(part.getBoundingClientRect()));
-    const numbers = found(".main :is(.big, .route, .cricket, .scorecard)");
-    return numbers.length ? [[...found("header"), ...numbers], numbers, found(".main :is(.big, .cricket .total, .scorecard .total)")] : [];
+    const numbers = this.seen(".main :is(.big, .route, .cricket, .scorecard)");
+    return numbers.length ? [[...this.seen("header"), ...numbers], numbers, this.seen(".main :is(.big, .cricket .total, .scorecard .total)")] : [];
   }
 
   // One that wants to be `alone`, as that of a film, has the room to itself for as long as it is heard.
@@ -312,12 +322,15 @@ export class Show {
     const { playing } = this.stage;
     // Over the next player, a best is no moment: the card has a small line for it.
     const late = (fact) => fact.type === "personal_best" && this.time.tooLate(fact);
-    const wanted = facts.filter((fact) => this.time.rule(fact) !== "off" && !late(fact));
+    const all = facts.filter((fact) => this.time.rule(fact) !== "off" && !late(fact));
+    const award = all.find(({ trick }) => trick === AWARD);
+    const wanted = all.filter((fact) => fact !== award);
     const plays = this.stage.follow({ facts: wanted, clear, otherwise });
     if (clear || over === false) this.finale.ends();
     const won = wanted.find(({ type }) => type === "match_won");
     // The words of a second screen are no celebration of their own.
     if (won && (!plays || this.time.only)) this.finale.comes(won);
+    if (award) this.finale.gives(award);
     // What goes on hears of the takeout, and of everything else that doesn't end it.
     if (playing && playing === this.stage.playing) this.stage.tell();
     if (this.stage.playing) this.hint?.remove();

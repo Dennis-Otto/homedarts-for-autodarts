@@ -100,10 +100,10 @@ export const doors = {
     const to = (index) => ({ transform: `translateX(${(at(index) - middle + (index === 1 ? 0 : (1 - index) * wide * 0.72)) * u}px)` });
     const before = (index) => ({ transform: `translateX(${(index - 1) * gap * u}px)` });
     const outside = { transform: `translateX(${-(middle + size) * u}px)` };
-    const [opens, shut] = [{ transform: "perspective(900px) rotateY(-82deg)" }, { transform: "perspective(900px) rotateY(0deg)" }];
+    const [opens, shut] = [-82, 0].map((turned) => ({ transform: `perspective(${(150 * u).toFixed(0)}px) rotateY(${turned}deg)` }));
     const hops = (delay, count) => {
       const steps = Array.from({ length: count * 2 + 1 }, (_, index) => ({ transform: index % 2 ? `translateY(${-size * 0.16 * u}px) rotate(${index % 4 === 1 ? 5 : -5}deg)` : "none" }));
-      move(find(".hops"), steps, { duration: count * 170, delay });
+      later(delay, () => move(find(".hops"), steps, { duration: count * 170 }));
       for (let step = 0; step < count; step += 2) later(delay + step * 170, () => sound("steps", 0.6));
     };
     const pops = (part, delay, duration = 240) => move(find(part), [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.12)", offset: 0.6 }, { opacity: 1, transform: "none" }], { duration, delay });

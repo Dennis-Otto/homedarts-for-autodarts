@@ -370,7 +370,7 @@ export function sayingsElements(Base) {
       );
     }
 
-    // What he talks about with a second commentator. Until Home Assistant restarts after an update, nobody knows of it.
+    // What he talks about with a second commentator, and what that one answers. Until Home Assistant restarts after an update, nobody knows of it.
     _talksHtml({ settings, dialogues = [], talks }, levels, t) {
       const listed = dialogues.filter(({ cheek }) => levels.includes(cheek));
       if (!listed.length) return "";

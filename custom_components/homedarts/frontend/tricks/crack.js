@@ -58,7 +58,7 @@ const strip = (words, name) =>
     { width: 62, height: 18, name: `strip ${name}` }
   );
 
-const notice = (lines) =>
+const closed = (lines) =>
   layer(
     drawing(
       line("M-80 -62L0 -112L80 -62", "#d8c7a4", 5) + circle(0, -113, 7, "#8b93a1") + box(-150, -64, 300, 138, 8, "#f4e7c8") +
@@ -144,7 +144,7 @@ export const crack = {
     stage.innerHTML =
       (breaks ? `${bricks(place, hole, chance)}<div class="full pieces" style="opacity:0">${piecesOf(place, chance, drawnTable(place, table())).join("")}</div>` : "") +
       `<div class="full glass">${cracksFrom(hole, place, chance, breaks ? 90 : 44 + 8 * round)}</div>` +
-      (breaks ? "" : strips) + dart + (breaks ? notice(t("scene_crack_3").split("|")) : "");
+      (breaks ? "" : strips) + dart + (breaks ? closed(t("scene_crack_3").split("|")) : "");
     sound("whoosh", 0.6);
     later(HITS - 20, () => sound("crack", 1.2));
     later(HITS + 330, () => sound("creak", 0.6));

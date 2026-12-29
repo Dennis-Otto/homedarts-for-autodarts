@@ -109,7 +109,8 @@ BRISK = ((8, 1.0), (16, 0.6))
 
 
 # The party games whose points are those on the board.
-SUMS = ("count_up", "gotcha")
+COUNT_UP = "count_up"
+SUMS = (COUNT_UP, "gotcha")
 
 # The rows that Wild Mouse closes besides its numbers, as targets.
 ROW_TARGETS = {
@@ -252,6 +253,11 @@ class GameMode:
         visit is booked, see form.py. None where the bot doesn't play, and for a visit
         without darts."""
         return None
+
+    def order(self) -> list[tuple[int, ...]]:
+        """How well each player has done in the match, by the seats, the more the better;
+        empty where the game doesn't say that of everybody."""
+        return []
 
     def ending(self) -> bool:
         """Whether the end of the leg is near for somebody."""
@@ -685,11 +691,19 @@ class X01Mode(MatchMode):
             "left": left,
             "double_out": match.double_out,
             "ahead": None if alone else self._to_beat() - left,
+            "tied": left
+            if left in (match.players[seat].remaining for seat in self._others())
+            else None,
             "leads": {
                 seat + 1: start - match.players[seat].remaining
                 for seat in self._others()
             },
         }
+
+    def order(self) -> list[tuple[int, ...]]:
+        return [
+            (one.sets, one.match_legs, -one.remaining) for one in self.match.players
+        ]
 
     def _others(self) -> list[int]:
         """The seats that don't play on the side of the player at the board."""
@@ -1765,12 +1779,21 @@ class PartyMode(MatchMode):
         return {
             "sums": party.kind in SUMS,
             "ahead": points - max(others) if party.kind in SUMS and others else None,
+            # In Gotcha, whoever lands on the points of another sends them back.
+            "tied": points if party.kind == COUNT_UP and points in others else None,
             "lives": party.lives[current] if isinstance(party, Killer) else None,
             "goal": party.goal,
             "lacked": party.left(party.points[current])
             if isinstance(party, Gotcha)
             else None,
         }
+
+    def order(self) -> list[tuple[int, ...]]:
+        party = self.party
+        if party.kind not in SUMS:
+            return []
+        legs = [(one.sets, one.match_legs) for one in self.match.players]
+        return [(*won, points) for won, points in zip(legs, party.points, strict=True)]
 
     def wins(self, dart: dict[str, Any]) -> bool:
         party, current = self.party, self.match.current

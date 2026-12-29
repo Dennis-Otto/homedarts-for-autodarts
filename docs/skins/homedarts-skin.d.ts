@@ -2039,8 +2039,9 @@ export interface TrickEvent extends EventBase {
    */
   dice: number;
   /**
-   * What it is about: the points of the visit, the number that all three darts hit or that they were thrown at, what is left, or
-   * how many hundreds of darts it was. `null` where it is about nothing of the kind.
+   * What it is about: the points of the visit, the number that all three darts hit or that they were thrown at, what is left,
+   * how many hundreds of darts it was, or whatever else its title and its picture count, such as the darts in the wall. `null`
+   * where it is about nothing of the kind.
    */
   value: number | null;
 }
@@ -2065,7 +2066,8 @@ export interface BotCloserEvent extends EventBase {
  * The names of the tricks; the documentation says when each comes. Some are missing here on purpose: they are for people
  * to find. `ui.t("trick_breakfast")` is the title of a trick in the language of the user, a joke of its own in each, and a
  * name that this card doesn't know reads as a surprise. `trick_breakfast_2` and `trick_breakfast_3` are those of the second and
- * the third one of an evening; a trick without them has its first title there. @open Return `undefined` for a name that you don't know.
+ * the third one of an evening; a trick without them has its first title there. In that of `wall_ball`, put its `value` in place of
+ * the 1. @open Return `undefined` for a name that you don't know.
  */
 export type Trick =
   | "three_doubles" | "two_doubles" | "three_triples" | "three_twenties" | "three_of_a_kind" | "same_bed"
@@ -2075,5 +2077,7 @@ export type Trick =
   | "comeback" | "long_night" | "cheer_up" | "three_misses" | "breakfast" | "lonely_one" | "wrong_door"
   | "crash" | "first_dart_bust" | "serial_bust" | "on_one" | "double_trouble" | "wire" | "bogey"
   | "white_horse" | "closed_shop" | "hole_in_one" | "bunker" | "home_run" | "diet" | "revenge" | "own_goal"
-  | "nine_lives" | "back_to_start" | "seven_leagues" | "gold_rush"
+  | "nine_lives" | "back_to_start" | "seven_leagues" | "gold_rush" | "fallen_dart" | "bonus_card" | "snoring_board"
+  | "duel" | "deck_chair" | "cobwebs" | "last_place" | "polite_applause" | "run_up" | "lucky_dart" | "wall_ball"
+  | "on_purpose"
   | (string & {});

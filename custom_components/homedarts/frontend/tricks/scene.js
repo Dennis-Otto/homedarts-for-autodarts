@@ -8,22 +8,32 @@
  */
 
 import { ambulance } from "./ambulance.js";
+import { award } from "./award.js";
+import { bonus } from "./bonus.js";
 import { breakfast } from "./breakfast.js";
+import { cobwebs } from "./cobwebs.js";
 import { crack } from "./crack.js";
+import { deckchair } from "./deckchair.js";
 import { doors } from "./doors.js";
+import { duel } from "./duel.js";
 import { HERO_CSS, heroOf } from "./hero.js";
 import { noise, warm } from "./noises.js";
 import { flood } from "./flood.js";
 import { hundred } from "./hundred.js";
+import { lift } from "./lift.js";
 import { news } from "./news.js";
+import { notice } from "./notice.js";
 import { terminal } from "./terminal.js";
 import { tightrope } from "./tightrope.js";
 import { MOVES_CSS } from "./parts.js";
 import { overtake } from "./overtake.js";
 import { phoenix } from "./phoenix.js";
 import { search } from "./search.js";
+import { shop } from "./shop.js";
 import { slide } from "./slide.js";
+import { snores } from "./snores.js";
 import { tumbleweed } from "./tumbleweed.js";
+import { review } from "./var.js";
 
 // How often a scene comes before it begins anew: each time it has grown.
 export const ROUNDS = 3;
@@ -32,19 +42,30 @@ export const ROUNDS = 3;
 // times as many, and then they begin anew. So a long evening has scenes to its end, and the same picture comes again only
 // after about 40 minutes or more. Measured with evenings of three beginners; what comes all the time waits the longest.
 export const SCENES = {
-  three_misses: { scenes: [crack, search], every: 3, anew: 1 },
-  lonely_one: { scenes: [tumbleweed], every: 2 },
-  best_so_far: { scenes: [hundred] },
-  premiere: { scenes: [news] },
-  wrong_door: { scenes: [doors], every: 2 },
-  cheer_up: { scenes: [ambulance], every: 3, anew: 1 },
-  slide: { scenes: [slide], every: 2 },
+  three_misses: { scenes: [crack, search], every: 4, anew: 1 },
+  lonely_one: { scenes: [tumbleweed], every: 3 },
+  best_so_far: { scenes: [hundred], every: 2 },
+  premiere: { scenes: [news], every: 2 },
+  wrong_door: { scenes: [doors], every: 3 },
+  cheer_up: { scenes: [ambulance], every: 4, anew: 1 },
+  slide: { scenes: [slide], every: 3 },
   nine_lives: { scenes: [tightrope], every: 2, anew: 4 },
   breakfast: { scenes: [breakfast] },
   overtake: { scenes: [overtake] },
   first_dart_bust: { scenes: [terminal] },
   serial_bust: { scenes: [flood], anew: 4 },
   phoenix: { scenes: [phoenix] },
+  wire: { scenes: [review] },
+  deck_chair: { scenes: [deckchair] },
+  fallen_dart: { scenes: [notice] },
+  duel: { scenes: [duel] },
+  last_place: { scenes: [award] },
+  crash: { scenes: [lift] },
+  double_trouble: { scenes: [shop] },
+  closed_shop: { scenes: [shop] },
+  bonus_card: { scenes: [bonus] },
+  snoring_board: { scenes: [snores], every: 2 },
+  cobwebs: { scenes: [cobwebs] },
 };
 
 // The scene for what has just happened, with its round from 1 on, or null. One in gold is rarer than any scene, so it stays
@@ -87,13 +108,16 @@ const SCENE_CSS = `
 // What the stage plays for it. `about` is what the show knows: `styles` for older browsers, `context()` of the
 // audio of the page, `file(name)`, a sound that ships with the cards, `t`, whether the picture stands `still`,
 // `wears`, the dart of the player, `main`, the part of the scoreboard with the scores, `table()`, what stands in
-// it, `points` of the visit and its `beds`, `name` of the player, and `stays()`, whether the scene may go on.
+// it, `points` of the visit and its `beds`, `name` of the player, `seen(parts)`, where parts of the scoreboard are,
+// `rest()`, where a skin has room, and `stays()`, whether the scene may go on.
 export function scene(found, fact, about) {
   return {
-    over: "screen",
+    // One that comes to the table of a match leaves the buttons free: a tap on them does what it is meant for.
+    ...(found.part ? { over: "scene", part: found.part, through: true } : { over: "screen" }),
     ms: found.ms,
     beside: true,
-    keys: true,
+    // One that keeps to the edges leaves the scoreboard as it is: taps and keys go to what lies below.
+    ...(found.edges ? { through: true } : { keys: true }),
     mount({ root, room, play, pace }) {
       const { still, wears, styles, context, file, stays } = about;
       const sheet = document.createElement("style");

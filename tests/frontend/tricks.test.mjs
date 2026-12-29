@@ -282,6 +282,8 @@ test("the pictures load with the first trick, which shows as soon as they are th
   assert.equal(TEXT.de.trick_ton, "Genau hundert!");
   await page.say(told("of_tomorrow"));
   assert.equal(page.title(), "Surprise!");
+  // The wall has as many points as it has.
+  assert.deepEqual([1, 12, null].map((value) => time.show.titleOf(told("wall_ball", { value }))), ["Wall 1, you 0", "Wall 12, you 0", "Wall 1, you 0"]);
   // The second and the third one of the evening have titles of their own.
   for (const [count, title] of [[2, "Second breakfast!"], [3, "Breakfast buffet!"], [7, "Breakfast buffet!"]]) {
     await page.say(told("breakfast", { times_all: count }));
@@ -578,7 +580,7 @@ test("a file with the pictures that didn't come is asked for again, and nothing 
 // After a change of one, write them anew: TRICKS=write node --test tests/frontend/tricks.test.mjs
 const DOCS = new URL("../../docs/", import.meta.url);
 const GALLERIES = { everybody: "Darts that anybody throws", evening: "Your match", wrong: "Darts that went wrong", games: "One game each" };
-const EXAMPLES = { three_of_a_kind: 19, same_bed: 20, shanghai_hand: 18, repdigit: 66, echo: 45, copycat: 60, counter: 95, landing: 32, best_so_far: 85 };
+const EXAMPLES = { three_of_a_kind: 19, same_bed: 20, shanghai_hand: 18, repdigit: 66, echo: 45, copycat: 60, counter: 95, landing: 32, best_so_far: 85, bonus_card: 7, duel: 121, deck_chair: 93, last_place: 3, polite_applause: 7, wall_ball: 1 };
 const COLUMNS = 3;
 const [WIDE, HIGH] = [340, 270];
 function gallery(names, titles) {

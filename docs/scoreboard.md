@@ -408,7 +408,14 @@ What he says is about the throwing, never about you. How much of it you want to 
 
 > "Your prediction?" "Somebody wins." "That's bold." "I stand by it."
 
-The host doesn't have to be alone. An expert can answer him: factual, without any emotion, a complete professional. About every third line of the host is then a short dialogue of the two, before a match, between two legs, after a match, at the prize giving or with the good night. **Never while somebody throws a leg:** no dialogue comes between a dart and its score, or before a dart that can win. Your next dart ends one at once, like any other saying.
+The host doesn't have to be alone. An expert can answer him: factual, without any emotion, a complete professional.
+
+| When | What you hear of him |
+| --- | --- |
+| **Within a leg** | He answers about every third saying in one dry sentence: "Mathematically speaking: a shame." Every few minutes, a short dialogue of the two takes the place of a saying |
+| **Between the legs,** before and after a match, at the prize giving and with the good night | A short dialogue in place of a line of the host: about two times in three, and one in three with *Now and then* |
+
+So with three beginners at the board and cheeky sayings, you hear him about every three minutes, and every two with *Whenever he can*. Where only nice ones are allowed, there are fewer sayings and so fewer answers. **He is never in the way:** none of it comes between a dart and its score, or before a dart that can win a leg. If your name or number is due, it comes in place of an answer that hasn't begun. Whoever pulls the darts hears the sentence to its end, and the next dart ends it at once, like any other saying.
 
 1. The host needs a voice that [was recorded here](#a-better-voice), with the feeling **Lively** or **Party**. The browser has only one voice, so it talks to nobody.
 2. As an administrator, open **Menu → Sound & show → Second commentator** on the scoreboard, and choose who answers him:
@@ -420,16 +427,16 @@ The host doesn't have to be alone. An expert can answer him: factual, without an
     | **Nobody** | No dialogues. What is recorded stays |
 
 3. With ElevenLabs, our proposal stands first: the **Dry expert**. **Invent** has his description ready, ElevenLabs makes three voices of it, and you keep one. What the three count together stands beside it before.
-4. Choosing a voice costs nothing. Then the page says how many dialogues you can hear, and what the missing ones count for the host and for the second voice. **Record the dialogues** is the tap that pays for it, within your [monthly limit](#elevenlabs). Two providers have a limit each.
+4. Choosing a voice costs nothing. Then the page says how many dialogues and answers you can hear, and what the missing ones count for the host and for the second voice. **Record the dialogues** is the tap that pays for it, the answers first, within your [monthly limit](#elevenlabs). Two providers have a limit each.
 
-<img src="images/en/second-commentator.png" alt="The page Second commentator on a phone. At its top a dialogue: Host, Talk us through the tactics. Expert, They throw the darts. Host, And then? Expert, They go and get them. Below it, who answers the host: a second voice, the Dry expert, is chosen, before The host himself and Nobody. Choosing costs nothing. You can hear 0 of 115 dialogues, 381 calls are still missing, 8,941 characters in all: 5,314 for the host and 3,627 for the second voice. The buttons Record the dialogues (8,941 characters), Limit and Choose another voice" width="380">
+<img src="images/en/second-commentator.png" alt="The page Second commentator on a phone. At its top a dialogue: Host, Talk us through the tactics. Expert, They throw the darts. Host, And then? Expert, They go and get them. Below it, who answers the host: a second voice, the Dry expert, is chosen, before The host himself and Nobody. Choosing costs nothing. You can hear 0 of 174 dialogues and answers, 440 calls are still missing, 10,745 characters in all: 5,314 for the host and 5,431 for the second voice. The buttons Record the dialogues (10,745 characters), Limit and Choose another voice" width="380">
 
-- **The second voice says only its own part,** never a whole voice: all of it is about 3,600 characters with ElevenLabs in English, and less with nicer sayings. A voice that costs nothing, such as Piper, records it by itself while nobody plays, or at once with **Record now**. It doesn't wait for a host who may record nothing right now, such as one at his limit.
-- **Nobody hears half a dialogue.** As soon as both halves of one are there, it can come. A host who has said both already goes on answering himself in each dialogue until the second voice has its whole part of it, so whoever chooses one hears no dialogue less. Until then, and on a screen whose voice lacks it, the host says what he would have said alone.
-- **They are sayings like the others:** *How often* and *How cheeky* hold for them, so do children, the calm mood and the names of those who hear nice things only, and one tap on 👎 bans the whole dialogue. Each comes once in an evening at most, never two in a row, and none after a leg that took less than a minute or while a bot waits for its throw. The list of the sayings has them as well, with a switch and a sample.
+- **The second voice says only its own part,** never a whole voice: all of it is about 5,400 characters with ElevenLabs in English, and less with nicer sayings. A voice that costs nothing, such as Piper, records it by itself while nobody plays, or at once with **Record now**. It doesn't wait for a host who may record nothing right now, such as one at his limit.
+- **Nobody hears half a dialogue.** As soon as both halves of one are there, it can come. A host who has said both already goes on answering himself in each dialogue until the second voice has its whole part of it, so whoever chooses one hears no dialogue less. Until then, and on a screen whose voice lacks it, the host says what he would have said alone. An answer that nobody has recorded is just not there.
+- **They are sayings like the others:** *How often* and *How cheeky* hold for them, so do children, the calm mood and the names of those who hear nice things only, and one tap on 👎 bans the whole dialogue. While the expert answers, the tap is for his answer. With *Ragebait*, he says nothing nice. A dialogue comes once in an evening at most, and none after a leg that took less than a minute or while a bot waits for its throw. There are never two answers in a row and none to a question, and they begin again only once you have heard all of them. The list of the sayings has them as well, with a switch and a sample.
 - **Every voice of the host has its own second voice.** If another voice of this home has recorded some of its part already, that comes along for nothing.
 - **Your second voice goes,** such as a *default voice* of ElevenLabs on December 31, 2026? The page says until when it can record something. What is there stays and goes on speaking. If you choose another voice, you hear the old one no longer, and the new one has to record its part; the host keeps his.
-- **From the [speakers](speakers.md) as well,** where both voices come from a recorded pack. If you [share](#share-a-voice) the voice of the host, the second one stays here.
+- **From the [speakers](speakers.md) as well,** where both voices come from a recorded pack. A speaker that plays every announcement to its end, such as one of Music Assistant, gets no answers within a leg, as you would wait for them. If you [share](#share-a-voice) the voice of the host, the second one stays here.
 
 #### What he remembers
 
@@ -622,14 +629,14 @@ What was recorded, with which voice and in which mood, stands in `recipe.json` b
 | with no filter | 41,500 |
 | with Ragebait | 53,000 |
 | **Party** instead of **Lively**, on top | 2,100 |
-| The nice dialogues with a second commentator, on top | 5,000 |
-| the nice and the cheeky ones | 7,500 |
-| also those with no filter | 9,300 |
-| all of them, also with Ragebait | 9,300 |
+| The nice dialogues and answers of a second commentator, on top | 5,600 |
+| the nice and the cheeky ones | 9,100 |
+| also those with no filter | 11,200 |
+| all of them, also with Ragebait | 11,200 |
 
 The table counts no names: each of your players adds about 75 characters once, with **Party** about 90. And without sayings, **Party** itself adds only about 850.
 
-The dialogues are those with [the second commentator](#the-second-commentator). A bit more than half of their characters is the host's, and the rest belongs to the second voice, which says nothing else. With **Party**, they are up to a tenth more. They never come by themselves for a voice that may cost something, and no other number includes them: the page **Second commentator** says how many characters both halves count, and records them with a tap.
+The dialogues and answers are those with [the second commentator](#the-second-commentator). About half of their characters is the host's, and the rest belongs to the second voice, which says nothing else. With **Party**, they are up to a tenth more. They never come by themselves for a voice that may cost something, and no other number includes them: the page **Second commentator** says how many characters both halves count, and records them with a tap.
 
 So the characters of a free account last for the names, all scores and the first of the sayings in the first month, and for the rest in the months after. The settings count it exactly before you record, for your language and your choice. Not every voice of ElevenLabs works with a free account, though:
 

@@ -4,8 +4,8 @@
  */
 
 import {
-  arms, at, BACK, BLUE, board, box, BROWN, circle, cloud, come, CREAM, dart, face, GOLD, GREEN, GREY, INK, label, line, loud, ORANGE,
-  oval, path, PLAIN, puff, RED, SKY, swing, text, times, travel, turn, WHITE,
+  arms, at, BACK, BLUE, board, box, BROWN, CHEERING, circle, cloud, come, CREAM, dart, face, GOLD, GREEN, GREY, INK, label, line, loud, ORANGE,
+  oval, path, PLAIN, puff, RED, SHRUG, SKY, swing, text, times, travel, turn, WHITE,
 } from "./parts.js";
 
 const plaster = (x, y, tilt, after) =>
@@ -25,6 +25,11 @@ const besideOf = (number, beds) => {
 };
 
 const PLASTERS = [[-74, -50, -24], [62, -64, 18], [-88, 22, 40], [-12, -66, -8], [96, -30, 70], [-34, -28, 30], [-96, -14, -60], [22, -44, -35], [-60, 48, 10]];
+
+// Two hands that clap, and nobody means it.
+const clapping = (x, y, after = 0) =>
+  at(x, y, [-1, 1].map((side) => at(side * 3, 0, swing(oval(side * 6, 0, 6, 10, CREAM, 'stroke-width="3"'), { x: side * 9, takes: 0.9, after }), side * 14)).join("") + line("M-11 -14L-15 -20M0 -16V-23M11 -14L15 -20", INK, 3));
+const BORED = [{ eyes: "shut", mouth: "flat" }, { mouth: "flat", look: [0, -1] }, { mouth: "wave", look: [-1, 0] }];
 
 export const FAILS = {
   // Two more plasters for each time that nobody hit the board this evening.
@@ -88,4 +93,53 @@ export const FAILS = {
     box(-52, -86, 104, 164, 4, "#7a4a2f") + box(-42, -76, 84, 154, 3, BROWN) + box(-24, -58, 48, 26, 5, GOLD) + label(value ?? 169, 0, -37, 22) + circle(26, 12, 11, GREY) + path("M26 8a3.5 3.5 0 1 1 .1 0L29 18H23Z", INK, PLAIN) + at(-12, 14, face({ eyes: "shut", size: 6, mouth: "flat" })) +
     line("M-120 78H120") + at(-78, 78, swing(hero(RED, { look: [1, 0], mouth: "wave", arms: arms([-26, -46], [30, -58]) }), { r: 4 })) +
     at(82, 12, swing(circle(0, -34, 17, GOLD) + circle(0, -34, 7, "#6c63c7") + line("M0 -17V30M0 30H16M0 16H12", INK, 13) + line("M0 -17V30M0 30H16M0 16H12", GOLD, 6), { r: 22, takes: 0.5 }), 14),
+  // A card with a place for each 1 of the match, and the last ten of them are on it.
+  bonus_card: ({ value, hero }) => {
+    const [many, stamps] = [value ?? 3, ((value ?? 3) - 1) % 10];
+    const place = (index) => [-68 + (index % 5) * 30, 2 + Math.floor(index / 5) * 32];
+    return (
+      box(-98, -62, 180, 124, 8, CREAM) + box(-98, -62, 180, 36, 8, RED) + label(`${many} × 1`, -8, -35, 24, WHITE) +
+      times(10, (index) => circle(...place(index), 12, WHITE, 'stroke-width="2.5" stroke-dasharray="4 4"') + (index < stamps ? at(...place(index), text("1", 0, 7, 21, RED), index % 2 ? 10 : -12) : "")) +
+      at(...place(stamps), come(circle(0, 0, 13, GOLD) + label("1", 0, 7, 19, INK), { y: -90, s: 2, after: 0.5, takes: 0.25 })) + at(88, 62, swing(hero(RED, { look: [-1, -1], mouth: "grin", arms: arms([-30, -58], [24, -30]) }), { y: -4, r: 5, takes: 0.5 }), 6, 0.74)
+    );
+  },
+  snoring_board: () =>
+    box(-118, 34, 236, 44, 6, BROWN) + box(-124, -34, 16, 112, 4, "#7a4a2f") + box(108, 6, 16, 72, 4, "#7a4a2f") + box(-106, 8, 78, 34, 14, WHITE) +
+    at(-58, -8, swing(board(42, { size: 9, eyes: "shut", mouth: "oh" }) + path("M-34 -26Q-6 -66 40 -44L54 -22Q34 -34 22 -22Q-6 -38 -34 -26Z", BLUE) + circle(56, -18, 9, WHITE), { s: 1.05, takes: 1.3 })) +
+    path("M-34 78V38Q-20 18 14 24T108 26V78Z", SKY) + line("M-22 46Q30 30 104 42", WHITE, 6) + [0, 1, 2].map((index) => at(-4 + index * 36, -26 - index * 20, swing(label("Z", 0, 0, 20 + index * 9, WHITE), { y: -9, r: 8, takes: 1.1, after: index * 0.2 }))).join(""),
+  cobwebs: () =>
+    [-1, 1].map((side) => `<g transform="scale(${side} 1)">${line("M-122 -84L-22 -78M-122 -84L-44 -34M-122 -84L-86 6M-122 -84L-118 34", WHITE, 3) + line("M-82 -82Q-84 -68 -90 -64Q-98 -52 -106 -48Q-114 -46 -120 -48M-50 -80Q-54 -56 -66 -48Q-82 -34 -94 -14Q-108 -8 -119 -6", WHITE, 2.5)}</g>`).join("") +
+    line("M-34 78V44H34V78M-34 62H34", INK, 13) + line("M-34 78V44H34V78M-34 62H34", BROWN, 6) + [[13, INK], [6, CREAM]].map(([wide, color]) => line("M0 -8V38M-24 -2H24M-20 12Q0 22 20 12M-16 26Q0 34 16 26M-24 -2L-42 20L-28 40M24 -2L40 14L12 -14M-8 42H-40V76H-54M8 42H40V76H54", color, wide)).join("") +
+    at(0, -34, swing(path("M-28 -8C-32 -42 32 -42 28 -8Q26 4 14 8V20H-14V8Q-26 4 -28 -8Z", CREAM) + line("M-5 11V19M5 11V19", INK, 3) + circle(-11, -10, 8, INK, PLAIN) + circle(11, -10, 8, INK, PLAIN) + circle(-9, -10, 2.5, WHITE, PLAIN) + circle(13, -10, 2.5, WHITE, PLAIN), { r: 8, takes: 1.4 })) +
+    at(78, -30, travel(line("M0 -56V0", WHITE, 2) + line("M-7 -3Q-18 -12 -20 2M-7 2Q-18 2 -16 12M7 -3Q18 -12 20 2M7 2Q18 2 16 12", INK, 4) + circle(0, 0, 10, "#6c63c7") + circle(-3.5, 1, 3, WHITE, PLAIN) + circle(3.5, 1, 3, WHITE, PLAIN), { y1: -60, y2: 8, y3: 0, takes: 1.4 })),
+  // Three who would rather go home, and the points of the visit light up all the same.
+  polite_applause: ({ value, hero }) =>
+    line("M-40 -92V-110M40 -92V-110", INK, 5) + box(-62, -92, 124, 46, 8, "#2b3140") + swing(box(-55, -85, 110, 32, 5, RED), { o: 0.55, takes: 0.9 }) + at(-26, -65, clapping(0, 0), 0, 0.9) + label(value ?? 3, 24, -58, 32, WHITE) +
+    [[-76, GREEN], [0, null], [76, BLUE]].map(([x, color], index) => at(x, 80, (color ? dart(color, BORED[index]) : hero(RED, BORED[index])) + at(0, -30, clapping(0, 0, index * 0.17)), (index - 1) * 5, 0.94)).join(""),
+  // The run-up was so fast that the shoes are still there.
+  run_up: ({ hero }) =>
+    box(74, -96, 54, 176, 2, "#c96f4a") + line("M74 -66H128M74 -34H128M74 -2H128M74 30H128M100 -96V-66M88 -66V-34M112 -34V-2M90 -2V30M110 30V78", "#8f4a30", 3) + line("M-124 78H124") +
+    at(-14, -34, swing(board(46, { size: 10, look: [1, 0.4], mouth: "oh" }), { r: 3, takes: 0.9 })) +
+    [[-106, 0], [-70, -6]].map(([x, tilt]) => at(x, 78, path("M-15 0V-17H0Q3 -9 15 -9Q19 -8 18 0Z", RED) + line("M-15 -3H18", WHITE, 4) + line("M2 -13L6 -9M-2 -10L2 -7", WHITE, 2.5), tilt)).join("") +
+    times(3, (index) => at(-88 + index * 16, 50 - index * 9, swing(puff(0, 0, 10 - index * 2, "#ffffffcc"), { y: -14, o: 0, takes: 0.9, after: index * 0.2 }))) +
+    at(84, 34, come(swing(hero(RED, { eyes: "dizzy", mouth: "wave", arms: SHRUG }), { r: 5, takes: 0.24, count: 4 }), { x: -280, takes: 0.3, after: 0.55, ease: "cubic-bezier(.6,0,1,.6)" }), -90, 0.9) +
+    at(88, 34, come(line("M4 -18L18 -34M12 -2L34 -8M8 16L22 32", GOLD, 5), { s: 0, after: 0.85, takes: 0.2 })),
+  // The wall leads, with as many points as darts have hit it in this match.
+  wall_ball: ({ value, hero }) =>
+    box(-116, -34, 132, 114, 4, "#c96f4a") + line("M-116 -8H16M-116 20H16M-116 50H16M-72 -34V-8M-22 -34V-8M-96 20V50M-4 20V50M-72 50V78M-22 50V78", "#8f4a30", 3) + at(-50, 8, face({ size: 12, eyes: "happy", mouth: "grin" })) +
+    at(12, 30, swing(line("M0 0Q24 -4 26 -28", INK, 13) + line("M0 0Q24 -4 26 -28", "#c96f4a", 6) + path("M12 -26V-42L15 -61Q23 -68 27 -59L25 -47H40Q47 -46 46 -40V-28Q45 -22 38 -22H18Q12 -22 12 -26Z", GOLD) + line("M31 -39H45M31 -31H45", INK, 3), { r: -9, takes: 0.5 })) +
+    box(-84, -94, 168, 48, 8, "#2b3140") + label(value ?? 1, -42, -58, 34, GOLD) + label(":", 0, -60, 30, WHITE) + label(0, 42, -58, 34, WHITE) +
+    at(84, 78, swing(hero(RED, { arms: SHRUG, look: [-1, -0.6], mouth: "wave" }), { r: 3, takes: 0.9 }), 0, 0.86),
+  // Whoever paints the board round the dart has never missed.
+  on_purpose: ({ hero }) =>
+    box(-124, -98, 248, 176, 2, "#e9d9bd") + line("M-124 78H124") +
+    [[56, WHITE], [44, RED], [31, WHITE], [18, RED]].map(([size, color], index) => at(-34, -22, come(path(`M${-size} 2Q${-size - 2} ${-size + 3} 1 ${-size}Q${size + 3} ${-size - 1} ${size} 1Q${size - 2} ${size + 3} -1 ${size}Q${-size + 1} ${size - 2} ${-size} 2Z`, color), { s: 0, r: 40, after: 0.15 + index * 0.18, takes: 0.3 }))).join("") +
+    line("M-62 26V46M-20 30V54M6 14V28", RED, 5) + at(-34, -22, dart(BLUE, { eyes: "shut", mouth: "flat" }), 38, 0.62) +
+    at(66, 78, swing(hero(RED, { eyes: "happy", mouth: "oh", hat: path("M-20 3Q-28 -14 0 -16Q26 -16 19 1Q0 -6 -20 3Z", INK) + circle(-2, -17, 3, INK), arms: arms([-46, -66], [26, -24]) + at(-46, -66, line("M8 10L-12 -14", BROWN, 6) + path("M-8 -10L-22 -18Q-26 -30 -20 -34Q-8 -28 -6 -16Z", RED)) }), { r: 4, takes: 0.8 })) +
+    at(104, 78, path("M-15 -24H15L11 0H-11Z", GREY) + oval(0, -24, 15, 4, RED) + line("M-8 -22V-10", RED, 5)),
+  // The third of three gets a medal as well.
+  last_place: ({ value, hero }) =>
+    path("M-22 -110L-86 78H86L22 -110Z", "#ffffff44", PLAIN) + box(-112, 30, 74, 48, 3, GREY) + label(2, -75, 64, 30) + box(38, 16, 74, 62, 3, GOLD) + label(1, 75, 58, 34) + box(-42, 50, 84, 28, 3, "#d58a4a") + label(value ?? 3, 0, 74, 25, WHITE) +
+    at(0, 50, swing(hero(RED, { arms: CHEERING, eyes: "happy", mouth: "grin" }), { y: -9, takes: 0.45 })) + at(0, 22, swing(line("M-13 -26L0 0L13 -26", BLUE, 6) + circle(0, 6, 12, "#d58a4a") + label(value ?? 3, 0, 12, 16, WHITE), { y: -9, takes: 0.45 })) +
+    at(-84, -34, travel(box(-5, -3, 10, 6, 1, RED, 'stroke-width="2"'), { x1: 10, y1: -80, x2: -8, y2: -44, x3: 9, y3: -10, r1: 200, r2: 90, takes: 2.2 })),
 };

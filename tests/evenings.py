@@ -76,7 +76,16 @@ PARTIES = (
 # Those that go on until somebody has done it, but for a last round.
 OPEN = ("killer", "round_the_world", "gotcha")
 # What an evening keeps of the host.
-HOSTED = ("led", "waited", "said", "together", "recalls", "recalled", "promised")
+HOSTED = (
+    "led",
+    "talked",
+    "waited",
+    "said",
+    "together",
+    "recalls",
+    "recalled",
+    "promised",
+)
 # What somebody can set in the middle of a game that goes on with it: what it is, its
 # values, and the game that begins anew with it.
 SETTINGS: tuple[tuple[str, str, tuple[Any, ...], str | None], ...] = (

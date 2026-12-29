@@ -47,7 +47,19 @@ With *Party*, the surprises that everybody gets again and again take the whole s
 | 26 with 20, 5 and 1 | Breakfast is served |
 | Far more than usual, right after a visit for nothing | Something rises from the ashes |
 | The lead, after three visits behind | You overtake the others on a snail |
+| A dart beside its double, by the width of a wire | The referee goes to the monitor and looks at it once more, in slow motion |
+| No double with all three darts | You ring at the door of the double, and somebody inside doesn’t want any |
+| 20 or less, right after 80 or more | The lift goes down, all the way |
+| The third, the sixth and the tenth 1 of a match that you didn’t want | Your bonus card gets its stamp |
+| A round in which nobody brings much | The board has fallen asleep |
+| A dart that doesn’t stay in the board | It hands in its notice |
+| The same score as somebody else | High noon, with two darts |
+| Two good visits ahead of everybody | Your dart lies in the deck chair until the others come |
+| Somebody takes aim for ages | Cobwebs grow in the corners, and somebody waits with you. Only at the edges: the scores and the darts stay free. |
+| The end of a match of X01, Count-Up or Gotcha, for the last one of three or more | An award of their own, with a medal, before the surprises of the evening take a bow |
 
+- **The winner comes first.** The award for the last one waits until everything about the winner is over, and it leaves the button for the rematch free. A skin can have an award of its own over the whole screen; a tap ends that one. In a team, with a shared last place, for the bot and for whoever was teased twice just before or had three weak visits in a row, there is none.
+- **The award and the cobwebs tease.** So there are none without the [teasing](#teasing), with children, on a calm evening and for whoever is in [*Only nice ones for*](scoreboard.md#more-than-numbers-sayings). How cheeky the caller is changes nothing about them.
 - **Nobody has to wait for it.** The next dart ends a scene at once, and so does a tap anywhere or a key: that first tap only ends it and presses nothing below, and the next one works as always. None comes while somebody throws for the leg, and it makes room for whoever throws for the match and for everything that the scoreboard asks you. A house rule of the visit shows as soon as the scene is over.
 - **The sticker comes instead** in the quiet hours, over a stream, on a device that can't keep up, with two scoreboards on one page, and where you switched *Films on the whole screen* off. One in gold is always a sticker.
 - **Where a device asks for less motion,** the last picture of the scene stands still.
@@ -57,7 +69,7 @@ With *Party*, the surprises that everybody gets again and again take the whole s
 
 You choose what kind of evening it is:
 
-- **With *Party*,** every visit that has something special in it brings a surprise, without chance: in most games more than every second visit. Where several fit, the one comes that nobody has seen for longest. The last one comes again only where no other fits, and one that already is a quarter of the evening lets the others go first.
+- **With *Party*,** every visit that has something special in it brings a surprise, without chance: in most games more than every second visit. Where several fit, the one comes that nobody has seen for longest. The last one comes again only where no other fits, and one that already is a quarter of the evening lets the others go first. Where a visit has nothing of the kind and the caller says nothing about it either, a small sticker fills the gap, such as the mandatory applause for 7 points.
 - **With *Normal*,** the first of each kind in an evening always comes, whoever throws it: the first 26, the first three misses, the first three doubles. After that, a surprise that came every time would be none, so chance decides, and the longer a player had none, the surer comes the next. The same one never comes twice in a row. And one that would tease somebody for the third time in a row waits for its next visit, even the first 26.
 - **With *Rare*,** only rare darts bring one, such as three doubles, the first time in a match.
 
@@ -172,6 +184,7 @@ They are made at home from lists that each language wrote for itself, and no ser
 | Echo … echo … echo | The same score as in your visit before | `echo` |
 | Copycat! | The same score as the player before you | `copycat` |
 | Right back at you! | An answer that beats 80 or more of the player before you | `counter` |
+| Lucky. Lovely, though. | A double or triple of a number that you didn’t throw at, where nothing else happens; one of the 19 may well have been meant | `lucky_dart` |
 | Perfect landing! | Leaves exactly 40, 32, 16 or 8 | `landing` |
 | Gold rush! | In the fever of the [party meter](#the-party-meter), where no other one fits | `gold_rush` |
 
@@ -188,6 +201,9 @@ What is about points comes in the games that are played for them, X01, Count-Up 
 | Beep beep! Overtaking! | The lead, after three visits behind | `overtake` |
 | Turbo tortoise! | The lead, after 100 points behind | `comeback` |
 | Still burning bright! | Every hundredth dart of a match | `long_night` |
+| High noon! | X01 and Count-Up: the same score as another player, after a visit that counted | `duel` |
+| Wake me when it’s close! | Ahead of everybody by two of your visits, 40 points at least, where nothing else happens | `deck_chair` |
+| A medal for you too! | X01, Count-Up and Gotcha: the last place in a match of three players or more, once it is over | `last_place` |
 | Chin up! | The third weak visit in a row: something kind, and nothing that teases until it goes better. Darts at a double never make a visit weak. It also comes in place of a third one that teases | `cheer_up` |
 
 ### Darts that went wrong
@@ -207,6 +223,14 @@ What is about points comes in the games that are played for them, X01, Count-Up 
 | Tiptoed away! | Three darts at the double, and none in it | `double_trouble` |
 | By a whisker! | A dart less than three millimetres beside its double, on a board with cameras | `wire` |
 | Wrong room! | Leaves 169, 168, 166, 165, 163, 162 or 159, which nobody can finish in one visit | `bogey` |
+| I quit! | A dart that bounces off, on a board with cameras | `fallen_dart` |
+| Loyal customer! | The third, the sixth and the tenth 1 of a match that you didn’t throw at, and so on with every ten | `bonus_card` |
+| Do not disturb! | A round in which nobody has more than 26, or in another game nobody brings anything; not while somebody plays who is in *Only nice ones for* | `snoring_board` |
+| Still alive! | Somebody holds the second or third dart four times as long as usual, twelve seconds at least, or takes so long with the first one that the caller asks: three times as long as usual, half a minute at least. Only with *Party*, at most twice for each player in an evening, never before a dart that can win a leg, and not with the sayings on *Never* | `cobwebs` |
+| Applause (mandatory) | 6 to 26 points, where nothing else happens | `polite_applause` |
+| A run-up, and a miss! | Two darts beside the board, where nothing else happens | `run_up` |
+| Wall 1, you 0 | One dart beside the board, where nothing else happens; the wall has a point for each of the match | `wall_ball` |
+| Meant that. Definitely. | A dart far away from the number that it was thrown at, where nothing else happens | `on_purpose` |
 
 ### One game each
 
@@ -240,7 +264,7 @@ Every trick is a [board event](entities.md#board-events) as well, `trick`, so an
 
 ## How often, measured
 
-We didn't guess the numbers above: the [bot](games.md) of HomeDarts played 36 evenings of 501 with double out against itself at each of three levels, for two, three and four players, with 200 visits each.
+We didn't guess the numbers above: the [bot](games.md) of HomeDarts played 36 evenings of 501 with double out against itself at each of three levels, for two, three and four players, with 200 visits each. That was before the stickers that fill a gap: with *Party*, there are a few more of them now.
 
 | Average of the player | *Party* | *Normal* | of it, the first 50 visits | the later ones | *Rare* |
 | --- | --- | --- | --- | --- | --- |

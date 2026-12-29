@@ -19,5 +19,7 @@ export const layer = (what, { width, height = width, name = "", more = "" }) =>
 export const drawing = (what, view) => `<svg viewBox="${view.join(" ")}" stroke="#1d2433" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${what}</svg>`;
 // Where a part is, in units.
 export const laid = (left, top) => `left:calc(var(--u) * ${left.toFixed(2)});top:calc(var(--u) * ${top.toFixed(2)});`;
+// Something of the scene with its feet at x, y; `k` is how large it is.
+export const put = (what, [left, top, wide, high], k, x, y, name = "") => layer(drawing(what, [left, top, wide, high]), { width: wide * k, height: high * k, name, more: laid(x + left * k, y + top * k) });
 // Names and numbers of the game, which end up in a picture.
 export const safe = (value) => String(value).replace(/[&<>"]/g, (letter) => `&#${letter.charCodeAt(0)};`);

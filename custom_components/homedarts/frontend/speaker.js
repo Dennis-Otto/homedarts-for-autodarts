@@ -132,7 +132,7 @@ const patience = (items) => {
 
 // The plays of one board, one after the other. `play(items, sounds, until, counts)` asks Home Assistant
 // for one that begins in time and returns its answer, with `ruled` and `told`, when only the house rules
-// and when only a saying is left of the words, `later`, the items that come in a play of their own, and
+// and when only a saying is left of the words, `answers`, when only the answer to it is, `later`, the items that come in a play of their own, and
 // `missing`, the places of the sounds that it doesn't have; whatever it waits for, `counts` says afterwards
 // whether somebody still wants the play, or an item of it. `hush()` takes back what nobody has heard yet and
 // returns whether it is `silent` now, `stops()` says whether the speaker can, and `yields()` whether the next play can take the place of one.
@@ -260,7 +260,10 @@ export class SpeakerTurns {
     const keeps = playing.keeps && !items.some((item) => fills(item) && outdated(item, this.now));
     const beats = calls.some(({ heart }) => heart) || this.waiting.some(({ call }) => call.heart);
     const over = items.some((item) => saysRule(item) && (beats || passed(item, this.now)));
-    return Math.min(spoken, keeps ? spoken : told, over ? ruled : spoken);
+    // Nobody who is up waits for the answer to a saying: a call that is there before it begins takes its place.
+    const up = [...calls, ...this.waiting.map(({ call }) => call)].some((call) => !fills({ call }));
+    if (up) playing.answered ??= Date.now() > playing.answers;
+    return Math.min(spoken, keeps ? spoken : told, over ? ruled : spoken, playing.answered === false ? playing.answers : spoken);
   }
 
   // When the next play begins. It doesn't wait for a crowd to be quiet nor for a saying, where it can
@@ -271,8 +274,14 @@ export class SpeakerTurns {
     // The next one walks on once the crowd has had its time, or the band, unless somebody has thrown meanwhile.
     const ends = playing.over ? 0 : playing.items.some(({ call }) => call.song) ? SONG.lasts : playing.items.some(enters) ? CHEERS : 0;
     const rests = ends && ends - this.host.delay();
-    playing.free = this.host.yields() && playing.items.length ? told + Math.max(AFTER_CALL, rests) : playing.ends;
+    // The answer to a saying that comes there is taken back in the middle of the pause before it: nobody hears how it
+    // begins, and a speaker that is a bit later than it is reckoned still says the sentence before it to its end.
+    const cuts = told === playing.answers;
+    const stops = cuts && this.host.stops();
+    const pause = stops ? AFTER_CALL / 2 : cuts ? 0 : Math.max(AFTER_CALL, rests);
+    playing.free = this.host.yields() && playing.items.length ? told + pause : playing.ends;
     playing.timer = setTimeout(() => {
+      if (stops) return this.hush();
       this.playing = null;
       this.fading = playing;
       this.send();
@@ -321,7 +330,7 @@ export class SpeakerTurns {
     const sounds = this.sounds.splice(0);
     if (!items.length && !sounds.length) return;
     const never = Infinity;
-    const playing = { items, sounds, heard: never, words: never, ruled: never, told: never, spoken: never, ends: never, free: never, over: false, gone: false, keeps: undefined };
+    const playing = { items, sounds, heard: never, words: never, ruled: never, told: never, spoken: never, ends: never, free: never, answers: never, over: false, gone: false, keeps: undefined, answered: undefined };
     this.playing = playing;
     this.fading = null;
     const until = sounds.length ? Math.min(...sounds.map((shown) => shown.until)) : Date.now() + patience(items);
@@ -351,8 +360,8 @@ export class SpeakerTurns {
       return;
     }
     const begins = Date.now() + answer.delay;
-    const { ruled = never, told = never, voice_at: words = 0, spoken, length } = answer;
-    Object.assign(playing, { heard: begins, words: begins + words, ruled: begins + ruled, told: begins + told, spoken: begins + spoken, ends: begins + length });
+    const { ruled = never, told = never, answers = never, voice_at: words = 0, spoken, length } = answer;
+    Object.assign(playing, { heard: begins, words: begins + words, ruled: begins + ruled, told: begins + told, answers: begins + answers, spoken: begins + spoken, ends: begins + length });
     // What comes by itself lets the crowd be heard, and is no older for that, nor is what waits for a walk-on.
     for (const item of playing.items.some(isOpening) ? this.waiting : comes) item.at = playing.ends;
     if (comes.length && !others) this.wait(playing.ends);
@@ -454,7 +463,7 @@ const CAN = ["caller", "words", "sayings"];
 // groans, and a `victory` has all of it.
 export function sheetOf(cues) {
   const all = { voice: [], voice_at: 0, sounds: [], about: {}, starts: [] };
-  for (const { voice = [], voice_at = 0, ahead = 0, sounds = [], victory = false, beside, ...about } of cues) {
+  for (const { voice = [], voice_at = 0, ahead = 0, sounds = [], victory = false, beside, answers, ...about } of cues) {
     const { length } = all.voice;
     const sounding = sounds.length && (!all.sounds.length || victory);
     const waits = voice_at + (sounding || beside ? ahead : 0);
@@ -671,7 +680,8 @@ class PageSpeaker {
       const { delay, said = [], spoken } = answer;
       const before = starts.map((parts) => (parts ? (said[parts - 1] ?? spoken) : 0));
       cues.forEach(({ beside }, index) => beside?.(delay, before[index], said.slice(starts[index], starts[index + 1]), () => counts(items[index])));
-      return { ...answer, ...(rule >= 0 && { ruled: before[rule] }), ...(saying >= 0 && { told: before[saying] }) };
+      const { answers } = cues[saying] ?? {};
+      return { ...answer, ...(rule >= 0 && { ruled: before[rule] }), ...(saying >= 0 && { told: before[saying] }), ...(answers && { answers: said[starts[saying] + answers - 1] }) };
     };
     try {
       return await send();

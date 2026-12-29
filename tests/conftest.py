@@ -250,7 +250,13 @@ def snapshot(snapshot: SnapshotAssertion) -> SnapshotAssertion:
 def no_tricks():
     """No small surprise comes by chance into what a test expects; the tests of the
     tricks throw the dice themselves, see test_tricks.py."""
-    with patch("custom_components.homedarts.tricks.Tricks.of", lambda self, seen: None):
+    module = "custom_components.homedarts"
+    with (
+        patch(f"{module}.tricks.Tricks.of", lambda self, seen: None),
+        patch(f"{module}.tricks.Tricks.filler", lambda self, seen: None),
+        patch(f"{module}.facts.Teller._last_place", lambda self, facts, ended: []),
+        patch(f"{module}.facts.Teller._cobwebs", lambda self, now: False),
+    ):
         yield
 
 
