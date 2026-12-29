@@ -67,6 +67,8 @@ const inPage = {
       hidden: pad.scrollHeight - pad.clientHeight,
       // What the last row leaves free on its right.
       free: Math.round(keys[0].parentElement.getBoundingClientRect().right - last.right),
+      // The beds of the dartboard, where one taps on it.
+      beds: card.shadowRoot.querySelector(".pad-board .face")?.getBoundingClientRect().width ?? 0,
     };
   },
 };
@@ -94,11 +96,12 @@ test("every word stays on its key while a dart is corrected", { skip: noBrowser,
     await browser.size({ width, height });
     for (const language of ["de", "en", "es", "fr", "nl"]) {
       for (const view of ["keys", "board"]) {
-        const { keys, beside, over, wide, hidden, free } = await browser.run(inPage.correct, { recorded: GAMES[501], language, view });
+        const { keys, beside, over, wide, hidden, free, beds } = await browser.run(inPage.correct, { recorded: GAMES[501], language, view });
         const where = `${width}x${height} ${language} ${view}`;
         assert.deepEqual([over, beside], [[], true], where);
         assert.ok(wide <= 0 && hidden <= 0 && free <= 1, `${where}: ${wide} px too wide, ${hidden} px out of sight, ${free} px free`);
         assert.equal(keys, view === "keys" ? 5 : 2);
+        assert.ok(view === "keys" ? beds === 0 : beds > 100, `${where}: the dartboard is ${beds} px wide`);
       }
     }
   }
