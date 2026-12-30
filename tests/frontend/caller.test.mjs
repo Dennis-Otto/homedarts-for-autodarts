@@ -409,6 +409,7 @@ test("a dart in a single is called by its name in every language, and a number o
     es: "Simple 8",
     fr: "Simple 8",
     nl: "Single 8",
+    pl: "Pojedyncze 8",
   });
   for (const language of Object.keys(TEXT)) {
     assert.equal(words(language, dart("S8", "score")), "8");

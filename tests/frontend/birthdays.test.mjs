@@ -628,6 +628,7 @@ test("each language says which day stays, with the days in its words", async () 
     en: "Tom has a birthday already, March 5: it stays, and the one of Lisa, July 4, is forgotten.",
     es: "Tom ya tiene un cumpleaños, el 5 de marzo: se queda ese, y el de Lisa, el 4 de julio, se olvida.",
     fr: "Tom a déjà un anniversaire, le 5 mars\u00a0: c'est lui qui reste, et celui de Lisa, le 4 juillet, est oublié.",
+    pl: "Tom ma już datę urodzin 5 marca. Ta data zostanie, a profil Lisa utraci datę 4 lipca.",
     nl: "Tom heeft al een verjaardag, 5 maart: die blijft, en die van Lisa, 4 juli, wordt vergeten.",
   };
   assert.deepEqual(Object.keys(says).sort(), Object.keys(TEXT).sort());
