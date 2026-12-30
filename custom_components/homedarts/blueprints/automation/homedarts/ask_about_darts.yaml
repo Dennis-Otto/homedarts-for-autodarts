@@ -2,7 +2,7 @@ blueprint:
   name: "HomeDarts: ask Assist about your darts"
   description: >-
     Answers questions about your darts when you ask Assist, in English,
-    German, Spanish, French or Dutch: your 3-dart average today or this week,
+    German, Spanish, French, Dutch or Polish: your 3-dart average today or this week,
     for example "What is my average today?", "Wie ist mein Schnitt diese
     Woche?", "¿Cuál es mi media de hoy?", "Quelle est ma moyenne cette
     semaine ?" or "Wat is mijn gemiddelde vandaag?", the 180s of the week, the
@@ -56,6 +56,7 @@ blueprint:
         - "wat is (mijn|ons) (gemiddelde|3-dart-gemiddelde) [vandaag]"
         - "wat is vandaag (mijn|ons) (gemiddelde|3-dart-gemiddelde)"
         - "hoe (gooi ik|gooien we) vandaag"
+        - "jaka jest moja średnia dzisiaj"
       selector:
         text:
           multiple: true
@@ -75,6 +76,7 @@ blueprint:
         - "wat is (mijn|ons) (gemiddelde|3-dart-gemiddelde) [van] deze week"
         - "wat is deze week (mijn|ons) (gemiddelde|3-dart-gemiddelde)"
         - "hoe (gooi ik|gooien we) deze week"
+        - "jaka jest moja średnia w tym tygodniu"
       selector:
         text:
           multiple: true
@@ -87,6 +89,7 @@ blueprint:
         - "(cuántos|cuantos) 180 [llevo|llevamos|he hecho|hemos hecho|he lanzado|hemos lanzado] esta semana"
         - "combien de 180 [(ai-je|j'ai|avons-nous|on a) (fait|faits|lancé|lancés|réussi|réussis)] cette semaine"
         - "hoeveel (180's|180|honderdtachtigs) [heb ik|hebben we] deze week [gegooid]"
+        - "ile maksów w tym tygodniu"
       selector:
         text:
           multiple: true
@@ -99,6 +102,7 @@ blueprint:
         - "(cuántos|cuantos) dardos [llevo|llevamos|he lanzado|hemos lanzado|he tirado|hemos tirado] hoy"
         - "combien de fléchettes [(ai-je|j'ai|avons-nous|on a) (lancé|lancées)] aujourd'hui"
         - "hoeveel darts [heb ik|hebben we] vandaag [gegooid]"
+        - "ile lotek dzisiaj"
       selector:
         text:
           multiple: true
@@ -114,6 +118,7 @@ blueprint:
         - "(cuál|cual) es (mi|nuestro|el) (mejor checkout|checkout más alto|checkout mas alto)"
         - "quel est (mon|notre|le) (meilleur|plus haut|plus gros) (finish|checkout)"
         - "wat is (mijn|onze|de) (hoogste|beste) (uitgooi|finish|checkout)"
+        - "jakie jest moje najlepsze zamknięcie"
       selector:
         text:
           multiple: true
@@ -131,6 +136,7 @@ blueprint:
         - "combien de jours (d'affilée|de suite|consécutifs)"
         - "hoe lang is (mijn|onze) (reeks|trainingsreeks)"
         - "hoeveel dagen (op rij|achter elkaar) [(heb ik|hebben we) getraind]"
+        - "ile dni trwa moja seria"
       selector:
         text:
           multiple: true
@@ -148,6 +154,7 @@ blueprint:
         - "qui est (en tête|premier|première) du classement"
         - "wie leidt de ranglijst"
         - "wie staat (bovenaan|eerste|op één) [op|in] de ranglijst"
+        - "kto prowadzi w rankingu"
       selector:
         text:
           multiple: true
@@ -165,6 +172,8 @@ blueprint:
         - "où (dois-je|devrais-je) viser"
         - "où est-ce que je dois viser"
         - "waar (moet|zou) {player} [op] (mikken|richten)"
+        - "gdzie mam celować"
+        - "gdzie ma celować {player}"
       selector:
         text:
           multiple: true
@@ -182,6 +191,8 @@ blueprint:
         - "qu'est-ce que je dois (travailler|pratiquer) [maintenant]"
         - "que (doit|devrait) (travailler|pratiquer) {player}"
         - "wat (moet|kan) {player} (oefenen|trainen)"
+        - "co mam ćwiczyć"
+        - "co ma ćwiczyć {player}"
       selector:
         text:
           multiple: true
@@ -202,6 +213,8 @@ blueprint:
         - "est-ce que {player} progresse aux fléchettes"
         - "word ik beter [(in|met) darten]"
         - "wordt {player} beter (in|met) darten"
+        - "czy robię postępy"
+        - "czy {player} robi postępy"
       selector:
         text:
           multiple: true
@@ -432,6 +445,42 @@ variables:
       early: "Oefen nog een paar avonden, dan kan ik het zeggen."
       beds: {"single": "Enkel {number}", "double": "Dubbel {number}", "triple": "Triple {number}", "bull": "Bull"}
       skills: {"scoring": "scoren", "numbers": "een nummer raken", "doubles": "dubbels", "checkouts": "checkouts"}
+    pl:
+      decimal: ","
+      average_today: "Dziś średnia z trzech lotek wynosi {average}. Liczba lotek: {darts}."
+      average_session: "Średnia z trzech lotek w tej sesji: {average}. Liczba lotek: {darts}."
+      no_darts_today: "Dziś jeszcze nie było rzutów."
+      average_week: "Średnia z trzech lotek w tym tygodniu: {average}."
+      average_week_up: "Średnia z trzech lotek w tym tygodniu: {average}. To o {change} więcej niż tydzień temu."
+      average_week_down: "Średnia z trzech lotek w tym tygodniu: {average}. To o {change} mniej niż tydzień temu."
+      no_darts_week: "W tym tygodniu jeszcze nie było rzutów."
+      scores_180: "Liczba maksów w tym tygodniu: {count}."
+      no_180: "W tym tygodniu jeszcze nie było maksa."
+      darts_today: "Liczba lotek dzisiaj: {darts}."
+      darts_today_one: "Dziś jedna lotka."
+      goal_left: "Dzienny cel to {goal}. Brakuje jeszcze {left}."
+      goal_reached: "Osiągnięto dzienny cel!"
+      checkout: "Twoje najlepsze zamknięcie to {checkout}."
+      no_checkout: "Jeszcze nie było zamknięcia."
+      streak: "Dni z rzędu: {days}. Twój rekord: {best}."
+      streak_one: "Pierwszy dzień serii. Twój rekord: {best}."
+      no_streak: "Seria przerwana. Twój rekord: {best}."
+      never_streak: "Nie ma jeszcze serii."
+      leader: "Ranking otwiera {name}. Średnia z trzech lotek: {average}."
+      leader_plain: "Ranking otwiera {name}."
+      no_leader: "Ranking jest jeszcze pusty."
+      aim: "{name}, celuj tutaj: {bed}. Średnia na lotkę: {points}."
+      no_aim: "Brakuje danych. {name}, zagraj z automatycznym wykrywaniem rzutów."
+      unknown_player: "Nie znam gracza o imieniu {name}."
+      no_players: "Nikt jeszcze nie rzucał."
+      practise: "Ćwicz dalej: {skill}."
+      no_practise: "Zagraj w dowolną grę treningową, a wtedy podpowiem."
+      better: "Robisz postępy: {skills}."
+      worse: "Słabiej niż poprzednio: {skills}."
+      same: "Wyniki są podobne do poprzednich."
+      early: "Potrzebuję wyników z kilku kolejnych treningów."
+      beds: {"single": "Pojedyncze pole {number}", "double": "Podwójne pole {number}", "triple": "Potrójne pole {number}", "bull": "Bull"}
+      skills: {"scoring": "zdobywanie punktów", "numbers": "trafianie w określone liczby", "doubles": "podwójne pola", "checkouts": "zamykanie lega"}
   # The language of the question, such as de for de-CH; English for any other.
   language: >-
     {% set spoken = (trigger.user_input.language if trigger.user_input is defined else '')
