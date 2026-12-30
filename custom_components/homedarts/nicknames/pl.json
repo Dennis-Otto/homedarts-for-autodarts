@@ -1,0 +1,457 @@
+{
+  "letters": {
+    "A": {
+      "nice": [
+        "As tarczy",
+        "As w rękawie",
+        "Atomowy rzut"
+      ],
+      "cheeky": [
+        "Awaria celownika",
+        "Artysta pudła"
+      ],
+      "unfiltered": [
+        "Alarm na linii"
+      ]
+    },
+    "B": {
+      "nice": [
+        "Burza",
+        "Błyskawica",
+        "Bohater kolejki"
+      ],
+      "cheeky": [
+        "Bumerang",
+        "Błąd pomiaru"
+      ],
+      "unfiltered": [
+        "Burza z piorunami"
+      ]
+    },
+    "C": {
+      "nice": [
+        "Celownik",
+        "Cichy as",
+        "Celny strzał"
+      ],
+      "cheeky": [
+        "Cud nad tarczą",
+        "Cień szansy"
+      ],
+      "unfiltered": [
+        "Cyrk na kółkach"
+      ]
+    },
+    "D": {
+      "nice": [
+        "Dynamit",
+        "Dobra passa",
+        "Dziesiątka"
+      ],
+      "cheeky": [
+        "Dryf lotki",
+        "Dubel na raty"
+      ],
+      "unfiltered": [
+        "Dramat w trzech aktach"
+      ]
+    },
+    "E": {
+      "nice": [
+        "Ekspres",
+        "Energia",
+        "Ekspert od finiszu"
+      ],
+      "cheeky": [
+        "Echo pudła",
+        "Eksperyment"
+      ]
+    },
+    "F": {
+      "nice": [
+        "Fajerwerki",
+        "Finałowy błysk",
+        "Fala zwycięstw"
+      ],
+      "cheeky": [
+        "Fart",
+        "Falstart",
+        "Festiwal pudeł"
+      ],
+      "unfiltered": [
+        "Fart nad farty"
+      ]
+    },
+    "G": {
+      "nice": [
+        "Gwiazda",
+        "Grom",
+        "Granat"
+      ],
+      "cheeky": [
+        "Gra w ciemno",
+        "Gonitwa za zerem"
+      ]
+    },
+    "H": {
+      "nice": [
+        "Huk",
+        "Huragan",
+        "Hat-trick"
+      ],
+      "cheeky": [
+        "Hamulec",
+        "Hazardzista"
+      ]
+    },
+    "I": {
+      "nice": [
+        "Iskra",
+        "Impuls",
+        "Inspiracja"
+      ],
+      "cheeky": [
+        "Iluzja trafienia",
+        "Inspektor ścian"
+      ]
+    },
+    "J": {
+      "nice": [
+        "Jaguar",
+        "Jasna gwiazda"
+      ],
+      "cheeky": [
+        "Jeden na milion",
+        "Jeszcze jedna próba"
+      ],
+      "unfiltered": [
+        "Jazda bez trzymanki"
+      ]
+    },
+    "K": {
+      "nice": [
+        "Kometa",
+        "Król tarczy",
+        "Kozak"
+      ],
+      "cheeky": [
+        "Kolekcjoner drutów",
+        "Kurs na ścianę"
+      ]
+    },
+    "L": {
+      "nice": [
+        "Legenda",
+        "Laser",
+        "Lot błyskawicy"
+      ],
+      "cheeky": [
+        "Lot w nieznane",
+        "Loteria"
+      ]
+    },
+    "M": {
+      "nice": [
+        "Meteor",
+        "Magnes",
+        "Mistrz końcówek"
+      ],
+      "cheeky": [
+        "Minimalne pudło",
+        "Milimetr obok"
+      ],
+      "unfiltered": [
+        "Maksymalny chaos"
+      ]
+    },
+    "N": {
+      "nice": [
+        "Nokaut",
+        "Nocna gwiazda",
+        "Napęd rakietowy"
+      ],
+      "cheeky": [
+        "Niespodzianka",
+        "Na styk"
+      ]
+    },
+    "O": {
+      "nice": [
+        "Orzeł",
+        "Ogień",
+        "Orbita"
+      ],
+      "cheeky": [
+        "Odbitka",
+        "O włos"
+      ]
+    },
+    "P": {
+      "nice": [
+        "Piorun",
+        "Perfekcja",
+        "Pewniak"
+      ],
+      "cheeky": [
+        "Pechowy dubel",
+        "Prawie w punkt"
+      ],
+      "unfiltered": [
+        "Piekielny fart"
+      ]
+    },
+    "Q": {
+      "nice": [
+        "Quattro",
+        "Quasar"
+      ],
+      "cheeky": [
+        "Quiz na tarczy",
+        "Quo vadis, lotko?"
+      ]
+    },
+    "R": {
+      "nice": [
+        "Rakieta",
+        "Rekordzista",
+        "Rzut marzeń"
+      ],
+      "cheeky": [
+        "Rykoszet",
+        "Rzut rozpaczy"
+      ]
+    },
+    "S": {
+      "nice": [
+        "Strzała",
+        "Snajper",
+        "Sensacja wieczoru"
+      ],
+      "cheeky": [
+        "Szczęśliwy przypadek",
+        "Spec od ścian"
+      ],
+      "unfiltered": [
+        "Sajgon na tarczy"
+      ]
+    },
+    "T": {
+      "nice": [
+        "Torpeda",
+        "Turbo",
+        "Tytan"
+      ],
+      "cheeky": [
+        "Taniec na drucie",
+        "Traf losowy"
+      ]
+    },
+    "U": {
+      "nice": [
+        "Uderzenie",
+        "Uskrzydlony as"
+      ],
+      "cheeky": [
+        "Ukryty talent",
+        "Uciekinier z tarczy"
+      ]
+    },
+    "V": {
+      "nice": [
+        "Vega",
+        "Vivat mistrz",
+        "VIP"
+      ],
+      "cheeky": [
+        "Veto tarczy",
+        "VAR na ratunek"
+      ]
+    },
+    "W": {
+      "nice": [
+        "Wicher",
+        "Wirtuoz",
+        "Wodospad"
+      ],
+      "cheeky": [
+        "Wielka niewiadoma",
+        "Wycieczka poza tarczę"
+      ]
+    },
+    "X": {
+      "nice": [
+        "X-Faktor"
+      ],
+      "cheeky": [
+        "X na ścianie"
+      ]
+    },
+    "Y": {
+      "nice": [
+        "Yeti",
+        "Yin i yang"
+      ],
+      "cheeky": [
+        "Yo-yo"
+      ]
+    },
+    "Z": {
+      "nice": [
+        "Zenit",
+        "Złota lotka"
+      ],
+      "cheeky": [
+        "Zygzak"
+      ]
+    }
+  },
+  "habits": {
+    "breakfast": {
+      "nice": [
+        "Złota patelnia",
+        "Jajecznica na trzy"
+      ],
+      "cheeky": [
+        "Bufet całodobowy",
+        "Znów dwadzieścia sześć"
+      ],
+      "unfiltered": [
+        "Cholerne śniadanko"
+      ]
+    },
+    "double": {
+      "nice": [
+        "As pola D{double}",
+        "Spec od pola D{double}"
+      ],
+      "cheeky": [
+        "D{double} albo fura"
+      ]
+    },
+    "misses": {
+      "nice": [
+        "Długi finisz"
+      ],
+      "cheeky": [
+        "Poczta okrężna",
+        "Rzecznik ściany"
+      ],
+      "unfiltered": [
+        "Cholerne podwójne"
+      ]
+    },
+    "maximum": {
+      "nice": [
+        "Potrójna korona",
+        "Ekspres do maksa"
+      ],
+      "cheeky": [
+        "Maks na zamówienie"
+      ]
+    },
+    "finish": {
+      "nice": [
+        "Złota końcówka",
+        "Kropka nad i"
+      ],
+      "cheeky": [
+        "Zamykam i wychodzę"
+      ]
+    },
+    "late": {
+      "nice": [
+        "Rzutem na taśmę",
+        "Finisz na gong"
+      ],
+      "cheeky": [
+        "Jeszcze tylko chwilka"
+      ]
+    },
+    "wins": {
+      "nice": [
+        "Magnes na puchary",
+        "Złota passa"
+      ],
+      "cheeky": [
+        "Rezerwacja podium"
+      ],
+      "unfiltered": [
+        "Cholerny talent"
+      ]
+    },
+    "cricket": {
+      "nice": [
+        "Nocny mistrz Cricket",
+        "Świerszcz za kominem"
+      ]
+    },
+    "new": {
+      "nice": [
+        "Czysta karta",
+        "Czarny koń"
+      ],
+      "cheeky": [
+        "Królik doświadczalny",
+        "Okres próbny"
+      ]
+    },
+    "regular": {
+      "nice": [
+        "Specjalność zakładu",
+        "Stała miejscówka"
+      ],
+      "cheeky": [
+        "Część umeblowania",
+        "Lokator"
+      ]
+    }
+  },
+  "nonsense": {
+    "nice": [
+      "Kula armatnia w budyniu",
+      "Cała naprzód"
+    ],
+    "cheeky": [
+      "Zgubiona skarpetka",
+      "Zimna pizza",
+      "Rozładowana bateria",
+      "Trzy lotki bez pomysłu",
+      "Głównie fart",
+      "Nie ta tarcza",
+      "Ostatnia deska ratunku"
+    ],
+    "unfiltered": [
+      "Trzy lotki i gówno wiem",
+      "Byle jak i z dumą",
+      "Burdel na kółkach"
+    ]
+  },
+  "what": [
+    "{how} Czajnik",
+    "{how} Szop",
+    "{how} Ziemniak w sałatce",
+    "{how} Leżak",
+    "{how} Abażur",
+    "{how} Korniszon",
+    "{how} Pojemnik na ciastka",
+    "{how} Parasol",
+    "{how} Gumowy Kaczor",
+    "{how} Wózek",
+    "{how} Toster"
+  ],
+  "how": [
+    "Śpiewający",
+    "Latający",
+    "Niewidzialny",
+    "Niepokonany",
+    "Lekko zdenerwowany",
+    "Złoty",
+    "Ściśle tajny",
+    "Wybuchowy",
+    "Światowej sławy",
+    "Tańczący",
+    "Wyspany",
+    "Turbodoładowany",
+    "Bardzo uprzejmy"
+  ]
+}
