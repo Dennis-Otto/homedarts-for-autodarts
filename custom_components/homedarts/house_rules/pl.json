@@ -1,0 +1,229 @@
+[
+  {
+    "id": "twenty_six_1",
+    "event": "twenty_six",
+    "say": "Śniadanko! Rachunek za następną kolejkę bierze {name}.",
+    "kids": "Śniadanko! {name}, poprosimy sok dla wszystkich!"
+  },
+  {
+    "id": "twenty_six_2",
+    "event": "twenty_six",
+    "say": "Dwadzieścia sześć! {name}, zapiej jak kogut!"
+  },
+  {
+    "id": "twenty_six_3",
+    "event": "twenty_six",
+    "say": "Śniadanie! {name}, powiedz głośno „dzień dobry”!"
+  },
+  {
+    "id": "three_misses_1",
+    "event": "three_misses",
+    "say": "Trzy pudła! {name}, przeproś ścianę na głos."
+  },
+  {
+    "id": "three_misses_2",
+    "event": "three_misses",
+    "say": "Tarcza tęskni. {name}, pogłaszcz ją na zgodę."
+  },
+  {
+    "id": "three_misses_3",
+    "event": "three_misses",
+    "say": "{name}, wyjaśnij nam, gdzie wisi tarcza."
+  },
+  {
+    "id": "bust_1",
+    "event": "bust",
+    "say": "Fura! {name}, ratuj kolejkę. Opowiedz kawał!"
+  },
+  {
+    "id": "bust_2",
+    "event": "bust",
+    "say": "Fura! {name}, odlicz na głos od dziesięciu do zera!"
+  },
+  {
+    "id": "bust_3",
+    "event": "bust",
+    "say": "Fura! {name}, komisja wymówek udziela ci głosu."
+  },
+  {
+    "id": "one_eighty_1",
+    "event": "one_eighty",
+    "say": "Sto osiemdziesiąt! {name} wybiera następną piosenkę!"
+  },
+  {
+    "id": "one_eighty_2",
+    "event": "one_eighty",
+    "say": "Maks! Prosimy wstać. Te brawa są dla ciebie, {name}!"
+  },
+  {
+    "id": "one_eighty_3",
+    "event": "one_eighty",
+    "say": "Maks! {name}, runda honorowa dookoła pokoju!"
+  },
+  {
+    "id": "leg_won_1",
+    "event": "leg_won",
+    "say": "Partia wygrana! {name}, publiczność czeka na ukłon."
+  },
+  {
+    "id": "leg_won_2",
+    "event": "leg_won",
+    "say": "Partię wygrywa {name}! Piątki dla wszystkich, po kolei!"
+  },
+  {
+    "id": "leg_won_3",
+    "event": "leg_won",
+    "say": "Partia dla ciebie, {name}! Zwycięska poza na trzy. Raz, dwa, trzy!"
+  },
+  {
+    "id": "leg_lost_1",
+    "event": "leg_lost",
+    "say": "{name}, ostatnie zadanie w tej partii. Wyjmij lotki i pięknie się ukłoń."
+  },
+  {
+    "id": "leg_lost_2",
+    "event": "leg_lost",
+    "say": "{name}, poprosimy o komplement dla drugiej strony. Szczery!"
+  },
+  {
+    "id": "leg_lost_3",
+    "event": "leg_lost",
+    "say": "{name}, masz pięć sekund na dąsy. Czas start!"
+  },
+  {
+    "id": "match_won_1",
+    "event": "match_won",
+    "say": "Mecz rozstrzygnięty! {name} wybiera kolejną grę. Odwołań nie przyjmujemy."
+  },
+  {
+    "id": "match_won_2",
+    "event": "match_won",
+    "say": "Za muzykę w kolejnym meczu odpowiada {name}. Zamówienia już można składać!"
+  },
+  {
+    "id": "match_won_3",
+    "event": "match_won",
+    "say": "{name}, mikrofon jest twój. Na przemowę masz całe trzy zdania!"
+  },
+  {
+    "id": "match_lost_1",
+    "event": "match_lost",
+    "say": "Mecz zamknięty, rachunek otwarty. {name} stawia kolejkę!",
+    "kids": "Mecz zamknięty, pora otworzyć ciastka! {name}, częstujesz!"
+  },
+  {
+    "id": "match_lost_2",
+    "event": "match_lost",
+    "say": "{name}, miska po przekąskach zgłasza zapotrzebowanie na dokładkę."
+  },
+  {
+    "id": "match_lost_3",
+    "event": "match_lost",
+    "say": "{name}, najpierw uścisk dłoni, potem magiczne słowo. Rewanż?"
+  },
+  {
+    "id": "exactly_1",
+    "event": "exactly",
+    "say": "W punkt! {name}, uściśnij wszystkim dłonie!"
+  },
+  {
+    "id": "exactly_2",
+    "event": "exactly",
+    "say": "Trafiona liczba! {name}, te brawa są dla ciebie!"
+  },
+  {
+    "id": "exactly_3",
+    "event": "exactly",
+    "say": "Szczęśliwa liczba! {name}, pomyśl życzenie!"
+  },
+  {
+    "id": "at_least_1",
+    "event": "at_least",
+    "say": "Co za wynik! {name}, cała sala bije ci brawo!"
+  },
+  {
+    "id": "at_least_2",
+    "event": "at_least",
+    "say": "{name}, przez chwilę wolno ci się chwalić. Nawet bardzo."
+  },
+  {
+    "id": "at_least_3",
+    "event": "at_least",
+    "say": "Brawo, {name}! Teraz po piątce dla każdego!"
+  },
+  {
+    "id": "high_checkout_1",
+    "event": "high_checkout",
+    "say": "Ale zamknięcie! {name} dostaje lożę honorową. Tę na kanapie."
+  },
+  {
+    "id": "high_checkout_2",
+    "event": "high_checkout",
+    "say": "{name}, tę historię możesz opowiadać przez dziesięć lat. Od dziś!"
+  },
+  {
+    "id": "high_checkout_3",
+    "event": "high_checkout",
+    "say": "Takie zamknięcie trzeba uwiecznić! {name}, zbierz ekipę do zdjęcia!"
+  },
+  {
+    "id": "double_one_1",
+    "event": "double_one",
+    "say": "Podwójna jedynka! Dla kogo owacja na stojąco? {name}!"
+  },
+  {
+    "id": "double_one_2",
+    "event": "double_one",
+    "say": "Podwójna jedynka! Tytuł mistrza spokoju trafia w dobre ręce. Brawo, {name}!"
+  },
+  {
+    "id": "double_one_3",
+    "event": "double_one",
+    "say": "Podwójna jedynka! {name}, poprosimy o przepis. Krok po kroku."
+  },
+  {
+    "id": "whitewash_1",
+    "event": "whitewash",
+    "say": "Ani jednej wygranej partii! {name} sprząta po grze. Reszta dopinguje."
+  },
+  {
+    "id": "whitewash_2",
+    "event": "whitewash",
+    "say": "Tym razem do zera. {name}, w następnym meczu zaczynasz!"
+  },
+  {
+    "id": "whitewash_3",
+    "event": "whitewash",
+    "say": "Bez wygranej partii, za to z ciastkiem! {name} wybiera pierwsze."
+  },
+  {
+    "id": "new_best_1",
+    "event": "new_best",
+    "say": "Rekord! {name}, nucimy dla ciebie fanfary!"
+  },
+  {
+    "id": "new_best_2",
+    "event": "new_best",
+    "say": "Rekord! {name}, krzyknij „hurra” dwa razy!"
+  },
+  {
+    "id": "new_best_3",
+    "event": "new_best",
+    "say": "Rekord! {name}, ogłoś wynik na cały dom!"
+  },
+  {
+    "id": "bullseye_1",
+    "event": "bullseye",
+    "say": "Sam środek! {name}, scena jest twoja. Celebruj!"
+  },
+  {
+    "id": "bullseye_2",
+    "event": "bullseye",
+    "say": "W samo czerwone! Skandujemy razem. {name}!"
+  },
+  {
+    "id": "bullseye_3",
+    "event": "bullseye",
+    "say": "Bullseye! {name}, w nagrodę dostajesz ciastko!"
+  }
+]
