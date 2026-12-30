@@ -43,6 +43,8 @@ HomeDarts offers six voices that somebody has recorded already. Each says all ca
 | SIWIS | French | 27 MB |
 | Pim | Dutch | 38 MB |
 
+For Polish, use a Polish voice on your device or record your own pack. There is no shared Polish pack yet.
+
 1. In the settings of the caller, under **Voice**, tap **Voices from others**. Only administrators can do that.
 2. Beside the voice that you want, tap **Look at it**, and then **Listen**.
 3. Tap **Load this voice**, and save.
