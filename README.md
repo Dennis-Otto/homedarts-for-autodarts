@@ -229,7 +229,7 @@ Coming from Autodarts Local, another integration for Autodarts or darts-caller? 
 
 - Found automatically with Board Manager 2; Board Manager 1 works too
 - Nothing leaves your network unless you use the board search or the online bridge; board secrets are never stored
-- Seven dashboard cards and an automatic dashboard, in English, German, Dutch, French and Spanish ([languages](https://dennis-otto.github.io/homedarts-for-autodarts/#languages))
+- Seven dashboard cards and an automatic dashboard, in English, German, Dutch, French, Spanish and Polish ([languages](https://dennis-otto.github.io/homedarts-for-autodarts/#languages))
 - Light on a Raspberry Pi: a message of the board updates only the entities that show what changed ([data updates](https://dennis-otto.github.io/homedarts-for-autodarts/how-it-works.html#data-updates))
 - Every rule of the Home Assistant quality scale up to Platinum, 100 % test coverage
 
