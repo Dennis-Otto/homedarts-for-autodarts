@@ -1,0 +1,2821 @@
+{
+  "title": "HomeDarts dla Autodarts",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Konfiguracja HomeDarts",
+        "description": "Wyszukaj w sieci tarcze Autodarts, wprowadź adres tarczy lub skonfiguruj tarczę bez Autodarts.",
+        "menu_options": {
+          "takeover": "Przejmij tarcze z integracji Autodarts",
+          "discover": "Wyszukaj tarcze w tej sieci",
+          "local": "Wprowadź adres tarczy",
+          "manual": "Tarcza bez Autodarts: ręczne wprowadzanie każdego rzutu",
+          "bluetooth_board": "Tarcza przez Bluetooth (funkcja eksperymentalna)"
+        },
+        "menu_option_descriptions": {
+          "takeover": "Zachowają historię, statystyki i pulpity.",
+          "discover": "Sprawdza w usłudze wykrywania Autodarts, jakie tarcze są u Ciebie dostępne.",
+          "local": "Adres IP komputera z aplikacją Board Manager.",
+          "manual": "Każdy rzut wpisujesz ręcznie.",
+          "bluetooth_board": "Eksperymentalnie – tarcza sama zgłasza rzuty bez Autodarts."
+        }
+      },
+      "reconfigure": {
+        "title": "Zmień konfigurację HomeDarts",
+        "description": "Wyszukaj tarczę ponownie lub zmień jej lokalny adres. Istniejąca tarcza i jej encje zostaną zachowane.",
+        "menu_options": {
+          "discover": "Wyszukaj tarcze w tej sieci",
+          "local": "Wprowadź adres tarczy"
+        }
+      },
+      "reconfigure_manual": {
+        "title": "Połącz tarczę Autodarts",
+        "description": "Masz tarczę z Autodarts? Podłącz ją: zachowasz dotychczasowe gry, statystyki, encje i pulpity, a zyskasz wykrywanie rzutów, kamery oraz elementy sterujące tarczą.",
+        "menu_options": {
+          "discover": "Wyszukaj tarcze w tej sieci",
+          "local": "Wprowadź adres tarczy"
+        }
+      },
+      "local": {
+        "title": "Połącz z tarczą lokalną",
+        "description": "Wprowadź adres IP lub nazwę hosta komputera, na którym działa Board Manager. Tarcza musi być już skonfigurowana w Board Manager.",
+        "data": {
+          "host": "Adres IP lub nazwa hosta tarczy",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Adres IP lub nazwa hosta komputera z Autodarts Board Manager, na przykład 192.168.1.50. Możesz również wkleić adres Board Managera z przeglądarki.",
+          "port": "Port API Board Managera, zwykle 3180."
+        }
+      },
+      "manual": {
+        "title": "Tarcza bez Autodarts",
+        "description": "Dla tarczy bez automatycznego zliczania punktów: każdy rzut wprowadzasz ręcznie za pomocą klawiatury na kartach. Gry, treningi i statystyki działają tak samo jak w Autodarts.",
+        "data": {
+          "name": "Nazwa"
+        },
+        "data_description": {
+          "name": "Nazwa tarczy, jej urządzenia i powiązanych encji, na przykład „Tarcza” lub „Garaż”."
+        }
+      },
+      "bluetooth_board": {
+        "title": "Tarcza przez Bluetooth",
+        "description": "Wybierz tarczę wykrywaną przez Bluetooth w Home Assistant: Granboard, Unicorn Smartboard, DARTSLIVE Home, tarczę Smartness lub urządzenie obsługiwane przez aplikację SDBplay. Rzuty z takiej tarczy są obsługiwane tak samo jak z tarczy bez Autodarts.",
+        "data": {
+          "address": "Tarcza"
+        },
+        "data_description": {
+          "address": "Włącz tarczę. Home Assistant wykryje ją za pomocą znajdującego się w zasięgu adaptera Bluetooth lub proxy Bluetooth ESPHome."
+        }
+      },
+      "bluetooth_board_confirm": {
+        "title": "Tarcza przez Bluetooth (funkcja eksperymentalna)",
+        "description": "Home Assistant odbiera rzuty z urządzenia {model} o adresie {address} i obsługuje na ich podstawie gry, treningi oraz statystyki, tak jak w przypadku tarczy bez Autodarts. Przycisk tarczy przełącza gracza, a klawiatura na kartach nadal umożliwia poprawianie rzutów. Obsługa tarcz Bluetooth jest eksperymentalna. Unicorn Smartboard został przetestowany na fizycznej tarczy — zgłoś błędy nieprawidłowego zliczania pól.",
+        "data": {
+          "name": "Nazwa",
+          "button_number": "Numer obok przycisku"
+        },
+        "data_description": {
+          "name": "Nazwa tarczy, jej urządzenia i powiązanych encji, na przykład „Granboard” lub „Garaż”.",
+          "button_number": "Numer pola na pierścieniu obok przycisku tarczy. Po obróceniu pierścienia zmień tę wartość w opcjach tarczy, aby każdy rzut był przypisywany do odpowiedniego pola."
+        }
+      },
+      "discover": {
+        "title": "Wybierz swoją tarczę",
+        "description": "Autodarts wyświetlił tarcze znalezione w Twojej sieci. Wyszukiwanie korzysta z tej samej usługi co aplikacja Board Manager i odczytuje Twój publiczny adres IP. Następnie tarcza jest łączona lokalnie, bez logowania do Autodarts.",
+        "data": {
+          "board_id": "Tarcza"
+        },
+        "data_description": {
+          "board_id": "Skonfigurowane już tarcze nie są wyświetlane na liście."
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "Znaleziono tarczę Autodarts",
+        "description": "Dodać tarczę Autodarts pod adresem {host}? Board Manager {version}, liczba kamer: {cameras}. Połączenie działa lokalnie, bez logowania do Autodarts."
+      },
+      "takeover": {
+        "title": "Przejmij konfigurację z Autodarts",
+        "description": "HomeDarts dla Autodarts to nowa nazwa integracji Autodarts. Poniższe tarcze są nadal skonfigurowane pod starą nazwą:\n\n{boards}\n\nPrzejęcie zachowuje wszystkie dane: ustawienia, encje wraz z ich identyfikatorami, historię i statystyki, treningi, gry i raporty, najciekawsze momenty, eksporty, pakiety głosowe oraz karty na pulpitach. Następnie stara integracja i jej pliki zostaną usunięte. Automatyzacje i skrypty wywołujące jej akcje, na przykład `autodarts.start_game`, muszą używać nowej nazwy `homedarts.start_game`. Naprawa wskaże miejsca wymagające zmiany. Po zakończeniu uruchom ponownie Home Assistant."
+      }
+    },
+    "error": {
+      "invalid_host": "Wprowadź wyłącznie adres IP lub nazwę hosta.",
+      "cannot_connect_local": "Nie można połączyć się z lokalnym Board Managerem albo jego odpowiedź jest nieprawidłowa.",
+      "board_not_configured": "W Board Managerze nie skonfigurowano identyfikatora tarczy. Najpierw dokończ konfigurację tarczy w Board Managerze.",
+      "no_boards_found": "Nie znaleziono automatycznie żadnych nowych tarcz. Zamiast tego wprowadź adres tarczy.",
+      "discovery_failed": "Wyszukiwanie tarcz jest obecnie niedostępne. Zamiast tego wprowadź adres tarczy.",
+      "board_access_denied": "Tarcza odmówiła dostępu (HTTP 401 lub 403). Board Manager nie wymaga logowania. Sprawdź serwery proxy i zapory sieciowe między Home Assistant a tarczą."
+    },
+    "abort": {
+      "already_configured": "Ta tarcza Autodarts jest już skonfigurowana.",
+      "wrong_board": "Ten adres należy do innej tarczy.",
+      "reconfigure_successful": "Konfiguracja została zaktualizowana.",
+      "cannot_connect_local": "Tarcza ogłoszona w sieci nie odpowiada. Sprawdź, czy Board Manager jest uruchomiony.",
+      "board_not_configured": "W Board Managerze nie skonfigurowano identyfikatora tarczy. Najpierw dokończ konfigurację tarczy w Board Managerze.",
+      "already_in_progress": "Konfiguracja tej tarczy jest już w toku.",
+      "address_updated": "Ta tarcza Autodarts jest już skonfigurowana. Jej adres został zaktualizowany, a integracja zostanie ponownie załadowana.",
+      "board_connected": "Tarcza Autodarts została połączona. Gry, statystyki i pulpity tarczy zostają zachowane, a integracja zostanie ponownie załadowana.",
+      "no_bluetooth_boards": "Bluetooth Home Assistant nie wykrywa żadnej nieskonfigurowanej tarczy. Włącz tarczę, umieść ją w zasięgu adaptera Bluetooth lub proxy Bluetooth ESPHome i spróbuj ponownie.",
+      "not_supported": "To urządzenie Bluetooth nie jest tarczą obsługiwaną przez HomeDarts.",
+      "nothing_to_take_over": "Nie ma już żadnej tarczy integracji Autodarts, którą można przejąć."
+    },
+    "flow_title": "{name}",
+    "create_entry": {
+      "default": "Tarcza jest gotowa. Aby dodać pulpit z wynikami, treningami i statystykami, otwórz {open}Ustawienia → Pulpity{close}, wybierz **Dodaj pulpit**, a na samym dole **HomeDarts**. Pulpit pojawi się na pasku bocznym.\n\nOdśwież stronę na pozostałych urządzeniach z otwartym Home Assistantem, np. na tablecie, telewizorze lub telefonie."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje HomeDarts",
+        "description": "**Własne plany treningowe** zostaną dodane do gotowych planów dostępnych na tablicy wyników. Plan z ustawionym `weekdays` będzie planem dnia we wskazane dni.\n\n**Mecze online (funkcja eksperymentalna, tylko tarcze Autodarts):** integracja wykrywa rzuty na Twojej tarczy, ale nie odczytuje przebiegu meczu online na play.autodarts.io. Rozszerzenie przeglądarki Tools for Autodarts może przesyłać do Home Assistant zdarzenia z meczu, takie jak bust, zamknięcie lega lub wynik 180. Są one odbierane jako zdarzenia tarczy, których typ rozpoczyna się od `online_`.",
+        "data": {
+          "button_number": "Numer obok przycisku",
+          "power": "Zasilanie",
+          "light": "Oświetlenie",
+          "online_bridge": "Odbieraj mecze online z Tools for Autodarts",
+          "online_bridge_remote": "Zezwalaj na połączenia spoza sieci domowej",
+          "online_bridge_new_address": "Utwórz nowy tajny adres",
+          "plans": "Własne plany treningowe"
+        },
+        "data_description": {
+          "button_number": "Numer pola na pierścieniu obok przycisku tarczy. Zmień tę wartość po obróceniu pierścienia, aby każdy rzut był przypisywany do odpowiedniego pola.",
+          "power": "Przełącznik włączający gniazdo zasilające całego zestawu lub pomocnik typu przełącznik. Widok tarczy na automatycznym pulpicie pokazuje go jako kafelek do włączania i wyłączania. HomeDarts nigdy nie przełącza go samodzielnie.",
+          "light": "Oświetlenie tarczy lub przełącznik zasilający jego gniazdo. Widok tarczy na automatycznym pulpicie pokazuje je jako kafelek do włączania i wyłączania. HomeDarts nigdy nie przełącza go samodzielnie.",
+          "online_bridge": "Tworzy tajny adres webhooka dla rozszerzenia przeglądarki. Zostanie on pokazany w następnym kroku.",
+          "online_bridge_remote": "Opcja dostępna wyłącznie dla adresu HTTPS obsługiwanego przez Home Assistant Cloud lub własną domenę. Gdy jest wyłączona, adres mogą wywoływać tylko urządzenia w sieci domowej.",
+          "online_bridge_new_address": "Dotychczasowy adres przestanie działać. Wprowadź nowy adres w Tools for Autodarts.",
+          "plans": "Lista w formacie YAML: każdy plan zawiera `name`, `steps` i opcjonalnie `weekdays`, czyli dni, w których ma być planem dnia. Przykład znajduje się na stronie dokumentacji „Plany treningowe”. Pusta lista oznacza brak własnych planów. Można je również edytować na karcie treningu."
+        }
+      },
+      "online_bridge": {
+        "title": "Adres dla Tools for Autodarts",
+        "description": "Po zatwierdzeniu Home Assistant będzie odbierać zdarzenia z meczów online pod tym tajnym adresem:\n\n`{url}`\n\nW Tools for Autodarts włącz **WLED**, wybierz **Import CSV** i wklej poniższe wiersze. Każdy wiersz tworzy efekt typu URL, który wywołuje ten adres z parametrem `?event=` i odpowiednim wyzwalaczem. Importuj tylko potrzebne wiersze: Tools for Autodarts odtwarza jeden efekt dla danego wyzwalacza, a gdy jest ich kilka, wybiera jeden losowo.\n\n```\n{effects}\n```\n\nCzujnik *Ostatnie zdarzenie mostu online* pokazuje ostatnie odebrane zdarzenie. Zachowaj ten adres w tajemnicy — każdy, kto go zna, może wysyłać zdarzenia z gry do Twojego Home Assistant."
+      }
+    },
+    "error": {
+      "plans_list": "Maksymalna liczba planów to {plans}. Każdy plan musi zaczynać się od `- name:`.",
+      "plan_fields": "Plan {plan} jest nieprawidłowy: musi zawierać `name`, `steps` oraz opcjonalnie `weekdays` — żadnych innych pól.",
+      "plan_name": "Plan {plan} musi mieć pole `name` o długości od 1 do 40 znaków.",
+      "plan_name_taken": "Plan {plan}: nazwa {value} jest już używana przez inny plan lub plan wbudowany w HomeDarts. Każdy plan musi mieć unikalną nazwę.",
+      "plan_steps": "Plan {plan} musi zawierać listę od 1 do 12 kroków `steps`.",
+      "plan_weekdays": "Plan {plan}: {value} nie jest prawidłowym dniem tygodnia. W polu `weekdays` podaj listę wartości od monday do sunday.",
+      "step_fields": "Plan {plan}, krok {step} jest nieprawidłowy: krok musi zawierać `drill`, najwyżej jedno z pól `darts`, `rounds` i `until`, a pole `options` jest dozwolone wyłącznie w treningu zamykania lega.",
+      "step_drill": "Plan {plan}, krok {step}: {value} nie jest nazwą gry treningowej. Wybierz jedną z wartości: {drills}.",
+      "step_limits": "Plan {plan}, krok {step} ma więcej niż jeden limit. Pozostaw tylko jedno z pól: `darts`, `rounds` lub `until`.",
+      "step_limit": "Plan {plan}, krok {step}: `darts` musi być liczbą całkowitą od 1 do 1000, `rounds` liczbą od 1 do 300, a `until` może przyjmować wyłącznie wartość `finished`.",
+      "step_endless": "Plan {plan}, krok {step}: {value} nie kończy się samoczynnie i wymaga ustawienia `darts` lub `rounds`.",
+      "step_options": "Plan {plan}, krok {step}: tylko `checkout` obsługuje pole `options`, zawierające `low` i `high` z zakresu od 2 do 170, z możliwością zazamykania lega maksymalnie trzema lotkami.",
+      "control_entity": "Wybierz encję istniejącą w Home Assistant: dla zasilania przełącznik lub pomocnik typu przełącznik, a dla oświetlenia encję światła lub przełącznik."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "board_event": {
+        "name": "Ostatnie zdarzenie"
+      },
+      "last_throw": {
+        "name": "Ostatnia lotka"
+      },
+      "num_throws": {
+        "name": "Lotki w kolejce"
+      },
+      "local_status": {
+        "name": "Stan wykrywania",
+        "state": {
+          "offline": "Offline",
+          "starting": "Uruchamianie",
+          "stopping": "Zatrzymywanie",
+          "stopped": "Zatrzymano",
+          "throw": "Gotowość do rzutu",
+          "takeout": "Wyjmowanie lotek",
+          "takeout_in_progress": "Usuwanie lotek z tarczy",
+          "calibrating": "Kalibracja",
+          "error": "Błąd",
+          "manual": "Wprowadzono ręcznie"
+        }
+      },
+      "last_throw_score": {
+        "name": "Wynik ostatniej lotki"
+      },
+      "local_visit_score": {
+        "name": "Wykryty wynik kolejki"
+      },
+      "detection_fps": {
+        "name": "Liczba klatek na sekundę podczas wykrywania"
+      },
+      "camera_fps": {
+        "name": "Liczba klatek na sekundę kamery {number}"
+      },
+      "training_darts": {
+        "name": "Lotki treningowe"
+      },
+      "training_triples": {
+        "name": "Potrójne trafienia w treningu"
+      },
+      "training_bulls": {
+        "name": "Trafienia w bull w treningu"
+      },
+      "training_scores_180": {
+        "name": "Wyniki 180 w treningu"
+      },
+      "training_points": {
+        "name": "Punkty treningowe"
+      },
+      "training_doubles": {
+        "name": "Podwójne trafienia w treningu"
+      },
+      "training_misses": {
+        "name": "Pudła w treningu"
+      },
+      "training_visits": {
+        "name": "Kolejki treningowe"
+      },
+      "training_scores_100": {
+        "name": "Kolejki 100+ w treningu"
+      },
+      "training_scores_140": {
+        "name": "Kolejki 140+ w treningu"
+      },
+      "training_average": {
+        "name": "Średnia z trzech lotek w treningu"
+      },
+      "training_highest_visit": {
+        "name": "Najlepsza kolejka treningowa"
+      },
+      "training_started": {
+        "name": "Rozpoczęcie sesji treningowej"
+      },
+      "cpu_usage": {
+        "name": "Użycie procesora CPU"
+      },
+      "memory_usage": {
+        "name": "Użycie pamięci"
+      },
+      "training_last_session": {
+        "name": "Średnia z ostatniej sesji"
+      },
+      "host_os": {
+        "name": "System operacyjny"
+      },
+      "host_processor": {
+        "name": "Procesor"
+      },
+      "vision_version": {
+        "name": "Wersja oprogramowania wykrywania"
+      },
+      "calibration_error": {
+        "name": "Błąd kalibracji"
+      },
+      "practice_remaining": {
+        "name": "Trening – Pozostały wynik"
+      },
+      "practice_checkout": {
+        "name": "Trening – Zamknięcie lega"
+      },
+      "practice_target": {
+        "name": "Trening – Cel"
+      },
+      "practice_first_9_average": {
+        "name": "Trening – Średnia z pierwszych 9 lotek"
+      },
+      "practice_checkout_rate": {
+        "name": "Trening – Skuteczność zamknięć"
+      },
+      "practice_doubles_rate": {
+        "name": "Trening – Skuteczność trafień w pola podwójne"
+      },
+      "practice_legs_played": {
+        "name": "Trening – Rozegrane legi"
+      },
+      "correction_rate": {
+        "name": "Współczynnik korekt wykrywania"
+      },
+      "personal_best": {
+        "name": "Ostatni rekord osobisty"
+      },
+      "darts_today": {
+        "name": "Lotki rzucone dzisiaj"
+      },
+      "training_streak": {
+        "name": "Seria treningowa"
+      },
+      "player_profiles": {
+        "name": "Profile graczy"
+      },
+      "last_match": {
+        "name": "Ostatni mecz"
+      },
+      "favourite_double": {
+        "name": "Ulubione pole podwójne"
+      },
+      "practise_next": {
+        "name": "Ćwicz dalej",
+        "state": {
+          "scoring": "Punktowanie",
+          "numbers": "Liczby",
+          "doubles": "Podwójne",
+          "checkouts": "Zazamykania lega"
+        }
+      },
+      "online_bridge_last_event": {
+        "name": "Ostatnie zdarzenie mostu online"
+      },
+      "weekly_report": {
+        "name": "Raport tygodniowy"
+      },
+      "achievements": {
+        "name": "Osiągnięcia"
+      },
+      "tournament": {
+        "name": "Turniej",
+        "state": {
+          "no_tournament": "Brak turnieju",
+          "round_1": "Runda 1",
+          "round_2": "Runda 2",
+          "round_3": "Runda 3",
+          "round_4": "Runda 4",
+          "round_5": "Runda 5",
+          "round_6": "Runda 6",
+          "round_7": "Runda 7",
+          "round_of_32": "1/32 finału",
+          "round_of_16": "1/16 finału",
+          "quarter_final": "Ćwierćfinał",
+          "semi_final": "Półfinał",
+          "third_place": "Mecz o trzecie miejsce",
+          "final": "Finał",
+          "winners_round_1": "Runda zwycięzców 1",
+          "winners_round_2": "Runda zwycięzców 2",
+          "winners_round_3": "Runda zwycięzców 3",
+          "winners_round_4": "Runda zwycięzców 4",
+          "winners_final": "Finał zwycięzców",
+          "losers_round_1": "Runda przegranych 1",
+          "losers_round_2": "Runda przegranych 2",
+          "losers_round_3": "Runda przegranych 3",
+          "losers_round_4": "Runda przegranych 4",
+          "losers_round_5": "Runda przegranych 5",
+          "losers_round_6": "Runda przegranych 6",
+          "losers_round_7": "Runda przegranych 7",
+          "losers_final": "Finał przegranych",
+          "grand_final": "Wielki finał",
+          "grand_final_reset": "Finał rozstrzygający",
+          "finished": "Zakończono"
+        },
+        "state_attributes": {
+          "status": {
+            "name": "Status",
+            "state": {
+              "playing": "Mecz w trakcie",
+              "waiting": "Oczekiwanie na kolejny mecz",
+              "finished": "Zakończono"
+            }
+          },
+          "format": {
+            "name": "Format",
+            "state": {
+              "round_robin": "Każdy z każdym",
+              "knockout": "System pucharowy",
+              "double_knockout": "Podwójna eliminacja",
+              "groups_knockout": "Grupy i faza pucharowa"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "start": {
+        "name": "Uruchom wykrywanie"
+      },
+      "stop": {
+        "name": "Zatrzymaj wykrywanie"
+      },
+      "reset": {
+        "name": "Zresetuj wykrywanie"
+      },
+      "restart_detection": {
+        "name": "Uruchom ponownie wykrywanie"
+      },
+      "restart": {
+        "name": "Uruchom ponownie Board Manager"
+      },
+      "calibrate": {
+        "name": "Rozpocznij automatyczną kalibrację"
+      },
+      "connect": {
+        "name": "Połącz z chmurą"
+      },
+      "disconnect": {
+        "name": "Rozłącz połączenie z chmurą"
+      },
+      "start_streams": {
+        "name": "Uruchom strumienie kamer"
+      },
+      "stop_streams": {
+        "name": "Zatrzymaj strumienie kamer"
+      },
+      "calibrate_camera": {
+        "name": "Skalibruj kamerę {number}"
+      },
+      "reset_training": {
+        "name": "Nowa sesja treningowa"
+      },
+      "practice_new_leg": {
+        "name": "Trening – Nowy leg"
+      },
+      "practice_new_match": {
+        "name": "Trening – Nowy mecz"
+      },
+      "tournament_start": {
+        "name": "Turniej – Rozpocznij turniej"
+      },
+      "tournament_next_match": {
+        "name": "Turniej – Następny mecz turnieju"
+      },
+      "tournament_stop": {
+        "name": "Turniej – Zatrzymaj turniej"
+      }
+    },
+    "switch": {
+      "detection": {
+        "name": "Wykrywanie"
+      },
+      "upstream": {
+        "name": "Połączenie z chmurą"
+      },
+      "auto_calibrate_on_start": {
+        "name": "Kalibruj przy uruchomieniu"
+      },
+      "auto_calibrate": {
+        "name": "Automatyczna ponowna kalibracja"
+      },
+      "auto_distortion": {
+        "name": "Korekcja zniekształceń"
+      },
+      "free_stuck_takeout": {
+        "name": "Zwolnij zablokowane wykrywanie wyjmowania lotek"
+      },
+      "training_session": {
+        "name": "Sesja treningowa"
+      },
+      "training_auto_start": {
+        "name": "Automatycznie rozpoczynaj sesje"
+      },
+      "practice_double_out": {
+        "name": "Trening – Zamknięcie podwójnym polem"
+      },
+      "practice_double_in": {
+        "name": "Trening – Podwójne wejście"
+      },
+      "practice_bull_off": {
+        "name": "Trening – Rzut o pierwszeństwo"
+      },
+      "practice_bull_off_distance": {
+        "name": "Trening – Rzut o pierwszeństwo – pomiar odległości"
+      },
+      "practice_personal_routes": {
+        "name": "Trening – Własne ścieżki zamknięcia"
+      },
+      "practice_teams": {
+        "name": "Trening – Drużyny"
+      },
+      "achievements_enabled": {
+        "name": "Odblokowuj osiągnięcia"
+      },
+      "tournament_third_place": {
+        "name": "Turniej – Mecz o trzecie miejsce"
+      },
+      "tournament_random_draw": {
+        "name": "Turniej – Losowanie par"
+      },
+      "practice_manual_entry": {
+        "name": "Trening – Ręczne wprowadzanie rzutów"
+      },
+      "practice_three_in_a_bed": {
+        "name": "Trening – Wild Mouse – trzy lotki w jednym polu"
+      },
+      "practice_bermuda_halve_on_miss": {
+        "name": "Trening – Bermuda – połowa wyniku po chybionej kolejce"
+      },
+      "practice_last_round": {
+        "name": "Trening – Ostatnia runda"
+      },
+      "practice_gotcha_same_digits": {
+        "name": "Trening – Gotcha – zgodne końcówki"
+      },
+      "practice_gotcha_joker": {
+        "name": "Trening – Gotcha – joker"
+      }
+    },
+    "select": {
+      "what_counts": {
+        "name": "Co wliczać",
+        "state": {
+          "every_dart": "Każdy rzut",
+          "only_games": "Tylko gry w HomeDarts"
+        }
+      },
+      "standby_minutes": {
+        "name": "Tryb gotowości kamery",
+        "state": {
+          "5": "5 minut",
+          "10": "10 minut",
+          "15": "15 minut",
+          "30": "30 minut",
+          "60": "60 minut"
+        }
+      },
+      "practice_game": {
+        "name": "Trening – Gra",
+        "state": {
+          "off": "Wyłączone",
+          "301": "301",
+          "501": "501",
+          "701": "701",
+          "around_the_clock": "Around the Clock",
+          "doubles": "Trening podwójnych pól",
+          "checkout": "Trening zamknięć",
+          "bobs_27": "Bob's 27",
+          "cricket": "Cricket",
+          "101": "101",
+          "901": "901",
+          "1001": "1001",
+          "shanghai": "Shanghai",
+          "halve_it": "Halve-It",
+          "killer": "Killer",
+          "cut_throat": "Cut-Throat Cricket",
+          "tactics": "Tactics",
+          "wild_mouse": "Wild Mouse",
+          "random_cricket": "Random Cricket",
+          "hidden_cricket": "Hidden Cricket",
+          "golf": "Golf",
+          "baseball": "Baseball",
+          "count_up": "Count-Up",
+          "bermuda": "Bermuda",
+          "round_the_world": "Round the World",
+          "gotcha": "Gotcha",
+          "checkout_121": "Zamknięcie ze 121",
+          "catch_40": "Catch 40",
+          "jdc_challenge": "JDC Challenge",
+          "singles": "Trening pojedynczych pól",
+          "treble_20": "99 na potrójnej 20"
+        }
+      },
+      "practice_in_mode": {
+        "name": "Trening – Tryb wejścia",
+        "state": {
+          "straight": "Dowolne pole",
+          "double": "Podwójne",
+          "master": "Podwójne lub potrójne"
+        }
+      },
+      "practice_out_mode": {
+        "name": "Trening – Tryb zamknięcia",
+        "state": {
+          "straight": "Dowolne pole",
+          "double": "Podwójne",
+          "master": "Podwójne lub potrójne"
+        }
+      },
+      "practice_bull_mode": {
+        "name": "Trening – Punktacja środka",
+        "state": {
+          "25_50": "25/50",
+          "50_50": "50/50"
+        }
+      },
+      "weekly_report_day": {
+        "name": "Dzień raportu tygodniowego",
+        "state": {
+          "monday": "Poniedziałek",
+          "tuesday": "Wtorek",
+          "wednesday": "Środa",
+          "thursday": "Czwartek",
+          "friday": "Piątek",
+          "saturday": "Sobota",
+          "sunday": "Niedziela"
+        }
+      },
+      "practice_bot": {
+        "name": "Trening – Bot",
+        "state": {
+          "off": "Bez bota",
+          "adaptive": "Dostosowuje się do Ciebie",
+          "first_time": "Pierwszy raz przy tarczy",
+          "beginner": "Początkujący",
+          "pub": "Gracz pubowy",
+          "club": "Gracz klubowy",
+          "pro": "Profesjonalista",
+          "level": "Własna liga"
+        }
+      },
+      "practice_bot_mood": {
+        "name": "Trening – Nastawienie bota",
+        "state": {
+          "kind": "Daj mi częściej wygrywać",
+          "even": "Wyrównana gra",
+          "tough": "Rzuć mi wyzwanie"
+        }
+      },
+      "practice_golf_holes": {
+        "name": "Trening – Golf – liczba dołków"
+      },
+      "practice_round_the_world_order": {
+        "name": "Trening – Round the World – kolejność",
+        "state": {
+          "ascending": "Od 1 do 20, następnie bull",
+          "descending": "Od 20 do 1, następnie bull",
+          "random": "Losowo, następnie bull"
+        }
+      },
+      "tournament_format": {
+        "name": "Turniej – Format",
+        "state": {
+          "round_robin": "Każdy z każdym",
+          "knockout": "System pucharowy",
+          "double_knockout": "Podwójna eliminacja",
+          "groups_knockout": "Grupy i faza pucharowa"
+        }
+      },
+      "tournament_game": {
+        "name": "Turniej – Gra",
+        "state": {
+          "101": "101",
+          "301": "301",
+          "501": "501",
+          "701": "701",
+          "901": "901",
+          "1001": "1001",
+          "cricket": "Cricket",
+          "cut_throat": "Cut-Throat Cricket",
+          "tactics": "Tactics",
+          "wild_mouse": "Wild Mouse",
+          "random_cricket": "Random Cricket",
+          "hidden_cricket": "Hidden Cricket"
+        }
+      }
+    },
+    "number": {
+      "training_idle_timeout": {
+        "name": "Limit bezczynności sesji"
+      },
+      "practice_players": {
+        "name": "Trening – Liczba graczy"
+      },
+      "practice_legs": {
+        "name": "Trening – Legi potrzebne do wygrania seta"
+      },
+      "practice_sets": {
+        "name": "Trening – Sety potrzebne do wygrania meczu"
+      },
+      "training_daily_goal": {
+        "name": "Dzienny cel"
+      },
+      "practice_start": {
+        "name": "Trening – Wynik początkowy gracza {number}"
+      },
+      "practice_max_rounds": {
+        "name": "Trening – Maksymalna liczba rund"
+      },
+      "practice_count_up_rounds": {
+        "name": "Trening – Count-Up – liczba rund"
+      },
+      "practice_gotcha_target": {
+        "name": "Trening – Gotcha – wynik docelowy"
+      },
+      "tournament_groups": {
+        "name": "Turniej – Grupy"
+      },
+      "tournament_advance": {
+        "name": "Turniej – Liczba awansujących z każdej grupy"
+      },
+      "tournament_pause": {
+        "name": "Turniej – Przerwa"
+      },
+      "tournament_summary": {
+        "name": "Turniej – Czas wyświetlania podsumowania"
+      },
+      "tournament_best_of": {
+        "name": "Turniej – Maksymalna liczba legów"
+      },
+      "tournament_win_points": {
+        "name": "Turniej – Punkty za zwycięstwo"
+      },
+      "tournament_draw_points": {
+        "name": "Turniej – Punkty za remis"
+      },
+      "tournament_loss_points": {
+        "name": "Turniej – Punkty za porażkę"
+      },
+      "practice_bot_level": {
+        "name": "Trening – Poziom bota"
+      },
+      "practice_bot_delay": {
+        "name": "Trening – Opóźnienie bota"
+      }
+    },
+    "binary_sensor": {
+      "local_connected": {
+        "name": "Połączenie lokalne"
+      },
+      "granboard_connected": {
+        "name": "Połączenie z Granboard"
+      },
+      "bluetooth_connected": {
+        "name": "Połączenie Bluetooth"
+      },
+      "hand_detected": {
+        "name": "Wykryto dłoń"
+      },
+      "image_stable": {
+        "name": "Obraz stabilny"
+      },
+      "takeout_partial": {
+        "name": "Lotki częściowo wyjęte"
+      },
+      "takeout_full": {
+        "name": "Wszystkie lotki wyjęte"
+      },
+      "cameras_active": {
+        "name": "Kamery aktywne"
+      },
+      "calibrating": {
+        "name": "Trwa kalibracja"
+      },
+      "realtime_connected": {
+        "name": "Połączenie w czasie rzeczywistym"
+      },
+      "camera_problem": {
+        "name": "Problem z kamerą"
+      },
+      "individual_camera_problem": {
+        "name": "Problem z kamerą {number}"
+      },
+      "cloud_link": {
+        "name": "Połączenie z chmurą"
+      },
+      "calibration_problem": {
+        "name": "Problem z kalibracją"
+      }
+    },
+    "camera": {
+      "board_camera": {
+        "name": "Kamera {number}"
+      }
+    },
+    "event": {
+      "board_events": {
+        "name": "Zdarzenia",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dart_detected": "Wykryto lotkę",
+              "dart_corrected": "Poprawiono rzut lotką",
+              "takeout_started": "Rozpoczęto wyjmowanie lotek",
+              "takeout_finished": "Zakończono wyjmowanie lotek",
+              "stuck_hand": "Zablokowana dłoń",
+              "stuck_hand_cleared": "Usunięto zablokowaną dłoń",
+              "status_changed": "Zmieniono status",
+              "visit_thrown": "Wykonano rzuty w kolejce",
+              "visit_completed": "Zakończono kolejkę",
+              "session_started": "Rozpoczęto sesję",
+              "session_ended": "Zakończono sesję",
+              "bust": "Fura",
+              "leg_won": "Wygrany leg",
+              "match_won": "Wygrany mecz",
+              "match_drawn": "Remis w meczu",
+              "leg_tied": "Remis w legu",
+              "turn_changed": "Zmiana kolejki",
+              "game_started": "Rozpoczęto grę",
+              "game_ended": "Zakończono grę",
+              "drill_finished": "Zakończono grę treningową",
+              "plan_step_finished": "Zakończono krok planu treningowego",
+              "plan_finished": "Zakończono plan treningowy",
+              "checkout_attempt": "Próba zazamykania lega",
+              "personal_best": "Rekord osobisty",
+              "trick": "Sztuczka",
+              "house_rule": "Zasada domowa spełniona",
+              "party_fever": "Gorączka imprezy",
+              "daily_goal_reached": "Osiągnięto dzienny cel",
+              "bull_off_won": "Wygrano rzut o pierwszeństwo",
+              "tournament_started": "Rozpoczęto turniej",
+              "tournament_match_finished": "Zakończono mecz turniejowy",
+              "tournament_player_withdrawn": "Gracz opuścił turniej",
+              "tournament_player_joined": "Gracz dołączył do turnieju",
+              "tournament_finished": "Zakończono turniej",
+              "online_game_on": "Online: rozpoczęcie gry",
+              "online_visit": "Online: kolejka",
+              "online_dart": "Online: rzut lotką",
+              "online_busted": "Online: fura",
+              "online_game_shot": "Online: zamknięcie lega",
+              "online_match_shot": "Online: zakończenie meczu",
+              "online_bull_off": "Online: rozpoczęcie rzutu o pierwszeństwo",
+              "online_tournament_ready": "Online: mecz turniejowy gotowy",
+              "online_match_left": "Online: opuszczono mecz",
+              "weekly_report": "Raport tygodniowy",
+              "achievement_unlocked": "Odblokowano osiągnięcie",
+              "form_improved": "Poprawa formy",
+              "visit_undone": "Cofnięto kolejkę",
+              "player_left": "Gracz opuścił mecz",
+              "player_renamed": "Zmieniono nazwę gracza"
+            }
+          },
+          "achievement": {
+            "name": "Osiągnięcie",
+            "state": {
+              "maximum": "180",
+              "ton_plus": "Kolejki 100+",
+              "ton_forty": "Kolejki 140+",
+              "high_finish": "Wysokie zamknięcie",
+              "short_leg": "Krótki leg",
+              "nine_darter": "Leg zakończony w 9 lotkach",
+              "legs_won": "Wygrane legi",
+              "matches_won": "Wygrane mecze",
+              "hat_trick": "Hat-trick",
+              "all_doubles": "Wszystkie podwójne pola",
+              "cricket_nine": "Dziewięć trafień w Cricket",
+              "shanghai": "Shanghai",
+              "around_the_clock": "Around the Clock",
+              "bobs_27": "Bob's 27",
+              "streak": "Seria",
+              "darts_thrown": "Rzucone lotki",
+              "plans_finished": "Plany treningowe"
+            }
+          },
+          "mode": {
+            "name": "Tryb",
+            "state": {
+              "practice": "Trening",
+              "match": "Mecz",
+              "party": "Gra towarzyska",
+              "training": "Gra treningowa",
+              "tournament": "Turniej"
+            }
+          },
+          "reason": {
+            "name": "Przyczyna",
+            "state": {
+              "manual": "Ręcznie",
+              "new_session": "Nowa sesja",
+              "first_dart": "Pierwsza lotka",
+              "idle": "Bezczynność",
+              "won": "Wygrana",
+              "stopped": "Zatrzymano",
+              "replaced": "Zastąpiono"
+            }
+          }
+        }
+      }
+    },
+    "update": {
+      "board_software": {
+        "name": "Oprogramowanie"
+      }
+    },
+    "text": {
+      "practice_player": {
+        "name": "Trening – Gracz {number}"
+      },
+      "tournament_players": {
+        "name": "Turniej – Gracze",
+        "state_attributes": {
+          "players": {
+            "name": "Gracze"
+          }
+        }
+      }
+    },
+    "calendar": {
+      "training_calendar": {
+        "name": "Kalendarz treningowy"
+      }
+    },
+    "time": {
+      "weekly_report_time": {
+        "name": "Godzina raportu tygodniowego"
+      }
+    }
+  },
+  "exceptions": {
+    "action_failed": {
+      "message": "Tarcza nie zaakceptowała akcji. Sprawdź połączenie z Board Managerem i spróbuj ponownie."
+    },
+    "board_unavailable": {
+      "message": "Board Manager nie odpowiada."
+    },
+    "wrong_board": {
+      "message": "Skonfigurowany adres należy do innej tarczy."
+    },
+    "no_local_address": {
+      "message": "Wprowadź lokalny adres Board Managera: otwórz menu tego wpisu i wybierz „Zmień konfigurację”."
+    },
+    "no_board": {
+      "message": "Nie załadowano żadnej tarczy Autodarts z połączeniem lokalnym."
+    },
+    "several_boards": {
+      "message": "Skonfigurowano kilka tarcz Autodarts. Wybierz tarczę."
+    },
+    "duplicate_player": {
+      "message": "Gracz {name} znajduje się na liście więcej niż raz. Każdy gracz musi mieć własną, unikalną nazwę."
+    },
+    "invalid_player_name": {
+      "message": "Nazwa gracza nie może zawierać nawiasów klamrowych, znaku procentu, znaku kratki (#) ani znaków sterujących."
+    },
+    "name_too_long": {
+      "message": "Nazwa „{name}” jest za długa. Maksymalna liczba znaków w nazwie gracza to {limit}."
+    },
+    "killer_players": {
+      "message": "Do gry Killer potrzeba co najmniej dwóch graczy."
+    },
+    "unknown_player": {
+      "message": "Nie istnieje profil gracza o nazwie {name}."
+    },
+    "player_in_tournament": {
+      "message": "Gracz {name} bierze udział w turnieju. Zatrzymaj turniej, zanim zmienisz jego nazwę, połączysz profile lub usuniesz gracza."
+    },
+    "merge_in_play": {
+      "message": "Gracze {name} i {other} biorą udział w tym samym trwającym meczu. Połącz ich profile po zakończeniu meczu."
+    },
+    "board_access_denied": {
+      "message": "Board Manager odmówił dostępu. Zwykle nie wymaga logowania. Sprawdź serwery proxy i zapory sieciowe między Home Assistant a tarczą."
+    },
+    "unsupported_response": {
+      "message": "Board Manager zwrócił dane w formacie nieobsługiwanym przez tę wersję integracji."
+    },
+    "storage_newer": {
+      "message": "Zapisane dane treningowe tej tarczy pochodzą z nowszej wersji integracji. Zainstaluj tę wersję ponownie lub przywróć kopię zapasową. Zapisane dane pozostaną bez zmian."
+    },
+    "storage_unreadable": {
+      "message": "Nie można teraz odczytać zapisanych danych treningowych tej tarczy. Home Assistant spróbuje ponownie. Zapisane dane pozostaną bez zmian."
+    },
+    "storage_invalid": {
+      "message": "Nie można przywrócić zapisanych danych treningowych tej tarczy. Zgłoś ten problem jako błąd. Zapisane dane pozostaną bez zmian."
+    },
+    "takeover_not_saved": {
+      "message": "Nie udało się zapisać danych treningowych tej tarczy podczas przejmowania jej przez HomeDarts z integracji Autodarts, na przykład z powodu braku miejsca na dysku. Żadne dane tarczy nie zostały utracone. Home Assistant spróbuje ponownie."
+    },
+    "not_supported": {
+      "message": "Ta tarcza nie obsługuje tej akcji."
+    },
+    "export_folder": {
+      "message": "Folder eksportu {folder} nie może być ukryty, a Home Assistant musi mieć możliwość zapisu do tego folderu. Dozwolone są foldery www, foldery multimediów oraz foldery wymienione w allowlist_external_dirs."
+    },
+    "export_failed": {
+      "message": "Nie udało się zapisać eksportu: {error}"
+    },
+    "highlight_camera_missing": {
+      "message": "Kamera {camera} nie istnieje lub jest wyłączona. Kamery tarczy Autodarts są wyłączone do czasu ich włączenia na stronie tarczy."
+    },
+    "highlight_camera_unavailable": {
+      "message": "Kamera {camera} jest niedostępna."
+    },
+    "highlight_no_picture": {
+      "message": "Kamera {camera} nie dostarczyła obrazu."
+    },
+    "highlight_folder": {
+      "message": "Folder wyróżnionych momentów {folder} nie może być ukryty, a Home Assistant musi mieć możliwość zapisu do tego folderu. Dozwolone są foldery www, foldery multimediów oraz foldery wymienione w allowlist_external_dirs."
+    },
+    "highlight_failed": {
+      "message": "Nie udało się zapisać zdjęcia wyróżnionego momentu: {error}"
+    },
+    "highlight_limit": {
+      "message": "Osiągnięto godzinny limit zdjęć najlepszych momentów ({count}). Spróbuj ponownie później."
+    },
+    "voice_pack_no_score": {
+      "message": "Bez punktów"
+    },
+    "voice_pack_bust": {
+      "message": "Fura! Bez punktów"
+    },
+    "voice_pack_leg": {
+      "message": "Partia wygrana!"
+    },
+    "voice_pack_match": {
+      "message": "Mecz wygrany!"
+    },
+    "voice_pack_require": {
+      "message": "Do końca"
+    },
+    "voice_pack_require_score": {
+      "message": "Do końca {remaining}"
+    },
+    "voice_pack_target": {
+      "message": "Cel"
+    },
+    "voice_pack_any_double": {
+      "message": "Dowolne podwójne pole"
+    },
+    "voice_pack_single": {
+      "message": "Pojedyncze {number}"
+    },
+    "voice_pack_mark": {
+      "message": "Jeden znacznik"
+    },
+    "voice_pack_marks": {
+      "message": "Znaczniki – {count}"
+    },
+    "voice_pack_run": {
+      "message": "Jeden obieg"
+    },
+    "voice_pack_runs": {
+      "message": "Obiegi – {count}"
+    },
+    "voice_pack_shown": {
+      "message": "Trafiono {number}"
+    },
+    "voice_pack_draw": {
+      "message": "Koniec partii! Mecz kończy się remisem."
+    },
+    "voice_pack_tie": {
+      "message": "Remis w partii. Gramy ją jeszcze raz!"
+    },
+    "voice_pack_limit_leg": {
+      "message": "Limit rund! Partia wygrana!"
+    },
+    "voice_pack_limit_match": {
+      "message": "Limit rund! Mecz wygrany!"
+    },
+    "voice_pack_leave": {
+      "message": "Zostaw sobie"
+    },
+    "voice_pack_numbers": {
+      "message": "Liczby"
+    },
+    "voice_pack_and_bull": {
+      "message": "i bull"
+    },
+    "voice_pack_any_treble": {
+      "message": "Dowolne potrójne pole"
+    },
+    "voice_pack_next": {
+      "message": "Następny mecz"
+    },
+    "voice_pack_against": {
+      "message": "przeciwko"
+    },
+    "voice_pack_wins": {
+      "message": "wygrywa turniej!"
+    },
+    "voice_pack_on": {
+      "message": "Spiker włączony"
+    },
+    "voice_pack_bot": {
+      "message": "Bot"
+    },
+    "voice_pack_ordinals": {
+      "message": "pierwsza, druga, trzecia, czwarta, piąta, szósta, siódma, ósma, dziewiąta, dziesiąta, jedenasta"
+    },
+    "voice_pack_leg_number": {
+      "message": "Koniec! To była {number} partia!"
+    },
+    "voice_pack_set": {
+      "message": "Set wygrany!"
+    },
+    "voice_pack_game_on": {
+      "message": "Zaczynamy grę!"
+    },
+    "voice_pack_first": {
+      "message": "zaczyna."
+    },
+    "voice_pack_dart_left": {
+      "message": "Została jedna lotka."
+    },
+    "voice_pack_darts_left": {
+      "message": "Zostały dwie lotki."
+    },
+    "voice_pack_leads": {
+      "message": "prowadzi"
+    },
+    "voice_pack_to": {
+      "message": "do"
+    },
+    "voice_pack_zero": {
+      "message": "zero"
+    },
+    "voice_pack_level": {
+      "message": "Remis. Po {legs}."
+    },
+    "voice_pack_level_one": {
+      "message": "Po jednej partii."
+    },
+    "voice_pack_fever_near": {
+      "message": "Robi się gorąco! Wskaźnik imprezy jest prawie pełny!"
+    },
+    "voice_pack_fever": {
+      "message": "Imprezowa gorączka! Od następnego rzutu zaczynamy złotą minutę!"
+    },
+    "voice_pack_countdown": {
+      "message": "Dziesięć, dziewięć, osiem, siedem, sześć, pięć, cztery, trzy, dwa, jeden"
+    },
+    "voice_pack_fever_over": {
+      "message": "Czas! Koniec gorączki. Łapiemy oddech!"
+    },
+    "voice_pack_bows": {
+      "message": "A teraz wszyscy wracają na scenę! Brawa!"
+    },
+    "voice_pack_name": {
+      "message": "Pakiet głosowy {pack} ma nieprawidłową nazwę folderu. Dozwolone są maksymalnie 64 litery, cyfry, spacje, kropki, myślniki i podkreślenia; nazwa musi zaczynać się i kończyć literą lub cyfrą."
+    },
+    "voice_pack_engine_missing": {
+      "message": "Silnik syntezatora mowy {engine} nie istnieje."
+    },
+    "voice_pack_other_engine": {
+      "message": "Silnik {engine} różni się od wybranego dla tego głosu. Nagraj głos ponownie."
+    },
+    "voice_pack_busy": {
+      "message": "Trwa generowanie pakietu głosowego. Spróbuj ponownie po zakończeniu."
+    },
+    "voice_pack_no_media": {
+      "message": "Home Assistant nie ma folderu multimediów dla pakietów głosowych."
+    },
+    "voice_pack_engine": {
+      "message": "Silnik {engine} nie może odczytać tekstu w języku {language} przy użyciu tych opcji: {error}"
+    },
+    "voice_pack_folder": {
+      "message": "Home Assistant nie zezwala na zapis do folderu pakietów głosowych: {folder}."
+    },
+    "voice_pack_recorded": {
+      "message": "Pakiet głosowy {pack} już istnieje i nie został wygenerowany przez integrację, na przykład został skopiowany z pakietu darts-caller. Pozostaje bez zmian. Wybierz inną nazwę."
+    },
+    "voice_pack_failed": {
+      "message": "Nie udało się wygenerować pakietu głosowego {pack}: {error}"
+    },
+    "voice_pack_gone": {
+      "message": "W katalogu multimediów homedarts/voices nie ma pakietu {pack}."
+    },
+    "voice_pack_over": {
+      "message": "Usunięty pakiet {pack} został już przywrócony lub trwale usunięty."
+    },
+    "voice_pack_speaks": {
+      "message": "Trwa nagrywanie pakietu {pack}. Zatrzymaj nagrywanie lub poczekaj na zakończenie."
+    },
+    "voice_pack_link": {
+      "message": "Pakiet {pack} to odsyłacz do innego folderu. Jeśli chcesz, usuń odsyłacz ręcznie."
+    },
+    "voice_pack_taken": {
+      "message": "Istnieje już nowy pakiet {pack}. Usuń go przed przywróceniem poprzedniego."
+    },
+    "voice_pack_stuck": {
+      "message": "Nie można przenieść ani usunąć folderu pakietu {pack}. Pozostaje bez zmian. Błąd – {error}"
+    },
+    "voice_shared_address": {
+      "message": "Nieprawidłowy adres głosu na GitHubie. Użyj formatu właściciel/repozytorium lub github.com/właściciel/repozytorium."
+    },
+    "voice_shared_elsewhere": {
+      "message": "GitHub przekierowuje na inny serwer ({host}), z którego HomeDarts nie pobiera plików."
+    },
+    "voice_shared_unreachable": {
+      "message": "Home Assistant nie może połączyć się z GitHubem. Potrzebuje bezpośredniego dostępu do github.com i githubusercontent.com bez proxy."
+    },
+    "voice_shared_wait": {
+      "message": "GitHub chwilowo ogranicza ruch. Spróbuj później."
+    },
+    "voice_shared_status": {
+      "message": "GitHub nie może teraz udostępnić głosu (HTTP {status}). Spróbuj później."
+    },
+    "voice_shared_missing": {
+      "message": "Brak głosu w {source}. Wydanie na GitHubie nie zawiera pliku {file}."
+    },
+    "voice_shared_large": {
+      "message": "Plik {file} przekracza dozwolony rozmiar głosu. Pobieranie przerwano."
+    },
+    "voice_shared_broken": {
+      "message": "Głos zawiera błędy. Niczego nie zapisano. Przekaż autorowi szczegóły z dziennika Home Assistanta."
+    },
+    "voice_shared_paid": {
+      "message": "Warunki korzystania z silnika zabraniają rozpowszechniania tych dźwięków. HomeDarts nie pobierze głosu."
+    },
+    "voice_shared_endless": {
+      "message": "Rozpakowywanie trwało zbyt długo. Przerwano je i niczego nie zapisano."
+    },
+    "voice_shared_changed": {
+      "message": "Głos zmienił się od ostatniej weryfikacji. HomeDarts go nie pobierze."
+    },
+    "voice_shared_busy": {
+      "message": "HomeDarts przetwarza inny głos. Spróbuj za chwilę."
+    },
+    "voice_shared_disk": {
+      "message": "Home Assistant nie może zapisać głosu na dysku. Sprawdź dziennik."
+    },
+    "voice_shared_room": {
+      "message": "Brak miejsca na głos. Potrzeba {needed} MB, dostępne {free} MB."
+    },
+    "voice_shared_full": {
+      "message": "Dysk Home Assistanta jest pełny. Brak miejsca na głos."
+    },
+    "voice_shared_link": {
+      "message": "Pakiet {pack} jest odsyłaczem do innego folderu. HomeDarts pozostawia go bez zmian."
+    },
+    "voice_shared_engine": {
+      "message": "Żaden dostępny silnik syntezy mowy nie ma głosu {voice}. Nie można kontynuować."
+    },
+    "voice_share_theirs": {
+      "message": "Ten głos należy do kogoś innego. Udostępnij jego adres – {page}"
+    },
+    "voice_share_licence": {
+      "message": "To Twoje pliki dźwiękowe. Określ ich licencję."
+    },
+    "voice_share_unknown": {
+      "message": "Nie wiadomo, jaki silnik nagrał pakiet {pack}. Nagraj głos ponownie, aby go udostępnić."
+    },
+    "voice_share_leaves": {
+      "message": "ElevenLabs wyłączy ten głos 31 grudnia 2026 r. Późniejsze nagrania będą niemożliwe, dlatego głos pozostaje lokalnie."
+    },
+    "voice_share_private": {
+      "message": "Głos nie jest publiczny lub nie można tego potwierdzić. Sama nazwa może ujawnić tożsamość osoby, więc głos pozostaje lokalnie."
+    },
+    "voice_share_letters": {
+      "message": "Nazwa głosu lub Twoje imię zawiera niewidoczne znaki. Wpisz obie wartości ponownie."
+    },
+    "voice_share_empty": {
+      "message": "Brak dźwięków do udostępnienia. Plik musi mieć nazwę komunikatu oraz format MP3 lub WAV."
+    },
+    "voice_share_large": {
+      "message": "Głos jest za duży. Limit to 100 MB w archiwum i 250 MB po rozpakowaniu. Użyj mniejszych plików, np. MP3 zamiast WAV."
+    },
+    "voice_pack_limit": {
+      "message": "Wyczerpano miesięczny limit znaków ({limit}). Dotychczasowe nagrania zostają. Wznów nagrywanie w przyszłym miesiącu lub zwiększ limit."
+    },
+    "voice_pack_limit_sooner": {
+      "message": "Wyczerpano miesięczny limit znaków ({limit}). Nagrania zostają. Zwiększ limit, aby dokończyć nagrywanie, zanim ElevenLabs wycofa ten głos w przyszłym miesiącu."
+    },
+    "voice_pack_limit_later": {
+      "message": "Wyczerpano miesięczny limit znaków ({limit}). Nagrania zostają. Pozostałe powstaną automatycznie w przyszłym miesiącu."
+    },
+    "voice_pack_no_price": {
+      "message": "ElevenLabs nie podaje ceny głosu. HomeDarts rezerwuje na wszelki wypadek dziesięciokrotność liczby znaków, a tyle nie zostało w tym miesiącu. Nagrania pozostają. Nie musisz zwiększać limitu. Spróbuj ponownie po podaniu ceny."
+    },
+    "voice_pack_no_price_later": {
+      "message": "ElevenLabs nie podaje ceny głosu. Brakuje znaków na dziesięciokrotną rezerwę. Nagrania pozostają. Reszta nagra się automatycznie po podaniu ceny, bez zwiększania limitu."
+    },
+    "voice_sample_limit": {
+      "message": "Kolejna próbka przekroczyłaby miesięczny limit znaków silnika ({limit}). Poprzednie próbki można odtwarzać bezpłatnie."
+    },
+    "voice_sample_no_price": {
+      "message": "ElevenLabs nie podaje ceny. Próbka może zużyć dziesięć razy więcej znaków niż zwykle i przekroczyć limit. Poczekaj na cenę. Nie musisz zwiększać limitu. Poprzednie próbki są bezpłatne."
+    },
+    "voice_pack_no_limit": {
+      "message": "Ten głos może być płatny. Najpierw ustaw miesięczny limit nagrywania."
+    },
+    "voice_pack_no_credits": {
+      "message": "Brak środków ElevenLabs na kolejny komunikat. Nagrania pozostają. Wznów nagrywanie później."
+    },
+    "voice_pack_no_credits_later": {
+      "message": "Brak środków ElevenLabs na kolejny komunikat. Nagrania pozostają. Nagrywanie wznowi się automatycznie po doładowaniu konta."
+    },
+    "own_sound_refused": {
+      "message": "Nagranie musi być plikiem WAV do 15 sekund i odpowiadać komunikatowi lub imieniu obsługiwanemu przez głos."
+    },
+    "report_no_voice": {
+      "message": "Brak nagranego głosu, który potrafi wypowiadać nowe zdania w języku relacji. Wpisz nazwę pakietu lub wybierz głos komentatora tej tarczy."
+    },
+    "report_costs": {
+      "message": "Ten głos może być płatny. Aby włączyć relację, otwórz ją na tablicy wyników i wybierz Słuchaj. Kolejne odsłuchania będą bezpłatne."
+    },
+    "report_not_kept": {
+      "message": "Nie udało się zapisać dźwięku relacji. Folder multimediów jest niedostępny do zapisu lub gra została wznowiona. Sprawdź dziennik."
+    },
+    "own_name_is_call": {
+      "message": "Imię {name} brzmi jak komunikat o tej samej nazwie. Nagraj ten komunikat samodzielnie."
+    },
+    "voice_pack_stopped": {
+      "message": "Nagrywanie zatrzymane. Nagrania pozostają. Reszta poczeka na wznowienie."
+    },
+    "voice_pack_stopped_later": {
+      "message": "Nagrywanie zatrzymane. Nagrania pozostają. Reszta nagra się automatycznie, gdy nikt nie będzie grał."
+    },
+    "voice_pack_key": {
+      "message": "ElevenLabs odrzuca klucz Home Assistanta. Wpisz nowy w Ustawienia → Urządzenia i usługi → ElevenLabs."
+    },
+    "voice_gone": {
+      "message": "Głos nie jest już dostępny w ElevenLabs. Wybierz inny. Istniejące nagrania nadal działają."
+    },
+    "voice_denied": {
+      "message": "Twoje konto nie ma dostępu do tego głosu. Głosy z biblioteki ElevenLabs wymagają płatnego planu. Wybierz inny głos. Nagrania nadal działają."
+    },
+    "voice_over": {
+      "message": "Ten głos należy do domyślnych głosów wyłączonych przez ElevenLabs 31 grudnia 2026 r. Wybierz inny. Nagrania nadal działają."
+    },
+    "voice_library_right": {
+      "message": "Klucz nie ma dostępu do biblioteki. W ElevenLabs otwórz Developers → API Keys i nadaj uprawnienie do zapisu Voices. Spróbuj ponownie."
+    },
+    "voice_library_paid": {
+      "message": "Głosy z biblioteki ElevenLabs wymagają płatnego planu. Twoje konto nie ma dostępu do tego głosu."
+    },
+    "voice_library_again": {
+      "message": "Lista wygasła, np. po restarcie Home Assistanta. Wybierz Szukaj i ponownie wskaż głos."
+    },
+    "voice_library_gone": {
+      "message": "Głosu nie ma już w bibliotece. Wybierz inny."
+    },
+    "voice_library_unable": {
+      "message": "Ta wersja Home Assistanta nie obsługuje biblioteki. Dodaj głos na elevenlabs.io i przeładuj integrację ElevenLabs."
+    },
+    "voice_library_sample": {
+      "message": "Próbka jest chwilowo niedostępna. Posłuchaj jej na elevenlabs.io lub spróbuj później."
+    },
+    "voice_library_slow": {
+      "message": "ElevenLabs nie odpowiedział na czas. Spróbuj później."
+    },
+    "voice_make_sample": {
+      "message": "Dobry wieczór państwu! [shouts] Sto osiemdziesiąt! [whispers] Alex potrzebuje podwójnej dwudziestki."
+    },
+    "voice_make_sample_expert": {
+      "message": "Liczyłem każdą lotkę. W pewnej chwili zacząłem liczyć owce. Lotka ma trafić w tarczę. Dziewięć lat studiów."
+    },
+    "voice_make_limit": {
+      "message": "Miesięczny limit nie wystarczy na trzy propozycje. Niczego nie naliczono."
+    },
+    "voice_make_no_credits": {
+      "message": "Za mało środków na koncie ElevenLabs na trzy propozycje. Niczego nie naliczono."
+    },
+    "voice_make_right": {
+      "message": "Nadaj kluczowi uprawnienia Voice Generation i zapis Voices w ElevenLabs. Spróbuj ponownie. Niczego nie naliczono."
+    },
+    "voice_make_plan": {
+      "message": "Konto nie pozwala tworzyć głosów z tego miejsca. Opisz głos w Voice Design na elevenlabs.io i przeładuj integrację ElevenLabs. Głos pojawi się na liście. Niczego nie naliczono."
+    },
+    "voice_make_places": {
+      "message": "Wszystkie miejsca na własne głosy w ElevenLabs są zajęte. Usuń jeden głos i spróbuj ponownie."
+    },
+    "voice_make_gone": {
+      "message": "Te trzy propozycje wygasły. Poproś o trzy nowe."
+    },
+    "voice_make_busy": {
+      "message": "ElevenLabs już tworzy głos. Poczekaj na zakończenie."
+    },
+    "voice_make_unable": {
+      "message": "Ta wersja Home Assistanta nie obsługuje tworzenia głosu. Opisz głos w Voice Design na elevenlabs.io i przeładuj integrację ElevenLabs."
+    },
+    "voice_make_odd": {
+      "message": "Nieznana odpowiedź ElevenLabs. Spróbuj później."
+    },
+    "voice_make_slow": {
+      "message": "ElevenLabs nie odpowiedział na czas. Opłata może zostać naliczona. Spróbuj później."
+    },
+    "voice_pack_dearer": {
+      "message": "Cena kolejnego zdania przekroczyłaby wyświetloną kwotę. Nagrania zachowano. Sprawdź nową cenę i zatwierdź ją, aby kontynuować."
+    },
+    "voice_second_none": {
+      "message": "Najpierw wybierz drugi głos."
+    },
+    "voice_second_language": {
+      "message": "Drugi głos musi mówić w języku pierwszego. Wybierz głos w tym samym języku."
+    },
+    "voice_ahead_dearer": {
+      "message": "Zmieniła się liczba płatnych znaków. Teraz to {now} zamiast {shown}. Sprawdź cenę i zatwierdź ponownie."
+    },
+    "voice_host_dearer": {
+      "message": "Koszt nagrania kwestii prowadzącego wzrósł. Liczba płatnych znaków to teraz {now} zamiast {shown}. Sprawdź cenę i zatwierdź ponownie."
+    },
+    "voice_expert_dearer": {
+      "message": "Koszt nagrania drugiego głosu wzrósł. Liczba płatnych znaków to teraz {now} zamiast {shown}. Sprawdź cenę i zatwierdź ponownie."
+    },
+    "voice_pack_not_counted": {
+      "message": "Home Assistant nie mógł zapisać kosztu kolejnego komunikatu. Nagrywanie przerwano. Sprawdź wolne miejsce na dysku."
+    },
+    "unknown_person": {
+      "message": "W Home Assistant nie istnieje osoba {person}."
+    },
+    "team_players": {
+      "message": "Gra drużynowa wymaga czterech graczy: gracze 1 i 3 grają przeciwko graczom 2 i 4."
+    },
+    "team_game": {
+      "message": "Drużyny mogą grać w X01 oraz w gry Cricket."
+    },
+    "invalid_start_score": {
+      "message": "Wynik początkowy musi wynosić 0 (wartość domyślna danej gry) albo od 2 do 1001."
+    },
+    "tournament_players": {
+      "message": "W tym formacie liczba graczy musi mieścić się w zakresie od {min} do {max}. Wybrano {count}."
+    },
+    "tournament_groups": {
+      "message": "Liczba graczy ({count}) nie pasuje do liczby grup ({groups}). Każda grupa musi liczyć od 3 do 8 graczy, a liczba awansujących ({advance}) musi być mniejsza od liczby graczy w grupie."
+    },
+    "tournament_points": {
+      "message": "Za zwycięstwo trzeba przyznawać więcej punktów niż za porażkę, a za remis co najmniej tyle samo co za porażkę i nie więcej niż za zwycięstwo. Podano wartości: {win}, {draw} i {loss}."
+    },
+    "no_tournament": {
+      "message": "Nie trwa żaden turniej."
+    },
+    "tournament_running": {
+      "message": "Trwa turniej. Zatrzymaj go przed rozpoczęciem nowego."
+    },
+    "tournament_finished": {
+      "message": "Turniej został zakończony. Zatrzymaj go lub rozpocznij nowy."
+    },
+    "tournament_match_running": {
+      "message": "Mecz turniejowy {first} kontra {second} nadal trwa. Dokończ go lub zatrzymaj turniej."
+    },
+    "tournament_no_match": {
+      "message": "Żaden mecz turniejowy nie jest jeszcze gotowy na tej tarczy. Rozpocznie się, gdy inna tarcza przekaże wynik."
+    },
+    "not_in_tournament": {
+      "message": "{name} nie bierze udziału w tym turnieju."
+    },
+    "tournament_player_out": {
+      "message": "{name} nie ma już żadnego meczu do rozegrania w tym turnieju."
+    },
+    "already_in_tournament": {
+      "message": "{name} już bierze udział w turnieju."
+    },
+    "tournament_went_on": {
+      "message": "{name} nie może wrócić do turnieju, bo kolejne mecze rywali już się rozpoczęły."
+    },
+    "too_late_for_tournament": {
+      "message": "{name} dołącza zbyt późno. Nie ma już wolnego miejsca w drabince turniejowej."
+    },
+    "tournament_full": {
+      "message": "Maksymalna liczba graczy w tym turnieju to {max}."
+    },
+    "no_rematch": {
+      "message": "Nie ma zakończonego meczu, który można rozegrać ponownie."
+    },
+    "rematch_alone": {
+      "message": "Wszyscy poszli do domu. Nie ma z kim zagrać rewanżu. Rozpocznij nową grę."
+    },
+    "not_in_match": {
+      "message": "{name} nie bierze udziału w tym meczu."
+    },
+    "team_player_leaves": {
+      "message": "Mecz drużynowy wymaga udziału wszystkich czterech graczy. Zamiast tego zakończ grę."
+    },
+    "last_two_players": {
+      "message": "Bez gracza {name} nie ma już przeciwnika do gry. Zamiast tego zakończ grę."
+    },
+    "board_in_tournament": {
+      "message": "Tarcza {board} bierze już udział w turnieju. Najpierw zatrzymaj ten turniej."
+    },
+    "tournament_boards": {
+      "message": "Maksymalna liczba tarcz w jednym turnieju to {max}."
+    },
+    "unknown_board": {
+      "message": "{board} nie jest tarczą HomeDarts."
+    },
+    "no_dart": {
+      "message": "W bieżącej kolejce nie ma lotki numer {dart}."
+    },
+    "no_plan": {
+      "message": "Na tej tarczy nie jest rozgrywany żaden plan treningowy."
+    },
+    "unknown_plan": {
+      "message": "Nie istnieje plan treningowy o nazwie {plan}. Użyj jednej z nazw wbudowanych: warm_up, doubles_day, checkout_day, jdc_week, weak_spot, albo nazwy własnego planu."
+    },
+    "invalid_plan": {
+      "message": "Te kroki nie tworzą prawidłowego planu treningowego. Plan musi zawierać od jednego do dwunastu kroków. Każdy krok określa grę treningową w polu `drill` i najwyżej jeden z limitów: `darts`, `rounds` lub `until`. Trening zamknięć oraz drabinka 121 wymagają ustawienia `darts` lub `rounds`."
+    },
+    "plan_in_tournament": {
+      "message": "Na tej tarczy trwa turniej. Zatrzymaj go, zanim rozpoczniesz plan treningowy."
+    },
+    "bot_dart": {
+      "message": "Nie można poprawiać rzutów bota."
+    },
+    "score_dart": {
+      "message": "W kolejce wpisanej jako suma punktów nie można usunąć pojedynczej lotki. Wpisz wynik ponownie."
+    },
+    "no_deleted_dart": {
+      "message": "W bieżącej kolejce nie usunięto żadnej lotki."
+    },
+    "manual_entry_off": {
+      "message": "Ręczne wprowadzanie rzutów jest wyłączone. Najpierw włącz opcję „Trening – Ręczne wprowadzanie rzutów”."
+    },
+    "bot_turn": {
+      "message": "Teraz rzuca bot. Poczekaj na koniec jego kolejki lub wybierz „Następny gracz”."
+    },
+    "visit_full": {
+      "message": "W tej kolejce rzucono już trzy lotki. Wybierz „Następny gracz”."
+    },
+    "visit_not_x01": {
+      "message": "Wynik całej kolejki możesz wpisać tylko w trakcie lega X01. W innych grach i podczas rzutu o pierwszeństwo wpisuj każdą lotkę osobno."
+    },
+    "visit_impossible": {
+      "message": "Przy wyniku {remaining} podane rzuty i zasady gry nie pozwalają zdobyć {score} pkt w jednej kolejce. Sprawdź wynik."
+    },
+    "checkout_impossible": {
+      "message": "Przy tych zasadach i rzutach nie można zakończyć lega wynikiem {remaining}."
+    },
+    "visit_at_double": {
+      "message": "Liczba prób trafienia w pole podwójne nie może przekraczać liczby lotek w kolejce ({darts}). Przy zamknięciu lega wymagana jest co najmniej jedna próba."
+    },
+    "visit_on_board": {
+      "message": "Na tarczy są lotki z tej kolejki. Popraw wyniki rzutów albo wyjmij lotki, zanim wpiszesz wynik kolejki."
+    },
+    "empty_visit": {
+      "message": "Nie można zakończyć pustej kolejki. Kolejkę bez rzutów można oddać w X01, Cricket i grach imprezowych. Nie można tego zrobić w treningu, podczas rzutu o pierwszeństwo ani przy wyborze liczb w grze Killer."
+    },
+    "undo_unavailable": {
+      "message": "Nie ma kolejki do cofnięcia. Ostatnią ukończoną kolejkę można cofnąć, jeśli tarcza jest pusta, a gra i sesja treningowa się nie zmieniły."
+    },
+    "invalid_bot_level": {
+      "message": "Poziom bota wynosi 0 (bez bota) albo odpowiada średniej z trzech lotek od 20 do 120."
+    },
+    "too_many_players": {
+      "message": "Maksymalna liczba graczy w tej grze to {count}. W grach imprezowych może grać do ośmiu osób."
+    },
+    "invalid_segment": {
+      "message": "{segment} nie jest prawidłowym polem tarczy. Wprowadź S1–S20, D1–D20, T1–T20, 25 (lub S25, SB, OB) dla zewnętrznego bull albo BULL (lub D25, DB, 50) dla środka bullseye, ewentualnie MISS dla pudła."
+    },
+    "no_bed": {
+      "message": "Podaj pole tarczy w formacie segmentu albo określ położenie lotki za pomocą współrzędnych x i y."
+    },
+    "invalid_position": {
+      "message": "Podaj położenie za pomocą obu współrzędnych x i y, każdej z zakresu od -{limit} do {limit}. Wartość 1 oznacza zewnętrzną krawędź pierścienia podwójnego, a oś y wskazuje kierunek pola 20."
+    },
+    "bed_position": {
+      "message": "Podane położenie znajduje się w polu {found}, a nie w polu {segment}."
+    },
+    "too_many_start_scores": {
+      "message": "Liczba wyników początkowych ({scores}) przekracza liczbę graczy ({players}). Podaj najwyżej jeden wynik na osobę, w kolejności rzucania."
+    },
+    "unwinnable_start": {
+      "message": "Przy wyniku początkowym 3 i ograniczeniach wejścia oraz zamknięcia można wygrać tylko wtedy, gdy oba tryby dopuszczają potrójne pole. Po D1 zostaje 1, a T1 zamyka lega. Zmień wynik początkowy lub tryby wejścia i zamknięcia."
+    },
+    "export_limit": {
+      "message": "Osiągnięto godzinny limit eksportów ({count}). Spróbuj ponownie później."
+    },
+    "backup_failed": {
+      "message": "Nie udało się zapisać kopii zapasowej: {error}"
+    },
+    "backup_file": {
+      "message": "Kopia zapasowa {file} musi być plikiem JSON, znajdować się poza ukrytymi folderami i być umieszczona w folderze, z którego Home Assistant może odczytywać dane: www, folderze multimediów lub folderze wymienionym w allowlist_external_dirs."
+    },
+    "backup_invalid": {
+      "message": "Plik {file} nie jest kopią zapasową HomeDarts albo jest uszkodzony."
+    },
+    "backup_newer": {
+      "message": "Kopia zapasowa {file} pochodzi z nowszej wersji integracji. Aby ją przywrócić, zainstaluj tę wersję lub nowszą."
+    },
+    "backup_merged_board": {
+      "message": "Kopia zapasowa {file} zawiera lotki, które ta tarcza już posiada. Jest to kopia tej tarczy, druga kopia tarczy wcześniej połączonej z nią albo kopia zawierająca taką tarczę lub jej kopię. Połączenie spowodowałoby podwójne zliczenie danych. Każdą inną tarczę można połączyć tylko raz. Wybierz tryb zastąpienia, aby przywrócić kopię."
+    },
+    "restore_unload": {
+      "message": "Nie udało się przywrócić kopii zapasowej, ponieważ tarcza nie została wyładowana. Uruchom ponownie Home Assistant, a następnie ponów przywracanie."
+    },
+    "restore_failed": {
+      "message": "Nie udało się przywrócić kopii zapasowej: {error}"
+    },
+    "unknown_game": {
+      "message": "Gra „{game}” nie istnieje. Podaj nazwę jednej z gier treningowych, na przykład 501, Cricket lub Around the Clock."
+    },
+    "voice_game_on": {
+      "message": "Gramy w {game}. Przy tarczy – {players}."
+    },
+    "voice_game_on_alone": {
+      "message": "Gramy w {game}."
+    },
+    "voice_and": {
+      "message": "i"
+    },
+    "voice_bot": {
+      "message": "bot"
+    },
+    "not_their_turn": {
+      "message": "Teraz kolej gracza {name}, a nie {player}."
+    },
+    "visit_no_score": {
+      "message": "Podaj wynik kolejki lub wybierz zamknięcie lega, jeśli możesz zejść do zera."
+    },
+    "checkout_score": {
+      "message": "Do zamknięcia lega potrzeba dokładnie {remaining} pkt. Podany wynik to {score}."
+    },
+    "voice_visit": {
+      "message": "{name}, wynik kolejki to {score}. Do końca {left}."
+    },
+    "voice_bust": {
+      "message": "Fura! {name} nadal ma do zamknięcia {left}."
+    },
+    "voice_leg": {
+      "message": "Partię wygrywa {name}!"
+    },
+    "voice_match": {
+      "message": "Mecz wygrywa {name}!"
+    },
+    "voice_match_drawn": {
+      "message": "Partię wygrywa {name}! Mecz kończy się remisem."
+    },
+    "voice_game_shot": {
+      "message": "Partia wygrana!"
+    },
+    "voice_next": {
+      "message": "Teraz rzuca {name}."
+    },
+    "voice_next_left": {
+      "message": "{name}, do końca {left}."
+    },
+    "voice_dart": {
+      "message": "{bed}."
+    },
+    "voice_dart_left": {
+      "message": "{bed}. Do końca {left}."
+    },
+    "voice_dart_bust": {
+      "message": "{bed}. Fura! Bez punktów!"
+    },
+    "voice_undone": {
+      "message": "Cofnięto kolejkę. Gracz – {name}. Wynik – {score}."
+    },
+    "voice_deleted": {
+      "message": "Usunięto {bed}."
+    },
+    "voice_brought_back": {
+      "message": "Przywrócono {bed}."
+    },
+    "voice_left": {
+      "message": "{name} opuścił grę."
+    },
+    "voice_joined": {
+      "message": "{name} dołącza do turnieju."
+    },
+    "voice_player": {
+      "message": "Gracz {number}"
+    },
+    "voice_bed_single": {
+      "message": "Pojedyncze {number}"
+    },
+    "voice_bed_double": {
+      "message": "Podwójne pole {number}"
+    },
+    "voice_bed_triple": {
+      "message": "Potrójne pole {number}"
+    },
+    "voice_bed_bull": {
+      "message": "Bull"
+    },
+    "voice_bed_outer": {
+      "message": "25"
+    },
+    "voice_bed_miss": {
+      "message": "Pudło"
+    },
+    "caller_require": {
+      "message": "{name}, do końca {remaining}."
+    },
+    "caller_setup": {
+      "message": "{name}, zostaw sobie {leave}."
+    },
+    "caller_setup_alone": {
+      "message": "Zostaw sobie {leave}."
+    },
+    "caller_limit_leg": {
+      "message": "Limit rund! Partię wygrywa {name}!"
+    },
+    "caller_limit_leg_alone": {
+      "message": "Limit rund! Partia wygrana!"
+    },
+    "caller_limit_match": {
+      "message": "Limit rund — mecz wygrywa {name}!"
+    },
+    "caller_limit_match_alone": {
+      "message": "Limit rund! Mecz wygrany!"
+    },
+    "caller_bull_off_turn": {
+      "message": "{name}, celuj w środek."
+    },
+    "caller_leg_tied": {
+      "message": "Remis w partii. Gramy ją jeszcze raz!"
+    },
+    "caller_bull_off": {
+      "message": "Zaczyna {name}. Gramy!"
+    },
+    "caller_bot": {
+      "message": "Bot"
+    },
+    "caller_maximum": {
+      "message": "Sto osiemdziesiąt!"
+    },
+    "caller_treble": {
+      "message": "Potrójne pole {number}"
+    },
+    "report_title": {
+      "message": "Twój tydzień z dartami"
+    },
+    "report_darts": {
+      "message": "Liczba rzutów – {darts}."
+    },
+    "report_darts_time": {
+      "message": "Liczba rzutów – {darts}. Czas przy tarczy – {time}."
+    },
+    "report_darts_sessions": {
+      "message": "Liczba rzutów – {darts}. {sessions}."
+    },
+    "report_darts_time_sessions": {
+      "message": "Liczba rzutów – {darts}. Czas przy tarczy – {time}. {sessions}."
+    },
+    "report_minute": {
+      "message": "1 min"
+    },
+    "report_minutes": {
+      "message": "{count} min"
+    },
+    "report_session": {
+      "message": "Jedna sesja"
+    },
+    "report_sessions": {
+      "message": "Liczba sesji – {count}"
+    },
+    "report_average": {
+      "message": "Średnia z trzech lotek: {average}."
+    },
+    "report_average_change": {
+      "message": "Średnia z trzech lotek: {average} ({change} w porównaniu z poprzednim tygodniem)."
+    },
+    "report_best_visit": {
+      "message": "Najlepsza kolejka – {score} pkt."
+    },
+    "report_best_visit_180": {
+      "message": "Najlepsza kolejka – {score} pkt. Liczba maksów – {count}."
+    },
+    "report_checkout_rate": {
+      "message": "Skuteczność zamknięć – {rate}%."
+    },
+    "report_streak_day": {
+      "message": "1 dzień z rzędu."
+    },
+    "report_streak_days": {
+      "message": "Dni z rzędu – {count}."
+    },
+    "report_new_best": {
+      "message": "Nowy rekord osobisty!"
+    },
+    "report_new_bests": {
+      "message": "Nowe rekordy osobiste: {count}."
+    },
+    "report_plan": {
+      "message": "Ukończono jeden plan treningowy."
+    },
+    "report_plans": {
+      "message": "Ukończone plany treningowe – {count}."
+    },
+    "form_better": {
+      "message": "Gracz {name} robi postępy: {skills}."
+    },
+    "form_better_alone": {
+      "message": "Robisz postępy: {skills}."
+    },
+    "form_next": {
+      "message": "Ćwicz dalej: {skill}."
+    },
+    "skill_scoring": {
+      "message": "zdobywanie punktów"
+    },
+    "skill_numbers": {
+      "message": "trafianie w określone liczby"
+    },
+    "skill_doubles": {
+      "message": "podwójne pola"
+    },
+    "skill_checkouts": {
+      "message": "zamykanie lega"
+    },
+    "training_summary": {
+      "message": "Liczba rzutów – {darts}. Średnia z trzech lotek – {average}. Najlepsza kolejka – {highest}."
+    },
+    "training_summary_180": {
+      "message": "Liczba rzutów – {darts}. Średnia z trzech lotek – {average}. Najlepsza kolejka – {highest}. Liczba maksów – {count}."
+    },
+    "reminder_goal_dart": {
+      "message": "Do dziennego celu ({goal}) brakuje Ci jednej lotki."
+    },
+    "reminder_goal_darts": {
+      "message": "Dzienny cel to {goal}. Ile lotek zostało do rzucenia? {count}."
+    },
+    "reminder_streak_day": {
+      "message": "Rzuć dziś lotką, aby utrzymać serię wynoszącą 1 dzień."
+    },
+    "reminder_streak_days": {
+      "message": "Rzuć dziś lotką, aby utrzymać serię. Dni z rzędu – {count}."
+    }
+  },
+  "issues": {
+    "wrong_board": {
+      "title": "Adres tarczy Autodarts wskazuje inną tarczę",
+      "description": "Tarcza pod adresem {address} ma inny identyfikator niż tarcza przypisana do tego wpisu, dlatego pozostaje offline. Otwórz HomeDarts dla Autodarts, wybierz **Zmień konfigurację** i wskaż właściwą tarczę."
+    },
+    "board_manager_1": {
+      "title": "Zaktualizuj tarczę do nowego Autodarts Board Manager",
+      "description": "Na tej tarczy działa klasyczna aplikacja Board Manager. Autodarts zastępuje ją bezinterfejsowym Board Manager 2 i wyłączy starą aplikację, gdy większość użytkowników przejdzie na nową wersję. Zainstaluj Board Manager 2 na komputerze obsługującym tarczę. Integracja automatycznie przełączy się na nową wersję i nadal będzie działać lokalnie."
+    },
+    "calibration_recommended": {
+      "title": "Skalibruj tarczę Autodarts",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Kalibruj teraz",
+            "description": "Tarcza poprawiła {rate}% z ostatnich rzutów. Ponowna kalibracja zwykle zmniejsza tę wartość.\n\nNajpierw wyjmij wszystkie lotki z tarczy. Kalibracja trwa kilka sekund."
+          }
+        },
+        "abort": {
+          "calibration_failed": "Tarcza nie zaakceptowała kalibracji. Spróbuj ponownie lub uruchom kalibrację z karty stanu tarczy.",
+          "board_unavailable": "Tarcza nie jest załadowana. Sprawdź połączenie i spróbuj ponownie."
+        }
+      }
+    },
+    "calibration_missing": {
+      "title": "Skalibruj tarczę Autodarts",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Kalibruj teraz",
+            "description": "Tarcza zgłasza brak kalibracji albo niepowodzenie ostatniej kalibracji — wszystkich kamer lub jednej z nich. Dopóki kalibracja nie zakończy się powodzeniem, wyniki rzutów mogą być błędne.\n\nUpewnij się, że oświetlenie tarczy jest włączone, i najpierw wyjmij wszystkie lotki. Kalibracja trwa kilka sekund."
+          }
+        },
+        "abort": {
+          "calibration_failed": "Tarcza nie zaakceptowała kalibracji. Spróbuj ponownie lub uruchom kalibrację z karty stanu tarczy.",
+          "board_unavailable": "Tarcza nie jest załadowana. Sprawdź połączenie i spróbuj ponownie."
+        }
+      }
+    },
+    "stuck_hand": {
+      "title": "Tarcza Autodarts stale wykrywa dłoń",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Uruchom ponownie wykrywanie",
+            "description": "Od ponad minuty tarcza zgłasza nieruchomą dłoń znajdującą się przed nią i w tym czasie nie wykrywa żadnych lotek. Prawdopodobną przyczyną jest zmiana oświetlenia podczas działania wykrywania, na przykład włączenie pierścienia świetlnego. Kalibracja nie rozwiąże tego problemu — pomoże zatrzymanie i ponowne uruchomienie wykrywania.\n\nCzy uruchomić wykrywanie ponownie? Najpierw odsuń dłoń od tarczy.\n\nAby zapobiec ponownemu wystąpieniu problemu, włącz oświetlenie przed uruchomieniem wykrywania albo uruchom wykrywanie ponownie po zmianie oświetlenia."
+          }
+        },
+        "abort": {
+          "restart_failed": "Tarcza nie zaakceptowała ponownego uruchomienia. Spróbuj ponownie lub zatrzymaj i uruchom wykrywanie za pomocą przełącznika.",
+          "board_unavailable": "Tarcza nie jest załadowana. Sprawdź połączenie i spróbuj ponownie."
+        }
+      }
+    },
+    "board_access_denied": {
+      "title": "Tarcza Autodarts odmawia dostępu",
+      "description": "Tarcza pod adresem {address} odpowiada kodem HTTP 401 lub 403. Sam Board Manager nie wymaga logowania, więc coś pomiędzy Home Assistant a tarczą blokuje żądania, na przykład reverse proxy, zapora sieciowa lub logowanie przed portem 3180. Zezwól Home Assistant na dostęp do tarczy. To powiadomienie zniknie automatycznie."
+    },
+    "unsupported_response": {
+      "title": "Tarcza Autodarts odpowiada w nieznanym formacie",
+      "description": "Tarcza zwraca dane {reads} w formacie nieobsługiwanym przez tę wersję integracji, na przykład po aktualizacji Board Managera. Wartości z tych odczytów nie będą aktualizowane. Zaktualizuj HomeDarts dla Autodarts. Jeśli powiadomienie pozostanie, zgłoś problem wraz z danymi diagnostycznymi."
+    },
+    "board_moved": {
+      "title": "Znaleziono tarczę Autodarts pod nowym adresem",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Użyj nowego adresu",
+            "description": "Tarcza o identyfikatorze przypisanym do tego wpisu odpowiada pod adresem {new}, a nie odpowiada już pod skonfigurowanym adresem.\n\nCzy połączyć się z tarczą pod nowym adresem? Potwierdź tylko wtedy, gdy jest to Twoja tarcza — każde urządzenie w sieci może zgłosić taki sam identyfikator. Integracja zostanie ponownie załadowana, a encje, treningi i ustawienia zostaną zachowane."
+          }
+        },
+        "abort": {
+          "board_unavailable": "Tarcza nie odpowiada już pod nowym adresem. Poczekaj na następne powiadomienie lub otwórz integrację i wybierz **Zmień konfigurację**."
+        }
+      }
+    },
+    "blueprint_edited": {
+      "title": "Blueprint nie został zaktualizowany: {name}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Blueprint nie został zaktualizowany: {name}",
+            "description": "Plik `{path}` nie odpowiada żadnej wersji tego blueprintu znanej HomeDarts. Oznacza to, że został zmieniony lub zaimportowany z nowszej wersji repozytorium. Aktualizacja integracji pozostawiła go bez zmian, a jednocześnie dostarcza własną wersję blueprintu {name}.\n\nCzy zastąpić plik tą wersją, czy zachować obecną? Zastąpienie wymaga jeszcze jednego potwierdzenia przed wprowadzeniem zmian.",
+            "menu_options": {
+              "confirm": "Zastąp mój plik",
+              "keep": "Zachowaj mój plik"
+            }
+          },
+          "confirm": {
+            "title": "Zastąp blueprint",
+            "description": "Plik `{path}` nie odpowiada żadnej wersji tego blueprintu znanej HomeDarts. Oznacza to, że został zmieniony lub zaimportowany z nowszej wersji repozytorium. Aktualizacja integracji pozostawiła go bez zmian, a jednocześnie dostarcza własną wersję blueprintu {name}.\n\nCzy zastąpić plik tą wersją? Twoje zmiany w pliku zostaną utracone. Automatyzacje utworzone na podstawie blueprintu zachowają swoje ustawienia i zostaną ponownie załadowane."
+          }
+        },
+        "abort": {
+          "not_shipped": "Ta wersja integracji nie zawiera już tego blueprintu, dlatego plik pozostaje bez zmian.",
+          "write_failed": "Home Assistant nie mógł zapisać pliku. Sprawdź, czy folder blueprints w konfiguracji umożliwia zapis, i spróbuj ponownie.",
+          "kept": "Plik `{path}` pozostaje bez zmian, a powiadomienie zostanie przeniesione do zignorowanych napraw. Możesz je tam później otworzyć i zastąpić plik. Kolejna wersja integracji, która zmieni ten blueprint, ponownie wyświetli pytanie."
+        }
+      }
+    },
+    "backup_available": {
+      "title": "Dostępna jest kopia zapasowa tarczy {board}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Dostępna jest kopia zapasowa tarczy {board}",
+            "description": "Tarcza {board} została dodana bez zapisanych danych, ale istnieje kopia zapasowa tarczy o tym samym identyfikatorze, utworzona {date}, na przykład podczas usuwania tarczy.\n\nCzy przywrócić kopię zapasową, czy zachować nową konfigurację? Przywrócenie wymaga jeszcze jednego potwierdzenia przed zastąpieniem danych.",
+            "menu_options": {
+              "confirm": "Przywróć kopię zapasową",
+              "keep": "Zachowaj nową konfigurację"
+            }
+          },
+          "confirm": {
+            "title": "Przywróć kopię zapasową",
+            "description": "Tarcza {board} została dodana bez zapisanych danych, ale istnieje kopia zapasowa tarczy o tym samym identyfikatorze, utworzona {date}, na przykład podczas usuwania tarczy.\n\nCzy ją przywrócić? Tarcza zostanie ponownie załadowana z treningami, grami, profilami graczy wraz z ich postępami i odznakami, rekordami osobistymi oraz kalendarzem z kopii zapasowej. Dane zapisane od momentu dodania tarczy zostaną zastąpione. Jeśli od tego czasu zapisano dane graczy, najpierw zostanie utworzona ich kopia zapasowa."
+          }
+        },
+        "abort": {
+          "board_unavailable": "Tarcza nie jest już skonfigurowana.",
+          "restore_failed": "Nie udało się przywrócić kopii zapasowej. Akcja homedarts.restore przywraca ją i podaje przyczynę niepowodzenia.",
+          "kept": "Tarcza {board} zachowuje dane zapisane od momentu dodania, a powiadomienie zostanie przeniesione do zignorowanych napraw. Kopia zapasowa pozostaje w folderze homedarts/backups w folderze multimediów. Można ją przywrócić akcją homedarts.restore lub otwierając to powiadomienie z poziomu zignorowanych napraw."
+        }
+      }
+    },
+    "backup_available_other": {
+      "title": "Dostępna jest kopia zapasowa {backup} dla tarczy {board}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Dostępna jest kopia zapasowa {backup} dla tarczy {board}",
+            "description": "Tarcza {board} została dodana bez zapisanych danych, ale istnieje kopia zapasowa tarczy {backup}, która nie korzystała z Autodarts i nie jest już skonfigurowana. Kopia pochodzi z {date}. Tarcza bez Autodarts otrzymuje nowy identyfikator przy każdej konfiguracji, dlatego jest to najnowsza kopia danych graczy takiej tarczy, do której nie jest już przypisana żadna tarcza — na przykład kopia utworzona podczas usuwania tarczy.\n\nCzy przywrócić kopię zapasową, czy zachować nową konfigurację? Przywrócenie wymaga jeszcze jednego potwierdzenia przed zastąpieniem danych.",
+            "menu_options": {
+              "confirm": "Przywróć kopię zapasową",
+              "keep": "Zachowaj nową konfigurację"
+            }
+          },
+          "confirm": {
+            "title": "Przywróć kopię zapasową",
+            "description": "Tarcza {board} została dodana bez zapisanych danych, ale istnieje kopia zapasowa tarczy {backup}, która nie korzystała z Autodarts i nie jest już skonfigurowana. Kopia pochodzi z {date}. Tarcza bez Autodarts otrzymuje nowy identyfikator przy każdej konfiguracji, dlatego jest to najnowsza kopia danych graczy takiej tarczy, do której nie jest już przypisana żadna tarcza — na przykład kopia utworzona podczas usuwania tarczy.\n\nCzy przywrócić kopię do tarczy {board}? Tarcza zostanie ponownie załadowana z treningami, grami, profilami graczy wraz z ich postępami i odznakami, rekordami osobistymi oraz kalendarzem z kopii zapasowej. Dane zapisane od momentu dodania tarczy zostaną zastąpione, a kopie zapasowe tarczy {backup} zostaną przypisane do tarczy {board}. Jeśli od tego czasu zapisano dane graczy, najpierw zostanie utworzona ich kopia zapasowa."
+          }
+        },
+        "abort": {
+          "board_unavailable": "Tarcza nie jest już skonfigurowana.",
+          "restore_failed": "Nie udało się przywrócić kopii zapasowej. Akcja homedarts.restore przywraca ją i podaje przyczynę niepowodzenia.",
+          "kept": "Tarcza {board} zachowuje dane zapisane od momentu dodania, a powiadomienie zostanie przeniesione do zignorowanych napraw. Kopia zapasowa tarczy {backup} pozostaje w folderze homedarts/backups w folderze multimediów. Można ją przywrócić akcją homedarts.restore lub otwierając to powiadomienie z poziomu zignorowanych napraw."
+        }
+      }
+    },
+    "takeover_duplicate": {
+      "title": "Tarcza HomeDarts {entry} blokuje przejęcie tarczy Autodarts {board}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Tarcza HomeDarts {entry} blokuje przejęcie tarczy Autodarts {board}",
+            "description": "Tarcza HomeDarts {entry} została skonfigurowana od nowa — przez wyszukiwanie lub podanie adresu — dla tarczy, którą nadal obsługuje integracja Autodarts {board} pod starą nazwą. Dlatego przełączenie na HomeDarts nie może przejąć tarczy {board}, a jej encje, statystyki, treningi i opcje pozostają w starej integracji.\n\nCzy przejąć tarczę Autodarts {board}, czy pozostawić obie tarcze bez zmian? Przejęcie wymaga jeszcze jednego potwierdzenia przed wprowadzeniem zmian.",
+            "menu_options": {
+              "confirm": "Przejmij tarczę",
+              "keep": "Pozostaw obie tarcze"
+            }
+          },
+          "confirm": {
+            "title": "Przejmij tarczę Autodarts {board}",
+            "description": "Tarcza HomeDarts {entry} została skonfigurowana od nowa — przez wyszukiwanie lub podanie adresu — dla tarczy, którą nadal obsługuje integracja Autodarts {board} pod starą nazwą. Dlatego przełączenie na HomeDarts nie może przejąć tarczy {board}, a jej encje, statystyki, treningi i opcje pozostają w starej integracji.\n\nCzy usunąć tarczę HomeDarts {entry} i przejąć tarczę Autodarts {board}? Zostanie ona tarczą HomeDarts z dotychczasowymi identyfikatorami encji, historią i treningami, a przełączenie na HomeDarts zostanie zakończone. Dane zapisane przez tarczę HomeDarts {entry} od momentu jej skonfigurowania zostaną zachowane w kopii zapasowej, tak jak przy usuwaniu tarczy."
+          }
+        },
+        "abort": {
+          "nothing_to_take_over": "Tarcza integracji Autodarts nie jest już skonfigurowana, więc nie ma niczego do przejęcia.",
+          "kept": "Obie tarcze pozostają bez zmian: tarcza Autodarts {board} zachowuje swoje encje, statystyki i treningi w integracji pod starą nazwą, a powiadomienie zostanie przeniesione do zignorowanych napraw. Możesz je tam później otworzyć i przejąć tarczę."
+        }
+      }
+    },
+    "takeover_references": {
+      "title": "Niektóre automatyzacje, skrypty lub pulpity nadal używają starej nazwy",
+      "description": "HomeDarts dla Autodarts przejęło Twoje tarcze. Poniższe elementy nadal korzystają z akcji lub kart integracji pod starą nazwą Autodarts, które już nie istnieją:\n\n{items}\n\nW akcjach zamień `autodarts.` na `homedarts.`, na przykład `homedarts.start_game`, a w typach kart zamień `custom:autodarts` na `custom:homedarts`. Ta naprawa ponownie sprawdza konfigurację przy każdym uruchomieniu Home Assistant i zniknie, gdy nie pozostaną żadne odwołania do starej nazwy."
+    },
+    "takeover_restart": {
+      "title": "Uruchom ponownie Home Assistant, aby zakończyć przełączanie na HomeDarts",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Uruchom ponownie Home Assistant",
+            "description": "HomeDarts dla Autodarts przejęło Twoje tarcze i usunęło pliki integracji pod starą nazwą. Ponowne uruchomienie wyładuje starą integrację. Czy uruchomić teraz ponownie Home Assistant?"
+          }
+        }
+      }
+    },
+    "voice_unlimited": {
+      "title": "Nagrywanie głosu przez {engine} bez limitu",
+      "description": "Automatyzacja lub skrypt nagrywa pakiet za pomocą {engine}. Głos może być płatny. Ustaw miesięczny limit znaków w polu **Limit** akcji *Generuj pakiet głosowy* lub przy pakiecie w ustawieniach komentatora."
+    },
+    "voice_gone": {
+      "title": "Głos {voice} zniknął z ElevenLabs",
+      "description": "Głos użyty do nagrania {voice} zniknął z ElevenLabs. Nagrania nadal działają, ale nie powstaną nowe imiona, komunikaty ani zdania. W ustawieniach komentatora wybierz **Nagraj lepszy głos**, nagraj inny głos i zastąp nim {voice} w tych miejscach – {places}. Powiadomienie zniknie po zmianie głosu lub przywróceniu go przez ElevenLabs."
+    },
+    "voice_denied": {
+      "title": "ElevenLabs odmawia dostępu do głosu {voice}",
+      "description": "Głos użyty do nagrania {voice} wymaga płatnego planu. Nagrania pozostają, ale nie powstaną nowe imiona, komunikaty ani zdania. W ustawieniach komentatora wybierz **Nagraj lepszy głos** i zastąp {voice} w tych miejscach – {places}. Po zmianie planu możesz też wybrać **Spróbuj ponownie** obok {voice}. Komunikat zniknie po zmianie głosu lub odzyskaniu dostępu."
+    },
+    "voice_over": {
+      "title": "ElevenLabs wyłączył głos {voice}",
+      "description": "Pakiet {voice} nagrano głosem wyłączonym 31 grudnia 2026 r. Nagrania działają, ale nowe imiona i zdania mogą brzmieć inaczej. W ustawieniach komentatora wybierz **Nagraj lepszy głos** i zastąp {voice} w tych miejscach – {places}. Powiadomienie zniknie po zmianie."
+    },
+    "voice_leaving": {
+      "title": "ElevenLabs wyłączy głos {voice} 31 grudnia 2026 r.",
+      "description": "Pakiet {voice} korzysta z domyślnego głosu dostępnego do 31 grudnia 2026 r. Nagrania pozostaną. W ustawieniach komentatora w sekcji **Imiona i słowa** dodaj przyszłych graczy i przyciskiem obok {voice} nagraj brakujące komunikaty. Na przyszłość zastąp {voice} w tych miejscach – {places}. Po zmianie komunikat zniknie, a po terminie zastąpi go informacja o wyłączeniu."
+    },
+    "voice_withdrawn": {
+      "title": "Głos {voice} będzie dostępny w ElevenLabs tylko do {date}",
+      "description": "Autor wycofuje głos pakietu {voice} z dniem {date}. Nagrania pozostaną. W ustawieniach komentatora w sekcji **Imiona i słowa** dodaj przyszłych graczy i przyciskiem obok {voice} nagraj brakujące komunikaty. Na przyszłość zastąp {voice} w tych miejscach – {places}. Po zmianie komunikat zniknie, a po terminie zastąpi go informacja o wyłączeniu."
+    },
+    "speaker_voice_leaving": {
+      "title": "ElevenLabs wyłączy głos głośników {voice} 31 grudnia 2026 r.",
+      "description": "Na tarczach {places} brakujące nagrania, np. nowe imiona, czyta głos {voice}. Po 31 grudnia 2026 r. mogą zamilknąć lub zabrzmieć inaczej. Zmień głos w [opcjach ElevenLabs]({options}). Proponowany następca {successor} wymaga płatnego planu. Na bezpłatnym koncie utwórz własny głos. HomeDarts nie zmienia tych opcji. Powiadomienie zniknie po zmianie."
+    },
+    "speaker_voice_withdrawn": {
+      "title": "Głos głośników {voice} będzie dostępny w ElevenLabs tylko do {date}",
+      "description": "Na tarczach {places} nowe imiona i zdania bez nagrania czyta głos {voice}. Autor go wycofuje. Po {date} tych komunikatów zabraknie. Zmień głos w [opcjach ElevenLabs]({options}). HomeDarts nie zmienia tych opcji. Powiadomienie zniknie po zmianie."
+    },
+    "speaker_voice_refused": {
+      "title": "ElevenLabs odmawia dostępu do głosu głośników {voice}",
+      "description": "Na tarczach {places} brakuje nowych imion i zdań, bo głos {voice} jest niedostępny. Zmień głos w [opcjach ElevenLabs]({options}). Biblioteka wymaga płatnego planu, własny głos nie. Zobacz [zamienniki]({page}). HomeDarts nie zmienia tych opcji. Powiadomienie zniknie po zmianie."
+    }
+  },
+  "services": {
+    "start_game": {
+      "name": "Rozpocznij grę",
+      "description": "Rozpoczyna na tarczy grę treningową: X01, Cricket, grę towarzyską lub grę treningową, opcjonalnie z określonymi graczami i formatem meczu.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "game": {
+          "name": "Gra",
+          "description": "Gra X01 od 101 do 1001 punktów, Cricket, gra towarzyska lub gra treningowa. Można również podać nazwę z listy gier w dowolnym języku integracji, na przykład „Around the Clock”."
+        },
+        "players": {
+          "name": "Gracze",
+          "description": "Nazwy od jednego do czterech graczy w kolejności rzutów. Jeśli nie podasz nazw, liczba graczy pozostanie bez zmian."
+        },
+        "spoken_players": {
+          "name": "Gracze podani głosowo",
+          "description": "Lista graczy wypowiedziana w jednym tekście, tak jak usłyszy ją asystent głosowy, na przykład „Alex i Anna Lena”, zamiast przekazywania listy. Słowa takie jak „i” oraz przecinki służą wyłącznie do oddzielania nazw. Gracz z profilem może być rozpoznany również po wielowyrazowej nazwie; pozostałe słowa są traktowane jako osobne nazwy."
+        },
+        "legs": {
+          "name": "Liczba legów potrzebnych do wygrania seta",
+          "description": "Liczba legów potrzebnych do wygrania seta w meczu."
+        },
+        "sets": {
+          "name": "Liczba setów potrzebnych do wygrania meczu",
+          "description": "Liczba setów potrzebnych do wygrania meczu."
+        },
+        "in_mode": {
+          "name": "Tryb wejścia",
+          "description": "Sposób rozpoczynania legów X01: dowolną lotką (straight), podwójnym polem lub bullseye (double), albo podwójnym, potrójnym polem lub bullseye (master)."
+        },
+        "out_mode": {
+          "name": "Tryb zamknięcia",
+          "description": "Sposób kończenia legów X01: dowolną lotką (straight), podwójnym polem lub bullseye (double), albo podwójnym, potrójnym polem lub bullseye (master)."
+        },
+        "bull_mode": {
+          "name": "Punktacja środka",
+          "description": "Punktacja bull w X01: 25 punktów za zewnętrzny bull i 50 za bullseye (25/50) albo 50 punktów za oba pola (50/50). Tylko bullseye jest traktowany jako podwójne pole."
+        },
+        "max_rounds": {
+          "name": "Maksymalna liczba rund",
+          "description": "Liczba rund, po której leg X01 wygrywa gracz z najniższym wynikiem, od 1 do 50. W przypadku remisu gra toczy się dalej, runda po rundzie. Wartość 0 oznacza brak limitu."
+        },
+        "double_out": {
+          "name": "Zamknięcie podwójnym polem",
+          "description": "Zastąpione przez tryb zamknięcia: włączenie oznacza double, wyłączenie — straight. Legi X01 kończą się na podwójnym polu lub bullseye."
+        },
+        "double_in": {
+          "name": "Podwójne wejście",
+          "description": "Zastąpione przez tryb wejścia: włączenie oznacza double, wyłączenie — straight. Legi X01 rozpoczynają się od podwójnego pola lub bullseye."
+        },
+        "bull_off": {
+          "name": "Rzut o pierwszeństwo",
+          "description": "Gracze najpierw rzucają w bull. Gracz, którego lotka znajdzie się najbliżej środka, rozpoczyna mecz."
+        },
+        "bull_off_distance": {
+          "name": "Rzut o pierwszeństwo – pomiar odległości",
+          "description": "Jeśli dwie lotki trafią w to samo pole bull, o wyniku decyduje zmierzona przez tarczę odległość od środka zamiast ponownego rzutu."
+        },
+        "teams": {
+          "name": "Drużyny",
+          "description": "Czterech graczy w X01 lub Cricket gra w dwóch drużynach: gracze 1 i 3 przeciwko graczom 2 i 4."
+        },
+        "three_in_a_bed": {
+          "name": "Trzy lotki w jednym polu",
+          "description": "Wild Mouse: trzy lotki w jednej kolejce, które trafią w to samo pole, zamykają własny cel zgodnie z zasadami gry. Wyłączenie tej opcji pomija tę zasadę."
+        },
+        "start_scores": {
+          "name": "Wyniki początkowe",
+          "description": "Wyniki początkowe X01 graczy w kolejności rzutów, używane do wyrównania poziomu, na przykład 501 i 301. Wynik początkowy otrzymuje również bot zajmujący miejsce po graczach. Wartość 0 lub brak wyniku oznacza użycie domyślnego wyniku początkowego gry. Drużyny rozpoczynają od wyników graczy 1 i 2."
+        },
+        "fair_start": {
+          "name": "Wyrównany start",
+          "description": "X01: każdy gracz rozpoczyna z wynikiem obliczonym na podstawie średniej z ostatnich 30 legów w odniesieniu do najsilniejszego gracza, który zachowuje początkowy wynik gry. Tak samo traktowany jest gracz bez rozegranych legów. Wynik bota zależy od jego poziomu, a wynik drużyny od średniej jej zawodników. Nie można używać jednocześnie z wynikami początkowymi."
+        },
+        "holes": {
+          "name": "Dołki w Golf",
+          "description": "Liczba dołków w rundzie Golf: 9 lub 18."
+        },
+        "rounds": {
+          "name": "Rundy Count-Up",
+          "description": "Liczba rund w Count-Up, od 1 do 20."
+        },
+        "halve_on_miss": {
+          "name": "Zmniejszanie wyniku o połowę w Bermuda",
+          "description": "Bermuda: kolejka bez trafienia zmniejsza wynik o połowę, tak jak na play.autodarts.io. Wyłączenie tej opcji zachowuje wynik."
+        },
+        "last_round": {
+          "name": "Ostatnia runda",
+          "description": "W grach Killer, Round the World i Gotcha leg wygrywa lider po ostatniej rundzie. Ogranicza to czas gry. Przeciwko botowi limit obowiązuje zawsze."
+        },
+        "order": {
+          "name": "Kolejność w Round the World",
+          "description": "Kolejność liczb w grze Round the World przed bull: od 1 do 20, od 20 do 1 lub losowo."
+        },
+        "target_score": {
+          "name": "Docelowy wynik Gotcha",
+          "description": "Wynik, do którego zlicza się punkty w Gotcha, od 101 do 1001. Sposób zakończenia określa tryb zamknięcia."
+        },
+        "same_digits": {
+          "name": "Takie same dwie ostatnie cyfry",
+          "description": "Gotcha – jeśli po rzucie gracz traci do lidera dokładnie 100, 200, 300 lub więcej punktów w pełnych setkach, wynik lidera również spada do zera."
+        },
+        "joker": {
+          "name": "Numer jokera",
+          "description": "Gotcha – gracz, który przed kolejką traci co najmniej 100 punktów do lidera, dostaje numer na tę kolejkę. Pierwsze trafienie w ten numer zeruje wynik lidera."
+        },
+        "bot": {
+          "name": "Bot",
+          "description": "Przeciwnik w X01, Crickecie i grach imprezowych. Może dostosowywać poziom po każdej kolejce albo grać na stałym poziomie od debiutanta po zawodowca. Nie łącz z opcją Poziom bota."
+        },
+        "bot_mood": {
+          "name": "Nastawienie bota",
+          "description": "Bot adaptacyjny może dawać Ci częściej wygrywać, grać na równi lub podnosić poprzeczkę. Ustawienie obowiązuje też w kolejnych grach."
+        },
+        "bot_name": {
+          "name": "Imię bota",
+          "description": "Imię w tej grze, np. Alex. Karty pokażą „Alex (Bot)”, a komentator powie „Alex”. Jeśli pozostawisz pole puste lub imię jest zajęte, bot sam wybierze imię."
+        },
+        "bot_level": {
+          "name": "Poziom bota",
+          "description": "Gra przeciwko botowi w X01 i grach Cricket. Określa średnią z trzech lotek, z jaką gra bot: od 20 do 120. Wartość 0 wyłącza bota. Bot zajmuje miejsce po graczach."
+        }
+      }
+    },
+    "start_plan": {
+      "name": "Rozpocznij plan treningowy",
+      "description": "Rozpoczyna na tarczy plan treningowy składający się z kilku gier treningowych rozgrywanych kolejno. Podaj nazwę planu, jego kroki albo nie podawaj żadnego z nich, aby rozpocząć plan dnia.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "plan": {
+          "name": "Plan",
+          "description": "Plan dołączony do integracji lub nazwa własnego planu skonfigurowanego w opcjach tarczy."
+        },
+        "name": {
+          "name": "Nazwa",
+          "description": "Nazwa planu określonego przez jego kroki lub nazwa planu, który ma zostać rozpoczęty."
+        },
+        "steps": {
+          "name": "Kroki",
+          "description": "Kroki planu w kolejności wykonywania, zamiast odwołania do gotowego planu. Każdy krok określa grę treningową w polu `drill` i opcjonalnie limit `darts` lub `rounds`, albo `until: finished` (wartość domyślna). Za pomocą `options`, na przykład `low: 40` i `high: 100`, można ograniczyć zakres wyników w treningu zamykania lega."
+        },
+        "player": {
+          "name": "Gracz",
+          "description": "Kto ma trenować. Jeśli nie podano nazwy, pozostaje gracz 1."
+        }
+      }
+    },
+    "next_plan_step": {
+      "name": "Pomiń krok planu treningowego",
+      "description": "Pomija bieżący krok planu treningowego i przechodzi do następnego. Po ostatnim kroku plan zostaje zakończony.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        }
+      }
+    },
+    "stop_plan": {
+      "name": "Zatrzymaj plan treningowy",
+      "description": "Zatrzymuje plan treningowy i rozgrywaną w jego ramach grę na tarczy.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        }
+      }
+    },
+    "new_evening": {
+      "name": "Rozpocznij nowy wieczór",
+      "description": "Usuwa dotychczasowe podsumowanie wieczoru przy tarczy: legi, mecze, informacje o prowadzeniu i wyniki gier towarzyskich. Trwająca gra i wszystkie statystyki pozostają bez zmian.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        }
+      }
+    },
+    "delete_player": {
+      "name": "Usuń profil gracza",
+      "description": "Usuwa statystyki gracza, rekordy osobiste, bilans pojedynków bezpośrednich oraz dane z bieżącego wieczoru. Nazwa znika również z rekordów osobistych tarczy i listy graczy treningowych, ale pozostaje w historii meczów. Profil gracza uczestniczącego w trwającym turnieju można usunąć dopiero po zatrzymaniu turnieju. Dostępne dla administratorów; mogą z tego korzystać również automatyzacje.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "name": {
+          "name": "Nazwa",
+          "description": "Nazwa gracza, bez względu na wielkość liter."
+        }
+      }
+    },
+    "export": {
+      "name": "Eksportuj dane treningowe",
+      "description": "Zapisuje sesje treningowe, mecze treningowe lub profile graczy do pliku CSV albo JSON. Domyślna lokalizacja to homedarts/exports w folderze multimediów. Akcja zwraca ścieżkę pliku i link do pobrania. Eksporty zawierają nazwy graczy. Dostępne dla administratorów; mogą z tego korzystać również automatyzacje.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "format": {
+          "name": "Format",
+          "description": "CSV do arkuszy kalkulacyjnych lub JSON. Eksport wszystkich danych do CSV jest plikiem ZIP zawierającym osobny plik CSV dla każdej tabeli."
+        },
+        "what": {
+          "name": "Zawartość",
+          "description": "Sesje treningowe i mecze treningowe z ostatnich 365 dni, profile graczy lub wszystkie dane."
+        },
+        "folder": {
+          "name": "Folder",
+          "description": "Opcjonalnie: folder względem katalogu konfiguracji lub ścieżka bezwzględna, w którym Home Assistant może zapisywać dane. Dozwolone są www, folder multimediów lub folder wymieniony w allowlist_external_dirs. Pliki w www są dostępne pod adresem /local/ bez logowania. Domyślnie: homedarts/exports w folderze multimediów."
+        }
+      }
+    },
+    "backup": {
+      "name": "Utwórz kopię zapasową tarczy",
+      "description": "Zapisuje wszystkie dane przechowywane przez tarczę: treningi, gry, profile graczy, ich postępy i odznaki, rekordy osobiste, raport tygodniowy oraz kalendarz. Kopia zapasowa trafia do pliku w homedarts/backups w folderze multimediów. Akcja zwraca ścieżkę pliku i link do pobrania. Zachowywanych jest pięć najnowszych kopii każdej tarczy. Dostępne dla administratorów; mogą z tego korzystać również automatyzacje.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        }
+      }
+    },
+    "restore": {
+      "name": "Przywróć kopię zapasową",
+      "description": "Przywraca kopię utworzoną przez homedarts.backup lub kopię zapisaną podczas usuwania tarczy. Tarcza zostanie ponownie załadowana. Dostępne dla administratorów; mogą z tego korzystać również automatyzacje.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza, do której ma zostać przywrócona kopia zapasowa. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "file": {
+          "name": "Plik kopii zapasowej",
+          "description": "Kopia zapasowa wskazana ścieżką względem katalogu konfiguracji lub ścieżką bezwzględną, na przykład /media/homedarts/backups/… Plik musi znajdować się w folderze, z którego Home Assistant może odczytywać dane: www, folderze multimediów lub folderze wymienionym w allowlist_external_dirs."
+        },
+        "mode": {
+          "name": "Tryb",
+          "description": "Zastąp: tarcza przechowuje dane z kopii zapasowej, a dotychczasowe dane zostają usunięte. Połącz: do tarczy zostaną dodane profile graczy, postępy, odznaki i mecze z kopii innej tarczy, sesje i mecze z jej kalendarza oraz lepsze rekordy osobiste. Tej samej kopii nie można połączyć ponownie — drugie połączenie nie wprowadzi zmian. Graczy z danej tarczy można połączyć tylko raz: odrzucana jest kopia tej tarczy lub kolejna kopia tarczy, która została już wcześniej połączona. Przed każdą z tych operacji tworzona jest kopia aktualnych danych tarczy, aby można było cofnąć przywracanie."
+        }
+      }
+    },
+    "save_highlight": {
+      "name": "Zapisz zdjęcie wyróżnionego momentu",
+      "description": "Zapisuje obraz z kamery jako zdjęcie, którego nazwa zawiera moment, gracza i opis sytuacji. Domyślnie zdjęcie trafia do galerii wyróżnionych momentów, w folderze homedarts/highlights w folderze multimediów. Akcja zwraca plik i jego adres. Nie powiedzie się i nie zwróci danych, jeśli kamera jest wyłączona, niedostępna lub nie dostarcza obrazu albo jeśli folder nie jest dozwolony. Dostępne dla administratorów; mogą z tego korzystać również automatyzacje.",
+      "fields": {
+        "camera": {
+          "name": "Kamera",
+          "description": "Kamera, która wykona zdjęcie, na przykład kamera tarczy. Kamery tarczy pozostają wyłączone do czasu ich włączenia."
+        },
+        "folder": {
+          "name": "Folder",
+          "description": "Opcjonalnie: folder względem katalogu konfiguracji lub ścieżka bezwzględna, w którym Home Assistant może zapisywać dane. Dozwolone są www, folder multimediów lub folder wymieniony w allowlist_external_dirs. Pliki w www są dostępne pod adresem /local/ bez logowania. Domyślnie: galeria wyróżnionych momentów, czyli homedarts/highlights w folderze multimediów."
+        },
+        "player": {
+          "name": "Gracz",
+          "description": "Opcjonalnie: gracz widoczny na zdjęciu. Jego nazwa zostanie użyta w nazwie pliku i tytule w galerii."
+        },
+        "label": {
+          "name": "Etykieta",
+          "description": "Opcjonalny opis tego, co przedstawia zdjęcie, dodawany na końcu nazwy pliku, na przykład 180 lub checkout-121. W galerii liczba jest wyświetlana jako wynik."
+        },
+        "clip_camera": {
+          "name": "Kamera do nagrywania klipu",
+          "description": "Opcjonalnie: kamera ze strumieniem wideo, która oprócz zdjęcia nagra również klip z danego momentu i zapisze go obok zdjęcia pod tą samą nazwą z rozszerzeniem .mp4. Klip można odtworzyć w galerii. Nagrywanie odbywa się w tle, dlatego odpowiedź od razu zawiera nazwę klipu i jego adres. Plik zostanie zapisany po zakończeniu nagrywania. Kamera bez strumienia lub kamera, która już nagrywa, pozostawi zdjęcie bez klipu."
+        },
+        "clip_lookback": {
+          "name": "Sekundy przed zdarzeniem",
+          "description": "Opcjonalnie: jaka część klipu ma obejmować czas przed wykonaniem zdjęcia, z uwzględnieniem materiału dostępnego w bieżącym strumieniu kamery. Domyślnie: 5."
+        },
+        "clip_duration": {
+          "name": "Sekundy po zdarzeniu",
+          "description": "Opcjonalnie: jak długo klip ma obejmować czas po wykonaniu zdjęcia. Domyślnie: 8."
+        },
+        "keep": {
+          "name": "Liczba zachowywanych wyróżnionych momentów",
+          "description": "Opcjonalnie: liczba najnowszych wyróżnionych momentów zachowywanych w galerii po zapisaniu zdjęcia. Starsze zdjęcia są usuwane razem z klipami. Wartość 0 oznacza zachowanie wszystkich. Własny folder nie jest czyszczony. Domyślnie: 1000."
+        }
+      }
+    },
+    "voice_sound": {
+      "name": "Dźwięk pakietu głosowego",
+      "description": "Wyszukuje nagranie komunikatu w pakiecie głosowym w folderze homedarts/voices w folderze multimediów, przeznaczone do odtworzenia przez odtwarzacz multimedialny. Wybiera pierwszą dostępną nazwę klucza z pakietu, na przykład 180, busted lub yr_40, a następnie losowy odpowiadający jej plik. Jeśli pakiet nie zawiera takiego nagrania, odpowiedź jest pusta, aby komunikat można było odczytać głosem. Korzystają z tego blueprinty spikera.",
+      "fields": {
+        "pack": {
+          "name": "Pakiet głosowy",
+          "description": "Folder pakietu w homedarts/voices w folderze multimediów, na przykład russ-bray."
+        },
+        "keys": {
+          "name": "Klucze",
+          "description": "Klucze dźwięków. Liczy się pierwszy klucz dostępny w pakiecie, na przykład yr_40 i you_require. Są to nazwy plików pakietów głosowych darts-caller: 0–180, busted, gameshot, matchshot, yr_2–yr_170, s1–t20, bull, bullseye, outside lub nazwa gracza."
+        }
+      }
+    },
+    "play_report": {
+      "name": "Odtwórz relację sportową",
+      "description": "Odtwarza na głośnikach tarczy relację z ostatniego wieczoru, np. do porannej kawy. Nowa relacja użyje bezpłatnego głosu. Płatny głos wymaga wcześniejszego wybrania opcji Słuchaj. Po dobie od ostatniego rzutu, przy wyciszeniu lub w godzinach ciszy relacja nie zagra. Odpowiedź informuje o wyniku.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Wskaż tarczę, jeśli masz ich więcej niż jedną."
+        },
+        "pack": {
+          "name": "Pakiet głosowy",
+          "description": "Nazwa folderu nagranego głosu. Puste pole oznacza głos wybrany dla wszystkich ekranów tarczy."
+        },
+        "language": {
+          "name": "Język",
+          "description": "Język relacji. Domyślnie język Home Assistanta."
+        }
+      }
+    },
+    "generate_voice_pack": {
+      "name": "Generuj pakiet głosowy",
+      "description": "Nagrywa pakiet głosowy dla spikera przy użyciu silnika syntezy mowy, na przykład lokalnego Piper. Zawiera wszystkie wyniki od 0 do 180, komunikat o braku punktów, zamknięciu lega i meczu, informację o wymaganym wyniku oraz nazwy wszystkich pól tarczy. Pliki są zapisywane pod nazwami zgodnymi z pakietami głosowymi darts-caller w folderze homedarts/voices w folderze multimediów. Generowanie trwa kilka minut i odbywa się po jednym pakiecie naraz. Zastępuje wcześniej wygenerowany pakiet, ale nie nadpisuje pakietu skopiowanego ręcznie. Dostępne dla administratorów; mogą z tego korzystać również automatyzacje.",
+      "fields": {
+        "tts_entity": {
+          "name": "Silnik syntezy mowy",
+          "description": "Silnik odczytujący tekst, na przykład Piper lub Home Assistant Cloud."
+        },
+        "language": {
+          "name": "Język",
+          "description": "Język głosu, na przykład pl-PL lub en-GB. Komunikaty będą odczytywane w tym języku, a jeśli integracja go nie obsługuje — po angielsku."
+        },
+        "pack": {
+          "name": "Pakiet głosowy",
+          "description": "Nazwa pakietu, czyli folderu w homedarts/voices w folderze multimediów, na przykład piper-en."
+        },
+        "voice": {
+          "name": "Głos",
+          "description": "Opcjonalnie: głos silnika, na przykład en_GB-alan-medium dla Piper. Jeśli nie zostanie podany, użyty będzie domyślny głos silnika."
+        },
+        "feeling": {
+          "name": "Ekspresja",
+          "description": "Opcjonalnie. Wybierz zwykłe komunikaty, żywsze z różnymi emocjami i wariantami ważnych momentów lub imprezowe z dodatkami przy każdym rzucie."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Opcjonalny miesięczny limit znaków dla wszystkich głosów płatnego silnika, np. ElevenLabs. Dotychczasowy limit też obowiązuje. Zero blokuje nagrywanie."
+        }
+      }
+    },
+    "delete_voice_pack": {
+      "name": "Usuń pakiet głosowy",
+      "description": "Usuwa folder pakietu z homedarts/voices wraz z własnymi plikami. Pakiet można odzyskać w ustawieniach komentatora przez 30 dni. Potem zniknie trwale. Tablice wyników przełączą się na głos przeglądarki. Nie można usunąć nagrywanego pakietu. Dostęp dla administratorów i automatyzacji.",
+      "fields": {
+        "pack": {
+          "name": "Pakiet głosowy",
+          "description": "Nazwa folderu pakietu w katalogu multimediów homedarts/voices, np. piper-en."
+        }
+      }
+    },
+    "link_player": {
+      "name": "Połącz gracza z osobą",
+      "description": "Łączy profil gracza z osobą w Home Assistant. Zdjęcie tej osoby pojawi się na tablicy wyników, karcie graczy i ekranie nowej gry, na którym gracze obecni w domu są wyświetlani jako pierwsi. Jedna osoba odpowiada jednemu graczowi. Ponowne przypisanie osoby przenosi powiązanie do nowego gracza. Dostępne dla administratorów; mogą z tego korzystać również automatyzacje.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "player": {
+          "name": "Gracz",
+          "description": "Nazwa gracza, bez względu na wielkość liter. Jeśli gracz nie ma jeszcze profilu, zostanie on utworzony."
+        },
+        "person": {
+          "name": "Osoba",
+          "description": "Osoba z Home Assistant przypisywana do tego gracza."
+        }
+      }
+    },
+    "unlink_player": {
+      "name": "Odłącz osobę od gracza",
+      "description": "Usuwa powiązanie gracza z osobą. Statystyki gracza pozostają bez zmian. Dostępne dla administratorów; mogą z tego korzystać również automatyzacje.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "player": {
+          "name": "Gracz",
+          "description": "Nazwa gracza, bez względu na wielkość liter."
+        }
+      }
+    },
+    "rename_player": {
+      "name": "Zmień nazwę gracza",
+      "description": "Nadaje profilowi gracza nową nazwę, zachowując wszystkie powiązane dane: statystyki, odznaki, rekordy, historię meczów, bilans pojedynków bezpośrednich, kalendarz i powiązanie z osobą. Jeśli nowa nazwa należy już do innego profilu, oba profile zostaną połączone w jeden, tak jakby wszystkie lotki rzucił jeden gracz. Gracz uczestniczący w trwającym turnieju zachowuje dotychczasową nazwę. Dostępne dla administratorów; mogą z tego korzystać również automatyzacje.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "player": {
+          "name": "Gracz",
+          "description": "Nazwa gracza, bez względu na wielkość liter."
+        },
+        "new_name": {
+          "name": "Nowa nazwa",
+          "description": "Nowa nazwa, maksymalnie 20 znaków. Można również zmienić zapis tej samej nazwy, na przykład z Sam na sam. Podanie nazwy istniejącego profilu spowoduje połączenie profili."
+        }
+      }
+    },
+    "start_tournament": {
+      "name": "Rozpocznij turniej",
+      "description": "Losuje pary w turnieju dla 3–32 graczy i rozpoczyna pierwszy mecz. Dostępne formaty: każdy z każdym, system pucharowy, podwójna eliminacja lub grupy z fazą pucharową. Mecze mogą być rozgrywane w X01 lub Cricket. Przed rozpoczęciem nowego turnieju należy zatrzymać trwający turniej.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "boards": {
+          "name": "Tarcze",
+          "description": "Dodatkowe tarcze rozgrywające jednocześnie mecze turniejowe, wskazane za pomocą urządzenia lub wpisu integracji. Każda tarcza rozgrywa własny mecz, a tarcza wywołująca akcję zarządza turniejem. Maksymalnie osiem tarcz."
+        },
+        "players": {
+          "name": "Gracze",
+          "description": "Nazwy graczy w kolejności losowania: od 3 do 8 w systemie każdy z każdym, co najmniej 6 w turnieju grupowym i maksymalnie 32 w pozostałych formatach. Jeśli nie podano nazw, grają gracze z listy „Gracze turniejowi”."
+        },
+        "start_scores": {
+          "name": "Wyniki początkowe",
+          "description": "Wyniki początkowe X01 graczy w kolejności nazw, używane do wyrównania poziomu, na przykład 501, 501 i 301. Wartość 0 lub brak wyniku oznacza użycie domyślnego wyniku początkowego gry."
+        },
+        "format": {
+          "name": "Format",
+          "description": "Każdy z każdym: każdy gra z każdym raz. System pucharowy: zwycięzcy awansują aż do finału. Podwójna eliminacja: gracz odpada po drugiej przegranej. Grupy i faza pucharowa: każdy gra z każdym w swojej grupie, a najlepsi z każdej grupy awansują do fazy pucharowej."
+        },
+        "game": {
+          "name": "Gra",
+          "description": "X01 od 101 do 1001 punktów, Cricket, Cut-Throat Cricket lub Tactics."
+        },
+        "legs": {
+          "name": "Liczba legów potrzebnych do wygrania seta",
+          "description": "Liczba legów potrzebnych do wygrania seta w każdym meczu. Jeśli nie zostanie ustawiona, obowiązuje wartość z gry treningowej."
+        },
+        "sets": {
+          "name": "Liczba setów potrzebnych do wygrania meczu",
+          "description": "Liczba setów potrzebnych do wygrania meczu. Jeśli nie zostanie ustawiona, obowiązuje wartość z gry treningowej."
+        },
+        "double_out": {
+          "name": "Zamknięcie podwójnym polem",
+          "description": "Legi X01 kończą się trafieniem w podwójne pole lub bullseye."
+        },
+        "double_in": {
+          "name": "Podwójne wejście",
+          "description": "Legi X01 rozpoczynają się trafieniem w podwójne pole lub bullseye."
+        },
+        "bull_off": {
+          "name": "Rzut o pierwszeństwo",
+          "description": "O tym, kto rozpocznie każdy mecz, decyduje rzut o pierwszeństwo."
+        },
+        "bull_off_distance": {
+          "name": "Rzut o pierwszeństwo – pomiar odległości",
+          "description": "Jeśli dwie lotki trafią w to samo pole bull, o wyniku decyduje zmierzona przez tarczę odległość od środka zamiast ponownego rzutu."
+        },
+        "third_place": {
+          "name": "Mecz o trzecie miejsce",
+          "description": "W turnieju pucharowym z co najmniej czterema graczami, również po zakończeniu fazy grupowej, przegrani półfinaliści rozgrywają mecz o trzecie miejsce."
+        },
+        "groups": {
+          "name": "Grupy",
+          "description": "Grupy i faza pucharowa: liczba grup od 2 do 8, po 3–8 graczy w każdej. Wartość 0 tworzy grupy liczące około czterech graczy. Jeśli nie zostanie ustawiona, obowiązuje opcja „Grupy turniejowe”."
+        },
+        "advance": {
+          "name": "Liczba awansujących z grupy",
+          "description": "Grupy i faza pucharowa: liczba graczy z każdej grupy awansujących do fazy pucharowej, od 1 do 4 i mniej niż liczba graczy w grupie. Jeśli nie zostanie ustawiona, obowiązuje opcja „Liczba awansujących z każdej grupy”."
+        },
+        "random_draw": {
+          "name": "Losowanie",
+          "description": "Losuje kolejność graczy zamiast korzystać z kolejności podanych nazw."
+        },
+        "seed": {
+          "name": "Ziarno losowania",
+          "description": "Liczba używana do losowania. Ta sama liczba zawsze wygeneruje tę samą kolejność."
+        },
+        "pause": {
+          "name": "Przerwa",
+          "description": "Liczba sekund między meczami, po wyświetleniu podsumowania. Wartość 0 oznacza oczekiwanie na użycie przycisku „Następny mecz turnieju”."
+        },
+        "summary": {
+          "name": "Podsumowanie",
+          "description": "Liczba sekund, przez które wyświetlane jest podsumowanie meczu przed rozpoczęciem przerwy."
+        },
+        "best_of": {
+          "name": "Mecze do określonej liczby legów",
+          "description": "Każdy mecz rozgrywany jest do określonej liczby legów, bez setów, zamiast według liczby legów i setów potrzebnych do zwycięstwa. Mecz kończy się, gdy wynik jednego z graczy nie może już zostać odrobiony. Przy parzystej liczbie legów remisowy mecz w systemie każdy z każdym lub w grupie pozostaje remisem, a mecz pucharowy przechodzi do decydującego lega. Wartość 0 oznacza użycie ustawień liczby legów i setów. Jeśli nie zostanie ustawiona, obowiązuje opcja „Mecze do określonej liczby legów”."
+        },
+        "win_points": {
+          "name": "Punkty za zwycięstwo",
+          "description": "Liczba punktów za wygrany mecz w tabeli systemu każdy z każdym oraz w tabelach grup. Jeśli nie zostanie ustawiona, obowiązuje opcja „Punkty za zwycięstwo w turnieju”."
+        },
+        "draw_points": {
+          "name": "Punkty za remis",
+          "description": "Liczba punktów za remis w tabeli systemu każdy z każdym oraz w tabelach grup. Jeśli nie zostanie ustawiona, obowiązuje opcja „Punkty za remis w turnieju”."
+        },
+        "loss_points": {
+          "name": "Punkty za porażkę",
+          "description": "Liczba punktów za przegrany mecz w tabeli systemu każdy z każdym oraz w tabelach grup. Jeśli nie zostanie ustawiona, obowiązuje opcja „Punkty za porażkę w turnieju”."
+        }
+      }
+    },
+    "stop_tournament": {
+      "name": "Zatrzymaj turniej",
+      "description": "Kończy turniej. Aktualnie rozgrywany mecz będzie kontynuowany jako mecz treningowy.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        }
+      }
+    },
+    "next_tournament_match": {
+      "name": "Następny mecz turnieju",
+      "description": "Rozpoczyna następny mecz turnieju bez oczekiwania na zakończenie przerwy.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        }
+      }
+    },
+    "withdraw_player": {
+      "name": "Wycofaj gracza",
+      "description": "Usuwa z gry gracza, który musi ją opuścić. W turnieju wszystkie pozostałe mecze tego gracza są zaliczane jako wygrane przez przeciwników, bez przyznawania legów i lotek oraz bez uwzględniania ich w statystykach. Mecz, w którym gracz aktualnie uczestniczy, zostaje zatrzymany. W meczu z co najmniej trzema graczami pozostali kontynuują grę od aktualnego stanu.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "player": {
+          "name": "Gracz",
+          "description": "Nazwa gracza, bez względu na wielkość liter. Gracz bez nazwy jest identyfikowany numerem miejsca, na przykład 3."
+        }
+      }
+    },
+    "join_tournament": {
+      "name": "Dołącz do turnieju",
+      "description": "Dodaje gracza do trwającego turnieju. Gracz, który wcześniej go opuścił, może wrócić i odzyskać mecze przyznane przeciwnikom, o ile żaden z tych wyników nie doprowadził jeszcze do rozpoczęcia kolejnego meczu. Pozostali gracze dołączają z opóźnieniem i rozgrywają mecze z każdym uczestnikiem lub wszystkimi graczami swojej grupy. W drabince turniejowej nowy gracz otrzymuje wolny los albo gra z osobą, która nie rozpoczęła jeszcze meczu.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "player": {
+          "name": "Gracz",
+          "description": "Nazwa gracza, bez względu na wielkość liter."
+        }
+      }
+    },
+    "rematch": {
+      "name": "Rewanż",
+      "description": "Ponownie rozgrywa właśnie zakończony mecz z tymi samymi graczami i zasadami. Zaczyna następny gracz w kolejności, a bot zachowuje miejsce po graczach.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        }
+      }
+    },
+    "correct_dart": {
+      "name": "Popraw rzut",
+      "description": "Przenosi lotkę z bieżącej kolejki do innego pola na potrzeby gry treningowej i sesji treningowej, tak jakby tarcza wykryła ją w tym miejscu. Oryginalny odczyt tarczy pozostaje bez zmian. Położenie lotki na tarczy jest zastępowane: po podaniu x i y lotka znajduje się we wskazanym miejscu, a bez tych współrzędnych nie ma przypisanej pozycji i nie jest uwzględniana na liście pozycji lotek.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "dart": {
+          "name": "Lotka",
+          "description": "Numer lotki w bieżącej kolejce: 1, 2 lub 3."
+        },
+        "segment": {
+          "name": "Pole tarczy",
+          "description": "Pole, w które trafiła lotka: S1–S20, D1–D20, T1–T20, 25 (lub S25, SB, OB) dla zewnętrznego bull, BULL (lub D25, DB, 50) dla bullseye albo MISS dla pudła. Wymagane, jeśli nie podano x i y. Jeśli podano współrzędne, musi to być pole odpowiadające wskazanej pozycji."
+        },
+        "x": {
+          "name": "Pozycja x",
+          "description": "Położenie lotki od lewej do prawej: 0 oznacza środek, a 1 zewnętrzną krawędź pierścienia podwójnego. Razem z wartością y określa pole tarczy."
+        },
+        "y": {
+          "name": "Pozycja y",
+          "description": "Położenie lotki od dołu do góry, w kierunku pola 20: 0 oznacza środek, a 1 zewnętrzną krawędź pierścienia podwójnego."
+        }
+      }
+    },
+    "remove_dart": {
+      "name": "Usuń lotkę",
+      "description": "Usuwa błędnie wykryty lub przedwczesny rzut z bieżącej kolejki. Nie wlicza go do statystyk i przyznaje rzut zastępczy. Samo wyjęcie tej lotki nie kończy kolejki. Do końca kolejki można ją przywrócić. Na żądanie zwraca słowny wynik operacji lub powód odmowy.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Wskaż tarczę, jeśli masz ich więcej niż jedną."
+        },
+        "dart": {
+          "name": "Lotka",
+          "description": "Numer lotki w bieżącej kolejce – 1, 2 lub 3. Domyślnie ostatnia."
+        }
+      }
+    },
+    "bring_back_dart": {
+      "name": "Przywróć lotkę",
+      "description": "Przywraca ostatnio usuniętą lotkę na poprzednie miejsce do końca kolejki, o ile nie ma już trzech innych lotek. Na żądanie zwraca słowny wynik operacji lub powód odmowy.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Wskaż tarczę, jeśli masz ich więcej niż jedną."
+        }
+      }
+    },
+    "throw_dart": {
+      "name": "Wprowadź rzut",
+      "description": "Dodaje lotkę do bieżącej kolejki tak, jakby wykryła ją tarcza, oznaczając rzut jako wprowadzony ręcznie. Wymaga włączenia opcji „Trening – Ręczne wprowadzanie rzutów”. Po podaniu x i y lotka jest zapisywana we wskazanym miejscu. Jeśli zażądano odpowiedzi, na przykład od asystenta głosowego, akcja odpowiada słownie, co zrobiła lub dlaczego nie mogła tego zrobić.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "segment": {
+          "name": "Pole tarczy",
+          "description": "Pole, w które trafiła lotka: S1–S20, D1–D20, T1–T20, 25 (lub S25, SB, OB) dla zewnętrznego bull, BULL (lub D25, DB, 50) dla bullseye albo MISS dla pudła. Wymagane, jeśli nie podano x i y. Jeśli podano współrzędne, musi to być pole odpowiadające wskazanej pozycji."
+        },
+        "x": {
+          "name": "Pozycja x",
+          "description": "Położenie lotki od lewej do prawej: 0 oznacza środek, a 1 zewnętrzną krawędź pierścienia podwójnego. Razem z wartością y określa pole tarczy."
+        },
+        "y": {
+          "name": "Pozycja y",
+          "description": "Położenie lotki od dołu do góry, w kierunku pola 20: 0 oznacza środek, a 1 zewnętrzną krawędź pierścienia podwójnego."
+        },
+        "player": {
+          "name": "Gracz",
+          "description": "Nazwa gracza, dla którego jest rzut, zgodnie z tym, jak rozpoznaje ją asystent głosowy. Akcja odrzuca rzut, jeśli przy tarczy znajduje się inny gracz."
+        }
+      }
+    },
+    "enter_visit": {
+      "name": "Wprowadź wynik kolejki",
+      "description": "Wpisuje wynik całej kolejki w X01, np. 140, i przekazuje kolej następnej osobie. Nie trzeba wpisywać trzech rzutów osobno. Lotki wprowadzone już ręcznie w tej kolejce zostają zastąpione. Wymaga włączenia opcji „Trening – Ręczne wprowadzanie rzutów”. Pola trafień pozostają nieznane, więc do statystyk wlicza się wyłącznie wynik. Jeśli zażądano odpowiedzi, na przykład od asystenta głosowego, akcja odpowiada słownie, co zrobiła lub dlaczego nie mogła tego zrobić.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        },
+        "score": {
+          "name": "Wynik",
+          "description": "Wynik kolejki od 0 do 180 pkt. Zejście dokładnie do zera zgodnie z zasadami zamyka lega. Przekroczenie wyniku lub nieprawidłowe zamknięcie oznacza furę. Przy double out fura następuje też wtedy, gdy zostaje 1 pkt. Pole wymagane, jeśli nie używasz opcji checkout."
+        },
+        "checkout": {
+          "name": "Zamknięcie lega",
+          "description": "Wybierz tę opcję zamiast wpisywać wynik, jeśli gracz w tej kolejce schodzi do zera i zamyka lega."
+        },
+        "darts": {
+          "name": "Liczba lotek",
+          "description": "Liczba lotek wykorzystanych w kolejce: od 1 do 3. Mniej niż 3 można podać tylko przy zamknięciu lega. Domyślnie: 3."
+        },
+        "darts_at_double": {
+          "name": "Lotki rzucone w podwójne pole",
+          "description": "Ile z lotek zostało rzuconych w podwójne pole — wartość używana do obliczania skuteczności zamykania lega. Domyślnie: 1 przy zamknięciu lega, w pozostałych przypadkach 0."
+        },
+        "player": {
+          "name": "Gracz",
+          "description": "Imię gracza rozpoznane przez asystenta głosowego. Jeśli teraz rzuca ktoś inny, akcja odrzuci wynik kolejki."
+        }
+      }
+    },
+    "next_player": {
+      "name": "Następny gracz",
+      "description": "Kończy bieżącą kolejkę bez wyjmowania lotek, aby następny gracz mógł rzucać. Jeśli nie ma lotek, gracz przy tarczy przekazuje kolejkę w X01, Cricket i grach imprezowych, a takie przekazanie jest liczone jako trzy pudła. Jeśli zażądano odpowiedzi, na przykład od asystenta głosowego, akcja odpowiada słownie, co zrobiła lub dlaczego nie mogła tego zrobić.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        }
+      }
+    },
+    "undo_visit": {
+      "name": "Cofnij kolejkę",
+      "description": "Cofa ostatnią ukończoną kolejkę i przywraca stan gry sprzed jej zakończenia. Możesz poprawić trafienia, a potem wybrać „Następny gracz”. Akcja cofa też późniejsze kolejki bota. Na żądanie zwraca odpowiedź głosową z wynikiem operacji lub przyczyną błędu.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Tarcza",
+          "description": "Tarcza. Wymagane tylko wtedy, gdy skonfigurowano więcej niż jedną tarczę."
+        }
+      }
+    }
+  },
+  "selector": {
+    "game": {
+      "options": {
+        "301": "301",
+        "501": "501",
+        "701": "701",
+        "around_the_clock": "Around the Clock",
+        "doubles": "Trening podwójnych pól",
+        "checkout": "Trening zamknięć",
+        "bobs_27": "Bob's 27",
+        "cricket": "Cricket",
+        "101": "101",
+        "901": "901",
+        "1001": "1001",
+        "shanghai": "Shanghai",
+        "halve_it": "Halve-It",
+        "killer": "Killer",
+        "cut_throat": "Cut-Throat Cricket",
+        "tactics": "Tactics",
+        "wild_mouse": "Wild Mouse",
+        "random_cricket": "Random Cricket",
+        "hidden_cricket": "Hidden Cricket",
+        "golf": "Golf",
+        "baseball": "Baseball",
+        "count_up": "Count-Up",
+        "bermuda": "Bermuda",
+        "round_the_world": "Round the World",
+        "gotcha": "Gotcha",
+        "checkout_121": "Zamknięcie ze 121",
+        "catch_40": "Catch 40",
+        "jdc_challenge": "JDC Challenge",
+        "singles": "Trening pojedynczych pól",
+        "treble_20": "99 na potrójnej 20"
+      }
+    },
+    "bot": {
+      "options": {
+        "off": "Bez bota",
+        "adaptive": "Dostosowuje się do Ciebie",
+        "first_time": "Pierwszy raz przy tarczy",
+        "beginner": "Początkujący",
+        "pub": "Gracz pubowy",
+        "club": "Gracz klubowy",
+        "pro": "Profesjonalista"
+      }
+    },
+    "bot_mood": {
+      "options": {
+        "kind": "Daj mi częściej wygrywać",
+        "even": "Wyrównana gra",
+        "tough": "Rzuć mi wyzwanie"
+      }
+    },
+    "world_order": {
+      "options": {
+        "ascending": "Od 1 do 20, następnie bull",
+        "descending": "Od 20 do 1, następnie bull",
+        "random": "Losowo, następnie bull"
+      }
+    },
+    "x01_mode": {
+      "options": {
+        "straight": "Dowolne pole",
+        "double": "Podwójne",
+        "master": "Podwójne lub potrójne"
+      }
+    },
+    "bull_mode": {
+      "options": {
+        "25_50": "25/50",
+        "50_50": "50/50"
+      }
+    },
+    "export_format": {
+      "options": {
+        "csv": "CSV",
+        "csv_semicolon": "CSV z separatorami średnikowymi i przecinkami dziesiętnymi, dla programów Excel w wielu językach",
+        "json": "JSON"
+      }
+    },
+    "export_what": {
+      "options": {
+        "sessions": "Sesje treningowe",
+        "matches": "Mecze treningowe",
+        "profiles": "Profile graczy",
+        "all": "Wszystko"
+      }
+    },
+    "restore_mode": {
+      "options": {
+        "replace": "Zastąp",
+        "merge": "Połącz"
+      }
+    },
+    "tournament_format": {
+      "options": {
+        "round_robin": "Każdy z każdym",
+        "knockout": "System pucharowy",
+        "double_knockout": "Podwójna eliminacja",
+        "groups_knockout": "Grupy i faza pucharowa"
+      }
+    },
+    "plan": {
+      "options": {
+        "warm_up": "Rozgrzewka — 15 minut",
+        "doubles_day": "Dzień podwójnych pól",
+        "checkout_day": "Dzień zamknięć",
+        "jdc_week": "Tydzień JDC",
+        "weak_spot": "Słaby punkt"
+      }
+    },
+    "feeling": {
+      "options": {
+        "sober": "Zwykła",
+        "lively": "Żywa",
+        "party": "Imprezowa"
+      }
+    }
+  }
+}
