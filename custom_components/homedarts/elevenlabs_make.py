@@ -48,6 +48,7 @@ MAKER = "eleven_ttv_v4"
 # the rest is in, else a voice may speak German with an accent
 # (https://elevenlabs.io/docs/eleven-creative/voices/voice-design).
 _NATIVE = {
+    "pl": "Native Polish, standard Polish.",
     "de": "Native German, standard German.",
     "en": "Native English.",
     "es": "Native Spanish.",

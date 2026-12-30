@@ -78,6 +78,7 @@ class Locale(NamedTuple):
 
 
 LOCALES = {
+    "pl": Locale("Trening", "Lotki", "Maks", ",", "Plan treningowy", "krok", "kroki"),
     "en": Locale("Training", "Darts", "Max", ".", "Training plan", "step", "steps"),
     "de": Locale(
         "Training", "Darts", "Max", ",", "Trainingsplan", "Schritt", "Schritte"
@@ -308,6 +309,16 @@ def plan_title(entry: dict[str, Any], language: str = "en") -> str:
 
 def plan_description(entry: dict[str, Any], language: str = "en") -> str:
     words = locale(language)
+    if words is LOCALES["pl"]:
+        count = entry["steps"]
+        steps = (
+            words.step
+            if count == 1
+            else words.steps
+            if 2 <= count % 10 <= 4 and not 12 <= count % 100 <= 14
+            else "kroków"
+        )
+        return f"{count} {steps} · Liczba lotek: {entry['darts']}"
     steps = words.step if entry["steps"] == 1 else words.steps
     return f"{entry['steps']} {steps} · {entry['darts']} {words.darts}"
 

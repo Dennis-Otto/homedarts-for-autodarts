@@ -64,6 +64,13 @@ DRAWN = {
         "matchshot": "Game shot... et le match\u00a0!",
         "fever": "C'est la fièèèvre\u00a0! Dès la prochaine fléchette, soixante secondes en or\u00a0!",
     },
+    "pl": {
+        "180": "Sto... osiemdziesiąt!",
+        "gameshot": "Koniec... partia wygrana!",
+        LEG: "Koniec... to była {number} partia!",
+        "matchshot": "I po meczu... zwycięstwo!",
+        "fever": "Gorączka imprezy! Od następnej lotki... złota minuta!",
+    },
     "nl": {
         "180": "Honderd... taaachtig!",
         "gameshot": "Game shot... en de leg!",
@@ -186,6 +193,29 @@ TAKES: dict[str, dict[str, tuple[Take, ...]]] = {
         "matchshot": (
             Take("C'est terminé\u00a0! Game shot, et le match\u00a0!", Mood.SHOUT),
             Take("Quelle fin\u00a0! Le match est joué\u00a0!", Mood.SHOUT),
+        ),
+    },
+    "pl": {
+        "180": (
+            Take("Maks! Sto osiemdziesiąt!", Mood.SHOUT, "Maks... sto osiemdziesiąt!"),
+            Take(
+                "Tak jest! Sto osiemdziesiąt!",
+                Mood.SHOUT,
+                "Tak jest... sto osiemdziesiąt!",
+            ),
+        ),
+        "140": (Take("Sto czterdzieści! Piękna kolejka!", Mood.EXCITED),),
+        "100": (Take("Równa setka! Brawo!", Mood.HAPPY),),
+        "0": (Take("Tym razem bez punktów.", Mood.TEASING),),
+        "busted": (
+            Take("O nie! Fura!", Mood.SURPRISED, "O nie... fura!"),
+            Take("Fura! Punkty wracają.", Mood.TEASING),
+        ),
+        "gameshot": (Take("I po wszystkim! Partia wygrana!", Mood.EXCITED),),
+        LEG: (Take("I po wszystkim! To była {number} partia!", Mood.EXCITED),),
+        "matchshot": (
+            Take("Koniec gry! Mecz wygrany!", Mood.SHOUT),
+            Take("Ale zamknięcie! I po meczu!", Mood.SHOUT),
         ),
     },
     "nl": {
@@ -351,6 +381,32 @@ PARTY_TAKES: dict[str, dict[str, tuple[Take, ...]]] = {
                 Mood.HAPPY,
             ),
             Take("Applaudissements pour toute la troupe\u00a0!", Mood.EXCITED),
+        ),
+    },
+    "pl": {
+        "fever": (
+            Take(
+                "Pełna moc! Od następnej lotki złota minuta!",
+                Mood.SHOUT,
+                "Pełna moc... od następnej lotki złota minuta!",
+            ),
+            Take("Gorączka imprezy! Następny rzut uruchamia zegar!", Mood.EXCITED),
+            Take(
+                "Przez minutę wszystko jest złotem! Zaczynamy od kolejnego rzutu!",
+                Mood.SHOUT,
+                "Złota minuta... rusza z kolejną lotką!",
+            ),
+        ),
+        "fever_over": (
+            Take("Minuta minęła! Chwila na oddech.", Mood.TEASING),
+            Take("Koniec gorączki! Rozkręcamy następną?", Mood.HAPPY),
+        ),
+        "fever_near": (
+            Take("Jeszcze trochę! Kto napełni wskaźnik do końca?", Mood.TEASING),
+        ),
+        "bows": (
+            Take("Gwiazdy wieczoru, czas na ukłon!", Mood.HAPPY),
+            Take("Wielkie brawa dla całej ekipy!", Mood.EXCITED),
         ),
     },
     "nl": {

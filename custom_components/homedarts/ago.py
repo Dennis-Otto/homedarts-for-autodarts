@@ -65,6 +65,42 @@ def _in(before: str, months: str) -> str:
 
 
 WORDS = {
+    "pl": dict(
+        zip(
+            KEYS,
+            (
+                "wczoraj",
+                "w poniedziałek",
+                "we wtorek",
+                "w środę",
+                "w czwartek",
+                "w piątek",
+                "w sobotę",
+                "w niedzielę",
+                "tydzień temu",
+                "dwa tygodnie temu",
+                "trzy tygodnie temu",
+                "cztery tygodnie temu",
+                "pięć tygodni temu",
+                "sześć tygodni temu",
+                "siedem tygodni temu",
+                "osiem tygodni temu",
+                "w styczniu",
+                "w lutym",
+                "w marcu",
+                "w kwietniu",
+                "w maju",
+                "w czerwcu",
+                "w lipcu",
+                "w sierpniu",
+                "we wrześniu",
+                "w październiku",
+                "w listopadzie",
+                "w grudniu",
+            ),
+            strict=True,
+        )
+    ),
     "de": _words(
         "gestern",
         "letzten {}",

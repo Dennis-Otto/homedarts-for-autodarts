@@ -28,7 +28,9 @@ OTHER_BEDS = {
 
 # What joins the names of players in a sentence, in the languages of the
 # integration: "Alex and Sam", "Ana e Inés", or a comma.
-JOINTS = re.compile(r"(?:^|(?<=\s))(?:and|und|y|e|et|en|&)(?=\s|$)|[,;]", re.IGNORECASE)
+JOINTS = re.compile(
+    r"(?:^|(?<=\s))(?:and|und|y|e|et|en|i|oraz|&)(?=\s|$)|[,;]", re.IGNORECASE
+)
 
 
 def plain(text: str) -> str:

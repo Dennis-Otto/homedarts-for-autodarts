@@ -28,7 +28,7 @@ from .scoring import average as three_darts
 from .spelling import spelled
 
 # How a language writes the decimals of an average or a rate: 54.2 or 54,2.
-DECIMAL_MARKS = {"en": ".", "de": ",", "es": ",", "fr": ",", "nl": ","}
+DECIMAL_MARKS = {"pl": ",", "en": ".", "de": ",", "es": ",", "fr": ",", "nl": ","}
 MAXIMUM = 180
 # The skills of the coach as a sentence names them.
 SKILL_WORDS = {

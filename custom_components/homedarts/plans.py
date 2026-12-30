@@ -201,6 +201,13 @@ PRESETS = {
 }
 # The names of the plans that come with the integration, for the calendar.
 PRESET_NAMES = {
+    "pl": {
+        "warm_up": "Rozgrzewka 15 minut",
+        "doubles_day": "Dzień podwójnych",
+        "checkout_day": "Dzień zamknięć",
+        "jdc_week": "Tydzień JDC",
+        "weak_spot": "Słaby punkt",
+    },
     "de": {
         "warm_up": "Aufwärmen 15 Minuten",
         "doubles_day": "Doppel-Tag",

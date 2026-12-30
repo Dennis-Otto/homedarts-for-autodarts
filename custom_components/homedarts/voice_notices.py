@@ -79,6 +79,7 @@ DOCS = "https://dennis-otto.github.io/homedarts-for-autodarts"
 PAGE = "scoreboard.html#elevenlabs"
 # How the button of the scoreboard calls the page on which a board has a voice for all screens.
 CHOICES = {
+    "pl": "Dźwięk i efekty",
     "de": "Ton & Show",
     "en": "Sound & show",
     "es": "Sonido y espectáculo",
