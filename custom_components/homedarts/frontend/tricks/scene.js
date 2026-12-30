@@ -81,9 +81,9 @@ export function sceneOf(fact, visit) {
 }
 
 const everyScene = Object.values(SCENES).flatMap(({ scenes }) => scenes);
-// What stands on the pictures, by language: each scene has its words in English, German, Spanish, French and Dutch.
+// What stands on the pictures, by language: each scene has its words in English, German, Spanish, French, Dutch and Polish.
 export const SCENE_WORDS = Object.fromEntries(
-  ["en", "de", "es", "fr", "nl"].map((lang, index) => [lang, Object.fromEntries(everyScene.flatMap(({ words }) => Object.entries(words).map(([name, all]) => [`scene_${name}`, all[index]])))])
+  ["en", "de", "es", "fr", "nl", "pl"].map((lang, index) => [lang, Object.fromEntries(everyScene.flatMap(({ words }) => Object.entries(words).map(([name, all]) => [`scene_${name}`, all[index]])))])
 );
 
 // A scene is drawn for a screen of a hundred units, whatever its shape: an upright phone is narrow, so there it

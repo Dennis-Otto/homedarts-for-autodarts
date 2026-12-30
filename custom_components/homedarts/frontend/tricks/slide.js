@@ -129,9 +129,9 @@ export const slide = {
   // Only where every dart is known, and what it brought.
   suits: (fact, { beds }) => beds?.length === 3 && beds.every(Boolean),
   words: {
-    slide_1: ["It’s all downhill|from here.", "Ab hier|geht’s bergab.", "A partir de aquí,|cuesta abajo.", "À partir d’ici,|ça descend.", "Vanaf hier|gaat het bergaf."],
-    slide_2: ["Still going down.|Now wetter.", "Weiter bergab.|Jetzt mit Wasser.", "Sigue bajando.|Ahora, mojado.", "Ça descend encore.|Mais mouillé.", "Nog steeds bergaf.|Nu met water."],
-    slide_3: ["Distance: 0|Style: 10", "Weite: 0,0 Meter.|Haltung: sehr gut.", "Distancia: cero.|Estilo: divino.", "Distance : zéro.|Style : parfait.", "Afstand: nul.|Stijl: prachtig."],
+    slide_1: ["It’s all downhill|from here.", "Ab hier|geht’s bergab.", "A partir de aquí,|cuesta abajo.", "À partir d’ici,|ça descend.", "Vanaf hier|gaat het bergaf.", "Teraz już tylko|z górki."],
+    slide_2: ["Still going down.|Now wetter.", "Weiter bergab.|Jetzt mit Wasser.", "Sigue bajando.|Ahora, mojado.", "Ça descend encore.|Mais mouillé.", "Nog steeds bergaf.|Nu met water.", "Dalej w dół.|Teraz mokro."],
+    slide_3: ["Distance: 0|Style: 10", "Weite: 0,0 Meter.|Haltung: sehr gut.", "Distancia: cero.|Estilo: divino.", "Distance : zéro.|Style : parfait.", "Afstand: nul.|Stijl: prachtig.", "Dystans 0|Styl 10"],
   },
   ms: 6300,
   punch: 3450,

@@ -20,10 +20,10 @@ export const hundred = {
   suits: ({ value }) => value > 0 && value < 180,
   // The footnotes of a 180 that was none, and the end of it.
   words: {
-    hundred_1: ["* felt like it", "* gefühlt", "* o eso parecía", "* ressenti", "* gevoelsmatig"],
-    hundred_2: ["** felt even more like it", "** noch mehr gefühlt", "** ahora más todavía", "** très, très ressenti", "** nog meer gevoeld"],
-    hundred_3: ["*** getting closer", "*** langsam wird es echt", "*** ya casi, casi", "*** ça se rapproche", "*** het begint erop te lijken"],
-    hundred_best: ["Your best so far!", "Dein Bester bis jetzt!", "¡Tu mejor turno!", "Ta meilleure volée !", "Jouw beste tot nu toe!"],
+    hundred_1: ["* felt like it", "* gefühlt", "* o eso parecía", "* ressenti", "* gevoelsmatig", "* tak się zdawało"],
+    hundred_2: ["** felt even more like it", "** noch mehr gefühlt", "** ahora más todavía", "** très, très ressenti", "** nog meer gevoeld", "** prawie na pewno"],
+    hundred_3: ["*** getting closer", "*** langsam wird es echt", "*** ya casi, casi", "*** ça se rapproche", "*** het begint erop te lijken", "*** coraz bliżej"],
+    hundred_best: ["Your best so far!", "Dein Bester bis jetzt!", "¡Tu mejor turno!", "Ta meilleure volée !", "Jouw beste tot nu toe!", "Twój nowy rekord!"],
   },
   ms: 6900,
   punch: 3400,

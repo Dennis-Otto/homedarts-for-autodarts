@@ -65,9 +65,9 @@ export const cobwebs = {
   edges: true,
   suits: () => true,
   words: {
-    cobwebs_1: ["Still alive.", "Er lebt noch.", "Sigue vivo.", "Toujours en vie.", "Hij leeft nog."],
-    cobwebs_2: ["No rush.", "Keine Eile.", "Sin prisa.", "Rien ne presse.", "Geen haast."],
-    cobwebs_3: ["I think …|now.", "Ich glaube …|jetzt.", "Creo que …|ya.", "Je crois …|que là.", "Volgens mij …|nu."],
+    cobwebs_1: ["Still alive.", "Er lebt noch.", "Sigue vivo.", "Toujours en vie.", "Hij leeft nog.", "Jeszcze żyję."],
+    cobwebs_2: ["No rush.", "Keine Eile.", "Sin prisa.", "Rien ne presse.", "Geen haast.", "Bez pośpiechu."],
+    cobwebs_3: ["I think …|now.", "Ich glaube …|jetzt.", "Creo que …|ya.", "Je crois …|que là.", "Volgens mij …|nu.", "Chyba…|teraz."],
   },
   ms: 20000,
   punch: 4200,
