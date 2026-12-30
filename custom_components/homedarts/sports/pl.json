@@ -1,0 +1,1378 @@
+{
+  "words": {
+    "numbers": [
+      "zero",
+      "jeden",
+      "dwa",
+      "trzy",
+      "cztery",
+      "pięć",
+      "sześć",
+      "siedem",
+      "osiem",
+      "dziewięć",
+      "dziesięć",
+      "jedenaście",
+      "dwanaście"
+    ],
+    "nth": [
+      "pierwszy",
+      "drugi",
+      "trzeci",
+      "czwarty",
+      "piąty",
+      "szósty",
+      "siódmy",
+      "ósmy",
+      "dziewiąty",
+      "dziesiąty",
+      "jedenasty",
+      "dwunasty"
+    ],
+    "game": "{nth} mecz: {name}.",
+    "score": "{ours} do {theirs}",
+    "win": "{name} — jedno zwycięstwo",
+    "wins": "{name} — liczba zwycięstw: {count}",
+    "one": "jeden",
+    "also": "{name} — również {count}"
+  },
+  "lines": [
+    {
+      "id": "pl_report_open_01",
+      "part": "open",
+      "cheek": "nice",
+      "mood": "happy",
+      "say": "Minuta z lotkami! Zaczynamy od wyników, bo wymówki zajęłyby cały wieczór."
+    },
+    {
+      "id": "pl_report_open_02",
+      "part": "open",
+      "cheek": "nice",
+      "mood": "happy",
+      "say": "Wieczór w minutę! Zaparzcie herbatę. Zanim naciągnie, będzie po wszystkim."
+    },
+    {
+      "id": "pl_report_open_03",
+      "part": "open",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "say": "Wieczór w minutę. Wersja dla tych, którzy akurat przy najlepszym rzucie poszli po chipsy."
+    },
+    {
+      "id": "pl_report_open_04",
+      "part": "open",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "say": "Minuta z tarczą! Protokół już gotowy. Zeznania świadków nadal się różnią."
+    },
+    {
+      "id": "pl_report_open_05",
+      "part": "open",
+      "cheek": "unfiltered",
+      "mood": "teasing",
+      "say": "Wieczór w minutę! Wyrzuciliśmy przerwy i zostało akurat tyle materiału."
+    },
+    {
+      "id": "pl_report_open_06",
+      "part": "open",
+      "cheek": "unfiltered",
+      "mood": "teasing",
+      "say": "Minuta prawdy. Do diabła z wymówkami, jedziemy z wynikami!"
+    },
+    {
+      "id": "pl_report_head_01",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "turned",
+      "say": "{name} odwraca losy wieczoru! Mecze bez zwycięstwa na starcie? {half}. Miejsce na koniec? Pierwsze!"
+    },
+    {
+      "id": "pl_report_head_02",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "turned",
+      "say": "{name} wygrywa wieczór! A przecież na początku tyle zwycięstw brakowało do remisu – {gap}!"
+    },
+    {
+      "id": "pl_report_head_03",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "turned",
+      "say": "Co za powrót! {name} odrabia straty i wygrywa wieczór."
+    },
+    {
+      "id": "pl_report_head_04",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "turned",
+      "say": "{name} wygrywa wieczór! A ja miałem już napisane podsumowanie o kimś innym."
+    },
+    {
+      "id": "pl_report_head_05",
+      "part": "head",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "turned",
+      "say": "Jasna cholera, {name} wraca do gry! Strata w wygranych meczach – {gap}. A tu taki finisz!"
+    },
+    {
+      "id": "pl_report_head_06",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "stopped",
+      "say": "{before} traci koronę. Dziś wygrywa {name}!"
+    },
+    {
+      "id": "pl_report_head_07",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "stopped",
+      "say": "Korona przechodzi z rąk do rąk! Poprzednio na szczycie {before}, a dziś {name}."
+    },
+    {
+      "id": "pl_report_head_08",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "stopped",
+      "say": "{before} broni tytułu, ale to {name} zabiera go do domu."
+    },
+    {
+      "id": "pl_report_head_09",
+      "part": "head",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "stopped",
+      "say": "Do licha, mamy zmianę na tronie! Dziś wygrywa {name}."
+    },
+    {
+      "id": "pl_report_head_10",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "row",
+      "say": "{name} wygrywa wieczór! Ile zwycięstw z rzędu? Aż {row}!"
+    },
+    {
+      "id": "pl_report_head_11",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "row",
+      "say": "{name} wygrywa, wygrywa i jeszcze raz wygrywa! Długość serii? Już {row}!"
+    },
+    {
+      "id": "pl_report_head_12",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "row",
+      "say": "{name} nie przestaje wygrywać. Licznik zwycięstw z rzędu pokazuje już {row}. Nawet mnie to nie dziwi."
+    },
+    {
+      "id": "pl_report_head_13",
+      "part": "head",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "row",
+      "say": "{name}, do licha! Ile to już zwycięstw z rzędu? {row}!"
+    },
+    {
+      "id": "pl_report_head_14",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "decider",
+      "say": "Ostatni mecz rozstrzyga losy wieczoru! I wygrywa go {name}."
+    },
+    {
+      "id": "pl_report_head_15",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "decider",
+      "say": "Do ostatniego meczu wszystko było możliwe. I wtedy do gry wkracza {name}!"
+    },
+    {
+      "id": "pl_report_head_16",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "decider",
+      "say": "Cały wieczór gry, a liczy się tylko ostatni mecz. {name} wygrywa."
+    },
+    {
+      "id": "pl_report_head_17",
+      "part": "head",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "decider",
+      "say": "Cholera, ale było blisko! {name} wygrywa wieczór w ostatnim meczu."
+    },
+    {
+      "id": "pl_report_head_18",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "photo",
+      "say": "Na mecie remis w zwycięstwach! O włos wygrywa {name}. Decydują wygrane partie."
+    },
+    {
+      "id": "pl_report_head_19",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "photo",
+      "say": "Przy równej liczbie zwycięstw liczymy wygrane partie. I tu górą {name}!"
+    },
+    {
+      "id": "pl_report_head_20",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "photo",
+      "say": "Po tyle samo zwycięstw. Wyciągam liczydło, sprawdzam wygrane partie i już wiem. Wygrywa {name}!"
+    },
+    {
+      "id": "pl_report_head_21",
+      "part": "head",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "photo",
+      "say": "Zwycięstw po równo. Na szczęście ktoś liczył też wygrane partie. Wieczór wygrywa {name}!"
+    },
+    {
+      "id": "pl_report_head_22",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "ahead",
+      "say": "Od pierwszego meczu na prowadzeniu: {name} wygrywa wieczór!"
+    },
+    {
+      "id": "pl_report_head_23",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "ahead",
+      "say": "{name} wygrywa pierwszy mecz i już tak zostaje. Na czele przez cały wieczór!"
+    },
+    {
+      "id": "pl_report_head_24",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "ahead",
+      "say": "{name} prowadzi od pierwszego do ostatniego meczu. O napięcie musiałem dziś zadbać sam."
+    },
+    {
+      "id": "pl_report_head_25",
+      "part": "head",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "ahead",
+      "say": "{name} prowadzi przez cały ten cholerny wieczór!"
+    },
+    {
+      "id": "pl_report_head_26",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "winner",
+      "say": "Dziś na szczycie jest {name}!"
+    },
+    {
+      "id": "pl_report_head_27",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "winner",
+      "say": "{name} wygrywa wieczór! Liczba zwycięstw na koncie? {wins}!"
+    },
+    {
+      "id": "pl_report_head_28",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "winner",
+      "say": "{name} wygrywa wieczór! A ja byłem tego świadkiem."
+    },
+    {
+      "id": "pl_report_head_29",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "winner",
+      "say": "{name} wygrywa wieczór. Reklamacje proszę składać na piśmie, do zarządu."
+    },
+    {
+      "id": "pl_report_head_30",
+      "part": "head",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "winner",
+      "say": "{name} wygrywa cały cholerny wieczór!"
+    },
+    {
+      "id": "pl_report_head_31",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "pair",
+      "say": "Jedna drużyna zgarnia wszystko: {name} i {other}!"
+    },
+    {
+      "id": "pl_report_head_32",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "pair whole",
+      "say": "{name} i {other} wygrywają wieczór! Ile zwycięstw mają na wspólnym koncie? {wins}!"
+    },
+    {
+      "id": "pl_report_head_33",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "pair",
+      "say": "{name} i {other} wygrywają wieczór. Chwała po połowie. A jak podzielą puchar?"
+    },
+    {
+      "id": "pl_report_head_34",
+      "part": "head",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "pair",
+      "say": "{name} i {other} zgarniają wszystko. Ależ zgrany duet!"
+    },
+    {
+      "id": "pl_report_head_35",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "level",
+      "say": "Remis! {name} i {other} dzielą się zwycięstwem tego wieczoru."
+    },
+    {
+      "id": "pl_report_head_36",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "surprised",
+      "when": "level two",
+      "say": "Ile meczów? {matches}. Ile partii? {legs}. A zwycięzcy jak nie było, tak nie ma!"
+    },
+    {
+      "id": "pl_report_head_37",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "level two",
+      "say": "Liczba rozegranych meczów – {matches}. A kto wygrał? Nikt!"
+    },
+    {
+      "id": "pl_report_head_38",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "level",
+      "say": "{name} i {other} dzielą się zwycięstwem. Niech ktoś przyniesie piłę do przecięcia trofeum."
+    },
+    {
+      "id": "pl_report_head_39",
+      "part": "head",
+      "cheek": "unfiltered",
+      "mood": "annoyed",
+      "when": "level",
+      "say": "Tyle rzutów i na koniec remis. No nie, ludzie!"
+    },
+    {
+      "id": "pl_report_head_40",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "surprised",
+      "when": "everybody",
+      "say": "Remis! I to nie tylko między dwiema osobami."
+    },
+    {
+      "id": "pl_report_head_41",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "surprised",
+      "when": "everybody",
+      "say": "Ale tłok na szczycie! Ile osób dzieli pierwsze miejsce? Aż {leaders}!"
+    },
+    {
+      "id": "pl_report_head_42",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "everybody",
+      "say": "Pierwsze miejsce na spółkę. Liczba liderów – {leaders}. To już nie podium, tylko cała scena."
+    },
+    {
+      "id": "pl_report_head_43",
+      "part": "head",
+      "cheek": "unfiltered",
+      "mood": "annoyed",
+      "when": "everybody",
+      "say": "Wszyscy na górze mają remis. Komu, do licha, mam puścić muzykę zwycięzcy?"
+    },
+    {
+      "id": "pl_report_head_44",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "single",
+      "say": "Jeden mecz, jedno zwycięstwo, jedno imię. {name}!"
+    },
+    {
+      "id": "pl_report_head_45",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "single",
+      "say": "Zaplanowano tylko jeden mecz i {name} go wygrywa!"
+    },
+    {
+      "id": "pl_report_head_46",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "single",
+      "say": "Jeden jedyny mecz. {name} wygrywa go, a wraz z nim cały wieczór."
+    },
+    {
+      "id": "pl_report_head_47",
+      "part": "head",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "single",
+      "say": "Tylko jeden cholerny mecz, a {name} go wygrywa!"
+    },
+    {
+      "id": "pl_report_head_48",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "surprised",
+      "when": "drawn",
+      "say": "Jeden mecz i nikt go nie wygrywa: remis!"
+    },
+    {
+      "id": "pl_report_head_49",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "drawn",
+      "say": "Jeden mecz, a nawet ten kończy się remisem."
+    },
+    {
+      "id": "pl_report_head_50",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "cup -final",
+      "say": "{name} wygrywa turniej!"
+    },
+    {
+      "id": "pl_report_head_51",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "cup",
+      "say": "Turniej rozstrzygnięty! Wygrywa {name}!"
+    },
+    {
+      "id": "pl_report_head_52",
+      "part": "head",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "cup final",
+      "say": "{name} wygrywa turniej wynikiem {score} w finale!"
+    },
+    {
+      "id": "pl_report_head_53",
+      "part": "head",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "cup",
+      "say": "{name} wygrywa turniej. Trofeum wykonajcie we własnym zakresie."
+    },
+    {
+      "id": "pl_report_head_54",
+      "part": "head",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "cup",
+      "say": "{name} wygrywa cały cholerny turniej!"
+    },
+    {
+      "id": "pl_report_head_55",
+      "part": "head",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "cup final tight",
+      "say": "Do licha, ależ było blisko! {name} wygrywa turniej wynikiem {score} w finale!"
+    },
+    {
+      "id": "pl_report_start_01",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "other_first",
+      "say": "{first} zaczyna bezbłędnie. Rozegrane mecze – {opening}. Zwycięstwa – {opening}."
+    },
+    {
+      "id": "pl_report_start_02",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "other_first",
+      "say": "{first} na starcie wygrywa wszystko. Bilans? {opening} na {opening}!"
+    },
+    {
+      "id": "pl_report_start_03",
+      "part": "start",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "other_first",
+      "say": "{first} zaczyna od serii zwycięstw. Ile wygranych z rzędu? {opening}. Już miałem gasić światło."
+    },
+    {
+      "id": "pl_report_start_04",
+      "part": "start",
+      "cheek": "unfiltered",
+      "mood": "teasing",
+      "when": "other_first",
+      "say": "{first} wygrywa mecz za meczem. Licznik pokazuje {opening}, a ja myślę sobie, że to będzie krótki wieczór."
+    },
+    {
+      "id": "pl_report_start_05",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "other_first one_first",
+      "say": "Pierwszy mecz wygrywa {first}."
+    },
+    {
+      "id": "pl_report_start_06",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "other_first one_first",
+      "say": "Na początek wygrywa {first}."
+    },
+    {
+      "id": "pl_report_start_07",
+      "part": "start",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "other_first one_first",
+      "say": "{first} wygrywa pierwszy mecz. Dla mnie sprawa była już wtedy rozstrzygnięta."
+    },
+    {
+      "id": "pl_report_start_08",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "own_first",
+      "say": "{name} wygrywa pierwszy mecz. To była zapowiedź."
+    },
+    {
+      "id": "pl_report_start_09",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "own_first",
+      "say": "{name} zaczyna od zwycięskiej serii. Ile wygranych z rzędu? {opening}!"
+    },
+    {
+      "id": "pl_report_start_10",
+      "part": "start",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "own_first",
+      "say": "{name} wygrywa pierwszy mecz. Wtedy jeszcze myślałem, że to szczęście."
+    },
+    {
+      "id": "pl_report_start_11",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "level turns_four",
+      "say": "{first} wygrywa, {second} wyrównuje. {first} znów wygrywa, {second} znów wyrównuje."
+    },
+    {
+      "id": "pl_report_start_12",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "level turns",
+      "say": "{first} wygrywa, {second} wyrównuje. I tak przez cały wieczór."
+    },
+    {
+      "id": "pl_report_start_13",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "level",
+      "say": "{first} wychodzi na prowadzenie, a w ostatnim meczu {last} wyrównuje."
+    },
+    {
+      "id": "pl_report_start_14",
+      "part": "start",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "level",
+      "say": "{first} wychodzi na prowadzenie, {last} wyrównuje w ostatnim meczu. Muzyka zwycięzcy była już przygotowana i w ogóle."
+    },
+    {
+      "id": "pl_report_start_15",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "cup unbeaten",
+      "say": "{other} dociera do finału bez ani jednej porażki."
+    },
+    {
+      "id": "pl_report_start_16",
+      "part": "start",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "cup unbeaten",
+      "say": "{other} dociera do finału bez porażki. Jak mówią w telewizji, to dodaje dramaturgii."
+    },
+    {
+      "id": "pl_report_start_17",
+      "part": "start",
+      "cheek": "unfiltered",
+      "mood": "teasing",
+      "when": "cup unbeaten",
+      "say": "{other} dociera do finału bez porażki. Ani jednej, do cholery!"
+    },
+    {
+      "id": "pl_report_start_18",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "single",
+      "say": "Po drugiej stronie tarczy – {other}. Wynik – {score}."
+    },
+    {
+      "id": "pl_report_start_19",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "single",
+      "say": "Prowadzi {other}. Przewaga w partiach? {behind}. I nagle wszystko się odwraca. Wygrywa {name}!"
+    },
+    {
+      "id": "pl_report_start_20",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "single tight",
+      "say": "{other} walczy do ostatniej partii, ale na mecie górą {name}."
+    },
+    {
+      "id": "pl_report_start_21",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "single clear",
+      "say": "Po drugiej stronie stoi {other}. Wynik? {score}. Bez straty partii!"
+    },
+    {
+      "id": "pl_report_start_22",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "single",
+      "say": "Na starcie liczba graczy wynosiła {players}. Na mecie prowadzi {name}."
+    },
+    {
+      "id": "pl_report_start_23",
+      "part": "start",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "pair whole",
+      "say": "{name} i {other} w duecie nie mają sobie równych. Wspólne wygrane – {wins}. W pojedynkę ani jednej."
+    },
+    {
+      "id": "pl_report_answer_01",
+      "part": "answer",
+      "cheek": "nice",
+      "mood": "happy",
+      "say": "{nth} mecz wygrywa {second}."
+    },
+    {
+      "id": "pl_report_answer_02",
+      "part": "answer",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "say": "{nth} mecz wygrywa {second}, żeby nikt się nie nudził."
+    },
+    {
+      "id": "pl_report_comes_01",
+      "part": "comes",
+      "cheek": "nice",
+      "mood": "excited",
+      "say": "A potem pojawia się {name}. {games}"
+    },
+    {
+      "id": "pl_report_comes_02",
+      "part": "comes",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "say": "A potem pojawia się {name}. {games} Ledwo nadążałem z zapisywaniem wyników."
+    },
+    {
+      "id": "pl_report_comes_03",
+      "part": "comes",
+      "cheek": "nice",
+      "mood": "excited",
+      "say": "A potem do gry wkracza {name}! Ile zwycięstw z rzędu? {chase}!"
+    },
+    {
+      "id": "pl_report_comes_04",
+      "part": "comes",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "say": "A potem {name} wygrywa raz za razem. Długość serii? {chase}. Jakby tak można było!"
+    },
+    {
+      "id": "pl_report_comes_05",
+      "part": "comes",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "say": "A potem, do licha, wkracza {name}! Kolejne zwycięstwa? Aż {chase}!"
+    },
+    {
+      "id": "pl_report_comes_06",
+      "part": "comes",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "seesaw",
+      "say": "Potem wynik zmienia się raz w jedną, raz w drugą stronę."
+    },
+    {
+      "id": "pl_report_comes_07",
+      "part": "comes",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "seesaw",
+      "say": "Potem wynik zmienia się raz w jedną, raz w drugą stronę, a ja ledwo nadążam."
+    },
+    {
+      "id": "pl_report_comes_08",
+      "part": "comes",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "cup final",
+      "say": "W finale prowadzi {other}. Przewaga w partiach? {lead}. Potem wygrywa już tylko {name}. Ile partii z rzędu? {legs}!"
+    },
+    {
+      "id": "pl_report_comes_09",
+      "part": "comes",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "cup final",
+      "say": "W finale prowadzi {other}. Przewaga w partiach? {lead}. Już włączam fanfary, a tu {name} rusza w pościg! Ile partii z rzędu? {legs}!"
+    },
+    {
+      "id": "pl_report_comes_10",
+      "part": "comes",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "cup final",
+      "say": "Finał. Prowadzi {other}. Przewaga w partiach? {lead}. I nagle {name} wygrywa partię za partią. Ile z rzędu? Aż {legs}!"
+    },
+    {
+      "id": "pl_report_comes_11",
+      "part": "comes",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "cup final tight",
+      "say": "Po drugiej stronie w finale staje {other}. Wszystko rozstrzyga się w ostatniej partii."
+    },
+    {
+      "id": "pl_report_comes_12",
+      "part": "comes",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "cup final clear",
+      "say": "W finale na linii staje {other}. A {name} nie oddaje ani jednej partii!"
+    },
+    {
+      "id": "pl_report_comes_13",
+      "part": "comes",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "cup final -tight -clear",
+      "say": "W finale po drugiej stronie tarczy staje {other}. Końcowy wynik to {score}."
+    },
+    {
+      "id": "pl_report_end_01",
+      "part": "end",
+      "cheek": "nice",
+      "mood": "excited",
+      "say": "Przed ostatnim meczem {rival} i {name} mają tyle samo zwycięstw. Kto wygrywa? Zgadza się — {name}!"
+    },
+    {
+      "id": "pl_report_end_02",
+      "part": "end",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "say": "Przed ostatnim meczem {rival} i {name} mają tyle samo zwycięstw. Właśnie po to wymyślono ostatnie mecze. Wygrywa {name}."
+    },
+    {
+      "id": "pl_report_end_03",
+      "part": "end",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "say": "Przed ostatnim meczem {rival} i {name} mają tyle samo zwycięstw. Aż wstrzymałem oddech. A {name} po prostu wychodzi i wygrywa."
+    },
+    {
+      "id": "pl_report_end_04",
+      "part": "end",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "own_first last_own",
+      "say": "A ponieważ było tak przyjemnie, {name} wygrywa również ostatni mecz."
+    },
+    {
+      "id": "pl_report_end_05",
+      "part": "end",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "whole",
+      "say": "Ostatni mecz wygrywa {last}, a cały wieczór – {name}."
+    },
+    {
+      "id": "pl_report_twist_01",
+      "part": "twist",
+      "cheek": "nice",
+      "mood": "surprised",
+      "say": "{hero} przegrywa. Strata w partiach? {behind}. I co? Wygrywa cały mecz!"
+    },
+    {
+      "id": "pl_report_twist_02",
+      "part": "twist",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "say": "{hero} odrabia straty i wygrywa! Ile partii do odrobienia? {behind}. Po co grać prosto, skoro można z przygodami?"
+    },
+    {
+      "id": "pl_report_twist_03",
+      "part": "twist",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "tight_all",
+      "say": "W każdym meczu o wszystkim decyduje ostatnia partia."
+    },
+    {
+      "id": "pl_report_twist_04",
+      "part": "twist",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "tight_all level two",
+      "say": "Za każdym razem decyduje ostatnia partia. Dobrze, że nikt nie zarządził rzutu monetą. Jeszcze by stanęła na krawędzi."
+    },
+    {
+      "id": "pl_report_twist_05",
+      "part": "twist",
+      "cheek": "nice",
+      "mood": "happy",
+      "say": "Ile meczów rozstrzygnęła dopiero ostatnia partia? Aż {tight}!"
+    },
+    {
+      "id": "pl_report_best_01",
+      "part": "best",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "visit_180",
+      "say": "Kolejka wieczoru! {star} zdobywa sto osiemdziesiąt punktów!"
+    },
+    {
+      "id": "pl_report_best_02",
+      "part": "best",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "visit_180",
+      "say": "{star} rzuca maksa! I to nie raz! Ile razy? Aż {times}!"
+    },
+    {
+      "id": "pl_report_best_03",
+      "part": "best",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "visit_180 beside",
+      "say": "A teraz moment wieczoru! {star} zdobywa sto osiemdziesiąt punktów w jednej kolejce!"
+    },
+    {
+      "id": "pl_report_best_04",
+      "part": "best",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "visit_180",
+      "say": "Kolejka wieczoru! {star} zdobywa sto osiemdziesiąt punktów! Trudno było zachować profesjonalizm."
+    },
+    {
+      "id": "pl_report_best_05",
+      "part": "best",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "visit_180",
+      "say": "{star} rzuca sto osiemdziesiąt! Ależ to było piękne!"
+    },
+    {
+      "id": "pl_report_best_06",
+      "part": "best",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "finish_100",
+      "say": "Zamknięcie wieczoru! {star} ma do zdobycia {points}. Wystarcza jedna kolejka!"
+    },
+    {
+      "id": "pl_report_best_07",
+      "part": "best",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "finish_100 beside",
+      "say": "A teraz moment wieczoru! {star} ma do zamknięcia {points}. Jedna kolejka i po sprawie!"
+    },
+    {
+      "id": "pl_report_best_08",
+      "part": "best",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "finish_100",
+      "say": "{star} ma do zamknięcia {points}. Mrugam i już po partii!"
+    },
+    {
+      "id": "pl_report_best_09",
+      "part": "best",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "finish_100",
+      "say": "A {star} ma do zamknięcia {points}. Trafione! Ależ to było piękne!"
+    },
+    {
+      "id": "pl_report_best_10",
+      "part": "best",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "nine_marks",
+      "say": "Moment wieczoru! {star} trafia trzy potrójne pola w jednej kolejce!"
+    },
+    {
+      "id": "pl_report_best_11",
+      "part": "best",
+      "cheek": "nice",
+      "mood": "excited",
+      "when": "shanghai",
+      "say": "Moment wieczoru! {star} kompletuje Shanghai!"
+    },
+    {
+      "id": "pl_report_best_12",
+      "part": "best",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "visit",
+      "say": "Zapamiętajcie tę kolejkę! Rzuca {star}, a na tablicy pojawia się {points}!"
+    },
+    {
+      "id": "pl_report_best_13",
+      "part": "best",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "visit most",
+      "say": "Najlepsza kolejka wieczoru! {star} uzyskuje wynik {points}!"
+    },
+    {
+      "id": "pl_report_best_14",
+      "part": "best",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "visit most",
+      "say": "{star} rzuca {points}! Nikt dziś nie zdobył więcej w jednej kolejce."
+    },
+    {
+      "id": "pl_report_best_15",
+      "part": "best",
+      "cheek": "unfiltered",
+      "mood": "excited",
+      "when": "visit",
+      "say": "{star} rzuca {points} w jednej kolejce! Ależ pięknie!"
+    },
+    {
+      "id": "pl_report_aside_01",
+      "part": "aside",
+      "cheek": "nice",
+      "mood": "happy",
+      "say": "A ściana? Też prowadzi statystyki. Ile lotek w nią trafiło? {walls}."
+    },
+    {
+      "id": "pl_report_aside_02",
+      "part": "aside",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "say": "Ściana też dziś grała. Łączna liczba trafień w ścianę – {walls}."
+    },
+    {
+      "id": "pl_report_expert_01",
+      "part": "expert",
+      "cheek": "nice",
+      "mood": "calm",
+      "when": "said_points",
+      "say": "Policzyłem wszystko. Zgadza się."
+    },
+    {
+      "id": "pl_report_expert_02",
+      "part": "expert",
+      "cheek": "nice",
+      "mood": "calm",
+      "when": "said_star",
+      "say": "Zapisałem to. Razem z godziną."
+    },
+    {
+      "id": "pl_report_expert_03",
+      "part": "expert",
+      "cheek": "nice",
+      "mood": "calm",
+      "when": "said_star",
+      "say": "Nie były potrzebne żadne emocje."
+    },
+    {
+      "id": "pl_report_expert_04",
+      "part": "expert",
+      "cheek": "nice",
+      "mood": "calm",
+      "when": "said_star",
+      "say": "Statystycznie rzecz biorąc, to nie powinno się wydarzyć."
+    },
+    {
+      "id": "pl_report_expert_05",
+      "part": "expert",
+      "cheek": "cheeky",
+      "mood": "calm",
+      "when": "said_star",
+      "say": "Nic nie poczułem. Taka moja praca."
+    },
+    {
+      "id": "pl_report_expert_06",
+      "part": "expert",
+      "cheek": "unfiltered",
+      "mood": "calm",
+      "when": "said_star",
+      "say": "Matematycznie rzecz biorąc, to było cholernie dobre. Nic więcej nie powiem."
+    },
+    {
+      "id": "pl_report_expert_07",
+      "part": "expert",
+      "cheek": "nice",
+      "mood": "calm",
+      "when": "said_walls",
+      "say": "Ściana nigdy się nie poddała. Należy jej się szacunek."
+    },
+    {
+      "id": "pl_report_expert_08",
+      "part": "expert",
+      "cheek": "nice",
+      "mood": "calm",
+      "when": "said_best",
+      "say": "Wszystko sprawdziłem. Zgadza się."
+    },
+    {
+      "id": "pl_report_expert_09",
+      "part": "expert",
+      "cheek": "nice",
+      "mood": "calm",
+      "when": "level",
+      "say": "Dwa pierwsze miejsca. Matematycznie rzecz biorąc, to nieporządek."
+    },
+    {
+      "id": "pl_report_table_01",
+      "part": "table",
+      "cheek": "nice",
+      "mood": "calm",
+      "say": "Tabela: {table}."
+    },
+    {
+      "id": "pl_report_table_02",
+      "part": "table",
+      "cheek": "nice",
+      "mood": "calm",
+      "say": "W liczbach: {table}."
+    },
+    {
+      "id": "pl_report_table_03",
+      "part": "table",
+      "cheek": "nice",
+      "mood": "calm",
+      "when": "first_ones",
+      "say": "Na samym szczycie: {table}."
+    },
+    {
+      "id": "pl_report_table_04",
+      "part": "table",
+      "cheek": "nice",
+      "mood": "calm",
+      "when": "photo",
+      "say": "Tabela wygląda tak. {table}. Najwięcej wygranych partii ma {name}."
+    },
+    {
+      "id": "pl_report_table_05",
+      "part": "table",
+      "cheek": "nice",
+      "mood": "calm",
+      "when": "level",
+      "say": "Tabela: pierwsze miejsce zajmują {name} i {other}."
+    },
+    {
+      "id": "pl_report_table_06",
+      "part": "table",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "level two",
+      "say": "Tabela. Pierwsze miejsce: {name} i {other}. Drugie miejsce zostało zlikwidowane."
+    },
+    {
+      "id": "pl_report_table_07",
+      "part": "table",
+      "cheek": "nice",
+      "mood": "calm",
+      "when": "cup",
+      "say": "Podium: trzecie miejsce — {third}, drugie — {other}, pierwsze — {name}."
+    },
+    {
+      "id": "pl_report_table_08",
+      "part": "table",
+      "cheek": "nice",
+      "mood": "calm",
+      "when": "cup final -third",
+      "say": "Podium: drugie miejsce — {other}, pierwsze — {name}."
+    },
+    {
+      "id": "pl_report_ahead_01",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "-stopped",
+      "say": "Poprzednio na szczycie – {before}. Dziś wygrywa {name}. A następnym razem?"
+    },
+    {
+      "id": "pl_report_ahead_02",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "again",
+      "say": "{name} znów wygrywa, tak jak poprzednim razem. Kto teraz podejmie rękawicę?"
+    },
+    {
+      "id": "pl_report_ahead_03",
+      "part": "ahead",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "again",
+      "say": "{name} znów wygrywa, tak jak poprzednim razem. Zaczyna to być podejrzane."
+    },
+    {
+      "id": "pl_report_ahead_04",
+      "part": "ahead",
+      "cheek": "unfiltered",
+      "mood": "teasing",
+      "when": "again",
+      "say": "{name} wygrywa, tak jak poprzednim razem. Czy ktoś może wreszcie coś z tym zrobić?"
+    },
+    {
+      "id": "pl_report_ahead_05",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "own_new",
+      "say": "A {name} debiutuje przy tej tarczy. Tak się robi wejście!"
+    },
+    {
+      "id": "pl_report_ahead_06",
+      "part": "ahead",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "own_new",
+      "say": "{name} gra tu po raz pierwszy i od razu zgarnia wszystko! Następnym razem schowamy lotki."
+    },
+    {
+      "id": "pl_report_ahead_07",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "say": "{new} debiutuje przy naszej tarczy. Witaj! Miejsce będzie na ciebie czekać."
+    },
+    {
+      "id": "pl_report_ahead_08",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "winner",
+      "say": "{name} znów na szczycie. Kto przerwie tę passę?"
+    },
+    {
+      "id": "pl_report_ahead_09",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "stopped",
+      "say": "Pytanie na następny raz: czy {name} utrzyma koronę?"
+    },
+    {
+      "id": "pl_report_ahead_10",
+      "part": "ahead",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "stopped",
+      "say": "Pilnuj korony. Będzie potrzebna również następnym razem."
+    },
+    {
+      "id": "pl_report_ahead_11",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "row",
+      "say": "{name} wciąż wygrywa. Kto przerwie tę serię?"
+    },
+    {
+      "id": "pl_report_ahead_12",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "ahead",
+      "say": "Czy następnym razem {name} znów okaże się nie do zatrzymania?"
+    },
+    {
+      "id": "pl_report_ahead_13",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "turned",
+      "say": "A następnym razem wszyscy zaczynają od zera. Nawet {name}."
+    },
+    {
+      "id": "pl_report_ahead_14",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "decider",
+      "say": "A następnym razem życzymy równie zaciętej rywalizacji."
+    },
+    {
+      "id": "pl_report_ahead_15",
+      "part": "ahead",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "photo",
+      "say": "Następnym razem poproszę o wyraźniejszą przewagę. Od liczenia partii zacinają mi się koraliki w liczydle."
+    },
+    {
+      "id": "pl_report_ahead_16",
+      "part": "ahead",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "winner",
+      "say": "{name} dostaje prawo do przechwałek. Termin ważności? Do następnego meczu."
+    },
+    {
+      "id": "pl_report_ahead_17",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "level",
+      "say": "Kto ma lotki pod ręką? Ten remis aż się prosi o dogrywkę!"
+    },
+    {
+      "id": "pl_report_ahead_18",
+      "part": "ahead",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "when": "level",
+      "say": "Rozstrzygnijcie to wreszcie. Od czekania na zwycięzcę trębacz nauczył się grać na perkusji."
+    },
+    {
+      "id": "pl_report_ahead_19",
+      "part": "ahead",
+      "cheek": "unfiltered",
+      "mood": "annoyed",
+      "when": "level",
+      "say": "Niech ktoś wreszcie wygra, do cholery! Ile można trzymać fanfary na pauzie?"
+    },
+    {
+      "id": "pl_report_ahead_20",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "everybody",
+      "say": "Następnym razem zamawiamy szersze podium. I więcej konfetti!"
+    },
+    {
+      "id": "pl_report_ahead_21",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "when": "cup",
+      "say": "Turniej odbędzie się ponownie. Zarząd już wyraził zgodę."
+    },
+    {
+      "id": "pl_report_ahead_22",
+      "part": "ahead",
+      "cheek": "nice",
+      "mood": "happy",
+      "say": "Ciąg dalszy nastąpi. Zarząd już wyraził zgodę."
+    },
+    {
+      "id": "pl_report_close_01",
+      "part": "close",
+      "cheek": "nice",
+      "mood": "happy",
+      "say": "To był wasz wieczór. Bezpiecznego powrotu do domu!"
+    },
+    {
+      "id": "pl_report_close_02",
+      "part": "close",
+      "cheek": "nice",
+      "mood": "happy",
+      "say": "To był wasz wieczór. Tarcza dziękuje."
+    },
+    {
+      "id": "pl_report_close_03",
+      "part": "close",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "say": "To już wszystko. Tarcza zostaje na miejscu, wy nie musicie."
+    },
+    {
+      "id": "pl_report_close_04",
+      "part": "close",
+      "cheek": "cheeky",
+      "mood": "teasing",
+      "say": "To była część sportowa. A teraz prognoza pogody: nadal w pomieszczeniu."
+    },
+    {
+      "id": "pl_report_close_05",
+      "part": "close",
+      "cheek": "unfiltered",
+      "mood": "teasing",
+      "say": "To już wszystko. Zgaście te cholerne światła!"
+    },
+    {
+      "id": "pl_report_close_06",
+      "part": "close",
+      "cheek": "unfiltered",
+      "mood": "teasing",
+      "say": "To już wszystko. A teraz zmykajcie, kochane wariaty."
+    }
+  ]
+}
