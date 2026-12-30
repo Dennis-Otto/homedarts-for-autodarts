@@ -20,6 +20,7 @@ import "./text/de.js";
 import "./text/es.js";
 import "./text/fr.js";
 import "./text/nl.js";
+import "./text/pl.js";
 import "./older-browsers.js";
 import { documentation, pageText } from "./texts.js";
 import {

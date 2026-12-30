@@ -126,6 +126,24 @@ const PICKER_TEXT = {
     "picker_leaderboard_description": "Records van alle spelers: beste gemiddelde, hoogste uitgooi, meeste 180's, minste darts en meer, van aller tijden, van de laatste vier weken of van deze week.",
     "picker_strategy_description": "Live-, scorebord-, trainings-, spelers- en bordweergaven voor elk bord, automatisch opgebouwd.",
     "not_loaded": "Deze kaart is niet geladen. Tik om de pagina opnieuw te laden."
+  },
+  "pl": {
+    "picker_live": "HomeDarts",
+    "picker_live_description": "Bieżąca kolejka na tarczy na żywo, trafione pola, pozycje lotek, gra treningowa, statystyki treningu i sterowanie.",
+    "picker_training": "HomeDarts – trening",
+    "picker_training_description": "Sesja treningowa z mapą trafień, średnią z trzech lotek, statystykami, rekordami osobistymi i ostatnimi kolejkami.",
+    "picker_status": "HomeDarts – stan tarczy",
+    "picker_status_description": "Wykrywanie, połączenia, kamery, komputer i obsługa serwisowa tarczy Autodarts.",
+    "picker_scoreboard": "HomeDarts – tablica wyników",
+    "picker_scoreboard_description": "Duża tablica wyników na tablet lub telewizor przy tarczy. X01, Cricket, gry imprezowe i treningowe, kolejka i spiker.",
+    "picker_players": "HomeDarts – gracze",
+    "picker_players_description": "Statystyki i rekordy osobiste graczy z imionami, bilans pojedynków i ostatnie mecze.",
+    "picker_doubles": "HomeDarts – podwójne",
+    "picker_doubles_description": "Skuteczność na każdym podwójnym polu dla wszystkich lub jednego gracza oraz ulubione pole podwójne.",
+    "picker_leaderboard": "HomeDarts – ranking",
+    "picker_leaderboard_description": "Rekordy graczy, m.in. najlepsza średnia, najwyższe zamknięcie, najwięcej maksów i najmniej lotek. Wybierz cały okres, ostatnie cztery tygodnie lub bieżący tydzień.",
+    "picker_strategy_description": "Automatycznie tworzone widoki gry na żywo, wyników, treningu, graczy i stanu każdej tarczy.",
+    "not_loaded": "Nie udało się wczytać karty. Dotknij, aby odświeżyć stronę."
   }
 };
 
