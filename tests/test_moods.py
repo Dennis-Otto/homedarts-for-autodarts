@@ -266,6 +266,7 @@ def test_a_dart_in_a_single_is_called_by_its_name():
         **dict.fromkeys(("en", "de"), "Single 8"),
         **dict.fromkeys(("es", "fr"), "Simple 8"),
         "nl": "Singel 8",
+        "pl": "Pojedyncze pole 8",
     }
 
 

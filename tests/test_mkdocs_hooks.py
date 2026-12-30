@@ -316,7 +316,14 @@ def test_the_live_demo_gets_the_cards_of_the_integration(tmp_path):
     # integration.
     modules = sorted(path.relative_to(cards) for path in cards.rglob("*.js"))
     assert Path("homedarts-card.js") in modules
-    assert len([path for path in modules if path.parent.name == "text"]) == 5
+    assert {path.stem for path in modules if path.parent.name == "text"} == {
+        "de",
+        "en",
+        "es",
+        "fr",
+        "nl",
+        "pl",
+    }
     for module in modules:
         copy = tmp_path / "demo" / module
         assert copy.read_bytes() == (cards / module).read_bytes()

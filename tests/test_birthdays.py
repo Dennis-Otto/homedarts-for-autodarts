@@ -746,6 +746,16 @@ def test_every_line_of_a_birthday_can_come(language):
 def test_nobody_is_as_old_as_a_joke(language):
     """Not a word about an age in a line of a birthday."""
     old = {
+        "pl": (
+            "stary",
+            "stara",
+            "młody",
+            "młoda",
+            "wiek",
+            "latka",
+            "starszy",
+            "starsza",
+        ),
         "de": ("alt", "jünger", "jung", "jahre", "lebensjahr"),
         "en": ("old", "older", "age", "young", "years"),
         "es": ("viej", "joven", "años", "edad", "mayor"),
