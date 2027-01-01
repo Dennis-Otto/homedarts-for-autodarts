@@ -57,9 +57,9 @@ export const overtake = {
   // Only where somebody is there to be overtaken.
   suits: () => true,
   words: {
-    overtake_1: ["3 miles an hour.|Good enough.", "Tempo 3.|Reicht.", "A 3 por hora.|Suficiente.", "3 à l’heure.|Ça suffit.", "3 per uur.|Genoeg."],
-    overtake_2: ["With the turbo:|4 miles an hour.", "Mit Turbo:|Tempo 4.", "Con turbo:|a 4 por hora.", "Avec le turbo :|4 à l’heure.", "Met turbo:|4 per uur."],
-    overtake_3: ["Won|by an eye.", "Gewonnen um|eine Augenlänge.", "¡Ganado|por un ojo!", "Gagné|d’un œil.", "Gewonnen met|één ooglengte."],
+    overtake_1: ["3 miles an hour.|Good enough.", "Tempo 3.|Reicht.", "A 3 por hora.|Suficiente.", "3 à l’heure.|Ça suffit.", "3 per uur.|Genoeg.", "5 km/h.|Wystarczy."],
+    overtake_2: ["With the turbo:|4 miles an hour.", "Mit Turbo:|Tempo 4.", "Con turbo:|a 4 por hora.", "Avec le turbo :|4 à l’heure.", "Met turbo:|4 per uur.", "Z turbo|6 km/h."],
+    overtake_3: ["Won|by an eye.", "Gewonnen um|eine Augenlänge.", "¡Ganado|por un ojo!", "Gagné|d’un œil.", "Gewonnen met|één ooglengte.", "Wygrana|o oko."],
   },
   ms: 6200,
   punch: 3400,

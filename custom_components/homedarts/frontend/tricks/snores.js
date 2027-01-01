@@ -36,9 +36,9 @@ export const snores = {
   name: "snores",
   suits: () => true,
   words: {
-    snores_1: ["Please do|not wake.", "Bitte nicht|wecken.", "No despertar,|por favor.", "Ne pas|réveiller.", "Niet wakker|maken."],
-    snores_2: ["Not today.", "Heute nicht.", "Hoy no.", "Pas aujourd’hui.", "Vandaag niet."],
-    snores_3: ["Good night.", "Gute Nacht.", "Buenas noches.", "Bonne nuit.", "Welterusten."],
+    snores_1: ["Please do|not wake.", "Bitte nicht|wecken.", "No despertar,|por favor.", "Ne pas|réveiller.", "Niet wakker|maken.", "Proszę|nie budzić."],
+    snores_2: ["Not today.", "Heute nicht.", "Hoy no.", "Pas aujourd’hui.", "Vandaag niet.", "Nie dziś."],
+    snores_3: ["Good night.", "Gute Nacht.", "Buenas noches.", "Bonne nuit.", "Welterusten.", "Dobranoc."],
   },
   ms: 6500,
   punch: NOTICES,

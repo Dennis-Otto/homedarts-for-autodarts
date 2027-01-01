@@ -1,19 +1,20 @@
 /*
  * The words of the page with the report of the evening, which a page gets with it: English, German,
- * Spanish, French and Dutch.
+ * Spanish, French, Dutch and Polish.
  */
 
-const LANGUAGES_OF_BROADCAST = ["en", "de", "es", "fr", "nl"];
+const LANGUAGES_OF_BROADCAST = ["en", "de", "es", "fr", "nl", "pl"];
 const WORDS_OF_BROADCAST = {
-  broadcast_title: ["The evening in one minute", "Der Abend in einer Minute", "La noche en un minuto", "La soirée en une minute", "De avond in één minuut"],
-  broadcast_close: ["Close", "Schließen", "Cerrar", "Fermer", "Sluiten"],
-  broadcast_waits: ["The report is being written …", "Der Bericht wird geschrieben …", "Se está escribiendo la crónica…", "Le reportage s’écrit…", "Het verslag wordt geschreven …"],
+  broadcast_title: ["The evening in one minute", "Der Abend in einer Minute", "La noche en un minuto", "La soirée en une minute", "De avond in één minuut", "Wieczór w minutę"],
+  broadcast_close: ["Close", "Schließen", "Cerrar", "Fermer", "Sluiten", "Zamknij"],
+  broadcast_waits: ["The report is being written …", "Der Bericht wird geschrieben …", "Se está escribiendo la crónica…", "Le reportage s’écrit…", "Het verslag wordt geschreven …", "Powstaje relacja…"],
   broadcast_none: [
     "There is no report of this evening.",
     "Von diesem Abend gibt es keinen Bericht.",
     "No hay crónica de esta noche.",
     "Il n’y a pas de reportage de cette soirée.",
     "Van deze avond is er geen verslag.",
+    "Brak relacji z tego wieczoru.",
   ],
   broadcast_failed: [
     "The report doesn't load right now. Please try again.",
@@ -21,19 +22,21 @@ const WORDS_OF_BROADCAST = {
     "La crónica no se carga ahora mismo. Inténtalo otra vez.",
     "Le reportage ne se charge pas pour l’instant. Réessayez.",
     "Het verslag laadt nu niet. Probeer het nog eens.",
+    "Nie można teraz wczytać relacji. Spróbuj ponownie.",
   ],
-  broadcast_again: ["Try again", "Noch einmal", "Otra vez", "Réessayer", "Opnieuw"],
-  broadcast_listen: ["Listen", "Anhören", "Escuchar", "Écouter", "Luisteren"],
-  broadcast_price: ["{listen} · {count}\u00a0characters", "{listen} · {count}\u00a0Zeichen", "{listen} · {count}\u00a0caracteres", "{listen} · {count}\u00a0caractères", "{listen} · {count}\u00a0tekens"],
-  broadcast_stop: ["Stop", "Stopp", "Parar", "Arrêter", "Stoppen"],
-  broadcast_read: ["Read aloud", "Vorlesen", "Leer en voz alta", "Lire à voix haute", "Voorlezen"],
-  broadcast_cutting: ["The editors are still cutting …", "Die Redaktion schneidet noch …", "La redacción aún está montando…", "La rédaction est encore au montage…", "De redactie is nog aan het monteren …"],
+  broadcast_again: ["Try again", "Noch einmal", "Otra vez", "Réessayer", "Opnieuw", "Spróbuj ponownie"],
+  broadcast_listen: ["Listen", "Anhören", "Escuchar", "Écouter", "Luisteren", "Posłuchaj"],
+  broadcast_price: ["{listen} · {count}\u00a0characters", "{listen} · {count}\u00a0Zeichen", "{listen} · {count}\u00a0caracteres", "{listen} · {count}\u00a0caractères", "{listen} · {count}\u00a0tekens", "{listen} · {count} znaków"],
+  broadcast_stop: ["Stop", "Stopp", "Parar", "Arrêter", "Stoppen", "Zatrzymaj"],
+  broadcast_read: ["Read aloud", "Vorlesen", "Leer en voz alta", "Lire à voix haute", "Voorlezen", "Czytaj na głos"],
+  broadcast_cutting: ["The editors are still cutting …", "Die Redaktion schneidet noch …", "La redacción aún está montando…", "La rédaction est encore au montage…", "De redactie is nog aan het monteren …", "Redakcja jeszcze montuje materiał…"],
   broadcast_once: [
     "It costs that once. After that, the report plays as often as you like.",
     "Das kostet es einmal. Danach läuft der Bericht, so oft ihr wollt.",
     "Cuesta eso una sola vez. Después, la crónica suena cuantas veces queráis.",
     "Cela ne coûte qu’une fois. Ensuite, le reportage passe aussi souvent que vous voulez.",
     "Dat kost het één keer. Daarna speelt het verslag zo vaak jullie willen.",
+    "Koszt jest jednorazowy. Potem relacji można słuchać dowolnie często.",
   ],
   broadcast_device: [
     "That is the voice of this device. With a voice of Piper or ElevenLabs for the caller, the report comes with a band and a crowd.",
@@ -41,6 +44,7 @@ const WORDS_OF_BROADCAST = {
     "Es la voz de este dispositivo. Con una voz de Piper o ElevenLabs para el caller, la crónica llega con banda y público.",
     "C’est la voix de cet appareil. Avec une voix de Piper ou d’ElevenLabs pour le caller, le reportage vient avec un groupe et un public.",
     "Dat is de stem van dit apparaat. Met een stem van Piper of ElevenLabs voor de caller komt het verslag met een band en publiek.",
+    "To głos tego urządzenia. Jeśli spiker używa głosu Piper lub ElevenLabs, w relacji usłyszysz też zespół i publiczność.",
   ],
   broadcast_why_no_limit: [
     "The voice of the caller has no monthly limit yet, which an administrator sets. Until then, the device reads.",
@@ -48,6 +52,7 @@ const WORDS_OF_BROADCAST = {
     "La voz del caller aún no tiene un límite mensual, que pone un administrador. Hasta entonces lee el dispositivo.",
     "La voix du caller n’a pas encore de limite mensuelle, qu’un administrateur fixe. D’ici là, c’est l’appareil qui lit.",
     "De stem van de caller heeft nog geen maandlimiet, die stelt een beheerder in. Tot dan leest het apparaat voor.",
+    "Administrator musi ustawić miesięczny limit głosu spikera. Do tego czasu relację czyta urządzenie.",
   ],
   broadcast_why_month: [
     "The monthly limit of the voice leaves too little room for the report. Until the next month, the device reads.",
@@ -55,6 +60,7 @@ const WORDS_OF_BROADCAST = {
     "El límite mensual de la voz ya no alcanza para la crónica. Hasta el mes que viene lee el dispositivo.",
     "La limite mensuelle de la voix ne suffit plus pour le reportage. Jusqu’au mois prochain, c’est l’appareil qui lit.",
     "De maandlimiet van de stem is te klein geworden voor het verslag. Tot de volgende maand leest het apparaat voor.",
+    "Pozostały miesięczny limit głosu nie wystarcza na relację. Do następnego miesiąca czyta urządzenie.",
   ],
   broadcast_why_refused: [
     "The provider no longer has the voice of the caller for the account here. The device reads instead.",
@@ -62,6 +68,7 @@ const WORDS_OF_BROADCAST = {
     "El proveedor ya no tiene la voz del caller para la cuenta de aquí. En su lugar lee el dispositivo.",
     "Le fournisseur n’a plus la voix du caller pour le compte d’ici. C’est l’appareil qui lit à sa place.",
     "De aanbieder heeft de stem van de caller niet meer voor het account hier. In plaats daarvan leest het apparaat voor.",
+    "Dostawca nie udostępnia już głosu spikera na tym koncie. Relację czyta urządzenie.",
   ],
   broadcast_why_not_yours: [
     "Your user may not have the report recorded here. Once somebody else has listened to it, you hear it as well.",
@@ -69,6 +76,7 @@ const WORDS_OF_BROADCAST = {
     "Tu usuario no puede encargar aquí la grabación de la crónica. En cuanto otra persona la haya escuchado, también la oirás tú.",
     "Votre utilisateur ne peut pas faire enregistrer le reportage ici. Dès que quelqu’un d’autre l’a écouté, vous l’entendez aussi.",
     "Je gebruiker mag het verslag hier niet laten opnemen. Zodra iemand anders het heeft beluisterd, hoor jij het ook.",
+    "Nie masz uprawnień do nagrania relacji. Gdy ktoś inny jej wysłucha, będzie dostępna również dla Ciebie.",
   ],
   broadcast_dearer: [
     "The price has changed: it stands on the button again, and nothing has been recorded.",
@@ -76,6 +84,7 @@ const WORDS_OF_BROADCAST = {
     "El precio ha cambiado: vuelve a estar en el botón y no se ha grabado nada.",
     "Le prix a changé\u00a0: il est de nouveau sur le bouton, et rien n’a été enregistré.",
     "De prijs is veranderd: hij staat weer op de knop en er is niets opgenomen.",
+    "Cena się zmieniła. Nowa widnieje na przycisku. Niczego nie nagrano.",
   ],
   broadcast_broke: [
     "{why} What has been recorded stays, and the next tap goes on from there.",
@@ -83,6 +92,7 @@ const WORDS_OF_BROADCAST = {
     "{why} Lo que ya está grabado se queda, y el próximo toque sigue desde ahí.",
     "{why} Ce qui est déjà enregistré reste, et la prochaine touche reprend là.",
     "{why} Wat al is opgenomen, blijft, en de volgende tik gaat daar verder.",
+    "{why} Gotowe nagrania zostają. Dotknij ponownie, aby kontynuować.",
   ],
   broadcast_mute: [
     "The sound doesn't play right now. The report stands here to read; please try again later.",
@@ -90,6 +100,7 @@ const WORDS_OF_BROADCAST = {
     "El sonido no se reproduce ahora mismo. La crónica está aquí para leer; inténtalo otra vez en un momento.",
     "Le son ne passe pas pour l’instant. Le reportage est là pour être lu, réessayez dans un instant.",
     "Het geluid speelt nu niet. Het verslag staat hier om te lezen, probeer het zo nog eens.",
+    "Dźwięk jest chwilowo niedostępny. Możesz przeczytać relację tutaj. Spróbuj ponownie później.",
   ],
   broadcast_busy: [
     "The speakers are busy right now. Please try again in a moment.",
@@ -97,6 +108,7 @@ const WORDS_OF_BROADCAST = {
     "Los altavoces están ocupados ahora mismo. Inténtalo otra vez en un momento.",
     "Les haut-parleurs sont occupés pour l’instant. Réessayez dans un instant.",
     "De luidsprekers zijn nu bezet. Probeer het zo nog eens.",
+    "Głośniki są zajęte. Spróbuj za chwilę.",
   ],
   broadcast_off: [
     "The speakers are off or out of reach right now. The report stands here to read.",
@@ -104,6 +116,7 @@ const WORDS_OF_BROADCAST = {
     "Los altavoces están apagados o no responden ahora mismo. La crónica está aquí para leer.",
     "Les haut-parleurs sont éteints ou injoignables pour l’instant. Le reportage est là pour être lu.",
     "De luidsprekers zijn nu uit of niet bereikbaar. Het verslag staat hier om te lezen.",
+    "Głośniki są wyłączone lub poza zasięgiem. Możesz przeczytać relację tutaj.",
   ],
   broadcast_gone: [
     "The sound file of the report is missing or can’t be read. The report stands here to read.",
@@ -111,24 +124,27 @@ const WORDS_OF_BROADCAST = {
     "El archivo de sonido de la crónica falta o no se puede leer. La crónica está aquí para leer.",
     "Le fichier son du reportage manque ou ne peut pas être lu. Le reportage est là pour être lu.",
     "Het geluidsbestand van het verslag ontbreekt of is niet te lezen. Het verslag staat hier om te lezen.",
+    "Brak pliku dźwiękowego relacji lub błąd odczytu. Możesz przeczytać relację tutaj.",
   ],
-  broadcast_share: ["Send", "Verschicken", "Enviar", "Envoyer", "Versturen"],
-  broadcast_save: ["Save", "Speichern", "Guardar", "Enregistrer", "Opslaan"],
+  broadcast_share: ["Send", "Verschicken", "Enviar", "Envoyer", "Versturen", "Wyślij"],
+  broadcast_save: ["Save", "Speichern", "Guardar", "Enregistrer", "Opslaan", "Zapisz"],
   broadcast_ask: [
     "{names} are in it. Is that all right with all of them?",
     "Darin kommen {names} vor. Ist das für alle in Ordnung?",
     "En ella salen {names}. ¿Les parece bien a todos?",
     "On y parle de {names}. Tout le monde est d’accord\u00a0?",
     "{names} komen erin voor. Vindt iedereen dat goed?",
+    "W relacji występują {names}. Czy wszyscy się zgadzają?",
   ],
-  broadcast_yes: ["Yes, everybody", "Ja, für alle", "Sí, a todos", "Oui, tout le monde", "Ja, iedereen"],
-  broadcast_no: ["No", "Nein", "No", "Non", "Nee"],
+  broadcast_yes: ["Yes, everybody", "Ja, für alle", "Sí, a todos", "Oui, tout le monde", "Ja, iedereen", "Tak, wszyscy"],
+  broadcast_no: ["No", "Nein", "No", "Non", "Nee", "Nie"],
   broadcast_rights: [
     "Whether you may pass it on, the provider of the voice says.",
     "Ob du es weitergeben darfst, sagt der Anbieter der Stimme.",
     "Si puedes pasarla a otros lo dice el proveedor de la voz.",
     "C’est le fournisseur de la voix qui dit si vous pouvez le transmettre.",
     "Of je het mag doorgeven, zegt de aanbieder van de stem.",
+    "O możliwości udostępnienia decydują warunki dostawcy głosu.",
   ],
   broadcast_private: [
     "You may send it to friends, but nobody may earn money with it: that is what ElevenLabs asks for without a paid plan.",
@@ -136,14 +152,16 @@ const WORDS_OF_BROADCAST = {
     "Puedes enviarla a tus amigos, pero nadie puede ganar dinero con ella: así lo pide ElevenLabs sin un plan de pago.",
     "Vous pouvez l’envoyer à des amis, mais personne ne peut en tirer de l’argent\u00a0: c’est ce que demande ElevenLabs sans abonnement payant.",
     "Je mag het naar vrienden sturen, maar niemand mag er geld mee verdienen: zo wil ElevenLabs het zonder betaald abonnement.",
+    "Możesz wysłać relację znajomym, ale nikt nie może na niej zarabiać. To warunek bezpłatnego planu ElevenLabs.",
   ],
-  broadcast_earlier: ["Earlier evenings", "Frühere Abende", "Noches anteriores", "Soirées précédentes", "Eerdere avonden"],
+  broadcast_earlier: ["Earlier evenings", "Frühere Abende", "Noches anteriores", "Soirées précédentes", "Eerdere avonden", "Poprzednie wieczory"],
   broadcast_keeps: [
     "HomeDarts keeps the reports of the last five evenings for 30 days. Who doesn't want to be in them says so under Sound & show, with the sayings: “Nothing in the report about”.",
     "HomeDarts behält die Berichte der letzten fünf Abende, 30 Tage lang. Wer nicht darin vorkommen will, sagt es unter Ton & Show bei den Sprüchen: „Nichts im Bericht über“.",
     "HomeDarts guarda las crónicas de las últimas cinco noches durante 30 días. Quien no quiera salir en ellas lo dice en Sonido y espectáculo, en las frases: «Nada en la crónica sobre».",
     "HomeDarts garde les reportages des cinq dernières soirées pendant 30 jours. Qui ne veut pas y figurer le dit sous Son et spectacle, dans les répliques\u00a0: «\u00a0Rien dans le reportage sur\u00a0».",
     "HomeDarts bewaart de verslagen van de laatste vijf avonden 30 dagen. Wie er niet in wil staan, zegt dat onder Geluid & show bij de uitspraken: ‘Niets in het verslag over’.",
+    "HomeDarts przechowuje relacje z ostatnich pięciu wieczorów przez 30 dni. Aby kogoś pominąć, w sekcji „Dźwięk i efekty” przy powiedzonkach wybierz „Pomiń w relacji”.",
   ],
 };
 

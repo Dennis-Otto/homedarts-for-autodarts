@@ -99,9 +99,9 @@ export const crack = {
   // Not for a visit that somebody let pass: there, no dart has hit anything.
   suits: (fact, { beds }) => beds?.length === 3,
   words: {
-    crack_1: ["Good as new.", "Geht noch.", "Como nuevo.", "Comme neuf.", "Kan nog net."],
-    crack_2: ["Still good.", "Geht immer noch.", "Aún aguanta.", "Ça tient encore.", "Kan nog steeds."],
-    crack_3: ["No picture.|No sound.|No points.", "Kein Bild.|Kein Ton.|Kein Treffer.", "Sin imagen.|Sin sonido.|Sin puntos.", "Pas d’image.|Pas de son.|Pas de points.", "Geen beeld.|Geen geluid.|Geen punten."],
+    crack_1: ["Good as new.", "Geht noch.", "Como nuevo.", "Comme neuf.", "Kan nog net.", "Jak nowa."],
+    crack_2: ["Still good.", "Geht immer noch.", "Aún aguanta.", "Ça tient encore.", "Kan nog steeds.", "Jeszcze działa."],
+    crack_3: ["No picture.|No sound.|No points.", "Kein Bild.|Kein Ton.|Kein Treffer.", "Sin imagen.|Sin sonido.|Sin puntos.", "Pas d’image.|Pas de son.|Pas de points.", "Geen beeld.|Geen geluid.|Geen punten.", "Brak obrazu.|Brak dźwięku.|Brak punktów."],
   },
   ms: 5000,
   punch: 2100,

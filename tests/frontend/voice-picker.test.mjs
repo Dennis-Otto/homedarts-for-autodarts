@@ -1618,7 +1618,7 @@ test("the caller speaks another language than the page", async () => {
   await press("Bessere Stimme aufnehmen");
   assert.equal(asked.at(-1).language, "de");
   const languages = () => $(element, "select[name=language]");
-  assert.deepEqual([languages().value, languages().selectedOptions[0].textContent, languages().options.length], ["de", "Deutsch", 5]);
+  assert.deepEqual([languages().value, languages().selectedOptions[0].textContent, languages().options.length], ["de", "Deutsch", 6]);
   const choose = async (code) => {
     languages().value = code;
     languages().dispatchEvent(new window.Event("change", { bubbles: true }));
@@ -2694,7 +2694,7 @@ test("a voice of one's own is shared with a licence, once somebody says that it 
   assert.equal(element.shadowRoot.activeElement.dataset.fills, "author");
   assert.equal($(element, "[data-fills=name]").value, "russ-bray");
   assert.match(words(element, ".box")[0], /^Share only what you have spoken yourself/);
-  assert.deepEqual($$(element, "[data-fills=spoken] option").map(({ textContent }) => textContent), ["English", "German", "Spanish", "French", "Dutch"]);
+  assert.deepEqual($$(element, "[data-fills=spoken] option").map(({ textContent }) => textContent), ["English", "German", "Spanish", "French", "Dutch", "Polish"]);
   await press("Make the file");
   assert.equal($(element, ".error").textContent, "Fill in the name of the voice and your own.");
   assert.equal(element.shadowRoot.activeElement.dataset.fills, "author");

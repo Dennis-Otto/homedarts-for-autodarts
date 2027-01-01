@@ -158,7 +158,7 @@ drawn("a game of Gotcha to 1001 tells the points to go with their number", async
   const [score] = game.practice.attributes.scores;
   const players = (count) => Array.from({ length: count }, (_, index) => ({ ...score, player: index + 1, name: LONG[index], points: 1, left: 1000 }));
   for (const count of [2, 3, 4]) for (const size of [TV, HD, [1180, 820], [1024, 768], [768, 1024]]) {
-    for (const language of ["en", "de", "nl", "fr", "es"]) {
+    for (const language of ["en", "de", "nl", "fr", "es", "pl"]) {
       game.practice.attributes.scores = players(count);
       const { kept, details } = await seen(game, size, { details: "very_large", language });
       assert.deepEqual(kept.filter((parts) => !parts).length, details.filter((line) => !line).length, `${size} ${language}: ${details}`);
@@ -176,7 +176,7 @@ drawn("whom somebody can catch in Gotcha moves nothing on the tiles, whatever it
     return { practice: { ...game.practice, attributes: { ...game.practice.attributes, scores, visit } } };
   };
   for (const count of [2, 3, 4, 8]) for (const size of [TV, [1080, 1920], [1024, 768], [390, 844], PHONE]) {
-    for (const language of ["en", "de", "nl", "fr", "es"]) {
+    for (const language of ["en", "de", "nl", "fr", "es", "pl"]) {
       const told = `${count} players, ${size}, ${language}`;
       // Whoever leads has nobody to catch.
       const { places } = await seen(at(count, 290, []), size, { details: "normal", language });
@@ -251,7 +251,7 @@ drawn("very large details leave the score more than half of its size, and are ab
       if (more.sets_to_win) delete score.sets;
     }
     for (const size of [[667, 375], PHONE, [960, 540], HD, TV]) {
-      for (const language of ["en", "de", "fr", "es", "nl"]) {
+      for (const language of ["en", "de", "fr", "es", "nl", "pl"]) {
         const usual = (await seen(game, size, { details: "normal", language })).sizes;
         const { sizes, details } = await seen(game, size, { details: "very_large", language });
         const told = `${size} ${details[0]}: score ${sizes.score} of ${usual.score}, details ${sizes.detail} of ${usual.detail}`;

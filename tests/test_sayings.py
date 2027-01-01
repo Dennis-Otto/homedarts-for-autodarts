@@ -2102,8 +2102,9 @@ async def test_the_words_and_what_is_wanted_of_them(
         "say": BY_ID["de_bot_won_01"].say,
         "crowd": "laugh",
     }
+    assert (await ask("sayings", language="pl"))["result"]["language"] == "pl"
     # A language that he doesn't speak is English.
-    assert (await ask("sayings", language="pl"))["result"]["language"] == "en"
+    assert (await ask("sayings", language="zz"))["result"]["language"] == "en"
 
     changed = await ask(often=OFTEN, cheek=UNFILTERED, spared={"Sam": True})
     assert changed["result"] == {

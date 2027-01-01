@@ -1,0 +1,7516 @@
+[
+  {
+    "id": "pl_host_welcome_01",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Dobry wieczór! Kto ma lotki, do tarczy. Kto nie ma, do oklasków!",
+    "when": "evening company"
+  },
+  {
+    "id": "pl_host_welcome_02",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Witajcie! Dziś gramy do ostatniej lotki. Albo do kolacji.",
+    "when": "company"
+  },
+  {
+    "id": "pl_host_welcome_03",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Gramy we dwoje. Ty rzucasz, ja robię za pełną salę.",
+    "when": "alone"
+  },
+  {
+    "id": "pl_host_welcome_04",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "O, znajoma ekipa! Pamiętam wyniki. Zachowam dyskrecję.",
+    "when": "company known"
+  },
+  {
+    "id": "pl_host_welcome_05",
+    "moment": "host_welcome",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Dobry wieczór. Zeszłej gry nie powtarzamy. Chyba że ktoś zażąda dowodów.",
+    "when": "evening"
+  },
+  {
+    "id": "pl_host_welcome_06",
+    "moment": "host_welcome",
+    "cheek": "unfiltered",
+    "mood": "surprised",
+    "say": "No wreszcie! Już mi się, cholera, tapeta na ekranie znudziła.",
+    "when": "company"
+  },
+  {
+    "id": "pl_host_welcome_07",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Dobry wieczór! Dziś nadajemy na żywo. Miejsce akcji? {room}!",
+    "when": "evening company room",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_welcome_08",
+    "moment": "host_welcome",
+    "cheek": "cheeky",
+    "mood": "happy",
+    "say": "Tu studio darta. Łączymy się z areną. Halo, {room}?",
+    "when": "evening company room",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_welcome_09",
+    "moment": "host_welcome",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "Dobry wieczór! {room}, będzie głośno. Trudno, najwyżej ściszą mnie pilotem.",
+    "when": "evening company room",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_welcome_10",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Wraca {name}. Kto tu ostatnio rządził? Też {name}. Zobaczymy, na jak długo.",
+    "when": "champion"
+  },
+  {
+    "id": "pl_host_welcome_11",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Witamy, {name}! Pierwsze brawa masz gratis. Na resztę są trzy lotki.",
+    "when": "new"
+  },
+  {
+    "id": "pl_host_welcome_12",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Tarcza na miejscu. Lotki policzone. Wymówki przyjmujemy do pierwszego rzutu.",
+    "when": "company",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_welcome_13",
+    "moment": "host_welcome",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Protokół otwarty. Rubryka „to był tylko trening” już skreślona.",
+    "when": "company",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_welcome_14",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Witajcie! Poprzednio górą {name}. To było {when}. {other}, dziś piszemy ciąg dalszy.",
+    "when": "met"
+  },
+  {
+    "id": "pl_host_welcome_15",
+    "moment": "host_welcome",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{other}, pamiętasz wynik? To było {when}. W rubryce zwycięstw widnieje {name}.",
+    "when": "met"
+  },
+  {
+    "id": "pl_host_welcome_16",
+    "moment": "host_welcome",
+    "cheek": "unfiltered",
+    "mood": "calm",
+    "say": "{other}, cholerna pamięć! Ostatni mecz był {when}, a ja wciąż wiem, kto wygrał. {name}!",
+    "when": "met"
+  },
+  {
+    "id": "pl_host_welcome_17",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{name} i {other}, ostatnio remis. Kiedy? {when}. Od tamtej pory mam w tabeli znak zapytania.",
+    "when": "drew"
+  },
+  {
+    "id": "pl_host_welcome_18",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Znów ten sam dzień tygodnia! Ile tygodni gramy z rzędu? {weeks}. To już tradycja!",
+    "when": "weekly"
+  },
+  {
+    "id": "pl_host_welcome_19",
+    "moment": "host_welcome",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Tygodni z rzędu mamy już {weeks}. Gdyby tak jeszcze lotki trafiały równie regularnie.",
+    "when": "weekly"
+  },
+  {
+    "id": "pl_host_welcome_20",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Pierwszy wpis do kroniki. Kto zacznie, dostaje całą pierwszą stronę.",
+    "when": "blank company"
+  },
+  {
+    "id": "pl_host_welcome_21",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{name}, twój rekord kolejki to {best}. To było {when}. Zostawić miejsce na większy wynik?",
+    "when": "own=visit"
+  },
+  {
+    "id": "pl_host_welcome_22",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{other}, czas na rewanż! Poprzedni mecz wygrywa {name}. To było {when}.",
+    "when": "met",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_welcome_23",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Ostatni pojedynek był {when}. Górą {name}. {other}, dziś liczymy od nowa!",
+    "when": "met"
+  },
+  {
+    "id": "pl_host_welcome_24",
+    "moment": "host_welcome",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Mam protokół. Data? {when}. Wygrywa {name}. {other}, podrzeć go czy oprawić?",
+    "when": "met"
+  },
+  {
+    "id": "pl_host_match_01",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Przy tarczy {name} i {other}. Na razie po równo. Zobaczymy, co na to lotki.",
+    "when": "two"
+  },
+  {
+    "id": "pl_host_match_02",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{name} kontra {other}. Sędziuję ja, a w sprawach spornych decyduje drut.",
+    "when": "two"
+  },
+  {
+    "id": "pl_host_match_03",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Poprzednio górą {name}. {other}, dziś można dopisać sprostowanie!",
+    "when": "last"
+  },
+  {
+    "id": "pl_host_match_04",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Pierwsze spotkanie! {name} i {other}. Statystyki jeszcze pachną drukarnią.",
+    "when": "never"
+  },
+  {
+    "id": "pl_host_match_05",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "W bezpośrednich starciach prowadzi {name}. {other}, pora namieszać w tabeli!",
+    "when": "front"
+  },
+  {
+    "id": "pl_host_match_06",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Bilans równy. Jedna z tych lotek może przechylić szalę.",
+    "when": "level"
+  },
+  {
+    "id": "pl_host_match_07",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Trzy osoby do gry, a tarcza jedna. Proszę po kolei.",
+    "when": "three"
+  },
+  {
+    "id": "pl_host_match_08",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "{name} kontra bot! Proszę nie podpowiadać. Zwłaszcza po kablu.",
+    "when": "bot"
+  },
+  {
+    "id": "pl_host_match_09",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{name} ma serię zwycięstw. {other}, tu się przyda solidna kropka na końcu.",
+    "when": "streak"
+  },
+  {
+    "id": "pl_host_match_10",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "{name} i {other}. Regulamin jest prosty. Celujemy w to kółko na wprost.",
+    "when": "two"
+  },
+  {
+    "id": "pl_host_match_11",
+    "moment": "host_match",
+    "cheek": "unfiltered",
+    "mood": "excited",
+    "say": "{name} kontra {other}! Niech się dzieje, do diabła!",
+    "when": "two"
+  },
+  {
+    "id": "pl_host_match_12",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "{name} i {other}, powodzenia! Każda lotka ma prawo do własnego zdania.",
+    "when": "two"
+  },
+  {
+    "id": "pl_host_match_13",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{name} kontra {other}. Proszę o ciszę. Wyjątek robię dla siebie.",
+    "when": "two"
+  },
+  {
+    "id": "pl_host_match_14",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Znów gra {name}. Po ostatnim zwycięstwie kurs na rewanż mocno wzrósł.",
+    "when": "last"
+  },
+  {
+    "id": "pl_host_match_15",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Jeszcze bez rozstrzygnięcia? Dopisuję rozdział.",
+    "when": "still"
+  },
+  {
+    "id": "pl_host_match_16",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "{name} i {other}, gramy! Kto pierwszy rzuci dwadzieścia sześć, otwiera bufet.",
+    "when": "two gag=twenty_six"
+  },
+  {
+    "id": "pl_host_match_17",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "{name} i {other}, pierwszy wspólny mecz! W kronice obok jest miejsce na rewanż.",
+    "when": "never"
+  },
+  {
+    "id": "pl_host_match_18",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Debiut przy tarczy! {name}, scena jest twoja.",
+    "when": "new",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_match_19",
+    "moment": "host_match",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "{other}, do diabła z tą serią! Ktoś musi ją wreszcie przerwać.",
+    "when": "streak"
+  },
+  {
+    "id": "pl_host_match_20",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Znów {name} i {other}. Zapowiedź już znam. Wynik poproszę nowy.",
+    "when": "same"
+  },
+  {
+    "id": "pl_host_match_21",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "{name} i {other} wracają do tarczy. Czyli jednak było o co grać!",
+    "when": "same"
+  },
+  {
+    "id": "pl_host_match_22",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Ten sam skład. Zmieniam kolejność oklasków.",
+    "when": "same"
+  },
+  {
+    "id": "pl_host_match_23",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "{name} i {other} po raz kolejny! Brawa już rozgrzane!",
+    "when": "same",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_match_24",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "{other}, okazja do rewanżu! Ostatnio górą {name}.",
+    "when": "last"
+  },
+  {
+    "id": "pl_host_match_25",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Poprzedni mecz wygrywa {name}. Nowy protokół już na stole.",
+    "when": "last"
+  },
+  {
+    "id": "pl_host_match_26",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{name}, {other}, dobrej gry! Niech się potrójne szeroko otwierają!",
+    "when": "two"
+  },
+  {
+    "id": "pl_host_match_27",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Powtórka z rozrywki. Oby tylko z rozrywki.",
+    "when": "same"
+  },
+  {
+    "id": "pl_host_match_28",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{name} i {other}. Bilans na razie równy. Tabela prosi o decyzję.",
+    "when": "level"
+  },
+  {
+    "id": "pl_host_match_29",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Witamy z powrotem! Tarcza dzielnie pilnowała miejsca.",
+    "when": "returned company"
+  },
+  {
+    "id": "pl_host_match_30",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Wracamy. Przerwę zaliczam do udanych.",
+    "when": "returned company"
+  },
+  {
+    "id": "pl_host_match_31",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Znowu w komplecie! Gramy!",
+    "when": "returned"
+  },
+  {
+    "id": "pl_host_match_32",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "O, powrót! Już miałem komentować schnięcie farby.",
+    "when": "returned company",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_match_33",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Ciąg dalszy. Poprzednie odcinki dostępne w statystykach.",
+    "when": "still"
+  },
+  {
+    "id": "pl_host_match_34",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Gramy w drużynach! Doping też liczy się podwójnie.",
+    "when": "teams"
+  },
+  {
+    "id": "pl_host_match_35",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Drużyny na start! Jeden za wszystkich, wszyscy do tarczy!",
+    "when": "teams",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_match_36",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Każdy z każdym! Dziś okazji do braw nikomu nie zabraknie.",
+    "when": "each"
+  },
+  {
+    "id": "pl_host_match_37",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Gramy w trójkę. Kto akurat nie rzuca, tworzy trybuny.",
+    "when": "three"
+  },
+  {
+    "id": "pl_host_match_38",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Każdy z każdym. Nikt się nie wymiga, że nie zna przeciwnika.",
+    "when": "each"
+  },
+  {
+    "id": "pl_host_match_39",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Finał. Odkładamy przekąski. To już poważna sprawa.",
+    "when": "final",
+    "crowd": "hush"
+  },
+  {
+    "id": "pl_host_match_40",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "{name} i {other}. Finał! Na tę chwilę czekała cała tarcza.",
+    "when": "final",
+    "crowd": "hush"
+  },
+  {
+    "id": "pl_host_match_41",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Finał! {name} kontra {other}. Kto teraz powie, że to tylko trening?",
+    "when": "final"
+  },
+  {
+    "id": "pl_host_match_42",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Poprzedni mecz był {when}. Wygrywa {name}. {other}, czas na drugi rozdział.",
+    "when": "met"
+  },
+  {
+    "id": "pl_host_match_43",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{other}, ostatnie starcie było {when}. Górą {name}. Włączyć tryb rewanżu?",
+    "when": "met"
+  },
+  {
+    "id": "pl_host_match_44",
+    "moment": "host_match",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "{other}, poprzednio wygrywa {name}. To było {when}. Teraz niech się, cholera, posypią iskry!",
+    "when": "met"
+  },
+  {
+    "id": "pl_host_match_45",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "sleepy",
+    "say": "Ostatni mecz był {when}. {name} i {other} na remis. Do dziś nie wiem, komu puścić fanfary.",
+    "when": "drew"
+  },
+  {
+    "id": "pl_host_match_46",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "{name} kontra {other}. Ile zwycięstw z rzędu ma już pierwsza strona? {row}. Sporo kresek w notesie.",
+    "when": "row"
+  },
+  {
+    "id": "pl_host_match_47",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{name} znów broni serii. {other}, licznik pokazuje {row}. Gdzie tu jest przycisk zerowania?",
+    "when": "row"
+  },
+  {
+    "id": "pl_host_match_48",
+    "moment": "host_match",
+    "cheek": "unfiltered",
+    "mood": "teasing",
+    "say": "{name} wygrywa raz za razem. Licznik pokazuje {row}. {other}, do diabła, zepsuj ten licznik!",
+    "when": "row"
+  },
+  {
+    "id": "pl_host_match_49",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Bilans spotkań. {name} ma na koncie {wins}, a {other} ma {losses}. Kto dopisze kreskę?",
+    "when": "stands"
+  },
+  {
+    "id": "pl_host_match_50",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Bilans spotkań to {wins} do {losses}. Prowadzi {name}. {other}, kalkulator pożyczyć?",
+    "when": "stands"
+  },
+  {
+    "id": "pl_host_match_51",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "{name} trzyma rekord kolejki! Wynik to {best}. To było {when}. Kto podbije stawkę?",
+    "when": "record=visit"
+  },
+  {
+    "id": "pl_host_match_52",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "{name} i rekord zamknięcia! Z ilu? Z {best}. To było {when}. Do dziś oglądam powtórki.",
+    "when": "record=finish"
+  },
+  {
+    "id": "pl_host_match_53",
+    "moment": "host_match",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{name}, twój rekord kolejki to {best}. To było {when}. Dziś gramy o nowy wpis!",
+    "when": "own=visit"
+  },
+  {
+    "id": "pl_host_match_54",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{name}, pamiętasz? To było {when}. W jednej kolejce aż {best}. Jest szansa na bis?",
+    "when": "own=visit"
+  },
+  {
+    "id": "pl_host_between_01",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "I po równo. Na tablicy idealna symetria.",
+    "when": "level"
+  },
+  {
+    "id": "pl_host_between_02",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Remis. Zaczynamy od nowa, tylko z większymi liczbami.",
+    "when": "level"
+  },
+  {
+    "id": "pl_host_between_03",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "Teraz decyduje jedna partia. Nawet drut wstrzymał oddech.",
+    "when": "decider",
+    "crowd": "hush"
+  },
+  {
+    "id": "pl_host_between_04",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "{name} potrzebuje jeszcze jednej partii. {other}, ktoś tu ma inny plan?",
+    "when": "one"
+  },
+  {
+    "id": "pl_host_between_05",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "{name} wraca do gry! Już miałem zamykać notes!",
+    "when": "back",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_between_06",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{name} o partię od wygranej. {other}, zamówić dogrywkę?",
+    "when": "far"
+  },
+  {
+    "id": "pl_host_between_07",
+    "moment": "host_between",
+    "cheek": "unfiltered",
+    "mood": "calm",
+    "say": "Ostatnia partia. Cholera, za to lubię tę robotę!",
+    "when": "decider"
+  },
+  {
+    "id": "pl_host_between_08",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Wynik zapisany. Lotki można odebrać w miejscu lądowania."
+  },
+  {
+    "id": "pl_host_between_09",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Przewracam kartkę. Następna partia."
+  },
+  {
+    "id": "pl_host_between_10",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Decydująca partia. Proszę nie szeleścić paluszkami.",
+    "when": "decider"
+  },
+  {
+    "id": "pl_host_between_11",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Jedna partia i wszystko jasne. Przynajmniej w tabeli.",
+    "when": "decider"
+  },
+  {
+    "id": "pl_host_between_12",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Teraz albo nigdy. To znaczy do rewanżu.",
+    "when": "decider",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_between_13",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "{other}, uwaga. Jeszcze jedna wygrana partia i mecz bierze {name}.",
+    "when": "one",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_between_14",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "Decydująca partia. W studiu cisza jak przed ostatnią lotką.",
+    "when": "decider",
+    "crowd": "hush"
+  },
+  {
+    "id": "pl_host_between_15",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Już po partii? Ja jeszcze przy powitaniu!",
+    "when": "quick",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_between_16",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Jeszcze jedna? Pytam w imieniu tarczy."
+  },
+  {
+    "id": "pl_host_between_17",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Tak to się gra! Brawa i wracamy na linię."
+  },
+  {
+    "id": "pl_host_between_18",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Następna partia! Zaczyna się najlepsze!"
+  },
+  {
+    "id": "pl_host_between_19",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Wpisane. Reklamacje wyłącznie w formie celnych rzutów."
+  },
+  {
+    "id": "pl_host_between_20",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Ładnie! Niech następna partia też ma swoje momenty.",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_between_21",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Ależ tu się dzieje! Lotki z tarczy i gramy dalej!"
+  },
+  {
+    "id": "pl_host_between_22",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Bywało ładniej. Na szczęście za styl tu nie płacą."
+  },
+  {
+    "id": "pl_host_between_23",
+    "moment": "host_between",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "Do diabła, co za partia! Dajcie chociaż zapisać wynik!"
+  },
+  {
+    "id": "pl_host_between_24",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Po równo! I znowu obie strony mają tyle samo do ugrania.",
+    "when": "level"
+  },
+  {
+    "id": "pl_host_between_25",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Remis. Cała przewaga zmieściła się w zerze.",
+    "when": "level"
+  },
+  {
+    "id": "pl_host_between_26",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "Remis. Wracamy do punktu wyjścia.",
+    "when": "level"
+  },
+  {
+    "id": "pl_host_between_27",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Wyrównanie! Znowu wszystko do wzięcia!",
+    "when": "level"
+  },
+  {
+    "id": "pl_host_between_28",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Po równo. A już miałem gotową przemowę.",
+    "when": "level"
+  },
+  {
+    "id": "pl_host_between_29",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{name} wychodzi na prowadzenie. {other}, teraz twoja kolej.",
+    "when": "ahead"
+  },
+  {
+    "id": "pl_host_between_30",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Pierwszą partię wygrywa {name}. Podkreślam. Pierwszą.",
+    "when": "ahead"
+  },
+  {
+    "id": "pl_host_between_31",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{other}, spokojnie. Jeszcze można odwrócić wynik.",
+    "when": "ahead"
+  },
+  {
+    "id": "pl_host_between_32",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "{name} prowadzi. {other}, na tablicy zostało miejsce na odpowiedź.",
+    "when": "ahead",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_between_33",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{name} z przodu. {other}, pościg najlepiej zacząć przed metą.",
+    "when": "ahead"
+  },
+  {
+    "id": "pl_host_between_34",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "{name} potrzebuje jeszcze jednej partii. {other}, teraz liczy się każda lotka.",
+    "when": "one",
+    "crowd": "hush"
+  },
+  {
+    "id": "pl_host_between_35",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{name} o partię od wygranej! Fanfary już w pogotowiu.",
+    "when": "one",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_between_36",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{other}, tę partię trzeba wygrać. Kalkulator potwierdza.",
+    "when": "one"
+  },
+  {
+    "id": "pl_host_between_37",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{other}, pora na serię. Najlepiej taką bez przerw.",
+    "when": "far"
+  },
+  {
+    "id": "pl_host_between_38",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Ostatnia partia! Teraz każdy punkt ma własną publiczność!",
+    "when": "decider"
+  },
+  {
+    "id": "pl_host_between_39",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Decydująca partia. Stawiam na tarczę. Zawsze jest w finale.",
+    "when": "decider"
+  },
+  {
+    "id": "pl_host_between_40",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Ostatnia partia. Ostatnia do pierwszego „jeszcze raz”.",
+    "when": "decider company"
+  },
+  {
+    "id": "pl_host_between_41",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "{name} odrabia straty! Proszę nie wyłączać odbiorników!",
+    "when": "back",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_between_42",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Już? To była partia czy zwiastun?",
+    "when": "quick",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_between_43",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "sleepy",
+    "say": "Długa partia. Herbata zdążyła wystygnąć. Dwa razy.",
+    "when": "slow",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_between_44",
+    "moment": "host_between",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Zaczynaliśmy przy dziennym świetle czy tylko mi się zdaje?",
+    "when": "slow"
+  },
+  {
+    "id": "pl_host_between_45",
+    "moment": "host_between",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "Koniec, do diabła! Zegar zdążył zrobić rundę honorową.",
+    "when": "slow"
+  },
+  {
+    "id": "pl_host_next_01",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Kto następny? Mikrofon już rozgrzany!"
+  },
+  {
+    "id": "pl_host_next_02",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Wynik do kroniki, lotki do ręki. Gramy dalej?"
+  },
+  {
+    "id": "pl_host_next_03",
+    "moment": "host_next",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "No i po sprawie! Kto teraz narobi zamieszania?"
+  },
+  {
+    "id": "pl_host_next_04",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Kto przerwie tę serię? {other}, już mamy odpowiedź. {name}!",
+    "when": "stopped",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_next_05",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{other}, zabrakło tak niewiele, że nawet nie mam czym tego zmierzyć.",
+    "when": "near",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_next_06",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Zamykam protokół. Otwieram zapisy na rewanż.",
+    "when": "company"
+  },
+  {
+    "id": "pl_host_next_07",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Kto powiedział „ostatni mecz”? Chyba ktoś z sąsiedniego pokoju."
+  },
+  {
+    "id": "pl_host_next_08",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Tarcza wolna. Proszę podchodzić bez numerka.",
+    "when": "company"
+  },
+  {
+    "id": "pl_host_next_09",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Brawa za mecz! Kto ma ochotę na następny?"
+  },
+  {
+    "id": "pl_host_next_10",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Przerwa na wymianę wymówek. Krótka, większość już znam."
+  },
+  {
+    "id": "pl_host_next_11",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "A teraz chwila ciszy. Kto pierwszy powie „rewanż”?",
+    "when": "company"
+  },
+  {
+    "id": "pl_host_next_12",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Wynik zostaje. Resztę można opowiadać po swojemu."
+  },
+  {
+    "id": "pl_host_next_13",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Dzięki za grę! Mamy jeszcze miejsce w kronice."
+  },
+  {
+    "id": "pl_host_next_14",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Kolejny mecz! Niech się niesie aż do kuchni!"
+  },
+  {
+    "id": "pl_host_next_15",
+    "moment": "host_next",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Koniec meczu. W kolejce do chwały proszę nie przepychać się lotkami.",
+    "when": "company"
+  },
+  {
+    "id": "pl_host_next_16",
+    "moment": "host_next",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "Już koniec? Do diabła, akurat odkryłem, jak się włącza echo!",
+    "when": "company"
+  },
+  {
+    "id": "pl_host_next_17",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Dotąd górą {other}, a dziś wygrywa {name}! Jest zwrot akcji!",
+    "when": "turned",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_next_18",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{name} znów wygrywa. Kto podejmie wyzwanie?",
+    "when": "open"
+  },
+  {
+    "id": "pl_host_next_19",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Ile zwycięstw z rzędu? {row}. {other}, koniec serii! Teraz wygrywa {name}!",
+    "when": "broke"
+  },
+  {
+    "id": "pl_host_next_20",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "{name} przerywa serię! {other}, licznik zwycięstw zatrzymał się na {row}.",
+    "when": "broke"
+  },
+  {
+    "id": "pl_host_next_21",
+    "moment": "host_next",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{other}, piękna seria. Licznik pokazywał {row}. {name}, kto ci dał gumkę do mazania?",
+    "when": "broke"
+  },
+  {
+    "id": "pl_host_next_22",
+    "moment": "host_next",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "{name} po raz pierwszy wygrywa to starcie! {other}, mamy nowy rozdział!",
+    "when": "maiden"
+  },
+  {
+    "id": "pl_host_next_23",
+    "moment": "host_next",
+    "cheek": "cheeky",
+    "mood": "surprised",
+    "say": "{name}, pierwsze takie zwycięstwo! {other}, powtórzyć wynik czy wystarczy raz?",
+    "when": "maiden"
+  },
+  {
+    "id": "pl_host_bye_01",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "sleepy",
+    "say": "To już koniec? Dopiero co udało mi się wymówić bullseye!"
+  },
+  {
+    "id": "pl_host_bye_02",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Na dziś tyle. Gaszę światło w studiu. Dobranoc!",
+    "when": "evening"
+  },
+  {
+    "id": "pl_host_bye_03",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Dobranoc! Kto rano robi śniadanie, ten już wie, ile to punktów.",
+    "when": "evening gag=twenty_six"
+  },
+  {
+    "id": "pl_host_bye_04",
+    "moment": "host_bye",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Dzięki za grę! Wersję wydarzeń proszę ustalić przed wyjściem."
+  },
+  {
+    "id": "pl_host_bye_05",
+    "moment": "host_bye",
+    "cheek": "unfiltered",
+    "mood": "sleepy",
+    "say": "Cholera, już tak późno? Dobranoc, zanim ktoś znów zapyta o rewanż!",
+    "when": "evening"
+  },
+  {
+    "id": "pl_host_bye_06",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Tarcza zostaje na nocnej zmianie. My kończymy. Dobranoc!",
+    "when": "evening company"
+  },
+  {
+    "id": "pl_host_bye_07",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Dobranoc! Za trafienia we śnie punktów nie doliczam.",
+    "when": "evening"
+  },
+  {
+    "id": "pl_host_bye_08",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Dzięki za grę. Do usłyszenia przy następnej potrójnej!"
+  },
+  {
+    "id": "pl_host_bye_09",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Koniec treningu. Dziękuję za grę i za wyłączność na komentarz.",
+    "when": "alone"
+  },
+  {
+    "id": "pl_host_bye_10",
+    "moment": "host_bye",
+    "cheek": "unfiltered",
+    "mood": "teasing",
+    "say": "Dobranoc! Niech się wam przyśni ta cholerna podwójna. Trafiona!",
+    "when": "evening"
+  },
+  {
+    "id": "pl_host_bye_11",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Tytuł obroniony. {name}, puchar może zostać na swoim miejscu. Dobranoc!",
+    "when": "evening defended",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_bye_12",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Dziś koronę zdobywa {name}! Jak to pięknie brzmi. {name}! Dobranoc!",
+    "when": "evening crowned",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_bye_13",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "Tu {room}. Kończymy transmisję, ale wynik zostaje w kronice. Dobranoc!",
+    "when": "evening room"
+  },
+  {
+    "id": "pl_host_bye_14",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{other}, seria przerwana. Kto tego dokonał? {name}! Dobranoc.",
+    "when": "evening beaten",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_bye_15",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Ile partii za nami? {legs}. Za każdą należą się brawa. Dobranoc!",
+    "when": "evening"
+  },
+  {
+    "id": "pl_host_bye_16",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Ile śniadanek podaliśmy dziś wieczorem? {breakfasts}. Kuchnia zamknięta. Dobranoc!",
+    "when": "evening gag=twenty_six",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_bye_17",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{name} wciąż na szczycie. Kto to zmieni? Z tym pytaniem zostawiam was na noc.",
+    "when": "evening asks"
+  },
+  {
+    "id": "pl_host_bye_18",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Ile wieczorów z rzędu? {nights}. A wygrywa wciąż {name}. Dobranoc!",
+    "when": "evening nights"
+  },
+  {
+    "id": "pl_host_bye_19",
+    "moment": "host_bye",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Znów wygrywa {name}. Wieczorów z rzędu mamy już {nights}. {name}, zamówić pieczątkę?",
+    "when": "nights"
+  },
+  {
+    "id": "pl_host_bye_20",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "mood": "sleepy",
+    "say": "Znów na szczycie {name}! Ile wieczorów z rzędu? {nights}. Brakuje miejsca na półce. Dobranoc!",
+    "when": "evening nights"
+  },
+  {
+    "id": "pl_host_break_01",
+    "moment": "host_break",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Przerwa! Zamiast reklam polecam wyprawę do kuchni.",
+    "when": "starts"
+  },
+  {
+    "id": "pl_host_break_02",
+    "moment": "host_break",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Minuta do gry. Kto jest przy lodówce, niech już wraca!",
+    "when": "minute"
+  },
+  {
+    "id": "pl_host_break_03",
+    "moment": "host_break",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "Przerwa przed finałem. Zbieramy siły, lotki i ostatnie okruszki.",
+    "when": "starts final"
+  },
+  {
+    "id": "pl_host_break_04",
+    "moment": "host_break",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Minuta do finału. Ostatni dzwonek. Dzyń!",
+    "when": "minute final"
+  },
+  {
+    "id": "pl_host_break_05",
+    "moment": "host_break",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Przerwa. Temat do dyskusji przy stole. {name} prowadzi. Kto to zmieni?",
+    "when": "starts open"
+  },
+  {
+    "id": "pl_host_break_06",
+    "moment": "host_break",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Przerwa! Ile minut mamy na herbatę? {minutes}. Czas start!",
+    "when": "starts"
+  },
+  {
+    "id": "pl_host_break_07",
+    "moment": "host_break",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "Jeszcze minuta! Kto do diabła włączył tak krótki minutnik?",
+    "when": "minute",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_ceremony_01",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Czas na nagrody! Rozwijamy czerwony dywan. Ostrożnie, to też wycieraczka.",
+    "when": "begins",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_02",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "shout",
+    "say": "A na najwyższym stopniu podium… {name}! Gdzie moje fanfary?",
+    "when": "first",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_03",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Za obecność od pierwszego rzutu do braw nagrodę odbiera {name}!",
+    "when": "prize=there",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_04",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Srebro zgarnia {name}! Niech się błyszczy!",
+    "when": "second",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_05",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Trzecie miejsce i brązowy medal! {name}, wielkie brawa!",
+    "when": "third",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_06",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Czas na przemowę. Mikrofon włączony, stoper też.",
+    "when": "speech",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_ceremony_07",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Najlepsza kolejka! Ile punktów? {visit}! Kto rzucał? {name}!",
+    "when": "prize=visit",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_08",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Złota patelnia za najwięcej śniadanek! Szef kuchni na dziś to {name}!",
+    "when": "prize=kitchen",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_ceremony_09",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Nagroda za współpracę ze ścianą. {name}, dyplom już wisi!",
+    "when": "prize=wall",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_ceremony_10",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Za tę jedną lotkę, której zabrakło… {name}, oto obiecana nagroda!",
+    "when": "prize=promised",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_11",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Nagroda za hojność. {name}, nawet przy zerze dorzucasz coś od siebie!",
+    "when": "prize=bust",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_ceremony_12",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Złoty leżak za cierpliwe czekanie na podwójną! {name}, zapraszamy!",
+    "when": "prize=doubles",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_ceremony_13",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Za powrót z dalekiej podróży nagrodę odbiera {name}!",
+    "when": "prize=comeback",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_14",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Najwyższe zamknięcie! Z ilu? Z {finish}! {name}, ukłony!",
+    "when": "prize=finish",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_15",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Najwięcej wygranych partii ma {name}. Puchar bierze ktoś inny. Uroki tabeli.",
+    "when": "prize=legs",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_16",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "A dla reszty ekipy pierwszeństwo przy przekąskach. Brawa!",
+    "when": "rest",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_17",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Remis! Pucharu nie przetniemy. Trzeba będzie zagrać jeszcze raz.",
+    "when": "tied",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_ceremony_18",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "annoyed",
+    "say": "Wygrywa bot. Gdzie się tu wkłada medal?",
+    "when": "machine",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_ceremony_19",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Wygrywa tajemniczy gość. Na pucharze zostawiam wolne miejsce.",
+    "when": "nameless",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_20",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Nagroda publiczności! Jednogłośnie wygrywa {name}. Głosowałem tylko ja.",
+    "when": "prize=there",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_21",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Za grę przy włączonym komentarzu nagrodę odbiera {name}. Wiem, ile to wymaga skupienia.",
+    "when": "prize=there",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_22",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Najwyższy stopień podium! Niech to usłyszą wszyscy. {name}!",
+    "when": "first",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_23",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Ile zwycięstw? {wins}! A na pierwszym miejscu… {name}!",
+    "when": "first",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_24",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Drugie miejsce zajmuje {name}. A pytanie na kolejny wieczór brzmi… {other}, kto cię zatrzyma?",
+    "when": "second",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_25",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Brąz zdobywa {name}! Najbliżej przekąsek. Sprytnie.",
+    "when": "third",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_26",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Najlepsza kolejka wieczoru to {visit}! {name}, poprosimy kiedyś o powtórkę!",
+    "when": "prize=visit",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_27",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Rozdanie nagród. Kto ma łyżeczkę i szklankę, proszę o sygnał.",
+    "when": "begins"
+  },
+  {
+    "id": "pl_host_ceremony_28",
+    "moment": "host_ceremony",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Przemowa! Wersja skrócona. Na dłuższą nie ma już baterii.",
+    "when": "speech",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_ceremony_29",
+    "moment": "host_ceremony",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Złoty fartuch za hurtową produkcję śniadanek! {name}, jutro zaczynasz o siódmej.",
+    "when": "prize=kitchen",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_ceremony_30",
+    "moment": "host_ceremony",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Za wytrwałość w słuchaniu moich komentarzy… {name}! Nareszcie możesz coś powiedzieć.",
+    "when": "prize=there",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_ceremony_31",
+    "moment": "host_ceremony",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "Cholera, gdzie koperty? Dobra, czytam z tabeli!",
+    "when": "begins",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_32",
+    "moment": "host_ceremony",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "Pierwsze miejsce! {name}! Aż mi się, cholera, fanfary zapętliły!",
+    "when": "first",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_33",
+    "moment": "host_ceremony",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "Złota kielnia za te wszystkie cholerne dziury w ścianie! {name}, gratulacje!",
+    "when": "prize=wall",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_ceremony_34",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Na najwyższym stopniu robi się tłoczno! {name} i {other} razem na szczycie!",
+    "when": "shared",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_35",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Pierwsze miejsce do podziału, brawa dla każdego z osobna!",
+    "when": "shared",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_36",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Pierwsze miejsce zdobywa {name}! Brawa tak głośne, żeby dotarły aż do domu!",
+    "when": "away=first",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_37",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{name} już poza salą, ale pierwsze miejsce czeka. Gratulacje!",
+    "when": "away=first",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_38",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Drugie miejsce zajmuje {name}. Srebro odbierze przy okazji rewanżu.",
+    "when": "away=second",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_39",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{name}, przesyłamy brawa za drugie miejsce!",
+    "when": "away=second",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_40",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Brąz zdobywa {name}. Medal czeka w biurze rzeczy wygranych.",
+    "when": "away=third",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_ceremony_41",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{name}, trzecie miejsce jest twoje! Ślemy brawa na odległość!",
+    "when": "away=third",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_birthday_01",
+    "moment": "host_birthday",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "{name}, sto lat! A na tarczy jeszcze osiemdziesiąt do kompletu!",
+    "when": "birthday",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_birthday_02",
+    "moment": "host_birthday",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{name}, niech dziś wszystkie życzenia wpadną w potrójne!",
+    "when": "birthday",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_birthday_03",
+    "moment": "host_birthday",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{name}, najlepsze życzenia! Wszystkie punkty dla ciebie, tort do podziału.",
+    "when": "birthday",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_birthday_04",
+    "moment": "host_birthday",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Urodzinowe fanfary! {name}, niech się spełni, co sobie wymarzysz!",
+    "when": "birthday",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_birthday_05",
+    "moment": "host_birthday",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Dziś gramy urodzinowo! Świeczki na torcie, lotki w tarczy.",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_birthday_06",
+    "moment": "host_birthday",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Sto lat! Niech tort ma tyle kawałków, ile dziś będzie trafień!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_birthday_07",
+    "moment": "host_birthday",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{name}, dziś liczymy punkty. Świeczki pomijamy w statystykach.",
+    "when": "birthday",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_birthday_08",
+    "moment": "host_birthday",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{name}, w prezencie daruję ci pierwszą uwagę o pudle. Już mi przeszło.",
+    "when": "birthday",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_birthday_09",
+    "moment": "host_birthday",
+    "cheek": "cheeky",
+    "mood": "happy",
+    "say": "{name}, sto lat! Ode mnie bon na jedną powtórkę. W zwolnionym tempie!",
+    "when": "birthday",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_birthday_10",
+    "moment": "host_birthday",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Urodzinowa zasada. Kto trafi w środek, kroi tort. Kto nie trafi, zmywa.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_birthday_11",
+    "moment": "host_birthday",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "{name}, sto lat! Kto, do diabła, zdmuchnął mi fanfary?",
+    "when": "birthday",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_birthday_12",
+    "moment": "host_birthday",
+    "cheek": "unfiltered",
+    "mood": "excited",
+    "say": "{name}, niech ci dziś wejdzie nawet ta cholerna podwójna jedynka!",
+    "when": "birthday",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_birthday_bye_01",
+    "moment": "host_birthday_bye",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{name}, jeszcze raz sto lat! Niech dobra passa zostanie na cały rok.",
+    "when": "birthday",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_birthday_bye_02",
+    "moment": "host_birthday_bye",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{name}, dzięki za urodzinową grę! Życzenia liczą się do północy.",
+    "when": "birthday",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_birthday_bye_03",
+    "moment": "host_birthday_bye",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Dzięki za urodzinowy wieczór! Tort znika, wspomnienia zostają.",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_host_birthday_bye_04",
+    "moment": "host_birthday_bye",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{name}, sto lat! Wynik można jutro zaokrąglić. W górę, oczywiście.",
+    "when": "birthday",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_birthday_bye_05",
+    "moment": "host_birthday_bye",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Koniec urodzinowej transmisji. Proszę zabezpieczyć ostatni kawałek tortu.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_birthday_bye_06",
+    "moment": "host_birthday_bye",
+    "cheek": "unfiltered",
+    "mood": "excited",
+    "say": "{name}, jeszcze raz sto lat! Ależ to była, do diabła, impreza!",
+    "when": "birthday",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_crowd_01",
+    "moment": "host_crowd",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Uwaga, trybuny! Za „ja bym trafił” przysługuje miejsce przy tarczy.",
+    "when": "three"
+  },
+  {
+    "id": "pl_host_crowd_02",
+    "moment": "host_crowd",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Zapraszamy ekspertów z kanapy. Linia rzutu jest tuż przed państwem.",
+    "when": "three"
+  },
+  {
+    "id": "pl_host_crowd_03",
+    "moment": "host_crowd",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Komunikat z zaplecza. Ściana prosi o zmianę.",
+    "when": "gag=miss",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_miss_01",
+    "moment": "miss",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Lotka na wycieczce. Tarcza czeka na pocztówkę."
+  },
+  {
+    "id": "pl_miss_02",
+    "moment": "miss",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Tego rzutu nie liczę. Za to zapamiętam."
+  },
+  {
+    "id": "pl_miss_03",
+    "moment": "miss",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "O, wolne pole! Szkoda, że za tarczą.",
+    "when": "company",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_miss_04",
+    "moment": "miss",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Halo, lotko! Tu jesteśmy!",
+    "crowd": "groan"
+  },
+  {
+    "id": "pl_miss_05",
+    "moment": "miss",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Wiatr boczny. W salonie. Zanotowane."
+  },
+  {
+    "id": "pl_miss_06",
+    "moment": "miss",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Tarcza zrobiła unik. Sprytna sztuka.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_miss_07",
+    "moment": "miss",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Tu się kończy mapa. Dalej już tylko tapeta."
+  },
+  {
+    "id": "pl_miss_08",
+    "moment": "miss",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Ładny lot. Z lądowania poprawka.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_miss_09",
+    "moment": "miss",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Trafienie w powietrze. Było go najwięcej."
+  },
+  {
+    "id": "pl_miss_10",
+    "moment": "miss",
+    "cheek": "cheeky",
+    "mood": "shout",
+    "say": "Proszę zawrócić na najbliższym rondzie!",
+    "when": "company",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_miss_11",
+    "moment": "miss",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Ktoś właśnie odkrył sektor dwadzieścia jeden.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_miss_12",
+    "moment": "miss",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Za linią boczną. Aut dla tarczy."
+  },
+  {
+    "id": "pl_miss_13",
+    "moment": "miss",
+    "cheek": "cheeky",
+    "mood": "annoyed",
+    "say": "Czy ta lotka wróci jeszcze przed końcem meczu?"
+  },
+  {
+    "id": "pl_miss_14",
+    "moment": "miss",
+    "cheek": "unfiltered",
+    "mood": "calm",
+    "say": "W protokole wpiszę „poza konkurencją”.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_miss_15",
+    "moment": "miss",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "A miało być tak pięknie. Cholerny przeciąg!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_miss_16",
+    "moment": "miss",
+    "cheek": "unfiltered",
+    "mood": "surprised",
+    "say": "Lotka! Do mnie! Noga!",
+    "crowd": "groan"
+  },
+  {
+    "id": "pl_low_01",
+    "moment": "low",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Powolutku. Z drobnych też się uzbiera."
+  },
+  {
+    "id": "pl_low_02",
+    "moment": "low",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "Ciii. Mały wynik śpi."
+  },
+  {
+    "id": "pl_low_03",
+    "moment": "low",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Policzone. Reszty nie trzeba.",
+    "when": "sums",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_low_04",
+    "moment": "low",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Chwila, dodam jeszcze raz. Nie, zgadza się.",
+    "when": "sums"
+  },
+  {
+    "id": "pl_low_05",
+    "moment": "low",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Do zera bliżej. O tyle.",
+    "when": "x01",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_low_06",
+    "moment": "low",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Jeden punkcik. Ale za to na wyłączność!",
+    "when": "sums points=1-1"
+  },
+  {
+    "id": "pl_low_07",
+    "moment": "low",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Jedna trafiła za całą trójkę.",
+    "when": "sums misses=2"
+  },
+  {
+    "id": "pl_low_08",
+    "moment": "low",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Nie rozmienię. Drobniej już nie mam.",
+    "when": "sums"
+  },
+  {
+    "id": "pl_low_09",
+    "moment": "low",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Na początek wystarczy. A jak na koniec?",
+    "when": "sums",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_low_10",
+    "moment": "low",
+    "cheek": "cheeky",
+    "mood": "surprised",
+    "say": "Proszę państwa, mamy wynik! Proszę nie przegapić!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_low_11",
+    "moment": "low",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Taki mały, a już sam w tabeli."
+  },
+  {
+    "id": "pl_low_12",
+    "moment": "low",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Zapisuję małym drukiem.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_low_13",
+    "moment": "low",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Grosz do grosza i będzie na podwójną.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_low_14",
+    "moment": "low",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Tarcza na chwilę przeszła w tryb oszczędny.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_low_15",
+    "moment": "low",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Dziś punkty wydajemy na kartki."
+  },
+  {
+    "id": "pl_low_16",
+    "moment": "low",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "Kurczę, dłużej liczyłem do startu.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_low_17",
+    "moment": "low",
+    "cheek": "unfiltered",
+    "mood": "teasing",
+    "say": "To był wynik czy napiwek dla sędziego?"
+  },
+  {
+    "id": "pl_twenty_six_01",
+    "moment": "twenty_six",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Śniadanko! Dwadzieścia sześć, smacznego!"
+  },
+  {
+    "id": "pl_twenty_six_02",
+    "moment": "twenty_six",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Kto zamawiał zestaw numer dwadzieścia sześć?"
+  },
+  {
+    "id": "pl_twenty_six_03",
+    "moment": "twenty_six",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Podano do tarczy! Dwadzieścia sześć!"
+  },
+  {
+    "id": "pl_twenty_six_04",
+    "moment": "twenty_six",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Drugie śniadanie! Pora wyjąć kanapki.",
+    "when": "times=2-2",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_twenty_six_05",
+    "moment": "twenty_six",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Trzecie śniadanie? To już chyba obiad.",
+    "when": "times=3-3"
+  },
+  {
+    "id": "pl_twenty_six_06",
+    "moment": "twenty_six",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Śniadanie bez końca. Jak w hotelu!",
+    "when": "times=3-"
+  },
+  {
+    "id": "pl_twenty_six_07",
+    "moment": "twenty_six",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Obsługa już nie pyta. Wie, że jak zwykle.",
+    "when": "times=2-",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_twenty_six_08",
+    "moment": "twenty_six",
+    "cheek": "cheeky",
+    "mood": "annoyed",
+    "say": "Znowu śniadanie?! Zaraz mi się skończą jajka!",
+    "when": "times=4-",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_twenty_six_09",
+    "moment": "twenty_six",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "Znowu dwadzieścia sześć. Rachunek na pokój?",
+    "when": "times=2-",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_twenty_six_10",
+    "moment": "twenty_six",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "Dwadzieścia sześć! Ktoś tu wykupił pełne wyżywienie!",
+    "when": "times=3-",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_twenty_six_11",
+    "moment": "twenty_six",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{name}, witamy w klubie śniadaniowym! Pierwsze dwadzieścia sześć!",
+    "when": "ever=1-1",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_twenty_six_12",
+    "moment": "twenty_six",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "{name}! Wraca specjalność zakładu! Dwadzieścia sześć!",
+    "when": "company times=1-1 ever=2-",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_twenty_six_13",
+    "moment": "twenty_six",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Dwadzieścia sześć! Teraz już każdy ma swoje śniadanie.",
+    "when": "all=3",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_twenty_six_14",
+    "moment": "twenty_six",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{name}, drugie śniadanie tego wieczoru. Wziąć na wynos?",
+    "when": "evening times=2-2",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_good_01",
+    "moment": "good",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "O, tak to się robi!"
+  },
+  {
+    "id": "pl_good_02",
+    "moment": "good",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Aż miło dopisać taki wynik."
+  },
+  {
+    "id": "pl_good_03",
+    "moment": "good",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Dobre rzuty! Przybijcie piątkę, ale dopiero po kolejce."
+  },
+  {
+    "id": "pl_good_04",
+    "moment": "good",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Taka kolejka, a nikt nie narzeka, że musi w niej stać!"
+  },
+  {
+    "id": "pl_good_05",
+    "moment": "good",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Brawa! I jeszcze trochę z drugiego rzędu!"
+  },
+  {
+    "id": "pl_good_06",
+    "moment": "good",
+    "cheek": "cheeky",
+    "mood": "surprised",
+    "say": "Uwaga! Średnia właśnie podskoczyła z radości!",
+    "when": "above"
+  },
+  {
+    "id": "pl_good_07",
+    "moment": "good",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Powyżej średniej. Excel zaznaczyłby na zielono.",
+    "when": "above",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_good_08",
+    "moment": "good",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Ktoś tu właśnie popsuł własne wymówki.",
+    "when": "above"
+  },
+  {
+    "id": "pl_good_09",
+    "moment": "good",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Jeszcze kilka takich i trzeba będzie zmienić kategorię.",
+    "when": "above",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_good_10",
+    "moment": "good",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{name}, tak wysoko nad średnią już wieje!",
+    "when": "above",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_good_11",
+    "moment": "good",
+    "cheek": "unfiltered",
+    "mood": "surprised",
+    "say": "O cholera, ale to siadło!",
+    "when": "above",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_good_12",
+    "moment": "good",
+    "cheek": "unfiltered",
+    "mood": "surprised",
+    "say": "Kto włączył tryb turniejowy bez ostrzeżenia?!",
+    "when": "above",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_good_13",
+    "moment": "good",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Brawo! Poprzeczka właśnie poszła w górę!",
+    "when": "above"
+  },
+  {
+    "id": "pl_great_01",
+    "moment": "great",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Ale kolejka! Tę puszczamy w powtórkach!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_great_02",
+    "moment": "great",
+    "cheek": "nice",
+    "mood": "shout",
+    "say": "Brawa dla całej trójki! Lotek, oczywiście!",
+    "when": "company",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_great_03",
+    "moment": "great",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Niech ktoś zapisze, jak to się robi!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_great_04",
+    "moment": "great",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Przy takim wyniku sam sobie ściszam mikrofon. Niech mówią brawa."
+  },
+  {
+    "id": "pl_great_05",
+    "moment": "great",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Co za rzuty! Tarcza prosi o autograf!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_great_06",
+    "moment": "great",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Ależ to się pięknie złożyło!",
+    "when": "company",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_great_07",
+    "moment": "great",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Takie kolejki chcę komentować do rana!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_great_08",
+    "moment": "great",
+    "cheek": "cheeky",
+    "mood": "shout",
+    "say": "Proszę nie regulować odbiorników! Tak, to u nas!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_great_09",
+    "moment": "great",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "{name}, przyznaj się. Tarcza podpowiadała?",
+    "when": "company",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_great_10",
+    "moment": "great",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Czy ta forma ma jeszcze wolne terminy?",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_great_11",
+    "moment": "great",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Trzy lotki, jeden plan. Aż podejrzane.",
+    "when": "three",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_great_12",
+    "moment": "great",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "Jasna cholera, ale numer!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_great_13",
+    "moment": "great",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "Trzymajcie mnie! Zaraz sam zacznę bić brawo!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_great_14",
+    "moment": "great",
+    "cheek": "unfiltered",
+    "mood": "excited",
+    "say": "Ależ to było dobre. Do diabła z bezstronnością!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_great_15",
+    "moment": "great",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Po śniadanku od razu uczta!",
+    "when": "had=twenty_six",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_finish_01",
+    "moment": "finish",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Zamknięte! Klucz można wyrzucić!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_finish_02",
+    "moment": "finish",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "A podobno do zamknięcia potrzebny jest plan.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_finish_03",
+    "moment": "finish",
+    "cheek": "cheeky",
+    "mood": "tipsy",
+    "say": "Równo do zera. Ani grosza reszty.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_finish_04",
+    "moment": "finish",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "Co za cholerne wyczucie! Do zera!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_bust_01",
+    "moment": "bust",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Fura! Wracamy tam, gdzie staliśmy."
+  },
+  {
+    "id": "pl_bust_02",
+    "moment": "bust",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Tarcza przyjęła zwrot. Bez paragonu."
+  },
+  {
+    "id": "pl_bust_03",
+    "moment": "bust",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "O ciut za dużo! Cofamy licznik, nie zapał.",
+    "when": "over"
+  },
+  {
+    "id": "pl_bust_04",
+    "moment": "bust",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Punkty wróciły. Stęskniły się."
+  },
+  {
+    "id": "pl_bust_05",
+    "moment": "bust",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Za daleko! Do zera, nie do sąsiadów.",
+    "when": "over"
+  },
+  {
+    "id": "pl_bust_06",
+    "moment": "bust",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Fura. Kto teraz odprowadzi te punkty na miejsce?",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bust_07",
+    "moment": "bust",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Rzut zaliczony do wspomnień. Do wyniku już nie.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bust_08",
+    "moment": "bust",
+    "cheek": "unfiltered",
+    "mood": "calm",
+    "say": "No i całą robotę diabli wzięli.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bust_09",
+    "moment": "bust",
+    "cheek": "unfiltered",
+    "mood": "teasing",
+    "say": "Fura! Krótka przejażdżka, a paliwo poszło.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bust_10",
+    "moment": "bust",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Parking dla fur znowu otwarty.",
+    "when": "gag=bust",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bust_11",
+    "moment": "bust",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "{name}, hamujemy odrobinę wcześniej. Na zerze!",
+    "when": "over"
+  },
+  {
+    "id": "pl_doubles_01",
+    "moment": "doubles",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Podwójne pole chyba gra w chowanego."
+  },
+  {
+    "id": "pl_doubles_02",
+    "moment": "doubles",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Już miałem wołać „koniec”!",
+    "crowd": "groan"
+  },
+  {
+    "id": "pl_doubles_03",
+    "moment": "doubles",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Drut też ma swój dzień."
+  },
+  {
+    "id": "pl_doubles_04",
+    "moment": "doubles",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Wystarczy odrobina w lewo. Albo w prawo. Proszę nie cytować.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_doubles_05",
+    "moment": "doubles",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Pole jest na miejscu. Właśnie sprawdzam."
+  },
+  {
+    "id": "pl_doubles_06",
+    "moment": "doubles",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Podwójna zaprasza ponownie. Tym razem bez kolejki.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_doubles_07",
+    "moment": "doubles",
+    "cheek": "cheeky",
+    "mood": "sleepy",
+    "say": "Kto zwęził ten pierścień?!"
+  },
+  {
+    "id": "pl_doubles_08",
+    "moment": "doubles",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Dookoła pola już posprzątane. Teraz do środka."
+  },
+  {
+    "id": "pl_doubles_09",
+    "moment": "doubles",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "Niech ktoś otworzy tę cholerną bramkę!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_doubles_10",
+    "moment": "doubles",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "Pukamy, pukamy, a podwójne udaje, że wyszło."
+  },
+  {
+    "id": "pl_doubles_11",
+    "moment": "doubles",
+    "cheek": "unfiltered",
+    "mood": "sleepy",
+    "say": "Otwierać! Kontrola zamknięć!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_close_01",
+    "moment": "close",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "Ale cicho. Słychać, jak licznik mruga.",
+    "crowd": "hush"
+  },
+  {
+    "id": "pl_close_02",
+    "moment": "close",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Między wami jest już tylko miejsce na przecinek.",
+    "crowd": "hush"
+  },
+  {
+    "id": "pl_close_03",
+    "moment": "close",
+    "cheek": "cheeky",
+    "mood": "whisper",
+    "say": "Proszę się nie przepychać na szczycie tabeli.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_close_04",
+    "moment": "close",
+    "cheek": "unfiltered",
+    "mood": "calm",
+    "say": "Ciasno jak w autobusie po meczu.",
+    "crowd": "hush"
+  },
+  {
+    "id": "pl_comeback_01",
+    "moment": "comeback",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "{name} wraca do gry! I to bez pukania!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_comeback_02",
+    "moment": "comeback",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "A już ktoś chciał składać planszę."
+  },
+  {
+    "id": "pl_comeback_03",
+    "moment": "comeback",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Mamy powrót! Puchar z powrotem na środek stołu!"
+  },
+  {
+    "id": "pl_comeback_04",
+    "moment": "comeback",
+    "cheek": "cheeky",
+    "mood": "annoyed",
+    "say": "I po przewadze. Kto mi teraz odda pół przemowy?",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_comeback_05",
+    "moment": "comeback",
+    "cheek": "unfiltered",
+    "mood": "surprised",
+    "say": "Co za zwrot! Do diabła, znowu trzeba liczyć!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_comeback_06",
+    "moment": "comeback",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "{name}, taki powrót zasługuje na bis!"
+  },
+  {
+    "id": "pl_melts_01",
+    "moment": "melts",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Przewaga topnieje jak lody na parapecie."
+  },
+  {
+    "id": "pl_melts_02",
+    "moment": "melts",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "Słyszysz? To już kroki za plecami."
+  },
+  {
+    "id": "pl_melts_03",
+    "moment": "melts",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Lider zamawia większe lusterko."
+  },
+  {
+    "id": "pl_melts_04",
+    "moment": "melts",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Przewaga była tu przed chwilą. Może wpadła pod kanapę?",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_melts_05",
+    "moment": "melts",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Dystans maleje. Napięcie przeciwnie."
+  },
+  {
+    "id": "pl_melts_06",
+    "moment": "melts",
+    "cheek": "unfiltered",
+    "mood": "calm",
+    "say": "Tyle przewagi poszło w gwizdek. A nawet nie mamy gwizdka.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_kill_01",
+    "moment": "kill",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Jest! Ktoś wraca na start!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_kill_02",
+    "moment": "kill",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Dwie osoby na jednym polu? Tu nie ma dostawki!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_kill_03",
+    "moment": "kill",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Rezerwacja anulowana. Proszę wrócić na początek.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_kill_04",
+    "moment": "kill",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Piękne trafienie. Przez chwilę nawet było miło.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_kill_05",
+    "moment": "kill",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Rewanż dostarczony. Przesyłka ekspresowa!",
+    "when": "revenge",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_kill_06",
+    "moment": "kill",
+    "cheek": "unfiltered",
+    "mood": "excited",
+    "say": "Ależ bezczelna przeprowadzka na sam początek!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_killed_01",
+    "moment": "killed",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Witaj na starcie! Kapcie jeszcze ciepłe."
+  },
+  {
+    "id": "pl_killed_02",
+    "moment": "killed",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Ten widok już znamy. I to z pierwszego rzędu.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_kill_near_01",
+    "moment": "kill_near",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "O włos od powrotu na start."
+  },
+  {
+    "id": "pl_kill_next_01",
+    "moment": "kill_next",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "Cicho. Ktoś się skrada po cudze punkty.",
+    "crowd": "hush"
+  },
+  {
+    "id": "pl_kill_next_02",
+    "moment": "kill_next",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{name}, ładny wynik. Pilnuj go teraz podwójnie.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_kill_lost_01",
+    "moment": "kill_lost",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Fura! Odwołujemy przeprowadzkę. Punkty wracają!"
+  },
+  {
+    "id": "pl_leads_01",
+    "moment": "leads",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Pierwsze miejsce na razie do przymiarki."
+  },
+  {
+    "id": "pl_leads_02",
+    "moment": "leads",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Na prowadzeniu! Jak tam widok z góry?"
+  },
+  {
+    "id": "pl_leads_03",
+    "moment": "leads",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Prowadzenie odebrane osobiście, podpis czytelny."
+  },
+  {
+    "id": "pl_leads_04",
+    "moment": "leads",
+    "cheek": "cheeky",
+    "mood": "sleepy",
+    "say": "Nowy lider! Proszę przestawić reflektor!",
+    "when": "company",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_leads_05",
+    "moment": "leads",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Zmiana na czele. Znowu muszę poprawić napis na pucharze.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_leads_06",
+    "moment": "leads",
+    "cheek": "unfiltered",
+    "mood": "teasing",
+    "say": "Ktoś tu przejął stery. Oby nie było góry lodowej.",
+    "when": "company"
+  },
+  {
+    "id": "pl_hot_01",
+    "moment": "hot",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Ale seria! Tarcza ledwo nadąża!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_hot_02",
+    "moment": "hot",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Nie przerywać! Trwa pokaz celności!"
+  },
+  {
+    "id": "pl_hot_03",
+    "moment": "hot",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Piórka się nie przypalają od takiej formy?"
+  },
+  {
+    "id": "pl_hot_04",
+    "moment": "hot",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Dopisuję kolejną dobrą kolejkę. Tak, znów."
+  },
+  {
+    "id": "pl_hot_05",
+    "moment": "hot",
+    "cheek": "cheeky",
+    "mood": "annoyed",
+    "say": "Dajcie innym chociaż popatrzeć z bliska!",
+    "when": "company",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_hot_06",
+    "moment": "hot",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Lotki pamiętają drogę. Wystarczy wypuścić.",
+    "when": "company",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_hot_07",
+    "moment": "hot",
+    "cheek": "unfiltered",
+    "mood": "excited",
+    "say": "Tak się gra, do cholery! Co za seria!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_hot_08",
+    "moment": "hot",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "{name}, zdradź po cichu, gdzie się włącza taką formę."
+  },
+  {
+    "id": "pl_leg_01",
+    "moment": "leg",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Partia wygrana. Można wypuścić powietrze."
+  },
+  {
+    "id": "pl_leg_02",
+    "moment": "leg",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Partia w kieszeni! Teraz spróbuj zachować powagę."
+  },
+  {
+    "id": "pl_leg_03",
+    "moment": "leg",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "To jedna partia. Konfetti jeszcze trzymam w pudełku.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_leg_04",
+    "moment": "leg",
+    "cheek": "unfiltered",
+    "mood": "surprised",
+    "say": "Ależ było blisko! O mało nie ogłosiłem dwóch zwycięstw!",
+    "when": "tight"
+  },
+  {
+    "id": "pl_leg_05",
+    "moment": "leg",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Dwadzieścia sześć na zamknięcie! Śniadanko wygrywa partię!",
+    "when": "from=26-26 joke=twenty_six",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_leg_06",
+    "moment": "leg",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "Jedna lotka. I już po partii.",
+    "when": "at_once"
+  },
+  {
+    "id": "pl_won_01",
+    "moment": "won",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Mecz wygrany! Ukłon w stronę kanapy!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_won_02",
+    "moment": "won",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Gratulacje! Można już wyjąć lotki i odetchnąć.",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_won_03",
+    "moment": "won",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Wygrana! Na zdjęciu z pucharem proszę zostawić miejsce na puchar.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_won_04",
+    "moment": "won",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Limit rund, a na mecie zwycięstwo! Idealnie na czas.",
+    "when": "rounds",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_won_05",
+    "moment": "won",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Zwycięstwo! Rzuty próbne nagle stały się taktyką.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_won_06",
+    "moment": "won",
+    "cheek": "cheeky",
+    "mood": "sleepy",
+    "say": "Mamy wynik! Otwierać szampana! Dla tarczy bez bąbelków!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_won_07",
+    "moment": "won",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Brawo! Teraz powiedz, że taki był plan."
+  },
+  {
+    "id": "pl_won_08",
+    "moment": "won",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Wynik zapisany. Legendę można dopisać samodzielnie.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_won_09",
+    "moment": "won",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Mecz wygrany. W protokole brak rubryki na fart.",
+    "when": "company",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_won_10",
+    "moment": "won",
+    "cheek": "unfiltered",
+    "mood": "excited",
+    "say": "Ależ wygrana! Ktoś tu dzisiaj rozdaje karty. I to lotkami!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_won_11",
+    "moment": "won",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Śniadanie jednak daje siłę na cały mecz!",
+    "when": "gag=twenty_six"
+  },
+  {
+    "id": "pl_won_12",
+    "moment": "won",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "I proszę, podwójne w końcu odebrało telefon.",
+    "when": "gag=doubles"
+  },
+  {
+    "id": "pl_won_13",
+    "moment": "won",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Mecz zamknięty śniadankiem! Dwadzieścia sześć!",
+    "when": "from=26-26 joke=twenty_six",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_won_14",
+    "moment": "won",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Cały wieczór żarty ze śniadanka, a teraz {name} nim wygrywa!",
+    "when": "evening from=26-26 joke=twenty_six",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_won_15",
+    "moment": "won",
+    "cheek": "unfiltered",
+    "mood": "excited",
+    "say": "Dwadzieścia sześć na zamknięcie meczu! Szef kuchni płacze ze wzruszenia!",
+    "when": "from=26-26 joke=twenty_six",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_wins_again_01",
+    "moment": "wins_again",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Kolejna wygrana! Dajcie większą półkę na puchary!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_wins_again_02",
+    "moment": "wins_again",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{name} znów wygrywa. Kopiuję poprzednią przemowę."
+  },
+  {
+    "id": "pl_wins_again_03",
+    "moment": "wins_again",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Znów zwycięstwo! Runda honorowa może być na skróty."
+  },
+  {
+    "id": "pl_wins_again_04",
+    "moment": "wins_again",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Kolejna wygrana. Rubryka w tabeli zaczyna puchnąć.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_wins_again_05",
+    "moment": "wins_again",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "Znowu?! Ile razy mam puszczać tę cholerną fanfarę?",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_lost_01",
+    "moment": "lost",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Tak blisko, że wynik trzeba było rozdzielać kartką papieru.",
+    "when": "tight",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_lost_02",
+    "moment": "lost",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Dziś porażka. Następna gra zaczyna się na czysto."
+  },
+  {
+    "id": "pl_lost_03",
+    "moment": "lost",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Drugie miejsce w pojedynku też jest na podium.",
+    "when": "two"
+  },
+  {
+    "id": "pl_lost_04",
+    "moment": "lost",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Trzecia porażka. Pierwsze koty za płoty, reszta zaraz za nimi.",
+    "when": "times=3-3"
+  },
+  {
+    "id": "pl_lost_05",
+    "moment": "lost",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Wygrana przeszła obok. Następnym razem wystawimy jej nogę.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_lost_06",
+    "moment": "lost",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Wynik do poprawki. Za to wymówkę można już oprawić w ramkę.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_lost_07",
+    "moment": "lost",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Tabelę można czytać od dołu. Nie zabraniam."
+  },
+  {
+    "id": "pl_lost_08",
+    "moment": "lost",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "W pucharze i tak była tylko herbata.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_lost_09",
+    "moment": "lost",
+    "cheek": "unfiltered",
+    "mood": "calm",
+    "say": "No trudno. Ten mecz wycinamy z oficjalnej biografii.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_rematch_01",
+    "moment": "rematch",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Rewanż! Moje ulubione słowo po „dokładce”.",
+    "when": "company"
+  },
+  {
+    "id": "pl_rematch_02",
+    "moment": "rematch",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Te same lotki, ta sama tarcza. Winę trzeba będzie przypisać pogodzie.",
+    "when": "company"
+  },
+  {
+    "id": "pl_rematch_03",
+    "moment": "rematch",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Gramy jeszcze raz! Dogrywka po domowemu."
+  },
+  {
+    "id": "pl_rematch_04",
+    "moment": "rematch",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Rewanż wpisany. Pierwszy wynik nagle stał się rozgrzewką."
+  },
+  {
+    "id": "pl_rematch_05",
+    "moment": "rematch",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "O, zaczynamy serię „do jednej mojej wygranej”.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_rematch_06",
+    "moment": "rematch",
+    "cheek": "unfiltered",
+    "mood": "excited",
+    "say": "Jeszcze raz! Tylko nikt nie mówi, że już ostatni!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_first_01",
+    "moment": "first",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Pierwsza lotka w drogę! Otwieramy wieczór!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_first_02",
+    "moment": "first",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "No to start! Celujemy w tarczę i w dobrą zabawę.",
+    "when": "company"
+  },
+  {
+    "id": "pl_first_03",
+    "moment": "first",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Prywatny turniej czas zacząć. Cała widownia trzyma kciuki. Czyli ja.",
+    "when": "alone"
+  },
+  {
+    "id": "pl_first_04",
+    "moment": "first",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Znajome lotki. Ciekawe, czy pamiętają drogę.",
+    "when": "company known",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_first_05",
+    "moment": "first",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Pierwszy rzut wieczoru. Wymówki jeszcze pachną drukarnią.",
+    "when": "evening",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_first_06",
+    "moment": "first",
+    "cheek": "unfiltered",
+    "mood": "surprised",
+    "say": "Jedziemy! Niech się dzieje, co chce, byle w obrębie tarczy!",
+    "when": "company",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_birthday_01",
+    "moment": "birthday",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Sto lat, {name}! Niech każda dwudziestka liczy się potrójnie!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_birthday_02",
+    "moment": "birthday",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Urodzinowa kolejka! Zdmuchujemy świeczki, nie lotki.",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_birthday_03",
+    "moment": "birthday",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Wszystkiego najlepszego! Dziś można celować nawet w gwiazdy!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_birthday_04",
+    "moment": "birthday",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "{name}, oby dziś wszystko wchodziło. Z tortem włącznie!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_birthday_05",
+    "moment": "birthday",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "{name}, czy na torcie też są pola podwójne?",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_birthday_06",
+    "moment": "birthday",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Tort też dzielimy jak tarczę. Kto chce dwudziestkę?",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_birthday_07",
+    "moment": "birthday",
+    "cheek": "cheeky",
+    "mood": "happy",
+    "say": "Sto lat! Na prośbę tarczy świeczki zostają na stole.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_birthday_08",
+    "moment": "birthday",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "Niech żyje dzisiejsza gwiazda! I niech wreszcie wjedzie tort!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_birthday_09",
+    "moment": "birthday",
+    "cheek": "unfiltered",
+    "mood": "excited",
+    "say": "{name}, za takie urodziny należą się dwie dokładki i jeden maks!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_late_01",
+    "moment": "late",
+    "cheek": "nice",
+    "mood": "sleepy",
+    "say": "Trzy mecze temu słyszałem „ostatni”. Bardzo długa jest ta końcówka!",
+    "when": "played=3-"
+  },
+  {
+    "id": "pl_late_02",
+    "moment": "late",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Tryb nocny. Pudła ogłaszam szeptem, maksy na odpowiedzialność graczy."
+  },
+  {
+    "id": "pl_late_03",
+    "moment": "late",
+    "cheek": "nice",
+    "mood": "sleepy",
+    "say": "Nie patrzcie na zegar! On też już nie trafia!"
+  },
+  {
+    "id": "pl_late_04",
+    "moment": "late",
+    "cheek": "cheeky",
+    "mood": "tipsy",
+    "say": "To jeszcze dzisiejszy mecz czy już jutrzejsza rozgrzewka?",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_late_05",
+    "moment": "late",
+    "cheek": "cheeky",
+    "mood": "sleepy",
+    "say": "Obudźcie punkty! Lotki już przyleciały!",
+    "when": "weak"
+  },
+  {
+    "id": "pl_late_06",
+    "moment": "late",
+    "cheek": "cheeky",
+    "mood": "tipsy",
+    "say": "O tej porze nawet dwudziestka ziewa.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_late_07",
+    "moment": "late",
+    "cheek": "cheeky",
+    "mood": "tipsy",
+    "say": "Czajnik prosi, żeby to była ostatnia herbata.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_late_08",
+    "moment": "late",
+    "cheek": "unfiltered",
+    "mood": "sleepy",
+    "say": "Do licha! Właśnie skończyły mi się dzisiejsze komentarze!",
+    "when": "company"
+  },
+  {
+    "id": "pl_late_09",
+    "moment": "late",
+    "cheek": "unfiltered",
+    "mood": "tipsy",
+    "say": "Jutro będziemy się zarzekać, że to wszystko trwało kwadrans.",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_fast_01",
+    "moment": "fast",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Co za tempo! Piórka zostały na starcie!"
+  },
+  {
+    "id": "pl_fast_02",
+    "moment": "fast",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Sędzia prosi o powtórkę w normalnej prędkości!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_fast_03",
+    "moment": "fast",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Doliczają tu coś za ekspres?",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_fast_04",
+    "moment": "fast",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Szybko poszło. Wynik chyba jedzie następnym pociągiem.",
+    "when": "weak",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_fast_05",
+    "moment": "fast",
+    "cheek": "unfiltered",
+    "mood": "surprised",
+    "say": "Kto włączył przewijanie?! Jeszcze czytam poprzedni wynik!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_fast_06",
+    "moment": "fast",
+    "cheek": "unfiltered",
+    "mood": "teasing",
+    "say": "Ale przeciąg! Mikrofon mi odjechał.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_fast_07",
+    "moment": "fast",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "{name}! Za prędkość byłyby dodatkowe punkty!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_slow_01",
+    "moment": "slow",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Na spokojnie. Jeszcze nie zamknęli tarczy."
+  },
+  {
+    "id": "pl_slow_02",
+    "moment": "slow",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Mam chwilę. Sprawdzę, czy ciasto wyrosło."
+  },
+  {
+    "id": "pl_slow_03",
+    "moment": "slow",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Jeśli to budowanie napięcia, to już mamy wieżowiec.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_slow_04",
+    "moment": "slow",
+    "cheek": "cheeky",
+    "mood": "annoyed",
+    "say": "Miałem komentować dart, a wychodzi transmisja z dojrzewania sera.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_slow_05",
+    "moment": "slow",
+    "cheek": "cheeky",
+    "mood": "sleepy",
+    "say": "Proszę usunąć pauzę! A, to nie pilot!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_slow_06",
+    "moment": "slow",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "Już nawet ślimak z widowni pyta, kiedy rzut.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_slow_07",
+    "moment": "slow",
+    "cheek": "unfiltered",
+    "mood": "sleepy",
+    "say": "Do licha! Lotka na linii startu prosi o termos!"
+  },
+  {
+    "id": "pl_one_dart_01",
+    "moment": "one_dart",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Przy rzucie o pierwszeństwo liczy się jedna lotka. Twoja już poleciała."
+  },
+  {
+    "id": "pl_one_dart_02",
+    "moment": "one_dart",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Piękny bis! Tylko że do środka rzucamy po jednej lotce.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_one_dart_03",
+    "moment": "one_dart",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Jedna wystarczy. Pozostałe dwie jeszcze się dziś przydadzą."
+  },
+  {
+    "id": "pl_wait_01",
+    "moment": "wait",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "{name}, twoja kolej. Tarcza patrzy w tę stronę."
+  },
+  {
+    "id": "pl_wait_02",
+    "moment": "wait",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Czekamy przy tarczy. Jakby co, jest okrągła."
+  },
+  {
+    "id": "pl_wait_03",
+    "moment": "wait",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Czy następny gracz stoi jeszcze w kolejce po herbatę?",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_wait_04",
+    "moment": "wait",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "{name}, zapraszamy na linię. Bez numerka, poza kolejką."
+  },
+  {
+    "id": "pl_wait_05",
+    "moment": "wait",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Zgubiono osobę rzucającą. Ostatnio widziana przy przekąskach.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_wait_06",
+    "moment": "wait",
+    "cheek": "cheeky",
+    "mood": "annoyed",
+    "say": "{name}, ja już znam na pamięć instrukcję do zegara."
+  },
+  {
+    "id": "pl_wait_07",
+    "moment": "wait",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Na tarczy cisza. Za to przy stole trwa dogrywka.",
+    "when": "company",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_wait_08",
+    "moment": "wait",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "{name}! To tu! Tam, skąd dochodzi ten niezwykle cierpliwy głos!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_wait_more_01",
+    "moment": "wait_more",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "{name}, przypominam, że gramy w czasie rzeczywistym."
+  },
+  {
+    "id": "pl_wait_more_02",
+    "moment": "wait_more",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Ogłaszam przerwę. Chyba że ktoś wreszcie rzuci."
+  },
+  {
+    "id": "pl_wait_more_03",
+    "moment": "wait_more",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Czy wysłać zaproszenie z mapką do tarczy?"
+  },
+  {
+    "id": "pl_wait_more_04",
+    "moment": "wait_more",
+    "cheek": "cheeky",
+    "mood": "annoyed",
+    "say": "Trwa oczekiwanie. Muzyczka na infolinii już się skończyła."
+  },
+  {
+    "id": "pl_wait_more_05",
+    "moment": "wait_more",
+    "cheek": "unfiltered",
+    "mood": "calm",
+    "say": "W międzyczasie zdążyłem posegregować wszystkie zera.",
+    "when": "company",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_wait_more_06",
+    "moment": "wait_more",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "No ruszamy! Następny termin mam dopiero po świętach!"
+  },
+  {
+    "id": "pl_at_last_01",
+    "moment": "at_last",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Jest! Wracamy do gry!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_at_last_02",
+    "moment": "at_last",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Witamy z powrotem. Tarcza taka sama, tylko trochę starsza."
+  },
+  {
+    "id": "pl_at_last_03",
+    "moment": "at_last",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "O, dotarła przesyłka! Nawet bez ponaglenia.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_at_last_04",
+    "moment": "at_last",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Wznawiamy transmisję po krótkiej epoce lodowcowej."
+  },
+  {
+    "id": "pl_at_last_05",
+    "moment": "at_last",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "Nareszcie! Muszę odwołać ekipę poszukiwawczą.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_comfort_01",
+    "moment": "comfort",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Spokojnie. Najlepszy rzut może być tym następnym."
+  },
+  {
+    "id": "pl_comfort_02",
+    "moment": "comfort",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Tarcza nigdzie nie ucieka. Spróbuj jeszcze raz."
+  },
+  {
+    "id": "pl_comfort_03",
+    "moment": "comfort",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "To był szkic. Wersja na czysto za chwilę."
+  },
+  {
+    "id": "pl_comfort_04",
+    "moment": "comfort",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Pierwsza zasada powrotu do formy – wiedzieć, dokąd wrócić."
+  },
+  {
+    "id": "pl_comfort_05",
+    "moment": "comfort",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Na wszelki wypadek nie zapisałem tego w pamiętniku.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_comfort_06",
+    "moment": "comfort",
+    "cheek": "unfiltered",
+    "mood": "calm",
+    "say": "Bywa. Nawet potrójna dwudziestka ma czasem dzień wolny."
+  },
+  {
+    "id": "pl_recover_01",
+    "moment": "recover",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "I jest! Wraca celność!"
+  },
+  {
+    "id": "pl_recover_02",
+    "moment": "recover",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Taką odpowiedź lubię najbardziej!"
+  },
+  {
+    "id": "pl_recover_03",
+    "moment": "recover",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "O, od razu weselej na tablicy."
+  },
+  {
+    "id": "pl_recover_04",
+    "moment": "recover",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Po tamtej kolejce ta wygląda jak premia świąteczna."
+  },
+  {
+    "id": "pl_recover_05",
+    "moment": "recover",
+    "cheek": "cheeky",
+    "mood": "surprised",
+    "say": "Kryzys odwołany! Proszę oddać pożyczone wymówki!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_recover_06",
+    "moment": "recover",
+    "cheek": "unfiltered",
+    "mood": "teasing",
+    "say": "No proszę, naprawiło się bez restartu.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_again_01",
+    "moment": "again",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Powtórka wyniku! Kto obstawił dwa razy to samo?!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_again_02",
+    "moment": "again",
+    "cheek": "nice",
+    "mood": "surprised",
+    "say": "Tyle samo! Drukarka może puścić drugą kopię!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_again_03",
+    "moment": "again",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Znowu ta liczba. Macie wspólny abonament?"
+  },
+  {
+    "id": "pl_again_04",
+    "moment": "again",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Wynik bez zmian. Mogłem puścić nagranie.",
+    "when": "weak"
+  },
+  {
+    "id": "pl_again_05",
+    "moment": "again",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Jeszcze raz to samo i nazwę tę liczbę twoim imieniem."
+  },
+  {
+    "id": "pl_bot_low_01",
+    "moment": "bot_low",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Bot właśnie odkrył, jak się gra na luzie.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_low_02",
+    "moment": "bot_low",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Mało punktów. Dużo obliczeń.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_low_03",
+    "moment": "bot_low",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Ktoś zapomniał podłączyć botowi celownik.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_low_04",
+    "moment": "bot_low",
+    "cheek": "unfiltered",
+    "mood": "teasing",
+    "say": "Tyle prądu na taki wynik? Proszę pokazać rachunek.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_low_05",
+    "moment": "bot_low",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Chyba mu się przecinek przesunął.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_low_06",
+    "moment": "bot_low",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Bot rozważa powrót do obsługi kalkulatora."
+  },
+  {
+    "id": "pl_bot_low_07",
+    "moment": "bot_low",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Trzy pudła! Bot rysuje trójkąt wokół tarczy.",
+    "when": "misses=3",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_low_08",
+    "moment": "bot_low",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Może następnym razem niech rzuca w trybie online.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_low_09",
+    "moment": "bot_low",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "Nie po to ci kupiliśmy tyle pamięci, żebyś zapominał, gdzie jest tarcza!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_low_10",
+    "moment": "bot_low",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Sztuczna inteligencja. Pudło jak najbardziej prawdziwe.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_good_01",
+    "moment": "bot_good",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "Cicho, bot chyba odkrył potrójne pole.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_good_02",
+    "moment": "bot_good",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Algorytm zadziałał. Proszę niczego nie aktualizować."
+  },
+  {
+    "id": "pl_bot_good_03",
+    "moment": "bot_good",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Tak to jest, jak się ma tabliczkę mnożenia w wyposażeniu.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_good_04",
+    "moment": "bot_good",
+    "cheek": "cheeky",
+    "mood": "surprised",
+    "say": "Bot trafił! Natychmiast sprawdzić, czy nie ma magnesu!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_good_05",
+    "moment": "bot_good",
+    "cheek": "cheeky",
+    "mood": "annoyed",
+    "say": "To miała być wersja demonstracyjna, a nie finał mistrzostw!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_good_06",
+    "moment": "bot_good",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Brawo dla bota! Niech mu diody świecą na zielono!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_good_07",
+    "moment": "bot_good",
+    "cheek": "unfiltered",
+    "mood": "teasing",
+    "say": "Kto temu tosterowi pozwolił tak dobrze rzucać?",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_won_01",
+    "moment": "bot_won",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Bot wygrywa. Puchar proszę zapisać na dysku.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_won_02",
+    "moment": "bot_won",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Wygrywa komputer. Nagroda – wolne gniazdko przy oknie.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_won_03",
+    "moment": "bot_won",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Bot dziękuje za grę i prosi o pięć gwiazdek.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_won_04",
+    "moment": "bot_won",
+    "cheek": "unfiltered",
+    "mood": "surprised",
+    "say": "Bot wygrał! Tylko mi tu nie urządzajcie parady kabli!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_won_05",
+    "moment": "bot_won",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Wynik zapisany. Bot już ustawia go jako tapetę.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_won_06",
+    "moment": "bot_won",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Brawa! Wreszcie ma się czym pochwalić przed drukarką.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_won_07",
+    "moment": "bot_won",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "Po cichu, bo jeszcze zażąda lepszej karty graficznej.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_lost_01",
+    "moment": "bot_lost",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Brawo! Człowiek wygrywa, maszyna szuka wymówki!",
+    "crowd": "applause"
+  },
+  {
+    "id": "pl_bot_lost_02",
+    "moment": "bot_lost",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Bot przegrał. Trwa wysyłanie raportu o błędzie.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_lost_03",
+    "moment": "bot_lost",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Komputer uznał wynik. Niechętnie, ale uznał.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_lost_04",
+    "moment": "bot_lost",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Bot pyta, czy można wczytać poprzedni zapis.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_lost_05",
+    "moment": "bot_lost",
+    "cheek": "unfiltered",
+    "mood": "excited",
+    "say": "Brawo! Puszka pokonana bez użycia otwieracza!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_lost_06",
+    "moment": "bot_lost",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Bot właśnie odkrył przycisk „Nie teraz”.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_boots_01",
+    "moment": "bot_boots",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Bot się uruchamia. Proszę nie wyjmować wtyczki.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_boots_02",
+    "moment": "bot_boots",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Ładowanie pewności siebie. Pasek stanął w połowie.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_boots_03",
+    "moment": "bot_boots",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "W nocy bot trenował na symulatorze. Dziś sprawdzimy, czy podłączył tarczę.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_boots_04",
+    "moment": "bot_boots",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "No wstawaj, puszko! Przecież to ty ustawiasz budziki!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_boots_05",
+    "moment": "bot_boots",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Bot szuka portu do podłączenia lotek.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_next_01",
+    "moment": "bot_next",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Teraz bot. Proszę nie podpowiadać mu hasła do sieci."
+  },
+  {
+    "id": "pl_bot_next_02",
+    "moment": "bot_next",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Uwaga, rzuca urządzenie wielofunkcyjne.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_next_03",
+    "moment": "bot_next",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Nie poganiajcie go. W tle drukuje fakturę.",
+    "when": "dawdles",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_next_04",
+    "moment": "bot_next",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "Rzucaj, blaszak! Nie aktualizuj się teraz!",
+    "when": "dawdles",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_bust_01",
+    "moment": "bot_bust",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Fura u bota! Gdzie on zdawał na kalkulator?",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_bust_02",
+    "moment": "bot_bust",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Bot przekroczył wynik. Zgłaszam błąd w odejmowaniu."
+  },
+  {
+    "id": "pl_bot_bust_03",
+    "moment": "bot_bust",
+    "cheek": "unfiltered",
+    "mood": "calm",
+    "say": "Fura. Na szczęście ma automatyczne cofanie.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_bust_04",
+    "moment": "bot_bust",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Bot przejechał przez zero. Nawigacja przelicza trasę.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_great_01",
+    "moment": "bot_great",
+    "cheek": "nice",
+    "mood": "whisper",
+    "say": "Nie mówcie nikomu, ale aż mi się zaświeciła dioda z dumy."
+  },
+  {
+    "id": "pl_bot_great_02",
+    "moment": "bot_great",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "Cholera! Ten robot robi nam tu pokaz fabryczny!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_great_03",
+    "moment": "bot_great",
+    "cheek": "cheeky",
+    "mood": "annoyed",
+    "say": "Bot się popisuje. Tak to jest, jak się nie płaci za prąd.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_up_01",
+    "moment": "bot_up",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Bot podkręca obroty. Wentylator już wie, dlaczego.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_up_02",
+    "moment": "bot_up",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Poziom w górę. Ktoś tu zmusił maszynę do pracy."
+  },
+  {
+    "id": "pl_bot_up_03",
+    "moment": "bot_up",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Bot włączył drugi bieg. Pierwszy był do parkowania.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_up_04",
+    "moment": "bot_up",
+    "cheek": "unfiltered",
+    "mood": "calm",
+    "say": "O cholera, to wcześniej był tylko wygaszacz ekranu.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_down_01",
+    "moment": "bot_down",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Bot trochę odpuszcza. Włączył tryb cichy.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_down_02",
+    "moment": "bot_down",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Daje ci fory. Dyskretnie jak śmieciarka o szóstej rano.",
+    "when": "single",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_down_03",
+    "moment": "bot_down",
+    "cheek": "unfiltered",
+    "mood": "teasing",
+    "say": "Bot zwalnia. Zaraz jeszcze wyskoczy okienko z poradą.",
+    "when": "single",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_closer_01",
+    "moment": "bot_closer",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Bot podchodzi bliżej. Kabel jednak wystarczył.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_closer_02",
+    "moment": "bot_closer",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Jeszcze krok i bot będzie wkładał lotki do tarczy jak klucz do zamka.",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_bot_closer_03",
+    "moment": "bot_closer",
+    "cheek": "unfiltered",
+    "mood": "annoyed",
+    "say": "Bliżej już się nie da, puszko! Tam jest ściana!",
+    "crowd": "laugh"
+  },
+  {
+    "id": "pl_host_walkon_01",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Z drogi, nadciąga pokaz celności!"
+  },
+  {
+    "id": "pl_host_walkon_02",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Trzy lotki, jeden plan. Szczegóły poznamy po rzucie."
+  },
+  {
+    "id": "pl_host_walkon_03",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Gorące brawa! Drzwi już otwarte, scena gotowa!"
+  },
+  {
+    "id": "pl_host_walkon_04",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Tarcza prosiła o autograf. Dostanie trzy."
+  },
+  {
+    "id": "pl_host_walkon_05",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "W rubryce „wejście” od razu wpisuję dziesiątkę."
+  },
+  {
+    "id": "pl_host_walkon_06",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Na ten występ czekali wszyscy! Nawet ci, którzy przyszli po chipsy!"
+  },
+  {
+    "id": "pl_host_walkon_07",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Zróbcie trochę hałasu. To imię najlepiej brzmi z oklaskami!"
+  },
+  {
+    "id": "pl_host_walkon_08",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Kto zna skrót na podium? Podpowiem, prowadzi przez potrójną."
+  },
+  {
+    "id": "pl_host_walkon_09",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Brawa od okna aż po drzwi! I jeszcze te z kuchni!"
+  },
+  {
+    "id": "pl_host_walkon_10",
+    "moment": "host_walkon",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Proszę zabezpieczyć rekordy i odstawić kubki."
+  },
+  {
+    "id": "pl_host_walkon_11",
+    "moment": "host_walkon",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Wejście smoka. Oby nie wyjście po lotki."
+  },
+  {
+    "id": "pl_host_walkon_12",
+    "moment": "host_walkon",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Plan minimum – dobra zabawa. Plan maksimum – sto osiemdziesiąt."
+  },
+  {
+    "id": "pl_host_walkon_13",
+    "moment": "host_walkon",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Tajemnicza postać. Nawet lotki nie wiedzą, dokąd polecą."
+  },
+  {
+    "id": "pl_host_walkon_14",
+    "moment": "host_walkon",
+    "cheek": "cheeky",
+    "mood": "calm",
+    "say": "Dział widowiskowy zamówił fajerwerki. Księgowość zatwierdziła zimne ognie."
+  },
+  {
+    "id": "pl_host_walkon_15",
+    "moment": "host_walkon",
+    "cheek": "unfiltered",
+    "mood": "shout",
+    "say": "Uwaga na piórka! Na scenę wjeżdża zamieszanie!"
+  },
+  {
+    "id": "pl_host_walkon_16",
+    "moment": "host_walkon",
+    "cheek": "unfiltered",
+    "mood": "excited",
+    "say": "Otwierać bramy! Tego wejścia nie zmieścimy w skrócie meczu!"
+  },
+  {
+    "id": "pl_host_walkon_17",
+    "moment": "host_walkon",
+    "cheek": "unfiltered",
+    "mood": "teasing",
+    "say": "Na rozgrzewce podobno pękła skala. Albo kredka."
+  },
+  {
+    "id": "pl_host_walkon_18",
+    "moment": "host_walkon",
+    "cheek": "unfiltered",
+    "mood": "teasing",
+    "say": "Tylko bez skromności. Mikrofon i tak zbiera wszystko."
+  },
+  {
+    "id": "pl_host_walkon_19",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "W obronie tytułu! Puchar jeszcze pamięta ostatni wieczór!",
+    "when": "champion"
+  },
+  {
+    "id": "pl_host_walkon_20",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Ostatnio na najwyższym stopniu podium! Dziś znów przy tarczy!",
+    "when": "champion"
+  },
+  {
+    "id": "pl_host_walkon_21",
+    "moment": "host_walkon",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Ostatnia wygrana wciąż świeża. Głównie dlatego, że temat wraca co pięć minut.",
+    "when": "champion"
+  },
+  {
+    "id": "pl_host_walkon_22",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Debiut przy tej tarczy! Największe brawa na dobry początek!",
+    "when": "new"
+  },
+  {
+    "id": "pl_host_walkon_23",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Pierwszy występ! Każdy rekord będzie dziś nowy!",
+    "when": "new"
+  },
+  {
+    "id": "pl_host_walkon_24",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Jedna wygrana już jest! Czas sprawdzić, czy chodzą parami!",
+    "when": "won"
+  },
+  {
+    "id": "pl_host_walkon_25",
+    "moment": "host_walkon",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Przed chwilą zwycięstwo. Teraz wejście jak na galę.",
+    "when": "won"
+  },
+  {
+    "id": "pl_host_walkon_26",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Dziś najwięcej zwycięstw na koncie. Sprawdziłem dwa razy!",
+    "when": "front"
+  },
+  {
+    "id": "pl_host_walkon_27",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "excited",
+    "say": "Na tej tarczy padł już maks z tych lotek! Niech będzie powtórka!",
+    "when": "maximum"
+  },
+  {
+    "id": "pl_host_walkon_28",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Zamknięcie powyżej setki już w dorobku. Takie rzeczy się pamięta.",
+    "when": "finisher"
+  },
+  {
+    "id": "pl_host_walkon_29",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Długo czekaliśmy na ten powrót! Witamy z otwartą tarczą!",
+    "when": "away"
+  },
+  {
+    "id": "pl_host_walkon_30",
+    "moment": "host_walkon",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "Po dłuższej przerwie. Podobno to był tajny obóz treningowy.",
+    "when": "away"
+  },
+  {
+    "id": "pl_host_walkon_31",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "Pierwsza wygrana wciąż do zdobycia. Kto wie, może właśnie dziś?",
+    "when": "winless"
+  },
+  {
+    "id": "pl_host_walkon_32",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Bywa tu tak często, że tablica sama zaczyna klaskać.",
+    "when": "regular"
+  },
+  {
+    "id": "pl_host_walkon_33",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Stała miejscówka przy linii. Brakuje już tylko tabliczki z imieniem.",
+    "when": "regular"
+  },
+  {
+    "id": "pl_host_walkon_34",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "calm",
+    "say": "A teraz zawodnik z własnym zasilaniem. Prądu mu nie zabraknie.",
+    "when": "bot"
+  },
+  {
+    "id": "pl_host_walkon_35",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "teasing",
+    "say": "Prosto z ładowarki na linię rzutu. Oto cud techniki!",
+    "when": "bot"
+  },
+  {
+    "id": "pl_host_walkon_36",
+    "moment": "host_walkon",
+    "cheek": "nice",
+    "mood": "happy",
+    "say": "Wielkie brawa dla gościa z krainy zer i jedynek!",
+    "when": "bot"
+  },
+  {
+    "id": "pl_host_walkon_37",
+    "moment": "host_walkon",
+    "cheek": "cheeky",
+    "mood": "teasing",
+    "say": "W dzień liczy rachunki, wieczorem liczy na wygraną.",
+    "when": "bot"
+  },
+  {
+    "id": "pl_host_walkon_38",
+    "moment": "host_walkon",
+    "cheek": "unfiltered",
+    "mood": "teasing",
+    "say": "Nie je, nie śpi, a i tak czasem się zawiesza. Oto nasz blaszak!",
+    "when": "bot"
+  },
+  {
+    "id": "pl_duo_between_01",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Masz już analizę tej partii?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Na razie szkic."
+      ],
+      [
+        "host",
+        "happy",
+        "Pokaż."
+      ],
+      [
+        "expert",
+        "calm",
+        "Kółko i trzy kropki."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_02",
+    "moment": "host_between",
+    "cheek": "nice",
+    "when": "slow",
+    "turns": [
+      [
+        "host",
+        "sleepy",
+        "Długa była ta partia."
+      ],
+      [
+        "expert",
+        "calm",
+        "Zdążyłem zrobić herbatę."
+      ],
+      [
+        "host",
+        "happy",
+        "A dla mnie?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Dla ciebie zdążyłem nawet wystudzić."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_03",
+    "moment": "host_between",
+    "cheek": "nice",
+    "when": "quick",
+    "turns": [
+      [
+        "host",
+        "surprised",
+        "Ale tempo!"
+      ],
+      [
+        "expert",
+        "calm",
+        "Widziałem początek."
+      ],
+      [
+        "host",
+        "happy",
+        "A koniec?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Wypadł mi między klatkami."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_04",
+    "moment": "host_between",
+    "cheek": "nice",
+    "when": "decider",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Decydująca partia! Co radzisz?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Ciszę."
+      ],
+      [
+        "host",
+        "surprised",
+        "Na jak długo?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Już za późno."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_05",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co widzisz z góry?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Piękne skupienie."
+      ],
+      [
+        "host",
+        "surprised",
+        "Lotek?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Widzów."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_match_01",
+    "moment": "host_match",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Od czego zaczniemy?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Od rzutu."
+      ],
+      [
+        "host",
+        "surprised",
+        "A wstęp?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Właśnie się skończył."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_02",
+    "moment": "host_match",
+    "cheek": "nice",
+    "when": "company",
+    "turns": [
+      [
+        "host",
+        "whisper",
+        "Komu dziś kibicujesz?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Potrójnej."
+      ],
+      [
+        "host",
+        "excited",
+        "Dlaczego?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Bo ma mało miejsca, a dużo daje."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_03",
+    "moment": "host_match",
+    "cheek": "nice",
+    "when": "bot",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Jak się przygotował bot?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Liczył owce."
+      ],
+      [
+        "host",
+        "surprised",
+        "Przed snem?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Nie, do pięciuset jeden."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_next_01",
+    "moment": "host_next",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Będzie rewanż?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Spójrz na lotki."
+      ],
+      [
+        "host",
+        "surprised",
+        "Co z nimi?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Jeszcze ciepłe."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_ceremony_01",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "when": "speech",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Poproszę o kilka słów."
+      ],
+      [
+        "host",
+        "happy",
+        "Kilka słów."
+      ],
+      [
+        "expert",
+        "calm",
+        "I to jest przemowa na medal!"
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_01",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "when": "evening",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Dobranoc! Gasimy światło?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Zostaw jedno."
+      ],
+      [
+        "host",
+        "surprised",
+        "Dla kogo?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Dla ostatniej lotki. Jeszcze szuka drogi."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_02",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co zabierasz z tego meczu?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Notatki."
+      ],
+      [
+        "host",
+        "happy",
+        "A ja?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Ty zabierz kubki."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_06",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "when": "one",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Jeszcze jedna partia do wygranej!"
+      ],
+      [
+        "expert",
+        "calm",
+        "To sporo."
+      ],
+      [
+        "host",
+        "surprised",
+        "Ile dokładnie?"
+      ],
+      [
+        "expert",
+        "calm",
+        "O jedną więcej niż po meczu."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_07",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "when": "decider",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Ostatnia partia! Co może zadecydować?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Ostatni rzut."
+      ],
+      [
+        "host",
+        "surprised",
+        "A przed nim?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Przedostatni."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_08",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Skąd wiesz, że to była taktyka?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Z powtórki."
+      ],
+      [
+        "host",
+        "surprised",
+        "Widać na niej plan?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Nie. Ale słychać „tak miało być”."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_match_04",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "when": "same",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Znamy już ten skład."
+      ],
+      [
+        "expert",
+        "calm",
+        "Mam nawet wynik."
+      ],
+      [
+        "host",
+        "surprised",
+        "Skąd?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Z poprzedniego meczu."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_05",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Na co stawiasz?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Na podstawkę."
+      ],
+      [
+        "host",
+        "surprised",
+        "Co?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Herbatę. Zalaliśmy już jeden pulpit."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_next_02",
+    "moment": "host_next",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Kto teraz do tarczy?"
+      ],
+      [
+        "expert",
+        "surprised",
+        "Ten, kto mówił, że to łatwe."
+      ],
+      [
+        "host",
+        "annoyed",
+        "Gdzie jest?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Nagle wszyscy poszli po sok."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_03",
+    "moment": "host_bye",
+    "cheek": "cheeky",
+    "when": "gag=miss",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co zostanie po tej grze?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Ślady."
+      ],
+      [
+        "host",
+        "surprised",
+        "W pamięci?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Na ścianie."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_09",
+    "moment": "host_between",
+    "cheek": "unfiltered",
+    "when": "gag=miss",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co tam tak stuka?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Lotki."
+      ],
+      [
+        "host",
+        "happy",
+        "A ten cholerny trzask?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Ściana składa reklamację."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_10",
+    "moment": "host_between",
+    "cheek": "unfiltered",
+    "when": "decider",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Ostatnia partia!"
+      ],
+      [
+        "expert",
+        "calm",
+        "Wiem."
+      ],
+      [
+        "host",
+        "annoyed",
+        "Skąd ta pewność?"
+      ],
+      [
+        "expert",
+        "annoyed",
+        "Bo już trzeci raz mówisz „ostatnia”, do diabła!"
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_06",
+    "moment": "host_match",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Będzie ogień?"
+      ],
+      [
+        "expert",
+        "annoyed",
+        "Gaśnica jest."
+      ],
+      [
+        "host",
+        "annoyed",
+        "A emocje?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Do diabła, odsuń się od tej gaśnicy."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_next_03",
+    "moment": "host_next",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Gramy jeszcze?"
+      ],
+      [
+        "expert",
+        "annoyed",
+        "A późno już?"
+      ],
+      [
+        "host",
+        "surprised",
+        "Nie pytaj."
+      ],
+      [
+        "expert",
+        "calm",
+        "No to po cholerę pytasz mnie?"
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_04",
+    "moment": "host_bye",
+    "cheek": "unfiltered",
+    "when": "evening gag=doubles",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co ci się dziś przyśni?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Podwójna."
+      ],
+      [
+        "host",
+        "surprised",
+        "Która?"
+      ],
+      [
+        "expert",
+        "annoyed",
+        "Ta cholerna, co nie chciała wejść."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_11",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "surprised",
+        "Kto zjadł wszystkie paluszki?"
+      ],
+      [
+        "expert",
+        "calm",
+        "W protokole mam tylko lotki."
+      ],
+      [
+        "host",
+        "teasing",
+        "A sól na mikrofonie też masz w protokole?"
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_12",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Czy w darcie ważna jest geometria?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Tak. Zwłaszcza żeby koło wisiało prosto."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_13",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Jak się robi maksa?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Trzy razy to samo."
+      ],
+      [
+        "host",
+        "surprised",
+        "Tak łatwo?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Powiedzieć tak."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_14",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Mam świetny pomysł!"
+      ],
+      [
+        "expert",
+        "calm",
+        "Zapisz."
+      ],
+      [
+        "host",
+        "surprised",
+        "Na czym?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Na odwrocie wymówek. Tam jest czysto."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_15",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Co tam liczysz?"
+      ],
+      [
+        "host",
+        "happy",
+        "Przerwy między komentarzami."
+      ],
+      [
+        "expert",
+        "surprised",
+        "Ile wyszło?"
+      ],
+      [
+        "host",
+        "teasing",
+        "Właśnie przerwałeś pierwszą."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_16",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Poproszę o ciszę na sali."
+      ],
+      [
+        "host",
+        "excited",
+        "Jesteś na antenie."
+      ],
+      [
+        "expert",
+        "calm",
+        "To poproszę szeptem."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_17",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Ile waży taki rzut?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Zależy, ile jest do wygrania."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_18",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Znasz najkrótszy dowcip o darcie?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Ostatnia partyjka."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_19",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Zrobimy konkurs dla widzów?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Już trwa."
+      ],
+      [
+        "host",
+        "surprised",
+        "Co można wygrać?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Pilota do głośności."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_20",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "I jak warunki na arenie?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Bezwietrznie."
+      ],
+      [
+        "host",
+        "happy",
+        "Na pewno?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Odkąd zamknęli lodówkę."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_21",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Lubisz podwójną?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Najbardziej porcję pierogów."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_22",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co słychać przy tarczy?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Ciche pukanie."
+      ],
+      [
+        "host",
+        "surprised",
+        "Kto tam?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Trzy lotki do odbioru."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_23",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Idziemy na skróty?"
+      ],
+      [
+        "host",
+        "annoyed",
+        "Przez potrójną."
+      ],
+      [
+        "expert",
+        "annoyed",
+        "Znam drogę, tylko zjazd wąski."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_24",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Podasz mi wynik?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Jest na ekranie."
+      ],
+      [
+        "host",
+        "happy",
+        "A dla słuchaczy?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Dla słuchaczy przeczytaj."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_25",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Czemu otwierasz parasol?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Zapowiadali grad."
+      ],
+      [
+        "host",
+        "happy",
+        "Jaki grad?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Punktów."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_26",
+    "moment": "host_between",
+    "cheek": "nice",
+    "when": "slow",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Nareszcie koniec partii!"
+      ],
+      [
+        "expert",
+        "sleepy",
+        "Zdążyłem odnowić abonament."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_27",
+    "moment": "host_between",
+    "cheek": "nice",
+    "when": "decider",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Partia o wszystko!"
+      ],
+      [
+        "expert",
+        "calm",
+        "O wszystko?"
+      ],
+      [
+        "host",
+        "calm",
+        "O wszystko!"
+      ],
+      [
+        "expert",
+        "calm",
+        "To schowam ostatnie ciastko."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_28",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Czy tarcza ma ulubioną piosenkę?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Każdą, byle z dobrym wejściem."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_29",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Jak tam pomiar odległości?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Od kanapy zawsze wygląda na bliżej."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_30",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co robi drut po pracy?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Odgradza się od sportu."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_31",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Czy można rzucać ze studia?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Jak najbardziej."
+      ],
+      [
+        "host",
+        "surprised",
+        "Czym?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Hasłami."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_32",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co piszą widzowie?"
+      ],
+      [
+        "expert",
+        "calm",
+        "„Głośniej”."
+      ],
+      [
+        "host",
+        "surprised",
+        "O, miło!"
+      ],
+      [
+        "expert",
+        "calm",
+        "To do tych, co klaszczą."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_33",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Mamy połączenie z trybunami?"
+      ],
+      [
+        "host",
+        "surprised",
+        "Tak."
+      ],
+      [
+        "expert",
+        "calm",
+        "Halo, słychać nas?"
+      ],
+      [
+        "host",
+        "happy",
+        "Tak. I proszą, żebyś oddał miskę."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_34",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Co to właściwie jest leg?"
+      ],
+      [
+        "host",
+        "surprised",
+        "Po naszemu? Partia."
+      ],
+      [
+        "expert",
+        "calm",
+        "To jeszcze partyjkę!"
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_35",
+    "moment": "host_between",
+    "cheek": "nice",
+    "when": "level",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Mamy remis!"
+      ],
+      [
+        "expert",
+        "calm",
+        "Idealny."
+      ],
+      [
+        "host",
+        "surprised",
+        "Są inne?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Są. Takie po błędzie w liczeniu."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_36",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co to za szelest?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Przeglądam taktykę."
+      ],
+      [
+        "host",
+        "happy",
+        "Tyle stron?"
+      ],
+      [
+        "expert",
+        "calm",
+        "To menu z pizzerii."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_37",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Możemy prosić o zbliżenie?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Już."
+      ],
+      [
+        "host",
+        "surprised",
+        "Co widzisz?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Za blisko. Same włókna."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_38",
+    "moment": "host_between",
+    "cheek": "nice",
+    "when": "one",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Jeszcze jedna wygrana partia i po meczu!"
+      ],
+      [
+        "expert",
+        "calm",
+        "Zaczekaj z napisami końcowymi."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_39",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co dziś najczęściej trafia do celu?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Twój komentarz. W sam środek ciszy."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_40",
+    "moment": "host_between",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Skąd te brawa?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Z puszki."
+      ],
+      [
+        "host",
+        "happy",
+        "A gdzie kluczyk?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Włączam je pilotem."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_match_07",
+    "moment": "host_match",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Zaczynamy! Wszystko gotowe?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Prawie."
+      ],
+      [
+        "host",
+        "surprised",
+        "Czego brakuje?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Pierwszego punktu."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_08",
+    "moment": "host_match",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Na co czekamy?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Na sygnał. Możesz nim być."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_09",
+    "moment": "host_match",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Jaka dziś taktyka?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Trafić, wyjąć, powtórzyć."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_10",
+    "moment": "host_match",
+    "cheek": "nice",
+    "when": "company",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Jak oceniasz szanse?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Pół na pół."
+      ],
+      [
+        "host",
+        "surprised",
+        "A dokładniej?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Pół tutaj, pół po drugiej stronie."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_11",
+    "moment": "host_match",
+    "cheek": "nice",
+    "when": "bot",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co bot robi przed meczem?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Rozgrzewa procesor."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_12",
+    "moment": "host_match",
+    "cheek": "nice",
+    "when": "bot",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Bot ma tremę?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Sprawdzam."
+      ],
+      [
+        "host",
+        "surprised",
+        "I co?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Odpisał samymi zerami."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_13",
+    "moment": "host_match",
+    "cheek": "nice",
+    "when": "teams",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Gramy drużynowo!"
+      ],
+      [
+        "expert",
+        "calm",
+        "Podzielmy zadania."
+      ],
+      [
+        "host",
+        "surprised",
+        "Ja komentuję!"
+      ],
+      [
+        "expert",
+        "calm",
+        "A ja przepraszam za opóźnienie."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_14",
+    "moment": "host_match",
+    "cheek": "nice",
+    "when": "new",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Rada na debiut?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Nie słuchaj ekspertów. Oprócz tej rady."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_15",
+    "moment": "host_match",
+    "cheek": "nice",
+    "when": "final",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Co wyróżnia ten finał?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Po nim nawet zwycięzca odpada z kolejki."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_16",
+    "moment": "host_match",
+    "cheek": "nice",
+    "when": "company",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Masz swój typ?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Tak. Potrójna dwudziestka. Od lat."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_next_04",
+    "moment": "host_next",
+    "cheek": "nice",
+    "when": "company",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "I co teraz?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Dogrywamy."
+      ],
+      [
+        "host",
+        "happy",
+        "Mecz?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Nie, komentarz. Mecz już się skończył."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_next_05",
+    "moment": "host_next",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Masz coś na zakończenie?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Tak. Formularz zgłoszeniowy do rewanżu."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_next_06",
+    "moment": "host_next",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co po meczu?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Najpierw brawa. Potem pytania o wynik."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_next_07",
+    "moment": "host_next",
+    "cheek": "nice",
+    "when": "company",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Jak podsumujesz mecz w dwóch słowach?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Jeszcze raz."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_next_09",
+    "moment": "host_next",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Już po wszystkim?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Zależy."
+      ],
+      [
+        "host",
+        "happy",
+        "Od czego?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Kto pierwszy znajdzie przycisk rewanżu."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_05",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Kończymy transmisję!"
+      ],
+      [
+        "expert",
+        "calm",
+        "A sąsiedzi biją brawo. W kaloryfer."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_06",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Pora się pożegnać."
+      ],
+      [
+        "expert",
+        "calm",
+        "Do następnego!"
+      ],
+      [
+        "host",
+        "happy",
+        "Tylko tyle?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Resztę zostawiam na powitanie."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_07",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "when": "evening",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co robisz po pracy?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Wyłączam dźwięk."
+      ],
+      [
+        "host",
+        "surprised",
+        "Po co?"
+      ],
+      [
+        "expert",
+        "sleepy",
+        "Posłuchać ciszy w stereo."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_08",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "when": "evening",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Dobranoc! Jak oceniasz wieczór?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Na sto osiemdziesiąt."
+      ],
+      [
+        "host",
+        "surprised",
+        "Na ile możliwych?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Nie psuj chwili."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_09",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Zwijamy studio?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Tak. Zacznij od kabla, który nie jest mój."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_10",
+    "moment": "host_bye",
+    "cheek": "nice",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co powiemy na koniec?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Że warto było włączyć dźwięk."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_ceremony_02",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "when": "begins",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Gdzie podium?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Trzy poduszki na kanapie. Środkowa najwyżej."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_ceremony_03",
+    "moment": "host_ceremony",
+    "cheek": "nice",
+    "when": "speech",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Poprosimy o przemowę!"
+      ],
+      [
+        "expert",
+        "calm",
+        "Może być w punktach?"
+      ],
+      [
+        "host",
+        "annoyed",
+        "W darcie nawet wypada!"
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_41",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co mówi analiza?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Że lotka leci po łuku."
+      ],
+      [
+        "host",
+        "surprised",
+        "A powinna?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Przynajmniej w stronę tarczy."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_42",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "when": "gag=miss",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Masz mapę trafień?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Tak."
+      ],
+      [
+        "host",
+        "surprised",
+        "Pokaż."
+      ],
+      [
+        "expert",
+        "calm",
+        "Nie rozłożę tu. Za małe studio."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_43",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Jaki był plan na tę partię?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Zaskoczyć rywala."
+      ],
+      [
+        "host",
+        "happy",
+        "Udało się?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Nawet tarcza się nie spodziewała."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_44",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co zmienić w technice?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Kierunek."
+      ],
+      [
+        "host",
+        "surprised",
+        "O ile?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Wyjdzie na powtórce z satelity."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_45",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Jak byś nazwał ten styl?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Dowolny. Z dużym naciskiem na dowolność."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_46",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Masz patent na lepszy wynik?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Owszem."
+      ],
+      [
+        "host",
+        "surprised",
+        "Jaki?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Zacząć liczyć oklaski."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_47",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "when": "far",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Można to jeszcze odrobić?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Tak. Tylko przerwę na kawę bym przełożył."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_48",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "when": "far",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co radzisz stronie, która przegrywa?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Pora zmienić bieg. Wsteczny już znamy."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_49",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "when": "gag=bust",
+    "turns": [
+      [
+        "host",
+        "surprised",
+        "Skąd ta fura?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Za dużo gazu."
+      ],
+      [
+        "host",
+        "surprised",
+        "A hamulec?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Na odwrocie tarczy."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_50",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "when": "gag=doubles",
+    "turns": [
+      [
+        "host",
+        "annoyed",
+        "Jak trafić podwójną?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Najpierw ją znaleźć."
+      ],
+      [
+        "host",
+        "surprised",
+        "I co dalej?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Na razie nie wybiegajmy tak daleko."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_51",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Jest jakiś postęp?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Tak. Wczoraj o tej porze jeszcze trwała rozgrzewka."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_52",
+    "moment": "host_between",
+    "cheek": "cheeky",
+    "when": "slow",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Długa ta partia!"
+      ],
+      [
+        "expert",
+        "sleepy",
+        "Na początku kubek był w komplecie z herbatą."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_17",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "when": "same",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Znowu ten sam skład!"
+      ],
+      [
+        "expert",
+        "calm",
+        "To ja też zostawię wczorajsze uwagi."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_18",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "when": "streak",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Jak przerwać serię?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Jednym zwycięstwem."
+      ],
+      [
+        "host",
+        "surprised",
+        "A konkretniej?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Najlepiej swoim."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_19",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "when": "last",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Poprzedni wynik ma znaczenie?"
+      ],
+      [
+        "expert",
+        "surprised",
+        "Ogromne."
+      ],
+      [
+        "host",
+        "annoyed",
+        "Dla kogo?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Dla tego, kto go przypomina."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_20",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co powiesz o formie?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Okrągła."
+      ],
+      [
+        "host",
+        "surprised",
+        "Czyjej?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Tarczy. Reszty jeszcze nie znam."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_21",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Jakie prognozy?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Lokalne opady."
+      ],
+      [
+        "host",
+        "happy",
+        "Czego?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Lotek. Miejscami daleko od środka."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_22",
+    "moment": "host_match",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Kto tu rozdaje karty?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Nikt."
+      ],
+      [
+        "host",
+        "surprised",
+        "Dlaczego?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Bo w końcu znaleźli lotki."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_next_10",
+    "moment": "host_next",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Zamawiamy powtórkę?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Całego meczu?"
+      ],
+      [
+        "host",
+        "surprised",
+        "Najlepszej akcji."
+      ],
+      [
+        "expert",
+        "calm",
+        "To zmieści się w reklamie."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_next_11",
+    "moment": "host_next",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co wpisujesz do kroniki?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Wynik."
+      ],
+      [
+        "host",
+        "happy",
+        "A styl?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Na styl mam osobny zeszyt w kratkę."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_next_12",
+    "moment": "host_next",
+    "cheek": "cheeky",
+    "when": "near",
+    "turns": [
+      [
+        "host",
+        "surprised",
+        "Ależ było blisko!"
+      ],
+      [
+        "expert",
+        "calm",
+        "Tak. Nawet wymówka będzie krótka."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_11",
+    "moment": "host_bye",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Wyłączasz mikrofon?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Już wyłączyłem."
+      ],
+      [
+        "host",
+        "surprised",
+        "To czemu cię słyszę?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Bo siedzisz obok."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_12",
+    "moment": "host_bye",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Jakie plany do następnej gry?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Odnaleźć sens kilku rzutów."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_13",
+    "moment": "host_bye",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co mam zrobić z nagraniem?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Zachowaj."
+      ],
+      [
+        "host",
+        "happy",
+        "Na pamiątkę?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Na wypadek, gdyby padło „zawsze tak trafiam”."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_53",
+    "moment": "host_between",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "host",
+        "annoyed",
+        "Co to za cholerny hałas?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Przewijam powtórkę."
+      ],
+      [
+        "host",
+        "annoyed",
+        "To przewiń do trafienia."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_54",
+    "moment": "host_between",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Co za partia!"
+      ],
+      [
+        "host",
+        "surprised",
+        "To komplement?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Ustalę po reklamach."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_55",
+    "moment": "host_between",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "host",
+        "annoyed",
+        "Widzisz tu jakiś system?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Jasne."
+      ],
+      [
+        "host",
+        "annoyed",
+        "Jaki?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Cholernie losowy."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_56",
+    "moment": "host_between",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "host",
+        "annoyed",
+        "Do diabła, gdzie ta lotka?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Na swoim miejscu."
+      ],
+      [
+        "host",
+        "annoyed",
+        "Czyli?"
+      ],
+      [
+        "expert",
+        "calm",
+        "W rubryce „inne”."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_between_57",
+    "moment": "host_between",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Jakaś cholerna klątwa?"
+      ],
+      [
+        "expert",
+        "annoyed",
+        "Nie. Zwykła geometria."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_58",
+    "moment": "host_between",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "host",
+        "annoyed",
+        "Ocena za styl?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Tarcza błaga o głosowanie tajne."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_between_59",
+    "moment": "host_between",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Ależ to było…"
+      ],
+      [
+        "host",
+        "happy",
+        "Nie kończ."
+      ],
+      [
+        "expert",
+        "annoyed",
+        "Masz rację. Mikrofon włączony."
+      ]
+    ],
+    "leg": true
+  },
+  {
+    "id": "pl_duo_match_23",
+    "moment": "host_match",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "host",
+        "excited",
+        "Masz plan na mecz?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Nie przeklinać."
+      ],
+      [
+        "host",
+        "annoyed",
+        "I jak?"
+      ],
+      [
+        "expert",
+        "annoyed",
+        "Cholera, już po planie."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_24",
+    "moment": "host_match",
+    "cheek": "unfiltered",
+    "when": "company",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Co dzisiaj obstawiasz?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Że zaraz usłyszę „do diabła, przecież celuję”."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_25",
+    "moment": "host_match",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "host",
+        "shout",
+        "Jakieś życzenia przed grą?"
+      ],
+      [
+        "expert",
+        "annoyed",
+        "Żeby choć raz ten cholerny drut ustąpił."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_match_26",
+    "moment": "host_match",
+    "cheek": "unfiltered",
+    "when": "streak",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Znowu ta sama seria?"
+      ],
+      [
+        "expert",
+        "annoyed",
+        "Tak."
+      ],
+      [
+        "host",
+        "surprised",
+        "Co ją zatrzyma?"
+      ],
+      [
+        "expert",
+        "annoyed",
+        "Chyba dopiero rachunek za prąd."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_next_13",
+    "moment": "host_next",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Cholera, gramy dalej?"
+      ],
+      [
+        "expert",
+        "surprised",
+        "Pytasz mnie?"
+      ],
+      [
+        "host",
+        "happy",
+        "Tak."
+      ],
+      [
+        "expert",
+        "calm",
+        "Ja tu jestem na kablu. Nigdzie nie pójdę."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_next_14",
+    "moment": "host_next",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Jakie wnioski po meczu?"
+      ],
+      [
+        "expert",
+        "annoyed",
+        "Mam trzy."
+      ],
+      [
+        "host",
+        "surprised",
+        "Słucham."
+      ],
+      [
+        "expert",
+        "calm",
+        "Każda lotka wymaga osobnego śledztwa."
+      ]
+    ]
+  },
+  {
+    "id": "pl_duo_bye_14",
+    "moment": "host_bye",
+    "cheek": "unfiltered",
+    "when": "evening",
+    "turns": [
+      [
+        "host",
+        "happy",
+        "Dobranoc! Zostało coś do zrobienia?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Tak."
+      ],
+      [
+        "host",
+        "happy",
+        "Co?"
+      ],
+      [
+        "expert",
+        "calm",
+        "Znaleźć ten cholerny wyłącznik."
+      ]
+    ]
+  }
+]

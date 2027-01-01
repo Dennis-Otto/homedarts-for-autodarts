@@ -39,9 +39,9 @@ export const bonus = {
   name: "bonus",
   suits: ({ value }) => value > 0,
   words: {
-    bonus_1: ["Every tenth one|is free.", "Der zehnte Einser|ist gratis.", "El décimo uno,|gratis.", "Le dixième 1|est offert.", "De tiende één|is gratis."],
-    bonus_2: ["The usual?", "Das Übliche?", "¿Lo de siempre?", "Comme|d’habitude ?", "Zoals altijd?"],
-    bonus_3: ["Customer|of the month.", "Kunde|des Monats.", "Cliente|del mes.", "Client|du mois.", "Klant|van de maand."],
+    bonus_1: ["Every tenth one|is free.", "Der zehnte Einser|ist gratis.", "El décimo uno,|gratis.", "Le dixième 1|est offert.", "De tiende één|is gratis.", "Co dziesiąta|gratis."],
+    bonus_2: ["The usual?", "Das Übliche?", "¿Lo de siempre?", "Comme|d’habitude ?", "Zoals altijd?", "To co zwykle?"],
+    bonus_3: ["Customer|of the month.", "Kunde|des Monats.", "Cliente|del mes.", "Client|du mois.", "Klant|van de maand.", "Klient|miesiąca."],
   },
   ms: 6300,
   punch: TELLS,

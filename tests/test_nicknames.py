@@ -67,6 +67,7 @@ TELEVISION = set(
 # Nothing of looks, origin, religion, gender or health: the beginnings of such words, and
 # whole ones before a full stop.
 NEVER = {
+    "pl": "grub lys brzyd chud karzel babci dziad kobiet mezczyzn dziewczyn gej lesb zyd pochodzen relig chory chorob rak. kalek idiota debil",
     "de": "dick fett glatz blond hassl kahl zwerg oma. opa. frau mann. madchen weib schwul "
     "lesb jud turk pole. poln russ gott heilig teufel christ allah krank krebs. behindert "
     "irre idiot",

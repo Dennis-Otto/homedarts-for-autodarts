@@ -72,6 +72,20 @@ PHOTO_NAME = re.compile(
 )
 MONTH = re.compile(r"\d{4}-(?:0[1-9]|1[0-2])")
 MONTHS = {
+    "pl": [
+        "Styczeń",
+        "Luty",
+        "Marzec",
+        "Kwiecień",
+        "Maj",
+        "Czerwiec",
+        "Lipiec",
+        "Sierpień",
+        "Wrzesień",
+        "Październik",
+        "Listopad",
+        "Grudzień",
+    ],
     "en": [
         "January",
         "February",
@@ -161,15 +175,16 @@ SHORT_MONTHS = [
 ]
 # Day and month as the language writes them: 26.09., 26/09 or 26-09.
 SHORT_DATES = {
+    "pl": "{day:02d}.{month:02d}",
     "de": "{day:02d}.{month:02d}.",
     "es": "{day:02d}/{month:02d}",
     "fr": "{day:02d}/{month:02d}",
     "nl": "{day:02d}-{month:02d}",
 }
 # A checkout as the darts players of the language call it.
-CHECKOUTS = {"es": "Cierre", "fr": "Finish", "nl": "Uitgooi"}
+CHECKOUTS = {"pl": "Zamknięcie", "es": "Cierre", "fr": "Finish", "nl": "Uitgooi"}
 # A clip, in front of its title.
-CLIPS = {"es": "Vídeo", "fr": "Vidéo"}
+CLIPS = {"pl": "Klip", "es": "Vídeo", "fr": "Vidéo"}
 
 
 @dataclass(frozen=True)

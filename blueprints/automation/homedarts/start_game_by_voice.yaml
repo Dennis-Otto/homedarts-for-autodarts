@@ -4,7 +4,7 @@ blueprint:
     Starts a practice game when you tell Assist, for example "Start 501 for
     Alex and Sam", "Starte das Spiel Cricket für Alex und Sam", "Juega 501 para
     Alex y Sam", "Lance la partie Cricket pour Alex et Sam" or "Speel 501 voor
-    Alex tegen de bot", in English, German, Spanish, French or Dutch. Assist
+    Alex tegen de bot", in English, German, Spanish, French, Dutch or Polish. Assist
     answers with the game and the players, or with what was wrong, in the
     language of Home Assistant.
 
@@ -65,7 +65,9 @@ blueprint:
         - "(démarre|démarrez|lance|lancez|joue|jouez) [une partie de] {101..1001,100:game} [(pour|avec) {players}] contre le bot"
         - "(démarre|démarrez|lance|lancez|joue|jouez) [la|une] partie [de] {game} [(pour|avec) {players}] contre le bot"
         - "(start|speel) [een] {101..1001,100:game} [(voor|met) {players}] tegen de bot"
+        - "(rozpocznij|uruchom) {101..1001,100:game} [dla {players}] z botem"
         - "(start|speel) [het|een] spel {game} [(voor|met) {players}] tegen de bot"
+        - "(rozpocznij|uruchom) grę {game} [dla {players}] z botem"
         - "(starte|spiele) [ein|eine] {101..1001,100:game} (für|mit) {players}"
         - "(starte|spiele) [das|ein] Spiel {game} (für|mit) {players}"
         - "(start|play) [a] {101..1001,100:game} (for|with) {players}"
@@ -75,7 +77,9 @@ blueprint:
         - "(démarre|démarrez|lance|lancez|joue|jouez) [une partie de] {101..1001,100:game} (pour|avec) {players}"
         - "(démarre|démarrez|lance|lancez|joue|jouez) [la|une] partie [de] {game} (pour|avec) {players}"
         - "(start|speel) [een] {101..1001,100:game} (voor|met) {players}"
+        - "(rozpocznij|uruchom) {101..1001,100:game} dla {players}"
         - "(start|speel) [het|een] spel {game} (voor|met) {players}"
+        - "(rozpocznij|uruchom) grę {game} dla {players}"
         - "(starte|spiele) [ein|eine] {101..1001,100:game}"
         - "(starte|spiele) [das|ein] Spiel {game}"
         - "(start|play) [a] {101..1001,100:game}"
@@ -85,7 +89,9 @@ blueprint:
         - "(démarre|démarrez|lance|lancez|joue|jouez) [une partie de] {101..1001,100:game}"
         - "(démarre|démarrez|lance|lancez|joue|jouez) [la|une] partie [de] {game}"
         - "(start|speel) [een] {101..1001,100:game}"
+        - "(rozpocznij|uruchom) {101..1001,100:game}"
         - "(start|speel) [het|een] spel {game}"
+        - "(rozpocznij|uruchom) grę {game}"
       selector:
         text:
           multiple: true
@@ -98,6 +104,7 @@ blueprint:
         - "(revancha|otra vez el mismo partido)"
         - "(revanche|refais le match|refaites le match)"
         - "(revanche|dezelfde wedstrijd nog een keer)"
+        - "(rewanż|zagrajmy rewanż)"
       selector:
         text:
           multiple: true
@@ -112,6 +119,7 @@ blueprint:
         - "{player} (deja|abandona) (la partida|el partido|el torneo)"
         - "{player} (quitte|abandonne) (la partie|le match|le tournoi)"
         - "{player} (verlaat|stopt met) (het spel|de wedstrijd|het toernooi)"
+        - "{player} (opuszcza grę|wycofuje się z turnieju)"
       selector:
         text:
           multiple: true
@@ -126,6 +134,7 @@ blueprint:
         - "{player} (se une al|vuelve al) torneo"
         - "{player} (rejoint|entre dans|revient dans) le tournoi"
         - "{player} (doet mee aan|komt terug in) het toernooi"
+        - "{player} (dołącza|wraca) do turnieju"
       selector:
         text:
           multiple: true
@@ -206,9 +215,9 @@ variables:
   # player profiles. The bot at the end, as in "Alex and the bot", is the bot.
   players: >-
     {{ ((trigger.slots | default({})).players | default('', true))
-       | regex_replace('(?i)(^| )((und|and|y|et|en|&) )?((the|a|an|der|den|dem|ein|einen|el|un|le|de|een|het) )?bot$', '')
+       | regex_replace('(?i)(^| )((und|and|y|et|en|i|oraz|&) )?((the|a|an|der|den|dem|ein|einen|el|un|le|de|een|het) )?bot$', '')
        | trim }}
-  bot: "{{ (trigger.sentence | default('')) is search('(^|[^a-z])bot[^a-z]*$', ignorecase=True) }}"
+  bot: "{{ (trigger.sentence | default('')) is search('(^|[^a-z])bot(em)?[^a-z]*$', ignorecase=True) }}"
 
 actions:
   - alias: Assist starts this automation, "Run actions" of Home Assistant only says how

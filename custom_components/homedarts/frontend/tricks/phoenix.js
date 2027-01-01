@@ -40,9 +40,9 @@ export const phoenix = {
   name: "phoenix",
   suits: (fact, { points }) => points > 0,
   words: {
-    phoenix_1: ["A phoenix.|Nearly.", "Ein Phönix.|Fast.", "Un fénix.|Casi.", "Un phénix.|Presque.", "Een feniks.|Bijna."],
-    phoenix_2: ["No phoenix.|But on fire.", "Kein Phönix.|Aber on fire.", "Fénix, no.|Pero ardo.", "Pas un phénix.|Mais en feu.", "Geen feniks.|Wel on fire."],
-    phoenix_3: ["Smoke alarm|works fine.", "Rauchmelder|funktioniert.", "La alarma|funciona.", "L'alarme|fonctionne.", "Rookmelder|doet het."],
+    phoenix_1: ["A phoenix.|Nearly.", "Ein Phönix.|Fast.", "Un fénix.|Casi.", "Un phénix.|Presque.", "Een feniks.|Bijna.", "Feniks.|Prawie."],
+    phoenix_2: ["No phoenix.|But on fire.", "Kein Phönix.|Aber on fire.", "Fénix, no.|Pero ardo.", "Pas un phénix.|Mais en feu.", "Geen feniks.|Wel on fire.", "To nie feniks.|Ale płonie."],
+    phoenix_3: ["Smoke alarm|works fine.", "Rauchmelder|funktioniert.", "La alarma|funciona.", "L'alarme|fonctionne.", "Rookmelder|doet het.", "Czujnik dymu|działa."],
   },
   ms: 6600,
   punch: 2900,

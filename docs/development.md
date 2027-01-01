@@ -1339,7 +1339,7 @@ A stand-in keeps the settings, the state and whatever else Home Assistant sets o
 
 ## Translations
 
-The integration speaks English, German, Dutch, French and Spanish. Its texts live in two places:
+The integration speaks English, German, Dutch, French, Spanish and Polish. Its texts live in two places:
 
 - `custom_components/homedarts/strings.json` with the English source, copied unchanged to `translations/en.json`, and one file per language in `translations/` with the same keys in the same order;
 - the texts of the dashboard cards, one file per language in `custom_components/homedarts/frontend/text/`: `en.js` with the English source and one file per language with the same keys in the same order. Each file is `export default` followed by JSON, one text per line such as `"visit": "Current visit",`, with a comma after every text but the last; comments stand on lines of their own. `texts.js` imports every file, and `TEXT` puts them together.
@@ -1357,6 +1357,7 @@ Style of the languages:
 - Speak to the user as Home Assistant does in that language: informally in German ("du"), Dutch ("je") and Spanish ("tú"), formally in French ("vous"). French puts a no-break space (`\u00a0`) before `:`, `;`, `?` and `!`; Spanish opens questions with `¿`. The tests check both.
 - Keep the darts terms players use in that language, and the English ones where they do: leg, set, bull, 180, game shot, double out. Game names such as Around the Clock, Bob's 27 or Shanghai stay English.
 - Use one term for one thing throughout. The glossaries: German "Aufnahme" for a visit, "Übungsspiel", "Doppelquote"; Dutch "beurt", "uitgooi", "dubbel", "oefenspel", "bullen"; French "volée", "manche" for a leg, "finish", "partie"; Spanish "tirada", "cierre", "doble", "partida".
+- In Polish, use *kolejka* for a visit, *zamknięcie* for a checkout and *fura* for a bust. Use *partia* for a leg in spoken calls and *leg* in statistics. A set is always *set*.
 - The `say_*` texts are spoken by the caller; write them as a caller would say them.
 - `practice_entity` and `tournament_entity` of the card texts say how the names of the practice and tournament entities read, for example `Practice {name}` or `{name} de la partie`, so the automatic dashboard can show them without the section they sit in. Keep them in line with the entity names of the translation file.
 

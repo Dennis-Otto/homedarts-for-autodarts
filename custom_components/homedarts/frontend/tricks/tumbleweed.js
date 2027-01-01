@@ -52,7 +52,7 @@ export const tumbleweed = {
   name: "tumbleweed",
   suits: (fact, { points }) => points > 0,
   // What the sign says about the way to 180.
-  words: { tumbleweed: ["180|{left} miles", "180|noch {left} km", "180|faltan {left} km", "180|encore {left} km", "180|nog {left} km"] },
+  words: { tumbleweed: ["180|{left} miles", "180|noch {left} km", "180|faltan {left} km", "180|encore {left} km", "180|nog {left} km", "180|{left} mil"] },
   ms: 5300,
   punch: 3250,
   noises: {

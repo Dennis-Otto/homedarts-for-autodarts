@@ -462,3 +462,21 @@ def test_broken_or_unordered_storage_keeps_what_is_valid(saved):
     assert len(stored["sessions"]) <= 1
     assert len(stored["matches"]) <= 1
     assert "match_start" not in stored
+
+
+@pytest.mark.parametrize(
+    ("count", "word"),
+    [
+        (1, "krok"),
+        (3, "kroki"),
+        (5, "kroków"),
+        (12, "kroków"),
+        (22, "kroki"),
+        (114, "kroków"),
+    ],
+)
+def test_polish_training_steps(count: int, word: str) -> None:
+    assert (
+        journal_module.plan_description({"steps": count, "darts": 21}, "pl-PL")
+        == f"{count} {word} · Liczba lotek: 21"
+    )

@@ -1,0 +1,1874 @@
+[
+  {
+    "id": "pl_rage_any_01",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Protokół przyjął. Na razie bez komentarza.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_02",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Kto mi dopisał do umowy, że mam to jeszcze chwalić?"
+  },
+  {
+    "id": "pl_rage_any_03",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Powtórka! Muszę sprawdzić, czy dobrze liczę!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_04",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Kto, do cholery, dał tej lotce prawo jazdy?!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_any_05",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Notuję. Ołówkiem, tak na wszelki wypadek.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_06",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Lotka wylądowała! Prosimy nie klaskać, to lot krajowy!"
+  },
+  {
+    "id": "pl_rage_any_07",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Halo, centrala! Mamy odczyt, proszę o interpretację!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_08",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Reżyser! Kto mi tu puścił nieocenzurowaną wersję?!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_any_09",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Czy do tego rzutu będzie uzasadnienie na piśmie?",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_10",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Ja tu mam liczyć punkty czy odgadywać zamiary?"
+  },
+  {
+    "id": "pl_rage_any_11",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Komisja sędziowska prosi o chwilę dla siebie!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_12",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Do jasnej ciasnej! Dopiero co wytłumaczyłem zasady tarczy!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_any_13",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "W komentarzu do wyniku wpisuję „ciekawe”.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_14",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Tak miało być? Mrugnij dwa razy, tarczo."
+  },
+  {
+    "id": "pl_rage_any_15",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Proszę o ciszę! Kalkulator coś do mnie mówi!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_16",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Co za jazda! Kto wypuścił lotki bez nadzoru?!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_any_17",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Czy w cenie biletu jest też wyjaśnienie?",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_18",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Muszę to wpisać? Naprawdę muszę?"
+  },
+  {
+    "id": "pl_rage_any_19",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Otwieram dyskusję! Najpierw niech się wypowie lotka!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_20",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Niech to szlag. Znów będę świecić diodami za cudze decyzje.",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_any_21",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Trasa lotu dostępna w zakładce „Turystyka”.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_22",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Mam pytanie. Czy na próbę nie było już trochę za późno?"
+  },
+  {
+    "id": "pl_rage_any_23",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Tarcza zgłasza zastrzeżenia do choreografii!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_24",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "whisper",
+    "say": "Cicho. Słyszę, jak bukmacher drze kupony.",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_any_25",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Wynik zatwierdzony. Moje zdanie pominięto.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_26",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "No proszę. Tego nie było na odprawie."
+  },
+  {
+    "id": "pl_rage_any_27",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Dajcie mi drugą kamerę! Z pierwszej nic nie rozumiem!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_28",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Jasny gwint! Żądam dodatku za komentowanie na żywo!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_any_29",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Zapiszę to w rubryce „inne”.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_30",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Ta lotka miała bilet w jedną stronę czy powrotny?"
+  },
+  {
+    "id": "pl_rage_any_31",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Panie realizatorze, zbliżenie na minę tarczy!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_32",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "O cholera! Ten mecz powinien mieć własną czarną skrzynkę!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_any_33",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Ładny podpis. A teraz poproszę wynik drukowanymi.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_34",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Czy ktoś wreszcie odbierze telefon od działu kontroli lotów?",
+    "when": "company"
+  },
+  {
+    "id": "pl_rage_any_35",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Koniec reklam! Wracamy do tego, co tu się właśnie stało!",
+    "when": "company rage=2"
+  },
+  {
+    "id": "pl_rage_any_36",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Kto mi, do diabła, podmienił scenariusz w połowie zdania?!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_any_37",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Otwieramy kopertę. Kategoria – najlepszy lot eksperymentalny.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_38",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Dopisuję gwiazdkę. Treść przypisu ustalimy po meczu."
+  },
+  {
+    "id": "pl_rage_any_39",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Nie ruszać tarczy! Jeszcze ustalamy wersję wydarzeń!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_40",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Sędzia! Ja się pod tym podpisuję tylko pseudonimem!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_any_41",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Był zamach, był lot, jest materiał do rozmów.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_42",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Proszę państwa, regulamin tego nie przewidział!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_43",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Wyłączyć zwolnione tempo! Raz mi, kurczę, wystarczy!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_any_44",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Znowu muszę przewijać zapis. Ja też mam plany na wieczór.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_45",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Ktoś tu najwyraźniej testuje moje słownictwo!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_46",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Rety! Komentarz do tego rzutu właśnie dostał kategorię dla dorosłych!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_any_47",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Czy lotka zgłosiła cel przed startem?",
+    "when": "company rage=1-2"
+  },
+  {
+    "id": "pl_rage_any_48",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Sprawdzam zapis! Nie, to jednak było na żywo!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_49",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "whisper",
+    "say": "Tak między nami, tarcza też nie wie, co powiedzieć.",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_any_50",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Trzy sekundy dla ekspertów. Dziękuję za tę wymowną ciszę.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_51",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Tu stanowisko komentatorskie! Proszę o zmianę, najlepiej dyscypliny!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_52",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "W archiwum będzie to pod literą „o”. Jak „oho”.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_53",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Na miejsca! Lotki zaczęły pisać własny regulamin!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_any_54",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Ocenę za styl dostarczymy pocztą.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_55",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Oficjalnie potwierdzam, że coś się wydarzyło.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_56",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Czy to już taktyka, czy jeszcze zwiastun?",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_57",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Dziękuję. Zapis trafi do szkolenia sędziów.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_any_58",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "whisper",
+    "say": "Po tamtej furze nawet licznik boi się ruszyć.",
+    "when": "had=bust"
+  },
+  {
+    "id": "pl_rage_any_59",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "O, więcej niż śniadanko. Wjechało drugie danie.",
+    "when": "had=twenty_six rage=1-2 points=27-"
+  },
+  {
+    "id": "pl_rage_any_60",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Po tamtych próbach na podwójnym sprawdzam obie strony drutu.",
+    "when": "had=doubles"
+  },
+  {
+    "id": "pl_rage_any_61",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Po ostatnim pudle tarcza już wie, że może się nie spodziewać niczego.",
+    "when": "had=miss"
+  },
+  {
+    "id": "pl_rage_any_62",
+    "moment": "any",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Po tamtej dobrej kolejce mam wygórowane oczekiwania. To mój błąd.",
+    "when": "had=good"
+  },
+  {
+    "id": "pl_rage_low_01",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Tak oszczędnie to jeszcze nie graliśmy.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_low_02",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Tyle punktów? Reszta na raty?"
+  },
+  {
+    "id": "pl_rage_low_03",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Tablico, nie gaś! Tam naprawdę jest wynik!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_low_04",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Co to, do diabła, odsetki od lokaty?!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_low_05",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "To suma? Myślałem, że numer porządkowy.",
+    "when": "rage=1 sums"
+  },
+  {
+    "id": "pl_rage_low_06",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Kto odkręcił kurek z punktami tylko do połowy?"
+  },
+  {
+    "id": "pl_rage_low_07",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Dajcie lupę! Chcę pokazać wynik w całej okazałości!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_low_08",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Ja pierniczę! Tyle razem?! Nawet po doliczeniu drobnych?!",
+    "when": "rage=3 sums"
+  },
+  {
+    "id": "pl_rage_low_09",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Przy takim tempie przyda się kalendarz zamiast zegara.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_low_10",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Dodałem wszystko. Z pretensjami do lotek.",
+    "when": "sums"
+  },
+  {
+    "id": "pl_rage_low_11",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Punkty poszły po bułki! Zaraz wrócą!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_low_12",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "whisper",
+    "say": "Jeszcze raz dodam. Może za drugim razem wyjdzie więcej.",
+    "when": "rage=3 sums"
+  },
+  {
+    "id": "pl_rage_low_13",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Dodawanie skończone. Nawet nie trzeba było przenosić jedynki.",
+    "when": "rage=1 sums"
+  },
+  {
+    "id": "pl_rage_low_14",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "To chyba zaliczka na właściwy wynik."
+  },
+  {
+    "id": "pl_rage_low_15",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Uwaga, punktom grozi wyginięcie! Proszę dokarmiać dwudziestkami!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_low_16",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Gdzie jest reszta?! Przeszukać piórka!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_low_17",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Skromnie. Tarcza prosi, żeby się tak nie krępować.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_low_18",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Wynik w wersji kieszonkowej. Zmieści się na kapslu."
+  },
+  {
+    "id": "pl_rage_low_19",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Po zsumowaniu nadal mieścimy się w budżecie na waciki!",
+    "when": "rage=2 sums"
+  },
+  {
+    "id": "pl_rage_low_20",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "To suma, kurczę, czy kod do domofonu po dwóch cyfrach?!",
+    "when": "rage=3 sums"
+  },
+  {
+    "id": "pl_rage_low_21",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Tak to się nie dogadamy. Ja daję cały głos, a tu pół wyniku.",
+    "when": "rage=1-2"
+  },
+  {
+    "id": "pl_rage_low_22",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Punkty w trybie samolotowym! Za to lotki latają!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_low_23",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Ten wynik można zapisać na ziarnku ryżu.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_low_24",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "{name}! Następnym razem zamawiam porcję dla dorosłych!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_low_25",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Rozumiem. Zbieramy po jednym do kompletu.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_low_26",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Przerywamy transmisję! Trwa poszukiwanie brakujących punktów!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_low_27",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Może na tarczy jest jeszcze druga strona z punktami?",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_low_28",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Koniec oszczędzania! Od jutra podwajamy, najlepiej na pierścieniu!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_low_29",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Przed chwilą było tak pięknie. Kto przełączył kanał?",
+    "when": "had=good rage=1-2"
+  },
+  {
+    "id": "pl_rage_low_30",
+    "moment": "low",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Po tamtej rewelacji wracamy do programu lokalnego.",
+    "when": "had=great"
+  },
+  {
+    "id": "pl_rage_miss_01",
+    "moment": "miss",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Lotka była. Punktów nie zastano.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_miss_02",
+    "moment": "miss",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Pierwsze pudło odnotowane. Nie trzeba potwierdzać drugim.",
+    "when": "times=1-1"
+  },
+  {
+    "id": "pl_rage_miss_03",
+    "moment": "miss",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "W którą stronę mam pokazywać powtórkę?!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_miss_04",
+    "moment": "miss",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Pudło! A już miałem krzyczeć coś znacznie dłuższego!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_miss_05",
+    "moment": "miss",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Cel pozostał do wykorzystania w następnej kolejce.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_miss_06",
+    "moment": "miss",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Drugie pudło. Pierwsze naprawdę nie potrzebowało towarzystwa.",
+    "when": "times=2-2"
+  },
+  {
+    "id": "pl_rage_miss_07",
+    "moment": "miss",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Tarcza zgłasza nieodebrane połączenie!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_miss_08",
+    "moment": "miss",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "No pięknie! Nawet zero trzeba teraz gonić po pokoju!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_miss_09",
+    "moment": "miss",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Minęły się! Lotka i tarcza minęły się jak dwa pociągi!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_miss_10",
+    "moment": "miss",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Trzeci raz! To już cykl dokumentalny o unikaniu celu!",
+    "when": "times=3-3"
+  },
+  {
+    "id": "pl_rage_miss_11",
+    "moment": "miss",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Przy tej liczbie pudeł hurtownia powinna dać rabat.",
+    "when": "times=4-"
+  },
+  {
+    "id": "pl_rage_wall_01",
+    "moment": "wall",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Jedna w ścianę. Kaucja za mieszkanie właśnie drgnęła.",
+    "when": "misses=1 rage=1"
+  },
+  {
+    "id": "pl_rage_wall_02",
+    "moment": "wall",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Ściana gra gościnnie. Punktów nie wystawia.",
+    "when": "misses=1"
+  },
+  {
+    "id": "pl_rage_wall_03",
+    "moment": "wall",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Dwie w ścianę! Kto zaznacza miejsce na półkę?!",
+    "when": "misses=2 rage=2"
+  },
+  {
+    "id": "pl_rage_wall_04",
+    "moment": "wall",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Litości! Ten tynk miał jeszcze gwarancję!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_wall_05",
+    "moment": "wall",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Dwa otwory. Półka będzie lekko po skosie.",
+    "when": "misses=2 rage=1"
+  },
+  {
+    "id": "pl_rage_wall_06",
+    "moment": "wall",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Wyłączyć wiertarkę! Tu już pracuje ekipa od lotek!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_wall_07",
+    "moment": "wall",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Nowy wzór tapety. Jeden egzemplarz, ręczna robota.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_wall_08",
+    "moment": "wall",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Ściana prosi o zmianę! Nie ma drugiej ściany na ławce!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_wall_09",
+    "moment": "wall",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Na planie mieszkania zaznaczam kolejne trafienie.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_wall_10",
+    "moment": "wall",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Ściana już wie, o której zwykle zaczynacie.",
+    "when": "times=3-"
+  },
+  {
+    "id": "pl_rage_wall_11",
+    "moment": "wall",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Zamawiamy gładź. Tym razem od razu z dostawą na palecie.",
+    "when": "times=5-"
+  },
+  {
+    "id": "pl_rage_beside_01",
+    "moment": "beside",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Piątka i jedynka mówią, że dwudziestka wyszła tylko na chwilę.",
+    "when": "rage=1-2"
+  },
+  {
+    "id": "pl_rage_beside_02",
+    "moment": "beside",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Halo! Dwudziestka jest pomiędzy! Pomiędzy!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_beside_03",
+    "moment": "beside",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Dwudziestka wystawia do wynajęcia całe wolne pole!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_beside_04",
+    "moment": "beside",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Dwudziestka bez śladów użytkowania. Stan kolekcjonerski.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_beside_05",
+    "moment": "beside",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Sąsiedzi dwudziestki dziękują za regularne odwiedziny.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_beside_06",
+    "moment": "beside",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Dwudziestka pyta, czy ma się przesiąść.",
+    "when": "times=3-"
+  },
+  {
+    "id": "pl_rage_twenty_six_01",
+    "moment": "twenty_six",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Śniadanko. Paragon wydać na dwadzieścia sześć?",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_twenty_six_02",
+    "moment": "twenty_six",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Pierwsze śniadanie w cenie noclegu.",
+    "when": "times=1-1"
+  },
+  {
+    "id": "pl_rage_twenty_six_03",
+    "moment": "twenty_six",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Dwadzieścia sześć! Kto zamówił jajka na potrójnie miękko?!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_twenty_six_04",
+    "moment": "twenty_six",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Znowu ten cholerny zestaw dnia! Kucharz zna tylko trzy składniki!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_twenty_six_05",
+    "moment": "twenty_six",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Drugie śniadanie. A obiad to już we własnym zakresie.",
+    "when": "times=2-2"
+  },
+  {
+    "id": "pl_rage_twenty_six_06",
+    "moment": "twenty_six",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Trzecie śniadanie. Ktoś tu pracuje na trzy zmiany.",
+    "when": "times=3-3"
+  },
+  {
+    "id": "pl_rage_twenty_six_07",
+    "moment": "twenty_six",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Zamknąć bufet! Dwadzieścia sześć znowu ustawiło się w kolejce!",
+    "when": "times=4-"
+  },
+  {
+    "id": "pl_rage_again_01",
+    "moment": "again",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Ten sam wynik. Ksero działa, z punktami gorzej.",
+    "when": "weak rage=1"
+  },
+  {
+    "id": "pl_rage_again_02",
+    "moment": "again",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Już to gdzieś widziałem. A tak, przed chwilą."
+  },
+  {
+    "id": "pl_rage_again_03",
+    "moment": "again",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Kopiuj, wklej! Następnym razem skopiuj coś większego!",
+    "when": "weak rage=2"
+  },
+  {
+    "id": "pl_rage_again_04",
+    "moment": "again",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Kto się oparł na przycisku powtarzania?! Puścić, do cholery!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_roast_01",
+    "moment": "roast",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Słaba kolejka goni słabą. Wreszcie jakiś pościg.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_roast_02",
+    "moment": "roast",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Zaraz nam się skończą wymówki w podstawowym pakiecie!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_roast_03",
+    "moment": "roast",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Co za seria! Ktoś tu, do diabła, bije rekord w drugą stronę!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_roast_04",
+    "moment": "roast",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Ta forma ma świetną przyczepność. Trzyma się dna tabeli.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_roast_05",
+    "moment": "roast",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Kolejna dostawa drobnych! Przyjmujemy też banknoty!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_roast_06",
+    "moment": "roast",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Zamknąć tę kopalnię! Wynik już dawno pod ziemią!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_roast_07",
+    "moment": "roast",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Na wykresie widać piękną prostą. Trochę nisko.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_roast_08",
+    "moment": "roast",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Halo, dział sportowy! Mamy tu awarię zdobywania punktów!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_roast_09",
+    "moment": "roast",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Kto podpisał umowę na tyle słabych kolejek z rzędu?!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_roast_10",
+    "moment": "roast",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Po tylu próbach to już chyba stały rozkład jazdy.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_roast_11",
+    "moment": "roast",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Punkty na stół! Wiem, że gdzieś tam są!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_roast_12",
+    "moment": "roast",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Co za konsekwencja! Dajcie jej wreszcie wolne!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_roast_13",
+    "moment": "roast",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Nawet moje „następnym razem” ma już dość tego tekstu.",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_worse_01",
+    "moment": "worse",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Spadek formy potwierdzony. Winda jedzie dalej.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_worse_02",
+    "moment": "worse",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Można prosić poprzedni wynik? Zaczynam tęsknić."
+  },
+  {
+    "id": "pl_rage_worse_03",
+    "moment": "worse",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Wykres nurkuje! Zamknąć właz!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_worse_04",
+    "moment": "worse",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Cholera jasna! Kto ukradł dół skali?!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_below_bot_01",
+    "moment": "below_bot",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Bot właśnie obniżył poziom. Z uprzejmości.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_below_bot_02",
+    "moment": "below_bot",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Kalkulator prowadzi. A miał tu tylko liczyć."
+  },
+  {
+    "id": "pl_rage_below_bot_03",
+    "moment": "below_bot",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Bot wygrywa bez rozgrzewki! Nawet wentylator mu nie ruszył!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_below_bot_04",
+    "moment": "below_bot",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Do licha! Krzem górą, a przecież nie ma czym trzymać lotki!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_nothing_01",
+    "moment": "nothing",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Dopisuję do wyniku okrągłe nic.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_nothing_02",
+    "moment": "nothing",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Pusto. Ale za to równo po obu stronach zera."
+  },
+  {
+    "id": "pl_rage_nothing_03",
+    "moment": "nothing",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Zero! Cyfra okrągła jak tarcza. Taka podpowiedź!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_bust_01",
+    "moment": "bust",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Fura. Tyle jazdy, a stoimy w tym samym miejscu.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_bust_02",
+    "moment": "bust",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Pierwsza fura. Parking na razie bezpłatny.",
+    "when": "times=1-1"
+  },
+  {
+    "id": "pl_rage_bust_03",
+    "moment": "bust",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Fura! Punkty wracają do nadawcy!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_bust_04",
+    "moment": "bust",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Druga fura! Uprzedzałem, że na zerze jest znak stop!",
+    "when": "times=2-2 x01"
+  },
+  {
+    "id": "pl_rage_bust_05",
+    "moment": "bust",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Nawrót! Cała kolejka wraca na start!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_bust_06",
+    "moment": "bust",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Świetnie, mam skasować to, co dopiero wpisałem."
+  },
+  {
+    "id": "pl_rage_bust_07",
+    "moment": "bust",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Trzecia fura! To już komis samochodowy!",
+    "when": "times=3-3"
+  },
+  {
+    "id": "pl_rage_bust_08",
+    "moment": "bust",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Otwieram salon! Przy tylu furach dorzucam opony zimowe gratis!",
+    "when": "times=4-"
+  },
+  {
+    "id": "pl_rage_bust_09",
+    "moment": "bust",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Za dużo! Tu się kończy na zerze, nie dwie ulice dalej!",
+    "when": "over rage=2"
+  },
+  {
+    "id": "pl_rage_doubles_01",
+    "moment": "doubles",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Podwójne pole życzy miłego dnia i zaprasza ponownie.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_doubles_02",
+    "moment": "doubles",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Zamknięcie odwołane! Klucz wpadł za szafę!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_doubles_03",
+    "moment": "doubles",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Ten pieprzony drut ma dziś więcej interwencji niż bramkarz!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_doubles_04",
+    "moment": "doubles",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Podwójne pole czeka. Ja też. Mamy kanapki.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_doubles_05",
+    "moment": "doubles",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Po zewnętrznym pierścieniu chodzi się w kółko, ale bez przesady!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_doubles_06",
+    "moment": "doubles",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Ile razy można pukać? Przecież to podwójne nie ma klamki!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_doubles_07",
+    "moment": "doubles",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Koniec zwiedzania obręczy! Proszę wejść do środka pola!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_passed_01",
+    "moment": "passed",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Prowadzenie zmieniło adres. Bez uprzedzenia.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_passed_02",
+    "moment": "passed",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "{name}! Patrz w lusterko! A nie, teraz już przed siebie!"
+  },
+  {
+    "id": "pl_rage_passed_03",
+    "moment": "passed",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Jeszcze przed chwilą było pierwsze miejsce. Ładne wspomnienie."
+  },
+  {
+    "id": "pl_rage_trails_01",
+    "moment": "trails",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Lider jest daleko. Wysyłam pocztówkę."
+  },
+  {
+    "id": "pl_rage_trails_02",
+    "moment": "trails",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Tymi rzutami można dogonić co najwyżej powtórkę.",
+    "when": "rage=2-"
+  },
+  {
+    "id": "pl_rage_trails_03",
+    "moment": "trails",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Strata już trzycyfrowa. Wreszcie mamy dużą liczbę.",
+    "when": "behind=100-"
+  },
+  {
+    "id": "pl_rage_trails_04",
+    "moment": "trails",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Za ostatnim miejscem jest już tylko stolik sędziowski.",
+    "when": "last"
+  },
+  {
+    "id": "pl_rage_trails_05",
+    "moment": "trails",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Ponad sto osiemdziesiąt straty! Nawet maks nie załatwi sprawy!",
+    "when": "behind=200-"
+  },
+  {
+    "id": "pl_rage_leads_01",
+    "moment": "leads",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Prowadzenie przyznane. Proszę nie zgubić dowodu odbioru."
+  },
+  {
+    "id": "pl_rage_leads_02",
+    "moment": "leads",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Na czele! Teraz najtrudniejsze. Nie patrzeć w dół."
+  },
+  {
+    "id": "pl_rage_melts_01",
+    "moment": "melts",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Przewaga topnieje! Kto postawił tabelę na kaloryferze?!"
+  },
+  {
+    "id": "pl_rage_kill_01",
+    "moment": "kill",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Oho, {other} wraca na start. Taki prezent bez paragonu."
+  },
+  {
+    "id": "pl_rage_comeback_01",
+    "moment": "comeback",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Znowu po równo? A ja już napisałem zakończenie!"
+  },
+  {
+    "id": "pl_rage_close_01",
+    "moment": "close",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Ale ciasno. Nawet przecinek się między was nie wciśnie."
+  },
+  {
+    "id": "pl_rage_good_01",
+    "moment": "good",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "No dobrze. Ten rzut zostawimy w wersji reżyserskiej.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_good_02",
+    "moment": "good",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Tak się dało od początku? I ja mam teraz wszystko odszczekać?"
+  },
+  {
+    "id": "pl_rage_good_03",
+    "moment": "good",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Oddajcie mi kartkę z docinkami! Muszę ją podrzeć!",
+    "when": "rage=2"
+  },
+  {
+    "id": "pl_rage_good_04",
+    "moment": "good",
+    "cheek": "ragebait",
+    "mood": "surprised",
+    "say": "A niech mnie! Porządny wynik! Cała złośliwa przemowa do kosza!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_good_05",
+    "moment": "good",
+    "cheek": "ragebait",
+    "mood": "surprised",
+    "say": "Brawo! Wreszcie tarcza ma coś do opowiadania!",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_good_06",
+    "moment": "good",
+    "cheek": "ragebait",
+    "mood": "surprised",
+    "say": "To był rzut! Poprzednie proszę traktować jako próby dźwięku!"
+  },
+  {
+    "id": "pl_rage_good_07",
+    "moment": "good",
+    "cheek": "ragebait",
+    "mood": "whisper",
+    "say": "Ani słowa. Jeszcze się wyda, że mi się podobało.",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_good_08",
+    "moment": "good",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Ładnie. Sprawdzę tylko, czy szczęście ma ważny bilet.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_good_09",
+    "moment": "good",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Co za zmiana! Czy ta poprzednia kolejka w ogóle była wasza?!",
+    "when": "had=low rage=2"
+  },
+  {
+    "id": "pl_rage_good_10",
+    "moment": "good",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Powyżej średniej. Teraz średnia będzie się tego domagać.",
+    "when": "above rage=1-2"
+  },
+  {
+    "id": "pl_rage_recover_01",
+    "moment": "recover",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "No i forma wróciła. A ja właśnie rozwiesiłem ogłoszenia."
+  },
+  {
+    "id": "pl_rage_hot_01",
+    "moment": "hot",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Znów świetnie. I co ja teraz zrobię z całym zapasem uszczypliwości?"
+  },
+  {
+    "id": "pl_rage_great_01",
+    "moment": "great",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "O nie. To było tak dobre, że aż muszę pochwalić."
+  },
+  {
+    "id": "pl_rage_great_02",
+    "moment": "great",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Sto osiemdziesiąt! Jasna cholera! Kto przed chwilą mówił, że się nie da?!",
+    "when": "points=180 rage=3"
+  },
+  {
+    "id": "pl_rage_great_03",
+    "moment": "great",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Sprawdzam regulamin. Tak, aż tyle wolno."
+  },
+  {
+    "id": "pl_rage_great_04",
+    "moment": "great",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Sto osiemdziesiąt! Trzy lotki, jeden adres, zero awizo!",
+    "when": "points=180"
+  },
+  {
+    "id": "pl_rage_great_05",
+    "moment": "great",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Maks. Nie będę się kłócić z trzema potrójnymi dwudziestkami.",
+    "when": "points=180"
+  },
+  {
+    "id": "pl_rage_finish_01",
+    "moment": "finish",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Zamknięte! Tak się zatrzaskuje drzwi przed nosem rywala!"
+  },
+  {
+    "id": "pl_rage_leg_01",
+    "moment": "leg",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Partia wygrana. Wpisuję bez dopisku „jakim cudem”.",
+    "when": "rage=1 company"
+  },
+  {
+    "id": "pl_rage_leg_02",
+    "moment": "leg",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Partia dla ciebie! Do diabła, ile jeszcze przede mną?!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_leg_03",
+    "moment": "leg",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Jedna partia w kieszeni. Uwaga na dziury.",
+    "when": "rage=1-2 company"
+  },
+  {
+    "id": "pl_rage_won_01",
+    "moment": "won",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Wygrywa {name}. Reklamacje zbieram do wczoraj."
+  },
+  {
+    "id": "pl_rage_won_02",
+    "moment": "won",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Koniec meczu! Zamykamy tabelę, zanim ktoś zapyta, jak do tego doszło!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_won_03",
+    "moment": "won",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Trzema lotkami można wygrać mecz. I proszę, jest dowód.",
+    "when": "three"
+  },
+  {
+    "id": "pl_rage_won_04",
+    "moment": "won",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Po tamtym pudle taka wygrana?! Scenarzysta ma fantazję!",
+    "when": "had=miss"
+  },
+  {
+    "id": "pl_rage_won_05",
+    "moment": "won",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Po takiej serii słabych rzutów jeszcze zwycięstwo? Protestuję dla zasady.",
+    "when": "had=roast"
+  },
+  {
+    "id": "pl_rage_wins_again_01",
+    "moment": "wins_again",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Znowu {name}! Niech ktoś chociaż przestawi puchar na drugą półkę!"
+  },
+  {
+    "id": "pl_rage_lost_01",
+    "moment": "lost",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Mecz przegrany. Za to kolejka do rewanżu wolna.",
+    "when": "rage=1-2"
+  },
+  {
+    "id": "pl_rage_lost_02",
+    "moment": "lost",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Porażka z dostawą pod samą tarczę."
+  },
+  {
+    "id": "pl_rage_lost_03",
+    "moment": "lost",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Srebrny medal. O ile była to gra w dwie osoby."
+  },
+  {
+    "id": "pl_rage_lost_04",
+    "moment": "lost",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Wynik jest jednoznaczny. Zwalniam komisję od powtórek.",
+    "when": "clear"
+  },
+  {
+    "id": "pl_rage_lost_05",
+    "moment": "lost",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Tamto pudło kosztowało sporo. Następnym razem bierz paragon.",
+    "when": "had=miss"
+  },
+  {
+    "id": "pl_rage_lost_06",
+    "moment": "lost",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Śniadanie było. Zwycięstwo nie weszło w skład zestawu.",
+    "when": "had=twenty_six"
+  },
+  {
+    "id": "pl_rage_lost_07",
+    "moment": "lost",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Fura i porażka. Kluczyki można oddać w recepcji.",
+    "when": "had=bust"
+  },
+  {
+    "id": "pl_rage_rematch_01",
+    "moment": "rematch",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Rewanż? Przecież dopiero co posprzątałem po poprzednim wyniku!"
+  },
+  {
+    "id": "pl_rage_slow_01",
+    "moment": "slow",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "Rzut proszę! Ta lotka zaraz przejdzie na czas zimowy!",
+    "when": "rage=1-2"
+  },
+  {
+    "id": "pl_rage_slow_02",
+    "moment": "slow",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Rzucaj, do cholery! Transmisja na żywo właśnie stała się archiwalna!",
+    "when": "rage=3"
+  },
+  {
+    "id": "pl_rage_slow_03",
+    "moment": "slow",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Spokojnie. Zanim poleci, zdążę jeszcze ugotować ziemniaki.",
+    "when": "rage=1"
+  },
+  {
+    "id": "pl_rage_fast_01",
+    "moment": "fast",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Szybko poszło. Punkty nie zdążyły wsiąść.",
+    "when": "weak"
+  },
+  {
+    "id": "pl_rage_wait_01",
+    "moment": "wait",
+    "cheek": "ragebait",
+    "mood": "shout",
+    "say": "{name}! Tarcza czeka, zegar tyka, a ja już drugi raz czytam instrukcję!"
+  },
+  {
+    "id": "pl_rage_wait_02",
+    "moment": "wait",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Kto teraz rzuca? Bo na razie to ja rzucam uwagami."
+  },
+  {
+    "id": "pl_rage_wait_more_01",
+    "moment": "wait_more",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Wciąż czekamy. Zdążyłem już nazwać wszystkie dziurki w tarczy."
+  },
+  {
+    "id": "pl_rage_at_last_01",
+    "moment": "at_last",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "No, nareszcie! Już miałem komentować schnięcie farby."
+  },
+  {
+    "id": "pl_rage_first_01",
+    "moment": "first",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Zaczynamy. Wymówki zgłaszamy przed rzutem, potem są płatne.",
+    "when": "company"
+  },
+  {
+    "id": "pl_rage_first_02",
+    "moment": "first",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Lotki gotowe? Bo cierpliwość już na rezerwie.",
+    "when": "company"
+  },
+  {
+    "id": "pl_rage_first_03",
+    "moment": "first",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Tylko ty i ja. Obiecuję, że o pudłach dowiem się pierwszy.",
+    "when": "alone"
+  },
+  {
+    "id": "pl_rage_host_match_01",
+    "moment": "host_match",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "{name} kontra {other}. Proszę o czystą grę i brudne szczęście.",
+    "when": "two"
+  },
+  {
+    "id": "pl_rage_host_between_01",
+    "moment": "host_between",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Następna partia! Tablica wyzerowana, pamięć komentatora niestety nie!"
+  },
+  {
+    "id": "pl_rage_host_next_01",
+    "moment": "host_next",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Jeszcze jeden mecz? Ktoś tu bardzo chce poprawić pierwsze wrażenie."
+  },
+  {
+    "id": "pl_rage_host_bye_01",
+    "moment": "host_bye",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Koniec na dziś! Oddaję głos ciszy. Zasłużyła!",
+    "when": "company"
+  },
+  {
+    "id": "pl_rage_host_bye_02",
+    "moment": "host_bye",
+    "cheek": "ragebait",
+    "mood": "sleepy",
+    "say": "Dobranoc! Tarcza idzie spać, ściana jedzie na przegląd!"
+  },
+  {
+    "id": "pl_rage_bot_good_01",
+    "moment": "bot_good",
+    "cheek": "ragebait",
+    "mood": "annoyed",
+    "say": "Niech to szlag! Bot trafił tak, że muszę zapisać ustawienia!",
+    "when": "company"
+  },
+  {
+    "id": "pl_rage_bot_low_01",
+    "moment": "bot_low",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Bot właśnie pokazał, po co w komputerze jest kosz.",
+    "when": "company"
+  },
+  {
+    "id": "pl_rage_bot_won_01",
+    "moment": "bot_won",
+    "cheek": "ragebait",
+    "mood": "calm",
+    "say": "Wygrywa bot. Za chwilę poda wynik i zaproponuje aktualizację."
+  },
+  {
+    "id": "pl_rage_bot_lost_01",
+    "moment": "bot_lost",
+    "cheek": "ragebait",
+    "mood": "teasing",
+    "say": "Bot pokonany. Już szuka przycisku „Przywróć ustawienia fabryczne”."
+  }
+]

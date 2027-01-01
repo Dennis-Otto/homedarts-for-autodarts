@@ -485,7 +485,7 @@ Ein Platzhalter bewahrt die Einstellungen, den Zustand und alles auf, was Home A
 
 ## Übersetzungen
 
-Die Integration spricht Englisch, Deutsch, Niederländisch, Französisch und Spanisch. Ihre Texte stehen an zwei Stellen:
+Die Integration spricht Englisch, Deutsch, Niederländisch, Französisch, Spanisch und Polnisch. Ihre Texte stehen an zwei Stellen:
 
 - `custom_components/homedarts/strings.json` mit dem englischen Original, das unverändert nach `translations/en.json` kopiert wird, und eine Datei je Sprache in `translations/` mit denselben Schlüsseln in derselben Reihenfolge;
 - die Texte der Dashboard-Karten, eine Datei je Sprache in `custom_components/homedarts/frontend/text/`: `en.js` mit dem englischen Original und eine Datei je Sprache mit denselben Schlüsseln in derselben Reihenfolge. Jede Datei ist `export default` gefolgt von JSON, ein Text je Zeile wie `"visit": "Current visit",`, mit einem Komma nach jedem Text außer dem letzten; Kommentare stehen in eigenen Zeilen. `texts.js` importiert jede Datei, und `TEXT` setzt sie zusammen.
@@ -503,6 +503,7 @@ Stil der Sprachen:
 - Sprich die Benutzer an wie Home Assistant in dieser Sprache: informell auf Deutsch („du“), Niederländisch („je“) und Spanisch („tú“), förmlich auf Französisch („vous“). Französisch setzt ein geschütztes Leerzeichen (` `) vor `:`, `;`, `?` und `!`; Spanisch eröffnet Fragen mit `¿`. Die Tests prüfen beides.
 - Behalte die Begriffe, die Spieler in dieser Sprache verwenden, und die englischen, wo sie das tun: Leg, Set, Bull, 180, Game Shot, Double Out. Spielnamen wie Around the Clock, Bob's 27 oder Shanghai bleiben Englisch.
 - Verwende durchgehend einen Begriff für eine Sache. Die Glossare: Deutsch „Aufnahme“ für einen Visit, „Übungsspiel“, „Doppelquote“; Niederländisch „beurt“, „uitgooi“, „dubbel“, „oefenspel“, „bullen“; Französisch „volée“, „manche“ für ein Leg, „finish“, „partie“; Spanisch „tirada“, „cierre“, „doble“, „partida“.
+- Im Polnischen heißt ein Visit *kolejka*, ein Checkout *zamknięcie* und ein Bust *fura*. Ein Leg heißt in Ansagen *partia* und in der Statistik *leg*. Ein Set bleibt *set*.
 - Die Texte `say_*` spricht der Caller; schreibe sie so, wie ein Caller sie sagen würde.
 - `practice_entity` und `tournament_entity` der Kartentexte sagen, wie die Namen der Übungs- und Turnier-Entitäten lauten, etwa `Practice {name}` oder `{name} de la partie`, damit das automatische Dashboard sie ohne den Abschnitt zeigen kann, in dem sie stehen. Halte sie im Einklang mit den Namen der Entitäten in der Übersetzungsdatei.
 

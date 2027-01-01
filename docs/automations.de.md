@@ -136,7 +136,7 @@ Die Integration vergleicht, was ein Blueprint tut, nicht seine Kommentare oder s
 - **Practice caller:** sagt an, worauf es im Übungsspiel ankommt: Rest, Überwerfen, Game shot und auf Wunsch das Ausbullen.
 - **Caller der Anzeigetafel:** Die [Anzeigetafel](scoreboard.de.md#der-caller) sagt Aufnahmen und Übungsspiel mit einer Stimme an, über den Browser des Bildschirms am Board, oder mit Publikum und Filmen über [die Lautsprecher deines Zuhauses](speakers.de.md). Die Seite der Anzeigetafel muss dafür offen sein.
 
-Alle drei sprechen ohne jede Einstellung die Sprache von Home Assistant, Deutsch, Englisch, Niederländisch, Französisch und Spanisch, und alle drei können mit einem Voice-Pack aus aufgenommenen Sounds ansagen, etwa einem von darts-caller: siehe [Voice-Packs der Caller](#voice-packs-der-caller) und [der Anzeigetafel](scoreboard.de.md#voice-packs).
+Alle drei sprechen ohne jede Einstellung die Sprache von Home Assistant, Deutsch, Englisch, Niederländisch, Französisch, Spanisch und Polnisch, und alle drei können mit einem Voice-Pack aus aufgenommenen Sounds ansagen, etwa einem von darts-caller: siehe [Voice-Packs der Caller](#voice-packs-der-caller) und [der Anzeigetafel](scoreboard.de.md#voice-packs).
 
 ## Einstellungen der Blueprints
 
@@ -466,10 +466,10 @@ Eine leere Meldung bleibt stumm. Der Punktestand kann `remaining`, `checkout` (d
 
 | Einstellung | Standard | Was sie bewirkt |
 | --- | --- | --- |
-| Sentences | In fünf Sprachen | Was du zu Assist sagst. `{game}` ist das Spiel und `{players}` die Spieler; Teile in [Klammern] sind optional, (a\|b) heißt a oder b. |
-| Rematch | In fünf Sprachen | Sätze, die das gerade beendete Match noch einmal spielen. |
-| A player leaves | In fünf Sprachen | Sätze, die einen Spieler, `{player}`, aus dem Match oder dem Turnier nehmen. |
-| A player joins the tournament | In fünf Sprachen | Sätze, die einen Spieler, `{player}`, ins laufende Turnier holen. |
+| Sentences | In sechs Sprachen | Was du zu Assist sagst. `{game}` ist das Spiel und `{players}` die Spieler; Teile in [Klammern] sind optional, (a\|b) heißt a oder b. |
+| Rematch | In sechs Sprachen | Sätze, die das gerade beendete Match noch einmal spielen. |
+| A player leaves | In sechs Sprachen | Sätze, die einen Spieler, `{player}`, aus dem Match oder dem Turnier nehmen. |
+| A player joins the tournament | In sechs Sprachen | Sätze, die einen Spieler, `{player}`, ins laufende Turnier holen. |
 | Bot | The bot level below | Wer der [Bot](games.de.md#gegen-den-bot-spielen) ist, wenn ein Satz auf „Bot“ endet: *Adapts to you*, der sich dir anpasst, oder ein Spieler von *First time ever* (zum allerersten Mal) bis *Pro* (Profi). |
 | Bot level | 60 | Der 3-Dart-Average, den der Bot spielt, wenn ein Satz auf „Bot“ endet, mit *The bot level below* als Bot. |
 | Board | | Das Board, auf dem gespielt wird. Nur bei mehr als einem Board nötig. |
@@ -484,6 +484,7 @@ Sag zum Beispiel:
 - auf Spanisch „Juega 501 para Alex y Sam“, „Juega una partida de Around the Clock“, „Juega 501 contra el bot“, „Revancha“ oder „Sam deja la partida“
 - auf Französisch „Lance 501 pour Alex et Sam“, „Lance la partie Cricket pour Alex“, „Joue 501 contre le bot“, „Revanche“ oder „Sam quitte la partie“
 - auf Niederländisch „Speel 501 voor Alex en Sam“, „Start het spel Dubbeltraining“, „Speel 501 tegen de bot“, „Revanche“ oder „Sam verlaat het spel“
+- auf Polnisch „Rozpocznij 501 dla Alex i Sam“, „Uruchom grę Cricket dla Alex“, „Rozpocznij 501 dla Alex z botem“
 
 Assist antwortet „Game on: 501 mit Alex und Sam.“ in der Sprache von Home Assistant oder sagt, was nicht gepasst hat, etwa ein Spiel, das es nicht kennt, Killer mit einem Spieler, mehr Spieler, als das Spiel nimmt, oder ein Name mit mehr als 20 Zeichen.
 
@@ -498,12 +499,12 @@ Assist antwortet „Game on: 501 mit Alex und Sam.“ in der Sprache von Home As
 
 | Einstellung | Standard | Was sie bewirkt |
 | --- | --- | --- |
-| Score of a visit | In fünf Sprachen | Sätze mit den Punkten einer Aufnahme, `{score}` von 0 bis 180, und auf Wunsch dem Spieler, `{player}`; Teile in [Klammern] sind optional, (a\|b) heißt a oder b. |
-| Checkout | In fünf Sprachen | Sätze für eine Aufnahme, die den Rest des Spielers checkt, auf Wunsch mit ihren Darts, `{darts}`, und dem Spieler. |
-| Single dart | In fünf Sprachen | Sätze für einen Dart, mit der Zahl seines Felds, `{number}`, oder einem Bull oder Fehlwurf. |
-| Next player | In fünf Sprachen | Sätze, die die Aufnahme beenden, damit der nächste Spieler wirft. |
-| Undo | In fünf Sprachen | Sätze, die die letzte Aufnahme zurücknehmen, um sie neu einzugeben. |
-| Delete a dart | In fünf Sprachen | Sätze, die den letzten Dart der Aufnahme löschen, etwa einen, den jemand geworfen hat, bevor er dran war. |
+| Score of a visit | In sechs Sprachen | Sätze mit den Punkten einer Aufnahme, `{score}` von 0 bis 180, und auf Wunsch dem Spieler, `{player}`; Teile in [Klammern] sind optional, (a\|b) heißt a oder b. |
+| Checkout | In sechs Sprachen | Sätze für eine Aufnahme, die den Rest des Spielers checkt, auf Wunsch mit ihren Darts, `{darts}`, und dem Spieler. |
+| Single dart | In sechs Sprachen | Sätze für einen Dart, mit der Zahl seines Felds, `{number}`, oder einem Bull oder Fehlwurf. |
+| Next player | In sechs Sprachen | Sätze, die die Aufnahme beenden, damit der nächste Spieler wirft. |
+| Undo | In sechs Sprachen | Sätze, die die letzte Aufnahme zurücknehmen, um sie neu einzugeben. |
+| Delete a dart | In sechs Sprachen | Sätze, die den letzten Dart der Aufnahme löschen, etwa einen, den jemand geworfen hat, bevor er dran war. |
 | Board | | Das Board, auf dem die Darts eingegeben werden. Nur bei mehr als einem Board nötig. |
 
 Sag zum Beispiel:
@@ -516,6 +517,7 @@ Sag zum Beispiel:
 - mit Home Assistant auf Spanisch „Alex hace 140“, „Tirada 100“, „Cierre con dos dardos“, „Doble 16“, „Fallo“, „Siguiente jugador“, „Deshacer“ oder „Borra el último dardo“
 - mit Home Assistant auf Französisch „Alex a fait 140“, „Volée 100“, „Checkout en deux fléchettes“, „Double 16“, „Raté“, „Joueur suivant“, „Annule la dernière volée“ oder „Supprime la dernière fléchette“
 - mit Home Assistant auf Niederländisch „Alex heeft 140“, „Beurt 100“, „Uitgooi met twee darts“, „Dubbel 16“, „Mis“, „Volgende speler“, „Ongedaan maken“ oder „Verwijder de laatste dart“
+- auf Polnisch „Alex zdobywa 61 punktów“, „Potrójne 20“, „Pudło“, „Zamknięcie w 2 lotkach“
 
 <img src="images/de/manual-voice.webp" alt="Animation: die Anzeigetafel einer Dartscheibe ohne Autodarts mit Assist darüber; Alex hat 140, Triple 20 und Single Bull werden Assist eingetippt, das 140 für Alex, noch 361. Sam, du brauchst 501 antwortet, dann Triple 20, noch 441, und 25, noch 416; der Dialog schließt bei Alex mit 361 und Sam mit 416, mit Triple 20 und 25 in seiner Aufnahme" width="760">
 
@@ -527,7 +529,7 @@ Assist antwortet in den Worten des Callers der Anzeigetafel, in der Sprache von 
 - **Ein Dart:** Die Darts einer Aufnahme enden mit „Nächster Spieler“, wie im Tastenfeld. Ein Dart, der checkt, sagt „Game shot!“, und der nächste Spieler sagt dann das Leg oder das Match an.
 - **Eine Zahl allein** sind die Punkte einer Aufnahme, kein Dart: „zwanzig“ gibt eine Aufnahme mit 20 ein; für einen Dart sag „Single 20“.
 - **Andere Befehle:** Jeder Satz ist eine Zahl oder hat Wörter des Darts, damit Assists eigene Befehle wie „Wie spät ist es“ seine eigenen bleiben.
-- **Sprachen:** Die Sätze sind auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch, und Assist antwortet in der Sprache von Home Assistant. In einer anderen Sprache ersetzt du sie durch eigene und behältst die Wörter der Felder: triple, double, doble oder dubbel, single bull, bull und miss, raté, fallo oder mis.
+- **Sprachen:** Die Sätze sind auf Deutsch, Englisch, Spanisch, Französisch, Niederländisch und Polnisch, und Assist antwortet in der Sprache von Home Assistant. In einer anderen Sprache ersetzt du sie durch eigene und behältst die Wörter der Felder: triple, double, doble oder dubbel, single bull, bull und miss, raté, fallo oder mis.
 - **Neue Sätze:** Eine Automation behält die Sätze, die du in ihr gespeichert hast. Nach dem Update der Integration und dem Neustart ist die neue Version des Blueprints da; für ihre Sätze lass sie beim Standard.
 
 #### Zahlen per Sprache
@@ -555,16 +557,16 @@ So antwortet Assist auf einen Satz der Sprach-Blueprints:
 
 | Einstellung | Standard | Was sie bewirkt |
 | --- | --- | --- |
-| Average today | In fünf Sprachen | Fragen nach dem 3-Dart-Average der heutigen Trainingssessions; Teile in [Klammern] sind optional, (a\|b) heißt a oder b. |
-| Average this week | In fünf Sprachen | Fragen nach dem 3-Dart-Average der Woche des Wochenberichts. |
-| 180s this week | In fünf Sprachen | Fragen nach den 180ern der Woche des Wochenberichts. |
-| Darts today | In fünf Sprachen | Fragen nach den Darts des Tages, auf dem Weg zum Tagesziel. |
-| Best checkout | In fünf Sprachen | Fragen nach dem höchsten Checkout unter den Bestleistungen des Boards. |
-| Training streak | In fünf Sprachen | Fragen nach den Tagen in Folge mit Darts und der längsten Serie. |
-| Leaderboard | In fünf Sprachen | Fragen nach dem Spieler an der Spitze der Bestenliste. |
-| Best aim | In fünf Sprachen | Fragen nach dem besten Zielpunkt eines Spielers, `{player}`: „I“, „ich“, „yo“, „je“ oder „ik“ bist du, ebenso in Sätzen ohne Spieler. |
-| What to practise | In fünf Sprachen | Fragen nach der Fähigkeit, die ein Spieler als Nächstes üben sollte, `{player}`, wie beim besten Zielpunkt. |
-| Getting better | In fünf Sprachen | Fragen, ob ein Spieler besser wird; nach jemand anderem mit einem Wort vom Dart, etwa „Wird Sam besser beim Darten?“. |
+| Average today | In sechs Sprachen | Fragen nach dem 3-Dart-Average der heutigen Trainingssessions; Teile in [Klammern] sind optional, (a\|b) heißt a oder b. |
+| Average this week | In sechs Sprachen | Fragen nach dem 3-Dart-Average der Woche des Wochenberichts. |
+| 180s this week | In sechs Sprachen | Fragen nach den 180ern der Woche des Wochenberichts. |
+| Darts today | In sechs Sprachen | Fragen nach den Darts des Tages, auf dem Weg zum Tagesziel. |
+| Best checkout | In sechs Sprachen | Fragen nach dem höchsten Checkout unter den Bestleistungen des Boards. |
+| Training streak | In sechs Sprachen | Fragen nach den Tagen in Folge mit Darts und der längsten Serie. |
+| Leaderboard | In sechs Sprachen | Fragen nach dem Spieler an der Spitze der Bestenliste. |
+| Best aim | In sechs Sprachen | Fragen nach dem besten Zielpunkt eines Spielers, `{player}`: „I“, „ich“, „yo“, „je“ oder „ik“ bist du, ebenso in Sätzen ohne Spieler. |
+| What to practise | In sechs Sprachen | Fragen nach der Fähigkeit, die ein Spieler als Nächstes üben sollte, `{player}`, wie beim besten Zielpunkt. |
+| Getting better | In sechs Sprachen | Fragen, ob ein Spieler besser wird; nach jemand anderem mit einem Wort vom Dart, etwa „Wird Sam besser beim Darten?“. |
 | Board | | Das Board, dessen Statistiken antworten. Ohne Angabe antwortet das Board mit den meisten Darts dieser Woche. |
 
 Frag zum Beispiel:
@@ -577,6 +579,7 @@ Frag zum Beispiel:
 - auf Spanisch „¿Cuál es mi media de hoy?“, „¿Cuántos 180 llevo esta semana?“, „¿Quién lidera la clasificación?“ oder „¿Dónde debo apuntar?“
 - auf Französisch „Quelle est ma moyenne aujourd'hui ?“, „Combien de 180 ai-je faits cette semaine ?“, „Qui est en tête du classement ?“ oder „Où dois-je viser ?“
 - auf Niederländisch „Wat is mijn gemiddelde vandaag?“, „Hoeveel 180's heb ik deze week gegooid?“, „Wie staat bovenaan de ranglijst?“ oder „Waar moet ik op mikken?“
+- auf Polnisch „Jaka jest moja średnia dzisiaj?“, „Kto prowadzi w rankingu?“, „Gdzie ma celować Sam?“
 
 Assist antwortet aus den Statistiken des Boards, in der Sprache deiner Frage: „Heute: 3-Dart-Average 120,2 aus 18 Darts.“, „180er diese Woche: 2.“, „Heute 18 Darts. Noch 2 bis zu deinem Tagesziel von 20.“, „Dein höchster Checkout ist 141.“, „Ein Tag in Folge. Dein Rekord: 1.“, „Alex führt die Bestenliste mit einem 3-Dart-Average von 167 an.“, „Sam, ziel auf Bull: 11,8 Punkte pro Dart.“ oder „Alex, als Nächstes üben: Doubles.“. Vor dem ersten Dart sagt es, was fehlt, etwa „Heute noch keine Darts.“.
 
@@ -590,7 +593,7 @@ Assist antwortet aus den Statistiken des Boards, in der Sprache deiner Frage: �
 - **Der höchste Checkout** ist der höchste Checkout unter den [Bestleistungen](statistics.de.md#bestleistungen-serie-und-tagesziel) des Boards, und **die Serie** zählt die Tage in Folge mit mindestens einem Dart, wie der Sensor *Trainingsserie*.
 - **Die Bestenliste** ordnet die Spieler nach ihrem 3-Dart-Average, dann nach ihren gewonnenen Legs, wie die Bestenliste der Anzeigetafel.
 - **Der beste Zielpunkt** ist die Stelle, an der ein Spieler mit der Streuung seiner Darts die meisten Punkte pro Dart holt ([Wohin zielen](statistics.de.md#wohin-zielen)). Er braucht Darts, die das Board erkannt hat, deshalb hat eine Dartscheibe ohne Autodarts keinen. „Ich“ ist der Spieler, der mit der Person verknüpft ist, als die du angemeldet bist ([Spieler und Personen](statistics.de.md#spieler-und-personen)); ein Sprachsatellit hat keine Person, er bekommt den Spieler, der zuletzt gespielt hat.
-- **Sprachen:** Die Fragen sind auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch, und Assist antwortet in der Sprache der Frage, der deines Sprachassistenten, auch bei einer regionalen Sprache wie Deutsch für die Schweiz. In einer anderen Sprache schreibst du eigene Fragen; Assist beantwortet sie auf Englisch.
+- **Sprachen:** Die Fragen sind auf Deutsch, Englisch, Spanisch, Französisch, Niederländisch und Polnisch, und Assist antwortet in der Sprache der Frage, der deines Sprachassistenten, auch bei einer regionalen Sprache wie Deutsch für die Schweiz. In einer anderen Sprache schreibst du eigene Fragen; Assist beantwortet sie auf Englisch.
 - **Andere Befehle:** Jede Frage hat ein Wort des Darts, etwa Average, 180, Checkout oder Bestenliste, damit Assists eigene Befehle wie „Wie spät ist es“ seine eigenen bleiben. Eine Frage liest nur die Statistiken und ändert nichts.
 - **Neue Sätze:** Eine Automation behält die Sätze, die du in ihr gespeichert hast. Nach dem Update der Integration und dem Neustart ist die neue Version des Blueprints da; für ihre Sätze lass sie beim Standard.
 
@@ -678,7 +681,7 @@ data:
 
 ### Ansagen in der Sprache von Home Assistant
 
-Home Assistant übersetzt keine Blueprints. Deshalb gibt die Integration jedem Ereignis, das ein Caller ansagt, seine Worte in der Sprache von Home Assistant mit, und die Caller sagen sie standardmäßig: `call` bei den Ereignissen des Dart- und des Übungs-Callers, daneben `named` mit dem Namen des Bots, `title` und `summary` beim Wochenbericht, das Attribut `summary` des Sensors *Training Darts* für den Trainingsbericht und die Attribute `reminder` der Sensoren *Darts heute* und *Trainingsserie* für die Trainingserinnerung, die beide nach Uhrzeit laufen. Sie folgen einer neuen Sprache von Home Assistant sofort, auf Deutsch, Englisch, Niederländisch, Französisch und Spanisch; eine regionale Variante wie `de-CH` spricht ihre Sprache, jede andere Sprache Englisch. Wo eine Sprachausgabe die englischen Wörter einer Ansage falsch lesen würde, wie eine deutsche „Game shot“, hat das Ereignis neben `call` auch `spoken`: dieselbe Ansage so, wie die Sprachausgabe sie bekommen muss, und die sagen die Caller. Es sind die Worte des [Callers der Anzeigetafel](scoreboard.de.md#der-caller) und der Voice-Packs, die `homedarts.generate_voice_pack` aufnimmt.
+Home Assistant übersetzt keine Blueprints. Deshalb gibt die Integration jedem Ereignis, das ein Caller ansagt, seine Worte in der Sprache von Home Assistant mit, und die Caller sagen sie standardmäßig: `call` bei den Ereignissen des Dart- und des Übungs-Callers, daneben `named` mit dem Namen des Bots, `title` und `summary` beim Wochenbericht, das Attribut `summary` des Sensors *Training Darts* für den Trainingsbericht und die Attribute `reminder` der Sensoren *Darts heute* und *Trainingsserie* für die Trainingserinnerung, die beide nach Uhrzeit laufen. Sie folgen einer neuen Sprache von Home Assistant sofort, auf Deutsch, Englisch, Niederländisch, Französisch, Spanisch und Polnisch; eine regionale Variante wie `de-CH` spricht ihre Sprache, jede andere Sprache Englisch. Wo eine Sprachausgabe die englischen Wörter einer Ansage falsch lesen würde, wie eine deutsche „Game shot“, hat das Ereignis neben `call` auch `spoken`: dieselbe Ansage so, wie die Sprachausgabe sie bekommen muss, und die sagen die Caller. Es sind die Worte des [Callers der Anzeigetafel](scoreboard.de.md#der-caller) und der Voice-Packs, die `homedarts.generate_voice_pack` aufnimmt.
 
 | Ereignis | `call` auf Deutsch | `call` auf Englisch |
 | --- | --- | --- |
@@ -1333,7 +1336,7 @@ mode: queued
 
 ### Spiel per Sprache starten
 
-Der Blueprint [Start a game by voice](#start-a-game-by-voice) macht das mit Sätzen auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch. Für eigene Sätze lass die Aktion antworten: Sie kennt die Spiele unter ihren Namen in jeder Sprache der Integration und sagt mit `response_variable`, was gestartet ist oder was nicht gepasst hat, in Worten, die Assist aussprechen kann. Setze ein festes Wort wie „Spiel“ vor `{game}`, damit der Satz nie einen anderen Befehl von Assist abfängt.
+Der Blueprint [Start a game by voice](#start-a-game-by-voice) macht das mit Sätzen auf Deutsch, Englisch, Spanisch, Französisch, Niederländisch und Polnisch. Für eigene Sätze lass die Aktion antworten: Sie kennt die Spiele unter ihren Namen in jeder Sprache der Integration und sagt mit `response_variable`, was gestartet ist oder was nicht gepasst hat, in Worten, die Assist aussprechen kann. Setze ein festes Wort wie „Spiel“ vor `{game}`, damit der Satz nie einen anderen Befehl von Assist abfängt.
 
 ```yaml
 alias: Darts – per Sprache starten
@@ -1353,7 +1356,7 @@ mode: single
 
 ### Eine Aufnahme per Sprache eingeben
 
-Der Blueprint [Enter darts by voice](#enter-darts-by-voice) macht das mit Sätzen auf Deutsch, Englisch, Spanisch, Französisch und Niederländisch. Für eigene Sätze, etwa in einer anderen Sprache, lass die Aktion antworten: Mit `response_variable` sagt sie, was die Aufnahme erzielt hat und was bleibt und wer als Nächstes wirft, oder warum es nicht ging. Mit `player` bekommt ein falsch verstandener Name die Aufnahme nie.
+Der Blueprint [Enter darts by voice](#enter-darts-by-voice) macht das mit Sätzen auf Deutsch, Englisch, Spanisch, Französisch, Niederländisch und Polnisch. Für eigene Sätze, etwa in einer anderen Sprache, lass die Aktion antworten: Mit `response_variable` sagt sie, was die Aufnahme erzielt hat und was bleibt und wer als Nächstes wirft, oder warum es nicht ging. Mit `player` bekommt ein falsch verstandener Name die Aufnahme nie.
 
 ```yaml
 alias: Darts - eine Aufnahme per Sprache

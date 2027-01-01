@@ -1146,7 +1146,71 @@ DUTCH = [
         "Er wordt geen toernooi gespeeld.",
     ),
 ]
-SPOKEN = {"en": ENGLISH, "de": GERMAN, "es": SPANISH, "fr": FRENCH, "nl": DUTCH}
+POLISH = [
+    (
+        "Rozpocznij 501 dla Alex i Sam",
+        "start_game",
+        {"game": 501, "bot_level": 0, "players": ["Alex", "Sam"]},
+        "Gramy w 501. Przy tarczy – Alex i Sam.",
+    ),
+    (
+        "Uruchom grę Cricket dla Alex",
+        "start_game",
+        {"game": "Cricket", "bot_level": 0, "players": ["Alex"]},
+        "Gramy w Cricket. Przy tarczy – Alex.",
+    ),
+    (
+        "Rozpocznij 501 dla Alex z botem",
+        "start_game",
+        {"game": 501, "bot_level": 60, "players": ["Alex"]},
+        "Gramy w 501. Przy tarczy – Alex i {bot}.",
+    ),
+    (
+        "Rozpocznij 101 dla Alex i Sam",
+        "start_game",
+        {"game": 101, "bot_level": 0, "players": ["Alex", "Sam"]},
+        "Gramy w 101. Przy tarczy – Alex i Sam.",
+    ),
+    (
+        "Alex zdobywa 61 punktów",
+        "enter_visit",
+        {"score": 61, "player": "Alex"},
+        "Alex, wynik kolejki to 61. Do końca 40. Sam, do końca 101.",
+    ),
+    (
+        "Sam ma 100",
+        "enter_visit",
+        {"score": 100, "player": "Sam"},
+        "Fura! Sam nadal ma do zamknięcia 101. Alex, do końca 40.",
+    ),
+    (
+        "Zamknięcie w 2 lotkach",
+        "enter_visit",
+        {"checkout": True, "darts": 2},
+        "Mecz wygrywa Alex!",
+    ),
+    (
+        "Rozpocznij 501 dla Alex",
+        "start_game",
+        {"game": 501, "bot_level": 0, "players": ["Alex"]},
+        "Gramy w 501. Przy tarczy – Alex.",
+    ),
+    (
+        "Potrójne 20",
+        "throw_dart",
+        {"segment": "T20"},
+        "Potrójne pole 20. Do końca 441.",
+    ),
+    ("Pudło", "throw_dart", {"segment": "MISS"}, "Pudło. Do końca 441."),
+]
+SPOKEN = {
+    "en": ENGLISH,
+    "de": GERMAN,
+    "es": SPANISH,
+    "fr": FRENCH,
+    "nl": DUTCH,
+    "pl": POLISH,
+}
 
 
 async def say(hass, text: str) -> str:
@@ -1253,14 +1317,14 @@ def wordings(blueprint: str, key: str) -> Iterator[tuple[str, str]]:
 
 # The bed that each way to name a dart means, by its words.
 BULLS = {
-    "25": "single bull,outer bull,simple bull,bull simple,enkel bull",
-    "BULL": "bull,bullseye,double bull,doppel bull,doble bull,dubbel bull",
-    "MISS": "miss,missed,fehlwurf,daneben,fallo,raté,mis",
+    "25": "single bull,outer bull,simple bull,bull simple,enkel bull,zewnętrzny bull",
+    "BULL": "bull,bullseye,double bull,doppel bull,doble bull,dubbel bull,podwójny bull",
+    "MISS": "miss,missed,fehlwurf,daneben,fallo,raté,mis,pudło",
 }
 RINGS = {
-    "S": "single,einfach,simple,sencillo,enkel",
-    "D": "double,doppel,doble,dubbel",
-    "T": "triple,treble,dreifach",
+    "S": "single,einfach,simple,sencillo,enkel,pojedyncze",
+    "D": "double,doppel,doble,dubbel,podwójne",
+    "T": "triple,treble,dreifach,potrójne",
 }
 
 
@@ -1289,7 +1353,7 @@ def meant(blueprint: str, key: str, sentence: str, spoken: str) -> tuple[str, di
     if blueprint == "start_game_by_voice":
         data = {
             "game": "Cricket" if "{game}" in sentence else 501,
-            "bot_level": 60 if spoken.lower().endswith("bot") else 0,
+            "bot_level": 60 if spoken.lower().endswith(("bot", "botem")) else 0,
         }
         return "start_game", data | (
             {"players": ["Alex", "Sam"]} if "Alex" in spoken else {}
@@ -1343,6 +1407,7 @@ async def test_every_wording_a_blueprint_offers_does_what_it_says(
 # Commands of Assist itself in each language, which the sentences of the blueprints
 # leave to it: a timer, the time and "cancel", which Assist hears as "never mind".
 OWN_COMMANDS = {
+    "pl": ["Która jest godzina", "Jaka jest dzisiaj data"],
     "en": ["Start a timer for 5 minutes", "What time is it", "Never mind"],
     "de": ["Starte einen Timer für 5 Minuten", "Wie spät ist es", "Abbrechen"],
     "es": ["Inicia un temporizador de 5 minutos", "Qué hora es", "Cancelar"],
@@ -1352,6 +1417,7 @@ OWN_COMMANDS = {
 
 # Commands for the volume, the heating or a light, with a number after a few words.
 OTHER_DEVICES = {
+    "pl": ["Ustaw głośność na 50", "Ustaw temperaturę na 21"],
     "en": ["Set the volume to 50", "Set the temperature to 21"],
     "de": ["Stelle die Lautstärke auf 50", "Stelle die Temperatur auf 21"],
     "es": ["Pon el volumen a 50", "Pon la temperatura a 21", "Sube el volumen a 30"],
@@ -1492,6 +1558,8 @@ OTHER_LANGUAGE = re.compile(
     r"- (?:with Home Assistant |mit Home Assistant )?(?:in|auf) (\w+)"
 )
 LANGUAGE_NAMES = {
+    "Polish": "pl",
+    "Polnisch": "pl",
     "English": "en",
     "Englisch": "en",
     "German": "de",
@@ -1940,6 +2008,63 @@ ASKED = {
             "Word ik beter?",
             "Oefen nog een paar avonden, dan kan ik het zeggen.",
             "Alex, oefen nog een paar avonden, dan kan ik het zeggen.",
+        ),
+    ],
+    "pl": [
+        (
+            "Jaka jest moja średnia dzisiaj?",
+            "Dziś jeszcze nie było rzutów.",
+            "Dziś średnia z trzech lotek wynosi 120,2. Liczba lotek: 18.",
+        ),
+        (
+            "Jaka jest moja średnia w tym tygodniu?",
+            "W tym tygodniu jeszcze nie było rzutów.",
+            "Średnia z trzech lotek w tym tygodniu: 120,2.",
+        ),
+        (
+            "Ile maksów w tym tygodniu?",
+            "W tym tygodniu jeszcze nie było maksa.",
+            "Liczba maksów w tym tygodniu: 2.",
+        ),
+        (
+            "Ile lotek dzisiaj?",
+            "Dziś jeszcze nie było rzutów.",
+            "Liczba lotek dzisiaj: 18. Dzienny cel to 20. Brakuje jeszcze 2.",
+        ),
+        (
+            "Jakie jest moje najlepsze zamknięcie?",
+            "Jeszcze nie było zamknięcia.",
+            "Twoje najlepsze zamknięcie to 141.",
+        ),
+        (
+            "Ile dni trwa moja seria?",
+            "Nie ma jeszcze serii.",
+            "Pierwszy dzień serii. Twój rekord: 1.",
+        ),
+        (
+            "Kto prowadzi w rankingu?",
+            "Ranking jest jeszcze pusty.",
+            "Ranking otwiera Alex. Średnia z trzech lotek: 167.",
+        ),
+        (
+            "Gdzie mam celować?",
+            "Nikt jeszcze nie rzucał.",
+            "Alex, celuj tutaj: Potrójne pole 19. Średnia na lotkę: 14,2.",
+        ),
+        (
+            "Co mam ćwiczyć?",
+            "Zagraj w dowolną grę treningową, a wtedy podpowiem.",
+            "Alex, zagraj w dowolną grę treningową, a wtedy podpowiem.",
+        ),
+        (
+            "Czy robię postępy?",
+            "Potrzebuję wyników z kilku kolejnych treningów.",
+            "Alex, potrzebuję wyników z kilku kolejnych treningów.",
+        ),
+        (
+            "Gdzie ma celować Sam?",
+            "Nie znam gracza o imieniu Sam.",
+            "Sam, celuj tutaj: Bull. Średnia na lotkę: 11,8.",
         ),
     ],
 }

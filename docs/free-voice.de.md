@@ -43,6 +43,8 @@ HomeDarts bietet sechs Stimmen an, die schon jemand aufgenommen hat. Jede sprich
 | SIWIS | Französisch | 27 MB |
 | Pim | Niederländisch | 38 MB |
 
+Für Polnisch nutze eine polnische Stimme auf deinem Gerät oder nimm ein eigenes Paket auf. Ein geteiltes polnisches Paket gibt es noch nicht.
+
 1. Tippe in den Einstellungen des Callers unter **Stimme** auf **Stimmen von anderen**. Das können nur Administratoren.
 2. Tippe neben der Stimme, die du willst, auf **Ansehen** und dann auf **Anhören**.
 3. Tippe auf **Diese Stimme laden**, und speichere.

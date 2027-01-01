@@ -11,6 +11,7 @@ import de from "./text/de.js";
 import es from "./text/es.js";
 import fr from "./text/fr.js";
 import nl from "./text/nl.js";
+import pl from "./text/pl.js";
 import { hasOwn } from "./older-browsers.js";
 
 // Colour names of Home Assistant's colour picker; they follow the theme.
@@ -44,7 +45,7 @@ const THEME_COLORS = new Set([
 
 // Every language of the cards, English first: its file in text/ has the keys of
 // text/en.js in their order (docs/development.md#translations).
-export const TEXT = { en, de, es, fr, nl };
+export const TEXT = { en, de, es, fr, nl, pl };
 
 // The card speaks Home Assistant's language, also in a regional variant such as "es-419"
 // or "de-CH"; a language without card texts reads English.

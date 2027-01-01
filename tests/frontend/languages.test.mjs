@@ -1,4 +1,4 @@
-// Dutch, French and Spanish in a browser DOM: the language a card picks, its texts and
+// Dutch, French, Spanish and Polish in a browser DOM: the language a card picks, its texts and
 // numbers, its forms and card picker entries, and the voice and words of the caller.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -9,6 +9,28 @@ const { language, voiceLanguage } = await loadCards();
 
 // What each language shows and says for the same board and game.
 const WORDS = {
+  pl: {
+    ready: "Gotowe – rzucaj!",
+    visit: "Bieżąca kolejka",
+    progress: "Lotka 1 z 3",
+    points: "60 pkt",
+    controls: ["Zatrzymaj wykrywanie", "Zresetuj wykrywanie", "Kalibruj"],
+    callerOn: "Spiker włączony",
+    require: "Sam, do końca 40",
+    bust: "Fura! Bez punktów",
+    match: "Mecz wygrany, Sam!",
+    matchWithoutName: "Mecz wygrany!",
+    training: "Trening · Dartboard",
+    averageLabel: "Średnia z trzech lotek",
+    session: "Sesja trwa",
+    endSession: "Zakończ sesję",
+    update: "Zaktualizuj do 1.5.0",
+    chips: ["Board Manager: Połączono", "Na żywo: Rozłączono", "Chmura tarczy: Niedostępne"],
+    cameras: "Kamery: Zatrzymano",
+    layout: "Układ",
+    layouts: ["Automatyczny", "Tarcza po prawej", "Tarcza poniżej", "Tylko tarcza"],
+    scoreboard: "HomeDarts – tablica wyników",
+  },
   nl: {
     ready: "Klaar – gooi!",
     visit: "Huidige beurt",
@@ -90,6 +112,8 @@ const score = (...throws) => ({
 
 test("a card speaks Home Assistant's language, also in a regional variant, and English otherwise", () => {
   for (const [own, card, voice] of [
+    ["pl", "pl", "pl"],
+    ["pl-PL", "pl", "pl-PL"],
     ["nl", "nl", "nl"],
     ["nl-BE", "nl", "nl-BE"],
     ["fr", "fr", "fr"],
@@ -112,7 +136,7 @@ test("a card speaks Home Assistant's language, also in a regional variant, and E
   assert.equal(language(undefined), "en");
 });
 
-test("the live card speaks Dutch, French and Spanish, with their decimal comma", () => {
+test("the live card speaks Dutch, French, Spanish and Polish, with their decimal comma", () => {
   for (const lang of LANGUAGES) {
     const words = WORDS[lang];
     const states = { ...READY, "sensor.local_visit_score": score(T20), "sensor.training_average": "45.6" };
@@ -143,7 +167,7 @@ const BOARD = {
   "update.board_software": { state: "on", attributes: { installed_version: "1.4.2", latest_version: "1.5.0" } },
 };
 
-test("the training and status cards speak Dutch, French and Spanish", () => {
+test("the training and status cards speak Dutch, French, Spanish and Polish", () => {
   for (const lang of LANGUAGES) {
     const words = WORDS[lang];
     const training = mount("homedarts-training-card", makeHass({ states: SESSION, language: lang }));
@@ -216,7 +240,7 @@ const spoken = [];
 window.speechSynthesis = { speak: (utterance) => spoken.push([utterance.text, utterance.lang]), cancel() {} };
 globalThis.SpeechSynthesisUtterance = Utterance;
 
-test("the caller calls Dutch, French and Spanish games with a voice of that language", async () => {
+test("the caller calls Dutch, French, Spanish and Polish games with a voice of that language", async () => {
   for (const lang of LANGUAGES) {
     const words = WORDS[lang];
     const hass = makeHass({ states: { ...READY, ...visit(), ...x01(501) }, language: lang });
@@ -273,7 +297,7 @@ test("card forms and the card picker speak the language of the last Home Assista
 
 test("the short columns of a tournament's table are told apart in every language", async () => {
   // Dutch had a G for the matches played and one for those drawn.
-  for (const code of ["de", "en", "es", "fr", "nl"]) {
+  for (const code of ["de", "en", "es", "fr", "nl", "pl"]) {
     const { default: words } = await import(`../../custom_components/homedarts/frontend/text/${code}.js`);
     const columns = ["played", "won", "drawn", "lost", "points"].map((column) => words[`tournament_${column}`]);
     assert.equal(new Set(columns).size, columns.length, `${code}: ${columns.join(" ")}`);

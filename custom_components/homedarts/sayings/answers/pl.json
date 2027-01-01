@@ -1,0 +1,724 @@
+[
+  {
+    "id": "pl_answer_weak_01",
+    "moment": "answer_weak",
+    "cheek": "nice",
+    "when": "full",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Trzy próby. Tarcza nadal czeka na konkrety."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_weak_02",
+    "moment": "answer_weak",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Punkty są. Na razie w wersji kieszonkowej."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_weak_03",
+    "moment": "answer_weak",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Przymiarka. Rozmiar jeszcze dobieramy."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_weak_04",
+    "moment": "answer_weak",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Przy tej prędkości zdążymy po herbatę."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_weak_05",
+    "moment": "answer_weak",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Wynik podamy w groszach."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_weak_06",
+    "moment": "answer_weak",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Dużo lotu, mało urobku."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_weak_07",
+    "moment": "answer_weak",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Gdyby liczyć kilometry, byłoby lepiej."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_weak_08",
+    "moment": "answer_weak",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Potrójna znów pracuje zdalnie."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_weak_09",
+    "moment": "answer_weak",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Wynik do poprawki. Najlepiej od razu."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_weak_10",
+    "moment": "answer_weak",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Punkty wydajemy oszczędnie. Są na kartki?"
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_weak_11",
+    "moment": "answer_weak",
+    "cheek": "cheeky",
+    "when": "full",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Trzy lotki. Jedna wspólna wymówka."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_weak_12",
+    "moment": "answer_weak",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Tę kolejkę puścimy drobnym drukiem."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_weak_13",
+    "moment": "answer_weak",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Inflacja. Trzy lotki i tak mało punktów."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_weak_14",
+    "moment": "answer_weak",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Z tej mąki będzie co najwyżej zakalec."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_wall_01",
+    "moment": "answer_wall",
+    "cheek": "cheeky",
+    "when": "misses=3",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Trzy pudła. Ściana prowadzi trzy do zera."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_wall_02",
+    "moment": "answer_wall",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Tarcza zgłasza brak kontaktu."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_wall_03",
+    "moment": "answer_wall",
+    "cheek": "cheeky",
+    "when": "misses=3",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Trzy razy obok. Jest powtarzalność."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_wall_04",
+    "moment": "answer_wall",
+    "cheek": "cheeky",
+    "when": "misses=3",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Ściana ma komplet. Teraz kolej na tarczę."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_wall_05",
+    "moment": "answer_wall",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Dopisuję nowe pole. Okolice."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_wall_06",
+    "moment": "answer_wall",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Do diabła, to dart czy remont?"
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_01",
+    "moment": "answer_good",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "W sam środek pola. Drut bezrobotny."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_02",
+    "moment": "answer_good",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Taki rzut warto obejrzeć jeszcze raz."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_03",
+    "moment": "answer_good",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Prosto do celu. Nawet po drodze."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_04",
+    "moment": "answer_good",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Tu się zgadza i kierunek, i rachunek."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_05",
+    "moment": "answer_good",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Punkty bez zbędnych przesiadek."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_06",
+    "moment": "answer_good",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Tarcza przyjęła. Wynik potwierdzam."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_07",
+    "moment": "answer_good",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "O, i mamy materiał na czołówkę."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_08",
+    "moment": "answer_good",
+    "cheek": "cheeky",
+    "when": "once",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Zapiszmy ten patent na wszelki wypadek."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_09",
+    "moment": "answer_good",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Kto zamawiał dostawę punktów? Już jest."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_10",
+    "moment": "answer_good",
+    "cheek": "cheeky",
+    "when": "once",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Proszę zachować ten rzut na wzór."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_11",
+    "moment": "answer_good",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Nawet kalkulator gwizdnął z uznaniem."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_12",
+    "moment": "answer_good",
+    "cheek": "cheeky",
+    "when": "once",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "To teraz jeszcze raz. Bez cięcia."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_13",
+    "moment": "answer_good",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Cholera, ale to siadło."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_good_14",
+    "moment": "answer_good",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Po cholerę powtórka? Wszystko jasne."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_bust_01",
+    "moment": "answer_bust",
+    "cheek": "nice",
+    "when": "over",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Fura. Wracamy tam, skąd ruszyliśmy."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_bust_02",
+    "moment": "answer_bust",
+    "cheek": "cheeky",
+    "when": "over",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Za dużo. Reszty tu nie wydają."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_bust_03",
+    "moment": "answer_bust",
+    "cheek": "cheeky",
+    "when": "x01",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Fura. Na liczniku po staremu."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_bust_04",
+    "moment": "answer_bust",
+    "cheek": "cheeky",
+    "when": "x01",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Punkty wracają. Tak działa bilet powrotny."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_bust_05",
+    "moment": "answer_bust",
+    "cheek": "cheeky",
+    "when": "over",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Za daleko. Zero było przystanek wcześniej."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_bust_06",
+    "moment": "answer_bust",
+    "cheek": "unfiltered",
+    "when": "x01",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Fura. Cała robota w diabły."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_double_01",
+    "moment": "answer_double",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Podwójna jeszcze poczeka."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_double_02",
+    "moment": "answer_double",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Blisko. Drut ma dziś sporo do powiedzenia."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_double_03",
+    "moment": "answer_double",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Podwójna ma przerwę. Bez podania przyczyny."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_double_04",
+    "moment": "answer_double",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Dwa razy w nazwie, zero razy na koncie."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_double_05",
+    "moment": "answer_double",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Podwójna znów odsyła nas do kolejki."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_01",
+    "moment": "answer_host",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Sprawdziłem. W regulaminie o tym cisza."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_02",
+    "moment": "answer_host",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Zanotuję. Ołówkiem."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_03",
+    "moment": "answer_host",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Na razie tyle wiemy na pewno."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_04",
+    "moment": "answer_host",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Powtórka też nie ma zdania."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_05",
+    "moment": "answer_host",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "To jedna z teorii. Mamy jeszcze dwie."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_06",
+    "moment": "answer_host",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Po naradzie ze sobą przyznaję ci rację."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_07",
+    "moment": "answer_host",
+    "cheek": "nice",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Tak to wygląda z tego końca kabla."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_08",
+    "moment": "answer_host",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "To była analiza czy zapowiedź pogody?"
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_09",
+    "moment": "answer_host",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Poproszę o drugą opinię. Może być z tarczy."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_10",
+    "moment": "answer_host",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Zgadzam się. Zwłaszcza z tą pauzą na końcu."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_11",
+    "moment": "answer_host",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Na papierze brzmi lepiej. Masz papier?"
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_12",
+    "moment": "answer_host",
+    "cheek": "cheeky",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Ojoj. Kto dał ci dostęp do statystyk?"
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_13",
+    "moment": "answer_host",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "Do diabła, a miało być krótko."
+      ]
+    ]
+  },
+  {
+    "id": "pl_answer_host_14",
+    "moment": "answer_host",
+    "cheek": "unfiltered",
+    "turns": [
+      [
+        "expert",
+        "calm",
+        "W protokole wpiszę, że mikrofon trzeszczał."
+      ]
+    ]
+  }
+]

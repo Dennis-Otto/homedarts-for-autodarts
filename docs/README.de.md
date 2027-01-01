@@ -208,7 +208,7 @@ Deine Anzeigetafel, dein Aussehen. Auf der **[Spielwiese](https://dennis-otto.gi
 
 - Mit Board Manager 2 automatisch gefunden; Board Manager 1 funktioniert auch
 - Nichts verlässt dein Netzwerk, außer du nutzt die Board-Suche oder die Online-Brücke; Geheimnisse des Boards werden nie gespeichert
-- Sieben Dashboard-Karten und ein automatisches Dashboard, auf Deutsch, Englisch, Niederländisch, Französisch und Spanisch ([Sprachen](#sprachen))
+- Sieben Dashboard-Karten und ein automatisches Dashboard, auf Deutsch, Englisch, Niederländisch, Französisch, Spanisch und Polnisch ([Sprachen](#sprachen))
 - Leicht für einen Raspberry Pi: Eine Nachricht des Boards aktualisiert nur die Entitäten, die zeigen, was sich geändert hat ([Aktualisierung](https://dennis-otto.github.io/homedarts-for-autodarts/de/how-it-works.html#aktualisierung))
 - Alle Regeln der Qualitätsskala von Home Assistant bis Platin, 100 % Testabdeckung
 
@@ -462,10 +462,11 @@ Mit **Board Manager 2.1** funktioniert die Integration wie bisher, mit diesen Un
 
 ## Sprachen
 
-Die Integration spricht Deutsch, Englisch, Niederländisch, Französisch und Spanisch: Einrichtung, Optionen, Entitäten und ihre Zustände, Aktionen, Meldungen und Reparaturen, die Karten mit ihren Editoren und der Caller der Anzeigetafel. Sie folgt der Sprache von Home Assistant, eine regionale Variante wie `de-CH` oder `es-419` zählt zu ihrer Sprache. Andere Sprachen sehen Englisch.
+Die Integration spricht Deutsch, Englisch, Niederländisch, Französisch, Spanisch und Polnisch: Einrichtung, Optionen, Entitäten und ihre Zustände, Aktionen, Meldungen und Reparaturen, die Karten mit ihren Editoren und der Caller der Anzeigetafel. Sie folgt der Sprache von Home Assistant, eine regionale Variante wie `de-CH` oder `es-419` zählt zu ihrer Sprache. Andere Sprachen sehen Englisch.
 
 - Die Namen der Entitäten legt Home Assistant in der Sprache des Servers fest (**Einstellungen → System → Allgemein**), Zustände und Karten folgen der Sprache deines Benutzerprofils.
 - Der Caller spricht die Sprache der Karte mit einer Stimme deines Browsers oder Tablets für diese Sprache, oder mit einem [Voice-Pack](scoreboard.de.md#voice-packs) aufgenommener Ansagen; `homedarts.generate_voice_pack` nimmt eines in der Sprache deiner Wahl auf.
+- Auf Polnisch (`pl` oder `pl-PL`) sagt der Caller *partia* für ein Leg. In der Statistik steht *leg*.
 - Die Dokumentation gibt es auf Englisch und Deutsch; ihre Startseite, die ersten Schritte, die Installation und die häufigen Fragen auch auf Niederländisch, Französisch und Spanisch, deren Websites die übrigen Seiten auf Englisch zeigen. Die Blueprints sind auf Englisch beschriftet, weil Home Assistant Blueprints nicht übersetzt. Ihre Ansagen sprechen trotzdem jede der fünf Sprachen: Die Integration gibt den Ereignissen die Worte der Caller und des Wochenberichts und dem Trainingsbericht seine Zusammenfassung in der Sprache von Home Assistant mit ([Ansagen in der Sprache von Home Assistant](automations.de.md#ansagen-in-der-sprache-von-home-assistant)). Die Sprach-Blueprints verstehen Sätze in allen fünf Sprachen. Assist antwortet in der Sprache von Home Assistant, bei *Ask Assist about your darts* in der Sprache der Frage.
 
 Texte, die in einer Sprache fehlen oder älter sind als ihr englisches Original, stehen im [Übersetzungs-Issue](https://github.com/Dennis-Otto/homedarts-for-autodarts/issues?q=is%3Aissue%20is%3Aopen%20label%3Atranslations) dieser Sprache, das ein Bot aktuell hält. Es erklärt, wie du sie direkt auf GitHub korrigierst, ganz ohne Programmierkenntnisse. Jede Sprache hat zwei kleine eigene Dateien, `translations/<Sprache>.json` für die Integration und `frontend/text/<Sprache>.js` für die Karten, beide in `custom_components/homedarts/`. Eine Übersetzung verbessern oder eine Sprache hinzufügen: [Übersetzungen in der Entwickler-Dokumentation](https://dennis-otto.github.io/homedarts-for-autodarts/de/development.html#übersetzungen).

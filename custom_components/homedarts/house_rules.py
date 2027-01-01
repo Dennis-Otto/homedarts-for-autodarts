@@ -77,6 +77,7 @@ AT_ONCE = 4
 ALOUD, ALOUD_AT_THE_END = 2, 3
 # What the scoreboard calls a player without a name, before the number.
 PLAYER = {
+    "pl": "Gracz",
     "en": "Player",
     "de": "Spieler",
     "es": "Jugador",

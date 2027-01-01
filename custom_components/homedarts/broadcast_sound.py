@@ -53,6 +53,7 @@ from .voices import async_mark
 OF_A_REPORT = "report_"
 # How the file calls itself, in each language: nobody takes the voice for that of a person.
 TITLES = {
+    "pl": "Wieczór w minutę (głos AI{of})",
     "en": "The evening in one minute (AI voice{of})",
     "de": "Der Abend in einer Minute (KI-Stimme{of})",
     "es": "La noche en un minuto (voz de IA{of})",

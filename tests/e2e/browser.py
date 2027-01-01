@@ -3270,7 +3270,7 @@ OLDER_PROBLEMS = """
 # Screens narrower than this are phones held upright.
 UPRIGHT_PHONE_WIDTH = 500
 # The languages of the cards besides German, whose words take other room.
-OTHER_LOCALES = ("en-US", "es-ES", "fr-FR", "nl-NL")
+OTHER_LOCALES = ("en-US", "es-ES", "fr-FR", "nl-NL", "pl-PL")
 # The views of the generated dashboard; those of the demo dashboard are read from it.
 AUTO_VIEWS = ("live", "scoreboard", "training", "players", "board")
 DEMO_VIEWS = """
@@ -7250,8 +7250,8 @@ async (language) => {{
 
 
 def languages(browser: Browser) -> None:
-    """A browser in Dutch, French or Spanish gets the cards and the entity texts in it."""
-    for language in ("nl", "fr", "es"):
+    """A browser in Dutch, French, Spanish or Polish gets the cards and the entity texts in it."""
+    for language in ("nl", "fr", "es", "pl"):
         page, problems = open_board(browser, locale=f"{language}-{language.upper()}")
         texts = card_texts(language)
         translation = json.loads(read(f"translations/{language}.json"))

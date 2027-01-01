@@ -43,9 +43,9 @@ export const shop = {
   name: "shop",
   suits: () => true,
   words: {
-    shop_1: ["We don’t|want any.", "Wir kaufen|nichts.", "No queremos|nada.", "On n’achète|rien.", "Wij kopen|niets."],
-    shop_2: ["The pizza, yes.|You, no.", "Die Pizza ja.|Du nicht.", "La pizza, sí.|Tú, no.", "La pizza, oui.|Toi, non.", "De pizza wel.|Jij niet."],
-    shop_3: ["Way out:|the window.", "Ausgang:|Fenster.", "Salida:|la ventana.", "Sortie :|la fenêtre.", "Uitgang:|het raam."],
+    shop_1: ["We don’t|want any.", "Wir kaufen|nichts.", "No queremos|nada.", "On n’achète|rien.", "Wij kopen|niets.", "Niczego|nie chcemy."],
+    shop_2: ["The pizza, yes.|You, no.", "Die Pizza ja.|Du nicht.", "La pizza, sí.|Tú, no.", "La pizza, oui.|Toi, non.", "De pizza wel.|Jij niet.", "Pizza tak.|Ty nie."],
+    shop_3: ["Way out:|the window.", "Ausgang:|Fenster.", "Salida:|la ventana.", "Sortie :|la fenêtre.", "Uitgang:|het raam.", "Wyjście|przez okno."],
   },
   ms: 6500,
   punch: OPENS,

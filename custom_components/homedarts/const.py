@@ -7,7 +7,7 @@ DOMAIN: Final = "homedarts"
 # The languages of the integration: its translations and the texts of the cards,
 # the words of the calendar, of the highlight gallery and of the voice packs, and
 # the names of the games that a voice assistant understands.
-LANGUAGES: Final = ("en", "de", "es", "fr", "nl")
+LANGUAGES: Final = ("en", "de", "es", "fr", "nl", "pl")
 
 DEFAULT_PORT: Final = 3180
 

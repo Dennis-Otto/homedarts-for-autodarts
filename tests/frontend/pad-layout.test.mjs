@@ -94,7 +94,7 @@ after(async () => {
 test("every word stays on its key while a dart is corrected", { skip: noBrowser, timeout: 60000 }, async () => {
   for (const [width, height] of [[360, 640], [360, 780], [390, 844], [430, 932], [667, 375], [740, 360], [812, 375], [844, 390], [915, 412], [932, 430], [1024, 600], [768, 1024], [1280, 720], [1280, 800], [1920, 1080]]) {
     await browser.size({ width, height });
-    for (const language of ["de", "en", "es", "fr", "nl"]) {
+    for (const language of ["de", "en", "es", "fr", "nl", "pl"]) {
       for (const view of ["keys", "board"]) {
         const { keys, beside, over, wide, hidden, free, beds } = await browser.run(inPage.correct, { recorded: GAMES[501], language, view });
         const where = `${width}x${height} ${language} ${view}`;

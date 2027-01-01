@@ -72,9 +72,9 @@ export const breakfast = {
   name: "breakfast",
   suits: (fact, { points }) => points === 26,
   words: {
-    breakfast_1: ["Ordered: 180.|Delivered: 26.", "Bestellt: 180.|Geliefert: 26.", "Pedido: 180.|Servido: 26.", "Commandé : 180.|Servi : 26.", "Besteld: 180.|Geleverd: 26."],
-    breakfast_2: ["The usual?", "Das Übliche?", "¿Lo de siempre?", "Comme d’habitude ?", "Zoals altijd?"],
-    breakfast_3: ["Only 26|per person, please.", "Bitte nur 26|pro Person.", "Solo 26|por persona.", "26 par personne,|pas plus.", "Maar 26|per persoon, graag."],
+    breakfast_1: ["Ordered: 180.|Delivered: 26.", "Bestellt: 180.|Geliefert: 26.", "Pedido: 180.|Servido: 26.", "Commandé : 180.|Servi : 26.", "Besteld: 180.|Geleverd: 26.", "Zamówiono 180.|Podano 26."],
+    breakfast_2: ["The usual?", "Das Übliche?", "¿Lo de siempre?", "Comme d’habitude ?", "Zoals altijd?", "To co zwykle?"],
+    breakfast_3: ["Only 26|per person, please.", "Bitte nur 26|pro Person.", "Solo 26|por persona.", "26 par personne,|pas plus.", "Maar 26|per persoon, graag.", "Tylko 26|na osobę!"],
   },
   ms: 5800,
   punch: 2300,
